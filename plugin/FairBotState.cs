@@ -10,6 +10,7 @@ using EngineEntity = SabberStoneCore.Model.Entities.Entity;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Linq;
 using System.Reflection;
 using SabberStoneCore.Enums;
@@ -417,6 +418,26 @@ internal static class FairHistory
             if (e is NotSupportedException && e.Message.StartsWith("Private historical ", StringComparison.Ordinal)) return true;
         return false;
     }
+    internal static string PrivateCause(Exception error)
+    {
+        for (var e = error; e != null; e = e.InnerException)
+            if (e is NotSupportedException && e.Message.StartsWith("Private historical ", StringComparison.Ordinal)) return e.Message;
+        return error.Message;
+    }
+}
+internal sealed class PrivateDiscardTally
+{
+    private int applied, discarded; private string first;
+    internal int Applied => Volatile.Read(ref applied);
+    internal int Discarded => Volatile.Read(ref discarded);
+    internal string First => first;
+    private int reported;
+    internal bool TryReport() => Interlocked.Exchange(ref reported, 1) == 0;
+    internal void Apply() => Interlocked.Increment(ref applied);
+    internal void Discard(Exception error)
+    {
+        if (Interlocked.Increment(ref discarded) == 1) first = FairHistory.PrivateCause(error);
+    }
 }
 // The planner gets this sealed view, never an authoritative EngineGame or a foreign PlayerTask.
 public sealed class FairBotState
@@ -461,6 +482,14 @@ public sealed class FairBotState
 #endif
     }
     internal Action<string> FaultReporter;
+    // Shared by every state of one decision: how many simulated actions applied, and how many a fair view discarded as private history.
+    private PrivateDiscardTally discards;
+    // A decision whose every simulated action was discarded as private history has not been searched at all; say so (#81).
+    internal void ReportAllDiscarded()
+    {
+        if (discards != null && discards.Discarded > 0 && discards.Applied == 0 && discards.TryReport())
+            FaultReporter?.Invoke("private-history-all-discarded discarded=" + discards.Discarded + " error=" + discards.First);
+    }
     // Card.HistoryDisplay targets that render a stored card's identity in its host's text.
     private static readonly GameTag[] DisplayTags = { GameTag.TAG_SCRIPT_DATA_NUM_1, GameTag.TAG_SCRIPT_DATA_NUM_2, (GameTag)2921 }; // 2921 = TAG_SCRIPT_DATA_NUM_6 (absent from the vendor engine DLL)
     internal void ReportFault(SimulationFailureException error) =>
@@ -468,6 +497,7 @@ public sealed class FairBotState
     private FairBotState InheritReporter(FairBotState state)
     {
         state.FaultReporter = FaultReporter;
+        state.discards = discards;
         state.fallbackEvaluator = fallbackEvaluator;
         state.opponentSecretPrior = opponentSecretPrior;
         state.deckRoots = deckRoots;
@@ -547,6 +577,9 @@ public sealed class FairBotState
     }
 
     // Bound the optional public-hand reconstruction, never the ability to make a move.
+    // These are work bounds for the root-state scans, not a deadline. Past 8,192 history facts or 65,536 packet entries
+    // the opponent-hand reconstruction is skipped (the hand stays unknown); past 8,192 facts the Secret-coverage check
+    // also reports "incomplete" instead of certifying anything. The bot keeps searching and moving either way.
     internal const int RootHistoryLimit = 8192;
     internal const int RootPacketHistoryLimit = 65536;
 #if ENGINE_SOURCE
@@ -680,6 +713,10 @@ public sealed class FairBotState
                     foreach (var branch in kept.ChooseOnePlayables ?? Array.Empty<IPlayable>())
                         if (branch != null) visibleOffboard.Add(branch.Id);
                 }
+        // C'Thun's set-aside proxy (RitualTask) carries the buffs from rituals both players saw played; masked, the next ritual
+        // found no ongoing effect on it and the search copy failed.
+        foreach (var player in new[] { copy.Player1, copy.Player2 })
+            if (player.SeenCthun && copy.IdEntityDic.ContainsKey(player.ProxyCthun)) visibleOffboard.Add(player.ProxyCthun);
         // Nellie's chooser knows its selected crew; a later controller does not inherit that knowledge.
         var knownCrew = new HashSet<int>();
         var crew = copyChooser.SetasideZone.Where(c => c[SabberStoneCore.Actions.PayloadRules.Key] == 74894).ToArray();
@@ -950,6 +987,7 @@ public sealed class FairBotState
             options?.MaterializeOwnDeckTriggers == true, secretSlots);
         result.fallbackEvaluator = options?.FallbackEvaluator;
         result.opponentSecretPrior = options?.OpponentSecretPrior;
+        result.discards = new PrivateDiscardTally();
         if (!exact && options?.TrackOwnDeck == true) {
             result.deckRoots = new[] { copy.Player1, copy.Player2 }.ToDictionary(p => p.PlayerId, p => new HashSet<int>(p.DeckZone.Select(c => c.Id)));
         }
@@ -1209,6 +1247,9 @@ public sealed class FairBotState
         // Before any id is reissued: an aura still applied to a retired id (the opponent's Kalecgos on its hidden hand) would
         // look it up on removal (KeyNotFoundException) or strip its effect from the slot reissued under that id.
         game.RemoveDetachedAuraTargetsForFairView();
+        // A trigger registered apart from its owner's ActivatedTrigger (an enchantment's hand trigger: Shifting Scroll,
+        // Shadow Reflection) outlived its masked owner; cloning the view then failed to find the owner.
+        foreach (var stale in game.Triggers.Where(t => !game.IdEntityDic.ContainsKey(t.SourceId)).ToList()) stale.Remove();
         // EntityList.Remove deliberately leaves its count unchanged; repair the clone's registry before reuse.
         entityCount.SetValue(game.IdEntityDic, visible.Length);
         int next = visible.Select(c => c.Id).DefaultIfEmpty(3).Max() + 1;
@@ -1246,6 +1287,18 @@ public sealed class FairBotState
         game.SetIndexer(next, game.NextOop);
         return ids;
     }
+    private static readonly FieldInfo auraApplied = typeof(SabberStoneCore.Auras.Aura)
+        .GetField("AppliedEntityIdCollection", BindingFlags.Instance | BindingFlags.NonPublic);
+    // A public aura (the opponent's Sorcerer's Apprentice, Runeforge Haunter) lists the ids it buffed. The masked stand-in
+    // carries no aura effects, and canonicalisation later renumbers or drops its id, so the entry would name nothing or
+    // another stand-in, and removing the aura threw. The stand-in holds no buff, so the masked id leaves every aura.
+    private static void ForgetAuraTarget(EngineGame game, int id)
+    {
+        foreach (var aura in game.Auras.SelectMany(AuraParts).OfType<SabberStoneCore.Auras.Aura>())
+            ((ICollection<int>)auraApplied.GetValue(aura)).Remove(id);
+    }
+    private static IEnumerable<SabberStoneCore.Auras.IAura> AuraParts(SabberStoneCore.Auras.IAura aura) => aura is SabberStoneCore.Auras.MultiAura multi
+        ? multi.SelectMany(AuraParts) : new[] { aura };
     private sealed class PrivacyDeck : SabberStoneCore.Model.Zones.DeckZone
     {
         internal PrivacyDeck(EngineController player, IEnumerable<IPlayable> roots) : base(player)
@@ -1546,6 +1599,7 @@ public sealed class FairBotState
         else hidden.Zone = old.Zone;
         game.IdEntityDic[old.Id] = hidden;
 #if ENGINE_SOURCE
+        ForgetAuraTarget(game, old.Id);
         if (fires.Length != 0)
         {
             if (player.AppliedEnchantments == null) player.AppliedEnchantments = new List<Enchantment>();
@@ -1625,7 +1679,9 @@ public sealed class FairBotState
 #endif
         if (!clone.Process(task)) throw new InvalidOperationException("Simulation action rejected.");
         }
-        catch (Exception error) when (!(error is OutOfMemoryException) && !FairHistory.IsPrivate(error)) { throw new SimulationFailureException(action, error); }
+        catch (Exception error) when (FairHistory.IsPrivate(error)) { discards?.Discard(error); throw; }
+        catch (Exception error) when (!(error is OutOfMemoryException)) { throw new SimulationFailureException(action, error); }
+        discards?.Apply();
 #if ENGINE_SOURCE
         SabberStoneCore.Actions.DiscoverRealRules.RedactSuspiciousOffers(clone);
 #endif

@@ -344,6 +344,7 @@ namespace SabberStoneCore.Model.Entities
 		public int TakeDamage(IPlayable source, int damage, bool combat = false, bool outgoingApplied = false)
 		{
 			Game game = Game;
+			using var damageHit = _history ? game.PowerHistory.DamageHit() : null;
 			var hero = this as Hero;
             bool lightcaller = combat && source is Hero attackingHero && attackingHero.Weapon?.Card.Id == "BE_000"
                 || source is Weapon weaponSource && weaponSource.Card.Id == "BE_000";
@@ -412,6 +413,7 @@ namespace SabberStoneCore.Model.Entities
 			// Predamage triggers (e.g. Ice Block)
 			if (Events.HasSubscribers<PreDamageEvent>())
 			{
+                using var preReactionHistory = _history ? game.PowerHistory.DamageReaction() : null;
 				Events.Raise(new PreDamageEvent(this));
 				game.ProcessTasks();
 				amount = game.CurrentEventData.EventNumber;
@@ -470,7 +472,10 @@ namespace SabberStoneCore.Model.Entities
             bool healthReplaced = Actions.HealingRules.ReplaceHealthLoss(hero, amount);
             int healthBefore = Health;
             bool fatalCandidate = !ToBeDestroyed && Health > 0;
-            var poisonSource = minion != null && amount > 0 && !ToBeDestroyed
+            bool woundMarked = minion != null && NativeTags.ContainsKey(Actions.HealingRules.DamageWound);
+            // A rescue may be followed by another hit before the death check settles the old wound.
+            if (woundMarked && fatalCandidate) minion.ClearPendingDeathCause();
+            var poisonSource = minion != null && amount > 0 && (!ToBeDestroyed || woundMarked)
                 ? PoisonousDamageSource(source, combat) : null;
             if (!healthReplaced)
                 using (game.Facts.SuppressHealth()) SetDamage(Actions.DamageArithmetic.Add(Damage, amount), poisonSource == null);
@@ -485,7 +490,8 @@ namespace SabberStoneCore.Model.Entities
 				Actions.QuestRules.DamageResolved(source.Controller, new DamageResolvedFact(source, this, dealt));
 
             // Resolve the keyword before damage reactions can silence the source or test survival.
-            if (minion != null && Damage - damageBefore > 0 && !ToBeDestroyed
+            // A Poisonous hit also ends a damage-only wound (clears the mark): the death becomes final.
+            if (minion != null && Damage - damageBefore > 0 && (!ToBeDestroyed || woundMarked)
                 && minion.Zone.Type == Enums.Zone.PLAY && poisonSource != null)
             {
                 using (_history ? game.PowerHistory.PoisonousSource(poisonSource, this) : null)
@@ -499,6 +505,7 @@ namespace SabberStoneCore.Model.Entities
                     combat?HistoryDeathCause.Combat:HistoryDeathCause.SpellOrEffect,historyDamageSequence);
 			if (fatalCandidate) Actions.DeathContextRules.RecordFatal(minion, source, combat);
 
+            using var reactionHistory = _history ? game.PowerHistory.DamageReaction() : null;
             Actions.SwapRules.DamageResolved(this, dealt);
             Actions.NativeTailRules.DamageResolved(this, dealt);
             Actions.StatDamageRules.Resolved(source, dealt);
@@ -578,7 +585,7 @@ namespace SabberStoneCore.Model.Entities
                 Presentation.VisualPhase.Heal, source, this) : null;
             if (_history && amount > 0)
             {
-                Game.PowerHistory.HitTarget(Id);
+                Game.PowerHistory.HealTarget(Id);
                 Game.PowerHistory.Add(new PowerHistoryMetaData { Type = MetaDataType.HEALING,
                     Data = amount, Info = new List<int> { Id } });
             }
@@ -838,7 +845,14 @@ namespace SabberStoneCore.Model.Entities
 			if (value < 0)
 				value = 0;
 			else if (destroyOnLethal && BaseHealth <= value)
+			{
+				// A death that comes only from damage is marked (an entity tag, so clones and snapshots keep it): until the
+				// death check, healing, a Health buff or an aura that lifts Health above 0 rescues the minion. An explicit
+				// Destroy or a Poisonous hit is not marked and stays final.
+				bool pending = ToBeDestroyed, marked = this is Minion && NativeTags.ContainsKey(Actions.HealingRules.DamageWound);
 				ToBeDestroyed = true;
+				if (this is Minion && ToBeDestroyed && (!pending || marked)) NativeTags[Actions.HealingRules.DamageWound] = 1;
+			}
 
 			if (_logging)
 				Game.Log(LogLevel.DEBUG, BlockType.TRIGGER, "Entity", !Game.Logging ? "" : $"{this} set data {GameTag.DAMAGE} to {value}");

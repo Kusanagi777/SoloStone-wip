@@ -57,6 +57,7 @@ namespace SabberStoneCore.Actions
                     ? PlayReq.REQ_TARGET_TO_PLAY : PlayReq.REQ_TARGET_IF_AVAILABLE] = 0;
             var result = Build(template, tags, dragon.Text + "\n" + undead.Text, requirements);
             result.UseGeneratedTargeting();
+            result.Dormant = dragon.Dormant ?? undead.Dormant; // Unpinned (owner ruling 2026-11-18, #181): a Dormant part makes the creation Dormant.
             result.Entourage = dragon.Entourage.Concat(undead.Entourage).Distinct().ToArray();
             var first = dragon.Power ?? new Power(); var second = undead.Power ?? new Power();
             var triggers = new[] { first.Trigger, second.Trigger }.Where(t => t != null).ToArray();
@@ -96,6 +97,10 @@ namespace SabberStoneCore.Actions
 
         internal static void CaptureTags(IPlayable source, Dictionary<GameTag, int> tags)
         {
+            // Retail zilliax_deluxe_3000_friendly.195635.hsreplay.xml:11741-11763,11808-11828 freezes parts in SHOW/FULL.
+            foreach (var tag in new[] { GameTag.MODULAR_ENTITY_PART_1, GameTag.MODULAR_ENTITY_PART_2,
+                AssembleRules.FirstHalf, AssembleRules.SecondHalf })
+                if (source.Card[tag] != 0 && !tags.ContainsKey(tag)) tags[tag] = source[tag];
             bool watfin = source.Game.IdEntityDic.TryGetValue(source[GameTag.CREATOR],out var creator) && creator.Card.Id == "JAIL_EVENT_100";
             if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t") return;
             if (!watfin && source.Card[GameTag.MODULAR_ENTITY_PART_1] == 0) return;

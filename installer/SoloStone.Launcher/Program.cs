@@ -27,6 +27,9 @@ namespace SoloStone
             };
             bool quiet=args.Contains("--quiet") || args.Contains("--json");
             if(quiet) AttachConsole(uint.MaxValue);
+            // Exit codes SoloStone.iss reads (preflight and uninstall): 3 another SoloStone operation or update is
+            // running, 4 the folder holds another or incomplete installation, 5 the folder could not be read
+            // (IO/access), 6 the firewall permission prompt was cancelled, 1 anything else. Keep SoloStone.iss in step.
             Options options=null;
             try {
                 options=Options.Parse(args);
@@ -89,7 +92,7 @@ namespace SoloStone
                     var report=StatusReport.Build(o.Root,engine,TestedClient.Compiled(),UpdateConfig.Compiled(),new NoBindingManifest(),NoSafetyFailures);
                     progress(o.Json?report.ToJson():(report.Installed?"Installed: "+report.ReleaseVersion+". Client: "+report.ClientVersion+". "+report.Verdict?.Message:"Not installed. "+report.InstallProblem)); return 0;
                 }
-                if(o.Command=="settings") { Settings.Save(o.Root,new Settings { CheckForUpdates=o.UpdatesSwitch=="on" }); progress("Update checks are "+o.UpdatesSwitch+"."); return 0; }
+                if(o.Command=="settings") { Settings.SaveChecks(o.Root,o.UpdatesSwitch=="on"); progress("Update checks are "+o.UpdatesSwitch+"."); return 0; }
                 if(o.Command=="setup") {
                     WindowsHost.RequireIdle(o.Root);
                     string source=o.Source;
