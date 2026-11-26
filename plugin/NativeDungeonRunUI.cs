@@ -65,14 +65,6 @@ internal static class NativeDungeonRunUI
     // as before; an unavailable mode (data failed validation) opens the disabled page with the reasons, which are also
     // logged by DungeonRunRuntime ("Dungeon Run disabled: ..."). The Game Modes slot keeps its decorative plate.
     internal static bool HomeReady { get { try { return ClientBridge.Ready; } catch (Exception) { return false; } } }
-    // The run screen's button words and its themeless offer name: the client's own (upstream's label rule, NativeStrings),
-    // English without a translation. The rest of the run's text stays English (NativeDungeonRunText).
-    internal static string CloseText => NativeStrings.Get("GLOBAL_BUTTON_CLOSE", NativeDungeonRunText.CloseLabel);
-    internal static string BackText => NativeStrings.Get("GLOBAL_BACK", NativeDungeonRunText.BackLabel);
-    internal static string NextText => NativeStrings.Get("GLOBAL_BUTTON_NEXT", NativeDungeonRunText.NextLabel);
-    internal static string BuildDoneText => NativeStrings.Get("GLOBAL_DONE", NativeDungeonRunText.BuildDoneLabel);
-    internal static string ThemeText(string theme) => string.IsNullOrEmpty(theme)
-        ? NativeStrings.Get("GLUE_STORE_MODE_CARDS", NativeDungeonRunText.ThemelessLabel) : NativeDungeonRunText.ThemeName(theme);
     private const int ShownReasons = 3;
 
     internal static void Initialize(Harmony harmony, ManualLogSource logger)
@@ -509,7 +501,7 @@ internal static class NativeDungeonRunUI
             Failed(failure);
             result = new RunPage();
             result.Lines.Add(NativeDungeonRunText.Failed(failure.Message));
-            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
             return result;
         }
         if (message != null) result.Lines.Add(message);
@@ -525,7 +517,7 @@ internal static class NativeDungeonRunUI
             result.Lines.Add(NativeDungeonRunText.Unavailable(reasons.FirstOrDefault()));
             foreach (string reason in reasons.Skip(1).Take(ShownReasons - 1)) result.Lines.Add(reason);
             if (reasons.Count > ShownReasons) result.Lines.Add(NativeDungeonRunText.MoreReasons(reasons.Count - ShownReasons));
-            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
             return;
         }
         var rules = DungeonRunRuntime.Rules;
@@ -533,7 +525,7 @@ internal static class NativeDungeonRunUI
         if (rules == null || save == null)
         {
             result.Lines.Add(NativeDungeonRunText.NoSaveCaption);
-            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
             return;
         }
         var state = save.Active;
@@ -559,7 +551,7 @@ internal static class NativeDungeonRunUI
             case DungeonRunPhase.Modifier: ModifierPage(result, rules, state); return;
             default:
                 result.Lines.Add(NativeDungeonRunText.InMatchCaption);
-                result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+                result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
                 return;
         }
     }
@@ -569,7 +561,7 @@ internal static class NativeDungeonRunUI
         string line = NativeDungeonRunText.PageLine(page, NativeDungeonRunText.Pages(count, perPage));
         if (line != null) result.Lines.Add(line);
         if (page > 0) result.Row(NativeDungeonRunText.PreviousId, NativeDungeonRunText.PreviousLabel, () => Turn(-1));
-        if ((page + 1) * perPage < count) result.Row(NativeDungeonRunText.NextId, NativeDungeonRunUI.NextText, () => Turn(1));
+        if ((page + 1) * perPage < count) result.Row(NativeDungeonRunText.NextId, NativeDungeonRunText.NextLabel, () => Turn(1));
     }
 
     // Class -> Hero (named adventure heroes) -> Deck -> Power -> Signature (Tombs) -> Confirm, over the shared catalog. Locked
@@ -675,7 +667,7 @@ internal static class NativeDungeonRunUI
                 result.Row(NativeDungeonRunText.StartId, NativeDungeonRunText.StartLabel, StartRun);
                 break;
         }
-        result.Row(NativeDungeonRunText.BackId, NativeDungeonRunUI.BackText, back);
+        result.Row(NativeDungeonRunText.BackId, NativeDungeonRunText.BackLabel, back);
     }
 
     private static void ClassList(RunPage result, IReadOnlyList<RunClassOption> classes)
@@ -692,7 +684,7 @@ internal static class NativeDungeonRunUI
             result.Row(NativeDungeonRunText.ClassIdPrefix + id, NativeDungeonRunText.ClassLabel(cls.Name, cls.Id), () => SelectClass(id));
         }
         Paging(result, classes.Count, ClassesPerPage);
-        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
     }
 
     // Build Deck's plank builder: the filter plank, up to CardsPerPage card planks of this session's candidates ("Fireball (4)
@@ -726,7 +718,7 @@ internal static class NativeDungeonRunUI
         result.Row(NativeDungeonRunText.BuildRemoveId, NativeDungeonRunText.BuildRemoveLabel, any ? RemoveLastBuildCard : (Action)null, any);
         bool legal = cls != null && DungeonRunBuild.DeckReasons(built, cls.ClassSet, size, BuildOwned, BuildGroup,
             SabberStoneCore.Model.OfflinePoolPolicy.Load()).Count == 0;
-        result.Row(NativeDungeonRunText.BuildDoneId, NativeDungeonRunUI.BuildDoneText, legal ? BuildDone : (Action)null, legal);
+        result.Row(NativeDungeonRunText.BuildDoneId, NativeDungeonRunText.BuildDoneLabel, legal ? BuildDone : (Action)null, legal);
     }
 
     private static void RunHub(RunPage result, DungeonRun rules, DungeonRunState state)
@@ -745,7 +737,7 @@ internal static class NativeDungeonRunUI
             if (groups.Count == 0) result.Lines.Add(NativeDungeonRunText.EmptyDeckCaption);
             foreach (var pair in groups.Skip(page * CardsPerPage).Take(CardsPerPage)) result.Lines.Add(NativeDungeonRunText.CountLine(pair.Key, pair.Value));
             Paging(result, groups.Count, CardsPerPage);
-            result.Row(NativeDungeonRunText.BackId, NativeDungeonRunUI.BackText, back);
+            result.Row(NativeDungeonRunText.BackId, NativeDungeonRunText.BackLabel, back);
             return;
         }
         if (view == View.Treasures)
@@ -760,7 +752,7 @@ internal static class NativeDungeonRunUI
             page = NativeDungeonRunText.ClampPage(page, all.Count, TreasuresPerPage);
             foreach (string line in all.Skip(page * TreasuresPerPage).Take(TreasuresPerPage)) result.Lines.Add(line);
             Paging(result, all.Count, TreasuresPerPage);
-            result.Row(NativeDungeonRunText.BackId, NativeDungeonRunUI.BackText, back);
+            result.Row(NativeDungeonRunText.BackId, NativeDungeonRunText.BackLabel, back);
             return;
         }
         if (view == View.Abandon)
@@ -768,7 +760,7 @@ internal static class NativeDungeonRunUI
             result.Header = NativeDungeonRunText.AbandonHeader;
             result.Lines.Add(NativeDungeonRunText.AbandonCaption);
             result.Row(NativeDungeonRunText.ConfirmAbandonId, NativeDungeonRunText.ConfirmAbandonLabel, ConfirmAbandon);
-            result.Row(NativeDungeonRunText.BackId, NativeDungeonRunUI.BackText, back);
+            result.Row(NativeDungeonRunText.BackId, NativeDungeonRunText.BackLabel, back);
             return;
         }
         result.Header = NativeDungeonRunText.Header;
@@ -794,7 +786,7 @@ internal static class NativeDungeonRunUI
         result.Row(NativeDungeonRunText.DeckId, NativeDungeonRunText.DeckLabel, () => ShowView(View.Deck));
         result.Row(NativeDungeonRunText.TreasuresId, NativeDungeonRunText.TreasuresLabel, () => ShowView(View.Treasures));
         result.Row(NativeDungeonRunText.AbandonId, NativeDungeonRunText.AbandonLabel, () => ShowView(View.Abandon));
-        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
     }
 
     // The floor line: a legacy run's "Floor 3 of 8 . Band 1"; an act run's "Act II . Floor 3 of 5 (8 of 15)".
@@ -840,7 +832,7 @@ internal static class NativeDungeonRunUI
                 m.TavernGoldDelta, m.BossManaDelta, m.PlayerHealthDelta, m.OpeningHandBonus, m.ExtraTreasureAfterMajor)));
             result.Row(NativeDungeonRunText.ModifierIdPrefix + id, name, () => NodeAction(s => rules.PickModifier(s, captured)));
         }
-        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
     }
 
     // Bob's tavern (phase 5): the boards, the offers and a pending purchase's choices (NativeDungeonRunTavernUI).
@@ -879,7 +871,7 @@ internal static class NativeDungeonRunUI
                     string bundle = chosen, captured = card;
                     result.Row(NativeDungeonRunText.KeepIdPrefix + card + "#" + n++, CardName(card), () => NodeAction(s => rules.PickDraftCard(s, bundle, captured)));
                 }
-                result.Row(NativeDungeonRunText.BackId, NativeDungeonRunUI.BackText, () => {
+                result.Row(NativeDungeonRunText.BackId, NativeDungeonRunText.BackLabel, () => {
                     keepOffer = null;
                     if (draft.Chosen.Count > 0) NodeAction(rules.ClearDraftCards); else Refresh();
                 });
@@ -901,13 +893,13 @@ internal static class NativeDungeonRunUI
                 else if (draft.Offer(id) is DungeonRunOffer offer)
                 {
                     // A catalog draft: the stored offer (its label, adventure tag and drawn cards; a repeated card shows twice).
-                    label = NativeDungeonRunText.OfferLabel(offer.Label ?? NativeDungeonRunUI.ThemeText(offer.Theme), offer.Source);
+                    label = NativeDungeonRunText.OfferLabel(offer.Label ?? NativeDungeonRunText.ThemeName(offer.Theme), offer.Source);
                     line = NativeDungeonRunText.BundleLine(label, offer.Cards.Select(CardName));
                 }
                 else
                 {
                     var bundle = rules.Data.Bundles.FirstOrDefault(b => b.Id == id);
-                    label = NativeDungeonRunUI.ThemeText(bundle?.Theme);
+                    label = NativeDungeonRunText.ThemeName(bundle?.Theme);
                     line = NativeDungeonRunText.BundleLine(label, (bundle?.Cards ?? new List<string>()).Select(CardName));
                 }
                 // Two offers can share a theme: number the repeats so each plank reads differently.
@@ -918,7 +910,7 @@ internal static class NativeDungeonRunUI
                 else result.Row(NativeDungeonRunText.PickIdPrefix + id, label, () => Pick(captured, treasure));
             }
         }
-        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
     }
 
     // The summary's result line: a legacy run's "Defeated on floor 8."; an act run's act wording, as the hub showed it. A
@@ -955,7 +947,7 @@ internal static class NativeDungeonRunUI
         if (unlocked != null) result.Lines.Add(unlocked);
         result.Row(NativeDungeonRunText.NewRunId, NativeDungeonRunText.NewRunLabel, () => ClearFinished(false));
         // Close keeps the summary, as Escape and a click outside the board do; only New run clears the finished run.
-        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, Close);
+        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
     }
 }
 
@@ -1018,7 +1010,7 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
         var page = NativeDungeonRunUI.Compose();
         var header = AccessTools.Field(typeof(ButtonListMenuDef), "m_headerText").GetValue(m_menu) as Component;
         ProfileFormKit.SetText(header, page.Header);
-        if (page.Rows.Count == 0) page.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, NativeDungeonRunUI.Close);
+        if (page.Rows.Count == 0) page.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, NativeDungeonRunUI.Close);
         foreach (var spec in page.Rows) Row(spec);
         var lines = page.Lines.Where(line => !string.IsNullOrEmpty(line)).ToList();
         if (lines.Count > 0) Text(string.Join("\n", lines), WrappedLines(lines), rows[0]);

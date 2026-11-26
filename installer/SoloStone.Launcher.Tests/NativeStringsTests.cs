@@ -30,6 +30,14 @@ static partial class Program
         {"NativeShop.cs", ClassWords.ToDictionary(w=>w,w=>"DeckClasses English labels: the fallback NativeStrings.ClassName(hero.Label) translates")},
         {"LocalCollectionUI.cs", new[]{"Shop","Packs","Next"}.ToDictionary(w=>w,w=>"legacy IMGUI collection screen; nothing opens it")},
         {"NativeResultsUI.cs", new Dictionary<string,string>{{"Continue","test-control element label, never drawn"}}},
+        // SoloStone fork, owner decision: "Dungeon Run stays English" in every client language. A translated button word
+        // beside the run's English text would read as a mix, so the run's own words stay English. Only these files and words.
+        {"NativeDungeonRunText.cs", new Dictionary<string,string>{
+            {"Close","Dungeon Run stays English (owner decision): CloseLabel"}, {"Back","Dungeon Run stays English (owner decision): BackLabel"},
+            {"Next","Dungeon Run stays English (owner decision): NextLabel and the tray's TrayNextLabel"},
+            {"Done","Dungeon Run stays English (owner decision): BuildDoneLabel"},
+            {"Cards","Dungeon Run stays English (owner decision): ThemeName of an offer with no theme"}}},
+        {"NativeDungeonRunPicker.cs", new Dictionary<string,string>{{"Next","Dungeon Run stays English (owner decision): the tray page Next log line"}}},
     };
     // Lines where these words are ids, not labels: config sections, serialized names, binding tables, comparisons, cases, events.
     static readonly Regex LabelNotALabel=new Regex(@"Config\.Bind\(|XmlArray|new\[\] \{ ""(Field|Method)""|==\s*""[^""]*""\s*[?|&)]|case\s+""|Emit\(");
