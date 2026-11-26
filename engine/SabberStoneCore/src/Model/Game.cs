@@ -1841,12 +1841,10 @@ namespace SabberStoneCore.Model
 				}
 			} while (DeadMinions.Count != 0 || DeadBoardObjects.Count != 0);
 			TaskQueue.EndEvent();
+            // Deathrattle and Reborn summons already resolved inside the loop (SummonResolutionStep after each Death Phase,
+            // which drains SummonedMinions or clears it when the budget runs out), so no post-loop SUMMON pass is needed: the
+            // pre-merge fallback that re-entered this cleanup for leftover summons could no longer be reached.
             if (Actions.LifecycleRules.ContinueDeaths(this)) DeathProcessingAndAuraUpdate();
-            // Deathrattles resolved above can summon. Fire their SUMMON ("whenever you summon") triggers now, so a
-            // single death pass (combat) does not leave them queued until the next player action.
-            else if (SummonedMinions.Count != 0 && TriggerManager.HasOnSummonTrigger
-                && Player1.Choice == null && Player2.Choice == null && !Resolution.HasSuspendedEffect)
-                DeathProcessingAndAuraUpdate();
 
 			AuraUpdate();	// Aura Update (Other) step(Not implemented)
             Actions.Generic.ResolveDeferredSummons(this);
