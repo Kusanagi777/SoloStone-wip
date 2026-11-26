@@ -575,6 +575,8 @@ public sealed partial class LocalProfile : IDisposable
     // Cheap mode reads (no record copy) for per-frame callers such as Arena match ownership.
     internal string PendingMode => data.Pending?.Mode;
     internal string LastSettledMode => data.Matches.Count == 0 ? null : data.Matches[data.Matches.Count - 1].Mode;
+    // The pending match is a debug scenario or a Dungeon Run fight (LocalMatchRecord.NeverSettles); false with no pending match.
+    internal bool PendingNeverSettles => data.Pending?.NeverSettles == true;
     // Head-to-head with one NPC from SETTLED matches only; the pending match never counts.
     public LocalNpcRecord NpcRecord(string npcId) => LocalNpcRecord.Of(data.Matches, npcId);
     public int Gold => profileOptions.InfiniteGold ? ProfileCatalog.UnlimitedGold : data.GoldBalance;

@@ -23,6 +23,14 @@ internal static class LocalLadder
     public static string MatchId => active?.Id ?? "";
     internal static string RewardSaveError => screen == "Result" && result == null ? error : null;
 
+    // The match the client is in, or has just finished, is a debug scenario or a Dungeon Run fight (LocalMatchRecord.NeverSettles).
+    // Such a match leaves no history row, so a reader of the last settled match (NativeArena.OwnsArenaMatch) would see the
+    // match before it: it asks this first. The pending record decides while there is one; after it is dropped the staged
+    // record does, and after RewardPresentationComplete the last one staged, until the next match is begun.
+    private static bool lastNeverSettles;
+    internal static bool ActiveNeverSettles => profile != null
+        && (profile.HasPendingMatch ? profile.PendingNeverSettles : active?.NeverSettles ?? lastNeverSettles);
+
     public static void Initialize(LocalProfile selectedProfile)
     {
         if (profile != null) throw new InvalidOperationException("A save is already bound.");
@@ -57,6 +65,7 @@ internal static class LocalLadder
         {
             if (active == null || profile?.Pending?.Id != active.Id) return;
             profile.CancelUnstarted(active.Id);
+            lastNeverSettles = active.NeverSettles;
             active = null;
             screen = "Menu";
         }
@@ -69,6 +78,7 @@ internal static class LocalLadder
     internal static void RetryRewardSave() { if (screen == "Result" && result == null) error = null; }
     internal static void RewardPresentationComplete()
     {
+        if (active != null) lastNeverSettles = active.NeverSettles;
         screen = "Menu"; active = null; result = null; terminalFacts = null; terminalPetXp = null; terminalOutcome = null;
         terminalAchievementEvidence = null;
         terminalTurns = 0; conceded = false; nativeFinished = false; error = null;
