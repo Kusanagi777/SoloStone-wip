@@ -386,6 +386,18 @@ namespace SabberStoneCore.Config
 		// frozen legacy lists, like UnversionedDarkGiftReplay does for gifts. MemberwiseClone preserves it.
 		internal bool UnversionedRandomPoolReplay { get; set; }
 
+		/// <summary>
+		/// Run-mode rule (Dungeon Run; owner decision "a" of the upstream 0.4.0 integration): this match's random effects
+		/// (random minions, random cards, random spells, Discover, deck filling) draw from the frozen legacy lists of
+		/// <see cref="FormatType"/> (Cards.AllWild and friends, LegacyGenerationV1), exactly as before the match random pool
+		/// existed, instead of the pool <see cref="PoolFormat"/> builds from the offline manifest. DungeonRunSetup.Configure
+		/// sets it for every run match; no other game sets it. It is not a replay flag: the offline manifest stays available
+		/// (OfflineCardPools and the client-set recipes keep working), and the run's generation filter
+		/// (<see cref="ExcludeGeneratedSecrets"/>, <see cref="ExcludedGeneratedIds"/>) applies on top as before. Live game
+		/// state like the run filter: clones and snapshots keep it.
+		/// </summary>
+		public bool RunPoolsLegacy { get; set; }
+
 		// Replay hosts supply verified historical membership; ordinary games use the installed catalog.
 		[field: NonSerialized]
 		internal OfflinePoolManifest ReplayPools { get; set; }

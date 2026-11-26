@@ -137,6 +137,15 @@ namespace SabberStoneCore.Model
 		internal void RestoreOfflinePools(OfflinePoolManifest manifest) => OfflinePools = manifest;
 		internal bool LegacyPoolReplay => _gameConfig.LegacyPoolReplay;
 		internal bool UnversionedRandomPoolReplay => _gameConfig.UnversionedRandomPoolReplay;
+		/// <summary>A Dungeon Run match: random effects draw from the frozen legacy lists (<see cref="GameConfig.RunPoolsLegacy"/>).</summary>
+		public bool RunPoolsLegacy => _gameConfig.RunPoolsLegacy;
+		/// <summary>
+		/// The match's random effects read the frozen legacy lists: a replay host's legacy flags or the Dungeon Run setting
+		/// (<see cref="GameConfig.RunPoolsLegacy"/>). Every site that chooses between the frozen lists and the match random pool
+		/// asks this (MatchRandomPool.For, and the empty-pool rules of ChangeEntityTask and GIL_694); only
+		/// <see cref="LegacyPoolReplay"/> also makes the offline manifest unavailable.
+		/// </summary>
+		internal bool LegacyRandomPools => _gameConfig.LegacyPoolReplay || _gameConfig.UnversionedRandomPoolReplay || _gameConfig.RunPoolsLegacy;
 		/// <summary>The match's random pool policy (see <see cref="GameConfig.PoolFormat"/>).</summary>
 		public GenerationFormat PoolFormat => _gameConfig.PoolFormat;
 

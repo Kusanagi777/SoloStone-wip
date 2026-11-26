@@ -82,7 +82,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			{
 				IReadOnlyList<Card> randCards =
 					RandomCardTask.GetCardList(source, _cardType, _cardClass, race: _race, rarity: _rarity);
-				if (randCards.Count == 0 && ((!game.LegacyPoolReplay && !game.UnversionedRandomPoolReplay)
+				if (randCards.Count == 0 && (!game.LegacyRandomPools
 					|| _cardClass == CardClass.DEMONHUNTER || _cardClass == CardClass.DEATHKNIGHT || game.FiltersGenerated))
 					return TaskState.STOP;
 				foreach (IPlayable p in IncludeTask.GetEntities(_type, in controller, source, target, stack?.Playables))

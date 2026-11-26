@@ -387,6 +387,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			config.Player2ExcludeGeneratedSecrets = !plan.BossGeneratedSecrets;
 			config.ExcludedGeneratedIds = plan.ExcludedGenerated;
 			config.Player2ExcludedGeneratedIds = plan.ExcludedGeneratedBoss;
+			// Owner decision "a" (upstream 0.4.0 integration): run generation keeps the frozen Wild legacy lists it was built and
+			// tested on (Cards.AllWild and friends, LegacyGenerationV1; run matches are FT_WILD), not upstream's match random
+			// pool. Every pool-policy site reads it through Game.LegacyRandomPools or MatchRandomPool.Legacy: the generic random
+			// tasks, Discover (Choice included), DeckZone.Fill, GIL_694, Glimmerroot, Madame Lazul, Arcane Keysmith,
+			// CastRandomSecret, Renounce Darkness and Build-A-Beast; the client-set recipes that pick a manifest scope by policy
+			// (BuildABeast.BeginStorm, TimeTravelPastPools.EternalHoldOffers) read the FormatType again, as before. The offline
+			// manifest stays available (OfflineCardPools, PastConflux and the other client recipes draw from it as before the
+			// merge). Upstream's card identity rule (#225: a reprint is the same card) still applies to run games where upstream
+			// does not gate it on the pool policy, as a rules fix: DeckZone.Fill's and RandomMinionTask's copies-in-deck count
+			// (IsSameCardAs), the resurrect pick (Distinct by identity), Glimmerroot's actual cards and decoys, Madame Lazul's
+			// deck-card set, Arcane Keysmith's and CastRandomSecret's "not already in play" test (SecretZone.HasSameCard) and
+			// Arcane Keysmith's three different Secrets, Secret uniqueness on play, the offline pools' source exclusion and
+			// 3-of draw (OfflineCardPools.IsSource, SampleDistinct) and Dark Gift offers. The identity rules upstream gates on the
+			// match pool (Discover's dedup and choices, EffectContext.SampleDistinct, the Build-A-Beast part lists,
+			// MatchRandomPool.WithoutSource) do not apply here.
+			config.RunPoolsLegacy = true;
 			// Death Knight decks gain and spend Corpses; the live match already enables them (NativeMatch), and every run
 			// match, headless ones included, plays by the same rule.
 			config.EnableCorpses = true;

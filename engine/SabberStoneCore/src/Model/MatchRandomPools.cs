@@ -13,9 +13,10 @@ namespace SabberStoneCore.Model.RandomPools
     /// <summary>
     /// The card pool a match's legacy random effects (random minion, random card, random spell, Discover) draw from.
     /// Normal mode is built from the match's pinned offline pool manifest with the current card values, so a
-    /// Standard-policy game only ever generates Standard cards. Legacy mode (schema-2 replays and records written
-    /// before the policy was recorded) hands out the very same frozen list objects as before, so those recordings
-    /// stay byte-identical. The pool key is <see cref="GameConfig.PoolFormat"/>, never <see cref="Game.FormatType"/>.
+    /// Standard-policy game only ever generates Standard cards. Legacy mode (schema-2 replays, records written
+    /// before the policy was recorded, and Dungeon Run matches, <see cref="GameConfig.RunPoolsLegacy"/>) hands out the very
+    /// same frozen list objects as before, so those recordings stay byte-identical and run generation keeps the lists it
+    /// was built and tested on. The pool key is <see cref="GameConfig.PoolFormat"/>, never <see cref="Game.FormatType"/>.
     /// </summary>
     public sealed class MatchRandomPool
     {
@@ -105,7 +106,8 @@ namespace SabberStoneCore.Model.RandomPools
         public static MatchRandomPool For(Game game, PoolDestination destination = PoolDestination.Other, IEntity source = null)
         {
             if (game == null) throw new ArgumentNullException(nameof(game));
-            bool legacy = game.LegacyPoolReplay || game.UnversionedRandomPoolReplay;
+            // Replay hosts and Dungeon Run matches (GameConfig.RunPoolsLegacy) keep the frozen lists of their FormatType.
+            bool legacy = game.LegacyRandomPools;
             Census?.Invoke(source?.Card?.Id, legacy);
             if (legacy) return game.FormatType == FormatType.FT_STANDARD ? LegacyStandard : LegacyWild;
             var manifest = game.OfflinePools ?? OfflinePoolManifest.Installed;
