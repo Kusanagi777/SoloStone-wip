@@ -605,9 +605,11 @@ internal static class ClientBridge
                 log.LogInfo("NPC_REPLY_PRIOR match=" + record.Id + " prior=" + NativeDeckInferenceOption.ThisMatch + " nextMatch=" + NativeDeckInferenceOption.Enabled);
                 log.LogInfo("PLAIN_CARDS match=" + record.Id + " thisMatch=" + match.PlainCards + " nextMatch=" + NativePlainCardsOption.Enabled);
 #if ENGINE_SOURCE
-                // Which pool this match's random effects read (the Standard policy, whatever FormatType the client shows).
+                // Which pool this match's random effects read (the Standard policy, whatever FormatType the client shows); legacy=True
+                // is a Dungeon Run match (GameConfig.RunPoolsLegacy), whose random effects read the frozen lists of its FormatType instead.
                 log.LogInfo("MATCH_RANDOM_POOL match=" + record.Id + " pool=" + SabberStoneCore.Model.RandomPools.MatchRandomPool.PolicyVersion
-                    + " format=" + match.Game.PoolFormat + " formatType=" + match.Game.FormatType + " manifest=" + match.Game.OfflinePools.Hash);
+                    + " format=" + match.Game.PoolFormat + " formatType=" + match.Game.FormatType + " manifest=" + match.Game.OfflinePools.Hash
+                    + " legacy=" + match.Game.RunPoolsLegacy);
 #endif
                 var npc = NpcCatalog.ForDeck(record.Opponent);
                 var humanDeck = player ?? LocalDecks.Get(record.Deck);
