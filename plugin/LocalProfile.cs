@@ -2392,7 +2392,7 @@ public sealed partial class LocalProfile : IDisposable
             bool unrated = placement.NpcId == null && placement.DeckId == null && !pending && match.NpcRating == null;
             bool world = placement.NpcId != null && placement.DeckId != null && match.NpcId != null;
             if ((!unrated && !world) || !ValidNpcFields(placement.NpcId, placement.DeckId, placement.Rating)
-                || match.DebugScenario || !ArenaRules.IsRanked(match.Mode))
+                || match.NeverSettles || !ArenaRules.IsRanked(match.Mode))
                 throw new InvalidOperationException("Invalid placement opponent.");
         }
         if (match.RivalGold != 0 && (match.RivalGold != LocalNpcRecord.RivalSettleGold || pending || match.Result != "Won"
