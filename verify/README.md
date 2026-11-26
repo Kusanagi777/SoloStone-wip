@@ -34,6 +34,7 @@ suites check that repository data files are LF only. `verify/.gitattributes` kee
 verify/
   README.md  MANIFEST.md  .gitignore  .gitattributes
   Directory.Build.props        imported by every suite .csproj: $(SoloStoneRoot) $(VerifyRoot) $(EngineDll) $(EngineDir)
+  Directory.Build.targets      imported after each suite's items: the four non-Npc files plugin/Npc/** needs (upstream 0.4.0)
   lib/env.sh                   sourced by every runner: VERIFY ROOT SUITES FIX BASE OUT ENGINE_DLL UP
   lib/suites.sh                the suite registry: BUILD_LIST (83), RUN_LIST (70), HALL_BASE + HALL_LIST (38), PILOT_LIST
   lib/VerifyPaths.cs           compiled into every suite: VerifyPaths.Root/Repo/Data/Fixture/Out/ReadText/WindowsText

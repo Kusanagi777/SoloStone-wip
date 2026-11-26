@@ -1,0 +1,16 @@
+<Project>
+  <!-- Imported automatically by every project under verify/, after the project's own items (Directory.Build.props runs
+       before them, so it cannot see what a suite compiles). Since upstream 0.4.0, plugin/Npc/** depends on four plugin
+       files outside Npc/: NpcDifficultyIds.cs (Npc/World/NpcDifficulty.cs), GrindTiers.cs (Npc/BrainOptions.cs),
+       arena/ArenaMatchmaker.cs (ArenaMatchmaker and ArenaDeckCatalog, Npc/World/NpcWorldRuntime.cs) and
+       arena/ArenaReplyTable.cs (Npc/DeckInference.cs). Every suite that compiles the NPC sources (it compiles
+       Npc/World/NpcDifficulty.cs; suites that take only Npc/World/NpcWorldJson.cs do not) gets them here, once, instead
+       of in each .csproj. The Remove keeps a suite that already lists one of them from compiling it twice. -->
+  <ItemGroup Condition="'@(Compile->AnyHaveMetadataValue('Filename', 'NpcDifficulty'))' == 'true'">
+    <Compile Remove="$(SoloStoneRoot)plugin/NpcDifficultyIds.cs;$(SoloStoneRoot)plugin/GrindTiers.cs;$(SoloStoneRoot)plugin/arena/ArenaMatchmaker.cs;$(SoloStoneRoot)plugin/arena/ArenaReplyTable.cs" />
+    <Compile Include="$(SoloStoneRoot)plugin/NpcDifficultyIds.cs" Link="NpcDifficultyIds.cs" />
+    <Compile Include="$(SoloStoneRoot)plugin/GrindTiers.cs" Link="GrindTiers.cs" />
+    <Compile Include="$(SoloStoneRoot)plugin/arena/ArenaMatchmaker.cs" Link="arena/ArenaMatchmaker.cs" />
+    <Compile Include="$(SoloStoneRoot)plugin/arena/ArenaReplyTable.cs" Link="arena/ArenaReplyTable.cs" />
+  </ItemGroup>
+</Project>
