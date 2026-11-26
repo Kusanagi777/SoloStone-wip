@@ -5,7 +5,7 @@ using System.Linq;
 using System.Xml.Serialization;
 
 // Dungeon Run save (design R1, R11, R13): one sidecar per profile directory, dungeon-run.xml.
-// Kept out of LocalProfileData so the strict V15 profile schema is untouched. Public for XmlSerializer.
+// Kept out of LocalProfileData so the strict V17 profile schema is untouched (it only flags a run fight's Pending). Public for XmlSerializer.
 // Version 2 (class, deck, power) adds fields only; a version-1 file loads as-is and DungeonRunMigration upgrades it.
 // Version 3 (the shared draft catalog) adds fields only: a run's CatalogVersion (absent = 0, a legacy run pinned to the
 // fixed bundles), its bucket takes and the cards (and grant cards) of each bundle offer.
