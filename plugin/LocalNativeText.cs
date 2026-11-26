@@ -27,12 +27,18 @@ internal static class LocalNativeText
 
     internal static IReadOnlyCollection<string> SupportedIds => TextByNativeId.Keys;
 
+    // Dungeon Run's names and texts over borrowed client entities (DungeonRunRuntime.TryName/TryText). The run runtime sets
+    // both in NativeDungeonRunUI.Initialize, before any run match or picker can exist; null (before that, or in a build
+    // without the Dungeon Run client code, such as the upstream test projects) means no override.
+    internal delegate bool RunCardString(string cardId, out string value);
+    internal static RunCardString RunName, RunText;
+
     internal static bool TryGetNameOverride(bool localContext, string cardId, Func<string, string> transform,
         out string name)
     {
         name = null;
         // A Dungeon Run match shows its own names over borrowed client entities.
-        if (transform != null && DungeonRunRuntime.TryName(cardId, out string runName))
+        if (transform != null && RunName != null && RunName(cardId, out string runName))
         {
             name = transform(runName);
             return true;
@@ -118,7 +124,7 @@ internal static class LocalNativeText
         if (!staged || string.IsNullOrEmpty(cardId) || defaultVariant == null) return false;
         try
         {
-            if (DungeonRunRuntime.TryText(cardId, out string runText))
+            if (RunText != null && RunText(cardId, out string runText))
             {
                 text = NormalizeRawText(defaultVariant(runText));
                 return !string.IsNullOrEmpty(text);

@@ -72,6 +72,9 @@ internal static class NativeDungeonRunUI
         log = logger;
         // Every reason the mode disables itself (and its ready line) goes to the plugin log.
         DungeonRunRuntime.Log = message => logger?.LogWarning(message);
+        // The run's card names and texts over borrowed client entities (LocalNativeText builds without the run sources).
+        LocalNativeText.RunName = DungeonRunRuntime.TryName;
+        LocalNativeText.RunText = DungeonRunRuntime.TryText;
         if (initialized) return;
         initialized = true;
         harmony.Patch(AccessTools.Method(typeof(BnetBar), "HandleEscapeKey"),

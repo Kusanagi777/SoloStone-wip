@@ -35,9 +35,10 @@ internal static class NativeMenuFlow
         return NativeMenuTarget.None;
     }
 
-    // runBuildLeaving: a Build Deck editor session is leaving CM (design K "Belt"); the formula's tested home is DungeonRunEditor.
+    // runBuildLeaving: a Build Deck editor session is leaving CM (design K "Belt"). DungeonRunEditor.ExitAllowed is the same
+    // formula, kept as its mirror (the verify suites test it there; this file builds without the Dungeon Run sources).
     internal static bool CollectionExitAllowed(bool loggedIn, bool localActive, bool pickerOrigin, bool runBuildLeaving = false) =>
-        DungeonRunEditor.ExitAllowed(loggedIn, localActive, pickerOrigin, runBuildLeaving);
+        loggedIn || localActive && (pickerOrigin || runBuildLeaving);
 
     internal static bool FatalPackDisconnectReturnsHome(bool replayActive) => !replayActive;
 }
