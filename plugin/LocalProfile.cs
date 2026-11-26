@@ -770,6 +770,10 @@ public sealed partial class LocalProfile : IDisposable
         int firstPlayer = armedFirstPlayer ?? StableSeed.MatchFirstPlayer(seed); armedFirstPlayer = null;
         string npcDifficulty = armedNpcDifficulty; armedNpcDifficulty = null;
         if (npcDifficulty == NpcDifficultyIds.Hard || npcId == null) npcDifficulty = null;
+        // A Dungeon Run fight is no world encounter: its boss plays the run's own pilot and ignores the save's NPC difficulty
+        // (owner decision), so it has no NPC (hence no difficulty stamp, above), mode or placement opponent.
+        if (dungeonRun && (npcId != null || mode != null || placementOpponent != null))
+            throw new ArgumentException("A Dungeon Run fight has no NPC encounter, mode or placement opponent.");
         if (npcDifficulty != null && !NpcDifficultyIds.IsSelectable(npcDifficulty)) throw new ArgumentException("Invalid NPC difficulty.");
         if (!ValidNpcFields(npcId, npcDeckId, npcRating)) throw new ArgumentException("Invalid NPC encounter.");
         if (mode != null && !CasualRules.IsCasual(mode) && !ArenaRules.IsArena(mode)) throw new ArgumentException("Unknown match mode.");

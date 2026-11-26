@@ -66,6 +66,9 @@ if (args.Length == 0)
     var premiumRoot = Path.Combine(Path.GetTempPath(), "hs-deck-premiums-" + Guid.NewGuid());
     Directory.CreateDirectory(premiumRoot);
     try { DeckPremiumChecks.Run(premiumRoot); } finally { Directory.Delete(premiumRoot, true); }
+    var dungeonRunRoot = Path.Combine(Path.GetTempPath(), "hs-dungeon-run-profile-" + Guid.NewGuid());
+    Directory.CreateDirectory(dungeonRunRoot);
+    try { DungeonRunProfileChecks.Run(dungeonRunRoot); } finally { Directory.Delete(dungeonRunRoot, true); }
     CraftingChecks.Run();
     TurnTimerOptionChecks.Run();
     FpsCounterOptionChecks.Run();
