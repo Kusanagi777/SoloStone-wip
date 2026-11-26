@@ -135,11 +135,56 @@ internal static class NativeUIProjection
     internal static bool ForcesCorePlayability(bool active, string cardId) =>
         active && LocalCoreProgression.IsAvailable(cardId);
 
+    // #87: offline the client has no set-rotation timings, so it calls every set Standard. These answer instead, from the
+    // engine's Standard rule (LocalCardCatalog.IsStandard). Null leaves the client's own answer (inactive, or not ours).
+    // A card: Wild when the engine knows it as a collectible card outside Standard (Basic, Classic, Hall of Fame).
+    // Memoized: the client asks for every card in every filter pass (EntityBase.GetCardSet is hot). The meta is fixed per process.
+    private static readonly Dictionary<string, bool?> nativeWild = new Dictionary<string, bool?>(StringComparer.Ordinal);
+    internal static bool? NativeCardIsWild(bool active, string cardId)
+    {
+        if (!active || cardId == null) return null;
+        lock (nativeWild)
+        {
+            if (nativeWild.TryGetValue(cardId, out bool? known)) return known;
+            SabberStoneCore.Model.Card card;
+            try { card = SabberStoneCore.Model.Cards.FromId(cardId); } catch (KeyNotFoundException) { card = null; }
+            // Heroes (base heroes are Basic-set collectibles, skins HERO_SKINS) are never Wild cards: leave them to the client.
+            // An unreleased meta set's cards (BE) are not Wild either, just not out yet: like their set, leave them to the client.
+            bool? wild = card == null || !card.Collectible || card.Type == SabberStoneCore.Enums.CardType.HERO
+                || LocalCardCatalog.IsUnreleasedMetaSet((int)card.Set) ? (bool?)null : !LocalCardCatalog.IsStandard(card);
+            nativeWild[cardId] = wild;
+            return wild;
+        }
+    }
+    // A set: rotated unless it is an active-meta set or EVENT; INVALID (cards whose set arrives only with server timings,
+    // Core reprints among them) and an unreleased meta set (a future expansion) keep the client's answer.
+    internal const int NativeEventSet = 1941, NativeLegacySet = 1635;
+    // Only real card sets are answered: a set holding some engine collectible non-hero card, or Legacy (NativeFallbackSet);
+    // hero skins, Tavern Brawl, Battlegrounds, missions and other non-card sets keep the client's answer.
+    private static readonly Lazy<HashSet<int>> engineCardSets = new Lazy<HashSet<int>>(() => new HashSet<int>(
+        SabberStoneCore.Model.Cards.All.Where(card => card.Collectible && card.Type != SabberStoneCore.Enums.CardType.HERO)
+            .Select(card => (int)card.Set)) { NativeLegacySet });
+    internal static bool? NativeSetIsRotated(bool active, int setId)
+    {
+        if (!active || setId == 0 || LocalCardCatalog.IsUnreleasedMetaSet(setId) || !engineCardSets.Value.Contains(setId)) return null;
+        return !(setId == NativeEventSet || LocalCardCatalog.IsStandardSet(setId));
+    }
+    // The set the client shows for a card it has no set for (INVALID): Legacy for a Wild Basic/Classic card, so set
+    // filters, which work by set, treat it as Wild like the Classic (EXPERT1) cards that keep their own set. Null keeps it.
+    internal static int? NativeFallbackSet(bool active, string cardId) =>
+        NativeCardIsWild(active, cardId) == true ? NativeLegacySet : (int?)null;
+
     // This bypasses unavailable native event timing; collection ownership is checked separately.
     private static readonly Lazy<HashSet<string>> testStandardIds = new Lazy<HashSet<string>>(() =>
         new HashSet<string>(LocalDecks.TestStandardCardIds, StringComparer.Ordinal));
     internal static bool ForcesTestPlayability(bool active, string cardId) =>
         active && cardId != null && (testStandardIds.Value.Contains(cardId) || LocalDecks.IsLegalDeckbuildingCard(cardId));
+
+    // A deck's hero card goes through the same event check when its deck box is opened or picked. The client ties
+    // Illidan (HERO_10) to the "bt_gameplay" event, which is never active offline, so Demon Hunter decks showed
+    // "This class is not yet available." The other base heroes use "always".
+    internal static bool ForcesHeroPlayability(bool active, string cardId) =>
+        active && cardId != null && LocalDecks.PlayerHeroes.Contains(cardId);
 
     internal static bool AcknowledgeAndRefreshCore(LocalProfile profile, string matchId, Action refresh, out Exception refreshError)
     {
@@ -708,6 +753,10 @@ internal static class NativeUIProjection
     // gate must also pass, or New Deck would lead to a hero pick whose create is refused.
     internal static bool ShowNewDeckButton(bool nativeShows, int personalCount, int sessionLoanerCount) =>
         nativeShows && PersonalDeckBlocker(personalCount, sessionLoanerCount) == null;
+    // Which creation requests the local draft path serves: a plain new deck (normal source, no pasted code), or a pasted deck
+    // whose code the import already planned (the plan is what fills the draft; an unplanned paste stays unsupported).
+    internal static bool OwnsCreateSource(bool normalSource, bool pastedSource, bool hasPastedCode, bool importPlanned) =>
+        normalSource && !hasPastedCode || pastedSource && hasPastedCode && importPlanned;
     internal static bool CanCreateDraft(bool normalDeck, bool normalSource, bool supportedHero, bool standardFormat, int personalCount,
         int sessionLoanerCount) =>
         normalDeck && normalSource && supportedHero && standardFormat && CanAddPersonalDeck(personalCount, sessionLoanerCount);
@@ -768,7 +817,7 @@ internal static class NativeUIProjection
         if (resolved == null) throw new InvalidOperationException("Selected deck is missing.");
         if (!personal)
         {
-            if (profile.IsLoanerHidden(selected)) throw new InvalidOperationException("That starter deck is hidden. Restore starter decks in Options.");
+            if (profile.IsLoanerHidden(selected)) throw new InvalidOperationException("That starter deck is hidden. Restore starter decks in Options > SoloStone Options.");
             if (!PlayerLoanerKeys.Contains(selected) && !AllowsTestLoaners(profile)) throw new InvalidOperationException(TestLoanerRefusal);
             ValidateSelection(selected, resolved.Hero, resolved.CardIds.ToArray(), new Dictionary<string, int>());
             ValidateMatchDeckBinding(selected, null);
@@ -780,7 +829,7 @@ internal static class NativeUIProjection
             throw new InvalidOperationException("Custom deck identity is invalid.");
         LocalCustomDeck saved = profile.GetDraft(nativeId) ?? throw new InvalidOperationException("Custom deck no longer exists.");
         if (!profile.IsDeckComplete(nativeId))
-            throw new InvalidOperationException("The saved deck is incomplete. Acquire missing cards before playing.");
+            throw new InvalidOperationException(profile.NotPlayableReason(nativeId));
         ValidateCustomStart(profile, nativeId, saved, resolved);
         resolved.WithSideboards(saved.Sideboards, true).Build();
         ValidateMatchDeckBinding(selected, resolved);
@@ -808,6 +857,15 @@ internal static class NativeUIProjection
         && callback.Method == method && ReferenceEquals(callbackData, userData);
     internal static bool OwnsDeleteResponse(bool active, bool currentCollection, bool confirm) =>
         active && currentCollection && confirm;
+    // The class picker shows each class's favourite hero, and the client creates the new deck with the picked button's
+    // card, so a favourite skin arrives instead of the class hero. The deck is made for the class hero with no
+    // override, so it shows the favourite, as it does online. A card that is neither stays unsupported (null).
+    internal static string CreateRequestHero(string heroCardId, Func<string, string> skinClass)
+    {
+        if (heroCardId == null || LocalDecks.PlayerHeroes.Contains(heroCardId)) return heroCardId;
+        string hero = skinClass(heroCardId);
+        return hero != null && LocalDecks.PlayerHeroes.Contains(hero) ? hero : null;
+    }
     internal static bool OwnsCreateRequest(bool active, bool currentCollection, bool allowed, bool heroOverridden) =>
         active && currentCollection && allowed && !heroOverridden;
     internal static bool OwnsPersonalDeckEditor(bool active, bool currentCollection, bool currentManager,
@@ -834,10 +892,10 @@ internal static class NativeUIProjection
         + ErrorDetail(detail) + ". Resolve the error and retry.";
     internal static string DeckWriteFailureMessage(string operation, long id, string detail)
     {
-        if (operation != "create" && operation != "save" && operation != "delete")
+        if (operation != "create" && operation != "save" && operation != "delete" && operation != "import")
             throw new ArgumentException("Unknown deck operation.", nameof(operation));
         return "Local deck " + operation + " failed for " + id + ": "
-            + ErrorDetail(detail) + ". Fix the deck and retry.";
+            + ErrorDetail(detail) + (operation == "import" ? ". Nothing was saved. Try the import again." : ". Fix the deck and retry.");
     }
     internal static string ReorderRefreshFailureMessage(bool committed, string detail) =>
         (committed ? "Deck order was saved" : "Deck order is unchanged")
@@ -1053,7 +1111,12 @@ internal static class NativeUIProjection
     internal static bool AllowedPreference(string name) => name == "COLLECTION_MANAGER" || name == "PLAYER_FLAGS";
     internal static bool AllowedPreferenceSave(string key, string subkey, long[] values) => key == "COLLECTION_MANAGER"
         || key == "PLAYER_FLAGS" && subkey == "PLAYER_FLAGS_HAS_SEEN_MASS_PACK_OPENING_TOOLTIP"
-            && values != null && values.Length == 1 && values[0] == 1;
+            && values != null && values.Length == 1 && values[0] == 1
+        || key == "PLAYER_FLAGS" && AllowedArenaPreference(subkey, values);
+    internal static bool AllowedArenaPreference(string subkey, long[] values) => values != null && values.Length == 1
+        && (subkey == "PLAYER_FLAGS_LAST_SEEN_ARENA_SEASON" && values[0] == 1
+            || subkey == "PLAYER_FLAGS_SHOULD_START_UNDERGROUND_ARENA" && values[0] == 0
+            || subkey == "PLAYER_FLAGS_HAS_SEEN_UNDERGROUND_UNLOCK_ANIMATION" && values[0] == 1);
     // Format picker modes, as the popup's own event and object names spell them (WILD_BUTTON_CLICKED, ...).
     internal static readonly string[] FormatPickerModes = { "STANDARD", "WILD", "CASUAL", "CLASSIC", "TWIST" };
     // Which mode a picker button selects: a single mode named by its own send-event actions wins; otherwise the nearest
@@ -1103,6 +1166,17 @@ internal static class NativeUIProjection
         return (property, source.R * DisabledFormatBrightness, source.G * DisabledFormatBrightness,
             source.B * DisabledFormatBrightness, source.A);
     }
+    internal static int DeathKnightTipBit(string subkeyName)
+    {
+        switch (subkeyName)
+        {
+            case "HAS_SEEN_DK_DECK_BUILDING_INTRO_TUTORIAL": return 0;
+            case "HAS_SEEN_DK_DECK_BUILDING_TRIPLE_RUNES_POPUP": return 1;
+            case "HAS_SEEN_DK_DECK_BUILDING_RUNE_SLOT_AVAILABLE_POPUP": return 2;
+            case "HAS_SEEN_DK_DECK_BUILDING_CANNOT_ADD_RUNES_POPUP": return 3;
+            default: return -1;
+        }
+    }
     internal static bool TryGetOnboardingOption(bool isolated, string option, out bool value)
     {
         value = false;
@@ -1119,6 +1193,8 @@ internal static class NativeUIProjection
             case "HAS_SEEN_MULLIGAN":
             case "HAS_SEEN_THE_COIN":
             case "HAS_SEEN_STEALTH_TAUNTER":
+                value = true;
+                return true;
             case "IN_RANKED_PLAY_MODE":
                 value = !CasualPlayMode;
                 return true;

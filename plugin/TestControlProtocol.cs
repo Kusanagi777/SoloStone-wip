@@ -78,10 +78,12 @@ internal sealed class BoardActorFaultTracker
             + (time - sinceTime).ToString("0.0", CultureInfo.InvariantCulture));
 }
 
-// No Unity/client types: this is also compiled by tests/test-control.
+// No Unity/client types: the test-control suite compiles its request validation (tests/test-control/extract_protocol.py),
+// and the launcher tests (installer/SoloStone.Launcher.Tests) read it as text.
 internal static class TestControlProtocol
 {
     internal const int MaxLine = 64 * 1024, MaxQueue = 32, MaxResponse = 1024 * 1024, MaxLedger = 1024;
+    internal const int BoardTraceMaxFrames = 1200;
     internal const int MulliganReadyFrames = 10, MulliganSendSeconds = 15, ChoiceReadyFrames = 3, EndTurnReadyFrames = 2;
     internal static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
     private const string StringToken = "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*\"";
@@ -222,10 +224,14 @@ internal sealed class ControlRequest
     internal readonly string Id, Command, Hash;
     internal readonly JsonNode Fields;
     internal readonly DateTime ReceivedUtc = DateTime.UtcNow;
-    internal bool Mutation => Command == "recover-choice" || Command == "act" || Command == "end-turn" || Command == "mulligan-confirm" || Command == "concede" || Command == "choose" || Command == "press" || Command == "shop-purchase"
-        || Command == "squelch" || Command == "unsquelch" || Command == "emote" || Command == "npc-emote" || Command == "npc-concede" || Command == "human-defeat" || Command == "premium-unlock-prepare" || Command == "ui-hover" || Command == "ui-unhover" || Command == "ui-escape" || Command == "choice-click" || Command == "entity-drag" || Command == "ui-drag" || Command == "ui-scroll" || Command == "open-packs" || Command == "achievement-prime" || Command == "turn-timer-debug" || Command == "spell-stall-arm";
+    internal bool Mutation => Command == "cancel-target" || Command == "recover-choice" || Command == "act" || Command == "end-turn" || Command == "mulligan-confirm" || Command == "concede" || Command == "choose" || Command == "press" || Command == "shop-purchase"
+        || Command == "squelch" || Command == "unsquelch" || Command == "emote" || Command == "npc-emote" || Command == "npc-concede" || Command == "human-defeat" || Command == "premium-unlock-prepare" || Command == "ui-hover" || Command == "ui-unhover" || Command == "ui-escape" || Command == "choice-click" || Command == "entity-drag" || Command == "ui-drag" || Command == "ui-scroll" || Command == "open-packs" || Command == "achievement-prime" || Command == "turn-timer-debug" || Command == "spell-stall-arm"
+        || Command == "craft-token-grant" || Command == "collection-jump" || Command == "gold-grant" || Command == "shop-quantity-type"
+        || Command == "clipboard-set" || Command == "collection-paste-check";
     // Human emotes the native emote menu offers (EmoteType names); test-control plays them through the native option.
     internal static readonly string[] HumanEmotes = { "GREETINGS", "WELL_PLAYED", "THANKS", "WOW", "OOPS", "THREATEN" };
+    // LocalTokenRarity names, accepted by craft-token-grant.
+    internal static readonly string[] CraftTokenRarities = { "Common", "Rare", "Epic", "Legendary" };
     internal ControlRequest(JsonNode fields)
     {
         Fields = fields;
@@ -244,6 +250,26 @@ internal sealed class ControlRequest
             case "cosmetic-check-status": extras = "runId"; Text("runId"); break;
             case "crafting-state": extras = "cardIds"; if (Has("cardIds")) CardIds(); break;
             case "open-packs": extras = "count"; Integer("count", 1, TestControlPacks.MaxCount); break;
+            // Lab builds only: add ranked craft tokens to the disposable save (#74), as a milestone would.
+            case "craft-token-grant":
+                extras = "rarity count";
+                if (Array.IndexOf(CraftTokenRarities, Text("rarity")) < 0) throw new FormatException("Invalid token rarity");
+                Integer("count", 1, 4);
+                break;
+            // Lab builds only: add gold to the disposable save (shop live checks: multi-pack buy).
+            case "gold-grant": extras = "amount"; Integer("amount", 1, 100000); break;
+            // Lab builds only: type TEXT and Enter into the shop's open type-a-number box (StoreQuantityPrompt).
+            case "shop-quantity-type": extras = "text"; if (!Regex.IsMatch(Text("text"), @"\A-?[0-9]{1,7}\z")) throw new FormatException("Invalid quantity text"); break;
+            // Native Collection page flip to one card (CollectionPageManager.JumpToPageWithCard); no click.
+            case "collection-jump": extras = "cardId"; if (UiRules.CollectionCardId(Text("cardId")) == null) throw new FormatException("Invalid card ID"); break;
+            // Deck-code import live check (#140): put text on the client's clipboard, then drive the Collection's own paste entry.
+            case "clipboard-set": extras = "text"; Text("text", 4096); break;
+            case "collection-paste-check":
+                extras = "mode answer";
+                if (Has("mode") && Text("mode") != "prompt" && Text("mode") != "paste") throw new FormatException("Invalid paste mode");
+                if (Has("answer") && Text("answer") != "yes" && Text("answer") != "no") throw new FormatException("Invalid answer");
+                if (Has("mode") && Has("answer")) throw new FormatException("answer applies to the shown prompt, not to a mode");
+                break;
             case "shop-purchase":
                 extras = "productId quantity kitId";
                 ShopId("productId");
@@ -267,6 +293,8 @@ internal sealed class ControlRequest
                 if (!Has("name") && !Has("source")) throw new FormatException("name or source required");
                 Integer("seconds", 1, 600);
                 break;
+            case "board-trace-start": extras = "frames"; Integer("frames", 1, TestControlProtocol.BoardTraceMaxFrames); break;
+            case "board-trace-read": extras = ""; break;
             case "entity-drag":
                 extras = "matchId optionsId entityId target position click"; Text("matchId"); Integer("optionsId", 0); Integer("entityId", 1);
                 // click: press and release on the source itself (an untargeted board location); exclusive with a destination.
@@ -283,6 +311,10 @@ internal sealed class ControlRequest
                 break;
             case "turn-timer-debug": extras = "matchId seconds"; Text("matchId"); Integer("seconds", 2, 75); break;
             case "hero-skin-spells": extras = "cardId"; Text("cardId"); break;
+            // Read-only: the text SoloStone gives the client for one card ID (its frozen text in the client's language), and the language.
+            case "card-raw-text": extras = "cardId"; Text("cardId"); break;
+            // Read-only: what the client's actors render, by premium (Show Plain Cards, NativePlainCardsOption.Render).
+            case "plain-cards-render": extras = ""; break;
             case "options": case "choices": case "concede": extras = "matchId"; Text("matchId"); break;
             // Native squelch of the NPC opponent (EnemyEmoteHandler) and one human emote: local presentation, no game send.
             case "squelch": case "unsquelch": extras = "matchId"; Text("matchId"); break;
@@ -291,7 +323,7 @@ internal sealed class ControlRequest
                 extras = "matchId achievementId"; Text("matchId");
                 if (Text("achievementId") != "death-knight-grave-expenditure") throw new FormatException("Unsupported achievement fixture.");
                 break;
-            case "npc-concede": case "human-defeat": case "premium-unlock-prepare": case "spell-stall-arm": extras = "matchId"; Text("matchId"); break;
+            case "npc-concede": case "human-defeat": case "premium-unlock-prepare": case "spell-stall-arm": case "cancel-target": extras = "matchId"; Text("matchId"); break;
             case "emote": case "npc-emote":
                 extras = "matchId emote"; Text("matchId");
                 if (Array.IndexOf(HumanEmotes, Text("emote")) < 0) throw new FormatException("Unsupported emote");
@@ -333,7 +365,11 @@ internal sealed class ControlRequest
                 if (Has("screen")) Text("screen");
                 break;
             case "press":
-                extras = "element snapshot timeoutMs button"; UiRules.RequireElementId(Text("element"));
+                extras = "element snapshot timeoutMs button holdMs double"; UiRules.RequireElementId(Text("element"));
+                if (Has("double") && (Integer("double", 0, 1) == 1) && (Has("holdMs") || (Has("button") && Text("button") == "right")))
+                    throw new FormatException("double is a plain left double click");
+                // A held left press: mouse-up after holdMs (at most 5 s), e.g. the shop quantity stepper's hold-to-repeat.
+                if (Has("holdMs")) { Integer("holdMs", 0, 5000); if (Has("button") && Text("button") == "right") throw new FormatException("holdMs is for the left button"); }
                 if (Has("snapshot") && !Regex.IsMatch(Text("snapshot"), @"\A[0-9a-f]{12}\z")) throw new FormatException("Invalid snapshot");
                 if (Has("timeoutMs")) Integer("timeoutMs", 0, UiRules.MaxPressWaitMs);
                 if (Has("button") && Text("button") != "left" && Text("button") != "right") throw new FormatException("Invalid button");
@@ -389,9 +425,9 @@ internal sealed class ControlRequest
             throw new FormatException("Invalid shop ID: " + key);
     }
     internal bool Has(string key) => Fields.ContainsKey(key);
-    internal string Text(string key)
+    internal string Text(string key, int maxLength = 256)
     {
-        if (!Fields.TryGetValue(key, out object value) || !(value is string text) || text.Length == 0 || text.Length > 256)
+        if (!Fields.TryGetValue(key, out object value) || !(value is string text) || text.Length == 0 || text.Length > maxLength)
             throw new FormatException("Invalid string: " + key);
         return text;
     }
@@ -750,6 +786,7 @@ internal static class UiRules
     private static readonly HashSet<string> LocalShopIds = new HashSet<string>(StringComparer.Ordinal) {
         "home.store", "shop.buy", "shop.ack", "shop.back", "shop.page.close", "shop.quantity.cancel", "dialog.confirm", "dialog.cancel",
         "shop.kit.use", "shop.kit.full", // #57 deck kit question (NativeShopKitText)
+        "shop.amount.more", "shop.amount.less", "shop.amount.type", // Pack quantity stepper and its count (NativeShopAmountText)
         "shop.tab.cards", "shop.tab.decks_1", "shop.tab.decks_2", "shop.tab.skins", "shop.tab.themes", // Categories (NativeShopTabs.Ids), then their sub-tabs.
         "shop.tab.packs", "shop.tab.deck_deathknight", "shop.tab.deck_demonhunter", "shop.tab.deck_druid", "shop.tab.deck_hunter", "shop.tab.deck_mage", "shop.tab.deck_paladin",
         "shop.tab.deck_priest", "shop.tab.deck_rogue", "shop.tab.deck_shaman", "shop.tab.deck_warlock", "shop.tab.deck_warrior", "shop.tab.hero_skins", "shop.tab.card_backs",
@@ -780,6 +817,10 @@ internal static class UiRules
     internal const string CraftingCreate = "crafting.create", CraftingDisenchant = "crafting.disenchant", CraftingClose = "crafting.close";
     internal static string DeckHelperChoiceId(string cardId) => PlainWord(cardId, 64) ? "deckhelper.choice." + cardId : null;
     private const string CardBackTile = "collection.cardback.", HeroSkinTile = "collection.heroskin.", HeroClassTile = "collection.heroclass.", CoinTile = "collection.coin.";
+    // Normal card tiles on the Cards pages: right-click opens the native crafting view (CollectionCardVisual.OnRightClick).
+    private const string CardTile = "collection.card.";
+    internal const string CollectionCraftingMode = "collection.craftingmode";
+    internal static string CollectionCardId(string cardId) => PlainWord(cardId, 64) ? CardTile + cardId : null;
     internal static string CollectionCoinId(int coinId) => coinId >= 1 ? CoinTile + coinId : null;
     internal static string CollectionCardBackId(int cardBackId) => cardBackId >= 0 ? CardBackTile + cardBackId : null;
     // Card ids and class names are plain ASCII words; anything else keeps its path id (and no right-click).
@@ -796,6 +837,7 @@ internal static class UiRules
             return int.TryParse(id.Substring(CoinTile.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int coin) && id == CollectionCoinId(coin);
         if (id.StartsWith(CardBackTile, StringComparison.Ordinal))
             return int.TryParse(id.Substring(CardBackTile.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int back) && id == CollectionCardBackId(back);
+        if (id.StartsWith(CardTile, StringComparison.Ordinal)) return id == CollectionCardId(id.Substring(CardTile.Length));
         return id.StartsWith(HeroSkinTile, StringComparison.Ordinal) && id == CollectionHeroSkinId(id.Substring(HeroSkinTile.Length));
     }
     // Coin gestures connect a canonical collection tile and the native deck coin socket.
@@ -816,7 +858,10 @@ internal static class UiRules
     internal static bool IsMatchEscape(string id) => id == GameMenuId || id == GameMenuConcedeId || NativeReportText.IsControl(id);
     // Test control only, production input never reads it: a live match may open Options to prove what it shows there. Not an
     // escape: a frozen or unresolved match still refuses these.
-    internal static bool IsMatchInspection(string id) => id == GameMenuOptionsId || id == OptionsDismissId;
+    // Opening and closing Options > SoloStone Options counts too, their rows do not (ids: OptionsPanelText).
+    internal static bool IsMatchInspection(string id) => id == GameMenuOptionsId || id == OptionsDismissId || OptionsPanelNavigation.Contains(id);
+    private static readonly HashSet<string> OptionsPanelNavigation = new HashSet<string> {
+        "options.solostone", "options.solostone.back", "options.solostone.done", "options.solostone.dismiss" };
     internal static Func<UiElement, bool> GameMenuControlAllowed;
 
     // A press is a left click unless it asks for "right", which only collection preview tiles accept.
@@ -897,7 +942,11 @@ internal static class UiRules
         foreach (var group in elements.GroupBy(element => element.Id).Where(group => group.Count() > 1).ToList())
         {
             int index = 1;
-            foreach (UiElement element in group.OrderByDescending(element => element.Id == "shop.back" && element.Hit).ThenBy(element => element.Y).ThenBy(element => element.X).ThenBy(element => element.Instance))
+            // Arena and Draft controls exist in several native variants (landing, tray, off-screen pages): the pressable on-screen one is the bare id.
+            bool arena = group.Key.StartsWith("arena.", StringComparison.Ordinal) || group.Key.StartsWith("draft.", StringComparison.Ordinal);
+            foreach (UiElement element in group.OrderByDescending(element => element.Id == "shop.back" && element.Hit)
+                .ThenByDescending(element => arena && element.Hit).ThenByDescending(element => arena && element.OnScreen)
+                .ThenByDescending(element => arena && element.Enabled).ThenBy(element => element.Y).ThenBy(element => element.X).ThenBy(element => element.Instance))
                 if (index++ > 1) element.Id += "#" + (index - 1);
         }
     }
@@ -927,7 +976,8 @@ internal static class UiRules
             catch { /* An unavailable gear adapter leaves the bnet type denial in force. */ }
             // Deck guide dialog buttons (guide.next, guide.close; ids exist only on our guide popups): the guide is owner-reviewed deck text that
             // may use words like "buy" or "gift" as game terms, so the popup text is not their context. Like every reviewed semantic id (guide.* is not dialog.*) their GameObject path is not checked either; id, type and label still pass the denylist.
-            bool guide = NativeDeckGuideText.IsDialogButtonId(element.Id);
+            // The language popup's buttons (language.*) likewise: its fixed text says how to add a language in Battle.net.
+            bool guide = NativeDeckGuideText.IsDialogButtonId(element.Id) || GameLanguage.IsDialogButtonId(element.Id);
             // A pack actor's printed card text is not a commerce action (e.g. a card with "Gift" in its name).
             bool packCard = element.Pack?.ContainsKey("cardId") == true && element.Id?.StartsWith("packs.card:", StringComparison.Ordinal) == true;
             element.Denied = packCard ? Deny(element.Type, null, element.Id, null)

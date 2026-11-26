@@ -55,7 +55,7 @@ public sealed partial class LocalProfile
         LocalClassRewardGrant reward = null;
         CommitChange(next => {
             var match = next.Pending;
-            if (match == null || match.Id != matchId || match.DebugScenario || CasualRules.IsCasual(match.Mode)
+            if (match == null || match.Id != matchId || match.DebugScenario || !ArenaRules.IsRanked(match.Mode)
                 || !LocalCoreProgression.Heroes.Contains(match.DeckHero) || next.PackRevealPending)
                 throw new InvalidOperationException("A live Ranked class match is required.");
             var xp = next.ClassXp.Single(row => row.Hero == match.DeckHero);
@@ -72,11 +72,43 @@ public sealed partial class LocalProfile
         return reward;
     }
 
+#if !SOLOSTONE_RELEASE
+    // Test control only (craft-token-grant, lab builds): add ranked craft tokens to this save, as a milestone grant does.
+    internal void GrantCardTokensForTest(LocalTokenRarity rarity, int count)
+    {
+        if (count < 1 || count > 4 || !Enum.IsDefined(typeof(LocalTokenRarity), rarity)) throw new ArgumentOutOfRangeException(nameof(count));
+        CommitChange(next => {
+            if (next.Pending != null || next.PackRevealPending) throw new InvalidOperationException("Finish the pending match or pack reveal first.");
+            switch (rarity)
+            {
+                case LocalTokenRarity.Common: next.CardTokens.Common = checked(next.CardTokens.Common + count); break;
+                case LocalTokenRarity.Rare: next.CardTokens.Rare = checked(next.CardTokens.Rare + count); break;
+                case LocalTokenRarity.Epic: next.CardTokens.Epic = checked(next.CardTokens.Epic + count); break;
+                case LocalTokenRarity.Legendary: next.CardTokens.Legendary = checked(next.CardTokens.Legendary + count); break;
+            }
+            return true;
+        });
+    }
+    internal const int MaximumTestGoldGrant = 100000;
+    // Test control only (gold-grant, lab builds): add gold to this disposable save for shop live checks (multi-pack buy).
+    internal void GrantGoldForTest(int amount)
+    {
+        if (amount < 1 || amount > MaximumTestGoldGrant) throw new ArgumentOutOfRangeException(nameof(amount));
+        CommitChange(next => {
+            if (next.Pending != null || next.PackRevealPending) throw new InvalidOperationException("Finish the pending match or pack reveal first.");
+            next.GoldBalance = checked(next.GoldBalance + amount);
+            return true;
+        });
+    }
+#endif
+
     internal void PersistNewProfile(ProfileOptions options)
     {
         if (FileExists()) throw new InvalidOperationException("Creation cheats apply only to a new save.");
         var next = Snapshot();
         next.GrindTier = options.GrindTier ?? GrindTiers.Default.Id;
+        // NPC difficulty chosen on the Create save form (owner 2026-11-15: new saves start at Medium).
+        next.NpcDifficulty = options.NpcDifficulty ?? NpcDifficultyIds.NewSaveDefault;
         // #57: every new save, cheats included, gets the welcome gift in this same creation commit.
         ApplyWelcome(next);
         if (options.AllCards)
@@ -197,6 +229,9 @@ public sealed partial class LocalProfile
         WelcomeSkipped = EarlierSaveTrace(path);
         if (WelcomeSkipped != null) return false;
         var next = Snapshot();
+        // A brand-new player save made without the Create form (first launch) starts at the new-save difficulty, like the form's
+        // default; an existing save never reaches this branch, so it never gains the field (absent = Hard).
+        next.NpcDifficulty = profileOptions?.NpcDifficulty ?? NpcDifficultyIds.NewSaveDefault;
         ApplyWelcome(next);
         Commit(next);
         return true;

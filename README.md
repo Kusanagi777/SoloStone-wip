@@ -1,23 +1,31 @@
+<p align="center"><img src="docs/images/banner.jpg" alt="SoloStone logo and mascot: a friendly blue stone with a flame on its head, in a tavern at night" width="100%"></p>
+
 # SoloStone
 
 > [!WARNING]
-> **Alpha 0.1.0.** SoloStone is in early playtesting, so bugs and blockers can happen. Feedback is very welcome:
+> **Alpha 0.4.0.** SoloStone is in early playtesting, so bugs and blockers can happen. Feedback is very welcome:
 > if anything goes wrong, tell us on [Discord](https://discord.gg/e45QgKHmC2) or open an
 > [issue](https://github.com/KeyStarr/SoloStone/issues).
+
+> [!NOTE]
+> **From the author.** SoloStone is a one-person hobby project, and the code and docs are in rough shape: so far it
+> was built to work, not to be pretty. If people really want to play it, I'll invest more effort in cleaning it up.
+> I also have a full-time job and a family, so I'm often exhausted and may reply with delays for now. Thanks for your
+> patience.
 
 SoloStone is an unofficial offline single-player mod for Hearthstone®. It requires your own legally obtained Hearthstone client. Not affiliated with, endorsed by, or sponsored by Blizzard Entertainment. Hearthstone is a trademark or registered trademark of Blizzard Entertainment, Inc.
 
 **Play Hearthstone offline, on your own PC, against computer opponents.** You get the game's own screens, ranked and
 casual matches, deck building, packs and progress, all kept on your machine.
 
-[Just want to play?](#just-want-to-play) · [How it works](#how-it-works) · [Contributing](#contributing) · [Build from source](docs/BUILDING.md)
+[Just want to play?](#just-want-to-play) · [How it works](#how-it-works) · [Contributing](#contributing) · [Build from source](docs/BUILDING.md) · [Run the tests](docs/TESTING.md) ([how testing works](docs/TESTING-GUIDE.md))
 
 ## Just want to play?
 
 You need Windows 10 or 11 (64-bit), Hearthstone installed through Battle.net, and about 12.5 GB free.
 
 1. **Quit Battle.net**: right-click its icon in the tray, choose **Quit**. Do this every time before you play.
-2. Download **`SoloStone-Setup-0.1.0.exe`** from the [latest release](https://github.com/KeyStarr/SoloStone/releases/latest).
+2. Download **`SoloStone-Setup-0.4.0.exe`** from the [latest release](https://github.com/KeyStarr/SoloStone/releases/latest).
 3. Run it. Windows shows a blue **"Windows protected your PC"** page, because the installer has no paid code-signing
    certificate. Click **More info**, then **Run anyway**.
 4. Follow the five setup steps. When Windows asks for permission (for the firewall rules), click **Yes**.
@@ -43,6 +51,9 @@ Something went wrong? Tell us on [Discord](https://discord.gg/e45QgKHmC2). The f
 
 The card data file does contain card names and English card text taken from the game, which belong to Blizzard.
 [NOTICE](NOTICE) says what is where.
+
+**Rights holders:** if you represent Blizzard Entertainment or another rights holder and are not OK with this project,
+or with any part of it, please write to KirillLoves@proton.me. I'll reply promptly and we can talk it through.
 
 ## How it works
 
@@ -105,15 +116,10 @@ app and your account are never touched.
   signature. You can turn them off. [INSTALL.md](docs/INSTALL.md) lists exactly what connects.
 - **Card text** comes from SoloStone's own file, in English, so it can differ from your updated client or the live game.
 
-## A note from the author
-
-SoloStone is a one-person hobby project, and the code and docs are in rough shape: so far it was built to work, not to
-be pretty. If people really want to play it, I'll invest more effort in cleaning it up. I also have a full-time job and
-a family, so I'm often exhausted and may reply with delays for now. Thanks for your patience.
-
 ## Contributing
 
-SoloStone is a small project, so for now the most useful help is **issues** ([CONTRIBUTING.md](.github/CONTRIBUTING.md)):
+**Issues and pull requests are welcome** ([CONTRIBUTING.md](.github/CONTRIBUTING.md): commits are signed off, and CI
+runs the public tests). The most useful help is:
 
 | You can | How |
 |---|---|
@@ -121,6 +127,7 @@ SoloStone is a small project, so for now the most useful help is **issues** ([CO
 | Report a wrong card or rule | Name the card (or its ID), say what it did and what it should do. A link to a source helps |
 | Tell us an opponent played badly | Say what it did and what a good player would have done |
 | Build it yourself | [BUILDING.md](docs/BUILDING.md). You need your own Hearthstone client as reference libraries |
+| Send a fix | A pull request, with every commit signed off: [CONTRIBUTING.md](.github/CONTRIBUTING.md), [GIT.md](docs/GIT.md) |
 | Report a security problem | [SECURITY.md](.github/SECURITY.md). Not as a public issue |
 
 Please don't post account details, passwords or tokens, and don't attach game files or card art. Logs can include
@@ -130,11 +137,12 @@ Chat: [Discord](https://discord.gg/e45QgKHmC2)
 
 ### Not there yet
 
-- **The test suite is not published yet.** The card, rules and match tests stay private for now, so a change you
-  make here is not checked by them.
-- **There is no convenient mod or developer mode yet.** If there is demand, we will design proper mod support. Until
-  then, a mod is a set of patches on top of ours: fork the repository and change what you need. Patches and pull
-  requests on top of ours are welcome; we look at them when time allows.
+- **Only part of the test suite is published.** The card, rules, opponent AI, pack, ladder and launcher tests are here
+  and run on GitHub ([TESTING.md](docs/TESTING.md)). The tests that need your own Hearthstone client are here too, as
+  a `client` tier you run yourself, but some of them need card data exported with tools that are not published yet.
+  The live tests on a real test machine stay private, so a change you make here is not checked by them.
+- **There is no mod API or developer mode yet.** If there is demand, it gets designed properly. Until then, a mod is
+  a set of patches on top of ours in your own fork.
 
 ### Repository layout
 
@@ -143,6 +151,9 @@ Chat: [Discord](https://discord.gg/e45QgKHmC2)
 | `engine/` | The rules engine: a modified SabberStone (AGPL) with the newer card mechanics |
 | `plugin/` | The plugin that runs inside the game: game messages, screens, opponents, saves |
 | `installer/` | The setup and the launcher (`SoloStone.exe`), with its tests |
+| `tests/` | The public test suites and the one command that runs them ([TESTING.md](docs/TESTING.md)) |
+| `sim/HsSim/` | The headless simulator behind the golden-game and random-game tests |
+| `research/` | Two small files of proof decks that the tests and the simulator use |
 | `facts/` | The card data for the fixed card set, one file per meta |
 | `data/` | Opponent decks and personalities, card pools, shop, packs and progression data |
 

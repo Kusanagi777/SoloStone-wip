@@ -177,6 +177,10 @@ namespace SabberStoneCore.Model.Entities
 			{
 				if (_logging)
 					Game.Log(LogLevel.DEBUG, BlockType.TRIGGER, "Entity", !Game.Logging ? "" : $"{this} set data {t} to {value}");
+				// Only a fixed set of controller tags is written to the client-facing history: everything below
+				// 1000 plus the few higher ones the client reads. Other controller tags, including all engine-private
+				// state stored here, must not be published. 4806 is the Silver Hand Recruit health bonus (MEND_801)
+				// that the client's card-text builder reads.
 				if (_history && ((int)t < 1000 || t == Actions.HeraldRules.Progress || t == Actions.HeraldRules.Profile || t == GameTag.IMBUE ||
 					t == GameTag.CORPSES || t == GameTag.CORPSES_SPENT_THIS_GAME || t == (GameTag)4806 || t == Actions.BasicHeroPowerRules.SecondaryEntity))
 					if (value + ControllerAuraEffects[t] != this[t])
@@ -318,8 +322,10 @@ namespace SabberStoneCore.Model.Entities
 		public void AddHeroAndPower(in Card heroCard, in Card powerCard = null, in IDictionary<GameTag, int> tags = null, in int id = -1)
 		{
 			// remove hero and place it to the setaside zone
+			int[] playerbound = Hero == null ? null : Actions.PlayerboundHeroTags.Take(Hero);
 			Weapon weapon = null;
 			AuraEffects auraEffects = null;
+			Hero previousHero = Hero;
 			if  (Hero != null)
 			{
 				SetasideZone.MoveTo(Hero, SetasideZone.Count);
@@ -340,10 +346,12 @@ namespace SabberStoneCore.Model.Entities
 			Hero = (Hero) FromCard(this, in heroCard, tags, null, id);
 			Hero[GameTag.ZONE] = (int) Enums.Zone.PLAY;
 			HeroId = Hero.Id;
+            if (playerbound != null) Actions.PlayerboundHeroTags.Give(Hero, playerbound);
 			Hero.HeroPower = FromCard(this, powerCard ?? Cards.FromAssetId(Hero[GameTag.HERO_POWER]),
 				new EntityData { [GameTag.CREATOR] = Hero.Id }) as HeroPower;
 			Hero.Weapon = weapon;
 			Hero.AuraEffects = auraEffects;
+			Actions.CorpseRules.CarryPlayerDeathrattle(previousHero, Hero);
 		}
 
 		/// <summary>
@@ -567,7 +575,7 @@ namespace SabberStoneCore.Model.Entities
 						{
 							if (SecretZone.IsFull) // REQ_SECRET_CAP
 								return;
-							if (SecretZone.Any(p => p.Card.AssetId == card.AssetId)) // REQ_UNIQUE_SECRET
+							if (SecretZone.HasSameCard(card)) // REQ_UNIQUE_SECRET, a reprint counts as the same Secret (#225)
 								return;
 						}
 
