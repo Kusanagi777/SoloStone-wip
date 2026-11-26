@@ -57,6 +57,10 @@
   </ItemGroup>
   <ItemGroup Condition="'$(ClientTransport)' == 'true'">
     <Compile Include="../../plugin/NativeMatch.cs" Link="NativeMatch.cs" />
+    <!-- NativeMatch's run constructor names DungeonRunBossPilot and DungeonRun (LegacyDeckMax, MinBossDeck): the client-free
+         Dungeon Run source set that verify/ suites compile (plugin/DungeonRun without DungeonRunRuntime, the plugin host). -->
+    <Compile Include="../../plugin/DungeonRun/*.cs" Exclude="../../plugin/DungeonRun/DungeonRunRuntime.cs" LinkBase="DungeonRun" />
+    <Compile Include="../../plugin/NativeDungeonRunText.cs" Link="NativeDungeonRunText.cs" />
     <Compile Include="../../plugin/NativePetReactions.cs" Link="NativePetReactions.cs" />
     <Compile Include="../../plugin/NativePetLikes.cs" Link="NativePetLikes.cs" />
     <Compile Include="../../plugin/CopyTransportBridge.cs" Link="CopyTransportBridge.cs" />

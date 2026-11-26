@@ -20,6 +20,10 @@ internal static class ClientBridge
     // No native client defs here; debug scenarios are never armed in transport.
     internal static bool ClientKnowsCard(string cardId) => false;
     internal static void ConcedeLocal() => throw new System.NotSupportedException();
+    // Dungeon Run (LocalLadder.StartRun, DungeonRunRuntime): never ready, so the run data never loads and no run fight starts.
+    internal static bool Ready => false;
+    internal static PreparedLocalMatch PrepareRunMatch(SabberStoneCore.CardSets.DungeonRun.RunMatchPlan plan, DungeonRunBossPilot boss,
+        int seed, string deck, string opponent, int deckMax = DungeonRun.LegacyDeckMax) => throw new System.NotSupportedException();
 }
 
 internal static class NativeTestControl
