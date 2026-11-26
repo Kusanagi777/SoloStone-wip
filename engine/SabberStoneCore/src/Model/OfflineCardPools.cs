@@ -237,10 +237,12 @@ namespace SabberStoneCore.Model
             return candidates.Count == 0 ? null : candidates[random.Next(candidates.Count)];
         }
 
-        /// <summary>Pick with rejected cards left out first: the same pool and empty-pool fallback setting (off) as Pick, one Next(count) draw.</summary>
+        /// <summary>Pick with rejected cards left out first: the same pool and empty-pool fallback setting (off) as Pick, one Next(count) draw.
+        /// The pool passes this game's generation filter first (<see cref="ForGame(Game, IReadOnlyList{Card})"/>), as in every other
+        /// game overload: the same list outside a run match, so non-run draws do not change.</summary>
         internal static Card Pick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination, Func<Card, bool> exclude)
         {
-            var candidates = Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, false).Where(card => !exclude(card)).ToArray();
+            var candidates = ForGame(game, Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, false)).Where(card => !exclude(card)).ToArray();
             return candidates.Length == 0 ? null : candidates[game.Random.Next(candidates.Length)];
         }
     }
