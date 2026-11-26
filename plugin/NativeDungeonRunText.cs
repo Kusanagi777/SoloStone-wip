@@ -238,9 +238,11 @@ internal static class NativeDungeonRunText
 
     internal static string BundleLine(string theme, IEnumerable<string> cards) => theme + ": " + string.Join(", ", cards);
 
-    // Pool themes are lower-case ids ("battlecry"): shown capitalised.
+    // Pool themes are lower-case ids ("battlecry"): shown capitalised; no theme reads ThemelessLabel (the run screen shows it
+    // through NativeDungeonRunUI.ThemeText).
+    internal const string ThemelessLabel = "Cards";
     internal static string ThemeName(string theme) =>
-        string.IsNullOrEmpty(theme) ? "Cards" : theme.Substring(0, 1).ToUpperInvariant() + theme.Substring(1);
+        string.IsNullOrEmpty(theme) ? ThemelessLabel : theme.Substring(0, 1).ToUpperInvariant() + theme.Substring(1);
 
     internal static string ResultLine(bool won, int floor) => won ? "You won the run!" : "Defeated on floor " + floor + ".";
     // An act run's result, in the hub's act wording: "Defeated in Act II . Floor 3 of 5 (8 of 15)." for a lost fight, "Run

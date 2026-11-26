@@ -1428,8 +1428,8 @@ internal static class NativeDungeonRunPicker
         {
             RetirePager();
             pageSource = back;
-            pagePrevious = PageButton(back, NativeDungeonRunText.TrayPreviousLabel, -1);
-            pageNext = PageButton(back, NativeDungeonRunText.TrayNextLabel, 1);
+            pagePrevious = PageButton(back, NativeDungeonRunText.TrayPreviousLabel, NativeDungeonRunText.TrayPreviousLabel, -1);
+            pageNext = PageButton(back, NativeDungeonRunText.TrayNextLabel, TrayNextText, 1);
         }
         Camera camera = CameraUtils.FindFirstByLayerMask(1 << back.gameObject.layer);
         if (camera == null) { HidePager(); return "waiting (no camera)"; }
@@ -1474,7 +1474,7 @@ internal static class NativeDungeonRunPicker
         bool wasShown = pagePrevious.gameObject.activeSelf || pageNext.gameObject.activeSelf;
         ShowPageButton(pagePrevious, NativeDungeonRunText.TrayPreviousLabel, needPrevious, camera, back,
             from + new Vector3(spot.PreviousX + backRect.Value.W / 2 - backX, plateY, 0));
-        ShowPageButton(pageNext, NativeDungeonRunText.TrayNextLabel, needNext, camera, back,
+        ShowPageButton(pageNext, TrayNextText, needNext, camera, back,
             from + new Vector3(spot.NextX + backRect.Value.W / 2 - backX, plateY, 0));
         // Once a plate has been up a frame, its own bounds must clear Back, Choose and every button shown (NativeDeckPickerGuide's
         // Touches): a pivot or scale off from the plan fails closed (UpdatePager retires the plates) rather than sit on a control.
@@ -1503,7 +1503,11 @@ internal static class NativeDungeonRunPicker
 
     // A Back clone that turns the page by delta (NativeDeckPickerGuide.Create's steps; NativeButtonKit.Fit keeps Back's plate and
     // bounds the label to its cream window, and never throws: an unsliced plate keeps its art).
-    private static UIBButton PageButton(UIBButton back, string label, int delta)
+    // The Next plate's word: the client's own (upstream's label rule, NativeStrings), English without a translation. Object
+    // names and log lines keep the English label.
+    private static string TrayNextText => NativeStrings.Get("GLOBAL_BUTTON_NEXT", NativeDungeonRunText.TrayNextLabel);
+
+    private static UIBButton PageButton(UIBButton back, string label, string text, int delta)
     {
         UIBButton clone = null;
         try
@@ -1512,7 +1516,7 @@ internal static class NativeDungeonRunPicker
             clone.name = "SoloStoneTrayPage" + label;
             clone.ClearEventListeners();
             clone.BubbleUpEvent = "";
-            clone.SetText(label);
+            clone.SetText(text);
             var fit = NativeButtonKit.Fit(clone);
             clone.gameObject.SetActive(false);
             clone.SetEnabled(true);
@@ -1528,7 +1532,7 @@ internal static class NativeDungeonRunPicker
         }
     }
 
-    private static void ShowPageButton(UIBButton button, string label, bool shown, Camera camera, UIBButton back, Vector3 screen)
+    private static void ShowPageButton(UIBButton button, string text, bool shown, Camera camera, UIBButton back, Vector3 screen)
     {
         if (button == null) return;
         if (!shown) { if (button.gameObject.activeSelf) button.gameObject.SetActive(false); return; }
@@ -1537,7 +1541,7 @@ internal static class NativeDungeonRunPicker
         if (!button.gameObject.activeSelf)
         {
             button.gameObject.SetActive(true);
-            button.SetText(label); // in case the cloned label re-localized while hidden (as NativeDeckPickerGuide)
+            button.SetText(text); // in case the cloned label re-localized while hidden (as NativeDeckPickerGuide)
         }
     }
 
@@ -1591,7 +1595,7 @@ internal static class NativeDungeonRunPicker
                 : trayChosen ? "a hero was chosen on this visit of the tray"
                 : UniversalInputManager.Get()?.IsDialogActive() == true ? "a dialog is up"
                 : plate == null || !plate.gameObject.activeInHierarchy || !plate.IsEnabled() ? "the control is not up" : "";
-            if (refused.Length != 0) { Log("tray page " + (delta < 0 ? "Previous" : "Next") + " ignored: " + refused); return; }
+            if (refused.Length != 0) { Log("tray page " + (delta < 0 ? NativeDungeonRunText.TrayPreviousLabel : NativeDungeonRunText.TrayNextLabel) + " ignored: " + refused); return; }
             int pages = NativeDungeonRunText.Pages(trayRows.Count, trayPerPage);
             int target = NativeDungeonRunText.ClampPage(trayPage + delta, trayRows.Count, trayPerPage);
             if (target == trayPage) return;

@@ -25,7 +25,7 @@ internal static class NativeDungeonRunTavernUI
         {
             result.Lines.Add(NativeDungeonRunText.TavernClosedCaption);
             result.Row(NativeDungeonRunText.LeaveTavernId, NativeDungeonRunText.LeaveTavernLabel, () => nodeAction(rules.LeaveTavern));
-            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, close);
+            result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, close);
             return;
         }
         string Card(string candidate)
@@ -51,7 +51,7 @@ internal static class NativeDungeonRunTavernUI
                 string captured = candidate;
                 result.Row(NativeDungeonRunText.TavernChooseIdPrefix + candidate + "#" + n++, Card(candidate), () => nodeAction(s => rules.ChooseTavern(s, captured)));
             }
-            result.Row(NativeDungeonRunText.TavernBackId, NativeDungeonRunText.BackLabel, () => nodeAction(rules.BackTavern));
+            result.Row(NativeDungeonRunText.TavernBackId, NativeDungeonRunUI.BackText, () => nodeAction(rules.BackTavern));
             return;
         }
 
@@ -68,7 +68,7 @@ internal static class NativeDungeonRunTavernUI
                 enabled: !bought && option.Cost <= tavern.Gold && DungeonRunTavernNode.Applicable(rules, state, option));
         }
         result.Row(NativeDungeonRunText.LeaveTavernId, NativeDungeonRunText.LeaveTavernLabel, () => nodeAction(rules.LeaveTavern));
-        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, close);
+        result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunUI.CloseText, close);
     }
 
     // The tavern card's own text, plain (markup and line-break hints removed).
