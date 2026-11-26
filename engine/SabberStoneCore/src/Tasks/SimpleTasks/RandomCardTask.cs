@@ -132,27 +132,28 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			CardClass cardClass = CardClass.INVALID, CardSet cardSet = CardSet.INVALID, Race race = Race.INVALID,
 			Rarity rarity = Rarity.INVALID, GameTag[] gameTagFilter = null)
 		{
-			var pool = Cards.RandomPool(source.Game, PoolDestination.Hand, source);
+			// Run games never generate a Secret for a side that excludes them (Game.BlocksGenerated) or a listed id
+			// (ExcludedGeneratedIds), whichever pool the match draws from: every branch below applies the run filter.
+			Game game = source.Game;
+			bool filtered = game.FiltersGenerated;
+			var pool = Cards.RandomPool(game, PoolDestination.Hand, source);
 			if (!pool.Legacy)
 			{
 				// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both
-				// types, and the generated card is never its own source.
+				// types, and the generated card is never its own source. Both filters keep the pool's order.
 				var matches = (cardClass == CardClass.INVALID ? pool.All : pool.ClassOnly(cardClass)).Where(p =>
 					(cardType == CardType.INVALID || p.Type == cardType) &&
 					(cardSet == CardSet.INVALID || p.Set == cardSet) &&
 					(race == Race.INVALID || p.IsRace(race)) &&
 					(rarity == Rarity.INVALID || p.Rarity == rarity) &&
 					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
-					!p.IsQuest && p[GameTag.QUEST] == 0).ToArray();
+					!p.IsQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))).ToArray();
 				return pool.WithoutSource(matches, source);
 			}
 
 			IEnumerable<Card> cards = source.Game.FormatType == FormatType.FT_STANDARD
 				? Cards.AllStandard
 				: Cards.AllWild;
-			// Run games never generate a Secret for a side that excludes them (Game.BlocksGenerated) or a listed id (ExcludedGeneratedIds).
-			Game game = source.Game;
-			bool filtered = game.FiltersGenerated;
 
 			// DH/DK format pools is independent of the legacy global random pools and cache.
 			if (cardClass == CardClass.DEMONHUNTER || cardClass == CardClass.DEATHKNIGHT)
