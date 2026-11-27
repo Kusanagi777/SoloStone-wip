@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using SabberStoneCore.Loader;
 using SabberStoneCore.Model;
 
@@ -36,7 +37,8 @@ namespace SabberStoneCore.CardSets.Client
 		/// <summary>
 		/// The reprints a wave added (<see cref="AddedCards"/>): Wild copies of a card the engine already plays. They run after the
 		/// effect modules and the powered-up conditions, because many originals (the current Core cards) get their behaviour there,
-		/// and take all of it: power and targeting (<see cref="Card.UseBehaviourFrom"/>), the flags a module sets and the hand glow.
+		/// and take all of it: power and targeting (<see cref="Card.UseBehaviourFrom"/>), the flags a module sets (with the engine's
+		/// own rule tags on the card, such as <see cref="Actions.CombatRules.Cleave"/>) and the hand glow.
 		/// A row the file already had keeps its bytes, so it carries no originalId: its original is in <see cref="AddedCards.PriorRowReprints"/>.
 		/// </summary>
 		internal static void ApplyAdded(Dictionary<string, Card> cards)
@@ -63,11 +65,15 @@ namespace SabberStoneCore.CardSets.Client
 			return reprint;
 		}
 
+		// Tags at and above this one are the engine's own (rules a module or definition writes on the card), never a facts row's.
+		private const int FirstEngineTag = 31000;
+
 		private static void Copy(Card reprint, Card original)
 		{
 			if (!original.Implemented || AddedCards.Contains(original.Id))
 				throw new InvalidDataException("Added reprint of an unimplemented or added card: " + reprint.Id);
 			reprint.UseBehaviourFrom(original);
+			foreach (var tag in original.Tags.Where(t => (int)t.Key >= FirstEngineTag).ToArray()) reprint.Tags[tag.Key] = tag.Value;
 			reprint.ExcludeFromLegacyRandomPools = original.ExcludeFromLegacyRandomPools;
 			reprint.ConsumesHistory = original.ConsumesHistory;
 			reprint.HealthCostCondition = original.HealthCostCondition;

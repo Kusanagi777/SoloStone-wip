@@ -118,10 +118,25 @@ internal static class CardsWave1Proof
                 && card.Entourage.SequenceEqual(original.Entourage) && card.ExcludeFromLegacyRandomPools == original.ExcludeFromLegacyRandomPools
                 && card.ConsumesHistory == original.ConsumesHistory && ReferenceEquals(card.HealthCostCondition, original.HealthCostCondition)
                 && PoweredUp.HasCondition(card) == PoweredUp.HasCondition(original), id + " shares the behaviour of " + originalId);
+            Check(EngineTagsOf(original).All(t => card.Tags.GetValueOrDefault(t.Key) == t.Value),
+                id + " has the engine's rule tags of " + originalId + " (" + string.Join(",", EngineTagsOf(original).Select(t => (int)t.Key)) + ")");
             Check(card.Identity == original.Identity, id + " is one card with " + originalId);
         }
-        Console.WriteLine("PASS cards wave 1 reprints: registry, Core reprints unchanged, each reprint's power, targeting, flags and identity");
+        // The engine's own rule tags a module writes on a card (cleave, ignored Taunt auras, hero damage, kill tracking, captured
+        // deaths): the five originals below carry one, and their reprints played without it before the reprint pass copied them.
+        var tagged = originals.Where(p => p.Value != null && EngineTagsOf(Cards.FromId(p.Value)).Any()).Select(p => p.Key).OrderBy(id => id, StringComparer.Ordinal);
+        Check(tagged.SequenceEqual(new[] { "BT_187", "BT_781", "RLK_086", "SCH_605", "YOD_026" }), "reprints of originals with engine rule tags: " + string.Join(",", tagged));
+        // One of them in play: Lake Thresher's cleave hits the minions next to its target.
+        var g = Wave2Play.New(); var op = g.Player2;
+        var left = Wave2Play.Summon(op, "CS2_186"); var middle = Wave2Play.Summon(op, "CS2_186"); var right = Wave2Play.Summon(op, "CS2_186");
+        var thresher = Wave2Play.Summon(g.Player1, "SCH_605");
+        Core2026Proof.Attack(g, thresher, middle);
+        Check(left.Health == 3 && middle.Health == 3 && right.Health == 3, "SCH_605 also damages the minions next to whomever it attacks");
+        Console.WriteLine("PASS cards wave 1 reprints: registry, Core reprints unchanged, each reprint's power, targeting, flags, engine rule tags and identity");
     }
+
+    // Tags at 31000 and above are the engine's own, never a facts row's (Reprints.FirstEngineTag).
+    internal static KeyValuePair<GameTag, int>[] EngineTagsOf(Card card) => card.Tags.Where(t => (int)t.Key >= 31000).ToArray();
 
     // Snapshot continuation keys and identity keys of every earlier card stay theirs.
     private static void Keys(IReadOnlyList<string> wave)
