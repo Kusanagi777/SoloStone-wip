@@ -70,13 +70,20 @@ public static class DoomedMinionTests
         // Not self-destroys: two control swaps that return the minion to its owner at end of turn (Shadow Madness and a
         // sibling) and two bare-attach artifacts whose scripted numbers are unset in this harness.
         var other = new HashSet<string> { "CFM_603e", "EX1_334e", "CFM_063e", "ICC_827e" };
+        // Private tree, two Dungeon Run effects that kill the harness host only as a bystander, so no minion is doomed by
+        // them: Big Boomba's player enchantment (DALA_724e) sits on the player in play and destroys ALL minions at its start
+        // of turn, a board-wide sweep; Curse of Flame's mark (ULDA_BOSS_67p2e) deals 5 damage to every character if the
+        // marked minion lives, which kills this 4/5 host but destroys nothing that survives 5 damage.
+        other.UnionWith(new[] { "DALA_724e", "ULDA_BOSS_67p2e" });
         var missed = died.Except(detected).Except(other).ToArray();
         Check(missed.Length == 0, "an enchantment the engine destroys its minion with is not detected: " + string.Join(",", missed));
         var wrong = detected.Except(died).ToArray();
         Check(wrong.Length == 0, "a detected enchantment that does not destroy its minion: " + string.Join(",", wrong));
-        foreach (var id in new[] { "EX1_316e", "UNG_831e", "DREAM_05e", "BOT_566e", "BOT_437e", "CS2_063e", "BE_553e", "DAL_607e", "DINO_417e" })
+        // Private tree: the tenth is the Dungeon Run's Accelerated (GILA_BOSS_48e, Infinite Toki's Chronoacceleration:
+        // Mega-Windfury, destroyed at the end of the turn), a real delayed self-destroy the structural detection finds.
+        foreach (var id in new[] { "EX1_316e", "UNG_831e", "DREAM_05e", "BOT_566e", "BOT_437e", "CS2_063e", "BE_553e", "DAL_607e", "DINO_417e", "GILA_BOSS_48e" })
             Check(detected.Contains(id), "known delayed destroy not detected: " + id);
-        Check(detected.Count == 9, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
+        Check(detected.Count == 10, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
         // Printed own-trigger minions: only a bare end-of-turn self-destroy (Frail Ghoul) qualifies; Doomsayer, Gurubashi
         // Offering and Alarm-o-Matic carry other payloads and stay out.
         var own = Cards.All.Where(c => c.Type == CardType.MINION && DoomedMinions.Dooms(c.Power?.Trigger, false)).Select(c => c.Id).ToArray();
