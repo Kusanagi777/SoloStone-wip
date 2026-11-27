@@ -84,10 +84,11 @@ public static class DoomedMinionTests
         foreach (var id in new[] { "EX1_316e", "UNG_831e", "DREAM_05e", "BOT_566e", "BOT_437e", "CS2_063e", "BE_553e", "DAL_607e", "DINO_417e", "GILA_BOSS_48e" })
             Check(detected.Contains(id), "known delayed destroy not detected: " + id);
         Check(detected.Count == 10, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
-        // Printed own-trigger minions: only a bare end-of-turn self-destroy (Frail Ghoul) qualifies; Doomsayer, Gurubashi
-        // Offering and Alarm-o-Matic carry other payloads and stay out.
+        // Printed own-trigger minions: only a bare end-of-turn self-destroy qualifies (Frail Ghoul, and since cards wave 2 B2 the
+        // Classic Force of Nature's Treant VAN_EX1_tk9b, destroyed at the end of either turn); Doomsayer, Gurubashi Offering and
+        // Alarm-o-Matic carry other payloads and stay out.
         var own = Cards.All.Where(c => c.Type == CardType.MINION && DoomedMinions.Dooms(c.Power?.Trigger, false)).Select(c => c.Id).ToArray();
-        Check(own.SequenceEqual(new[] { "HERO_11bpt" }), "printed self-destroy minions: " + string.Join(",", own));
+        Check(own.SequenceEqual(new[] { "HERO_11bpt", "VAN_EX1_tk9b" }), "printed self-destroy minions: " + string.Join(",", own));
     }
 
     public static void TestFlagsOnPublicState()
