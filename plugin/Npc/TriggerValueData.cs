@@ -22,6 +22,10 @@ BRM_019|SelfDamage|Priced|1|1,3,3,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 BRM_022|SelfDamage|Priced|1|1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 BRM_031|OwnDraw|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0
 BT_351|HeroAttack|Priced|1|0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+BT_487|SelfAttack|NoEffect|0|
+BT_715|SelfDamage|Priced|1|0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+BT_716|SelfDamage|Priced|1|0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+BT_727|SelfDamage|Priced|1|0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0
 CAP_003|SelfAttack|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 CATA_469|SelfAttack|NoEffect|0|
 CATA_488t|SelfDamage|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,-2.375,1,0,0,0,0
@@ -67,6 +71,7 @@ CORE_NEW1_020|OwnSpell|Priced|1|0,0,-3,0,0,0,0,0,0,0,0,0,-1.688,0,0,0,0,0,0,0
 CORE_NEW1_026|OwnSpell|Priced|1|1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 CORE_NX2_028|HeroAttack|Priced|1|0,0,0,0,0,0,1,0,4,0,0,0,0,0,0,0,0,0,0,0
 CORE_RLK_083|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,0,-0.594,0,0,-1.406,0,0,0,0,0,0,0
+CORE_TOY_103|SelfAttack|NoEffect|0|
 CORE_TTN_843|OwnDraw|Priced|1|1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 CORE_UNG_963|OwnSpell|Priced|1|0,0,0,0,0,0,1,0,0,0,0.016,0.047,-0.016,0,0,1,0,0,0,0
 CORE_WC_042|OwnMinion|Partial|0.111|0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -190,6 +195,7 @@ TLC_622t|SelfDamage|Priced|1|0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TLC_630|SelfDamage|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0
 TLC_836|OwnMinion|Partial|0.222|0,1.5,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TLC_840|SelfAttack|Priced|1|0,0,0,0,0,0,0,0,0,-2,0,0,0,0,0,0,0,0,0,0
+TOY_103|SelfAttack|NoEffect|0|
 TRLA_110|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0
 TRLA_115|OwnMinion|Priced|1|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRLA_124|HeroAttack|Priced|1|0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
