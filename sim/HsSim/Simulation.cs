@@ -137,7 +137,9 @@ public static class Simulation
         }
         if (id is "core-reprints-1" or "core-reprints-2")
         {
+            // The 57 Core reprints; the registry also holds the Wild reprints of cards wave 1 (AddedCards), never in these decks.
             string[] reprints = SabberStoneCore.CardSets.Client.Reprints.ByDbfId.Keys.Select(Cards.FromAssetId)
+                .Where(card => !SabberStoneCore.CardSets.Client.AddedCards.Contains(card.Id))
                 .Select(card => card.Id).Order(StringComparer.Ordinal).ToArray();
             if (reprints.Length != 57) throw new InvalidOperationException("Core suite requires all 57 registered reprints");
             string[] selected = reprints.Skip(id == "core-reprints-1" ? 0 : 29).Take(29).ToArray();

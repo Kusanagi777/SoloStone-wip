@@ -54,6 +54,11 @@
   <ItemGroup Condition="'$(ClientTransport)' != 'true'">
     <Compile Include="../shared/MiniJSON.cs" Link="MiniJSON.cs" />
     <Compile Remove="PetTransportProof.cs" />
+    <!-- The run layer's data, validator and admission rules (as tools/dungeon-run-catalog compiles them), so CardsWave1Proof sees the
+         run's generation lists without a client. The client build compiles all of plugin/DungeonRun below. -->
+    <Compile Include="../../plugin/DungeonRun/DungeonRunData.cs" Link="DungeonRun/DungeonRunData.cs" />
+    <Compile Include="../../plugin/DungeonRun/DungeonRunValidator.cs" Link="DungeonRun/DungeonRunValidator.cs" />
+    <Compile Include="../../plugin/DungeonRun/DungeonRunAdmission*.cs" LinkBase="DungeonRun" />
   </ItemGroup>
   <ItemGroup Condition="'$(ClientTransport)' == 'true'">
     <Compile Include="../../plugin/NativeMatch.cs" Link="NativeMatch.cs" />

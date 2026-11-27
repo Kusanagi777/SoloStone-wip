@@ -25,6 +25,8 @@ internal static partial class PoweredUpGlowTests
             .Concat(RebalancedCore2026.ByDbfId.Keys.Select(id => Cards.FromAssetId(id).Id))
             .Concat(Reprints.ByDbfId.Keys.Select(id => Cards.FromAssetId(id).Id))
             .Concat(policy.Members.Select(c => c.CardId)).Concat(policy.Dependencies.Select(c => c.CardId))
+            // A reprint of cards wave 1 glows exactly when its original does (CardsWave1Proof), so it needs no row of its own.
+            .Where(id => !SabberStoneCore.CardSets.Client.AddedCards.Contains(id))
             .ToHashSet(StringComparer.Ordinal);
         var rows = new[] { "tests/native-match/powered-up-inventory.tsv" }
             .Concat(Directory.GetFiles("tests/native-match/powered-up-inventory", "*.tsv").OrderBy(path => path, StringComparer.Ordinal))

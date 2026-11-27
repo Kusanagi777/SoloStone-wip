@@ -55,7 +55,9 @@ internal static class CardFactsProof
         int fromExport = ClientRowsFromExport(baseCards, facts);
         var expected = ClientOverlay.AddTo(baseCards, xmlOverlay);
         var actual = ClientOverlay.AddTo(facts.Cards.Select(e => CardLoader.Build(e, false)).ToArray(), facts.Overlay);
-        Check(expected.Length == 8333 + 2381 && actual.Length == expected.Length, "card count " + actual.Length);
+        // 2381 overlay cards, and 665 more since cards wave 1 (facts/README.md). The private ClientOverlay.xml must gain the same
+        // rows (regenerated on the owner's PC) before this client-tier comparison passes again.
+        Check(expected.Length == 8333 + 2381 + CardsWave1Proof.NewRows && actual.Length == expected.Length, "card count " + actual.Length);
         var differences = new List<string>();
         for (int i = 0; i < expected.Length; i++) Compare(expected[i], actual[i], differences);
         CheckEmpty(differences, "base and overlay cards");
@@ -199,7 +201,8 @@ internal static class CardFactsProof
             Check(hash.GetString() == actual, "text hash: " + row.GetProperty("id").GetString());
             hashed++;
         }
-        Check(hashed == 6914 + 2389, "text hash count " + hashed);
+        // 2389 overlay rows with text, and the 665 rows of cards wave 1 (an overlay row always has text, "" included).
+        Check(hashed == 6914 + 2389 + CardsWave1Proof.NewRows, "text hash count " + hashed);
     }
 
     // Guard against a comparison that cannot fail: each mutation must be seen.
