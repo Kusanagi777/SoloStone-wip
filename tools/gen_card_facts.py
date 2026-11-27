@@ -15,7 +15,8 @@ Inputs (each refused unless its SHA-256 is the one the overrides file pins):
                 spell school of the base rows, the 30 appended base rows, and every other translation. Its SHA-256 is the
                 locale files' overlayLocaleSha256.
   --overrides   facts/generator/<meta>.json (the default; --meta picks another): what no public export holds. The id lists
-                (appended base rows, overlay rows, snapshots, reprints, the engine's retail-text ids) and `patches`, the
+                (appended base rows, overlay rows, snapshots, reprints and reprintOf, the engine's retail-text ids, the ids each
+                addition wave gave the file) and `patches`, the
                 frozen per-row difference between the rules below and the shipped rows. Most of it is where the private client export (cards.json.gz, whose
                 SHA-256 is the overlay's exportSha256) encodes a card differently from hsdata: explicit zero-valued tags,
                 trailing spaces, a few tag values and referenced tags. The rest is hand data (the appended rows were
@@ -35,7 +36,8 @@ Rules (the patches then apply on top, field by field):
                row's own 183, sorted; name and text when not empty; nonzero referenced tags, sorted. dbf and 202 must agree.
   overlay row  the build entity: id, dbf, name, text ("" without the tag), every tag sorted, with [321,0] on a card that is not
                collectible (the client export lists it), referenced tags sorted. Sorted by id (ordinal). A reprint gets
-               originalId (its id without "CORE_") and originalDbf (that base row's dbf); a snapshot row gets "snapshot":true.
+               originalId (its id without "CORE_") and originalDbf (that base row's dbf); a `reprintOf` id gets the original
+               the overrides name (a base row or another overlay row) and its dbf; a snapshot row gets "snapshot":true.
   locale entry for each row with English text, in card order (base rows that are not overlay ids, then overlay rows that are
                not snapshots): the translation of the base export (base rows) or of the build export (overlay rows, base rows
                the base export has only in English, retail-text ids), kept only when that export's English equals the card's
@@ -369,7 +371,55 @@ def build_rows(base_entities, build_entities, overrides, client_rows, patches=Tr
         if card_id in overlay_patches:
             row = apply_patch(row, overlay_patches[card_id])
         overlay.append(row)
+    overlay = link_reprints(cards, overlay, overrides, subset)
+    check_waves(cards, overlay, overrides, subset)
     return cards, overlay
+
+
+def link_reprints(cards, overlay, overrides, subset):
+    """`reprintOf` {overlay id: original id}: originalId and originalDbf from the original's row, a base row or a non-snapshot
+    overlay row (a card added in a later wave reprints a Core card that is itself an overlay row). Not a chain: the original is
+    neither a reprint itself through reprintOf nor the card; and never an id of `reprints` (those take their 'CORE_' rule)."""
+    reprint_of = overrides.get('reprintOf', {})
+    if not reprint_of:
+        return overlay
+    rows = {row['id']: row for row in cards}
+    rows.update({row['id']: row for row in overlay if not row.get('snapshot')})
+    overlay_ids = {row['id'] for row in overlay if not row.get('snapshot')}
+    if set(reprint_of) & set(overrides['reprints']):
+        raise InputError(f'reprintOf {sorted(set(reprint_of) & set(overrides["reprints"]))[0]}: also in reprints')
+    linked = []
+    for row in overlay:
+        original_id = reprint_of.get(row['id'])
+        if original_id is None:
+            linked.append(row)
+            continue
+        if original_id == row['id'] or original_id in reprint_of or row.get('snapshot'):
+            raise InputError(f'reprintOf {row["id"]}: {original_id} is the card, a reprint or a snapshot')
+        original = rows.get(original_id)
+        if original is None:
+            if subset:
+                linked.append(row)
+                continue
+            raise InputError(f'reprintOf {row["id"]}: no row {original_id}')
+        linked.append(order_row(dict(row, originalId=original_id, originalDbf=original['dbf'])))
+    if not subset and set(reprint_of) - overlay_ids:
+        raise InputError(f'reprintOf {sorted(set(reprint_of) - overlay_ids)[0]}: not an overlay id')
+    return linked
+
+
+def check_waves(cards, overlay, overrides, subset):
+    """`waves`: the ids each owner-approved addition wave gave the shipped file (facts/README.md), for the engine and its proofs.
+    Each id is a card row (an overlay id or, for a card that already had a base row, that row), in one wave only."""
+    known = {row['id'] for row in cards} | {row['id'] for row in overlay if not row.get('snapshot')}
+    seen = set()
+    for wave in overrides.get('waves', []):
+        for card_id in wave['ids']:
+            if card_id in seen:
+                raise InputError(f'wave {wave["wave"]}: {card_id} twice or in two waves')
+            seen.add(card_id)
+            if card_id not in known and not subset:
+                raise InputError(f'wave {wave["wave"]}: {card_id} is not a card row')
 
 
 # --------------------------------------------------------------------------------------------------------------- locales
@@ -503,6 +553,16 @@ def serialize_overrides(overrides):
             lines.append(f'{dump(key)}:[\n{body}\n],')
         elif key == '_comment':
             lines.append(f'{dump(key)}:[\n' + ',\n'.join(dump(item) for item in value) + '\n],')
+        elif key == 'reprintOf':
+            lines.append(f'{dump(key)}:{{\n' + ',\n'.join(f'{dump(k)}:{dump(v)}' for k, v in value.items()) + '\n},')
+        elif key == 'waves':
+            blocks = []
+            for wave in value:
+                head = dump({k: v for k, v in wave.items() if k != 'ids'})[:-1]
+                ids = wave['ids']
+                body = ',\n'.join(','.join(dump(item) for item in ids[at:at + 12]) for at in range(0, len(ids), 12))
+                blocks.append(f'{head},"ids":[\n{body}\n]}}')
+            lines.append(f'{dump(key)}:[\n' + ',\n'.join(blocks) + '\n],')
         else:
             lines.append(f'{dump(key)}:{dump(value)},')
     sections = []

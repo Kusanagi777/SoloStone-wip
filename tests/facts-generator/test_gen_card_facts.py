@@ -104,6 +104,9 @@ BUILD = [
            {'enUS': 'Battlecry: Draw a card.', 'deDE': 'Kampfschrei: Ziehe eine Karte.'}),
     entity('T_EMPTY', 12, [(48, 0), (202, 5), (321, 1)], name={'enUS': 'Blank'}),
     entity('CORE_T_ORIG', 109, [(202, 4), (48, 2), (321, 1)], name={'enUS': 'Original'}, text={'enUS': 'Rush', 'deDE': 'Ansturm'}),
+    # Listed only by test_reprint_of_and_waves: a Wild copy of a base row and a later copy of an overlay (Core) row.
+    entity('VAN_T_ORIG', 209, [(202, 4), (48, 2), (183, 1646), (321, 1)], name={'enUS': 'Original'}, text={'enUS': 'Rush'}),
+    entity('T_LATER', 210, [(202, 4), (48, 2), (183, 1810), (321, 1)], name={'enUS': 'Original'}, text={'enUS': 'Rush'}),
 ]
 PATCHES = {'base': {'T_CLIENT': {'tags': {'del': [197]}, 'refs': {'set': [[197, 1]]}}, 'T_APP2': {'tags': [[202, 4], [48, 4], [479, 1]]}},
            'overlay': {'T_NEW': {'textPad': ['', ' '], 'tags': {'set': [[330, 0]]}}}}
@@ -178,6 +181,29 @@ class SyntheticTests(unittest.TestCase):
             {'id': 'T_SNAP', 'dbf': 8, 'name': 'Snap', 'text': 'Taunt', 'textHash': h('Taunt'), 'tags': [[48, 1], [202, 4], [321, 0]], 'snapshot': True},
         ]
         self.assertEqual([gen.dump(r) for r in rows], [gen.dump(r) for r in want])
+
+    def test_reprint_of_and_waves(self):
+        """reprintOf names the original of a later-wave copy, a base row or an overlay row, and the rows keep their sorted place;
+        waves only lists ids (each a card row, once). A chain, an unknown original or a wave id with no row is refused."""
+        self.overrides.update(reprintOf={'T_LATER': 'CORE_T_ORIG', 'VAN_T_ORIG': 'T_ORIG'},
+                              overlay=self.overrides['overlay'] + ['VAN_T_ORIG', 'T_LATER'],
+                              waves=[{'wave': 1, 'approved': '2026-01-01', 'ids': ['T_LATER', 'VAN_T_ORIG']}])
+        self.overrides_path.write_bytes(gen.serialize_overrides(self.overrides))
+        self.assertEqual(load(self.overrides_path)['reprintOf'], self.overrides['reprintOf'])
+        rows = {r['id']: r for r in self.generate()['overlay']['cards']}
+        self.assertEqual([r for r in rows], ['CORE_T_ORIG', 'T_EMPTY', 'T_LATER', 'T_NEW', 'T_SNAP', 'VAN_T_ORIG'])
+        self.assertEqual((rows['T_LATER']['originalId'], rows['T_LATER']['originalDbf']), ('CORE_T_ORIG', 109))
+        self.assertEqual((rows['VAN_T_ORIG']['originalId'], rows['VAN_T_ORIG']['originalDbf']), ('T_ORIG', 9))
+        self.assertEqual(list(rows['VAN_T_ORIG'])[-2:], ['originalId', 'originalDbf'])
+        for change, message in (({'reprintOf': {'T_LATER': 'VAN_T_ORIG', 'VAN_T_ORIG': 'T_ORIG'}}, 'reprint'),
+                                ({'reprintOf': {'T_LATER': 'T_NOPE'}}, 'no row'),
+                                ({'reprintOf': {'CORE_T_ORIG': 'T_ORIG'}}, 'also in reprints'),
+                                ({'waves': [{'wave': 1, 'ids': ['T_NOPE']}]}, 'not a card row'),
+                                ({'waves': [{'wave': 1, 'ids': ['T_LATER']}, {'wave': 2, 'ids': ['T_LATER']}]}, 'two waves')):
+            self.overrides_path.write_bytes(gen.serialize_overrides(dict(self.overrides, **change)))
+            code, log = run(self.args(out=self.temp / 'refused'))
+            self.assertEqual(code, 2, log)
+            self.assertIn(message, log)
 
     def test_card_file_layout(self):
         self.generate()

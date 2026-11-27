@@ -54,6 +54,25 @@ A shipped meta never moves to a new build: a new client build is a new meta, wit
    `plugin/OfflineProbe.csproj`, `LocalizedCardText.Meta`, the launcher tests): a new meta changes those too.
 5. Commit the overrides file with the card files, so `--check` and the `facts-generator` suite hold them together.
 
+### Adding cards to a shipped meta (waves)
+
+A shipped file only gains rows with the owner's approval (facts/README.md lists each exception). Such an addition is a wave, and
+it is recorded in the overrides file, never by hand in the card file:
+
+1. Add the new ids to `overlay`. A reprint whose original is not its id without `CORE_` (a Classic-format `VAN_` copy, a hidden Core
+   copy, a set reprint, or a copy of a Core card that is itself an overlay row) goes into `reprintOf` as `"<id>":"<original id>"`;
+   the generator writes `originalId`/`originalDbf` from that original's row. A card with keyword text only needs no entry.
+2. Append `{"wave":N,"approved":"<date>","ids":[...]}` to `waves`: every id the wave makes playable, sorted, including a row the
+   file already had that only gains a script. The generator refuses an id that is no card row or that an earlier wave already lists.
+3. Regenerate (above), check that the card file and the 13 locale files only gain lines (the row before the end of each list gains
+   its comma), and run `--check`. New rows take the rules' rows as they are: they have no patch, so with the private client export
+   `--check --client-export` reports them until the export-side patches are derived for them (`--derive-patches` against a card
+   file written from the export).
+4. In the engine, add the same ids to `CardSets/Client/AddedCards.cs` and wire each one (a reprint gets its original's behaviour
+   through `Reprints`, or `AddedCards.PriorRowReprints` for a row the file already had; a keyword-only card an empty `CardDef`). The engine-proof suite checks that the two id lists agree, that no
+   wave card enters a frozen pool, a Dungeon Run list or the snapshot keys of the cards before it, and that each reprint plays as
+   its original.
+
 `--derive-patches` rewrites the overrides file's `patches` so that the rules reproduce the card file in `--out` exactly as it
 is. Use it only to accept a reviewed, owner-approved change of a shipped file (facts/README.md lists the two so far), and
 review the overrides diff: whatever the card file says becomes a patch. `--write-subset DIR --ids FILE` writes both inputs cut
