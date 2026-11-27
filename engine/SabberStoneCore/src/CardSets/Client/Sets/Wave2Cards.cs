@@ -18,6 +18,10 @@ namespace SabberStoneCore.CardSets.Client.Sets
             // B2: Classic-format copies.
             register(VanPatientAssassin.DbfId, "VAN_EX1_522", VanPatientAssassin.Configure);
             register(VanShadowform.DbfId, "VAN_EX1_625", VanShadowform.Configure);
+            // B6: the Dormant divers.
+            register(Wave2Divers.GangplankDiver, "TSC_007", Wave2Divers.Configure);
+            register(Wave2Divers.SlimescaleDiver, "TSC_013", Wave2Divers.Configure);
+            register(Wave2Divers.PelicanDiver, "TSC_647", Wave2Divers.Configure);
         }
     }
 }
