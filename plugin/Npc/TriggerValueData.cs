@@ -182,6 +182,7 @@ OG_308|SelfAttack|NoEffect|0|
 OG_313|OwnMinion|Priced|1|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 OG_318|SelfDamage|Priced|1|1,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 OG_321|SelfDamage|NoEffect|0|
+ONY_007|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,0,-0.938,-0.359,-1.078,-3.063,0,0,0,0,0,0,0
 RLK_083|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,0,-0.594,0,0,-1.406,0,0,0,0,0,0,0
 TIME_013|OwnSpell|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0
 TIME_050|SelfDamage|Priced|1|0,4,-4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -216,6 +217,7 @@ TRL_309|OwnSpell|Priced|1|1,1.5,1.5,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRL_327|OwnMinion|NoEffect|0|
 TRL_507|HeroAttack|Priced|1|1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 TRL_901|OwnMinion|Partial|0.111|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+TSC_002|HeroAttack|Priced|1|0,0,0,0,0,0,0,0,0,-1,0,0,-2,0,0,0,0,0,0,0
 TSC_030|SelfAttack|NoEffect|0|
 TSC_030t2|SelfAttack|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 TTN_843|OwnDraw|Priced|1|1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
