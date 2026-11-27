@@ -66,7 +66,8 @@ namespace SabberStoneCore.Model.Snapshots
             typeof(CardSets.DungeonRun.DungeonRunEncounters.TombsD).GetNestedType("MirageSlotAura", BindingFlags.NonPublic),
             typeof(CardSets.DungeonRun.DungeonRunShrines).GetNestedType("OwnTagAura", BindingFlags.NonPublic),
             typeof(CardSets.DungeonRun.RestlessOthersAura),
-            typeof(Game.GenerationReceiverScope)
+            typeof(Game.GenerationReceiverScope),
+            typeof(Tasks.SimpleTasks.RandomRaceMinionOfCostTask)
         };
         private static readonly Type[] AppendedTypes = Extensions.Concat(ForkExtensions).ToArray();
         private static readonly string[] Namespaces = {

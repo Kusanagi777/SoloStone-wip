@@ -2953,7 +2953,9 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("DAL_774", new CardDef(new Power
 			{
 				Trigger = TriggerBuilder.Type(TriggerType.CAST_SPELL)
-					.SetTask(ComplexTask.SummonRandomMinion(GameTag.COST, 3))
+					.SetTask(ComplexTask.Create(
+						new RandomRaceMinionOfCostTask(3, Race.BEAST),
+						new SummonTask()))
 					.SetSource(TriggerSource.FRIENDLY)
 			}));
 
