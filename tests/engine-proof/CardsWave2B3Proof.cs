@@ -143,6 +143,9 @@ internal static class CardsWave2B3Proof
         Check(seen.Count > 3, "the minion is random: " + seen.Count + " different ones over 12 seeds");
         var face = New(CardClass.SHAMAN); Play(face, face.Player1, "BT_100", face.Player2.Hero);
         Check(face.Player2.Hero.Health == 27, "any target: a hero too");
+        var boosted = New(CardClass.SHAMAN); Summon(boosted.Player1, AzureDrake);
+        Play(boosted, boosted.Player1, "BT_100", boosted.Player2.Hero);
+        Check(boosted.Player2.Hero.Health == 26, "spell damage: Azure Drake's +1 makes it 4");
     }
 
     private static void VividSpores()
@@ -280,6 +283,9 @@ internal static class CardsWave2B3Proof
         var enemy = Summon(op, Golem);
         Play(g, me, "BT_205", enemy);
         Check(enemy.Health == 4, "a minion target too");
+        Summon(me, AzureDrake);
+        Play(g, me, "BT_205", op.Hero);
+        Check(op.Hero.Health == 23, "spell damage: Azure Drake's +1 makes it 4");
     }
 
     private static void MokNathalLion()
@@ -319,11 +325,14 @@ internal static class CardsWave2B3Proof
     {
         Stats("BT_233", 1);
         var g = New(CardClass.WARRIOR); var me = g.Player1; var op = g.Player2;
-        var enemy = Summon(op, Yeti);
+        var enemy = Summon(op, Yeti); var mine = Summon(me, Yeti);
         var card = Core2026Proof.Add(me, "BT_233");
-        Check(!CanTarget(me, card, op.Hero), "a minion only");
+        Check(!CanTarget(me, card, op.Hero) && CanTarget(me, card, mine), "a minion of either side, never a hero");
         PlayHeld(g, me, card, enemy);
         Check(enemy.Health == 3 && me.Hero.Armor == 2, "2 damage and 2 Armor");
+        Summon(me, AzureDrake);
+        Play(g, me, "BT_233", mine);
+        Check(mine.Health == 2 && me.Hero.Armor == 4, "a friendly minion; spell damage: Azure Drake's +1 makes it 3, the Armor stays 2");
     }
 
     private static void ChaosNova(string id)
@@ -334,6 +343,9 @@ internal static class CardsWave2B3Proof
         Play(g, me, id);
         Check(mine.Health == 3 && enemy.Health == 3 && Dead(op, wisp) && me.Hero.Health == 30 && op.Hero.Health == 30,
             "4 damage to every minion, no hero");
+        var boosted = New(CardClass.DEMONHUNTER); var drake = Summon(boosted.Player1, AzureDrake); var golem = Summon(boosted.Player2, Golem);
+        Play(boosted, boosted.Player1, id);
+        Check(golem.Health == 2 && Dead(boosted.Player1, drake), "spell damage: Azure Drake's +1 makes it 5");
     }
 
     private static void Renew()
@@ -527,6 +539,9 @@ internal static class CardsWave2B3Proof
         Check(mine.Health == 5 && enemy.Health == 3 && Dead(op, wisp) && op.Hero.Health == 30 && me.Hero.Health == 30,
             "1 damage to every minion, twice; no hero");
         Check(brawler.AttackDamage == 6, "two damage events: Bonechewer Brawler gains +2 Attack twice");
+        var boosted = New(CardClass.DEMONHUNTER); var drake = Summon(boosted.Player1, AzureDrake); var golem = Summon(boosted.Player2, Golem);
+        Play(boosted, boosted.Player1, id);
+        Check(golem.Health == 3 && Dead(boosted.Player1, drake), "spell damage: Azure Drake's +1 makes each hit 2");
     }
 
     private static void FrozenShadoweaver()
@@ -549,6 +564,8 @@ internal static class CardsWave2B3Proof
         RoundTrip(g, "Bonechewer Brawler", game =>
         {
             var b = At<Minion>(game, brawler);
+            Play(game, game.Player1, Smite, Summon(game.Player1, Golem));
+            Check(b.AttackDamage == 2, "another friendly minion took damage: no Attack");
             Play(game, game.Player1, Smite, b);
             Check(b.AttackDamage == 4 && b.Health == 1, "took damage: +2 Attack");
         });
@@ -563,6 +580,8 @@ internal static class CardsWave2B3Proof
         RoundTrip(g, "Bonechewer Vanguard", game =>
         {
             var v = At<Minion>(game, vanguard);
+            Play(game, game.Player1, Smite, Summon(game.Player1, Golem));
+            Check(v.AttackDamage == 4, "another friendly minion took damage: no Attack");
             Play(game, game.Player1, Smite, v);
             Play(game, game.Player1, Smite, v);
             Check(v.AttackDamage == 8 && v.Health == 6, "took damage twice: +2 Attack each time");
@@ -601,7 +620,7 @@ internal static class CardsWave2B3Proof
         var g = New(); var me = g.Player1; var op = g.Player2;
         var enemy = Summon(op, Yeti); var mine = Summon(me, Yeti);
         var card = Core2026Proof.Add(me, "BT_723");
-        Check(!CanTarget(me, card, op.Hero), "a minion only");
+        Check(!CanTarget(me, card, op.Hero) && CanTarget(me, card, enemy), "a minion of either side, never a hero");
         PlayHeld(g, me, card, mine);
         Check(mine.Health == 4 && mine.IsRush, "1 damage, then Rush");
         Check(!CanAttack(me, mine, op.Hero) && CanAttack(me, mine, enemy), "a minion summoned this turn may attack minions");
