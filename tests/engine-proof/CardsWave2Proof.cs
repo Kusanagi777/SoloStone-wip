@@ -32,9 +32,11 @@ internal static class CardsWave2Proof
     /// Wave 2's reprint rows (reprintOf, Reprints.ApplyAdded): B3's eight hidden Core copies of its own cards (CORE_BT_235,
     /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103), B4's five (CORE_DMF_057,
     /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312), B5's five (CORE_BAR_535, CORE_SW_030, CORE_SW_094, CORE_SW_107,
-    /// CORE_SW_441) and B6's one (CORE_ONY_024).
+    /// CORE_SW_441), B6's one (CORE_ONY_024) and B7's nine: six copies of its own cards (CORE_RLK_042, LEG_CS3_013, LEG_CS3_017,
+    /// LEG_CS3_034, LEG_RLK_125, LEG_RLK_705) and three hidden Core copies of cards the engine already played (CORE_ICC_910,
+    /// CORE_LOOT_051, CORE_LOOT_507), whose rows print the original's numbers.
     /// </summary>
-    internal const int ReprintCount = 8 + 5 + 5 + 1;
+    internal const int ReprintCount = 8 + 5 + 5 + 1 + 9;
 
     internal static void Run()
     {
@@ -86,7 +88,8 @@ internal static class CardsWave2Proof
     }
 
     // A wave-2 definition (power, Choose One options, entourage) that names the support row. A task written as a lambda names it
-    // through what the lambda captured (its closure's fields, e.g. the enchantment id a CustomTask factory took).
+    // through what the lambda captured (its closure's fields, e.g. the enchantment id a CustomTask factory took); a suspendable
+    // recipe through the steps registered under its key.
     private static bool Mentions(string id, string support)
     {
         var card = Cards.FromId(id);
@@ -109,6 +112,8 @@ internal static class CardsWave2Proof
             yield return value;
             var type = value.GetType();
             if (value is Delegate lambda) { if (lambda.Target != null) queue.Enqueue(lambda.Target); continue; }
+            // A suspendable recipe (DecisionBattlecryTask, B7's RLK_547) holds its key; its steps are registered under it.
+            if (value is SabberStoneCore.Tasks.SuspendableTask recipe) queue.Enqueue(SabberStoneCore.Model.Effects.EffectFrameRecipes.Resolve(recipe.RecipeKey));
             if (value is string || type.IsPrimitive || type.IsEnum) continue;
             if (value is IEnumerable items) { foreach (var item in items) if (item != null) queue.Enqueue(item); continue; }
             if (type.Assembly != typeof(Card).Assembly || value is Card) continue;
