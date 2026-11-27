@@ -30,9 +30,10 @@ internal static class CardsWave2Proof
 
     /// <summary>
     /// Wave 2's reprint rows (reprintOf, Reprints.ApplyAdded): B3's eight hidden Core copies of its own cards (CORE_BT_235,
-    /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103).
+    /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103) and B4's five (CORE_DMF_057,
+    /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312).
     /// </summary>
-    internal const int ReprintCount = 8;
+    internal const int ReprintCount = 8 + 5;
 
     internal static void Run()
     {
@@ -83,7 +84,8 @@ internal static class CardsWave2Proof
             + "Classic-format copies on their originals' legacy definitions");
     }
 
-    // A wave-2 definition (power, Choose One options, entourage) that names the support row.
+    // A wave-2 definition (power, Choose One options, entourage) that names the support row. A task written as a lambda names it
+    // through what the lambda captured (its closure's fields, e.g. the enchantment id a CustomTask factory took).
     private static bool Mentions(string id, string support)
     {
         var card = Cards.FromId(id);
@@ -103,7 +105,8 @@ internal static class CardsWave2Proof
             if (value == null || !seen.Add(value)) continue;
             yield return value;
             var type = value.GetType();
-            if (value is string || type.IsPrimitive || type.IsEnum || value is Delegate) continue;
+            if (value is Delegate lambda) { if (lambda.Target != null) queue.Enqueue(lambda.Target); continue; }
+            if (value is string || type.IsPrimitive || type.IsEnum) continue;
             if (value is IEnumerable items) { foreach (var item in items) if (item != null) queue.Enqueue(item); continue; }
             if (type.Assembly != typeof(Card).Assembly || value is Card) continue;
             for (var t = type; t != null && t != typeof(object); t = t.BaseType)
