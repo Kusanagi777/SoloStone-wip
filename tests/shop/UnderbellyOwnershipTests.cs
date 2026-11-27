@@ -44,6 +44,13 @@ internal static class UnderbellyOwnershipTests
             "a card a wave added is in no sideboard");
         check(LocalClassRewards.IsAvailable(picks[0]) && !LocalClassRewards.IsAvailable("VAN_EX1_096") && !LocalClassRewards.IsAvailable("SW_439"),
             "a card a wave added is not available to the premium collection");
+        // Cards wave 2 the same: a 2-Cost neutral Classic-format copy with a script of its own (VAN_CS2_203) that the engine rule
+        // would admit under Beatrix, and every card of every wave.
+        check(!LocalDecks.SideboardEligible("JAIL_397", "VAN_CS2_203")
+            && SabberStoneCore.Actions.DeckbuildingRules.Eligible("JAIL_397", SabberStoneCore.Model.Cards.FromId("VAN_CS2_203"), SabberStoneCore.Enums.FormatType.FT_WILD)
+            && SabberStoneCore.CardSets.Client.AddedCards.Ids.All(id => !LocalClassRewards.IsAvailable(id)
+                && !LocalDecks.SideboardEligible(King, id) && !LocalDecks.SideboardEligible("JAIL_397", id)),
+            "no card of any wave is in a sideboard or the premium collection");
         Console.WriteLine("PASS Underbelly contraband ownership: shop charges and grants picks, unowned pick blocks the deck");
     }
 }

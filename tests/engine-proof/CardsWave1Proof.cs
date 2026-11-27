@@ -52,15 +52,15 @@ internal static class CardsWave1Proof
             try { history = CoreReprintsProof.Scenario(Cards.FromId(id), 1); } catch (Exception error) { history = "error: " + error.GetBaseException().Message; }
             Check(!history.StartsWith("error: ", StringComparison.Ordinal), id + " plays through the reprint scenario: " + history);
         }
-        Pools(wave);
+        Pools(wave, "cards wave 1");
         Reprints(originals);
         Keys(wave);
         Play(originals);
         Console.WriteLine($"PASS cards wave 1: {wave.Count} cards ({ReprintCount} reprints, {KeywordOnlyCount} keyword-only) in no pool, no earlier key, each reprint plays as its original");
     }
 
-    // No wave card is in any list generation or a run reads.
-    private static void Pools(IReadOnlyList<string> wave)
+    // No wave card (of `wave`: one wave's cards, or every wave's with their support rows) is in any list generation or a run reads.
+    internal static void Pools(IReadOnlyCollection<string> wave, string label)
     {
         var ids = new HashSet<string>(wave, StringComparer.Ordinal);
         string Leak(IEnumerable<Card> cards) => string.Join(",", cards.Where(c => c != null && ids.Contains(c.Id)).Select(c => c.Id).Distinct().Take(5));
@@ -77,10 +77,11 @@ internal static class CardsWave1Proof
         Check(!StandardSets.CollectibleIds.Any(ids.Contains), "the Standard registry holds no wave card");
         Check(!OfflineCardPools.LegacyGeneratedIds().Any(ids.Contains), "no legacy generation pool yields a wave card");
         // The live Demon Hunter and Death Knight lists are the run's (Dungeon Run class pools and DungeonRunValidator.BossSecretPool):
-        // both hold no wave card (above), and the Demon Hunter one is exactly what its rule picks without the wave.
-        var dh = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO && !ids.Contains(c.Id) &&
+        // both hold no wave card (above), and the Demon Hunter one is exactly what its rule picks without the waves. Every wave's
+        // cards are left out of the rule (AddedCards.Contains), not only this wave's: wave 2's Classic-format neutrals fit it too.
+        var dh = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO && !AddedCards.Contains(c.Id) &&
             (c.Class == CardClass.DEMONHUNTER || !c.ExcludeFromLegacyRandomPools && c.Class == CardClass.NEUTRAL && c.MultiClassGroup == 0));
-        Check(Cards.Wild[CardClass.DEMONHUNTER].SequenceEqual(dh), "Wild Demon Hunter list is its rule without the wave");
+        Check(Cards.Wild[CardClass.DEMONHUNTER].SequenceEqual(dh), "Wild Demon Hunter list is its rule without the waves");
         // The run layer: the boss Secret pool of every class and the generation exclusion lists (which a wave card needs no
         // place in: it is in no pool they filter).
         foreach (CardClass cls in Enum.GetValues<CardClass>())
@@ -88,7 +89,7 @@ internal static class CardsWave1Proof
         foreach (bool catalog in new[] { false, true })
             Check(!DungeonRunAdmission.GeneratedRejects(catalog).Concat(DungeonRunAdmission.GeneratedRejectsBoss(catalog)).Any(ids.Contains),
                 "Dungeon Run generation lists name no wave card");
-        Console.WriteLine("PASS cards wave 1 pools: frozen lists, class and cost lists, offline catalog, Standard registry, Dungeon Run lists");
+        Console.WriteLine("PASS " + label + " pools: frozen lists, class and cost lists, offline catalog, Standard registry, Dungeon Run lists");
     }
 
     // Each reprint has its original's whole behaviour; the 57 Core reprints keep theirs.
@@ -189,7 +190,7 @@ internal static class CardsWave1Proof
     }
 
     // The original's whole definition under the reprint's id and dbf: whatever then plays differently is keyed on the id or dbf.
-    private static Card Renamed(Card original, Card reprint)
+    internal static Card Renamed(Card original, Card reprint)
     {
         var clone = original.Clone();
         typeof(Card).GetField("<Id>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(clone, reprint.Id);
@@ -201,7 +202,7 @@ internal static class CardsWave1Proof
     // collection links, Battlegrounds data and attack visuals.
     private static readonly HashSet<int> PrintOnly = new() { 183, 203, 251, 858, 1043, 1413, 1429, 1440, 1452, 1591, 1592, 1593, 1594, 1623, 2540, 2589, 2731 };
 
-    private static bool SamePrinting(Card card, Card original)
+    internal static bool SamePrinting(Card card, Card original)
     {
         bool Same(GameTag tag) => PrintOnly.Contains((int)tag) || card[tag] == original[tag]
             || card.Type == CardType.WEAPON && tag == GameTag.HEALTH && original[tag] == 0 && card[tag] == card[GameTag.DURABILITY];
@@ -209,7 +210,7 @@ internal static class CardsWave1Proof
     }
 
     // The scenario's history without the client's visual effects, or the error that stopped it, with the reprint's id normalized.
-    private static string Outcome(Card card, Card original)
+    internal static string Outcome(Card card, Card original)
     {
         string history;
         try { history = CoreReprintsProof.Scenario(card, 1); }

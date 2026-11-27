@@ -1,0 +1,292 @@
+using System.Collections;
+using System.Reflection;
+using System.Text.Json;
+using SabberStoneCore.CardSets.Client;
+using SabberStoneCore.Config;
+using SabberStoneCore.Enums;
+using SabberStoneCore.Identity;
+using SabberStoneCore.Loader;
+using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.PlayerTasks;
+using SabberStoneCore.src.Loader;
+
+// Cards wave 2 (facts/README.md, fourth exception; CardSets/Client/AddedCards.cs): cards with a script of their own, added in
+// batches, with the rows (tokens, Choose One options, enchantments) they need. As in wave 1 the wave makes cards playable and
+// changes nothing that existed: this proof fails when a wave-2 card or support row enters a frozen or live pool or list (the
+// legacy lists, the class and cost lists, the Demon Hunter and Death Knight lists, the offline pool catalog, the Standard
+// registry, the Dungeon Run lists, the client's collection, Arena, sideboards and premium collection), when a Classic-format
+// copy takes anything but its original's legacy definition, or when an earlier card's identity or snapshot keys move. Each
+// batch's cards are played in their own group proof (CardsWave2B*Proof).
+internal static class CardsWave2Proof
+{
+    private static void Check(bool condition, string message) => EventTraceProof.Check(condition, message);
+
+    /// <summary>Rows wave 2 added to the card file: its cards and their support rows (CardFactsProof counts them).</summary>
+    internal static int NewRows => AddedCards.Wave2.Count + AddedCards.Wave2Support.Count;
+
+    internal static void Run()
+    {
+        _ = Cards.Count; // Cards first: it builds CardDefs.Instance, which must not start before it.
+        var wave = AddedCards.Wave2;
+        var support = AddedCards.Wave2Support;
+        using var overrides = JsonDocument.Parse(File.ReadAllBytes("facts/generator/" + CardFacts.Meta + ".json"));
+        var listed = overrides.RootElement.GetProperty("waves").EnumerateArray().Single(w => w.GetProperty("wave").GetInt32() == 2)
+            .GetProperty("ids").EnumerateArray().Select(e => e.GetString()).ToArray();
+        Check(listed.SequenceEqual(wave), "AddedCards.Wave2 is the overrides file's wave 2, in order");
+        Check(support.SequenceEqual(support.OrderBy(id => id, StringComparer.Ordinal)) && !support.Intersect(AddedCards.Ids).Any(),
+            "Wave2Support is ordinal and lists no wave card");
+        var overlay = overrides.RootElement.GetProperty("overlay").EnumerateArray().Select(e => e.GetString()).ToHashSet(StringComparer.Ordinal);
+        var rows = ClientOverlay.Data.Cards.Where(d => !d.ScopedSnapshot).ToDictionary(d => d.CardId, StringComparer.Ordinal);
+        var all = wave.Concat(support).ToArray();
+        Check(all.All(id => overlay.Contains(id) && rows.ContainsKey(id) && AddedCards.IsNewRow(id) && AddedCards.WaveOf(id) == 2),
+            "every wave-2 card and support row is a new overlay row of wave 2");
+        foreach (string id in wave)
+        {
+            var card = Cards.FromId(id);
+            Check(card != null && card.Collectible && card.Implemented && ReferenceEquals(Cards.FromAssetId(card.AssetId), card)
+                && Cards.IsFormatLegal(card, FormatType.FT_WILD) && !Cards.IsFormatLegal(card, FormatType.FT_STANDARD),
+                id + " is a collectible, implemented Wild card and the first card of its dbf");
+        }
+        foreach (string id in support)
+        {
+            var card = Cards.FromId(id);
+            Check(card != null && !card.Collectible && card.Implemented && ReferenceEquals(Cards.FromAssetId(card.AssetId), card),
+                id + " (support row) is an implemented card that is not collectible");
+            Check(all.Any(other => other != id && Mentions(other, id)), id + " is named by a wave-2 definition");
+        }
+        Check(!AddedCards.Contains(null) && AddedCards.Ids.Count == AddedCards.Wave1.Count + wave.Count
+            && AddedCards.Ids.All(AddedCards.Contains) && !support.Any(AddedCards.Contains), "AddedCards.Contains covers both waves' cards");
+
+        CardsWave1Proof.Pools(AddedCards.Ids.Concat(support).ToArray(), "cards waves 1 and 2");
+        Client(all);
+        Live();
+        Modules(wave);
+        LegacyCopies(wave);
+        Reprints(wave, rows);
+        Keys(all);
+        Console.WriteLine($"PASS cards wave 2: {wave.Count} cards and {support.Count} support rows in no pool or list, no earlier key; "
+            + "Classic-format copies on their originals' legacy definitions");
+    }
+
+    // A wave-2 definition (power, Choose One options, entourage) that names the support row.
+    private static bool Mentions(string id, string support)
+    {
+        var card = Cards.FromId(id);
+        if (card.ChooseOne && (support == id + "a" || support == id + "b")) return true;
+        if (card.Entourage.Contains(support)) return true;
+        return Reachable(card.Power).Any(o => o is string s && s == support || o is Card c && c.Id == support);
+    }
+
+    private static IEnumerable<object> Reachable(object root)
+    {
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var queue = new Queue<object>();
+        if (root != null) queue.Enqueue(root);
+        while (queue.Count > 0)
+        {
+            var value = queue.Dequeue();
+            if (value == null || !seen.Add(value)) continue;
+            yield return value;
+            var type = value.GetType();
+            if (value is string || type.IsPrimitive || type.IsEnum || value is Delegate) continue;
+            if (value is IEnumerable items) { foreach (var item in items) if (item != null) queue.Enqueue(item); continue; }
+            if (type.Assembly != typeof(Card).Assembly || value is Card) continue;
+            for (var t = type; t != null && t != typeof(object); t = t.BaseType)
+                foreach (var field in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    if (field.GetValue(value) is object child) queue.Enqueue(child);
+        }
+    }
+
+    // The client's lists: the collection, packs and Arena (LocalCardCatalog.ActivePoolIds), the premium collection
+    // (LocalClassRewards) and the two sideboard owners (LocalDecks.SideboardEligible, which the engine rule alone would open
+    // to some wave cards).
+    private static void Client(IReadOnlyCollection<string> all)
+    {
+        var active = new HashSet<string>(LocalCardCatalog.ActivePoolIds(), StringComparer.Ordinal);
+        Check(!all.Any(active.Contains), "no wave-2 card in the active pool (collection, packs, Arena draft)");
+        Check(!all.Any(LocalClassRewards.IsAvailable), "no wave-2 card in the premium collection");
+        foreach (string owner in new[] { "JAIL_397", "JAIL_831" })
+            Check(!all.Any(id => LocalDecks.SideboardEligible(owner, id)), "no wave-2 card in a sideboard of " + owner);
+        var admitted = AddedCards.Wave2.Where(id => SabberStoneCore.Actions.DeckbuildingRules.Eligible("JAIL_397", Cards.FromId(id), FormatType.FT_WILD)).ToArray();
+        Check(admitted.Length > 0, "the sideboard rule alone admits wave-2 cards (the exclusion is what keeps them out)");
+        Console.WriteLine($"PASS cards wave 2 client lists: active pool, premium collection, sideboards ({admitted.Length} kept out by the wave rule)");
+    }
+
+    // The live lists the run reads drop wave cards by AddedCards.Contains: without that test their rules would admit wave-2 cards,
+    // so the pools check above is not passing by accident.
+    private static void Live()
+    {
+        bool Dh(Card c) => c.Collectible && c.Implemented && c.Type != CardType.HERO
+            && (c.Class == CardClass.DEMONHUNTER || !c.ExcludeFromLegacyRandomPools && c.Class == CardClass.NEUTRAL && c.MultiClassGroup == 0);
+        bool Dk(Card c) => c.Collectible && c.Implemented && c.Type != CardType.HERO
+            && SabberStoneCore.Actions.CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT)
+            && c[GameTag.COST_BLOOD] + c[GameTag.COST_FROST] + c[GameTag.COST_UNHOLY] < 3
+            && (c.Class != CardClass.NEUTRAL || c[GameTag.MULTIPLE_CLASSES] != 0 || !c.ExcludeFromLegacyRandomPools && c.MultiClassGroup == 0);
+        var dh = AddedCards.Wave2.Select(Cards.FromId).Where(Dh).ToArray();
+        var dk = AddedCards.Wave2.Select(Cards.FromId).Where(Dk).ToArray();
+        Check(dh.Length > 0 && dk.Length > 0, "the Demon Hunter and Death Knight rules alone admit wave-2 cards");
+        Check(Cards.Wild[CardClass.DEATHKNIGHT].SequenceEqual(Cards.All.Where(c => Dk(c) && !AddedCards.Contains(c.Id))),
+            "Wild Death Knight list is its rule without the waves");
+        Console.WriteLine($"PASS cards wave 2 live lists: the Demon Hunter and Death Knight rules would admit {dh.Length} and {dk.Length} wave-2 cards; the lists hold none");
+    }
+
+    // Wave-2 effect modules register through EffectModules' Register, never RegisterStandard.
+    private static void Modules(IReadOnlyList<string> wave)
+    {
+        var modules = wave.Concat(AddedCards.Wave2Support).Where(id => EffectModules.ByDbfId.GetValueOrDefault(Cards.FromId(id).AssetId) == id).ToArray();
+        Check(modules.Length > 0 && modules.All(id => !StandardSets.CollectibleIds.Contains(id)), "wave-2 modules are outside the Standard registry");
+        Console.WriteLine($"PASS cards wave 2 modules: {modules.Length} registered, none in the Standard registry");
+    }
+
+    // A Classic-format copy whose definition is its original's (Wave2*CardsGen Legacy): the same power object as the original's
+    // legacy definition, read before any module ran, and its play requirements; never the Core 2026 card's.
+    private static void LegacyCopies(IReadOnlyList<string> wave)
+    {
+        var defs = CardDefs.Instance.Get;
+        int copies = 0, rebalanced = 0;
+        foreach (string id in wave.Where(id => id.StartsWith("VAN_", StringComparison.Ordinal)))
+        {
+            var card = Cards.FromId(id);
+            var original = Cards.FromAssetId(card[(GameTag)858]);
+            Check(original != null && original.Name == card.Name && original.Type == card.Type && original.Class == card.Class
+                && CardIdentity.Comparer.Equals(card, original), id + " is one card with its original " + original?.Id);
+            if (!defs.TryGetValue(original.Id, out var legacy) || legacy.Power == null || !ReferenceEquals(defs[id].Power, legacy.Power)) continue;
+            copies++;
+            Check(ReferenceEquals(card.Power, legacy.Power), id + " plays the legacy definition of " + original.Id);
+            Check((legacy.PlayReqs ?? new Dictionary<PlayReq, int>()).OrderBy(p => p.Key).SequenceEqual(card.PlayRequirements.OrderBy(p => p.Key)),
+                id + " has the play requirements of the legacy " + original.Id);
+            // Where Core 2026 gave the card a new power (RebalancedCore2026), the copy keeps the old one.
+            var core = Cards.All.FirstOrDefault(c => c.Id == "CORE_" + original.Id);
+            if (core != null && RebalancedCore2026.ByDbfId.ContainsKey(core.AssetId) && !ReferenceEquals(core.Power, legacy.Power)) rebalanced++;
+        }
+        Check(copies > 0 && rebalanced > 0, "Classic-format copies on legacy definitions");
+        Console.WriteLine($"PASS cards wave 2 legacy copies: {copies} copies share their original's legacy definition ({rebalanced} of them where Core 2026 rebalanced the card)");
+    }
+
+    // A wave-2 row that reprints a card (reprintOf, Reprints.ApplyAdded) has its original's whole behaviour, as in wave 1, and plays
+    // as it in the Core reprint scenario.
+    private static void Reprints(IReadOnlyList<string> wave, Dictionary<string, ClientOverlay.Definition> rows)
+    {
+        var failures = new List<string>();
+        int count = 0;
+        foreach (string id in wave)
+        {
+            string originalId = rows[id].OriginalId;
+            if (originalId == null) continue;
+            count++;
+            Card card = Cards.FromId(id), original = Cards.FromId(originalId);
+            Check(SabberStoneCore.CardSets.Client.Reprints.ByDbfId.GetValueOrDefault(card.AssetId) == original.AssetId
+                && ReferenceEquals(card.Power, original.Power) && card.Identity == original.Identity, id + " reprints " + originalId);
+            string expected = CardsWave1Proof.Outcome(original, original);
+            string actual = CardsWave1Proof.Outcome(CardsWave1Proof.Renamed(original, card), original);
+            if (expected != actual) failures.Add(id + " vs " + originalId + ": " + CoreReprintsProof.Difference(expected, actual));
+        }
+        Check(failures.Count == 0, failures.Count + " wave-2 reprints play differently:\n" + string.Join("\n", failures));
+        Console.WriteLine($"PASS cards wave 2 reprints: {count} play as their originals");
+    }
+
+    // Snapshot continuation keys and identity keys of every earlier card stay theirs. A copy on a legacy definition shares every
+    // object with its original, so it has no key of its own; a card with its own definition may (its own conditions).
+    private static void Keys(IReadOnlyCollection<string> all)
+    {
+        var registry = typeof(Card).Assembly.GetType("SabberStoneCore.Model.Snapshots.ContinuationRegistry");
+        var lazy = registry.GetField("Instance", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        var instance = lazy.GetType().GetProperty("Value").GetValue(lazy);
+        var keys = ((IDictionary)registry.GetField("_definitions", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(instance)).Keys.Cast<string>().ToArray();
+        var defs = CardDefs.Instance.Get;
+        string Owner(string key) => key.StartsWith("card/", StringComparison.Ordinal) ? key.Substring(5, key.IndexOf('/', 5) - 5) : null;
+        var shared = all.Where(id => id.StartsWith("VAN_", StringComparison.Ordinal) && defs[id].Power != null
+            && Cards.FromAssetId(Cards.FromId(id)[(GameTag)858]) is Card o && defs.TryGetValue(o.Id, out var d) && ReferenceEquals(d.Power, defs[id].Power)).ToHashSet();
+        // A legacy copy's own keys can only be its card's targeting predicates, which the loader builds for each card from its
+        // play requirements; nothing of its power.
+        var sharedKeys = keys.Where(k => shared.Contains(Owner(k)) && k.Contains("/<Power>k__BackingField", StringComparison.Ordinal)).Take(5).ToArray();
+        Check(keys.Length > 0 && sharedKeys.Length == 0, "no key is in a legacy copy's power: " + string.Join(",", sharedKeys));
+        var ownKeys = keys.Count(k => all.Contains(Owner(k)));
+        var newDbfs = new HashSet<int>(all.Select(id => Cards.FromId(id).AssetId));
+        var taken = Cards.All.Where(c => !AddedCards.IsNewRow(c.Id) && newDbfs.Contains(c.Identity)).Select(c => c.Id).Take(5).ToArray();
+        Check(taken.Length == 0, "no earlier card takes a wave-2 row's dbf as its identity: " + string.Join(",", taken));
+        Console.WriteLine($"PASS cards wave 2 keys: identity keys of earlier cards; {ownKeys} keys of wave-2 definitions, none of a legacy copy");
+    }
+}
+
+// What the batch proofs share: a match, a card play with a target or a Choose One option, and a clone and snapshot round trip.
+internal static class Wave2Play
+{
+    internal static void Check(bool condition, string message) => Core2026Proof.Check(condition, message);
+
+    // Player 1 to move, no hands, 10 mana; both decks are Chillwind Yetis.
+    internal static Game New(CardClass cls = CardClass.MAGE, int seed = 1, CardClass opponent = CardClass.MAGE)
+    {
+        var game = new Game(new GameConfig { RandomSeed = seed, StartPlayer = 1, Shuffle = false, SkipMulligan = true, History = true,
+            Logging = false, FormatType = FormatType.FT_WILD, Player1HeroClass = cls, Player2HeroClass = opponent,
+            Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(),
+            Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList() });
+        game.StartGame();
+        foreach (var p in new[] { game.Player1, game.Player2 })
+        {
+            foreach (var card in p.HandZone.ToArray()) { p.HandZone.Remove(card); p.SetasideZone.Add(card); }
+            p.BaseMana = 10;
+        }
+        return game;
+    }
+
+    internal static Minion Summon(Controller player, string id) => Core2026Proof.Summon(player, id);
+
+    // Puts the card in hand and plays it at its current cost (checked), with a target and a Choose One option (1 or 2).
+    internal static IPlayable Play(Game game, Controller player, string id, ICharacter target = null, int chooseOne = 0)
+    {
+        var source = Core2026Proof.Add(player, id);
+        PlayHeld(game, player, source, target, chooseOne);
+        return source;
+    }
+
+    internal static void PlayHeld(Game game, Controller player, IPlayable source, ICharacter target = null, int chooseOne = 0)
+    {
+        player.BaseMana = 10; player.UsedMana = 0; player.TemporaryMana = 0;
+        int cost = source.Cost;
+        var task = player.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == source.Id
+            && t.Target?.Id == target?.Id && (chooseOne == 0 || t.ChooseOne == chooseOne));
+        Check(task != null, "legal play missing: " + source.Card.Id);
+        Check(game.Process(task), "legal play rejected: " + source.Card.Id);
+        Check(player.UsedMana == cost, source.Card.Id + " cost paid");
+    }
+
+    internal static bool CanTarget(Controller player, IPlayable source, ICharacter target) => player.Options().Any(t =>
+        t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == source.Id && t.Target?.Id == target.Id);
+
+    internal static void End(Game game) => Core2026Proof.End(game);
+
+    // The match, an exact clone and a snapshot load go on with the same step and end in the same state: the card's triggers,
+    // auras and enchantments survive both.
+    internal static void RoundTrip(Game game, string label, Action<Game> next)
+    {
+        var copies = new[] { game.CloneExact(history: true), Game.LoadSnapshot(game.SaveSnapshot()) };
+        next(game);
+        string expected = HsSim.Canonical.State(game);
+        foreach (var copy in copies)
+        {
+            next(copy);
+            Check(HsSim.Canonical.State(copy) == expected, label + ": clone and snapshot play on as the match");
+        }
+    }
+
+    internal static T At<T>(Game game, IEntity entity) where T : class, IEntity => (T)game.IdEntityDic[entity.Id];
+
+    // Runs every case of a batch, each card once, and reports all failures together.
+    internal static void Cases(string batch, IEnumerable<string> ids, IReadOnlyList<(string Id, Action Run)> cases)
+    {
+        var expected = ids.ToArray();
+        Check(cases.Select(c => c.Id).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(expected.OrderBy(id => id, StringComparer.Ordinal)),
+            batch + ": one case per card: missing " + string.Join(",", expected.Except(cases.Select(c => c.Id)))
+            + "; extra " + string.Join(",", cases.Select(c => c.Id).Except(expected)));
+        var failures = new List<string>();
+        foreach (var (id, run) in cases)
+        {
+            try { run(); }
+            catch (Exception error) { failures.Add(id + ": " + error.GetBaseException().Message); }
+        }
+        Check(failures.Count == 0, batch + ": " + failures.Count + " cards fail:\n" + string.Join("\n", failures));
+        Console.WriteLine($"PASS {batch}: {cases.Count} cards play their effect");
+    }
+}
