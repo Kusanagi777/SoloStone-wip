@@ -90,7 +90,7 @@ internal static class CardsWave2B2Proof
         int deck = me.DeckZone.Count;
         var drake = (Minion)Play(g, me, "VAN_EX1_284");
         Check(me.HandZone.Count == 1 && me.DeckZone.Count == deck - 1, "Battlecry: draws a card");
-        Check(drake.Health == 4 && me.CurrentSpellPower == 1, "a 4/4 with Spell Damage +1 (EX1_284: 4/5)");
+        Check(drake.Health == 4 && me.CurrentSpellPower == 1, "a 4/4 with Spell Damage +1 (as the engine's EX1_284)");
         Play(g, me, "VAN_CS2_029", op.Hero);
         Check(op.Hero.Health == 23, "a spell deals 1 more");
     }
@@ -231,7 +231,7 @@ internal static class CardsWave2B2Proof
         Stats("VAN_EX1_335", 4, 0, 5);
         var g = New(CardClass.PRIEST); var me = g.Player1;
         var spawn = (Minion)Play(g, me, "VAN_EX1_335");
-        Check(spawn.AttackDamage == 5, "Attack equals its Health (5; EX1_335: 4)");
+        Check(spawn.AttackDamage == 5, "Attack equals its Health (5, as the engine's EX1_335)");
         RoundTrip(g, "Lightspawn", game =>
         {
             var s = At<Minion>(game, spawn);
@@ -256,7 +256,7 @@ internal static class CardsWave2B2Proof
         var g = New(CardClass.PALADIN); var me = g.Player1;
         me.Hero.Damage = 10;
         Play(g, me, "VAN_EX1_354", me.Hero);
-        Check(me.Hero.Health == 28 && me.HandZone.Count == 3, "restores 8 and draws 3 (cost 8; EX1_354: 6)");
+        Check(me.Hero.Health == 28 && me.HandZone.Count == 3, "restores 8 and draws 3 (cost 8, as the engine's EX1_354)");
     }
 
     private static void ArgentProtector()
@@ -267,7 +267,7 @@ internal static class CardsWave2B2Proof
         var card = Core2026Proof.Add(me, "VAN_EX1_362");
         Check(!CanTarget(me, card, enemy), "a friendly minion only");
         PlayHeld(g, me, card, mine);
-        Check(mine.HasDivineShield && !enemy.HasDivineShield, "Battlecry: Divine Shield (a 2/2 itself; EX1_362: 3/2)");
+        Check(mine.HasDivineShield && !enemy.HasDivineShield, "Battlecry: Divine Shield (a 2/2 itself, as the engine's EX1_362)");
     }
 
     private static void HolyWrath()
@@ -287,7 +287,7 @@ internal static class CardsWave2B2Proof
         Stats("VAN_EX1_383", 8, 6, 6);
         var g = New(CardClass.PALADIN); var me = g.Player1;
         var tirion = (Minion)Play(g, me, "VAN_EX1_383");
-        Check(tirion.HasDivineShield && tirion.HasTaunt && tirion.AttackDamage == 6, "a 6/6 with Divine Shield and Taunt (EX1_383: 8/8)");
+        Check(tirion.HasDivineShield && tirion.HasTaunt && tirion.AttackDamage == 6, "a 6/6 with Divine Shield and Taunt (as the engine's EX1_383)");
         RoundTrip(g, "Tirion Fordring", game =>
         {
             Core2026Proof.Kill(game, At<Minion>(game, tirion));
@@ -362,7 +362,7 @@ internal static class CardsWave2B2Proof
             Play(game, game.Player1, Smite, b);
             Check(b.AttackDamage == 5, "takes damage: +3 Attack");
             Play(game, game.Player1, Smite, b);
-            Check(b.AttackDamage == 8 && b.Health == 3, "each time (a 2/7; EX1_399: 2/8)");
+            Check(b.AttackDamage == 8 && b.Health == 3, "each time (a 2/7, as the engine's EX1_399)");
         });
     }
 
@@ -385,10 +385,11 @@ internal static class CardsWave2B2Proof
     {
         Stats("VAN_EX1_507", 3, 3, 3);
         var g = New(); var me = g.Player1; var op = g.Player2;
-        var mine = Summon(me, Raider); var theirs = Summon(op, Raider); var yeti = Summon(me, Yeti);
+        var mine = Summon(me, Raider); var theirs = Summon(op, Raider); var yeti = Summon(me, Yeti); var enemyYeti = Summon(op, Yeti);
         var leader = (Minion)Play(g, me, "VAN_EX1_507");
         Check(mine.AttackDamage == 4 && mine.Health == 2 && theirs.AttackDamage == 4 && theirs.Health == 2 && yeti.AttackDamage == 4
-            && leader.AttackDamage == 3 && leader.Health == 3, "ALL other Murlocs +2/+1, the enemy's too (EX1_507: your Murlocs, +2 Attack)");
+            && enemyYeti.AttackDamage == 4 && enemyYeti.Health == 5 && leader.AttackDamage == 3 && leader.Health == 3,
+            "ALL other Murlocs +2/+1, the enemy's too, no other minion on either side (EX1_507: your Murlocs, +2 Attack)");
         Check(mine.AppliedEnchantments.Any(e => e.Card.Id == "VAN_EX1_507e") && theirs.AppliedEnchantments.Any(e => e.Card.Id == "VAN_EX1_507e"),
             "its own enchantment VAN_EX1_507e on both sides");
         RoundTrip(g, "Murloc Warleader", game =>
@@ -404,10 +405,10 @@ internal static class CardsWave2B2Proof
     {
         Stats("VAN_EX1_508", 1, 1, 1);
         var g = New(); var me = g.Player1; var op = g.Player2;
-        var mine = Summon(me, Raider); var theirs = Summon(op, Raider); var yeti = Summon(me, Yeti);
+        var mine = Summon(me, Raider); var theirs = Summon(op, Raider); var yeti = Summon(me, Yeti); var enemyYeti = Summon(op, Yeti);
         var oracle = (Minion)Play(g, me, "VAN_EX1_508");
-        Check(mine.AttackDamage == 3 && theirs.AttackDamage == 3 && yeti.AttackDamage == 4 && oracle.AttackDamage == 1,
-            "ALL other Murlocs +1 Attack, the enemy's too (EX1_508: your Murlocs)");
+        Check(mine.AttackDamage == 3 && theirs.AttackDamage == 3 && yeti.AttackDamage == 4 && enemyYeti.AttackDamage == 4 && oracle.AttackDamage == 1,
+            "ALL other Murlocs +1 Attack, the enemy's too, no other minion on either side (EX1_508: your Murlocs)");
         RoundTrip(g, "Grimscale Oracle", game =>
         {
             var later = Summon(game.Player2, Raider);
@@ -531,6 +532,11 @@ internal static class CardsWave2B2Proof
             End(game);
             Check(game.Player1.BoardZone.Count == 0, "destroyed at the end of the turn");
         });
+        // "the turn", not its owner's: a Treant its owner gets on the other player's turn dies when that turn ends too.
+        var g2 = New(CardClass.DRUID);
+        var treant = Summon(g2.Player2, "VAN_EX1_tk9b");
+        End(g2);
+        Check(Dead(g2.Player2, treant), "a Treant on the board of the player whose turn it is not: destroyed at the end of that turn too");
     }
 
     private static readonly string[] Dreams = { "DREAM_01", "DREAM_02", "DREAM_03", "DREAM_04", "DREAM_05" };
@@ -601,7 +607,7 @@ internal static class CardsWave2B2Proof
         var g = New(CardClass.WARRIOR); var me = g.Player1; var op = g.Player2;
         var enemy = Summon(op, Yeti);
         Play(g, me, "VAN_EX1_603", enemy);
-        Check(enemy.Health == 4 && enemy.AttackDamage == 6, "Battlecry: 1 damage and +2 Attack (a 2/2 itself; EX1_603: 2/3)");
+        Check(enemy.Health == 4 && enemy.AttackDamage == 6, "Battlecry: 1 damage and +2 Attack (a 2/2 itself, as the engine's EX1_603)");
     }
 
     private static void ShieldBlock()
@@ -609,7 +615,7 @@ internal static class CardsWave2B2Proof
         Stats("VAN_EX1_606", 3);
         var g = New(CardClass.WARRIOR); var me = g.Player1;
         Play(g, me, "VAN_EX1_606");
-        Check(me.Hero.Armor == 5 && me.HandZone.Count == 1, "5 Armor and a card (cost 3; EX1_606: 2)");
+        Check(me.Hero.Armor == 5 && me.HandZone.Count == 1, "5 Armor and a card (cost 3, as the engine's EX1_606)");
     }
 
     private static void SorcerersApprentice()
@@ -692,7 +698,7 @@ internal static class CardsWave2B2Proof
         var card = Core2026Proof.Add(me, "VAN_EX1_622");
         Check(!CanTarget(me, card, yeti), "not a minion with 4 Attack");
         PlayHeld(g, me, card, golem);
-        Check(Dead(op, golem), "destroys a minion with 5 or more Attack (cost 3; EX1_622: 2)");
+        Check(Dead(op, golem), "destroys a minion with 5 or more Attack (cost 3, as the engine's EX1_622)");
     }
 
     private static void TempleEnforcer()
