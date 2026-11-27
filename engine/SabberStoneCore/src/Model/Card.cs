@@ -430,6 +430,10 @@ namespace SabberStoneCore.Model
         internal void SetPrintedLifesteal(bool lifesteal)
         { LifeSteal = lifesteal; if (lifesteal) Tags[GameTag.LIFESTEAL] = 1; else Tags.Remove(GameTag.LIFESTEAL); }
 
+        /// <summary>Poisonous a row encodes otherwise (a Classic-format copy carries tag 1944, which the engine does not read).</summary>
+        internal void SetPrintedPoisonous(bool poisonous)
+        { Poisonous = poisonous; if (poisonous) Tags[GameTag.POISONOUS] = 1; else Tags.Remove(GameTag.POISONOUS); }
+
         internal void SetPrintedStats(int attack, int health)
         {
             ATK = attack; Health = health;

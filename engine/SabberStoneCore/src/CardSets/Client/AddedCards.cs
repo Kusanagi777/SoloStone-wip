@@ -11,12 +11,17 @@ namespace SabberStoneCore.CardSets.Client
     /// Cards an owner-approved wave added to the shipped card file (facts/README.md; the same ids as "waves" in
     /// facts/generator/&lt;meta&gt;.json, which the engine-proof suite compares). Wave 1 (2026-11-27): 634 Wild reprints of cards
     /// the engine already plays (Reprints.ApplyAdded gives each its original's behaviour), 31 keyword-only cards
-    /// (Wave1CardsGen, an empty CardDef each) and one overlay row the file already had, unplayed (CORE_CS2_231).
+    /// (Wave1CardsGen, an empty CardDef each) and one overlay row the file already had, unplayed (CORE_CS2_231). Wave 2
+    /// (2026-11-27, in batches): cards with a script of their own, written from the engine's templates (Wave2*CardsGen, and
+    /// Sets/Wave2Cards for what a definition cannot hold); a Classic-format VAN_ copy takes its original's legacy definition, not
+    /// the Core 2026 one. The tokens, options and enchantments such a card needs are rows of the wave too (<see cref="Wave2Support"/>),
+    /// never in a wave list: nobody puts them in a deck.
     /// The cards are playable, not offered: nothing that existed before a wave changes with it. They stay out of the live
     /// Demon Hunter and Death Knight lists (Cards.Wild/Standard, read by the Dungeon Run and its boss Secret pool), the AI's
     /// Secret fallback, the client set projection, and are visited last for the snapshot continuation keys; no wave card is
     /// in the frozen legacy lists (LegacyGenerationV1) or the offline pool catalog. A card in the frozen lists is never a wave
     /// card: implementing it would change what the frozen lists' Implemented filters (Dungeon Run generation) draw.
+    /// Every rule that keeps a wave out asks <see cref="Contains"/>, which covers every wave.
     /// </summary>
     public static class AddedCards
     {
@@ -109,10 +114,42 @@ namespace SabberStoneCore.CardSets.Client
             "YOP_031", "YOP_034",
         });
 
-        private static readonly HashSet<string> All = new HashSet<string>(Wave1, StringComparer.Ordinal);
+        /// <summary>Wave 2, ordinal (the batches add to it; collectible cards only).</summary>
+        public static IReadOnlyList<string> Wave2 { get; } = Array.AsReadOnly(new[]
+        {
+            "VAN_CS1_112", "VAN_CS1_113", "VAN_CS1_130", "VAN_CS2_009", "VAN_CS2_012", "VAN_CS2_032", "VAN_CS2_038", "VAN_CS2_042",
+            "VAN_CS2_045", "VAN_CS2_062", "VAN_CS2_076", "VAN_CS2_077", "VAN_CS2_084", "VAN_CS2_088", "VAN_CS2_089", "VAN_CS2_093",
+            "VAN_CS2_094", "VAN_CS2_097", "VAN_CS2_122", "VAN_CS2_188", "VAN_CS2_203", "VAN_CS2_221", "VAN_CS2_222", "VAN_CS2_233",
+            "VAN_DS1_175", "VAN_DS1_184", "VAN_EX1_002", "VAN_EX1_005", "VAN_EX1_007", "VAN_EX1_009", "VAN_EX1_014", "VAN_EX1_085",
+            "VAN_EX1_093", "VAN_EX1_095", "VAN_EX1_103", "VAN_EX1_110", "VAN_EX1_116", "VAN_EX1_129", "VAN_EX1_131", "VAN_EX1_134",
+            "VAN_EX1_145", "VAN_EX1_158", "VAN_EX1_165", "VAN_EX1_169", "VAN_EX1_170", "VAN_EX1_248", "VAN_EX1_249", "VAN_EX1_258",
+            "VAN_EX1_259", "VAN_EX1_275", "VAN_EX1_277",
+        });
 
-        /// <summary>True for a card some wave added.</summary>
-        public static bool Contains(string id) => id != null && All.Contains(id);
+        /// <summary>
+        /// The rows wave 2 added for its cards' tokens, Choose One options and enchantments, ordinal: not collectible, so in no wave
+        /// list, but as new to every keyed table as the cards (<see cref="IsNewRow"/>).
+        /// </summary>
+        public static IReadOnlyList<string> Wave2Support { get; } = Array.AsReadOnly(new[]
+        {
+            "VAN_CS2_009e", "VAN_EX1_110t", "VAN_EX1_145o", "VAN_EX1_165a", "VAN_EX1_165b", "VAN_EX1_165t1", "VAN_EX1_165t2", "VAN_EX1_tk11",
+        });
+
+        /// <summary>Every wave card, wave by wave.</summary>
+        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).ToArray());
+
+        private static readonly HashSet<string> CardIds = new HashSet<string>(Ids, StringComparer.Ordinal);
+
+        // Wave of each listed id; 0 marks an id listed twice (Validate refuses it).
+        private static readonly Dictionary<string, int> Waves = Wave1.Select(id => (id, wave: 1)).Concat(Wave2.Select(id => (id, wave: 2)))
+            .Concat(Wave2Support.Select(id => (id, wave: 2))).GroupBy(p => p.id, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().wave : 0, StringComparer.Ordinal);
+
+        /// <summary>True for a card some wave added, of any wave (a support row is not a card of the wave).</summary>
+        public static bool Contains(string id) => id != null && CardIds.Contains(id);
+
+        /// <summary>The wave that added a card or support row, or 0 for a row from before every wave.</summary>
+        public static int WaveOf(string id) => id != null && Waves.TryGetValue(id, out int wave) ? wave : 0;
 
         /// <summary>
         /// Rows the card file had before a wave that the wave makes playable as a reprint. Their rows stay byte for byte as they were,
@@ -122,18 +159,24 @@ namespace SabberStoneCore.CardSets.Client
             new Dictionary<string, string>(StringComparer.Ordinal) { ["CORE_CS2_231"] = "CS2_231" });
 
         /// <summary>
-        /// True for a card whose row a wave added (not a row that was already loaded, unplayed): such a card is new to every
-        /// table keyed by card, so it never takes a key an earlier card had (CardIdentity, the snapshot continuation keys).
+        /// True for a card or support row whose row a wave added (not a row that was already loaded, unplayed): such a row is new to
+        /// every table keyed by card, so it never takes a key an earlier card had (CardIdentity, the snapshot continuation keys).
         /// </summary>
-        public static bool IsNewRow(string id) => Contains(id) && !PriorRowReprints.ContainsKey(id);
+        public static bool IsNewRow(string id) => WaveOf(id) != 0 && !PriorRowReprints.ContainsKey(id);
 
-        /// <summary>At card load, after every module: each wave card is a collectible card the engine plays.</summary>
+        /// <summary>
+        /// At card load, after every module: each wave card, of every wave, is a collectible card the engine plays, listed once; each
+        /// support row is a card that is not collectible.
+        /// </summary>
         internal static void Validate(Dictionary<string, Card> cards)
         {
-            if (All.Count != Wave1.Count) throw new InvalidDataException("Added card listed twice");
-            foreach (string id in Wave1)
+            if (Waves.ContainsValue(0)) throw new InvalidDataException("Added card listed twice: " + Waves.First(p => p.Value == 0).Key);
+            foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
+            foreach (string id in Wave2Support)
+                if (!cards.TryGetValue(id, out Card card) || card.Collectible)
+                    throw new InvalidDataException("Added support row missing or collectible: " + id);
         }
     }
 }

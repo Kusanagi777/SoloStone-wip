@@ -64,6 +64,8 @@ it is recorded in the overrides file, never by hand in the card file:
    the generator writes `originalId`/`originalDbf` from that original's row. A card with keyword text only needs no entry.
 2. Append `{"wave":N,"approved":"<date>","ids":[...]}` to `waves`: every id the wave makes playable, sorted, including a row the
    file already had that only gains a script. The generator refuses an id that is no card row or that an earlier wave already lists.
+   A row added only for a wave card's token, Choose One option or enchantment goes into `overlay` but not into `waves` (nobody puts
+   it in a deck); the engine lists it beside the wave (`AddedCards.Wave2Support`), so it is as new to the keyed tables as the cards.
 3. Regenerate (above), check that the card file and the 13 locale files only gain lines (the row before the end of each list gains
    its comma), and run `--check`. New rows take the rules' rows as they are: they have no patch, so with the private client export
    `--check --client-export` reports them until the export-side patches are derived for them (`--derive-patches` against a card

@@ -45,8 +45,8 @@ namespace SabberStoneCore.Identity
 			var byDbf = new Dictionary<int, Card>();
 			foreach (Card c in cards) byDbf[c.AssetId] = c;
 			var links = new Dictionary<int, int>();
-			// A card whose row a wave added (AddedCards.IsNewRow) links to its original but is never a link target or a root for
-			// a card that was there before it: every earlier card keeps the identity key it had (the partition was the same
+			// A card or support row whose row a wave added (AddedCards.IsNewRow) links to its original but is never a link target or
+			// a root for a card that was there before it: every earlier card keeps the identity key it had (the partition was the same
 			// either way, but the keys are what histories and proofs see). A group without such a card is ordered as before.
 			bool New(Card c) => AddedCards.IsNewRow(c.Id);
 			foreach (Card c in byDbf.Values)

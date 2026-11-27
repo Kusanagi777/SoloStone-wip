@@ -1,0 +1,20 @@
+using System;
+using SabberStoneCore.Model;
+
+namespace SabberStoneCore.CardSets.Client.Sets
+{
+    /// <summary>
+    /// Cards wave 2 (AddedCards.Wave2): what a card's definition (Standard/Wave2*CardsGen) cannot hold. These are Wild cards: they
+    /// register through EffectModules' plain Register, never RegisterStandard, so StandardSets.Record (the Standard registry and the
+    /// collectible stress corpus) never sees them.
+    /// </summary>
+    internal static class Wave2Cards
+    {
+        internal static void Apply(Action<int, string, Action<Card>> register)
+        {
+            // B1: Classic-format copies.
+            register(VanEmperorCobra.DbfId, "VAN_EX1_170", VanEmperorCobra.Configure);
+            register(VanMindControlTech.DbfId, "VAN_EX1_085", VanMindControlTech.Configure);
+        }
+    }
+}
