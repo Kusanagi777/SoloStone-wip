@@ -722,14 +722,21 @@ internal static class CardsWave2B6Proof
         var golem = Summon(op, Golem); var mine = Summon(me, Golem);
         Play(g, me, "TID_075");
         Check(golem.Damage == 6 && mine.Damage == 0 && op.Hero.Damage == 0 && me.Hero.Damage == 0, "3, then 2, then 1 damage to a random enemy minion (6 in all)");
-        var boosted = New(CardClass.HUNTER); var targets = new[] { Summon(boosted.Player2, Golem), Summon(boosted.Player2, Golem) };
-        Summon(boosted.Player1, AzureDrake);
-        Play(boosted, boosted.Player1, "TID_075");
-        Check(Taken(targets) == 9, "Spell Damage +1 on each: 4, 3, 2");
+        // Like CATA_491 (the same clause): the waves go on until one would deal 0, so Spell Damage adds waves (targets of 20 Health,
+        // so none dies and every wave lands).
+        foreach (var (drakes, total) in new[] { (1, 4 + 3 + 2 + 1), (2, 5 + 4 + 3 + 2 + 1) })
+        {
+            var boosted = New(CardClass.HUNTER); var targets = new[] { Summon(boosted.Player2, Golem), Summon(boosted.Player2, Golem) };
+            foreach (var m in targets) m.BaseHealth = 20;
+            for (int i = 0; i < drakes; i++) Summon(boosted.Player1, AzureDrake);
+            Play(boosted, boosted.Player1, "TID_075");
+            Check(Taken(targets) == total && boosted.Player2.Hero.Damage == 0 && boosted.Player1.BoardZone.All(m => m.Damage == 0),
+                "Spell Damage +" + drakes + ": from " + (3 + drakes) + " down to 1 (" + total + " in all), enemy minions only");
+        }
         var lone = New(CardClass.HUNTER); var yeti = Summon(lone.Player2, Yeti);
         Summon(lone.Player1, AzureDrake);
         Play(lone, lone.Player1, "TID_075");
-        Check(Dead(lone.Player2, yeti) && lone.Player2.Hero.Damage == 0, "4 then 3 kill the Yeti; the last wave finds no minion and hits nothing else");
+        Check(Dead(lone.Player2, yeti) && lone.Player2.Hero.Damage == 0, "4 then 3 kill the Yeti; the last waves find no minion and hit nothing else");
         var split = new HashSet<string>();
         for (int seed = 1; seed <= 10; seed++)
         {

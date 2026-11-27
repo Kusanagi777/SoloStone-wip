@@ -28,15 +28,17 @@ namespace SabberStoneCore.CardSets.Standard
     {
         public static void AddAll(Dictionary<string, CardDef> cards)
         {
-            // TID_075 SPELL 3: CATA_491 (EldritchTentacles)'s waves of 1 less damage (SpellDamageRules.Amount per wave) with 3, 2 and
-            // 1, each one hit (SplitHits.Inline, death processing after it) of CS2_114's DamageRandomTargets on OP_MINIONS
+            // TID_075 SPELL 3: CATA_491 (EldritchTentacles)'s waves of 1 less damage (SpellDamageRules.Amount per wave) from 3 until a
+            // wave would deal 0, as CATA_491 (3, 2, 1; Spell Damage +1: 4, 3, 2, 1), each one hit (SplitHits.Inline, death processing
+            // after it) of CS2_114's DamageRandomTargets on OP_MINIONS
             cards.Add("TID_075", new CardDef(new Power
             {
                 PowerTask = new CustomTask((g, c, s, t, stack) =>
                 {
-                    for (int wave = 0; wave < 3 && g.State != State.COMPLETE; wave++)
+                    for (int wave = 0; g.State != State.COMPLETE; wave++)
                     {
                         int damage = SpellDamageRules.Amount((IPlayable)s, 3 - wave);
+                        if (damage <= 0) break;
                         SplitHits.Inline(g, c, s, 1, ComplexTask.DamageRandomTargets(1, EntityType.OP_MINIONS, damage), deathProcessing: true);
                     }
                 })
