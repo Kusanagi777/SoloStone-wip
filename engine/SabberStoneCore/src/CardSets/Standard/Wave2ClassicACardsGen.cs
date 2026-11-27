@@ -14,8 +14,9 @@ namespace SabberStoneCore.CardSets.Standard
     /// as the Classic card it copies, which is the engine's legacy definition of the original (CoreCardsGen, Expert1CardsGen), not
     /// the Core 2026 card: <see cref="Legacy"/> reads that definition here, while the loader builds its definitions and before any
     /// module (RebalancedCore2026, CorePreparation) re-registers a card. Its numbers (cost, stats, Overload) are the copy's own row.
-    /// A copy whose effect has other numbers than the legacy definition gets a definition of its own, written from that template
-    /// with only the number changed, and its own tokens and enchantments (AddedCards.Wave2Support).
+    /// A copy whose effect has other numbers than the legacy definition, or whose row names a token or enchantment row of its own,
+    /// gets a definition of its own, written from that template with only the number or the row changed, and its own tokens and
+    /// enchantments (AddedCards.Wave2Support).
     /// Comments: id, type, cost/attack/health, and the template.
     /// </summary>
     public static class Wave2ClassicACardsGen
@@ -37,7 +38,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("VAN_CS1_113", Legacy(cards, "CS1_113"));
             // VAN_CS1_130 SPELL 1: legacy CS1_130
             cards.Add("VAN_CS1_130", Legacy(cards, "CS1_130"));
-            // VAN_CS2_009 SPELL 2: CS2_009 with its own enchantment (other numbers than CS2_009e)
+            // VAN_CS2_009 SPELL 2: CS2_009 with its own enchantment row (the engine's CS2_009e has the same numbers; Core 2026's has others)
             cards.Add("VAN_CS2_009", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 } }, new Power
             {
                 PowerTask = new AddEnchantmentTask("VAN_CS2_009e", EntityType.TARGET)
@@ -121,7 +122,8 @@ namespace SabberStoneCore.CardSets.Standard
                     new FilterStackTask(SelfCondition.IsRace(Race.MURLOC)),
                     new AddEnchantmentTask("EX1_103e", EntityType.STACK))
             }));
-            // VAN_EX1_110 MINION 6/4/5: EX1_110 with its own token (other numbers than EX1_110t)
+            // VAN_EX1_110 MINION 6/4/5: EX1_110 with its own token, the row its tag 1452 names (the engine's EX1_110t has the same numbers;
+            // Core 2026's Baine has others)
             cards.Add("VAN_EX1_110", new CardDef(new Power
             {
                 DeathrattleTask = new SummonTask("VAN_EX1_110t", SummonSide.DEATHRATTLE)

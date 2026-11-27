@@ -96,7 +96,7 @@ internal static class CardsWave2B1Proof
         var g = New(CardClass.DRUID); var me = g.Player1;
         var yeti = Summon(me, Yeti);
         Play(g, me, "VAN_CS2_009", yeti);
-        Check(yeti.AttackDamage == 6 && yeti.Health == 7 && yeti.HasTaunt, "+2/+2 and Taunt (CS2_009e gives +2/+3)");
+        Check(yeti.AttackDamage == 6 && yeti.Health == 7 && yeti.HasTaunt, "+2/+2 and Taunt (Core 2026: +2/+3)");
         Check(yeti.AppliedEnchantments.Any(e => e.Card.Id == "VAN_CS2_009e"), "its own enchantment VAN_CS2_009e");
         RoundTrip(g, "Mark of the Wild", game => End(game));
     }
@@ -201,7 +201,7 @@ internal static class CardsWave2B1Proof
         var g = New(CardClass.PALADIN); var me = g.Player1;
         me.Hero.Damage = 10;
         var guardian = (Minion)Play(g, me, "VAN_CS2_088");
-        Check(me.Hero.Health == 26 && !guardian.HasTaunt, "Battlecry: restores 6 to the hero; no Taunt (CS2_088 has it)");
+        Check(me.Hero.Health == 26 && !guardian.HasTaunt, "Battlecry: restores 6 to the hero; no Taunt (Core 2026: Taunt)");
     }
 
     private static void HolyLight()
@@ -245,7 +245,7 @@ internal static class CardsWave2B1Proof
             var hero = game.Player1.Hero;
             var attack = game.Player1.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.HERO_ATTACK && t.Target?.Id == game.Player2.Hero.Id);
             Check(attack != null && game.Process(attack), "hero attack accepted");
-            Check(hero.Health == 27 && game.Player2.Hero.Health == 26, "the hero attacks for 4 and restores 2 to itself (CS2_097: 3)");
+            Check(hero.Health == 27 && game.Player2.Hero.Health == 26, "the hero attacks for 4 and restores 2 to itself");
         });
     }
 
@@ -313,7 +313,7 @@ internal static class CardsWave2B1Proof
         var yeti = Summon(me, Yeti); var enemy = Summon(op, Yeti);
         var champion = (Minion)Play(g, me, "VAN_CS2_222");
         Check(yeti.AttackDamage == 5 && yeti.Health == 6 && champion.AttackDamage == 6 && champion.Health == 6 && enemy.AttackDamage == 4,
-            "other friendly minions +1/+1; a 6/6 itself (CS2_222 is 7/7)");
+            "other friendly minions +1/+1; a 6/6 itself (Core 2026: 7/7)");
         RoundTrip(g, "Stormwind Champion", game =>
         {
             Core2026Proof.Kill(game, At<Minion>(game, champion));
@@ -481,12 +481,12 @@ internal static class CardsWave2B1Proof
         Stats("VAN_EX1_110t", 4, 4, 5);
         var g = New(); var me = g.Player1;
         var cairne = (Minion)Play(g, me, "VAN_EX1_110");
-        Check(!cairne.HasTaunt, "no Taunt (EX1_110 has it)");
+        Check(!cairne.HasTaunt, "no Taunt (Core 2026: Taunt)");
         RoundTrip(g, "Cairne Bloodhoof", game =>
         {
             Core2026Proof.Kill(game, At<Minion>(game, cairne));
             var baine = game.Player1.BoardZone.Single();
-            Check(baine.Card.Id == "VAN_EX1_110t" && baine.AttackDamage == 4 && baine.Health == 5, "Deathrattle: a 4/5 Baine Bloodhoof (EX1_110t is 5/5)");
+            Check(baine.Card.Id == "VAN_EX1_110t" && baine.AttackDamage == 4 && baine.Health == 5, "Deathrattle: a 4/5 Baine Bloodhoof, its own token (Core 2026: 5/5)");
         });
     }
 
