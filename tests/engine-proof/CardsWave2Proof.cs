@@ -22,8 +22,11 @@ internal static class CardsWave2Proof
 {
     private static void Check(bool condition, string message) => EventTraceProof.Check(condition, message);
 
-    /// <summary>Rows wave 2 added to the card file: its cards and their support rows (CardFactsProof counts them).</summary>
-    internal static int NewRows => AddedCards.Wave2.Count + AddedCards.Wave2Support.Count;
+    /// <summary>
+    /// Rows wave 2 added to the card file: its cards and their support rows (CardFactsProof counts them), less the card whose row
+    /// the file already had (VAN_EX1_572, AddedCards.PriorRows).
+    /// </summary>
+    internal static int NewRows => AddedCards.Wave2.Count(AddedCards.IsNewRow) + AddedCards.Wave2Support.Count;
 
     internal static void Run()
     {
@@ -39,8 +42,13 @@ internal static class CardsWave2Proof
         var overlay = overrides.RootElement.GetProperty("overlay").EnumerateArray().Select(e => e.GetString()).ToHashSet(StringComparer.Ordinal);
         var rows = ClientOverlay.Data.Cards.Where(d => !d.ScopedSnapshot).ToDictionary(d => d.CardId, StringComparer.Ordinal);
         var all = wave.Concat(support).ToArray();
-        Check(all.All(id => overlay.Contains(id) && rows.ContainsKey(id) && AddedCards.IsNewRow(id) && AddedCards.WaveOf(id) == 2),
-            "every wave-2 card and support row is a new overlay row of wave 2");
+        Check(all.All(id => overlay.Contains(id) && rows.ContainsKey(id) && AddedCards.WaveOf(id) == 2),
+            "every wave-2 card and support row is an overlay row of wave 2");
+        // Every one is a row wave 2 added, except VAN_EX1_572, an overlay row the file had before (loaded, with no definition): it
+        // keeps its row, so it is no reprint row (no originalId), and its keys (AddedCards.PriorRows).
+        var prior = all.Where(id => !AddedCards.IsNewRow(id)).ToArray();
+        Check(prior.SequenceEqual(new[] { "VAN_EX1_572" }) && prior.All(id => AddedCards.PriorRows.Contains(id) && rows[id].OriginalId == null),
+            "wave 2's only prior row is VAN_EX1_572: " + string.Join(",", prior));
         foreach (string id in wave)
         {
             var card = Cards.FromId(id);
@@ -203,7 +211,7 @@ internal static class CardsWave2Proof
         var sharedKeys = keys.Where(k => shared.Contains(Owner(k)) && k.Contains("/<Power>k__BackingField", StringComparison.Ordinal)).Take(5).ToArray();
         Check(keys.Length > 0 && sharedKeys.Length == 0, "no key is in a legacy copy's power: " + string.Join(",", sharedKeys));
         var ownKeys = keys.Count(k => all.Contains(Owner(k)));
-        var newDbfs = new HashSet<int>(all.Select(id => Cards.FromId(id).AssetId));
+        var newDbfs = new HashSet<int>(all.Where(AddedCards.IsNewRow).Select(id => Cards.FromId(id).AssetId));
         var taken = Cards.All.Where(c => !AddedCards.IsNewRow(c.Id) && newDbfs.Contains(c.Identity)).Select(c => c.Id).Take(5).ToArray();
         Check(taken.Length == 0, "no earlier card takes a wave-2 row's dbf as its identity: " + string.Join(",", taken));
         Console.WriteLine($"PASS cards wave 2 keys: identity keys of earlier cards; {ownKeys} keys of wave-2 definitions, none of a legacy copy");
