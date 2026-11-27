@@ -79,6 +79,7 @@ namespace SabberStoneCore.src.Loader
 			// Cards wave 2 (CardSets.Client.AddedCards.Wave2): after every set above, whose legacy definitions a VAN_ copy reads.
 			Wave2ClassicACardsGen.AddAll(_cardDefsDic);
 			Wave2ClassicBCardsGen.AddAll(_cardDefsDic);
+			Wave2OutlandCardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).

@@ -40,19 +40,24 @@ namespace SabberStoneCore.CardSets.Client
 		/// and take all of it: power and targeting (<see cref="Card.UseBehaviourFrom"/>), the flags a module sets (with the engine's
 		/// own rule tags on the card, such as <see cref="Actions.CombatRules.Cleave"/>) and the hand glow.
 		/// A row the file already had keeps its bytes, so it carries no originalId: its original is in <see cref="AddedCards.PriorRowReprints"/>.
+		/// The original is a card from before every wave, or (from wave 2 on) a card of the reprint's own wave or an earlier one
+		/// with a definition of its own: never a reprint itself.
 		/// </summary>
 		internal static void ApplyAdded(Dictionary<string, Card> cards)
 		{
+			var reprints = new HashSet<string>(AddedCards.PriorRowReprints.Keys, StringComparer.Ordinal);
+			foreach (var definition in ClientOverlay.Data.Cards)
+				if (definition.OriginalId != null && AddedCards.Contains(definition.CardId)) reprints.Add(definition.CardId);
 			foreach (var definition in ClientOverlay.Data.Cards)
 			{
 				if (definition.OriginalId == null || !AddedCards.Contains(definition.CardId)) continue;
 				if (definition.Tags["183"] == CoreSet) throw new InvalidDataException("Added reprint in the Core set: " + definition.CardId);
-				Copy(Link(cards, definition.CardId, definition.OriginalId, definition.OriginalDbfId), cards[definition.OriginalId]);
+				Copy(Link(cards, definition.CardId, definition.OriginalId, definition.OriginalDbfId), cards[definition.OriginalId], reprints);
 			}
 			foreach (var pair in AddedCards.PriorRowReprints)
 			{
 				if (!cards.TryGetValue(pair.Value, out Card original)) throw new InvalidDataException("Invalid reprint module: " + pair.Key);
-				Copy(Link(cards, pair.Key, pair.Value, original.AssetId), original);
+				Copy(Link(cards, pair.Key, pair.Value, original.AssetId), original, reprints);
 			}
 		}
 
@@ -68,10 +73,11 @@ namespace SabberStoneCore.CardSets.Client
 		// Tags at and above this one are the engine's own (rules a module or definition writes on the card), never a facts row's.
 		private const int FirstEngineTag = 31000;
 
-		private static void Copy(Card reprint, Card original)
+		private static void Copy(Card reprint, Card original, HashSet<string> reprints)
 		{
-			if (!original.Implemented || AddedCards.Contains(original.Id))
-				throw new InvalidDataException("Added reprint of an unimplemented or added card: " + reprint.Id);
+			if (!original.Implemented || reprints.Contains(original.Id)
+				|| AddedCards.Contains(original.Id) && (AddedCards.WaveOf(original.Id) < 2 || AddedCards.WaveOf(original.Id) > AddedCards.WaveOf(reprint.Id)))
+				throw new InvalidDataException("Added reprint of an unimplemented card, a reprint or a card of a later wave: " + reprint.Id);
 			reprint.UseBehaviourFrom(original);
 			foreach (var tag in original.Tags.Where(t => (int)t.Key >= FirstEngineTag).ToArray()) reprint.Tags[tag.Key] = tag.Value;
 			reprint.ExcludeFromLegacyRandomPools = original.ExcludeFromLegacyRandomPools;

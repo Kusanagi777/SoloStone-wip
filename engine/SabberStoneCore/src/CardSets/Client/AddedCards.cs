@@ -14,7 +14,8 @@ namespace SabberStoneCore.CardSets.Client
     /// (Wave1CardsGen, an empty CardDef each) and one overlay row the file already had, unplayed (CORE_CS2_231). Wave 2
     /// (2026-11-27, in batches): cards with a script of their own, written from the engine's templates (Wave2*CardsGen, and
     /// Sets/Wave2Cards for what a definition cannot hold); a Classic-format VAN_ copy takes its original's legacy definition, not
-    /// the Core 2026 one. The tokens, options and enchantments such a card needs are rows of the wave too (<see cref="Wave2Support"/>),
+    /// the Core 2026 one; a hidden Core copy of a wave-2 card is a reprint row of it (Reprints.ApplyAdded, after the original's own
+    /// definition). The tokens, options and enchantments such a card needs are rows of the wave too (<see cref="Wave2Support"/>),
     /// never in a wave list: nobody puts them in a deck.
     /// The cards are playable, not offered: nothing that existed before a wave changes with it. They stay out of the live
     /// Demon Hunter and Death Knight lists (Cards.Wild/Standard, read by the Dungeon Run and its boss Secret pool), the AI's
@@ -117,19 +118,25 @@ namespace SabberStoneCore.CardSets.Client
         /// <summary>Wave 2, ordinal (the batches add to it; collectible cards only).</summary>
         public static IReadOnlyList<string> Wave2 { get; } = Array.AsReadOnly(new[]
         {
-            "VAN_CS1_112", "VAN_CS1_113", "VAN_CS1_130", "VAN_CS2_009", "VAN_CS2_012", "VAN_CS2_029", "VAN_CS2_032", "VAN_CS2_038",
-            "VAN_CS2_042", "VAN_CS2_045", "VAN_CS2_062", "VAN_CS2_076", "VAN_CS2_077", "VAN_CS2_084", "VAN_CS2_088", "VAN_CS2_089",
-            "VAN_CS2_093", "VAN_CS2_094", "VAN_CS2_097", "VAN_CS2_122", "VAN_CS2_188", "VAN_CS2_203", "VAN_CS2_221", "VAN_CS2_222",
-            "VAN_CS2_233", "VAN_DS1_175", "VAN_DS1_184", "VAN_EX1_002", "VAN_EX1_005", "VAN_EX1_007", "VAN_EX1_009", "VAN_EX1_014",
-            "VAN_EX1_085", "VAN_EX1_093", "VAN_EX1_095", "VAN_EX1_103", "VAN_EX1_110", "VAN_EX1_116", "VAN_EX1_129", "VAN_EX1_131",
-            "VAN_EX1_134", "VAN_EX1_145", "VAN_EX1_158", "VAN_EX1_165", "VAN_EX1_169", "VAN_EX1_170", "VAN_EX1_248", "VAN_EX1_249",
-            "VAN_EX1_258", "VAN_EX1_259", "VAN_EX1_275", "VAN_EX1_277", "VAN_EX1_284", "VAN_EX1_289", "VAN_EX1_294", "VAN_EX1_304",
-            "VAN_EX1_308", "VAN_EX1_309", "VAN_EX1_310", "VAN_EX1_312", "VAN_EX1_319", "VAN_EX1_323", "VAN_EX1_334", "VAN_EX1_335",
-            "VAN_EX1_339", "VAN_EX1_354", "VAN_EX1_362", "VAN_EX1_365", "VAN_EX1_383", "VAN_EX1_384", "VAN_EX1_390", "VAN_EX1_391",
-            "VAN_EX1_393", "VAN_EX1_399", "VAN_EX1_412", "VAN_EX1_414", "VAN_EX1_507", "VAN_EX1_508", "VAN_EX1_509", "VAN_EX1_522",
-            "VAN_EX1_534", "VAN_EX1_536", "VAN_EX1_549", "VAN_EX1_559", "VAN_EX1_571", "VAN_EX1_572", "VAN_EX1_573", "VAN_EX1_603",
-            "VAN_EX1_606", "VAN_EX1_608", "VAN_EX1_609", "VAN_EX1_613", "VAN_EX1_614", "VAN_EX1_620", "VAN_EX1_622", "VAN_EX1_623",
-            "VAN_EX1_625", "VAN_NEW1_003", "VAN_NEW1_008", "VAN_NEW1_014", "VAN_NEW1_020", "VAN_NEW1_021", "VAN_tt_004",
+            "BT_100", "BT_101", "BT_124", "BT_131", "BT_142", "BT_160", "BT_202", "BT_205",
+            "BT_212", "BT_213", "BT_233", "BT_235", "BT_252", "BT_253", "BT_257", "BT_262",
+            "BT_271", "BT_481", "BT_487", "BT_512", "BT_514", "BT_714", "BT_715", "BT_716",
+            "BT_720", "BT_722", "BT_723", "BT_727", "BT_729", "BT_732", "BT_734", "BT_740",
+            "BT_814", "CORE_BT_235", "CORE_BT_271", "CORE_BT_514", "CORE_CS3_012", "CORE_CS3_021", "CORE_EX1_194", "CORE_EX1_195",
+            "CORE_TOY_103", "CS3_012", "CS3_021", "EX1_194", "EX1_195", "TOY_103", "VAN_CS1_112", "VAN_CS1_113",
+            "VAN_CS1_130", "VAN_CS2_009", "VAN_CS2_012", "VAN_CS2_029", "VAN_CS2_032", "VAN_CS2_038", "VAN_CS2_042", "VAN_CS2_045",
+            "VAN_CS2_062", "VAN_CS2_076", "VAN_CS2_077", "VAN_CS2_084", "VAN_CS2_088", "VAN_CS2_089", "VAN_CS2_093", "VAN_CS2_094",
+            "VAN_CS2_097", "VAN_CS2_122", "VAN_CS2_188", "VAN_CS2_203", "VAN_CS2_221", "VAN_CS2_222", "VAN_CS2_233", "VAN_DS1_175",
+            "VAN_DS1_184", "VAN_EX1_002", "VAN_EX1_005", "VAN_EX1_007", "VAN_EX1_009", "VAN_EX1_014", "VAN_EX1_085", "VAN_EX1_093",
+            "VAN_EX1_095", "VAN_EX1_103", "VAN_EX1_110", "VAN_EX1_116", "VAN_EX1_129", "VAN_EX1_131", "VAN_EX1_134", "VAN_EX1_145",
+            "VAN_EX1_158", "VAN_EX1_165", "VAN_EX1_169", "VAN_EX1_170", "VAN_EX1_248", "VAN_EX1_249", "VAN_EX1_258", "VAN_EX1_259",
+            "VAN_EX1_275", "VAN_EX1_277", "VAN_EX1_284", "VAN_EX1_289", "VAN_EX1_294", "VAN_EX1_304", "VAN_EX1_308", "VAN_EX1_309",
+            "VAN_EX1_310", "VAN_EX1_312", "VAN_EX1_319", "VAN_EX1_323", "VAN_EX1_334", "VAN_EX1_335", "VAN_EX1_339", "VAN_EX1_354",
+            "VAN_EX1_362", "VAN_EX1_365", "VAN_EX1_383", "VAN_EX1_384", "VAN_EX1_390", "VAN_EX1_391", "VAN_EX1_393", "VAN_EX1_399",
+            "VAN_EX1_412", "VAN_EX1_414", "VAN_EX1_507", "VAN_EX1_508", "VAN_EX1_509", "VAN_EX1_522", "VAN_EX1_534", "VAN_EX1_536",
+            "VAN_EX1_549", "VAN_EX1_559", "VAN_EX1_571", "VAN_EX1_572", "VAN_EX1_573", "VAN_EX1_603", "VAN_EX1_606", "VAN_EX1_608",
+            "VAN_EX1_609", "VAN_EX1_613", "VAN_EX1_614", "VAN_EX1_620", "VAN_EX1_622", "VAN_EX1_623", "VAN_EX1_625", "VAN_NEW1_003",
+            "VAN_NEW1_008", "VAN_NEW1_014", "VAN_NEW1_020", "VAN_NEW1_021", "VAN_tt_004",
         });
 
         /// <summary>
@@ -138,8 +145,11 @@ namespace SabberStoneCore.CardSets.Client
         /// </summary>
         public static IReadOnlyList<string> Wave2Support { get; } = Array.AsReadOnly(new[]
         {
-            "VAN_CS2_009e", "VAN_EX1_110t", "VAN_EX1_145o", "VAN_EX1_165a", "VAN_EX1_165b", "VAN_EX1_165t1", "VAN_EX1_165t2", "VAN_EX1_507e",
-            "VAN_EX1_573a", "VAN_EX1_573b", "VAN_EX1_tk11", "VAN_EX1_tk9b", "VAN_NEW1_008a", "VAN_NEW1_008b", "VAN_TU4e_002t",
+            "BT_101e", "BT_124e", "BT_131e", "BT_142e", "BT_160e", "BT_160t", "BT_202e", "BT_205e",
+            "BT_212e", "BT_213e", "BT_253e", "BT_257e", "BT_262e", "BT_512e", "BT_715e", "BT_716e",
+            "BT_720e", "BT_814e", "CS3_012e", "EX1_194e", "EX1_195e", "VAN_CS2_009e", "VAN_EX1_110t", "VAN_EX1_145o",
+            "VAN_EX1_165a", "VAN_EX1_165b", "VAN_EX1_165t1", "VAN_EX1_165t2", "VAN_EX1_507e", "VAN_EX1_573a", "VAN_EX1_573b", "VAN_EX1_tk11",
+            "VAN_EX1_tk9b", "VAN_NEW1_008a", "VAN_NEW1_008b", "VAN_TU4e_002t",
         });
 
         /// <summary>Every wave card, wave by wave.</summary>
