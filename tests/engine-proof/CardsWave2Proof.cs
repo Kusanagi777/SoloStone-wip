@@ -31,10 +31,10 @@ internal static class CardsWave2Proof
     /// <summary>
     /// Wave 2's reprint rows (reprintOf, Reprints.ApplyAdded): B3's eight hidden Core copies of its own cards (CORE_BT_235,
     /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103), B4's five (CORE_DMF_057,
-    /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312) and B5's five (CORE_BAR_535, CORE_SW_030, CORE_SW_094, CORE_SW_107,
-    /// CORE_SW_441).
+    /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312), B5's five (CORE_BAR_535, CORE_SW_030, CORE_SW_094, CORE_SW_107,
+    /// CORE_SW_441) and B6's one (CORE_ONY_024).
     /// </summary>
-    internal const int ReprintCount = 8 + 5 + 5;
+    internal const int ReprintCount = 8 + 5 + 5 + 1;
 
     internal static void Run()
     {
@@ -92,6 +92,8 @@ internal static class CardsWave2Proof
         var card = Cards.FromId(id);
         if (card.ChooseOne && (support == id + "a" || support == id + "b")) return true;
         if (card.Entourage.Contains(support)) return true;
+        // A Dormant card names its condition row in its Dormant definition (B6's divers, TSC_647e), not in its power.
+        if (card.Dormant?.ConditionId == support || card.Dormant?.WhileDormantId == support) return true;
         return Reachable(card.Power).Any(o => o is string s && s == support || o is Card c && c.Id == support);
     }
 
