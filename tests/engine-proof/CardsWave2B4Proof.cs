@@ -791,9 +791,12 @@ internal static class CardsWave2B4Proof
         var after = Core2026Proof.Add(p2, matching);
         later.DeathProcessingAndAuraUpdate();
         Check(after.Cost == heldCost - 1, "a card the rule does not admit leaves the discount; a card drawn later gets it");
-        End(later); End(later);
+        End(later);
+        // The removal is the controller's own play (FRIENDLY): the opponent playing a matching card on their turn keeps it.
+        Play(later, later.Player2, matching, Cards.FromId(matching).Type == CardType.SPELL ? p2.Hero : null);
+        End(later);
         later.DeathProcessingAndAuraUpdate();
-        Check(after.Cost == heldCost - 1, "not this turn only: the next one");
+        Check(after.Cost == heldCost - 1 && Has(p2, enchantment), "not this turn only, nor used up by the opponent's: the next one of yours");
     }
 
     private static void DemonicStudies(string id) => Studies(id, CardClass.WARLOCK, "SCH_158e", c => c.IsRace(Race.DEMON), Voidwalker, Yeti, "Demons");
@@ -876,6 +879,11 @@ internal static class CardsWave2B4Proof
             End(game);
             Check(p.CurrentSpellPower == 0 && !Has(p, "SCH_301e"), "this turn only");
         });
+        // The trigger is the wielder's hero's attack (HERO): the opponent's hero attacking on their turn gives neither side anything.
+        Play(g, op, WarAxe);
+        HeroAttack(g, op, me.Hero);
+        Check(me.CurrentSpellPower == 0 && !Has(me, "SCH_301e") && op.CurrentSpellPower == 0 && !Has(op, "SCH_301e"),
+            "the opponent's hero attack does not count");
     }
 
     private static void TourGuide(string id)
@@ -989,6 +997,8 @@ internal static class CardsWave2B4Proof
         Check(card.Cost == 5, "no weapon: 5");
         Play(g, me, WarAxe);
         Check(card.Cost == 2 && theirs.Cost == 5, "a 3-Attack weapon: (3) less; the opponent's copy not");
+        Play(g, me, "DMF_702", Summon(op, Golem));
+        Check(me.Hero.AttackDamage == 6 && card.Cost == 2, "the weapon's Attack, not the hero's (+3 this turn from Stormstrike)");
         int deck = me.DeckZone.Count;
         RoundTrip(g, "Cutting Class", game =>
         {
