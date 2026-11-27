@@ -18,6 +18,9 @@ internal static class DungeonRunValidator
     /// <summary>Aya Blackpaw (JAIL_504): its seat rule can put the run player second (StableSeed.ApplyFirstPlayerRules).</summary>
     internal const string AyaId = "JAIL_504";
 
+    /// <summary>The code of a card a wave added (CardSets/Client/AddedCards): playable, never in a run deck, draft or pool.</summary>
+    internal const string WaveCardCode = "wave-card";
+
     // Secrets and deck-dependent cards are decided by the admission table (DungeonRunAdmission): a Secret or deck phrase only
     // makes a card a subject, and the table admits or rejects it per scope (player, boss) with the step that lifts a
     // rejection. Generated cards are filtered by the engine instead (GameConfig.Player1/Player2ExcludeGeneratedSecrets and
@@ -49,9 +52,10 @@ internal static class DungeonRunValidator
     /// <summary>
     /// The checks a drafted (pool) card must pass, in order, each as a code and the validator's message: "missing" (not in
     /// the card data), "client-unknown", "not-scripted", "not-in-active-meta", "deck-size", "sideboard", "first-player",
-    /// "admission:&lt;family&gt;" and "class". <paramref name="classes"/> is the set the card must fit: null for no class
-    /// check, <c>["NEUTRAL"]</c> for neutral cards only, else a neutral card, a card allowed in any listed class (multi-class
-    /// cards as in deckbuilding), or a <paramref name="grant"/>. <paramref name="clientKnows"/> null skips the client check.
+    /// "admission:&lt;family&gt;" and "class"; a card a wave added is "wave-card" (<see cref="WaveCardCode"/>) and nothing else.
+    /// <paramref name="classes"/> is the set the card must fit: null for no class check, <c>["NEUTRAL"]</c> for neutral cards
+    /// only, else a neutral card, a card allowed in any listed class (multi-class cards as in deckbuilding), or a
+    /// <paramref name="grant"/>. <paramref name="clientKnows"/> null skips the client check.
     /// A "missing" code with a null message is a card the engine returns as null: the validator reports nothing for it.
     /// </summary>
     /// <param name="catalogRun">The card is drafted in a catalog run (a catalog pool entry): the admission table's catalog
@@ -64,6 +68,9 @@ internal static class DungeonRunValidator
         try { card = Cards.FromId(id); }
         catch { card = null; missing = $"not in the card data ({where})"; }
         if (card == null) { yield return ("missing", missing); yield break; }
+        // A card a wave added (AddedCards) is playable, never offered: no run deck, draft or pool holds it. Before the wave it
+        // was no card at all ("missing"); it is refused by name, so no other check has to happen to refuse it.
+        if (SabberStoneCore.CardSets.Client.AddedCards.Contains(id)) { yield return (WaveCardCode, $"a card a wave added, never offered ({where})"); yield break; }
         if (clientKnows != null && !clientKnows(id)) yield return ("client-unknown", $"no client entity definition ({where})");
         if (!card.Implemented) yield return ("not-scripted", $"not scripted ({where})");
         if (policy != null && !policy.AllowsCard(card)) yield return ("not-in-active-meta", $"not in the active meta ({where})");

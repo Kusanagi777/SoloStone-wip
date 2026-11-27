@@ -810,6 +810,24 @@ Guard("BDF", () =>
             && tokenAdd == "Cannot add Mirror Image: not a collectible card.",
         (token == null ? "no card" : "collectible " + token.Collectible) + " / " + (tokenReason ?? "null") + " / " + string.Join("|", tokenDeck) + " / " + tokenAdd);
 
+    // Cards wave 1 (CardSets/Client/AddedCards) is playable, never offered: before the wave a wave id was "missing" (no card);
+    // now it is refused by name before any other rule. Argent Squire's Core reprint CORE_EX1_008 (its original EX1_008 is a
+    // legal neutral) is one nothing else would refuse; the editor's add of it as a non-candidate gives the same code.
+    const string waveSquire = "CORE_EX1_008";
+    var waveReasons = SabberStoneCore.CardSets.Client.AddedCards.Wave1.Select(id => (id, r: DungeonRunBuild.CardReason(id, mage, pol))).ToList();
+    var waveDeck = DungeonRunBuild.DeckReasons(mageList.Take(9).Concat(new[] { waveSquire }).ToList(), mage, 10, null, null, pol);
+    var waveEditor = DungeonRunEditor.AddCode(new DungeonRunEditor.EditorCards(new List<RunBuildCard>()), mageList.Take(9).ToList(), waveSquire,
+        data.FindClass("MAGE"), 10, pol, null);
+    string waveAdd = NativeDungeonRunText.BuildAddRefusal("Argent Squire", waveEditor.Code);
+    string waveWant = DungeonRunValidator.WaveCardCode + " " + waveSquire;
+    Check("BD32 every wave card (AddedCards, 666) is \"wave-card\" in CardReason, before any other rule; Argent Squire's Core reprint is, its original EX1_008 is legal; "
+        + "DeckReasons names it, the editor's AddCode of it is \"wave-card CORE_EX1_008\" and the add refusal says \"Cannot add Argent Squire: not a card this run can use.\"",
+        waveReasons.Count == 666 && waveReasons.All(w => w.r == DungeonRunValidator.WaveCardCode) && waveReasons.Any(w => w.id == waveSquire)
+            && DungeonRunBuild.CardReason("EX1_008", mage, pol) == null && waveDeck.SequenceEqual(new[] { waveWant })
+            && waveEditor.Code == waveWant && waveEditor.EngineId == waveSquire && waveAdd == "Cannot add Argent Squire: not a card this run can use.",
+        string.Join(",", waveReasons.Where(w => w.r != DungeonRunValidator.WaveCardCode).Take(10).Select(w => w.id + "=" + (w.r ?? "null")))
+            + " / " + string.Join("|", waveDeck) + " / " + waveEditor.Code + " / " + waveAdd);
+
     var run = new DungeonRun(data);
     // Every Heist/Tombs generated deck keeps its unlock key in data; the win summary never names one (it shows as Build Deck).
     var generated = data.Decks.Where(d => d.IsBuildable && d.Unlock != null).ToList();
