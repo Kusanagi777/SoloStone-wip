@@ -30,10 +30,11 @@ internal static class CardsWave2Proof
 
     /// <summary>
     /// Wave 2's reprint rows (reprintOf, Reprints.ApplyAdded): B3's eight hidden Core copies of its own cards (CORE_BT_235,
-    /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103) and B4's five (CORE_DMF_057,
-    /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312).
+    /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103), B4's five (CORE_DMF_057,
+    /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312) and B5's five (CORE_BAR_535, CORE_SW_030, CORE_SW_094, CORE_SW_107,
+    /// CORE_SW_441).
     /// </summary>
-    internal const int ReprintCount = 8 + 5;
+    internal const int ReprintCount = 8 + 5 + 5;
 
     internal static void Run()
     {
