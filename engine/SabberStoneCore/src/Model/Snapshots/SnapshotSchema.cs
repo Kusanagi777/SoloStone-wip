@@ -57,6 +57,18 @@ namespace SabberStoneCore.Model.Snapshots
             .Concat(new[] { typeof(Kettle.PowerHistoryRetainedOverdraw) })
             // The match pool policy enum rides in GameConfig; appended so published definition type IDs stay put.
             .Concat(new[] { typeof(Config.GenerationFormat) }).ToArray();
+        // Fork (Dungeon Run) types: appended after every upstream ID, in this fixed order, so upstream's recorded snapshot and
+        // definition bytes keep their type IDs. Kept apart from Extensions: an upstream merge appends there, ahead of these.
+        // A new fork type the schema would discover (namespace scan or a registered card definition) goes here, at the end.
+        private static readonly Type[] ForkExtensions = {
+            typeof(Actions.EncounterRules).GetNestedType("AttackEqualsHealthAura", BindingFlags.NonPublic),
+            typeof(Actions.SecretTriggerTask),
+            typeof(CardSets.DungeonRun.DungeonRunEncounters.TombsD).GetNestedType("MirageSlotAura", BindingFlags.NonPublic),
+            typeof(CardSets.DungeonRun.DungeonRunShrines).GetNestedType("OwnTagAura", BindingFlags.NonPublic),
+            typeof(CardSets.DungeonRun.RestlessOthersAura),
+            typeof(Game.GenerationReceiverScope)
+        };
+        private static readonly Type[] AppendedTypes = Extensions.Concat(ForkExtensions).ToArray();
         private static readonly string[] Namespaces = {
             "SabberStoneCore.Model", "SabberStoneCore.Model.Entities", "SabberStoneCore.Model.Zones",
             "SabberStoneCore.Config", "SabberStoneCore.Enums", "SabberStoneCore.Enchants",
@@ -66,7 +78,7 @@ namespace SabberStoneCore.Model.Snapshots
         private static readonly ConcurrentDictionary<Type, FieldInfo[]> FieldCache = new ConcurrentDictionary<Type, FieldInfo[]>();
         private static readonly Type[] Types = typeof(Game).Assembly.GetTypes()
             // Installed meta metadata is not game state; preserve historical definition type IDs.
-            .Where(t => t != typeof(OfflinePoolPolicy.Meta) && !Extensions.Contains(t) && Namespaces.Contains(t.Namespace) && !t.IsDefined(typeof(CompilerGeneratedAttribute), false) &&
+            .Where(t => t != typeof(OfflinePoolPolicy.Meta) && !AppendedTypes.Contains(t) && Namespaces.Contains(t.Namespace) && !t.IsDefined(typeof(CompilerGeneratedAttribute), false) &&
                 !t.Name.Contains("<") && !typeof(Delegate).IsAssignableFrom(t))
             .Concat(RegisteredDefinitionTypes())
             // Deliberately admitted cost state, outside the namespace-discovered schema.
@@ -77,7 +89,7 @@ namespace SabberStoneCore.Model.Snapshots
                 typeof(List<>), typeof(Dictionary<,>), typeof(Queue<>), typeof(Stack<>), typeof(HashSet<>),
                 typeof(KeyValuePair<,>), typeof(ValueTuple<,>), typeof(ValueTuple<,,>), typeof(Nullable<>),
                 typeof(System.Collections.ObjectModel.ReadOnlyCollection<>), typeof(System.Collections.ObjectModel.ReadOnlyDictionary<,>) })
-            .Except(Extensions).Distinct().OrderBy(t => t.FullName, StringComparer.Ordinal).Concat(Extensions).ToArray();
+            .Except(AppendedTypes).Distinct().OrderBy(t => t.FullName, StringComparer.Ordinal).Concat(AppendedTypes).ToArray();
         private static readonly Dictionary<Type, int> TypeIds = Types.Select((t, i) => (t, i)).ToDictionary(p => p.t, p => p.i);
         internal static readonly string Fingerprint = Hash(string.Join("\n", Types.Select(t => t.FullName + ":" +
             string.Join(",", Fields(t).Select(f => f.DeclaringType.FullName + "." + f.Name + ":" + f.FieldType)))));

@@ -926,6 +926,10 @@ namespace SabberStoneCore.Model
 			return true;
 		}
 
+		// A cache of a pure function of the card's id and play task, never card state: outside the snapshot schema, so the fork
+		// adds no field to upstream's card definition bytes (HistoryDefinition.Data) and a loaded card computes it again.
+		// Clone() clears it: a clone's Power can differ from its source's.
+		[NonSerialized]
 		private int _takesControlOfTarget;
 		/// <summary>The card's play takes control of its target (Actions.ShrineRules.TakesControlOfTarget), read once.</summary>
 		internal bool TakesControlOfTarget
@@ -1200,6 +1204,7 @@ namespace SabberStoneCore.Model
 			var clone = (Card)MemberwiseClone();
 			clone.Tags = new Dictionary<GameTag, int>(Tags);
 			clone.RefTags = new Dictionary<GameTag, int>(RefTags);
+			clone._takesControlOfTarget = 0;
 			return clone;
 		}
 
