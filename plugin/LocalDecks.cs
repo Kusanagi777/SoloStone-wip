@@ -1372,6 +1372,8 @@ public static class LocalDecks
     {
 #if ENGINE_SOURCE
         if (!SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(owner) || cardId == null) return false;
+        // A card a wave added (AddedCards) is playable, not offered: no sideboard holds it, as before the wave.
+        if (SabberStoneCore.CardSets.Client.AddedCards.Contains(cardId)) return false;
         EngineCard card;
         try { card = Cards.FromId(cardId); } catch (KeyNotFoundException) { return false; }
         // Eligible rejects most cards in a few field reads; the meta check scans policies, so it runs last.

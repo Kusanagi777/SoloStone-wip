@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using SabberStoneCore.Model;
+
+namespace SabberStoneCore.CardSets.Client
+{
+    /// <summary>
+    /// Cards an owner-approved wave added to the shipped card file (facts/README.md; the same ids as "waves" in
+    /// facts/generator/&lt;meta&gt;.json, which the engine-proof suite compares). Wave 1 (2026-11-27): 634 Wild reprints of cards
+    /// the engine already plays (Reprints.ApplyAdded gives each its original's behaviour), 31 keyword-only cards
+    /// (Wave1CardsGen, an empty CardDef each) and one overlay row the file already had, unplayed (CORE_CS2_231).
+    /// The cards are playable, not offered: nothing that existed before a wave changes with it. They stay out of the live
+    /// Demon Hunter and Death Knight lists (Cards.Wild/Standard, read by the Dungeon Run and its boss Secret pool), the AI's
+    /// Secret fallback, the client set projection, and are visited last for the snapshot continuation keys; no wave card is
+    /// in the frozen legacy lists (LegacyGenerationV1) or the offline pool catalog. A card in the frozen lists is never a wave
+    /// card: implementing it would change what the frozen lists' Implemented filters (Dungeon Run generation) draw.
+    /// </summary>
+    public static class AddedCards
+    {
+        /// <summary>Wave 1, ordinal.</summary>
+        public static IReadOnlyList<string> Wave1 { get; } = Array.AsReadOnly(new[]
+        {
+            "AV_107", "AV_337", "BAR_310", "BAR_311", "BAR_313", "BAR_541", "BAR_801", "BAR_812",
+            "BAR_878", "BT_035", "BT_072", "BT_120", "BT_187", "BT_201", "BT_292", "BT_321",
+            "BT_351", "BT_416", "BT_423", "BT_480", "BT_491", "BT_493", "BT_510", "BT_701",
+            "BT_781", "BT_801", "BT_921", "CORE_AT_003", "CORE_AT_008", "CORE_AT_029", "CORE_AT_047", "CORE_AT_061",
+            "CORE_AT_092", "CORE_AT_132", "CORE_BOT_020", "CORE_BOT_021", "CORE_BOT_083", "CORE_BOT_103", "CORE_BOT_104", "CORE_BOT_312",
+            "CORE_BOT_420", "CORE_BOT_453", "CORE_BOT_533", "CORE_BOT_548", "CORE_BOT_563", "CORE_BRM_006", "CORE_BT_423", "CORE_CFM_061",
+            "CORE_CFM_120", "CORE_CFM_751", "CORE_CS2_012", "CORE_CS2_013", "CORE_CS2_033", "CORE_CS2_039", "CORE_CS2_045", "CORE_CS2_046",
+            "CORE_CS2_064", "CORE_CS2_065", "CORE_CS2_075", "CORE_CS2_077", "CORE_CS2_080", "CORE_CS2_088", "CORE_CS2_092", "CORE_CS2_106",
+            "CORE_CS2_117", "CORE_CS2_120", "CORE_CS2_142", "CORE_CS2_146", "CORE_CS2_181", "CORE_CS2_182", "CORE_CS2_203", "CORE_CS2_231",
+            "CORE_CS2_234", "CORE_CS2_235", "CORE_CS3_030", "CORE_DAL_086", "CORE_DAL_371", "CORE_DAL_416", "CORE_DAL_422", "CORE_DAL_609",
+            "CORE_DAL_729", "CORE_EX1_004", "CORE_EX1_008", "CORE_EX1_016", "CORE_EX1_017", "CORE_EX1_046", "CORE_EX1_049", "CORE_EX1_050",
+            "CORE_EX1_066", "CORE_EX1_085", "CORE_EX1_093", "CORE_EX1_095", "CORE_EX1_105", "CORE_EX1_116", "CORE_EX1_124", "CORE_EX1_130",
+            "CORE_EX1_144", "CORE_EX1_158", "CORE_EX1_186", "CORE_EX1_187", "CORE_EX1_188", "CORE_EX1_190", "CORE_EX1_249", "CORE_EX1_275",
+            "CORE_EX1_279", "CORE_EX1_284", "CORE_EX1_294", "CORE_EX1_298", "CORE_EX1_304", "CORE_EX1_316", "CORE_EX1_335", "CORE_EX1_382",
+            "CORE_EX1_399", "CORE_EX1_400", "CORE_EX1_402", "CORE_EX1_407", "CORE_EX1_410", "CORE_EX1_411", "CORE_EX1_522", "CORE_EX1_531",
+            "CORE_EX1_534", "CORE_EX1_539", "CORE_EX1_543", "CORE_EX1_554", "CORE_EX1_564", "CORE_EX1_565", "CORE_EX1_567", "CORE_EX1_571",
+            "CORE_EX1_575", "CORE_EX1_581", "CORE_EX1_586", "CORE_EX1_603", "CORE_EX1_617", "CORE_EX1_620", "CORE_EX1_622", "CORE_EX1_623",
+            "CORE_FB_Champs_LOOT_080", "CORE_FP1_007", "CORE_FP1_020", "CORE_FP1_022", "CORE_FP1_030", "CORE_FP1_031", "CORE_GIL_124", "CORE_GIL_191",
+            "CORE_GIL_547", "CORE_GIL_580", "CORE_GIL_598", "CORE_GIL_600", "CORE_GIL_650", "CORE_GIL_672", "CORE_GIL_692", "CORE_GIL_801",
+            "CORE_GIL_826", "CORE_GIL_828", "CORE_GVG_008", "CORE_GVG_013", "CORE_GVG_021", "CORE_GVG_044", "CORE_GVG_053", "CORE_GVG_076",
+            "CORE_GVG_109", "CORE_GVG_110", "CORE_GVG_121", "CORE_ICC_018", "CORE_ICC_019", "CORE_ICC_021", "CORE_ICC_023", "CORE_ICC_025",
+            "CORE_ICC_026", "CORE_ICC_027", "CORE_ICC_028", "CORE_ICC_029", "CORE_ICC_031", "CORE_ICC_032", "CORE_ICC_034", "CORE_ICC_039",
+            "CORE_ICC_041", "CORE_ICC_049", "CORE_ICC_050", "CORE_ICC_052", "CORE_ICC_054", "CORE_ICC_056", "CORE_ICC_058", "CORE_ICC_062",
+            "CORE_ICC_064", "CORE_ICC_065", "CORE_ICC_067", "CORE_ICC_068", "CORE_ICC_069", "CORE_ICC_071", "CORE_ICC_075", "CORE_ICC_078",
+            "CORE_ICC_079", "CORE_ICC_081", "CORE_ICC_082", "CORE_ICC_083", "CORE_ICC_085", "CORE_ICC_086", "CORE_ICC_088", "CORE_ICC_089",
+            "CORE_ICC_090", "CORE_ICC_091", "CORE_ICC_092", "CORE_ICC_093", "CORE_ICC_094", "CORE_ICC_096", "CORE_ICC_097", "CORE_ICC_098",
+            "CORE_ICC_099", "CORE_ICC_200", "CORE_ICC_201", "CORE_ICC_204", "CORE_ICC_206", "CORE_ICC_207", "CORE_ICC_212", "CORE_ICC_213",
+            "CORE_ICC_215", "CORE_ICC_218", "CORE_ICC_220", "CORE_ICC_221", "CORE_ICC_233", "CORE_ICC_235", "CORE_ICC_236", "CORE_ICC_238",
+            "CORE_ICC_240", "CORE_ICC_243", "CORE_ICC_244", "CORE_ICC_245", "CORE_ICC_252", "CORE_ICC_257", "CORE_ICC_281", "CORE_ICC_289",
+            "CORE_ICC_405", "CORE_ICC_408", "CORE_ICC_415", "CORE_ICC_419", "CORE_ICC_450", "CORE_ICC_467", "CORE_ICC_468", "CORE_ICC_469",
+            "CORE_ICC_481", "CORE_ICC_700", "CORE_ICC_701", "CORE_ICC_702", "CORE_ICC_705", "CORE_ICC_706", "CORE_ICC_801", "CORE_ICC_802",
+            "CORE_ICC_807", "CORE_ICC_808", "CORE_ICC_809", "CORE_ICC_810", "CORE_ICC_811", "CORE_ICC_812", "CORE_ICC_820", "CORE_ICC_823",
+            "CORE_ICC_825", "CORE_ICC_827", "CORE_ICC_828", "CORE_ICC_829", "CORE_ICC_830", "CORE_ICC_831", "CORE_ICC_833", "CORE_ICC_834",
+            "CORE_ICC_835", "CORE_ICC_836", "CORE_ICC_837", "CORE_ICC_838", "CORE_ICC_841", "CORE_ICC_850", "CORE_ICC_851", "CORE_ICC_852",
+            "CORE_ICC_853", "CORE_ICC_855", "CORE_ICC_858", "CORE_ICC_900", "CORE_ICC_902", "CORE_ICC_903", "CORE_ICC_904", "CORE_ICC_905",
+            "CORE_ICC_911", "CORE_ICC_912", "CORE_ICC_913", "CORE_KAR_004", "CORE_KAR_006", "CORE_KAR_009", "CORE_KAR_063", "CORE_KAR_065",
+            "CORE_KAR_073", "CORE_KAR_300", "CORE_LOEA10_3", "CORE_LOE_003", "CORE_LOE_011", "CORE_LOE_012", "CORE_LOE_050", "CORE_LOE_077",
+            "CORE_LOE_079", "CORE_LOOT_026", "CORE_LOOT_043", "CORE_LOOT_079", "CORE_LOOT_124", "CORE_LOOT_125", "CORE_LOOT_193", "CORE_LOOT_211",
+            "CORE_LOOT_222", "CORE_LOOT_231", "CORE_LOOT_516", "CORE_NEW1_010", "CORE_NEW1_026", "CORE_OG_028", "CORE_OG_070", "CORE_OG_109",
+            "CORE_OG_229", "CORE_OG_241", "CORE_OG_254", "CORE_OG_273", "CORE_OG_330", "CORE_TRL_124", "CORE_TRL_243", "CORE_TRL_252",
+            "CORE_TRL_315", "CORE_TRL_339", "CORE_TRL_348", "CORE_ULD_177", "CORE_ULD_195", "CORE_ULD_209", "CORE_ULD_258", "CORE_ULD_707",
+            "CORE_UNG_018", "CORE_UNG_020", "CORE_UNG_108", "CORE_UNG_800", "CORE_UNG_813", "CORE_UNG_844", "CORE_UNG_941", "CORE_UNG_963",
+            "CORE_VAN_EX1_561", "CORE_tt_004", "CS3_030", "CS3_037", "Core_CS2_008", "Core_UNG_019", "Core_UNG_211", "DEEP_006",
+            "DMF_044", "DMF_059", "DMF_067", "DMF_114", "DMF_190", "DMF_511", "ETC_111", "ETC_357",
+            "ETC_523", "EX1_193", "EX1_197", "EX1_198", "GDB_452", "JAM_007", "LEG_CS3_037", "LEG_RLK_067",
+            "MIS_306", "NX2_028", "ONY_022", "REV_023", "REV_946", "REV_990", "RLK_062", "RLK_063",
+            "RLK_083", "RLK_086", "RLK_087", "RLK_116", "RLK_118", "RLK_121", "RLK_505", "RLK_506",
+            "RLK_567", "RLK_602", "RLK_657", "RLK_706", "RLK_712", "RLK_745", "RLK_814", "SCH_137",
+            "SCH_143", "SCH_145", "SCH_181", "SCH_310", "SCH_512", "SCH_605", "SCH_712", "SCH_713",
+            "SCH_717", "SW_047", "SW_055", "SW_066", "SW_068", "SW_072", "SW_088", "SW_108",
+            "SW_429", "SW_439", "SW_442", "TID_931", "TSC_053", "TSC_065", "TSC_076", "TTN_710",
+            "TTN_843", "TTN_866", "TTN_931", "VAN_CS1_042", "VAN_CS1_069", "VAN_CS1_129", "VAN_CS2_005", "VAN_CS2_011",
+            "VAN_CS2_027", "VAN_CS2_046", "VAN_CS2_053", "VAN_CS2_059", "VAN_CS2_064", "VAN_CS2_065", "VAN_CS2_072", "VAN_CS2_073",
+            "VAN_CS2_075", "VAN_CS2_091", "VAN_CS2_104", "VAN_CS2_105", "VAN_CS2_106", "VAN_CS2_108", "VAN_CS2_112", "VAN_CS2_114",
+            "VAN_CS2_117", "VAN_CS2_119", "VAN_CS2_120", "VAN_CS2_121", "VAN_CS2_124", "VAN_CS2_125", "VAN_CS2_127", "VAN_CS2_131",
+            "VAN_CS2_141", "VAN_CS2_142", "VAN_CS2_146", "VAN_CS2_147", "VAN_CS2_150", "VAN_CS2_151", "VAN_CS2_155", "VAN_CS2_161",
+            "VAN_CS2_162", "VAN_CS2_168", "VAN_CS2_169", "VAN_CS2_171", "VAN_CS2_172", "VAN_CS2_173", "VAN_CS2_179", "VAN_CS2_181",
+            "VAN_CS2_182", "VAN_CS2_186", "VAN_CS2_187", "VAN_CS2_189", "VAN_CS2_196", "VAN_CS2_197", "VAN_CS2_200", "VAN_CS2_201",
+            "VAN_CS2_213", "VAN_CS2_226", "VAN_CS2_227", "VAN_CS2_232", "VAN_CS2_235", "VAN_CS2_237", "VAN_DS1_070", "VAN_DS1_178",
+            "VAN_DS1_183", "VAN_DS1_188", "VAN_EX1_004", "VAN_EX1_006", "VAN_EX1_008", "VAN_EX1_010", "VAN_EX1_011", "VAN_EX1_015",
+            "VAN_EX1_017", "VAN_EX1_019", "VAN_EX1_020", "VAN_EX1_021", "VAN_EX1_023", "VAN_EX1_025", "VAN_EX1_028", "VAN_EX1_029",
+            "VAN_EX1_032", "VAN_EX1_033", "VAN_EX1_043", "VAN_EX1_044", "VAN_EX1_045", "VAN_EX1_046", "VAN_EX1_048", "VAN_EX1_049",
+            "VAN_EX1_050", "VAN_EX1_055", "VAN_EX1_057", "VAN_EX1_058", "VAN_EX1_062", "VAN_EX1_066", "VAN_EX1_067", "VAN_EX1_076",
+            "VAN_EX1_080", "VAN_EX1_082", "VAN_EX1_083", "VAN_EX1_089", "VAN_EX1_091", "VAN_EX1_096", "VAN_EX1_100", "VAN_EX1_102",
+            "VAN_EX1_124", "VAN_EX1_126", "VAN_EX1_130", "VAN_EX1_133", "VAN_EX1_137", "VAN_EX1_162", "VAN_EX1_244", "VAN_EX1_247",
+            "VAN_EX1_274", "VAN_EX1_278", "VAN_EX1_301", "VAN_EX1_306", "VAN_EX1_313", "VAN_EX1_315", "VAN_EX1_341", "VAN_EX1_360",
+            "VAN_EX1_366", "VAN_EX1_392", "VAN_EX1_396", "VAN_EX1_398", "VAN_EX1_400", "VAN_EX1_402", "VAN_EX1_407", "VAN_EX1_408",
+            "VAN_EX1_409", "VAN_EX1_410", "VAN_EX1_411", "VAN_EX1_506", "VAN_EX1_531", "VAN_EX1_533", "VAN_EX1_538", "VAN_EX1_539",
+            "VAN_EX1_543", "VAN_EX1_544", "VAN_EX1_554", "VAN_EX1_556", "VAN_EX1_557", "VAN_EX1_558", "VAN_EX1_560", "VAN_EX1_561",
+            "VAN_EX1_562", "VAN_EX1_564", "VAN_EX1_565", "VAN_EX1_567", "VAN_EX1_570", "VAN_EX1_575", "VAN_EX1_578", "VAN_EX1_581",
+            "VAN_EX1_582", "VAN_EX1_583", "VAN_EX1_584", "VAN_EX1_586", "VAN_EX1_590", "VAN_EX1_593", "VAN_EX1_597", "VAN_EX1_604",
+            "VAN_EX1_607", "VAN_EX1_612", "VAN_EX1_616", "VAN_EX1_617", "VAN_NEW1_004", "VAN_NEW1_005", "VAN_NEW1_011", "VAN_NEW1_012",
+            "VAN_NEW1_016", "VAN_NEW1_017", "VAN_NEW1_018", "VAN_NEW1_019", "VAN_NEW1_022", "VAN_NEW1_023", "VAN_NEW1_024", "VAN_NEW1_025",
+            "VAN_NEW1_026", "VAN_NEW1_027", "VAN_NEW1_029", "VAN_NEW1_036", "VAN_NEW1_037", "VAN_NEW1_038", "VAN_NEW1_040", "VAN_NEW1_041",
+            "VAN_tt_010", "WC_037", "WC_042", "WC_701", "WON_010", "WON_012", "WON_022", "WON_023",
+            "WON_031", "WON_037", "WON_045", "WON_046", "WON_048", "WON_049", "WON_061", "WON_062",
+            "WON_067", "WON_073", "WON_075", "WON_081", "WON_083", "WON_084", "WON_086", "WON_096",
+            "WON_098", "WON_100", "WON_108", "WON_111", "WON_118", "WON_127", "WON_128", "WON_130",
+            "WON_131", "WON_133", "WON_134", "WON_136", "WON_137", "WON_141", "WON_145", "WON_303",
+            "WON_305", "WON_306", "WON_307", "WON_308", "WON_310", "WON_311", "WON_312", "WON_313",
+            "WON_315", "WON_321", "WON_324", "WON_325", "WON_326", "WON_328", "WON_330", "WON_331",
+            "WON_332", "WON_334", "WON_335", "WON_337", "WON_338", "WON_339", "WON_340", "WON_347",
+            "WON_351", "WON_366", "WW_329", "WW_376", "WW_382", "YOD_003", "YOD_026", "YOP_001",
+            "YOP_031", "YOP_034",
+        });
+
+        private static readonly HashSet<string> All = new HashSet<string>(Wave1, StringComparer.Ordinal);
+
+        /// <summary>True for a card some wave added.</summary>
+        public static bool Contains(string id) => id != null && All.Contains(id);
+
+        /// <summary>
+        /// Rows the card file had before a wave that the wave makes playable as a reprint. Their rows stay byte for byte as they were,
+        /// so they carry no originalId: the original is here.
+        /// </summary>
+        internal static readonly IReadOnlyDictionary<string, string> PriorRowReprints = new ReadOnlyDictionary<string, string>(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["CORE_CS2_231"] = "CS2_231" });
+
+        /// <summary>
+        /// True for a card whose row a wave added (not a row that was already loaded, unplayed): such a card is new to every
+        /// table keyed by card, so it never takes a key an earlier card had (CardIdentity, the snapshot continuation keys).
+        /// </summary>
+        public static bool IsNewRow(string id) => Contains(id) && !PriorRowReprints.ContainsKey(id);
+
+        /// <summary>At card load, after every module: each wave card is a collectible card the engine plays.</summary>
+        internal static void Validate(Dictionary<string, Card> cards)
+        {
+            if (All.Count != Wave1.Count) throw new InvalidDataException("Added card listed twice");
+            foreach (string id in Wave1)
+                if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
+                    throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
+        }
+    }
+}

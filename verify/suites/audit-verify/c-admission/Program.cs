@@ -631,7 +631,10 @@ Check("GeneratedRejects() and GeneratedRejectsBoss() are sorted ordinal, distinc
 // The whole generatable pool: no card that Classify rejects in the Generated scope is missing from the lists.
 var rejectSet = new HashSet<string>(rejects, StringComparer.Ordinal); var bossSet = new HashSet<string>(bossRejects, StringComparer.Ordinal);
 var missing = new List<string>(); var wrongSide = new List<string>(); var extra = new List<string>();
-foreach (var card in Cards.All.Where(c => c?.Id != null).GroupBy(c => c.Id).Select(g => g.First()))
+// The pool BuildGeneratedLists classifies: a card a wave added (AddedCards) is in no pool a run generates from, so it is left
+// out unless the admission table lists it (the lists union the table's ids back in), and the lists stay what they were.
+foreach (var card in Cards.All.Where(c => c?.Id != null && (!SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id) || DungeonRunAdmission.RuleFor(c.Id) != null))
+    .GroupBy(c => c.Id).Select(g => g.First()))
 {
     bool rejected = !DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Generated).Admitted;
     bool player = DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Player).Admitted;

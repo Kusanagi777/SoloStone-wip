@@ -10,6 +10,9 @@ namespace SabberStoneCore.CardSets.Client
 	/// <summary>Client reprints registered by dbfId; powers are shared with the unchanged legacy module.</summary>
 	public static class Reprints
 	{
+		/// <summary>The card set of the 57 Core 2026 reprints (CORE). Every other reprint is a Wild copy a wave added.</summary>
+		internal const int CoreSet = 1637;
+
 		private static readonly Dictionary<int, int> Aliases = new Dictionary<int, int>();
 		private static readonly IReadOnlyDictionary<int, int> Registry = new ReadOnlyDictionary<int, int>(Aliases);
 
@@ -19,19 +22,56 @@ namespace SabberStoneCore.CardSets.Client
 			get { _ = Cards.Count; return Registry; }
 		}
 
+		/// <summary>The Core 2026 reprints (set 1637), before the effect modules run, as they always were.</summary>
 		internal static void Apply(Dictionary<string, Card> cards)
 		{
 			foreach (var definition in ClientOverlay.Data.Cards)
 			{
-				if (definition.OriginalId == null) continue;
-				if (!cards.TryGetValue(definition.OriginalId, out Card original) ||
-					original.AssetId != definition.OriginalDbfId ||
-					definition.CardId == definition.OriginalId)
-					throw new InvalidDataException("Invalid reprint module: " + definition.CardId);
-				Card reprint = cards[definition.CardId];
-				reprint.UseBehaviourFrom(original);
-				Aliases.Add(reprint.AssetId, original.AssetId);
+				if (definition.OriginalId == null || AddedCards.Contains(definition.CardId)) continue;
+				if (definition.Tags["183"] != CoreSet) throw new InvalidDataException("Reprint outside the Core set and every wave: " + definition.CardId);
+				Link(cards, definition.CardId, definition.OriginalId, definition.OriginalDbfId).UseBehaviourFrom(cards[definition.OriginalId]);
 			}
+		}
+
+		/// <summary>
+		/// The reprints a wave added (<see cref="AddedCards"/>): Wild copies of a card the engine already plays. They run after the
+		/// effect modules and the powered-up conditions, because many originals (the current Core cards) get their behaviour there,
+		/// and take all of it: power and targeting (<see cref="Card.UseBehaviourFrom"/>), the flags a module sets and the hand glow.
+		/// A row the file already had keeps its bytes, so it carries no originalId: its original is in <see cref="AddedCards.PriorRowReprints"/>.
+		/// </summary>
+		internal static void ApplyAdded(Dictionary<string, Card> cards)
+		{
+			foreach (var definition in ClientOverlay.Data.Cards)
+			{
+				if (definition.OriginalId == null || !AddedCards.Contains(definition.CardId)) continue;
+				if (definition.Tags["183"] == CoreSet) throw new InvalidDataException("Added reprint in the Core set: " + definition.CardId);
+				Copy(Link(cards, definition.CardId, definition.OriginalId, definition.OriginalDbfId), cards[definition.OriginalId]);
+			}
+			foreach (var pair in AddedCards.PriorRowReprints)
+			{
+				if (!cards.TryGetValue(pair.Value, out Card original)) throw new InvalidDataException("Invalid reprint module: " + pair.Key);
+				Copy(Link(cards, pair.Key, pair.Value, original.AssetId), original);
+			}
+		}
+
+		private static Card Link(Dictionary<string, Card> cards, string id, string originalId, int originalDbfId)
+		{
+			if (!cards.TryGetValue(originalId, out Card original) || original.AssetId != originalDbfId || id == originalId
+				|| !cards.TryGetValue(id, out Card reprint))
+				throw new InvalidDataException("Invalid reprint module: " + id);
+			Aliases.Add(reprint.AssetId, original.AssetId);
+			return reprint;
+		}
+
+		private static void Copy(Card reprint, Card original)
+		{
+			if (!original.Implemented || AddedCards.Contains(original.Id))
+				throw new InvalidDataException("Added reprint of an unimplemented or added card: " + reprint.Id);
+			reprint.UseBehaviourFrom(original);
+			reprint.ExcludeFromLegacyRandomPools = original.ExcludeFromLegacyRandomPools;
+			reprint.ConsumesHistory = original.ConsumesHistory;
+			reprint.HealthCostCondition = original.HealthCostCondition;
+			PoweredUp.Inherit(reprint, original);
 		}
 	}
 }

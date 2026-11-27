@@ -36,6 +36,14 @@ internal static class UnderbellyOwnershipTests
         var beatrixPick = LocalShop.Default.Recipe("pure-paladin").Sideboards.Single().Cards.Single().Id;
         check(LocalDecks.SideboardEligible("JAIL_397", beatrixPick) && !LocalDecks.SideboardEligible("JAIL_397", picks[0]),
             "Beatrix eligibility follows the engine rule");
+        // Cards wave 1 (AddedCards) is playable, not offered: a Druid Beast (SW_439) and a 2-Cost neutral Classic-format copy
+        // (VAN_EX1_096) the engine rule would admit stay out of both sideboards, as before the wave.
+        check(!LocalDecks.SideboardEligible(King, "SW_439") && !LocalDecks.SideboardEligible("JAIL_397", "VAN_EX1_096")
+            && SabberStoneCore.Actions.DeckbuildingRules.Eligible(King, SabberStoneCore.Model.Cards.FromId("SW_439"), SabberStoneCore.Enums.FormatType.FT_WILD)
+            && SabberStoneCore.Actions.DeckbuildingRules.Eligible("JAIL_397", SabberStoneCore.Model.Cards.FromId("VAN_EX1_096"), SabberStoneCore.Enums.FormatType.FT_WILD),
+            "a card a wave added is in no sideboard");
+        check(LocalClassRewards.IsAvailable(picks[0]) && !LocalClassRewards.IsAvailable("VAN_EX1_096") && !LocalClassRewards.IsAvailable("SW_439"),
+            "a card a wave added is not available to the premium collection");
         Console.WriteLine("PASS Underbelly contraband ownership: shop charges and grants picks, unowned pick blocks the deck");
     }
 }

@@ -161,8 +161,10 @@ internal static class NativeUIProjection
     internal const int NativeEventSet = 1941, NativeLegacySet = 1635;
     // Only real card sets are answered: a set holding some engine collectible non-hero card, or Legacy (NativeFallbackSet);
     // hero skins, Tavern Brawl, Battlegrounds, missions and other non-card sets keep the client's answer.
+    // A card a wave added (AddedCards) is not offered yet, so its set (Caverns of Time) keeps the client's answer.
     private static readonly Lazy<HashSet<int>> engineCardSets = new Lazy<HashSet<int>>(() => new HashSet<int>(
-        SabberStoneCore.Model.Cards.All.Where(card => card.Collectible && card.Type != SabberStoneCore.Enums.CardType.HERO)
+        SabberStoneCore.Model.Cards.All.Where(card => card.Collectible && card.Type != SabberStoneCore.Enums.CardType.HERO
+            && !SabberStoneCore.CardSets.Client.AddedCards.Contains(card.Id))
             .Select(card => (int)card.Set)) { NativeLegacySet });
     internal static bool? NativeSetIsRotated(bool active, int setId)
     {

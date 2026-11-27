@@ -439,7 +439,7 @@ internal static class NativeDungeonRunText
             case "hero": return "a hero card";
             case "fabled": return "a Fabled card";
             case "rune-class": return "rune cards are for Death Knight runs only";
-            case "missing": case "unavailable": return "not a card this run can use";
+            case "missing": case "unavailable": case "wave-card": return "not a card this run can use";
             default: return "not allowed in a run";
         }
     }

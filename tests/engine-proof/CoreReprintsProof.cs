@@ -33,7 +33,9 @@ internal static class CoreReprintsProof
         LoaderBoundaries();
         AttackRegressions();
         GrizzlyHealthLoss();
-        Check(Reprints.ByDbfId.Count == 57, "registry keyed by dbfId");
+        // The registry also holds the 635 Wild reprints of cards wave 1 (CardsWave1Proof checks them); the 57 below stay the Core ones.
+        Check(Reprints.ByDbfId.Count == 57 + CardsWave1Proof.ReprintCount, "registry keyed by dbfId");
+        Check(Reprints.ByDbfId.Count(pair => !AddedCards.Contains(Cards.FromAssetId(pair.Key).Id)) == 57, "57 Core reprints outside the wave");
         var localOverrides = typeof(StandardCardAttribute).Assembly.GetTypes()
             .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
             .SelectMany(method => method.GetCustomAttributes<StandardCardAttribute>())
@@ -197,13 +199,13 @@ internal static class CoreReprintsProof
         }));
     }
 
-    private static string Difference(string expected, string actual)
+    internal static string Difference(string expected, string actual)
     {
         int at = Enumerable.Range(0, Math.Min(expected.Length, actual.Length)).FirstOrDefault(i => expected[i] != actual[i], -1);
         return at < 0 ? $"length {expected.Length}/{actual.Length}" : $"at {at}, expected {expected.Substring(Math.Max(0, at - 40), Math.Min(100, expected.Length - Math.Max(0, at - 40)))}; actual {actual.Substring(Math.Max(0, at - 40), Math.Min(100, actual.Length - Math.Max(0, at - 40)))}";
     }
 
-    private static string Scenario(Card card, int seed)
+    internal static string Scenario(Card card, int seed)
     {
         var game = new Game(new GameConfig {
             RandomSeed = seed, StartPlayer = 1, Shuffle = false, SkipMulligan = true,

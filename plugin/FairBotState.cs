@@ -1140,8 +1140,10 @@ public sealed class FairBotState
         secretWorldPriorMass = priorMass;
         return secretWorlds = worlds;
     }
+    // A card a wave added (AddedCards) is a copy of a Secret already here: it would only widen the worlds and their prior mass.
     private static readonly Lazy<string[]> AllImplementedSecrets = new Lazy<string[]>(() => Cards.All
-        .Where(c => c.Implemented && c.IsSecret).Select(c => c.Id).Distinct(StringComparer.Ordinal).ToArray());
+        .Where(c => c.Implemented && c.IsSecret && !SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id))
+        .Select(c => c.Id).Distinct(StringComparer.Ordinal).ToArray());
     internal FairBotState WithOpponentSecrets(IReadOnlyList<string> secrets, int sample)
     {
         if (secrets.Count != opponentSecretSlots.Length) throw new ArgumentException("Sample must match the reserved Secret slots.", nameof(secrets));

@@ -130,8 +130,9 @@ internal static class ClassHeroesProof
         foreach (var format in new[] { FormatType.FT_WILD, FormatType.FT_STANDARD, FormatType.FT_WILD })
         foreach (int seed in new[] { 7, 123 })
         {
+            // A card a wave added is playable, never in these lists (CardsWave1Proof).
             var expectedClass = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
-                && c.Class == CardClass.DEMONHUNTER
+                && !SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id) && c.Class == CardClass.DEMONHUNTER
                 && (format != FormatType.FT_STANDARD || Cards.StandardSets.Contains(c.Set))).ToArray();
             string deckCard = expectedClass.FirstOrDefault()?.Id ?? "CS2_179";
             var game = NewGame(CardClass.DEMONHUNTER, format: format, seed: seed, deckCard: deckCard);
@@ -266,7 +267,9 @@ internal static class ClassHeroesProof
         foreach (var format in new[] { FormatType.FT_WILD, FormatType.FT_STANDARD, FormatType.FT_WILD })
         foreach (int seed in new[] { 7, 123 })
         {
+            // A card a wave added is playable, never in these lists (CardsWave1Proof).
             var expectedClass = Cards.All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
+                && !SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id)
                 && (c.Class == CardClass.DEATHKNIGHT || c[GameTag.MULTIPLE_CLASSES] != 0 && CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT))
                 && Runes(c) < 3 && (format != FormatType.FT_STANDARD || StandardSets.CollectibleIds.Contains(c.Id))).ToArray();
             string deckCard = expectedClass.FirstOrDefault()?.Id ?? "CS2_179";
