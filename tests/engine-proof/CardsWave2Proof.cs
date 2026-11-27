@@ -28,6 +28,12 @@ internal static class CardsWave2Proof
     /// </summary>
     internal static int NewRows => AddedCards.Wave2.Count(AddedCards.IsNewRow) + AddedCards.Wave2Support.Count;
 
+    /// <summary>
+    /// Wave 2's reprint rows (reprintOf, Reprints.ApplyAdded): B3's eight hidden Core copies of its own cards (CORE_BT_235,
+    /// CORE_BT_271, CORE_BT_514, CORE_CS3_012, CORE_CS3_021, CORE_EX1_194, CORE_EX1_195, CORE_TOY_103).
+    /// </summary>
+    internal const int ReprintCount = 8;
+
     internal static void Run()
     {
         _ = Cards.Count; // Cards first: it builds CardDefs.Instance, which must not start before it.
@@ -71,7 +77,7 @@ internal static class CardsWave2Proof
         Live();
         Modules(wave);
         LegacyCopies(wave);
-        Reprints(wave, rows);
+        Reprints(wave, rows, overrides);
         Keys(all);
         Console.WriteLine($"PASS cards wave 2: {wave.Count} cards and {support.Count} support rows in no pool or list, no earlier key; "
             + "Classic-format copies on their originals' legacy definitions");
@@ -173,23 +179,34 @@ internal static class CardsWave2Proof
     }
 
     // A wave-2 row that reprints a card (reprintOf, Reprints.ApplyAdded) has its original's whole behaviour, as in wave 1, and plays
-    // as it in the Core reprint scenario.
-    private static void Reprints(IReadOnlyList<string> wave, Dictionary<string, ClientOverlay.Definition> rows)
+    // as it in the Core reprint scenario. Its original may be a card of wave 2 itself (a hidden Core copy of a batch's card): then it
+    // is a card with a definition of its own, never a reprint.
+    private static void Reprints(IReadOnlyList<string> wave, Dictionary<string, ClientOverlay.Definition> rows, JsonDocument overrides)
     {
+        var reprintOf = overrides.RootElement.GetProperty("reprintOf").EnumerateObject().Where(p => AddedCards.WaveOf(p.Name) == 2)
+            .ToDictionary(p => p.Name, p => p.Value.GetString(), StringComparer.Ordinal);
+        var defs = CardDefs.Instance.Get;
         var failures = new List<string>();
         int count = 0;
         foreach (string id in wave)
         {
             string originalId = rows[id].OriginalId;
+            Check(originalId == reprintOf.GetValueOrDefault(id), id + ": its row's originalId is the one reprintOf names");
             if (originalId == null) continue;
             count++;
             Card card = Cards.FromId(id), original = Cards.FromId(originalId);
             Check(SabberStoneCore.CardSets.Client.Reprints.ByDbfId.GetValueOrDefault(card.AssetId) == original.AssetId
                 && ReferenceEquals(card.Power, original.Power) && card.Identity == original.Identity, id + " reprints " + originalId);
+            Check(!AddedCards.Contains(originalId) || AddedCards.WaveOf(originalId) == 2 && rows[originalId].OriginalId == null
+                && defs.ContainsKey(originalId) && !defs.ContainsKey(id), id + ": an original of wave 2 has a definition of its own, the reprint none");
+            Check(card.PlayRequirements.OrderBy(t => t.Key).SequenceEqual(original.PlayRequirements.OrderBy(t => t.Key))
+                && CardsWave1Proof.EngineTagsOf(original).All(t => card.Tags.GetValueOrDefault(t.Key) == t.Value)
+                && PoweredUp.HasCondition(card) == PoweredUp.HasCondition(original), id + " has the targeting, rule tags and glow of " + originalId);
             string expected = CardsWave1Proof.Outcome(original, original);
             string actual = CardsWave1Proof.Outcome(CardsWave1Proof.Renamed(original, card), original);
             if (expected != actual) failures.Add(id + " vs " + originalId + ": " + CoreReprintsProof.Difference(expected, actual));
         }
+        Check(count == ReprintCount && reprintOf.Count == ReprintCount, count + " wave-2 reprints, " + reprintOf.Count + " in reprintOf");
         Check(failures.Count == 0, failures.Count + " wave-2 reprints play differently:\n" + string.Join("\n", failures));
         Console.WriteLine($"PASS cards wave 2 reprints: {count} play as their originals");
     }
