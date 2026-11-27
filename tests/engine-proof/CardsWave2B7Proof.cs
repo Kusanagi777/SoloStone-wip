@@ -34,7 +34,7 @@ internal static class CardsWave2B7Proof
         // A card whose script is exactly another card's has that card's definition (Legacy: the same objects, its play requirements).
         _ = Cards.Count; // Cards first: it builds CardDefs.Instance, which must not start before it.
         var defs = SabberStoneCore.src.Loader.CardDefs.Instance.Get;
-        foreach (var (id, other) in new[] { ("CORE_ICC_466", "BOT_224"), ("RLK_042", "SCH_427"), ("RLK_104", "UNG_848"), ("RLK_535", "EX1_310"),
+        foreach (var (id, other) in new[] { ("CORE_ICC_466", "BOT_224"), ("RLK_104", "UNG_848"), ("RLK_535", "EX1_310"),
             ("RLK_921", "LOOT_013") })
             Check(ReferenceEquals(defs[id].Power, defs[other].Power) && ReferenceEquals(Cards.FromId(id).Power, defs[other].Power)
                 && Cards.FromId(id).PlayRequirements.OrderBy(p => p.Key).SequenceEqual((defs[other].PlayReqs ?? new Dictionary<PlayReq, int>()).OrderBy(p => p.Key)),

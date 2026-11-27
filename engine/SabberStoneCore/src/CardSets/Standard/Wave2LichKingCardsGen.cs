@@ -118,8 +118,12 @@ namespace SabberStoneCore.CardSets.Standard
                     new RandomTask(1, EntityType.STACK),
                     new DamageTask(4, EntityType.STACK))
             }));
-            // RLK_042 SPELL 0: legacy SCH_427 (refresh 2 Mana Crystals); its Frost rune from the row
-            cards.Add("RLK_042", Legacy(cards, "SCH_427"));
+            // RLK_042 SPELL 0: SCH_427's MEND_041 (WizenedWildspeaker) RefreshMana with 2, its own task (sharing SCH_427's would move
+            // SCH_427's snapshot key to CORE_RLK_042, which the registry visits first); its Frost rune from the row
+            cards.Add("RLK_042", new CardDef(new Power
+            {
+                PowerTask = new CustomTask((g, c, s, t, stack) => new EffectContext(g, c.Id, s.Id, stack: stack).RefreshMana(2))
+            }));
             // RLK_104 MINION 4/2/2: legacy UNG_848 (2 damage to all other minions)
             cards.Add("RLK_104", Legacy(cards, "UNG_848"));
             // RLK_119 MINION 3/3/4: CORE_EDR_002 (PoisonBreath)'s friendly Undead target, as a Battlecry; CAP_804 (SpecterSpecialist)'s
