@@ -25,6 +25,7 @@ __pycache__/
 /evidence
 /private
 /data/carddb
+/data/hsdata
 /data/shop/client
 /data/fx/*37.0.0*
 CardDefs.xml
