@@ -15,6 +15,9 @@ namespace SabberStoneCore.CardSets.Client.Sets
             // B1: Classic-format copies.
             register(VanEmperorCobra.DbfId, "VAN_EX1_170", VanEmperorCobra.Configure);
             register(VanMindControlTech.DbfId, "VAN_EX1_085", VanMindControlTech.Configure);
+            // B2: Classic-format copies.
+            register(VanPatientAssassin.DbfId, "VAN_EX1_522", VanPatientAssassin.Configure);
+            register(VanShadowform.DbfId, "VAN_EX1_625", VanShadowform.Configure);
         }
     }
 }

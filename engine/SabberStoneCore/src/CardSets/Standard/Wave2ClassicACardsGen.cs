@@ -23,7 +23,8 @@ namespace SabberStoneCore.CardSets.Standard
     {
         // The original's legacy definition: its power (the same objects, as a reprint shares its original's), play requirements and
         // entourage, without its Configure, which writes the original's own printing (text, numbers, tags) over the loaded row.
-        private static CardDef Legacy(Dictionary<string, CardDef> cards, string originalId)
+        // Every Wave2Classic*CardsGen batch uses it.
+        internal static CardDef Legacy(Dictionary<string, CardDef> cards, string originalId)
         {
             CardDef original = cards[originalId];
             return new CardDef(original.Entourage, original.PlayReqs == null ? null : new Dictionary<PlayReq, int>(original.PlayReqs),

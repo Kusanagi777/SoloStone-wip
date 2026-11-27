@@ -117,13 +117,19 @@ namespace SabberStoneCore.CardSets.Client
         /// <summary>Wave 2, ordinal (the batches add to it; collectible cards only).</summary>
         public static IReadOnlyList<string> Wave2 { get; } = Array.AsReadOnly(new[]
         {
-            "VAN_CS1_112", "VAN_CS1_113", "VAN_CS1_130", "VAN_CS2_009", "VAN_CS2_012", "VAN_CS2_032", "VAN_CS2_038", "VAN_CS2_042",
-            "VAN_CS2_045", "VAN_CS2_062", "VAN_CS2_076", "VAN_CS2_077", "VAN_CS2_084", "VAN_CS2_088", "VAN_CS2_089", "VAN_CS2_093",
-            "VAN_CS2_094", "VAN_CS2_097", "VAN_CS2_122", "VAN_CS2_188", "VAN_CS2_203", "VAN_CS2_221", "VAN_CS2_222", "VAN_CS2_233",
-            "VAN_DS1_175", "VAN_DS1_184", "VAN_EX1_002", "VAN_EX1_005", "VAN_EX1_007", "VAN_EX1_009", "VAN_EX1_014", "VAN_EX1_085",
-            "VAN_EX1_093", "VAN_EX1_095", "VAN_EX1_103", "VAN_EX1_110", "VAN_EX1_116", "VAN_EX1_129", "VAN_EX1_131", "VAN_EX1_134",
-            "VAN_EX1_145", "VAN_EX1_158", "VAN_EX1_165", "VAN_EX1_169", "VAN_EX1_170", "VAN_EX1_248", "VAN_EX1_249", "VAN_EX1_258",
-            "VAN_EX1_259", "VAN_EX1_275", "VAN_EX1_277",
+            "VAN_CS1_112", "VAN_CS1_113", "VAN_CS1_130", "VAN_CS2_009", "VAN_CS2_012", "VAN_CS2_029", "VAN_CS2_032", "VAN_CS2_038",
+            "VAN_CS2_042", "VAN_CS2_045", "VAN_CS2_062", "VAN_CS2_076", "VAN_CS2_077", "VAN_CS2_084", "VAN_CS2_088", "VAN_CS2_089",
+            "VAN_CS2_093", "VAN_CS2_094", "VAN_CS2_097", "VAN_CS2_122", "VAN_CS2_188", "VAN_CS2_203", "VAN_CS2_221", "VAN_CS2_222",
+            "VAN_CS2_233", "VAN_DS1_175", "VAN_DS1_184", "VAN_EX1_002", "VAN_EX1_005", "VAN_EX1_007", "VAN_EX1_009", "VAN_EX1_014",
+            "VAN_EX1_085", "VAN_EX1_093", "VAN_EX1_095", "VAN_EX1_103", "VAN_EX1_110", "VAN_EX1_116", "VAN_EX1_129", "VAN_EX1_131",
+            "VAN_EX1_134", "VAN_EX1_145", "VAN_EX1_158", "VAN_EX1_165", "VAN_EX1_169", "VAN_EX1_170", "VAN_EX1_248", "VAN_EX1_249",
+            "VAN_EX1_258", "VAN_EX1_259", "VAN_EX1_275", "VAN_EX1_277", "VAN_EX1_284", "VAN_EX1_289", "VAN_EX1_294", "VAN_EX1_304",
+            "VAN_EX1_308", "VAN_EX1_309", "VAN_EX1_310", "VAN_EX1_312", "VAN_EX1_319", "VAN_EX1_323", "VAN_EX1_334", "VAN_EX1_335",
+            "VAN_EX1_339", "VAN_EX1_354", "VAN_EX1_362", "VAN_EX1_365", "VAN_EX1_383", "VAN_EX1_384", "VAN_EX1_390", "VAN_EX1_391",
+            "VAN_EX1_393", "VAN_EX1_399", "VAN_EX1_412", "VAN_EX1_414", "VAN_EX1_507", "VAN_EX1_508", "VAN_EX1_509", "VAN_EX1_522",
+            "VAN_EX1_534", "VAN_EX1_536", "VAN_EX1_549", "VAN_EX1_559", "VAN_EX1_571", "VAN_EX1_572", "VAN_EX1_573", "VAN_EX1_603",
+            "VAN_EX1_606", "VAN_EX1_608", "VAN_EX1_609", "VAN_EX1_613", "VAN_EX1_614", "VAN_EX1_620", "VAN_EX1_622", "VAN_EX1_623",
+            "VAN_EX1_625", "VAN_NEW1_003", "VAN_NEW1_008", "VAN_NEW1_014", "VAN_NEW1_020", "VAN_NEW1_021", "VAN_tt_004",
         });
 
         /// <summary>
@@ -132,7 +138,8 @@ namespace SabberStoneCore.CardSets.Client
         /// </summary>
         public static IReadOnlyList<string> Wave2Support { get; } = Array.AsReadOnly(new[]
         {
-            "VAN_CS2_009e", "VAN_EX1_110t", "VAN_EX1_145o", "VAN_EX1_165a", "VAN_EX1_165b", "VAN_EX1_165t1", "VAN_EX1_165t2", "VAN_EX1_tk11",
+            "VAN_CS2_009e", "VAN_EX1_110t", "VAN_EX1_145o", "VAN_EX1_165a", "VAN_EX1_165b", "VAN_EX1_165t1", "VAN_EX1_165t2", "VAN_EX1_507e",
+            "VAN_EX1_573a", "VAN_EX1_573b", "VAN_EX1_tk11", "VAN_EX1_tk9b", "VAN_NEW1_008a", "VAN_NEW1_008b", "VAN_TU4e_002t",
         });
 
         /// <summary>Every wave card, wave by wave.</summary>
@@ -159,10 +166,19 @@ namespace SabberStoneCore.CardSets.Client
             new Dictionary<string, string>(StringComparer.Ordinal) { ["CORE_CS2_231"] = "CS2_231" });
 
         /// <summary>
+        /// Every row the card file had before a wave that the wave makes playable, ordinal: the prior-row reprints and, in wave 2,
+        /// VAN_EX1_572 (a loaded overlay row with no definition until its batch gave it one). Their rows, identity keys and (having
+        /// had no definition) continuation keys stay what they were.
+        /// </summary>
+        public static IReadOnlyList<string> PriorRows { get; } = Array.AsReadOnly(new[] { "CORE_CS2_231", "VAN_EX1_572" });
+
+        private static readonly HashSet<string> PriorRowIds = new HashSet<string>(PriorRows, StringComparer.Ordinal);
+
+        /// <summary>
         /// True for a card or support row whose row a wave added (not a row that was already loaded, unplayed): such a row is new to
         /// every table keyed by card, so it never takes a key an earlier card had (CardIdentity, the snapshot continuation keys).
         /// </summary>
-        public static bool IsNewRow(string id) => WaveOf(id) != 0 && !PriorRowReprints.ContainsKey(id);
+        public static bool IsNewRow(string id) => WaveOf(id) != 0 && !PriorRowIds.Contains(id);
 
         /// <summary>
         /// At card load, after every module: each wave card, of every wave, is a collectible card the engine plays, listed once; each
@@ -171,6 +187,9 @@ namespace SabberStoneCore.CardSets.Client
         internal static void Validate(Dictionary<string, Card> cards)
         {
             if (Waves.ContainsValue(0)) throw new InvalidDataException("Added card listed twice: " + Waves.First(p => p.Value == 0).Key);
+            foreach (string id in PriorRows.Concat(PriorRowReprints.Keys))
+                if (!CardIds.Contains(id) || !PriorRowIds.Contains(id))
+                    throw new InvalidDataException("Prior row that is no wave card, or a prior-row reprint not in PriorRows: " + id);
             foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
