@@ -810,19 +810,20 @@ Guard("BDF", () =>
             && tokenAdd == "Cannot add Mirror Image: not a collectible card.",
         (token == null ? "no card" : "collectible " + token.Collectible) + " / " + (tokenReason ?? "null") + " / " + string.Join("|", tokenDeck) + " / " + tokenAdd);
 
-    // Cards wave 1 (CardSets/Client/AddedCards) is playable, never offered: before the wave a wave id was "missing" (no card);
-    // now it is refused by name before any other rule. Argent Squire's Core reprint CORE_EX1_008 (its original EX1_008 is a
-    // legal neutral) is one nothing else would refuse; the editor's add of it as a non-candidate gives the same code.
+    // Cards waves 1 and 2 (CardSets/Client/AddedCards) are playable, never offered: before a wave a wave id was "missing" (no
+    // card); now it is refused by name before any other rule. Argent Squire's Core reprint CORE_EX1_008 (its original EX1_008 is
+    // a legal neutral) is one nothing else would refuse; the editor's add of it as a non-candidate gives the same code. Every
+    // wave's cards are checked (AddedCards.Ids), wave 2's Classic-format copies too.
     const string waveSquire = "CORE_EX1_008";
-    var waveReasons = SabberStoneCore.CardSets.Client.AddedCards.Wave1.Select(id => (id, r: DungeonRunBuild.CardReason(id, mage, pol))).ToList();
+    var waveReasons = SabberStoneCore.CardSets.Client.AddedCards.Ids.Select(id => (id, r: DungeonRunBuild.CardReason(id, mage, pol))).ToList();
     var waveDeck = DungeonRunBuild.DeckReasons(mageList.Take(9).Concat(new[] { waveSquire }).ToList(), mage, 10, null, null, pol);
     var waveEditor = DungeonRunEditor.AddCode(new DungeonRunEditor.EditorCards(new List<RunBuildCard>()), mageList.Take(9).ToList(), waveSquire,
         data.FindClass("MAGE"), 10, pol, null);
     string waveAdd = NativeDungeonRunText.BuildAddRefusal("Argent Squire", waveEditor.Code);
     string waveWant = DungeonRunValidator.WaveCardCode + " " + waveSquire;
-    Check("BD32 every wave card (AddedCards, 666) is \"wave-card\" in CardReason, before any other rule; Argent Squire's Core reprint is, its original EX1_008 is legal; "
+    Check("BD32 every wave card (AddedCards: wave 1's 666 and wave 2's) is \"wave-card\" in CardReason, before any other rule; Argent Squire's Core reprint is, its original EX1_008 is legal; "
         + "DeckReasons names it, the editor's AddCode of it is \"wave-card CORE_EX1_008\" and the add refusal says \"Cannot add Argent Squire: not a card this run can use.\"",
-        waveReasons.Count == 666 && waveReasons.All(w => w.r == DungeonRunValidator.WaveCardCode) && waveReasons.Any(w => w.id == waveSquire)
+        waveReasons.Count == 666 + SabberStoneCore.CardSets.Client.AddedCards.Wave2.Count && waveReasons.All(w => w.r == DungeonRunValidator.WaveCardCode) && waveReasons.Any(w => w.id == waveSquire)
             && DungeonRunBuild.CardReason("EX1_008", mage, pol) == null && waveDeck.SequenceEqual(new[] { waveWant })
             && waveEditor.Code == waveWant && waveEditor.EngineId == waveSquire && waveAdd == "Cannot add Argent Squire: not a card this run can use.",
         string.Join(",", waveReasons.Where(w => w.r != DungeonRunValidator.WaveCardCode).Take(10).Select(w => w.id + "=" + (w.r ?? "null")))
