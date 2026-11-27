@@ -29,7 +29,7 @@ namespace SabberStoneCore.CardSets.Standard
     {
         // CORE_YOP_001 (IllidariStudies.ConfigureDiscount): a controller enchantment whose HAND aura makes the matching cards cost
         // (1) less until a friendly matching card is played.
-        private static CardDef NextOneDiscount(SelfCondition matching) => new CardDef(new Power
+        internal static CardDef NextOneDiscount(SelfCondition matching) => new CardDef(new Power
         {
             Aura = new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = matching },
             Trigger = new Trigger(TriggerType.PLAY_CARD)

@@ -65,7 +65,7 @@ namespace SabberStoneCore.CardSets.Client
             return result.ToArray();
         }
 
-        private static TaskState Begin(EffectContext ctx)
+        internal static TaskState Begin(EffectContext ctx)
         {
             // Pools follow this game's format; LegacyGenerationV1 memoizes them by name.
             string format = LegacyGenerationV1.Format(ctx.Format);
