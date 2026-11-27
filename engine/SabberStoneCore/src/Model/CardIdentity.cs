@@ -45,15 +45,20 @@ namespace SabberStoneCore.Identity
 			var byDbf = new Dictionary<int, Card>();
 			foreach (Card c in cards) byDbf[c.AssetId] = c;
 			var links = new Dictionary<int, int>();
+			// A card whose row a wave added (AddedCards.IsNewRow) links to its original but is never a link target or a root for
+			// a card that was there before it: every earlier card keeps the identity key it had (the partition was the same
+			// either way, but the keys are what histories and proofs see). A group without such a card is ordered as before.
+			bool New(Card c) => AddedCards.IsNewRow(c.Id);
 			foreach (Card c in byDbf.Values)
 			{
 				int target = 0;
 				int copyOf = c[DeckRuleCountAsCopyOf];
-				if (copyOf != 0 && byDbf.TryGetValue(copyOf, out Card copied) && c.Name == copied.Name) target = copyOf;
+				if (copyOf != 0 && byDbf.TryGetValue(copyOf, out Card copied) && c.Name == copied.Name && (New(c) || !New(copied))) target = copyOf;
 				if (target == 0)
 				{
 					int related = c[RelatedOriginal];
-					if (related != 0 && byDbf.TryGetValue(related, out Card other) && c.Collectible && other.Collectible && c.Name == other.Name)
+					if (related != 0 && byDbf.TryGetValue(related, out Card other) && c.Collectible && other.Collectible && c.Name == other.Name
+						&& (New(c) || !New(other)))
 						target = related;
 				}
 				if (target == 0 && Reprints.ByDbfId.TryGetValue(c.AssetId, out int original) && byDbf.ContainsKey(original))
@@ -67,7 +72,7 @@ namespace SabberStoneCore.Identity
 			// for the pair. Heroes are skipped (a hero skin shares its name with other skins). Checked in the proofs for every such group.
 			foreach (var group in byDbf.Values.Where(c => c.Collectible && c.Type != CardType.HERO).GroupBy(c => (c.Name, c.Type)))
 			{
-				var groupRoots = group.Select(c => Resolve(links, c.AssetId)).Distinct().OrderBy(r => r).ToArray();
+				var groupRoots = group.Select(c => Resolve(links, c.AssetId)).Distinct().OrderBy(r => New(byDbf[r]) ? 1 : 0).ThenBy(r => r).ToArray();
 				for (int i = 1; i < groupRoots.Length; i++) links[groupRoots[i]] = groupRoots[0];
 			}
 			Links.Clear();

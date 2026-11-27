@@ -122,8 +122,10 @@ public static class LocalCardCatalog
     internal static IReadOnlyList<string> NonStandardIds(IEnumerable<string> ids) =>
         Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !IsStandardId(id)).Distinct(StringComparer.Ordinal).ToArray());
     // What V2 requires of a client: every collectible card a player or NPC can have in the active meta, and the pack pool.
+    // A card a wave added (AddedCards) is playable but nobody can have it yet: it stays out, and so out of the Arena draft.
     internal static IReadOnlyList<string> ActivePoolIds() => Array.AsReadOnly(Cards.All
-        .Where(card => card.Implemented && card.Collectible && InActiveMeta(card)).Select(card => card.Id)
+        .Where(card => card.Implemented && card.Collectible && InActiveMeta(card) && !SabberStoneCore.CardSets.Client.AddedCards.Contains(card.Id))
+        .Select(card => card.Id)
         .Concat(PackPool(CurrentPoolVersion).Select(card => card.Id))
         .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray());
     internal static bool InActiveMetaSet(int setId)

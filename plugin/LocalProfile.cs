@@ -2164,11 +2164,13 @@ public sealed partial class LocalProfile : IDisposable
             .GroupBy(unlock => unlock.CopyGroup, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.OrderBy(unlock => unlock.Id, StringComparer.Ordinal).First().Id, StringComparer.Ordinal)));
 
+    // A Classic card a wave added (AddedCards: Alterac Valley's Glaciate for CORE_AV_107) is in no collection, pack, craft or
+    // reward yet, so the map keeps the pairs it had before the wave.
     private static bool SameClass(string core, string classic)
     {
         try {
             var a = SabberStoneCore.Model.Cards.FromId(core); var b = SabberStoneCore.Model.Cards.FromId(classic);
-            return a != null && b != null && b.Collectible && a.Class == b.Class;
+            return a != null && b != null && b.Collectible && a.Class == b.Class && !SabberStoneCore.CardSets.Client.AddedCards.Contains(classic);
         } catch (KeyNotFoundException) { return false; }
     }
 

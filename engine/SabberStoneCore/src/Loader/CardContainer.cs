@@ -75,6 +75,9 @@ namespace SabberStoneCore.Loader
 			CardSets.Client.Reprints.Apply(Cards);
             CardSets.Client.RebalancedCore2026.Apply(Cards);
             LegacyPoweredUpRules.Apply(Cards);
+            // Cards a wave added (AddedCards): their originals are complete only now.
+            CardSets.Client.Reprints.ApplyAdded(Cards);
+            CardSets.Client.AddedCards.Validate(Cards);
             CardIdentity.Build(Cards.Values, Cards);
 		}
 

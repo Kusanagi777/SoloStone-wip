@@ -138,7 +138,9 @@ namespace SabberStoneCore.Model
                 .ToDictionary(n => int.Parse(n.Substring("Wild/Cost/".Length), System.Globalization.CultureInfo.InvariantCulture), n => LegacyGenerationV1.Get(n).ToList());
 
 			// DH has no V1 frozen entry; its live pools must not expand any legacy nine-class input.
-			var demonHunterCards = All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO &&
+			// Cards a wave added (CardSets.Client.AddedCards) are playable, never generated: the DH and DK lists, which the
+			// Dungeon Run and its boss Secret pool read, keep the membership they had before the wave.
+			var demonHunterCards = All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO && !CardSets.Client.AddedCards.Contains(c.Id) &&
 				(c.Class == CardClass.DEMONHUNTER ||
 				 !c.ExcludeFromLegacyRandomPools && c.Class == CardClass.NEUTRAL && c.MultiClassGroup == 0)).ToArray();
 			Standard[CardClass.DEMONHUNTER] = demonHunterCards.Where(c => StandardSets.Contains(c.Set)).ToList().AsReadOnly();
@@ -148,7 +150,7 @@ namespace SabberStoneCore.Model
             // Explicit DK class cards bypass legacy exclusions; neutral candidates keep frozen compatibility.
             // Retail 26.0.4 (as offline_pools.py): cards costing three runes of any mix are never generated.
             var projectStandard = new HashSet<string>(CardSets.Client.StandardSets.CollectibleIds);
-            var deathKnightCards = All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO &&
+            var deathKnightCards = All.Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO && !CardSets.Client.AddedCards.Contains(c.Id) &&
                 Actions.CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT) &&
                 c[GameTag.COST_BLOOD] + c[GameTag.COST_FROST] + c[GameTag.COST_UNHOLY] < 3 &&
                 (c.Class != CardClass.NEUTRAL || c[GameTag.MULTIPLE_CLASSES] != 0 ||

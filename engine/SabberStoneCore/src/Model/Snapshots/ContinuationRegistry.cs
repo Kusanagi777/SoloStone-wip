@@ -33,7 +33,10 @@ namespace SabberStoneCore.Model.Snapshots
                 _recipeKeys.Add(type, key);
             }
             var seen = new HashSet<object>(ReferenceEquality.Instance);
-            foreach (Card card in Cards.All.OrderBy(c => c.Id, StringComparer.Ordinal))
+            // A shared definition object takes the key of the first card visited. Cards a wave added (AddedCards) come after
+            // every earlier card, so a reprint that sorts before its original (AV_107 before CORE_AV_107) never renames the
+            // original's keys, which saved snapshots hold.
+            foreach (Card card in Cards.All.OrderBy(c => CardSets.Client.AddedCards.Contains(c.Id)).ThenBy(c => c.Id, StringComparer.Ordinal))
                 Visit(card, "card/" + card.Id + "/v1", seen);
             foreach (var recipe in Actions.AssembleRules.SummonRecipes)
             {

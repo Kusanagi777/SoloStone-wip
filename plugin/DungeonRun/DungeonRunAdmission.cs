@@ -1090,7 +1090,10 @@ internal static partial class DungeonRunAdmission
     {
         var all = new SortedSet<string>(StringComparer.Ordinal);
         var boss = new SortedSet<string>(StringComparer.Ordinal);
-        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null).Select(c => c.Id), StringComparer.Ordinal);
+        // A card a wave added (AddedCards) is in no pool a run generates from (the frozen legacy lists, the pinned Demon Hunter and
+        // Death Knight lists): it needs no verdict, and the run's exclusion lists stay what they were before the wave.
+        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && !SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id))
+            .Select(c => c.Id), StringComparer.Ordinal);
         ids.UnionWith(ById.Keys);
         var unscripted = new HashSet<string>(UnscriptedGenerated(), StringComparer.Ordinal);
         foreach (string id in ids)
