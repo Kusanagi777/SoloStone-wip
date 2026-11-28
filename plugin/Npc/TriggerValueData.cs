@@ -237,6 +237,8 @@ UNG_079|SelfAttack|NoEffect|0|
 UNG_087|SelfDamage|Priced|1|0,0,0,0,0,0,0,0,-3,0,0,0,0,0,0,0,0,0,0,0
 UNG_900|OwnMinion|Partial|0.111|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 UNG_963|OwnSpell|Priced|1|0,0,0,0,0,0,1,0,0,0,0.016,0.047,-0.016,0,0,1,0,0,0,0
+VAC_436|OwnMinion|NoEffect|0|
+VAC_512|SelfDamage|Priced|1|0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0
 VAN_CS2_237|OwnMinion|Partial|0.111|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAN_EX1_007|SelfDamage|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAN_EX1_044|OwnCard|Priced|1|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
