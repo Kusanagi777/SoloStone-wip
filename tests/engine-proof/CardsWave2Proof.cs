@@ -34,9 +34,11 @@ internal static class CardsWave2Proof
     /// CORE_DMF_060, CORE_DMF_522, CORE_SCH_158, CORE_SCH_312), B5's five (CORE_BAR_535, CORE_SW_030, CORE_SW_094, CORE_SW_107,
     /// CORE_SW_441), B6's one (CORE_ONY_024) and B7's nine: six copies of its own cards (CORE_RLK_042, LEG_CS3_013, LEG_CS3_017,
     /// LEG_CS3_034, LEG_RLK_125, LEG_RLK_705) and three hidden Core copies of cards the engine already played (CORE_ICC_910,
-    /// CORE_LOOT_051, CORE_LOOT_507), whose rows print the original's numbers.
+    /// CORE_LOOT_051, CORE_LOOT_507), whose rows print the original's numbers; and B8's fourteen hidden Core copies of its own Murder
+    /// at Castle Nathria cards (CORE_MAW_020, CORE_REV_251, CORE_REV_307, CORE_REV_313, CORE_REV_319, CORE_REV_338, CORE_REV_510,
+    /// CORE_REV_511, CORE_REV_517, CORE_REV_837, CORE_REV_838, CORE_REV_845, CORE_REV_930, CORE_REV_952).
     /// </summary>
-    internal const int ReprintCount = 8 + 5 + 5 + 1 + 9;
+    internal const int ReprintCount = 8 + 5 + 5 + 1 + 9 + 14;
 
     internal static void Run()
     {
