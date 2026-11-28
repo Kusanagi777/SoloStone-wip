@@ -86,6 +86,7 @@ internal static class CardsWave2Proof
         LegacyCopies(wave);
         Reprints(wave, rows, overrides);
         Keys(all);
+        CardsWave2KeysPin.Run();
         Console.WriteLine($"PASS cards wave 2: {wave.Count} cards and {support.Count} support rows in no pool or list, no earlier key; "
             + "Classic-format copies on their originals' legacy definitions");
     }
