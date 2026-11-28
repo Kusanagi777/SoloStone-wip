@@ -12,6 +12,7 @@
 // GNU Affero General Public License for more details.
 #endregion
 using SabberStoneCore.Actions;
+using SabberStoneCore.CardSets.Client;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -23,7 +24,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 	{
 		private readonly string _enchantmentId;
 
-		/// <summary>Magnetizes the source to the Mech on its right with the enchantment row named the source's id plus "e".</summary>
+		/// <summary>
+		/// Magnetizes the source to the Mech on its right with the enchantment row named the source's id plus "e". A reprint row
+		/// (<see cref="Reprints"/>, such as CORE_BOT_312) shares its original's power and has no such row of its own, so it
+		/// magnetizes with its original's (BOT_312e), the row the reprint's tag 2787 names.
+		/// </summary>
 		public MagneticTask() { }
 
 		/// <summary>Magnetizes the source with the named enchantment row, for a card whose row is not its id plus "e".</summary>
@@ -57,7 +62,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			if (game.History)
 				s[GameTag.TAG_SCRIPT_DATA_NUM_1] = t.Id;
 
-			Generic.AddEnchantmentBlock(game, Cards.FromId(_enchantmentId ?? s.Card.Id + "e"), s, t, s.AttackDamage,
+			Generic.AddEnchantmentBlock(game, Cards.FromId(_enchantmentId ?? BehaviourId(s.Card) + "e"), s, t, s.AttackDamage,
 				s.BaseHealth, 0);
 
 			// Aggregate triggers
@@ -84,5 +89,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			return TaskState.COMPLETE;
 		}
+
+		// The id of the card whose behaviour this is: a reprint's original, else the card itself.
+		private static string BehaviourId(Card card) =>
+			Reprints.ByDbfId.TryGetValue(card.AssetId, out int original) ? Cards.FromAssetId(original).Id : card.Id;
 	}
 }
