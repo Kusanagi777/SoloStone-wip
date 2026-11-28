@@ -82,6 +82,7 @@ internal static class CardsWave2B9Proof
     private const string Gryphon = "DRG_010"; // 4/1 Beast with Rush, cost 3
     private const string FireFly = "UNG_809"; // 1/2 Elemental, cost 1
     private const string Ooze = "EX1_066"; // destroys the enemy weapon
+    private const string MurlocRaider = "CS2_168"; // 2/1 Murloc, cost 1
 
     private static void Check(bool condition, string message) => Wave2Play.Check(condition, message);
 
@@ -237,6 +238,13 @@ internal static class CardsWave2B9Proof
             picked.Add(a.AttackDamage == 4 ? 0 : 1);
         }
         Check(picked.Count == 2, "random over seeds");
+        // Four minions of four different types: only three of them (the case above has three typed minions, so it alone does
+        // not tell 3 from a larger number).
+        var four = New(CardClass.MAGE); var f = four.Player1;
+        var typed = new[] { Summon(f, Crocolisk), Summon(f, AnnoyOTron), Summon(f, AzureDrake), Summon(f, MurlocRaider) };
+        Check(typed[3].Card.IsRace(Race.MURLOC), "a Murloc");
+        Play(four, f, id);
+        Check(typed.Count(m => Has(m, "WON_142e")) == 3, "four different types: three minions, not four");
     }
 
     private static void BronzeDragonknight()
@@ -1033,6 +1041,11 @@ internal static class CardsWave2B9Proof
         });
         var none = New(CardClass.MAGE); Play(none, none.Player1, "TOY_895");
         Check(none.Player1.BoardZone.Single().Health == 1, "no other minion: playable, nothing");
+        // The Health it has now, not its maximum: a 7/7 with 3 damage gives the crane 4, and is left with 1 undamaged.
+        var hurt = New(CardClass.MAGE); var h = hurt.Player1;
+        var damaged = Summon(hurt.Player2, Golem); damaged.Damage = 3;
+        var paper = (Minion)Play(hurt, h, "TOY_895", damaged);
+        Check(paper.Health == 4 && damaged.Health == 1 && damaged.Damage == 0, "a damaged minion: its current Health is swapped");
     }
 
     private static void Fireworker()
