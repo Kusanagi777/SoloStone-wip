@@ -22,6 +22,9 @@ namespace SabberStoneCore.CardSets.Client.Sets
             register(Wave2Divers.GangplankDiver, "TSC_007", Wave2Divers.Configure);
             register(Wave2Divers.SlimescaleDiver, "TSC_013", Wave2Divers.Configure);
             register(Wave2Divers.PelicanDiver, "TSC_647", Wave2Divers.Configure);
+            // B8: a Deathrattle the rows do not print.
+            register(Wave2PrintedDeathrattles.Sesselie, "REV_319", Wave2PrintedDeathrattles.Configure);
+            register(Wave2PrintedDeathrattles.CoreSesselie, "CORE_REV_319", Wave2PrintedDeathrattles.Configure);
         }
     }
 }
