@@ -21,6 +21,17 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 {
 	public class MagneticTask : SimpleTask
 	{
+		private readonly string _enchantmentId;
+
+		/// <summary>Magnetizes the source to the Mech on its right with the enchantment row named the source's id plus "e".</summary>
+		public MagneticTask() { }
+
+		/// <summary>Magnetizes the source with the named enchantment row, for a card whose row is not its id plus "e".</summary>
+		public MagneticTask(string enchantmentId)
+		{
+			_enchantmentId = enchantmentId;
+		}
+
 		public override TaskState Process(in Game game, in Controller controller, in IEntity source,
 			in IPlayable target,
 			in TaskStack stack = null)
@@ -46,7 +57,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			if (game.History)
 				s[GameTag.TAG_SCRIPT_DATA_NUM_1] = t.Id;
 
-			Generic.AddEnchantmentBlock(game, Cards.FromId(s.Card.Id + "e"), s, t, s.AttackDamage,
+			Generic.AddEnchantmentBlock(game, Cards.FromId(_enchantmentId ?? s.Card.Id + "e"), s, t, s.AttackDamage,
 				s.BaseHealth, 0);
 
 			// Aggregate triggers
