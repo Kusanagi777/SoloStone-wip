@@ -945,14 +945,14 @@ namespace RestorationLedger
                         Mark(deck.Shrine, "board shrine:" + deck.Id);
                         // The cards the shrine makes during a game (TRLA_129s Frostfire from TRLA_129), when scripted and admitted.
                         if (DungeonRunShrines.ShrineCards.TryGetValue(deck.Shrine, out var made))
-                            foreach (string id in made.Where(i => engine.TryGetValue(i, out var mc) && mc.Implemented && Admits(i)))
+                            foreach (string id in made.Where(i => engine.TryGetValue(i, out var mc) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(mc) && Admits(i)))
                                 Mark(id, "made by board shrine:" + deck.Shrine);
                         if (!shrineRows.Contains(cls)) shrineRows.Add(cls);
                     }
             if (defaultSchedule != null && defaultSchedule.Nodes.Any(n => n.TeammateDraft))
                 foreach (var cls in shrineRows)
                     if (data.Teammates.TryGetValue(cls.ClassSet[0], out var mates))
-                        foreach (string id in mates.Where(i => DungeonRunShrines.ScriptedTeammates.Contains(i) && engine.TryGetValue(i, out var tc) && tc.Implemented && Admits(i)))
+                        foreach (string id in mates.Where(i => DungeonRunShrines.ScriptedTeammates.Contains(i) && engine.TryGetValue(i, out var tc) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(tc) && Admits(i)))
                             Mark(id, "teammate draft:" + cls.ClassSet[0]);
             if (defaultSchedule != null && shrineRows.Count > 0 && defaultSchedule.Nodes.Any(n => n.ShrineUpgradeDraft))
                 foreach (string id in data.ShrineUpgrades.Where(i => DungeonRunShrines.ScriptedUpgrades.ContainsKey(i) && Admits(i)))
@@ -1549,7 +1549,8 @@ namespace RestorationLedger
                 // A non-collectible adventure hero card is a portrait: its text is the encounter description shown on the boss
                 // card ("Chomper survives the sewers..."), not rules text. Only a hero with rules text (DALA_BOSS_06dk
                 // "Battlecry: Equip...") needs a script.
-                if (!card.Implemented)
+                // The wave gate (cards waves 1-3): a wave card a frozen legacy list holds is read as the stub it was.
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card))
                     return row.Type == "HERO" && (string.IsNullOrWhiteSpace(text) || (!card.Collectible && !HeroRulesText.IsMatch(text)))
                         ? "vanilla-no-script-needed" : "unscripted";
                 return string.IsNullOrWhiteSpace(text) && card.Power == null ? "vanilla-no-script-needed" : "scripted";
@@ -1557,7 +1558,7 @@ namespace RestorationLedger
             string own = row.Card == null ? "unscripted" : Own(row.Card, row.Text);
             if (own == "unscripted")
                 foreach (string alt in row.Alternates)
-                    if (engine.TryGetValue(alt, out var ac) && ac.Implemented)
+                    if (engine.TryGetValue(alt, out var ac) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(ac))
                     {
                         row.Notes.Add($"{row.Id} itself: {(row.Card == null ? "not in the engine card data" : "unscripted")}; behaves as {alt}");
                         return Own(ac, Plain(ac.Text));
