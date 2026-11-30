@@ -120,7 +120,6 @@ bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id =
     && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
 // The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
 bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
-List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
 void ToPlayer(Game g) { if (g.CurrentPlayer == g.Player2) EndTurn(g); Mana(g.Player1); }
@@ -128,7 +127,6 @@ void Round(Game g) { EndTurn(g); EndTurn(g); Mana(g.CurrentPlayer); }
 void Kill(Game g, Minion m) { new DestroyTask(EntityType.TARGET).Process(g, m.Controller, m.Controller.Hero, m, null); g.DeathProcessingAndAuraUpdate(); }
 int Count(Controller c, string id) => c.BoardZone.Count(m => m.Card.Id == id);
 bool Over(Game g) => g.State == State.COMPLETE;
-string Hero(Controller c) => c.Hero.Card.Id + "/" + c.Hero.HeroPower.Card.Id + " " + c.Hero.Health + "hp";
 (Game view, Controller boss, Controller player) FairView(Game g)
 {
     var bot = FairBotState.Create(g, g.Player2.PlayerId, 1, DeckStyle.Tempo);
@@ -188,7 +186,8 @@ Guard("Brimstone", () =>
     Kill(g, golems[2]);
     Check("A7 it hits the run hero for 15; a silenced Golem's death leaves the Mana Crystals alone", player.Hero.Health == health - 15 && boss.BaseMana == 5);
     BossTurnWith(g, 6);
-    Check("A8 with every minion silenced already the power is not cast again (the Mana stays)", Casts(boss) == 1 && boss.RemainingMana == 6);
+    Check("A8 with every minion silenced already the power is not cast again (the Mana stays), and the boss's AI does not press it either", Casts(boss) == 1 && boss.RemainingMana == 6
+        && Offered(g) && NoPress(g));
     var fresh = Board(g, boss, Golem);
     var clone = g.Clone();
     BossTurnWith(g, 7);
