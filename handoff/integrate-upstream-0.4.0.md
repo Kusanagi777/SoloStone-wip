@@ -712,7 +712,7 @@ look at whether offline-pool cards should be generated in run matches at all, gi
 
 ### 5.2 w6 enc22-seeds-a: stack overflow in the boss's search (engine bug, exposed by C)
 
-**Fixed on `wip/fix3`** (`467b439`, `039f9de`; not landed yet): see 5.3b.
+**Fixed on `wip/fix3`** (`467b439`, `039f9de`, `32d74c9`; not landed yet): see 5.3b.
 
 `bp.sh enc22-seeds-a` dies with a stack overflow (exit 134 in both runs). BASE plays 16 games (13 boss wins); LAND stops
 after game 8 with no summary line and 3,361,507 bytes on stderr (22,952 stack-trace lines, C). `bp.sh` still prints
@@ -799,101 +799,168 @@ A related latent fault: at `5a4f50d` and `073d8f0`, w2 enc08 faults with a NullR
 against GILA_600h / mh_darius_militia). BASE and LAND do not reach that game, so it does not show in LAND, but the code
 path is probably still there.
 
-### 5.3b The three bugs, fixed on wip/fix3
+### 5.3b The fixes on wip/fix3: what retail does, and what the engine now copies
 
-The three fixes are on `wip/fix3` (`330a9c3..af08366`). They are not landed yet. Each fix had a failing test first, built
-from the minimal repro. The diagnoses, implementation reports and reviews are in the fix3 scratchpad reports
-(`diag-*`, `impl-*`, `fixup-*`, `rereview-*`, `verify.md`).
+The fixes are on `wip/fix3` (`330a9c3..d3cf3fa`, then this record). They are not landed yet. The owner's rule for them:
+the engine runs as Hearthstone does. Where the Hearthstone Wiki (hearthstone.wiki.gg: the Advanced rulebook, card notes
+and patch histories) documents retail's behaviour, the engine copies it. Where it does not, the engine keeps its own
+behaviour, and the list at the end of this section says so. Each fix had a failing engine-proof test first, built from the
+minimal repro. The diagnoses, reports and reviews are in the fix3 scratchpad (`diag-*`, `impl-*`, `retail-*.md`,
+`retail-verify.md`).
 
-**Bug 1 (5.1b): Zentimo with a decision spell.**
-- Root cause: Zentimo (TRL_085) parks its neighbour copies with `EnqueuePendingTask` until the next `Game.ProcessTasks`.
-  A `DecisionSpellTask` body (Tribute Dance and five other targeted decision spells) runs outside the task queue. So the
-  first drain inside it called `TaskQueue.ResumePendingTasks` with a null `CurrentQueue`.
-- Fix, `6423ace`: each copy of a decision spell is enqueued on the TARGET event's own queue. It resolves there as an
-  automatic cast, before the player's cast, with Overload once per copy. Plain spells, Choose One spells and hero powers,
-  Spirit of the Dragonhawk (TRL_319) included, keep the pending path.
-- Fix, `499e19d`: `ResumePendingTasks` waits for a drain that owns a queue. This closes a second null-queue path: with a
-  plain spell pending, Spellbender (tt_010) triggers in the same TARGET event and drains its summon with no queue open.
-- Test: `tests/engine-proof/ZentimoPendingCopiesProof.cs`, group `zentimo-pending-copies` (Z1-Z9, C1, C2, D1, S1). Without
-  `6423ace`'s change, 19 of its cases fail. Without `499e19d`'s guard, Z9's six cases fail.
-- Targeted result: `bp.sh pairs9 7`, the whole chunk of 72 cases, run twice. Both runs exit 0 and are identical, with 0
-  stderr bytes. Case 488 goes from `FAULT NullReferenceException` to `boss turns 32`. The summary goes from 49 boss wins
-  and 1 fault to 50 boss wins and 0 faults. The other 71 cases equal LAND's run.
+**Bug 1 (5.1b): Zentimo with a decision spell (`6423ace`, `499e19d`).**
+- Retail: https://hearthstone.wiki.gg/wiki/Zentimo, card text: "Whenever you target a minion with a spell, cast it again
+  on its neighbors." Notes: "Casting a spell with Overload with Zentimo on board will Overload once for each additional
+  minion targeted." and "The additional spell casts created by Zentimo will not trigger effects such as those of Gadgetzan
+  Auctioneer".
+- The bug: Zentimo (TRL_085) parks its neighbour copies with `EnqueuePendingTask`. A `DecisionSpellTask` body (Tribute
+  Dance and five other targeted decision spells) runs outside the task queue, so the first drain inside it called
+  `TaskQueue.ResumePendingTasks` with a null `CurrentQueue` and threw.
+- The engine now copies retail: each neighbour gets the spell again, Overload is paid once per extra target, and the
+  copies are not casts (no Auctioneer-style after-cast triggers). `6423ace` enqueues each copy of a decision spell on the
+  TARGET event's own queue. `499e19d` makes `ResumePendingTasks` wait for a drain that owns a queue (a second null-queue
+  path: Spellbender, tt_010, in the same TARGET event). Plain spells, Choose One spells and hero powers, Spirit of the
+  Dragonhawk (TRL_319) included, keep the pending path.
+- Test: `tests/engine-proof/ZentimoPendingCopiesProof.cs`, group `zentimo-pending-copies` (Z1-Z9, C1, C2, D1, S1).
+- Result: `bp.sh pairs9 7`, case 488: `FAULT NullReferenceException` -> `boss turns 32`; 50 boss wins and 0 faults
+  (LAND: 49 and 1).
 
-**Bug 2 (5.2): Barricade Basher's self-feeding attack.**
-- Root cause: `AttackTask` resolves a triggered attack inside the damage event that triggered it. So a trigger that its own
-  combat feeds recursed on the C# stack without bound: Barricade Basher plus Armorsmith, against a defender that Commanding
-  Shout keeps alive. The boss's lethal search reached this loop and overflowed the stack.
-- Fix, `467b439`: `Game.TriggeredAttackDepth` counts nested triggered attacks. An attack that would nest past
-  `Game.MaxTriggeredAttackDepth` = 32 ends the game in a draw, with the diagnostic `Triggered attack depth limit=32`. It
-  shares `Game.EndUnsettled` with the cleanup budget. Retail names no stop for a loop inside one action; its only stop for an
-  unbounded game is the turn-limit draw.
-- Fix-up, `039f9de`: the doc comment and the proof now say that the cap also cuts a finite chain deeper than 32, which then
-  ends in a draw. The bot trace label becomes `GAME_UNSETTLED`.
-- Deferred: the diagnosis's Part A (a doomed Basher's queued attack is skipped, as in retail). F1 pins the current 16/0
-  declaration as a known deviation.
-- Test: `tests/engine-proof/TriggeredAttackLoopProof.cs`, group `triggered-attack-loop`. L1-L4 are the loops, including the
-  enc22 turn-16 board; before the fix, all four ran away. F1-F3 pin finite chains, and F4 pins the 29/30/40 Health boundary.
-  The cases also run on a 1 MB stack.
-- Targeted result: `bp.sh enc22-seeds-a`. Both runs exit 0 (exit 134 before) and are identical, with 0 stderr bytes: 16
-  games, 10 boss wins, 0 faults. Games 1-8 equal LAND's. Game 9 (ulda_65_thrud against warrior_plated) is now
-  `-> player`, and games 10-16 are new. Against the wave-6 record, 34 lines differ, all through C (5.2).
+**Bug 2 (5.2): Barricade Basher's self-feeding attack (`467b439`, `039f9de`, `32d74c9`).**
+- Retail skips a triggered attack whose attacker or defender can no longer fight:
+  - https://hearthstone.wiki.gg/wiki/Advanced_rulebook, Rule 6: "Subsequent Phases of a Sequence will not run if a
+    subject is required but is no longer in play." and "The subjects of combat are the attacker and defender."
+  - https://hearthstone.wiki.gg/wiki/Mass_Hysteria, Notes: "When a minion that is next in queue to attack has 0 or less
+    Health, its attack gets skipped."
+  - https://hearthstone.wiki.gg/wiki/Swamp_King_Dred, Notes: "Swamp King Dred's triggered effect only causes an attack if,
+    after previous effects are resolved, the triggering minion is still a minion and has not received lethal damage."
+  - A mortally wounded minion can still be rescued: until it is removed, "the Entity can be brought back from 0 or less
+    Health by healing or Health buffs" (the Advanced rulebook).
+- The bug: `AttackTask` resolves a triggered attack inside the damage event that triggered it. Barricade Basher plus
+  Armorsmith, against a defender that Commanding Shout keeps alive, recursed on the C# stack without bound, and the boss's
+  lethal search overflowed the stack.
+- The engine now copies retail. `32d74c9`: a triggered attack whose attacker or defender is out of play, mortally wounded
+  (0 or less Health) or pending destroy is skipped. Nothing is declared and no attack trigger fires; the engine used to
+  declare it, fire the triggers, then cancel it. The predicate is `CombatRules.CanFight` (the fork's forced-attack rule,
+  moved from F06), applied by `AttackTask`, Swamp King Dred (UNG_919) and `PastColossalCombat.Force`. The rescue is kept:
+  a minion healed or buffed above 0 Health before the check still attacks.
+- Retail documents no stop for a loop inside one action. Its only stop for an unbounded game is the turn limit
+  (https://hearthstone.wiki.gg/wiki/Last_turn: "Each game of Hearthstone has a limit of 89 turns." and "At the start of
+  the 90th turn, both heroes will explode, and the game will end in a draw."). So the engine keeps its own stop:
+  `467b439`'s `Game.MaxTriggeredAttackDepth` = 32 ends the game in a draw (diagnostic `Triggered attack depth limit=32`,
+  shared `Game.EndUnsettled` with the cleanup budget), and `039f9de` states that it also cuts a finite chain deeper than
+  32. Listed below as undocumented and kept.
+- Tests: `tests/engine-proof/TriggeredAttackMortalProof.cs`, group `triggered-attack-mortal` (M1-M8: the skips, both
+  rescues, Dred's retail example of two Dreds, `Force`); `tests/engine-proof/TriggeredAttackLoopProof.cs`, group
+  `triggered-attack-loop` (L1-L4 the loops, F1-F4 the chains). With the retail skip, F1's doomed `16/0` declaration is
+  gone; F2 (two Armorsmiths against the Grizzly) rescues the Basher every loop, so it is the unbounded retail loop and the
+  cap ends it in a draw; F4's boundary moves up by one (29 and 30 Health resolve, 31 and 40 draw).
+- Result: `bp.sh enc22-seeds-a`: exit 0 (LAND: 134), 16 games, 10 boss wins, 0 faults. Game 9 (ulda_65_thrud against
+  warrior_plated) is `-> player`, and games 10-16 are new.
 
-**Bug 3 (5.3): Blackseed's no-op Evolve under Coldarra Drake.**
-- Root cause: Evolvomancy and Greater Evolution offered a minion that has no scripted minion of its Cost + N. Under Coldarra
-  Drake that left a free use that changes nothing, and the pilot repeated it.
-- First fix, `d0e2ffe` (documented in `af08366`): both powers carried a `CanEvolve` target predicate. Test:
-  `verify/suites/p8f07/c-enc-07`, A13b reworded and A13c, A13d and A14b new (160 passed and 4 failed before, 164 passed
-  after). Result: `bp.sh seeds07 19000`, twice, identical, 0 stderr bytes; game 6 `FAULT` -> `boss turns 16`, the summary
-  31 boss wins and 1 fault -> 32 boss wins and 0 faults, no other line moved; against the wave-6 record, 60 lines differ,
-  the same 60 as LAND (C).
-- **Superseded.** Retail does not refuse the power: an evolve with no candidate rerolls at the nearest Cost, and Coldarra
-  Drake allows any number of uses (sources quoted in 5.3, "The current fix"). `01d3c02` reverted the gate and applied
-  retail's reroll to every cost-relative transform; c-enc-07's A13b-d and A14b now pin that rule.
-- **Current fix: `01d3c02` plus `a9e83f4`.** The boss pilot's loop guard (`GoldenPilot.RestsHeroPower`, the
-  unchanged-public-state rule and the cap of 10 uses a turn; details in 5.3) stops the pilot, not the game. Test:
-  engine-proof group `hero-power-repeat` (E1-E3, G1-G4). Result: `bp.sh seeds07 19000`, twice, identical, 0 stderr bytes:
-  exit 0, 32 boss wins, 0 faults; game 6 now reads `-> boss turns 18 decisions 57 ... power 26` (it was `turns 16
-  decisions 69 ... power 39` on `d0e2ffe`). shrine07's `loot_29_blackseed ... TRLA_209h_Druid` row moves with `01d3c02`
-  (turns 29 -> 27, decisions 62 -> 55, power 13 -> 12, still `-> player`).
-- **Light's Will: `94f46db` and its revert `329d67b`.** `94f46db` offered Graves's Light's Will (LOOTA_BOSS_10p) only while
-  it would act (`LightsWillActs`), to stop the same loop under Coldarra Drake. Retail lists no requirement for it
-  (https://hearthstone.wiki.gg/wiki/Light%27s_Will: card text "Restore 2 Health to all minions.", cost 0, no play
-  requirement on the page), so `329d67b` reverted the gate; the heal task is unchanged and the loop is left to the pilot's
-  guard. c-enc-07 keeps A16d-A16g (the heal and its conversions: Auchenai, Bwonsamdi's Covenant, Ruby Sanctum); A16c now
-  pins that the power is offered with nothing to heal and heals nothing, and A16h that under Coldarra Drake it is offered
-  after every use (20 uses). RESULT 170 passed. `94f46db`'s measured moves (enc07a's two Graves games, sweep25-a's one,
-  randplay's regkeys +1) go back with the revert: enc07a is again 0 lines against its record (measured on `a9e83f4`);
-  sweep25-a was not rerun.
+**Bug 3 (5.3): Blackseed's Evolve and Graves's Light's Will under Coldarra Drake (`01d3c02`, `329d67b`, `a9e83f4`).**
+- Retail lets the boss use these powers freely, and an evolve always rerolls:
+  - https://hearthstone.wiki.gg/wiki/Transform, Patch 16.0.0.37060: cost-affected transforms "will now always re-roll the
+    minion, even if no minion exists in the target-cost minion pool. The minion will be re-rolled at the nearest possible
+    cost."
+  - The same page, Patch 32.0.0.217964: "Minions that cost 10 or less mana can no longer be evolved into minions that
+    cost 11 or more mana. Instead, evolve effects for those minions are capped at 10 mana." and "Minions that cost 11 or
+    more mana can now only transform into minions that cost the same amount as them through evolve, devolve, and revolve
+    effects". Patch 32.2.0.219846: an 11+ minion that is devolved "will continue devolving until a result is found".
+  - https://hearthstone.wiki.gg/wiki/Coldarra_Drake: "You can use your Hero Power any number of times."
+  - https://hearthstone.wiki.gg/wiki/Light%27s_Will: "Restore 2 Health to all minions.", Cost 0; the page lists no play
+    requirement.
+- The bug: Evolve found no scripted minion of Cost + N and did nothing, so under Coldarra Drake the free power was a legal
+  no-op and the boss pilot pressed it until the 1500-action guard (`FAULT stuck after 1500 actions`).
+- The engine now copies retail:
+  - `01d3c02`: `Actions.CostTransformRules` holds the rule for every cost-relative random transform (Evolve, Devolve,
+    Master of Evolution, Evolvomancy, Greater Evolution, A New Face, Puzzle Box, the Heist Evolution power, Recombobulator,
+    Ascendance, Blessing of the Wind, Plucky Podling, Desperate Bribe): the intended Cost, capped at 10 for a minion of
+    10 or less; an 11+ minion keeps its Cost on an evolve or revolve and keeps devolving on a devolve; with no candidate
+    at that Cost, the nearest Cost that has one. It also reverts `d0e2ffe`'s `CanEvolve` gate and A New Face's predicate:
+    as in retail, every minion is a target.
+  - `329d67b` reverts `94f46db`'s gate on Light's Will (LOOTA_BOSS_10p): it is offered whenever retail offers it, with
+    nothing to heal too.
+  - So the boss powers are usable as in retail, and under Coldarra Drake a use on a 12-Cost Mountain Giant is a reroll
+    into another 12-Cost minion, any number of times.
+- Retail documents no rule for how often a player should press a repeatable power, so the loop stop moved out of the game
+  and into the boss pilot. `a9e83f4`: `GoldenPilot.RestsHeroPower` (`plugin/Npc/GoldenPilot.cs`) rests the power in the
+  pilot's own fair view only, from the second use of a turn, when the public `HEROPOWER_ACTIVATIONS_THIS_TURN` reaches
+  `HeroPowerUsesPerTurn` = 10 or when no offered use changes the public state (`GoldenPublicKey`). The real game still
+  offers the power. Details in 5.3.
+- Tests: engine-proof groups `cost-transform-retail` (R1-R7 the rule; E1-E5, E2b and D1-D6 the sites) and
+  `hero-power-repeat` (E1-E3 the powers are offered as in retail; G1-G4 the pilot ends its turn); `c-enc-07` A13b-d,
+  A14b and A16c-A16h (RESULT 170 passed).
+- Result: `bp.sh seeds07 19000`: exit 0, 32 boss wins, 0 faults; game 6 is `-> boss turns 18 decisions 57 ... power 26`.
 
-**Verification so far** (on `af08366`, before the later commits). The engine builds with 0 warnings and 0 errors (md5 `8517764c31f4dcd70840ea2c5010c4f1`). Each of
-these modes was run twice, the two runs were identical, and each equals its record (0 differing lines): enc07a, enc07b,
-shrine07, enc22-seeds-b, enc13-seeds and sweep25-c. sweep25-c's FAULT is BASE's (7.3). The suite runs, also twice and
-identical, move only bug 3's lines:
-- c-enc-07: 7 lines.
-- randplay: the `regkeys(nonTB)` line, 2678 -> 2680. Its games equal LAND's.
+**The captured-Deathrattle crash (5.3's latent enc08 fault, `33141d4`).**
+- The bug: `GetCapturedCardTask` read `c.Power.DeathrattleTask` on a captured vanilla minion whose Deathrattle was
+  granted (loot_38_vex against GILA_600h: Unearthed Raptor, LOE_019, on such a minion), and threw a
+  NullReferenceException at turn 0.
+- `33141d4` is a crash guard: a captured card with no Power copies no Deathrattle, the way a card with no Deathrattle Task
+  already did. Test: `tests/engine-proof/CapturedDeathrattleProof.cs`, group `captured-deathrattle-no-power` (17 cases).
+  enc08 and enc08-seeds do not reach that board and do not move.
+- It does not copy retail yet. https://hearthstone.wiki.gg/wiki/Unearthed_Raptor, Notes: "Ancestral Spirit will summon an
+  Unearthed Raptor copy, not the minion Ancestral Spirit was originally attached to." So retail's Raptor copies a granted
+  Deathrattle too; the engine copies only the printed one. That is an older gap, left open (still to do, below).
 
-`python3 tests/run.py` passed all 18 suites of 7.4, with 0 skipped; `SOLOSTONE_HSDATA` was set as in 7.4. The
-engine-proof log includes the PASS lines of both new groups and of `fork-snapshot-schema-ids-only`.
+**Undocumented in retail, so the engine keeps its own behaviour.**
+- Zentimo's copy order. The Zentimo page and its notes do not say whether the original target or its neighbours resolve
+  first. The engine resolves a decision spell's copies before the original, inside the TARGET event, and a plain spell's
+  copies after it.
+- Zentimo's choices for the copies. No source covers Zentimo with a spell that makes a choice after targeting (Tribute
+  Dance's second minion, Runed Orb's Discover, Flame Shock's second enemy). The copies use the engine's rule for casts it
+  makes itself (`ResolutionScheduler.RunAutomaticEffect`): an ordered selector takes its first offer, any other choice is
+  random.
+- The 32-deep triggered-attack draw. Retail has no documented stop besides the turn-limit draw (above).
+- Smaller choices in the evolve rule, listed in `retail-evolve.md`: the lower Cost on a tie for "nearest"; a minion of 10
+  or less never falls back above 10; with no candidate at any Cost the minion stays; an 11+ evolve whose own Cost is empty
+  rerolls at the nearest Cost.
+- The boss pilot's cap of 10 uses a turn (a pilot choice, not a game rule).
+- Boom-Zooka (BOT_429) and Barricade Basher's random target may still pick a mortally wounded minion; their pages do not
+  say whether retail then skips or retargets. Such an attack is now skipped.
 
-On `a9e83f4` (engine md5 `4524327cf46ecf7024cd8f107ac10aee`; each run twice and identical): seeds07-19000, shrine07,
-enc07a and enc07b as listed under bug 3; c-enc-07 RESULT 170 passed; randplay as below; `tests/run.py --suite ai --suite
-ai-golden` passed; the engine-proof groups `hero-power-repeat` and `cost-transform-retail` pass.
+**Verification on `d3cf3fa`** (engine md5 `4524327cf46ecf7024cd8f107ac10aee`, 0 warnings, 0 errors).
+- `verify/bin/engine.sh`: exit 0. `builds.sh only p8f01/c-bosspilot-encounter p9/c-bosspilot-pairs9`: exit 0, 0 errors.
+- Each bp mode ran twice; the two runs were identical, with 0 stderr bytes, and no FAULT, fallback or failed check:
 
-**Still to do.** The full verification (`final.sh`, every stage) has not been rerun on the fixed tree. The baselines these
-fixes move are not re-recorded yet:
-- pairs9-7: it has no record.
-- enc22-seeds-a: it keeps its wave-6 record.
-- seeds07-19000: it keeps its wave-6 record; on `a9e83f4` game 6 reads `-> boss turns 18 decisions 57 ... power 26`.
-- shrine07: its `loot_29_blackseed ... TRLA_209h_Druid` row moves (`01d3c02`; 2 lines against its record).
-- c-enc-07 (the record's RESULT 161; 170 on `a9e83f4`) and randplay in `verify/baseline/runs`. randplay on `a9e83f4`: `regkeys(nonTB)=2677
-  hash=C5576D0361B55392` and `games=200 digest=4FF39C8913AE14B9` (the record: 2678 hash 400302520565D8B1, digest
-  BDA5B49253AC50A6). Games 97 and 196 move. An export of `32d74c9` still gives the recorded games and digest, and one of
-  its child `01d3c02` gives the new ones, so the game moves are `01d3c02`'s retail transform rule. The regkeys count
-  follows the predicates: +2 (`d0e2ffe`), +1 (`94f46db`), net -3 (`01d3c02`, measured: both `CanEvolve` and A New Face's predicate),
-  -1 (`329d67b`). `HANDOFF.md`'s "regkeys 2678" and randplay digest are the landing's figures.
-- Not rerun since `01d3c02`: the modes its report expects to move (the enc11 modes, the 18 cross-w2-DALA modes,
-  sweep25-c, c-gen-9's Blackseed games), and sweep25-a after `329d67b`.
+  | mode | exit | games | boss wins | faults | against its record |
+  |---|---|---|---|---|---|
+  | pairs9 7 (all 72 cases, k=1 and k=2, then `same`) | 0 / 0 | 72 | 50 | 0 | no record |
+  | enc22-seeds-a | 0 | 16 | 10 | 0 | 34 lines (C, 5.2), as on `af08366` |
+  | seeds07 19000 | 0 | 36 | 32 | 0 | 60 lines (C, 5.3), as on `af08366`; game 6 `-> boss turns 18 decisions 57 ... power 26` |
+  | enc08 | 0 | 34 | 25 | 0 | 0 lines |
+  | enc08-seeds | 0 | 34 | 26 | 0 | 0 lines |
+
+- Against the earlier fix3 runs, enc22-seeds-a, seeds07-19000 (`a9e83f4`), enc08 and enc08-seeds are unchanged (timing
+  stripped). pairs9-7 moves 2 of its 72 lines against `af08366`'s run, both still won by the same side: case 471
+  (ulda_52_bazhial, `-> player`) turns 17 -> 15, decisions 25 -> 22; case 536 (gila_56_face_collector, A New Face,
+  `-> boss`) turns 19 -> 15, decisions 33 -> 23. Both cases, run alone on an export of `9b703b8` (`01d3c02`'s evolve rule,
+  before `329d67b` and `a9e83f4`), already give the new lines, and `32d74c9`'s run still had the old ones, so the moves
+  are `01d3c02`'s retail evolve rule.
+- `python3 tests/run.py` passed all 18 suites of 7.4, 0 skipped (`SOLOSTONE_HSDATA` set as in 7.4; engine-proof 802 s).
+  The engine-proof log has the PASS lines of `zentimo-pending-copies`, `triggered-attack-loop`,
+  `triggered-attack-mortal`, `captured-deathrattle-no-power`, `cost-transform-retail`, `hero-power-repeat` and the fork
+  snapshot schema; facts-generator ran 21 tests, all OK.
+- Earlier runs, not repeated here (twice each, identical): on `af08366`, enc07a, enc07b, shrine07, enc22-seeds-b,
+  enc13-seeds and sweep25-c equal their records (sweep25-c's FAULT is BASE's, 7.3). On `a9e83f4` (the same engine md5 as
+  now), enc07a and enc07b are 0 lines against their records; shrine07's `loot_29_blackseed ... TRLA_209h_Druid` row moves
+  with `01d3c02` (turns 29 -> 27, decisions 62 -> 55, power 13 -> 12, still `-> player`); c-enc-07 gives RESULT 170
+  passed.
+
+**Still to do.**
+- The full verification (`final.sh`, every stage and every bp mode) has not been rerun on the fixed tree.
+- Baselines not re-recorded: pairs9-7 (it has no record), enc22-seeds-a, seeds07-19000 and shrine07 (their wave-6
+  records), and c-enc-07 (the record's RESULT 161) and randplay (`regkeys(nonTB)=2677 hash=C5576D0361B55392`,
+  `games=200 digest=4FF39C8913AE14B9`; games 97 and 196 move with `01d3c02`) in `verify/baseline/runs`.
+  `HANDOFF.md`'s "regkeys 2678" and randplay digest are the landing's figures.
+- Not rerun since `01d3c02`: the modes it should move (the enc11 modes, the 18 cross-w2-DALA modes, sweep25-c, c-gen-9's
+  Blackseed games), and sweep25-a after `329d67b`.
+- Known retail gaps, not fixed here: Unearthed Raptor and Mok'Nathal Lion do not copy granted Deathrattles (above);
+  `AttackTask` still runs a death step after a triggered combat, where the Advanced rulebook says "A combat started by a
+  card that triggers an attack, such as Swamp King Dred's effect, also has Combat Preparation Phase, but no Death Creation
+  Step or check for win/loss/draw run after it"; Coldarra Drake refreshes the power after each use, where
+  https://hearthstone.wiki.gg/wiki/Coldarra_Drake says "This card's ongoing effect refreshes its controller's Hero Power at
+  Aura Update (Health/Attack) timing."
 
 ### 5.4 cross05 cross-w2-DALA_863: an over-strict check (fixed)
 
