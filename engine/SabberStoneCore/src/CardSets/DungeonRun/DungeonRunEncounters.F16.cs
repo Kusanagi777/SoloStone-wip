@@ -21,8 +21,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Tipsi Wobblerune (Portal Party and PARTY PORTAL!), Aki the Brilliant (For The Light!, auto-cast), Oxana Demonslay
 	// (Immolation Aura), Ungan Oddkind (Summon Companion), P.O.G.O. (Pogoshuffle), Erekem (Dark Tidings) and Moragg (Ray of
 	// Suffering). The texts are the client's (facts/violet-hold-2026-09.json); what a text leaves open is decided in each row's
-	// adaptation notes (data/dungeon-run/reference/encounters/F16.json). A clickable power that would do nothing is not offered,
-	// by a condition that reads only what is exact in the boss's fair view (the boards, its own hand, zone counts); every random
+	// adaptation notes (data/dungeon-run/reference/encounters/F16.json). A clickable power or boss card is legal exactly when
+	// retail's play requirements allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing or playing it
+	// then is the boss's AI policy (DungeonRunEncounters.BossWouldUse), which reads only what is exact in the boss's fair view
+	// (the boards, its own hand, zone counts); every random
 	// choice uses the game RNG and is reported as a random event; the only state is public tags (the Golden tag, Ray of
 	// Suffering's count on the power). The member names carry the family's bosses (every family's file is part of one class).
 	public static partial class DungeonRunEncounters
@@ -172,7 +174,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Draemus (DALA_BOSS_36h)
 			// Import "Pet" (2): "Craft a custom Exotic Pet." Build-A-Beast's craft (the wiki): a Discover among three first-part
 			// Beasts, then among three second-part Beasts, each pool through the boss's generation filter; the composed minion
-			// (the Zombeast rule) is named Exotic Pet. Not offered with a full hand.
+			// (the Zombeast rule) is named Exotic Pet. Needs hand room (36393: REQ_HAND_NOT_FULL).
 			Power("DALA_BOSS_36p", new[] { PlayReq.REQ_HAND_NOT_FULL }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
@@ -188,7 +190,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Ol' Toomba (DALA_BOSS_37h)
 			// Tales of Fortune (2): "Shuffle a random old Treasure into your deck." Shown as it is shuffled (his own-deck ledger
-			// holds it).
+			// holds it); nothing with a full deck. No play requirement (36393); the boss's AI presses it only while the deck (its
+			// public count) has room.
 			Power("DALA_BOSS_37p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.DeckZone.IsFull) return;
@@ -196,18 +199,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				IPlayable treasure = Entity.FromCard(c, Cards.FromId(HeistCPick(g, ToombaTreasures)));
 				treasure[GameTag.DISPLAYED_CREATOR] = s.Id;
 				Generic.ShuffleIntoDeck(c, s, treasure, revealGenerated: true);
-			}), usable: c => !c.DeckZone.IsFull);
+			}), worth: c => !c.DeckZone.IsFull);
 
 			// ---------------- Tipsi Wobblerune (DALA_BOSS_38h)
-			// Portal Party (2): "Add a random Portal to your hand." Not offered with a full hand.
-			Power("DALA_BOSS_38p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// Portal Party (2): "Add a random Portal to your hand." Needs hand room (36393: REQ_HAND_NOT_FULL).
+			Power("DALA_BOSS_38p", new[] { PlayReq.REQ_HAND_NOT_FULL }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, Cards.FromId(HeistCPick(g, TipsiPortals)),
 					new EntityData { [GameTag.CREATOR] = s.Id, [GameTag.DISPLAYED_CREATOR] = s.Id }));
-			}), usable: c => !c.HandZone.IsFull);
-			// PARTY PORTAL! (4): "Summon a random Partygoer." One of the wiki's five; a Mime enters play silenced.
-			BossCard("DALA_BOSS_38t", () => new CardDef(Reqs(PlayReq.REQ_NUM_MINION_SLOTS), new Power
+			}));
+			// PARTY PORTAL! (4): "Summon a random Partygoer." One of the wiki's five; a Mime enters play silenced; nothing on a full
+			// board. No live play requirement (36393: REQ_MINION_TARGET, inert on an untargeted spell); Tipsi's AI plays it only
+			// while her board has room (the policy her power holds for her hand plays).
+			Policy("DALA_BOSS_38p", worthPlay: (c, card) => card?.Card.Id != "DALA_BOSS_38t" || !c.BoardZone.IsFull);
+			BossCard("DALA_BOSS_38t", () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
@@ -248,12 +254,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Ungan Oddkind (DALA_BOSS_41h)
-			// Summon Companion (4): "Summon a random Animal Companion." Needs a free board slot.
-			Power("DALA_BOSS_41p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
+			// Summon Companion (4): "Summon a random Animal Companion." Nothing on a full board. No live play requirement (36393: an
+			// inert REQ_MINION_OR_ENEMY_HERO, no slot requirement); the boss's AI presses it only while its board has room.
+			Power("DALA_BOSS_41p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.BoardZone.IsFull) return;
 				Generic.SummonBlock(g, (Minion)Entity.FromCard(c, Cards.FromId(HeistCPick(g, UnganCompanions))), -1, s);
-			}));
+			}), worth: c => !c.BoardZone.IsFull);
 
 			// ---------------- P.O.G.O. (DALA_BOSS_42h)
 			// Pogoshuffle (2): "Choose a minion. Shuffle 3 copies of it into your deck." Any minion; new copies of its card, shown
@@ -272,8 +279,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Erekem (DALA_BOSS_44h)
 			// Dark Tidings (1): "Reveal a minion from your deck. Give it +2/+2 and put it on top." A random minion of his own deck
-			// is shown to both players, gets Forseen and becomes the next card drawn (recorded for the own-deck ledger). Offered
-			// while the deck holds a card (its count is public; whether a minion is left is the boss's own estimate).
+			// is shown to both players, gets Forseen and becomes the next card drawn (recorded for the own-deck ledger); nothing
+			// without one. No play requirement (36393); the boss's AI presses it while the deck holds a card (its count is public;
+			// whether a minion is left is the boss's own estimate).
 			Power("DALA_BOSS_44p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				IPlayable pick = HeistCPick(g, c.DeckZone.Where(p => p is Minion).ToList());
@@ -282,7 +290,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				Generic.AddEnchantmentBlock(g, Cards.FromId(ErekemForseen), (IPlayable)s, pick);
 				PutOnTopInPlace(pick);
 				EncounterRules.DeckTopKnown(c, new[] { pick.Card.Id });
-			}), usable: c => c.DeckZone.Count > 0);
+			}), worth: c => c.DeckZone.Count > 0);
 			Enchantment(ErekemForseen, () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(2)) });
 
 			// ---------------- Moragg (DALA_BOSS_45h)

@@ -115,6 +115,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -134,18 +137,13 @@ int Cost(string id) => C(id).Cost;
     var viewBoss = view.Player1.PlayerId == g.Player2.PlayerId ? view.Player1 : view.Player2;
     return (view, viewBoss, viewBoss.Opponent);
 }
-bool ViewOffered(Game g)
-{
-    var (view, viewBoss, _) = FairView(g);
-    return viewBoss.Options().Any(o => o is HeroPowerTask);
-}
+// The boss's fair view lists a use of its power among its moves (FairBotState.Actions: the legal options its AI policy keeps).
+bool ViewOffered(Game g) => FairBotState.Create(g, g.Player2.PlayerId, 1, DeckStyle.Tempo).Actions.Any(a => a.Type == PlayerTaskType.HERO_POWER);
 // The golden pilot's own view (its own Secrets kept live, the run player's removed): the one that holds a boss's Secret zone.
 bool PilotViewOffered(Game g)
 {
     var options = new FairOptions { RemoveOpponentSecrets = true, TrackOwnDeck = true, MaterializeOwnDeckTriggers = true };
-    var view = FairBotState.Create(g, g.Player2.PlayerId, 1, DeckStyle.Tempo, options).FingerprintGame;
-    var viewBoss = view.Player1.PlayerId == g.Player2.PlayerId ? view.Player1 : view.Player2;
-    return viewBoss.Options().Any(o => o is HeroPowerTask);
+    return FairBotState.Create(g, g.Player2.PlayerId, 1, DeckStyle.Tempo, options).Actions.Any(a => a.Type == PlayerTaskType.HERO_POWER);
 }
 
 // ============================================================ A  Chomper: Chomp
@@ -208,7 +206,7 @@ Guard("Akazamzarak", () =>
     Check("C2 25 uses: all four feats, nothing else", seen.SetEquals(DungeonRunEncounters.MagicalFeats), string.Join(",", seen));
     Round(g);
     FillHand(g, boss);
-    Check("C3 with a full hand it is not offered", !Offered(g));
+    Check("C3 with a full hand it is still offered (36393: only an inert requirement) and the boss's AI declines it", Declined(g));
     // Reductomara.
     var g2 = Fight("dala_03_akazamzarak", bossDeck: Fireball, playerDeck: Intellect);
     boss = g2.Player2; player = g2.Player1;
@@ -331,8 +329,8 @@ Guard("Bonepaw", () =>
     var g = Fight("dala_05_bonepaw");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool before = Offered(g);
-    Check("E1 Mana Echoes costs (2) and is not offered before any spell was played this game, in the game and in the boss's fair view", Cost("DALA_BOSS_05p") == 2 && !before && !ViewOffered(g)
+    bool before = Declined(g);
+    Check("E1 Mana Echoes costs (2); before any spell was played this game it is still offered (36393: only an inert requirement), and the boss's AI declines it (its fair view lists no use)", Cost("DALA_BOSS_05p") == 2 && before && !ViewOffered(g)
         && DungeonRunEncounters.ManaEchoes(boss).Count == 0);
     ToPlayer(g);
     Cast(g, Fireball, boss.Hero);
@@ -366,8 +364,8 @@ Guard("Bonepaw", () =>
     boss = g3.Player2; player = g3.Player1;
     ToBoss(g3);
     Cast(g3, IceBarrier);
-    Check("E6 the boss played Ice Barrier, which is in its Secret zone: no echo is possible (the power is not offered, in the game or the fair view)",
-        boss.SecretZone.Count == 1 && boss.SecretZone[0].Card.Id == IceBarrier && DungeonRunEncounters.ManaEchoes(boss).Count == 0 && !Offered(g3) && !PilotViewOffered(g3));
+    Check("E6 the boss played Ice Barrier, which is in its Secret zone: no echo is possible (the power is still offered, and the boss's AI declines it, also in its fair view)",
+        boss.SecretZone.Count == 1 && boss.SecretZone[0].Card.Id == IceBarrier && DungeonRunEncounters.ManaEchoes(boss).Count == 0 && Declined(g3) && !PilotViewOffered(g3));
     var gone = boss.SecretZone[0];
     gone.ActivatedTrigger?.Remove(); boss.SecretZone.Remove(gone); boss.GraveyardZone.Add(gone);
     bool secretOffered = Offered(g3), secretView = PilotViewOffered(g3);
@@ -382,7 +380,7 @@ Guard("Bonepaw", () =>
     var effigy = boss.SecretZone.FirstOrDefault(x => x.Card.Id == Effigy);
     if (effigy != null) { effigy.ActivatedTrigger?.Remove(); boss.SecretZone.Remove(effigy); boss.GraveyardZone.Add(effigy); }
     DungeonRunEncounters.PutSecret(boss, C("FP1_018"));
-    Check("E8 with a full Secret zone (five Secrets) no Secret is echoed, not even Effigy, which left play", boss.SecretZone.IsFull && DungeonRunEncounters.ManaEchoes(boss).Count == 0 && !Offered(g3),
+    Check("E8 with a full Secret zone (five Secrets) no Secret is echoed, not even Effigy, which left play", boss.SecretZone.IsFull && DungeonRunEncounters.ManaEchoes(boss).Count == 0 && Declined(g3),
         "zone " + boss.SecretZone.Count + " echoes " + string.Join(",", DungeonRunEncounters.ManaEchoes(boss).Select(x => x.Id)));
     var freed = boss.SecretZone.First(x => x.Card.Id == "FP1_018");
     freed.ActivatedTrigger?.Remove(); boss.SecretZone.Remove(freed); boss.GraveyardZone.Add(freed);
@@ -546,9 +544,10 @@ Guard("Oshi", () =>
     var corpse = Board(g, boss, Wisp);
     corpse[ShrineRules.RunShrine] = 1;
     Kill(g, corpse);
-    bool corpseOffered = ShrineRules.IsCorpse(corpse) && Offered(g);
-    Check("I6 a run shrine's corpse is never summoned again (the power is not offered for it)", ShrineRules.IsCorpse(corpse) && !corpseOffered && DungeonRunEncounters.DiedThisTurn(boss).Count == 0,
-        "corpse " + ShrineRules.IsCorpse(corpse));
+    bool corpseDeclined = ShrineRules.IsCorpse(corpse) && Declined(g);
+    bool corpseUsed = Power(g);
+    Check("I6 a run shrine's corpse is never summoned again: the power is offered (36393: a friendly minion died this turn), the boss's AI declines it, and the use summons nothing",
+        corpseDeclined && corpseUsed && boss.BoardZone.Count == 0 && DungeonRunEncounters.DiedThisTurn(boss).Count == 0, "corpse " + ShrineRules.IsCorpse(corpse));
 });
 
 // ============================================================ J  Mo Eniwhiskers: Street Smarts
@@ -606,7 +605,8 @@ Guard("Cravitz", () =>
     Check("L2 a board with no minion an effect can pick (only the dormant form) loses nothing; the boss's loses one", survivor.IsDead && ShrineRules.Of(player).FirstOrDefault()?.IsDormant == true
         && player.BoardZone.Count == 1);
     Round(g);
-    Check("L3 with no minion on either board (the dormant form is not one) it is not offered", !Offered(g) && !ViewOffered(g));
+    Check("L3 with only the dormant form on a board it is still offered (36393: REQ_MINIMUM_TOTAL_MINIONS 1, the engine counting a dormant minion), and the boss's AI declines it (its fair view lists no use)",
+        player.BoardZone.Count == 1 && boss.BoardZone.Count == 0 && Declined(g) && !ViewOffered(g));
     // (A dormant shrine wakes after its turns; the rest of the checks use a fight without one.)
     g = Fight("dala_12_cravitz");
     boss = g.Player2; player = g.Player1;

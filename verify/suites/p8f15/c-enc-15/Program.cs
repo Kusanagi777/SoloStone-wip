@@ -109,6 +109,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -287,13 +290,13 @@ Guard("BaeChao", () =>
     var g = Fight("dala_22_bae_chao");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("F1 Shhh! costs (3) and is not offered while no minion is on a board", Cost("DALA_BOSS_22p") == 3 && !Offered(g));
+    Check("F1 Shhh! costs (3); with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it", Cost("DALA_BOSS_22p") == 3 && Declined(g));
     var theirs = Board(g, player, Shieldbearer); var mine = Board(g, boss, Shieldbearer);
     Check("F2 it silences every minion of both boards", Power(g) && theirs.IsSilenced && mine.IsSilenced && !theirs.HasTaunt && !mine.HasTaunt && boss.UsedMana == 3);
     Round(g);
     EmptyBoard(boss); EmptyBoard(player);
     var permanent = Board(g, boss, "DALA_833t");
-    Check("F3 a permanent (an untouchable Cart) is not a minion it can pick: alone on the boards it is not offered", permanent.Untouchable && !Offered(g));
+    Check("F3 a permanent (an untouchable Cart) is not a minion it can pick: alone on the boards the boss's AI declines the power", permanent.Untouchable && Declined(g));
 });
 
 // ============================================================ G  Sharky McFin: Sharkbite
@@ -304,7 +307,7 @@ Guard("Sharky", () =>
     var yeti = Board(g, player, Yeti);
     ToBoss(g);
     var croc = Board(g, boss, Croc);
-    Check("G1 Sharkbite costs (2) and is not offered while no minion is damaged", Cost("DALA_BOSS_23p") == 2 && !Offered(g));
+    Check("G1 Sharkbite costs (2); with no minion damaged it is still offered (36393: no requirement) and the boss's AI declines it", Cost("DALA_BOSS_23p") == 2 && Declined(g));
     yeti.Damage = 1;
     Check("G2 it destroys the one damaged minion; the undamaged ones stay", Power(g) && yeti.IsDead && croc.Zone == boss.BoardZone && boss.UsedMana == 2);
     Round(g);
@@ -328,8 +331,10 @@ Guard("Sharky", () =>
     var form = ShrineRules.Of(gs.Player1).FirstOrDefault();
     Check("G4 a damaged run shrine picked goes dormant (as from any destroy effect): its dormant form holds its place", bit && ShrineRules.IsCorpse(shrine) && form != null && form.IsDormant
         && form.Controller == gs.Player1, form?.Card.Id);
+    Round(gs);
     form.Damage = 1;
-    Check("G5 a dormant shrine form is never a damaged minion it can pick: with only the (damaged) dormant form on the boards it is not offered", form.Damage == 1 && !Offered(gs));
+    Check("G5 a dormant shrine form is never a damaged minion it can pick: with only the (damaged) dormant form on the boards the boss's AI declines the power", form.IsDormant
+        && form.Damage == 1 && Declined(gs));
 });
 
 // ============================================================ H  Ranger Ar'ha: Ar'ha's Call
@@ -338,7 +343,7 @@ Guard("Arha", () =>
     var g = Fight("dala_24_arha", bossDeck: Yeti);
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("H1 Ar'ha's Call costs (2); it attaches its player enchantment to the boss and is not offered while one waits", Cost("DALA_BOSS_24p") == 2 && Power(g)
+    Check("H1 Ar'ha's Call costs (2); it attaches its player enchantment to the boss (once a turn)", Cost("DALA_BOSS_24p") == 2 && Power(g)
         && boss.AppliedEnchantments.Count(e => e.Card.Id == DungeonRunEncounters.ArhasCall) == 1 && BattlecryRules.Additional(boss) == 1 && !Offered(g) && boss.UsedMana == 2);
     Cast(g, Yeti);
     Check("H2 a minion without a Battlecry leaves it waiting", BattlecryRules.Additional(boss) == 1);
@@ -441,7 +446,7 @@ Guard("Rasil", () =>
     Check("K2 with 0 to 5 Mana left the minion always costs exactly that much", costs.SetEquals(new[] { 0, 1, 2, 3, 4, 5 }), string.Join(",", costs));
     Round(g);
     while (!boss.BoardZone.IsFull) Board(g, boss, Wisp);
-    Check("K3 with a full board it is not offered", !Offered(g));
+    Check("K3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ L  Xur'ios: Scroll Savvy

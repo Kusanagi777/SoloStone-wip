@@ -19,8 +19,10 @@ internal static partial class DungeonRunAdmission
                 + "Bling it On! makes a minion Golden (the client's PREMIUM tag, a public tag of the board entity) or, when it already "
                 + "is, gives it +4/+4 (DALA_BOSS_31p), Summon Companion summons one of Animal Companion's three (DALA_BOSS_41p) and Ray "
                 + "of Suffering deals the number on the power to the enemy hero and raises it by 1 (DALA_BOSS_45p; the count is the "
-                + "power's public TAG_SCRIPT_DATA_NUM_1). A power that would do nothing is not offered (a minion target, a free board "
-                + "slot), so an option of the search is always an option of the real game; every random pick uses the game RNG and is "
+                + "power's public TAG_SCRIPT_DATA_NUM_1). Each is legal exactly as retail's play requirements have it (HearthstoneJSON "
+                + "36393: Bling it On! a minion target; Summon Companion none, a full board then summons nothing), and the boss's AI does "
+                + "not press Summon Companion on a full board (DungeonRunEncounters.BossWouldUse), so a move of the search is always an "
+                + "option of the real game; every random pick uses the game RNG and is "
                 + "reported as a random event (c-enc-16 A1-A6, K1-K4, N1-N4; the enc16 and enc16-seeds bosspilot modes)",
             Ids = new[] { "DALA_BOSS_31p", "DALA_BOSS_41p", "DALA_BOSS_45p" },
         },
@@ -56,7 +58,7 @@ internal static partial class DungeonRunAdmission
                 + "two Discovers among the engine's pinned Build-A-Beast part pools, each limited to the cards the run's generation "
                 + "filter allows the boss (Game.GenerateFor / BlocksGenerated), answered by the boss's AI as any Discover (the offers "
                 + "are private to the boss); the composed minion (the Zombeast rule) joins the boss's own hand named Exotic Pet. "
-                + "Offered by the boss's own hand count (c-enc-16 F1-F6; the enc16 bosspilot mode)",
+                + "Legal by the boss's own hand count (36393: REQ_HAND_NOT_FULL) (c-enc-16 F1-F6; the enc16 bosspilot mode)",
             Ids = new[] { "DALA_BOSS_36p" },
         },
         new AdmissionRule
@@ -68,8 +70,9 @@ internal static partial class DungeonRunAdmission
                 + "the run player sees them; Dark Tidings reveals a random minion of the boss's deck to both players, gives it +2/+2 "
                 + "and moves it to the top without leaving the deck (DALA_BOSS_44p; a deck reorder records no zone change, the top card "
                 + "is recorded as EncounterRules.DeckTopKnown). Nothing of the run player's hidden zones is read; the boss's own deck is "
-                + "read only by the effect's random pick, a random event its search re-plans after. Offered by the deck's public count "
-                + "(c-enc-16 G1-G6, L1-L5, M1-M7; the enc16 and enc16-seeds bosspilot modes)",
+                + "read only by the effect's random pick, a random event its search re-plans after. Legal as retail has them (36393: "
+                + "Pogoshuffle a minion target, the others none); the boss's AI presses Tales of Fortune and Dark Tidings by the deck's "
+                + "public count only (c-enc-16 G1-G6, L1-L5, M1-M7; the enc16 and enc16-seeds bosspilot modes)",
             Ids = new[] { "DALA_BOSS_37p", "DALA_BOSS_42p", "DALA_BOSS_44p" },
         },
         new AdmissionRule
@@ -77,7 +80,7 @@ internal static partial class DungeonRunAdmission
             Family = "heist-c-own-hand-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "Tipsi Wobblerune's Portal Party, \"Add a random Portal to your hand\": one of seven known cards (the wiki's Portals, "
                 + "PARTY PORTAL! among them) joins the boss's own hand, which it knows exactly and the run player sees as a count; "
-                + "offered only while that hand has room (c-enc-16 H1-H3; the enc16 bosspilot mode)",
+                + "legal only while that hand has room (36393: REQ_HAND_NOT_FULL) (c-enc-16 H1-H3; the enc16 bosspilot mode)",
             Ids = new[] { "DALA_BOSS_38p" },
         },
         new AdmissionRule

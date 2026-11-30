@@ -21,9 +21,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Flight Master Belnaara (Take Flight! and Flying!, a power-only script form), Applebough (Apple Toss), Archivist Oshi (Repeat
 	// History), Mo Eniwhiskers (Street Smarts), Noz Timbertail (Backstabber), Cravitz Lorent (Forbidden Love), Albin Eastoft
 	// (Slice and Dice), Tierra Blythe (Order Up! and the "Kind" Waitress) and Moon Priestess Nici (Blessing of Elune). The texts
-	// are the client's (facts/violet-hold-2026-09.json). A clickable power that would do nothing is not offered, by a condition
-	// that reads only what is exact in the boss's fair view (the boards, the graveyards, its own hand, the public play history);
-	// every random choice uses the game RNG and is reported as a random event; the only state is the model's form tags and the
+	// are the client's (facts/violet-hold-2026-09.json). A clickable power or boss card is legal exactly when retail's play
+	// requirements allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing it then is the boss's AI
+	// policy (DungeonRunEncounters.BossWouldUse), which reads only what is exact in the boss's fair view (the boards, the
+	// graveyards, its own hand, the public play history); every random choice uses the game RNG and is reported as a random event; the only state is the model's form tags and the
 	// public counters the client shows on Belnaara's powers (TAG_SCRIPT_DATA_NUM_1). A run player's board shrine is never
 	// transformed or taken: a transform or destroy aimed at one makes it go dormant (Actions.ShrineRules), and a dormant form is
 	// never picked (it is untouchable).
@@ -176,12 +177,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- The Great Akazamzarak (DALA_BOSS_03h)
 			// Prestidigitation (1): "Add a random magical feat to your hand." One of the four feats, each with the same chance;
-			// offered only while the hand has room.
+			// nothing with a full hand. No live play requirement (36393: REQ_MINION_OR_ENEMY_HERO, inert on an untargeted power);
+			// the boss's AI presses it only while the hand has room.
 			Power("DALA_BOSS_03p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, Cards.FromId(Pick(g, MagicalFeats))));
-			}), usable: c => !c.HandZone.IsFull);
+			}), worth: c => !c.HandZone.IsFull);
 			// Reductomara (1): "Reduce the cost of all spells in both player's hand and deck by (1)." Reductomara'd on each spell
 			// of the caster's hand and deck, then the opponent's; each owner's deck is recorded as rewritten (its own-deck ledger).
 			BossCard("DALA_BOSS_03t", () => new CardDef(new Power
@@ -198,8 +200,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 			Enchantment(Reductomarad, () => new Power { Enchant = new Enchant(Effects.ReduceCost(1)) });
 			// Bunnifitronus (1): "Transform a random minion into a random critter." Any minion of either board an effect can pick;
-			// a run shrine picked is destroyed instead and goes dormant (the transform rule of Actions.Generic).
-			BossCard("DALA_BOSS_03t2", () => new CardDef(new Power
+			// a run shrine picked is destroyed instead and goes dormant (the transform rule of Actions.Generic). Retail requires a
+			// minion on a board (36393: REQ_MINIMUM_TOTAL_MINIONS 1).
+			BossCard("DALA_BOSS_03t2", () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 1 } }, new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
@@ -245,8 +248,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- The Amazing "Bonepaw" (DALA_BOSS_05h)
 			// Mana Echoes (2): "Cast a random spell that was cast this game (targets chosen randomly)." A new copy of one played
-			// spell (ManaEchoes: one entry per play), cast by the effect play rule (random targets and choices). Offered only after
-			// such a spell was played.
+			// spell (ManaEchoes: one entry per play), cast by the effect play rule (random targets and choices); nothing when there
+			// is none. No live play requirement (36393: an inert REQ_MINION_OR_ENEMY_HERO); the boss's AI presses it only while an
+			// echo is possible.
 			Power("DALA_BOSS_05p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var spells = ManaEchoes(c);
@@ -254,7 +258,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				var copy = (Spell)Entity.FromCard(c, Pick(g, spells));
 				g.OnRandomHappened(true);
 				AutoPlayRules.Play(copy, s);
-			}), usable: c => ManaEchoes(c).Count > 0);
+			}), worth: c => ManaEchoes(c).Count > 0);
 
 			// ---------------- Dazzik "Hellscream" (DALA_BOSS_06h)
 			// "Armor Up" (2): "Gain 2 Armor."
@@ -304,13 +308,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Archivist Oshi (DALA_BOSS_09h)
 			// Repeat History (2): "Summon a random friendly minion that died this turn." A new copy of one of them (a run shrine's
-			// corpse is never one); offered only while one died this turn and the board has room.
-			Power("DALA_BOSS_09p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
+			// corpse is never one: the effect leaves it out). Retail requires a friendly minion that died this turn and a board slot
+			// (36393: REQ_FRIENDLY_MINION_DIED_THIS_TURN, REQ_NUM_MINION_SLOTS 1); the death counts as retail's requirement does,
+			// a run shrine's too (a cross-adventure edge: the Heist has no shrines), and the boss's AI presses it only while a
+			// minion the effect can bring back died this turn.
+			Power("DALA_BOSS_09p", new[] { PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_TURN, PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var died = DiedThisTurn(c);
 				if (died.Count == 0 || c.BoardZone.IsFull) return;
 				Generic.SummonBlock(g, (Minion)Entity.FromCard(c, Pick(g, died).Card), -1, s);
-			}), usable: c => DiedThisTurn(c).Count > 0);
+			}), worth: c => DiedThisTurn(c).Count > 0);
 
 			// ---------------- Mo Eniwhiskers (DALA_BOSS_10h)
 			// Street Smarts (passive): "Whenever you play a Coin, draw a card."
@@ -339,48 +346,59 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Cravitz Lorent (DALA_BOSS_12h)
 			// Forbidden Love (3): "Destroy a random minion for each player." One random minion of each board an effect can pick (the
-			// boss's first); a board with none loses nothing. Offered only while a minion is on a board.
-			Power("DALA_BOSS_12p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// boss's first); a board with none loses nothing. Retail requires a minion on a board (36393: REQ_MINIMUM_TOTAL_MINIONS
+			// 1; the engine's count includes a dormant one, which retail's data does not settle); the boss's AI presses it only
+			// while a minion it can pick is on a board.
+			Add("DALA_BOSS_12p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 1 } }, new Power
 			{
-				foreach (Controller side in new[] { c, c.Opponent })
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
-					var minions = Touchable(side).ToList();
-					if (minions.Count == 0) continue;
-					Minion victim = Pick(g, minions);
-					DeathContextRules.RecordDestroy(victim, s);
-					victim.Destroy();
-				}
-			}), usable: AnyMinion);
+					foreach (Controller side in new[] { c, c.Opponent })
+					{
+						var minions = Touchable(side).ToList();
+						if (minions.Count == 0) continue;
+						Minion victim = Pick(g, minions);
+						DeathContextRules.RecordDestroy(victim, s);
+						victim.Destroy();
+					}
+				}),
+			}));
+			Policy("DALA_BOSS_12p", worth: AnyMinion);
 
 			// ---------------- Albin Eastoft (DALA_BOSS_13h)
 			// Slice and Dice (2): "Deal $1-$3 damage to three random minions." Three different minions of both boards (all of them
 			// when fewer), picked first, then each hit in board order (the boss's first) for 1 to 3, by the game RNG; a hero
-			// power's damage. Offered only while a minion is on a board.
-			Power("DALA_BOSS_13p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// power's damage. Retail requires a minion on a board (36393: REQ_MINIMUM_TOTAL_MINIONS 1, a dormant one counted as for
+			// Forbidden Love); the boss's AI presses it only while a minion it can pick is on a board.
+			Add("DALA_BOSS_13p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 1 } }, new Power
 			{
-				var pool = Touchable(c).Concat(Touchable(c.Opponent)).ToList();
-				if (pool.Count == 0) return;
-				var picked = pool;
-				if (pool.Count > 3)
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
-					var order = Enumerable.Range(0, pool.Count).ToList();
-					var take = new List<int>();
-					for (int i = 0; i < 3; i++)
+					var pool = Touchable(c).Concat(Touchable(c.Opponent)).ToList();
+					if (pool.Count == 0) return;
+					var picked = pool;
+					if (pool.Count > 3)
 					{
-						int k = g.Random.Next(order.Count);
-						take.Add(order[k]);
-						order.RemoveAt(k);
+						var order = Enumerable.Range(0, pool.Count).ToList();
+						var take = new List<int>();
+						for (int i = 0; i < 3; i++)
+						{
+							int k = g.Random.Next(order.Count);
+							take.Add(order[k]);
+							order.RemoveAt(k);
+						}
+						take.Sort();
+						picked = take.Select(i => pool[i]).ToList();
 					}
-					take.Sort();
-					picked = take.Select(i => pool[i]).ToList();
-				}
-				g.OnRandomHappened(true);
-				foreach (Minion m in picked)
-				{
-					if (g.State == State.COMPLETE) return;
-					Generic.DamageCharFunc.Invoke((IPlayable)s, m, 1 + g.Random.Next(3), false);
-				}
-			}), usable: AnyMinion);
+					g.OnRandomHappened(true);
+					foreach (Minion m in picked)
+					{
+						if (g.State == State.COMPLETE) return;
+						Generic.DamageCharFunc.Invoke((IPlayable)s, m, 1 + g.Random.Next(3), false);
+					}
+				}),
+			}));
+			Policy("DALA_BOSS_13p", worth: AnyMinion);
 
 			// ---------------- Tierra Blythe (DALA_BOSS_14h)
 			// Order Up! (2): "Summon a 2/2 Kind Waitress." Needs a free board slot.

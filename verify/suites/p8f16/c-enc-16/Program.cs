@@ -115,6 +115,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -476,7 +479,9 @@ Guard("Tipsi", () =>
     for (int i = 0; i < 7; i++) Board(g2, boss, Wisp);
     var portal = ToHand(g2, boss, Portal);
     Mana(boss);
-    Check("H6 with a full board PARTY PORTAL! cannot be played", !boss.Options().OfType<PlayCardTask>().Any(o => o.Source == portal));
+    var portalPlays = boss.Options().OfType<PlayCardTask>().Where(o => o.Source == portal).ToList();
+    Check("H6 with a full board PARTY PORTAL! is still playable (36393: only an inert requirement, no slot) and Tipsi's AI declines the play", portalPlays.Count > 0
+        && !portalPlays.Any(DungeonRunEncounters.BossWouldUse));
     ToPlayer(g2);
     ClearBoard(g2, player);
     Cast(g2, Portal);
@@ -568,7 +573,7 @@ Guard("Ungan", () =>
     ClearBoard(g, boss);
     for (int i = 0; i < 7; i++) Board(g, boss, Wisp);
     Round(g);
-    Check("K3 with a full board it is not offered", !Offered(g));
+    Check("K3 with a full board it is still offered (36393: only an inert requirement, no slot) and the boss's AI declines it", Declined(g));
     ClearBoard(g, boss);
     Generic.SummonBlock(g, (Minion)Entity.FromCard(boss, C("NEW1_034")), -1, boss.Hero);
     Check("K4 Huffer has Charge: it can attack at once", boss.Options().OfType<MinionAttackTask>().Any());
@@ -635,7 +640,7 @@ Guard("Erekem", () =>
         && !g2.RunDeckFacts.Any());
     EmptyDeck(boss);
     Round(g2);
-    Check("M7 with an empty deck it is not offered", !Offered(g2));
+    Check("M7 with an empty deck it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g2));
 });
 
 // ============================================================ N  Moragg: Ray of Suffering

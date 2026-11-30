@@ -121,6 +121,11 @@ bool PlayKeep(Game g, IPlayable card, ICharacter target = null) => g.Process(Pla
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 // The current player may use its hero power again this turn (a test helper: Mana refreshed, the power ready).
@@ -161,12 +166,13 @@ Guard("Ichoron", () =>
     var own = Board(g, boss, Croc); var shielded = Board(g, boss, Squire);
     shielded.HasDivineShield = true;
     var targets = PowerTargets(g);
-    Check("A1 Protective Bubble costs (1) and is offered only on a minion of the boss without Divine Shield (never an enemy, never a shielded one)",
-        Cost("DALA_BOSS_46p") == 1 && targets.Count == 1 && targets[0] == own, string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("A1 Protective Bubble costs (1) and is offered on any minion of the boss, a shielded one too (36393: a friendly minion), never an enemy; the boss's AI aims it only at one without Divine Shield",
+        Cost("DALA_BOSS_46p") == 1 && targets.Count == 2 && targets.Contains(own) && targets.Contains(shielded) && AimsAt(g, own) && !AimsAt(g, shielded),
+        string.Join(",", targets.Select(t => t.Card.Id)));
     bool used = Power(g, own);
     Check("A2 it gives that minion Divine Shield", used && own.HasDivineShield && !enemy.HasDivineShield && boss.UsedMana == 1);
     EndTurn(g); EndTurn(g); Mana(boss);
-    Check("A3 with every minion of the boss shielded it is not offered", !Offered(g));
+    Check("A3 with every minion of the boss shielded it is still offered and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ B  Lavanthor: Lava Belch, Molten Rock
@@ -190,7 +196,8 @@ Guard("Lavanthor", () =>
     Check("B3 at the end of the run player's turn it does nothing", player.Hero.Health == ph && rock.Damage == 1);
     Mana(boss);
     for (int i = boss.BoardZone.Count; i < 7; i++) Board(g, boss, Wisp);
-    Check("B4 with a full board Lava Belch is not offered", !Offered(g));
+    Check("B4 with a full board Lava Belch is still offered (36393: no requirement), the boss's AI declines it, and the use summons nothing", Declined(g) && Power(g)
+        && boss.BoardZone.Count(m => m.Card.Id == Rock) == 1);
 });
 
 // ============================================================ C  Zuramat the Obliterator: To The Void, Void Shift
@@ -207,9 +214,9 @@ Guard("Zuramat", () =>
     ToBoss(g);
     var own = Board(g, boss, Croc);
     var targets = PowerTargets(g);
-    Check("C2 To The Void costs (2) and can be aimed at any minion of either board, never the run player's shrine",
-        Cost("DALA_BOSS_48p") == 2 && shrine != null && targets.Contains(hoarder) && targets.Contains(yeti) && targets.Contains(own) && !targets.Contains(shrine),
-        string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("C2 To The Void costs (2) and can be aimed at any minion of either board, the run player's shrine too (36393: any minion), which the Void cannot take: the boss's AI never aims at it",
+        Cost("DALA_BOSS_48p") == 2 && shrine != null && targets.Contains(hoarder) && targets.Contains(yeti) && targets.Contains(own) && targets.Contains(shrine)
+        && !AimsAt(g, shrine) && AimsAt(g, hoarder) && !EncounterRules.CanStore(shrine), string.Join(",", targets.Select(t => t.Card.Id)));
     int hand = player.HandZone.Count, graveyard = player.GraveyardZone.Count;
     bool used = Power(g, hoarder);
     Check("C3 a banished minion leaves its board with no death and no Deathrattle (Loot Hoarder draws nothing) for its owner's set-aside zone, held by Voided",
@@ -370,10 +377,12 @@ Guard("Deryl", () =>
     Controller boss = g.Player2, player = g.Player1;
     var enemy = Board(g, player, Yeti);
     ToBoss(g);
-    Check("H0 with no minion of its own Boogie Woogie is not offered", !Offered(g));
+    Check("H0 with no minion of its own Boogie Woogie is still offered on the enemy minion (36393: any minion, despite the text) and the boss's AI declines it",
+        PowerTargets(g).SequenceEqual(new ICharacter[] { enemy }) && Declined(g));
     var own = Board(g, boss, Croc);
     var targets = PowerTargets(g);
-    Check("H1 Boogie Woogie costs (3) and is aimed at a minion of the boss only", Cost("DALA_BOSS_53p") == 3 && targets.Count == 1 && targets[0] == own);
+    Check("H1 Boogie Woogie costs (3) and can be aimed at any minion; the boss's AI aims it at its own only", Cost("DALA_BOSS_53p") == 3 && targets.Count == 2 && targets.Contains(own)
+        && targets.Contains(enemy) && AimsAt(g, own) && !AimsAt(g, enemy));
     Power(g, own);
     own.Damage = 1;
     Kill(g, own);
@@ -554,8 +563,11 @@ Guard("Flark", () =>
     Check("M6 Blast Powder costs (2); the wires are never targets (permanents), the Yeti and the awake shrine are", Cost("DALA_BOSS_58p") == 2 && targets.Contains(between)
         && targets.Contains(shrine) && targets.All(t => !EncounterRules.IsWire(t)), string.Join(",", targets.Select(t => t.Card.Id)));
     Power(g, between);
+    Again(g);
+    Check("M7 a coated minion is still a target (36393: any minion), and the boss's AI does not aim Blast Powder at it again", PowerTargets(g).Contains(between)
+        && !AimsAt(g, between) && Has(between, DungeonRunEncounters.BlastPowderMark));
     Mana(boss);
-    Check("M7 a coated minion is not offered again", !PowerTargets(g).Contains(between) && Has(between, DungeonRunEncounters.BlastPowderMark));
+    boss.Hero.HeroPower.IsExhausted = true;
     Hit(g, between, 1, boss.Hero);
     Check("M8 when the coated minion takes damage it is destroyed", between.IsDead);
     var shielded = Board(g, boss, Squire);
