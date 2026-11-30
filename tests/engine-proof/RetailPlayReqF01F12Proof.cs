@@ -156,6 +156,8 @@ internal static class RetailPlayReqF01F12Proof
 
     // ------------------------------------------------------------------ T1
 
+    private static readonly HashSet<string> TextOnlyShape = new HashSet<string> { "LOOTA_BOSS_06p", "LOOTA_BOSS_29p" };
+
     private static void Requirements()
     {
         var wrong = new List<string>();
@@ -166,7 +168,9 @@ internal static class RetailPlayReqF01F12Proof
             bool same = have.Count == reqs.Count && reqs.All(r => have.TryGetValue(r.Key, out int v) && (!Valued.Contains(r.Key) || v == r.Value));
             if (!same) wrong.Add($"{id} has {{{string.Join(",", have.Select(r => r.Key + "=" + r.Value))}}}");
             if (card.SourceTargetingPredicate != null) wrong.Add(id + " has a target predicate");
-            if (DungeonRunEncounters.Find(id)?.Shape != null) wrong.Add(id + " has a shape (an availability gate)");
+            // Evolvomancy and Greater Evolution carry a text-only shape (the owner's "friendly minion" rewording): no gate.
+            if (TextOnlyShape.Contains(id)) { if (card.PlayAvailabilityPredicate != null) wrong.Add(id + " has an availability gate"); }
+            else if (DungeonRunEncounters.Find(id)?.Shape != null) wrong.Add(id + " has a shape (an availability gate)");
         }
         Verify(wrong.Count == 0, string.Join("; ", wrong));
     }

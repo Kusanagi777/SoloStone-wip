@@ -127,9 +127,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Blackseed (LOOTA_BOSS_06h, 40 Health; LOOTA_BOSS_29h, 60 Health)
 			// Evolvomancy (0): "Transform a minion into a random one that costs (1) more." Greater Evolution (1): "(3) more."
-			// The text says "a minion"; retail's play requirements (36393) name a friendly minion, and the data governs.
-			Power("LOOTA_BOSS_06p", aFriendlyMinion, () => Evolve(1));
-			Power("LOOTA_BOSS_29p", aFriendlyMinion, () => Evolve(3));
+			// The client text says "a minion"; retail's play requirements (36393) name a friendly minion, and the data governs.
+			// Owner's decision (2026-11-30): the text is rewritten to say so (a SoloStone wording, not retail text: other
+			// locales show this English).
+			Power("LOOTA_BOSS_06p", aFriendlyMinion, () => Evolve(1),
+				configure: card => card.Text = "<b>Hero Power</b>\nTransform a friendly minion into a random one that costs (1) more.");
+			Power("LOOTA_BOSS_29p", aFriendlyMinion, () => Evolve(3),
+				configure: card => card.Text = "<b>Hero Power</b>\nTransform a friendly minion into a random one that costs (3) more.");
 
 			// ---------------- Frostfur (LOOTA_BOSS_09h). Freeze (2): "Freeze a minion." An enemy minion (36393).
 			Power("LOOTA_BOSS_09p", anEnemyMinion, () => ComplexTask.Freeze(EntityType.TARGET));

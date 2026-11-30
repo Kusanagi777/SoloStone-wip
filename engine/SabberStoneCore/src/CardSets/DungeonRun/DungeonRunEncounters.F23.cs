@@ -83,15 +83,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 			// Alternate Timeline (10): "Start a new game, but your opponent's Health stays the same." Step 9 (lane X, D13): its cast
 			// ends the fight as a restart (EncounterRules.RestartGame); the run layer restages the floor with the run player's
-			// damage carried (DungeonRunState.RestartCarriedDamage). No play requirement (36393): it is playable in every match, but
-			// the cast restarts only while the match lists it (RunMatchPlan.Restarts: a tuned run, once per floor) and otherwise
-			// does nothing (the run plan's rule stays in the effect; what the card should do there is the owner's decision, not in
-			// the data). Infinite Toki's AI plays it only while the match lists it (the policy of his power, below). Not in any boss
-			// deck and not admitted until the stage-3 gate passes.
+			// damage carried (DungeonRunState.RestartCarriedDamage). 36393 lists no play requirement, but here a restart exists only
+			// while the match lists it (RunMatchPlan.Restarts: a tuned run, once per floor). Owner's decision (2026-11-30): where
+			// the fight cannot restart the card is not playable, rather than a 10-Mana cast that does nothing. Not in any boss deck
+			// and not admitted until the stage-3 gate passes.
 			BossCard(RunMatchEnds.AlternateTimeline,
-				() => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.RestartGame(c)) }));
-			Policy("GILA_BOSS_48p", worthPlay: (c, card) => card == null || !card.Card.IsSameCardAs(Cards.FromId(RunMatchEnds.AlternateTimeline))
-				|| EncounterRules.RestartAllowed(c.Game, RunMatchEnds.AlternateTimeline));
+				() => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.RestartGame(c)) }),
+				card => card.PlayAvailabilityPredicate += (c, _) => EncounterRules.RestartAllowed(c.Game, RunMatchEnds.AlternateTimeline));
 
 			// ---------------- Glinda Crowskin (GILA_BOSS_49h, 50 Health)
 			// False Heart: "Passive Hero Power. While you control a minion, your hero is Immune." Family 06's hero aura

@@ -101,7 +101,7 @@ internal static class RetailPlayReqF14F24Proof
         Case("F21b Sand Shapin' and What's in the Jar? may aim at a run shrine and are offered with a full deck / board; the AI does neither", Family21Targets);
         Case("F22a Ogre-Sized Thief, Lord of the Sun and Snapping Jaw are offered where they do nothing; Lord of Life may aim at an undamaged minion", Family22NoOps);
         Case("F22b \"Upgraded\" Fauna, Burst of Light and Noble Champion need an enemy minion (a dormant one counts); the AI declines a useless press", Family22MinEnemy);
-        Case("F23 Pistol Barrage aims at enemy minions only; Alternate Timeline is playable where the match lists no restart (its cast does nothing; the AI declines)", Family23);
+        Case("F23 Pistol Barrage aims at enemy minions only; Alternate Timeline is not playable where the match lists no restart (owner decision: no 10-Mana no-op)", Family23);
         Case("F24a Systematic Betrayal and Evoke Panic are offered where they do nothing; The Final Plague?! needs a slot", Family24);
         Case("F24b Awaken the Flame is untargeted: it finds the Sanctum Golem itself, does nothing without one, and the AI presses it only with one", AwakenTheFlame);
         Case("F24c Ashes Anew aims at a friendly Murloc only (REQ_TARGET_WITH_RACE 14, no target predicate) and turns it into a Scaly Golem", AshesAnew);
@@ -212,7 +212,8 @@ internal static class RetailPlayReqF14F24Proof
             bool same = have.Count == reqs.Count && reqs.All(r => have.TryGetValue(r.Key, out int v) && (!Valued.Contains(r.Key) || v == r.Value));
             if (!same) wrong.Add($"{id} has {{{string.Join(",", have.Select(r => r.Key + "=" + r.Value))}}}");
             if (card.SourceTargetingPredicate != null) wrong.Add(id + " has a target predicate");
-            if (DungeonRunEncounters.Find(id)?.Shape != null) wrong.Add(id + " has a shape (an availability gate)");
+            // Alternate Timeline keeps the run plan's restart gate (owner's decision, 2026-11-30; case F23 pins it).
+            if (id != "GILA_BOSS_48t" && DungeonRunEncounters.Find(id)?.Shape != null) wrong.Add(id + " has a shape (an availability gate)");
         }
         Verify(wrong.Count == 0, string.Join("; ", wrong));
     }
@@ -722,10 +723,7 @@ internal static class RetailPlayReqF14F24Proof
 
         var toki = Fight("GILA_BOSS_48p");
         var timeline = Hand(toki.Player2, RunMatchEnds.AlternateTimeline);
-        var plays = PlaysOf(toki.Player2, timeline);
-        Verify(plays.Count > 0, "Alternate Timeline is not playable (36393: no requirement)");
-        Verify(!plays.Any(DungeonRunEncounters.BossWouldUse), "the boss's AI plays Alternate Timeline where the match lists no restart");
-        Verify(toki.Process(plays[0]) && toki.State != State.COMPLETE && toki[EncounterRules.Restart] == 0, "Alternate Timeline's cast restarted a match that lists no restart");
+        Verify(PlaysOf(toki.Player2, timeline).Count == 0, "Alternate Timeline is playable where the match lists no restart");
     }
 
     // ------------------------------------------------------------------ family 24

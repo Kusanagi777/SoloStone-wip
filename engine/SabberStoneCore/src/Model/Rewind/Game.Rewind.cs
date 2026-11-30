@@ -34,6 +34,13 @@ namespace SabberStoneCore.Model
             long next = _nextDecisionId, options = _optionsDecisionId;
             int entity = _idIndex, oop = _oopIndex;
             var boundaryDiagnostic = RewindBoundaryDiagnostic;
+            // The run-only settings are not in the snapshot ([field: NonSerialized]); without them a Rewind in a Dungeon Run
+            // fight would lose the encounter's rules, the match's ends and the boss seat (the boss's rule uses and AI policy).
+            var runConfig = _gameConfig;
+            var runContext = runConfig.RunContext;
+            var encounter = runConfig.Encounter;
+            int runBoss = runConfig.RunBossPlayerId;
+            var matchEnds = runConfig.MatchEnds;
             var cycleDiagnostic = CycleBudgetExhaustedDiagnostic;
             string evidence = HistoryFacts.EvidenceFailure ?? validated.HistoryFacts.EvidenceFailure;
             try
@@ -46,6 +53,10 @@ namespace SabberStoneCore.Model
             {
                 RewindBoundaryDiagnostic = boundaryDiagnostic;
                 CycleBudgetExhaustedDiagnostic = cycleDiagnostic;
+                _gameConfig.RunContext = runContext;
+                _gameConfig.Encounter = encounter;
+                _gameConfig.RunBossPlayerId = runBoss;
+                _gameConfig.MatchEnds = matchEnds;
                 // Even an unexpected failure must not reuse decision or entity IDs already sent to the client.
                 _nextDecisionId = Math.Max(_nextDecisionId, next);
                 _optionsDecisionId = Math.Max(_optionsDecisionId, options);

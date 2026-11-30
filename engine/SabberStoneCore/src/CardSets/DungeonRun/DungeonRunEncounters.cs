@@ -258,15 +258,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// Cost at every aura update once EncounterRules.ActivatePower started it.
 		/// <paramref name="usable"/> is the old gate that joins the card's play requirements; it is being retired (a row keeps it
 		/// only until it is converted to retail requirements plus a policy) and takes no new use.
+		/// <paramref name="configure"/> runs on the loaded card (e.g. a text rewrite).
 		/// </summary>
 		private static void Power(string id, PlayReq[] reqs, Func<ISimpleTask> task, Func<Game, int> cost = null, Func<Controller, bool> usable = null,
-			Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null)
+			Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null, Action<Card> configure = null)
 		{
+			Action<Card> gate = usable == null ? (Action<Card>)null : card => card.PlayAvailabilityPredicate += (c, _) => usable(c);
 			EncounterCard entry = Add(id, EncounterCardKind.Power, () =>
 			{
 				var power = new Power { PowerTask = task() };
 				return reqs == null || reqs.Length == 0 ? new CardDef(power) : new CardDef(Reqs(reqs), power);
-			}, usable == null ? (Action<Card>)null : card => card.PlayAvailabilityPredicate += (c, _) => usable(c), activate: cost != null);
+			}, gate == null ? configure : configure == null ? gate : gate + configure, activate: cost != null);
 			entry.DynamicCost = cost;
 			entry.Worth = worth;
 			entry.WorthTarget = worthTarget;
