@@ -1,0 +1,14 @@
+  PASS play CS2_008
+  PASS Moonfire resolved: Frothing at 3 Attack (attack=3)
+  PASS play CORE_BAR_541
+  PASS Runed Orb suspended on its Discover
+  PASS Frothing's second +1 is still pending (attack=3)
+  PASS original answers the first option
+  PASS original: Frothing ends at 4 Attack (attack=4)
+  PASS CloneExact answers the first option
+  PASS CloneExact: Frothing ends at 4 Attack (attack=4)
+  PASS CloneForSimulation answers the first option
+  PASS CloneForSimulation: Frothing ends at 4 Attack (attack=4)
+  PASS LoadSnapshot answers the first option
+  PASS LoadSnapshot: Frothing ends at 4 Attack (attack=4)
+RESULT 13 passed, 0 failed
