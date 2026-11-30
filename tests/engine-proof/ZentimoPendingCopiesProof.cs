@@ -14,7 +14,8 @@ using SabberStoneCore.Tasks.SimpleTasks;
 // player's own suspended recipe (InvalidOperationException). The copies of a decision spell are cast at once, as automatic casts
 // (first offer for an ordered selector, random Discover: ResolutionScheduler.RunAutomaticEffect), before the player's cast.
 // Retail does not document the order or the copies' own choices (hearthstone.wiki.gg/wiki/Zentimo); Overload is paid once per
-// extra target (same page, notes). Plain spells and hero powers keep the pending path: copies after the original.
+// extra target (same page, notes). Plain spells and hero powers keep the pending path: copies after the original. A drain that
+// owns no queue (a fresh event no task has opened: Spellbender's summon after Zentimo's trigger) leaves the copies pending (Z9).
 internal static class ZentimoPendingCopiesProof
 {
     private const string Zentimo = "TRL_085", Dragonhawk = "TRL_319";
@@ -45,6 +46,8 @@ internal static class ZentimoPendingCopiesProof
             Case("Z7 Tribute Dance hand progress" + h, () => TributeDance(history, friendly: false, handProgress: true));
             Case("Z7 Runed Orb hand progress" + h, () => DamageDiscover(history, "BAR_541", handProgress: true, listener: false));
             Case("Z8 Runed Orb with an on-damage listener" + h, () => DamageDiscover(history, "BAR_541", handProgress: false, listener: true));
+            foreach (var (spell, board) in SpellbenderBoards)
+                Case($"Z9 {spell} with Spellbender after Zentimo" + h, () => SpellbenderAfterZentimo(history, spell, board));
             Case("C1 Fireball and Polymorph" + h, () => PlainSpells(history));
             Case("C2 Dragonhawk Fireblast" + h, () => DragonhawkFireblast(history));
         }
@@ -53,7 +56,7 @@ internal static class ZentimoPendingCopiesProof
         if (failures.Count != 0)
             throw new Exception("Zentimo pending copies: " + failures.Count + " failing case(s)\n  " + string.Join("\n  ", failures));
         Console.WriteLine("PASS Zentimo/Dragonhawk pending copies: decision-spell copies (6 cards, hand progress, History on/off), "
-            + "plain-spell and hero-power controls, definition pin, sweep");
+            + "Spellbender after Zentimo, plain-spell and hero-power controls, definition pin, sweep");
     }
 
     private static void Check(bool condition, string message)
@@ -245,6 +248,41 @@ internal static class ZentimoPendingCopiesProof
         });
     }
 
+    // Z9: Spellbender (tt_010) triggers in the same TARGET event after Zentimo's trigger has parked a plain spell's copies. Its
+    // summon drains (Summon.cs AfterSummonTrigger) in a fresh event with no queue; the copies wait for a drain that owns a queue
+    // (the spell body's) instead of being enqueued onto none (NullReferenceException in TaskQueue.ResumePendingTasks). The board
+    // is the one from the opposite order, where Spellbender was played before Zentimo arrived and nothing is pending yet.
+    private static readonly (string spell, string board)[] SpellbenderBoards = {
+        ("CS2_029", "CS2_120:2/3 CS2_119:2/1"),
+        ("CS2_022", "CS2_tk1:1/1 CS2_120:2/3 CS2_tk1:1/1 CS2_tk1:1/1"),
+        ("CS2_008", "CS2_182:4/4 CS2_120:2/3 CS2_119:2/6 tt_010a:1/2"),
+    };
+
+    private static void SpellbenderAfterZentimo(bool history, string spellId, string expected)
+    {
+        foreach (bool zentimoFirst in new[] { true, false })
+        {
+            var g = NewGame(history); var p = g.Player1; var o = g.Player2;
+            void Mine() { Summon(g, p, Zentimo); Summon(g, p, "CS2_231"); }
+            if (zentimoFirst) Mine();
+            Check(g.Process(EndTurnTask.Any(p)), "P1 ends the turn");
+            foreach (var c in o.HandZone.ToArray()) o.SetasideZone.Add(o.HandZone.Remove(c));
+            var bender = Generic.DrawCard(o, Cards.FromId("tt_010"));
+            o.BaseMana = 10; o.UsedMana = 0;
+            var play = o.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == bender.Id);
+            Check(play != null && g.Process(play) && o.SecretZone.Count == 1, "P2 plays Spellbender");
+            Check(g.Process(EndTurnTask.Any(o)), "P2 ends the turn");
+            foreach (var c in p.HandZone.ToArray()) p.SetasideZone.Add(p.HandZone.Remove(c));
+            if (!zentimoFirst) Mine();
+            var e = new[] { Summon(g, o, "CS2_182"), Summon(g, o, "CS2_120"), Summon(g, o, "CS2_119") };
+            Cast(g, p, spellId, e[1]);
+            string order = zentimoFirst ? "Zentimo first" : "Spellbender first";
+            Check(o.SecretZone.Count == 0, order + ": Spellbender triggered");
+            Check(Board(o) == expected, order + ": the spell went to Spellbender's minion and the copies to the neighbours: " + Board(o));
+            Check(g.TaskQueue.IsQuiescent, order + ": queue quiescent");
+        }
+    }
+
     // C1: a plain spell keeps the pending path (copies after the original) and is unchanged by the fix.
     private static void PlainSpells(bool history)
     {
@@ -282,6 +320,16 @@ internal static class ZentimoPendingCopiesProof
         Check(targeted.SequenceEqual(DecisionSpells), "targeted decision spells: " + string.Join(",", targeted));
         var powers = Cards.All.Where(c => c.Type == CardType.HERO_POWER && c.Power?.PowerTask is DecisionSpellTask).Select(c => c.Id).ToArray();
         Check(powers.Length == 0, "no hero power has a decision-spell body: " + string.Join(",", powers));
+        // EnqueuePendingTask's Choose Both branch still parks both option bodies pending, so an option body that is a recipe
+        // would bring back the null-queue crash there (a single chosen option reaches the new branch). Pin that no Choose One
+        // option is a recipe (options as Entity.FromCard builds them: ChooseOneOptions.Resolve, Wardruid Loti's four).
+        var optionCards = Cards.All.Where(c => c.Implemented && c.ChooseOne)
+            .SelectMany(c => (c.Id == "TRL_343" ? new[] { "TRL_343at1", "TRL_343ct1", "TRL_343dt1", "TRL_343bt1" }.Select(Cards.FromId)
+                : SabberStoneCore.Loader.ChooseOneOptions.Resolve(c)).Select(o => (parent: c.Id, option: o)))
+            .ToArray();
+        Check(optionCards.Length > 100 && optionCards.All(x => x.option != null), "Choose One options resolve: " + optionCards.Length);
+        var options = optionCards.Where(x => x.option.Power?.PowerTask is DecisionSpellTask).Select(x => x.parent + ">" + x.option.Id).ToArray();
+        Check(options.Length == 0, "no Choose One option has a decision-spell body: " + string.Join(",", options));
     }
 
     // S1: every implemented targeted spell with Zentimo on the middle enemy and the middle friendly minion, and every implemented

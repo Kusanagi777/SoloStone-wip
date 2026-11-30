@@ -226,7 +226,9 @@ namespace SabberStoneCore.Model
 
 		public void ResumePendingTasks()
 		{
-			if (!_hasPendingTask) return;
+			// A drain in a fresh event that no task has opened owns no queue (StartEvent leaves CurrentQueue null): Spellbender's
+			// summon inside the TARGET event after Zentimo parked its copies. The copies wait for a drain that owns a queue.
+			if (!_hasPendingTask || CurrentQueue == null) return;
 			_hasPendingTask = false;
 
 			do CurrentQueue.Enqueue(_pendingTasks.Dequeue());
