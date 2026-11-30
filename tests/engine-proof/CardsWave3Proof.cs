@@ -27,7 +27,7 @@ internal static class CardsWave3Proof
     /// more whose retail text the engine's original already plays (hidden Core and Classic-format copies, Caverns of Time copies and
     /// the Wild copies of Core cards).
     /// </summary>
-    internal const int ReprintCount = 38;
+    internal const int ReprintCount = 120;
 
     /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed (as wave 2's VAN_EX1_572): chunk 2's Ysera copy.</summary>
     private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "CORE_VAN_EX1_572" };
@@ -128,6 +128,9 @@ internal static class CardsWave3Proof
             Check(SabberStoneCore.CardSets.Client.Reprints.ByDbfId.GetValueOrDefault(card.AssetId) == original.AssetId
                 && ReferenceEquals(card.Power, original.Power) && card.Identity == original.Identity
                 && card.PlayRequirements.OrderBy(t => t.Key).SequenceEqual(original.PlayRequirements.OrderBy(t => t.Key)), id + " reprints " + originalId);
+            // A reprint keeps its own row's spell school and race (a Classic-format copy has none where the original has one).
+            Check(card[GameTag.SPELL_SCHOOL] == rows[id].Tags.GetValueOrDefault("1635") && card[GameTag.CARDRACE] == rows[id].Tags.GetValueOrDefault("200"),
+                id + " keeps its own spell school and race");
             if (card.ChooseOne)
                 Check(card[GameTag.CHOOSE_ONE] == 1 && ChooseOneOptions.Resolve(card).Select(c => c?.Id).SequenceEqual(ChooseOneOptions.Resolve(original).Select(c => c?.Id))
                     && ChooseOneOptions.Resolve(card).All(c => c != null && c.Implemented), id + " offers the options of " + originalId);

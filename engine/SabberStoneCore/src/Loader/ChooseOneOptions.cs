@@ -42,7 +42,11 @@ namespace SabberStoneCore.Loader
                 case "EDR_570": return new[] { Cards.FromId("EDR_570A"), Cards.FromId("EDR_570B") };
                 case "EDR_872": return new[] { Cards.FromId("EDR_872A"), Cards.FromId("EDR_872B") };
                 // Cards wave 3: reprint rows (AddedCards.Wave3) with no option rows of their own play their original's options.
-                case "CORE_EX1_164": return new[] { Cards.FromId("EX1_164a"), Cards.FromId("EX1_164b") };
+                case "CORE_EX1_164": case "VAN_EX1_164": return new[] { Cards.FromId("EX1_164a"), Cards.FromId("EX1_164b") };
+                // The Classic-format copies (the VAN_ rows of the Choose One cards) play the legacy originals' options.
+                case "VAN_EX1_154": return new[] { Cards.FromId("EX1_154a"), Cards.FromId("EX1_154b") };
+                case "VAN_EX1_155": return new[] { Cards.FromId("EX1_155a"), Cards.FromId("EX1_155b") };
+                case "VAN_NEW1_007": return new[] { Cards.FromId("NEW1_007a"), Cards.FromId("NEW1_007b") };
                 case "CORE_EX1_178": return new[] { Cards.FromId("EX1_178a"), Cards.FromId("EX1_178b") };
                 case "CORE_EX1_573": return new[] { Cards.FromId("EX1_573a"), Cards.FromId("EX1_573b") };
                 case "CORE_ICC_832": return new[] { Cards.FromId("ICC_832a"), Cards.FromId("ICC_832b") };

@@ -460,6 +460,14 @@ namespace SabberStoneCore.CardSets.Standard
                     new ConditionTask(EntityType.TARGET, SelfCondition.IsDead),
                     new FlagTask(true, ComplexTask.SummonRandomMinion(GameTag.CARDRACE, (int)Race.DEMON)))
             }));
+            // VAN_EX1_320 SPELL 5 (Classic-format copy of Bane of Doom, no spell school): EX1_320 with 3 damage
+            cards.Add("VAN_EX1_320", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 } }, new Power
+            {
+                PowerTask = ComplexTask.Create(
+                    new DamageTask(3, EntityType.TARGET),
+                    new ConditionTask(EntityType.TARGET, SelfCondition.IsDead),
+                    new FlagTask(true, ComplexTask.SummonRandomMinion(GameTag.CARDRACE, (int)Race.DEMON)))
+            }));
             // WON_329 MINION 5/5/4: BRM_034 with 5 damage
             cards.Add("WON_329", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_IF_AVAILABLE_AND_DRAGON_IN_HAND, 0 } }, new Power
             {
