@@ -190,10 +190,12 @@ Guard("Tad", () =>
     var row = data.Boss("loot_22_tad");
     var plan = RowPlan("loot_22_tad");
     string[] order = { "UNG_085", "NEW1_029", "LOOTA_102", "OG_024", "EX1_250", "EX1_110", "UNG_919", "EX1_298", "EX1_543", "UNG_852" };
-    Check("B1 the row's plan: Tad with Catch and Release at his own 20 Health, no bonus Mana Crystals, and the wiki's ten minions as a ten-card deck (flag listedDeck)",
+    // The 37.0 card data makes Swamp King Dred cost 6 (it was 7), so the wiki's 1-10 curve now has two 6s and no 7.
+    int[] costs = { 1, 2, 3, 4, 5, 6, 6, 8, 9, 10 };
+    Check("B1 the row's plan: Tad with Catch and Release at his own 20 Health, no bonus Mana Crystals, and the wiki's ten minions as a ten-card deck (flag listedDeck; 37.0 costs 1-6, 6, 8-10)",
         plan.BossHero.Id == "LOOTA_BOSS_22h" && plan.BossHeroPowerId == "LOOTA_BOSS_22p" && plan.BossHealth == 20 && row.FixedHealth && plan.BossStartManaBonus == 0
         && plan.BossDeck.Count == 10 && plan.BossDeck.Select(c => c.Id).OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(order.OrderBy(i => i, StringComparer.Ordinal))
-        && order.Select((id, k) => C(id).Cost == k + 1).All(x => x) && row.HasFlag("listedDeck") && row.Tier == "3" && row.Source.Kind == "authentic",
+        && order.Select((id, k) => C(id).Cost == costs[k]).All(x => x) && row.HasFlag("listedDeck") && row.Tier == "3" && row.Source.Kind == "authentic",
         string.Join(",", plan.BossDeck.Select(c => c.Id + ":" + c.Cost)));
     var g = FightRow("loot_22_tad");
     Controller boss = g.Player2, player = g.Player1;
@@ -210,16 +212,19 @@ Guard("Tad", () =>
     Check("B4 Catch and Release at 1 Mana Crystal pulls Emerald Hive Queen from his deck (the wiki's order, not a random minion); once a turn", first && boss.BoardZone.Count == 1
         && boss.BoardZone[0].Card.Id == "UNG_085" && boss.DeckZone.Count == 9 && !Offered(g));
     var pulled = new List<string> { boss.BoardZone[0].Card.Id };
+    var matched = new List<bool> { true };
     for (int turn = 2; turn <= 10; turn++)
     {
         ClearBoard(g, boss);
         boss.Hero.Damage = 0;
         Round(g);
         boss.UsedMana = 0; boss.BaseMana = turn;
-        if (Power(g)) pulled.Add(boss.BoardZone.Last().Card.Id);
+        bool had = boss.DeckZone.Any(c => C(c.Card.Id).Cost == turn);
+        if (Power(g)) { string id = boss.BoardZone.Last().Card.Id; pulled.Add(id); matched.Add(!had || C(id).Cost == turn); }
     }
-    Check("B5 turn by turn the minion whose Cost equals his Mana Crystals: Queen, Millhouse, Starving Crab, Flamewreathed Faceless, Earth Elemental, Cairne, Swamp King Dred, Ragnaros, King Krush, Tyrantus",
-        pulled.SequenceEqual(order) && boss.DeckZone.Count == 0, string.Join(",", pulled));
+    Check("B5 turn by turn the minion whose Cost equals his Mana Crystals (Queen, Millhouse, Starving Crab, Flamewreathed Faceless, Earth Elemental, a 6, ..., Ragnaros, King Krush, Tyrantus); at 7, with no 7 left (37.0 Dred costs 6), a random minion of his deck",
+        pulled.Count == 10 && matched.All(x => x) && pulled.OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(order.OrderBy(i => i, StringComparer.Ordinal)) && boss.DeckZone.Count == 0,
+        string.Join(",", pulled.Select(i => i + ":" + C(i).Cost)));
     ClearBoard(g, boss); boss.Hero.Damage = 0;
     Round(g);
     string b6 = "damage " + boss.Hero.Damage + " fatigue " + boss.Hero.Fatigue + " offered " + Offered(g) + " board " + boss.BoardZone.Count + " deck " + boss.DeckZone.Count;
