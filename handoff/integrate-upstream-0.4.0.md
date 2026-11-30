@@ -1,0 +1,1006 @@
+# Integrating upstream SoloStone 0.4.0 (and cards waves 1 and 2)
+
+What landed on `wip/land040`, why, what every verify run moved and why, what was re-recorded, and what is left for the
+owner. Branch `wip/land040` (worktree `/home/user/wt/land`), first parent chain from `7a081f0` (our tree before the merge,
+the tip of `claude/hopeful-cannon-e5so77`). Nothing was pushed.
+
+Short version:
+- Upstream 0.4.0 is merged (`e004e3e`) with its follow-ups; the owner decisions below say how the two sides were joined.
+- Cards wave 1 (666 cards) and cards wave 2 (461 cards) are in; both stay out of every pool, Dungeon Run list and snapshot
+  key that existed before them.
+- Exotic Mountseller (DAL_774), which is Dungeon Run loot, now summons a 3-Cost Beast.
+- BASE (`7a081f0`) and LAND (`774c43e`, the tree before wave 2) each ran the whole verification once (every `final.sh`
+  stage). **Every one of the 68,077 lines that differ has a cause** (section 4); none is unattributed.
+- Seven checks failed only because the merged card data or pools changed: their suites now pin the new values (section 6).
+- The verify baselines are re-recorded from the final tree, except the results listed in section 7.3 (open regressions
+  and the hall, which waits for three owner confirmations).
+- Open for the owner: section 5 (regressions found, with a recommendation each), section 5.1 (old Dungeon Run saves),
+  section 13 (steps that need the PC and the client).
+
+## 1. What was integrated and why
+
+Upstream SoloStone 0.4.0 is one snapshot commit (`wip/upstream-0.4.0`, `00be401`) on the 0.1.0 base (`19526e3`) that our
+Dungeon Run line also started from. It was merged with a real merge (`git merge --no-ff`), so the next upstream snapshot
+merges with only its own delta and every hash cited in `handoff/` stays valid. 34 files conflicted; each keeps both
+sides' behaviour (the merge commit's message lists them).
+
+What upstream 0.4.0 brings: the 37.0 card data (1413 changed rows of `facts/violet-hold-2026-09.json`, the owner-approved
+"second exception" of `facts/README.md`), the match random pool (`GameConfig.PoolFormat`, from the offline manifest),
+card identity and reprint links (`CardIdentity`), summons resolving inside the death loop, upstream's location rules
+(#193 cooldown), Hideous Husk's steal cap, taught-spell targeting, the snapshot schema with `ForkExtensions`, save schema
+V17 (Arena, NPC difficulty), native strings for labels, the transport layer, Arena, `tests/run.py` and its suites, CI
+workflows and agent files.
+
+Our follow-ups on top of the merge (first-parent, in order):
+
+| Commit | What |
+|---|---|
+| `60a2f27` | the run generation filter in `RandomCardTask.GetCardList`'s match-pool branch (it was silently lost by the merge) |
+| `99e7f26` | the same filter on `OfflineCardPools.Pick(game, ..., exclude)` |
+| `7aa9874` | Dungeon Run matches keep the frozen Wild legacy pools (`GameConfig.RunPoolsLegacy`, owner decision a) |
+| `0dba32f` | drop our post-loop SUMMON pass, which upstream's in-loop `SummonResolutionStep` made unreachable |
+| `e596de7` | c-gen-9 section M: the run's random pools under the merged engine |
+| `d8db274`, `50104fe` | Arena post-game never claims a Dungeon Run or debug match; placement validation refuses `NeverSettles` matches |
+| `6b17550`, `a0ff62b` | Dungeon Run fights ignore the NPC difficulty (owner decision); the V15 -> V17 save path is checked |
+| `1abb45c` | verify compiles upstream's new `plugin/Npc/**` dependencies into every NPC suite (`verify/Directory.Build.targets`) |
+| `c998770`, `6073154` | upstream's test projects build without the Dungeon Run client code |
+| `e33c455`, `e4d8276` | Dungeon Run button words go through `NativeStrings`; they stay English and the label guard allows them |
+| `5a93225` | `MATCH_RANDOM_POOL` logs whether a match reads the frozen legacy lists |
+| `c7eeade`, `102707b` | upstream's reprint-identity and doomed-minion tests know the Dungeon Run's exact-id sites and enchantments |
+| `5a4f50d` | fork snapshot types append after upstream's ids; the card control cache leaves definition bytes |
+| `2235d4c`, `073d8f0` | the ai-table-gen tool and the regenerated NPC-AI death and trigger tables (owner-approved) |
+| `67ab693` | the Dungeon Run catalog's average costs re-tuned to the 37.0 card data (owner-approved) |
+| `b941d7a` | merge of cards wave 1 and the card-facts generator (section 8) |
+| `826bc34` | Exotic Mountseller fix (section 10) |
+| `a0cc06c`, `774c43e` | NPC-AI rows for the wave-1 ids; the catalog report's card-file hash |
+| `a2aaa7d` | fast-forward to `wip/cards-w2`: cards wave 2, B1-B9 (section 9) |
+
+Why: upstream fixes engine bugs we also hit, brings the 37.0 data the client ships, and every later upstream release
+would cost more to take the longer we waited. The merge keeps Dungeon Run behaving as it was designed and tested where
+the owner chose so (section 2).
+
+## 2. Owner decisions
+
+From the integration (2026-11-27) and the card waves:
+
+| Decision | Where it lives |
+|---|---|
+| a. Dungeon Run run matches keep the frozen legacy Wild lists they were built and tested on (`Cards.AllWild` and friends, `LegacyGenerationV1`), not upstream's match pool. Non-run games take upstream's pool. | `GameConfig.RunPoolsLegacy`, set by `DungeonRunSetup.Configure` for every run match (`7aa9874`) |
+| Accept upstream's 37.0 card rows (costs, stats, races, spell schools of about 286 cards the run uses) | `facts/README.md` (second exception) |
+| Dungeon Run bosses ignore the NPC difficulty setting | `6b17550` |
+| Underbelly Network (JAIL_877) takes upstream's cooldown (our "no refresh wait" fix is dropped) | merge `e004e3e`; the hall shows the move (section 4.9) |
+| Our engine bug fixes are kept where upstream's code differed | the merge resolutions (`e004e3e`); upstream's goldens and ai-golden suites pass on the merged engine (section 7.4) |
+| Regenerate the NPC-AI death and trigger tables on our engine | `073d8f0` |
+| Re-tune the Dungeon Run premade deck average costs to the 37.0 data | `67ab693` |
+| Re-record the verify baselines, goldens and digests only after every moved line is attributed and written here; then without asking again | this document; section 7 |
+| Dungeon Run button text stays English in non-English clients | `e33c455`, `e4d8276` |
+| Cards waves: every wave card is in `AddedCards`, outside every pool and list that existed before | `engine/SabberStoneCore/src/CardSets/Client/AddedCards.cs` |
+| Wave 2: borrowing a condition enchantment is fine (TSC_007 and TSC_013 use TSC_647e, TOY_644 uses JAIL_997e3, WORK_009 uses DAL_568e: identical engine behaviour, and the 37.0 export 254477 has no row of their own) | wave-2 B5-B9 commits |
+| Wave 2: fix DAL_774 Exotic Mountseller too | `826bc34` |
+| Wave 2 rulings: B10 (33 frozen-list stubs) waits for the medium wave behind a wave gate, because filling them would change Dungeon Run generation; the 8 medium cards are not in wave 2; `Card.SetPrintedPoisonous` accepted (VAN_EX1_170, VAN_EX1_522); `1207d53` accepted (wave reprints copy their original's engine rule tags, so five wave-1 reprints play as their originals; not reachable from any pool); the TID_075 Shellshot fix `d858d0b` (keeps going until a wave would deal 0, like CATA_491); `MagneticTask(string enchantmentId)` (`13a9dff`; old uses unchanged, no key moved); MIS_100's explicit destroy step; the wave-1 CORE_BOT_* magnetize crash fixed (`1950a9e`, our own bug, unreachable but broken) | `wip/cards-w2` |
+| This private repository: upstream's public release scan runs only by hand | `.github/workflows/scan.yml` (section 12) |
+
+## 3. How the comparison was made
+
+BASE (`/home/user/wt/base`, `7a081f0`) and LAND (`/home/user/wt/land`, `774c43e`) each ran every stage once:
+`verify/bin/final.sh engine builds runs1 enc rules06 cross06 released runs2 same hall released-all w1 w2 rules05 cross05
+w4 w5 w6 c25 p9`. Every BASE output file was diffed with its LAND file (CR ignored; a replaced line counts once per side,
+as `diff | grep -c '^[<>]'` counts it). Each differing line got exactly one cause:
+
+| Cause | Tree that first shows it | What it is |
+|---|---|---|
+| **M** | `5a4f50d` | the upstream 0.4.0 merge `e004e3e` and its follow-ups (engine, the 37.0 card data, snapshot schema, identity and reprints, native strings, transport) |
+| **T** | `073d8f0` | the regenerated NPC-AI death and trigger tables |
+| **C** | `67ab693` | the catalog average-cost re-tune (only `data/dungeon-run/catalog-v1.json` and a doc hash change) |
+| **W** | `b941d7a` | cards wave 1 and the generator |
+| **D** | `826bc34` | the DAL_774 fix |
+| **W+** | `774c43e` | the tail (`a0cc06c`: NPC-AI rows for wave-1 ids; a doc) |
+| **N** | none | timing columns (`(N.Ns)`, `TIME <n>s`, `Time Elapsed`), build-warning order, NuGet restore state, worktree paths, known-nondeterministic detail lines |
+
+The bisect chain: scratch exports of each chain commit (`git archive`, each with its own engine build) ran the same modes,
+once per point; the suites without a stage record were rebuilt in scratch against each export. A line is attributed to the
+step after which it holds its LAND value (for a summary line, the cause of the field it reports last). The chain is
+deterministic: every point that should equal an existing record did so byte for byte (for example the `67ab693` rerun of
+every rules and cross mode equals LAND; the tail step changes 0 lines), and every mode's run 1 equals its run 2 in both
+trees. `git diff 7a081f0 774c43e` is empty for `verify/bin`, `verify/lib`, `verify/baseline` and the bosspilot harnesses,
+so every move comes from the product, not the harness.
+
+The machine was shared with other runs during parts of the bisect (load 10-20); the outputs were still deterministic, so
+the load only moved timing columns (N).
+
+## 4. Results, stage by stage
+
+| Stage | Lines moved | M | T | C | W | D | N | Unattributed | Checks PASS -> FAIL, faults |
+|---|---|---|---|---|---|---|---|---|---|
+| engine | 6 | 1 | | | | 1 | 4 | 0 | none (0 warnings, 0 errors both) |
+| builds | 210 | | | | | | 210 | 0 | none (every build exit 0) |
+| runs1 | 1287 | 1060 | 17 | 67 | 15 | 2 | 126 | 0 | 14 FAIL lines in 10 suites (4.2) |
+| runs2 | 1273 | 1060 | 17 | 67 | 15 | 2 | 112 | 0 | as runs1 |
+| same | 76 | 68 | | 4 | 4 | | | 0 | follows runs1 |
+| released | 554 | 387 | | 91 | | | 76 | 0 | none |
+| released-all | 2730 | 1484 | 122 | 808 | | | 316 | 0 | none |
+| enc | 2596 | 888 | 126 | 1384 | | | 198 | 0 | none |
+| hall | 1303 | 357 | | | | | 946 | 0 | 37 audit tests / 84 checks (4.9) |
+| rules05 | 2280 | 1361 | 168 | 619 | | | 132 | 0 | none |
+| cross05 | 2304 | 1180 | 178 | 768 | | | 178 | 0 | cross-w2-DALA_863 (5.4) |
+| rules06 | 2680 | 1487 | 84 | 819 | | | 290 | 0 | rules06-ULDA_709 (5.5) |
+| cross06 | 2292 | 1196 | 36 | 812 | | | 248 | 0 | none |
+| w1 | 2046 | 749 | 146 | 997 | | | 154 | 0 | none (f04-boss FAIL -> PASS) |
+| w2 | 2258 | 869 | 133 | 1000 | | | 256 | 0 | seeds07-19000 FAULT (5.3) |
+| w4 | 2052 | 642 | 120 | 1068 | | | 222 | 0 | none |
+| w5 | 3402 | 1080 | 178 | 1876 | | 32 | 236 | 0 | none |
+| w6 | 25190 | 740 | 193 | 24113 | | | 144 | 0 | enc22-seeds-a crash (5.2; 22952 of the C lines are its stack trace) |
+| c25 | 484 | 264 | 56 | 152 | | | 12 | 0 | none (sweep25-c's FAULT is in BASE too) |
+| p9 | 13054 | 7624 | 1598 | 1850 | | 40 | 1942 | 0 | pairs9-7 FAULT (5.1b) |
+
+W moves only randplay's `cards=` line, c-sched-9's new check BD32, c-secretsearch's Widen reference (two FAILs) and the
+c-deckops pass count; D moves only the engine md5, the randplay fingerprint and the games that meet Flight Master
+Belnaara, whose deck holds DAL_774 (w5 enc14-flight and enc14-seeds, nine p9 cases). The tail moves nothing. T moves the
+known suite lines (c-companions-D X1, c-starters-F10 T5, c-treasures-F2 T33, F5 T29, F8 T21, F12 T30, F13 T20) and, beyond
+the known list, the shrine and other bosspilot modes whose bosses read the tables. C moves much more than the cost review
+measured: every mode that drafts from the catalog (the bosspilot walks take the first offered bundle, and 12 entries
+changed cost band), c-econ-9, c-longrun-9, c-enc-25's details and c-secretsearch's catalog games. M is one block: the
+merged engine and the 37.0 data (a scratch export with BASE's facts file, `x/Mfacts`, splits it: in enc, 375 positions
+return to BASE with the old facts, 69 are engine and plugin code).
+
+The tables below keep, per suite or mode, the lines moved and their causes; the full evidence column of each row is in the
+compare write-ups (section 14).
+
+### 4.1 engine, builds
+
+| file | lines moved | cause | evidence |
+|---|---|---|---|
+| final-engine.log | 2 | M 1, D 1 | 'engine md5 b8159b68...' is gone at 5a4f50d (md5 2ff979d6..., the same at 073d8f0 and 67ab693); 'engine md5 7b6af042...' first appears at 826bc34 (cmp/x/826bc34 engine-out; b941d7a gives 7459b8c3..., so wave 1 changed it in between and the DAL_774 fix gave the land value). '0 Warning(s) 0 Error(s)' unchanged |
+| builds/engine.txt | 4 | N 4 | 'Time Elapsed' and 'Restored ... (in 1.11 sec)' vs 'All projects are up-to-date for restore' (NuGet restore state of the fresh BASE worktree) |
+| **total** | **6** | M 1, D 1, N 4 |  |
+
+| files | lines moved | cause | evidence |
+|---|---|---|---|
+| all 95 build logs | 190 | N | 'Time Elapsed hh:mm:ss' |
+| c-acts, c-dkdh-supply, c-heroes, c-runlayer, c-secretscan | 20 | N | the two CS0649 warnings (AdmissionRule.Requires, DungeonRun.ForbiddenPairLog) print in the other order; same set of warnings. Four identical --no-incremental rebuilds of a scratch copy of c-acts against LAND printed them in order A,B / B,A / A,B / B,A, so the order is not deterministic |
+| **total** | **210** | N 210 |  |
+
+### 4.2 runs1, runs2 (suite logs)
+
+Run files (runs/<suite>-1.txt) below; final-runs1.log adds 134 lines (N 108 timing, M 22 and W 4 result lines). runs2 moves exactly as runs1 line for line (1149 run-file lines: M 1038, C 67, T 17, N 14, W 11, D 2; final-runs2.log 124: N 98, M 22, W 4); run 1 = run 2 in both trees except c-secretsearch's timing lines and c-longrun-9's TIME line. Suites whose run file is identical in BASE and LAND: c-catalog, c-content, c-dkdh-supply, c-enc-07, c-enc-08, c-enc-12 to c-enc-17, c-enc-20, c-enc-22 to c-enc-24, c-enc-engine, c-enc-model, c-enc-secrets, c-ends-9, c-heroes, c-rules-9, c-runctx, c-runlayer, c-secretscan, c-shrine-core, c-shrine-upgrades, c-shrines-S1 to S3, c-teammates-T1, c-upgrades, c-w1fix, c-w3fix, c-w4fix, c-w5fix.
+
+| suite | lines moved | cause | evidence |
+|---|---|---|---|
+| c-acts | 2 | C 2 | A6 digest DDE3676B5A519BEE -> 29B8CE9D19CFD15C, the known C move (the cost review; int tag 5 equals land) |
+| c-admission | 3 | M 3 | FAIL 'engine: a non-run game filters nothing' first at 5a4f50d: upstream 0.4.0 GameConfig.PoolFormat defaults to Standard ('Wild is Standard plus an empty extension hook'), so a plain FT_WILD game's GetCardList no longer yields BOT_257 (Wild-only); the check's last clause fails, not the filter (FiltersGenerated and BlocksGenerated are unchanged code) |
+| c-collectibles-A | 2 | M 2 | GVG_108 transform sample ids: random-pool / RNG moves under the merged engine, present at 5a4f50d |
+| c-collectibles-B | 8 | M 8 | B36/B37 Flunky ids (CFM_653 -> CFM_652) random moves; B63 FAIL '(False True True 7)': 37.0 facts give ULD_258 Armagedillo HEALTH (tag 45) 8, was 7, so 'played' (cost 6, 4/7) is false while the +2/+2 still works; RESULT 107/1 = that FAIL (C only removed the avgCost FAIL M had added) |
+| c-collectibles-C | 4 | M 4 | G5/B3 random ids and OG_044 3/5 -> 3/6 (37.0 stats), present at 5a4f50d |
+| c-companions-D | 8 | T 4, M 4 | T: X1 TRLA_188 (known, new death row TRLA_809e2; turns 18->20, decisions 30->38); M: X1 TRLA_172 line at 5a4f50d |
+| c-deckops | 7 | M 5, C 2 | D12 FAIL '8 of 20' PowerHistory vs the pre-change engine, first at 5a4f50d (merged engine history differs; same on int and cards-w1 per the wave-1 compare); T1/L1 notes the known C move; 181/1 = W's 3 new D9 checks (f2c596e) + C's T6 fix, the remaining FAIL is M's D12 |
+| c-deferrals | 8 | M 8 | T30 game lines (turns/decisions), at 5a4f50d |
+| c-dkdh-play | 60 | M 60 | game lines of all 88 games at 5a4f50d; FAIL EDR_421 Omen never played (2 attempts, 15/14-turn games) identical at 5a4f50d, int and cards-w1 |
+| c-econ-9 | 26 | C 22, M 4 | 4 lines at 5a4f50d; the other 22 (walk steps 81930->81916, A3/A5/A6/A9/G3 shares) appear between 073d8f0 and 67ab693: rebuilt in wt/int (scratch cmp/pb/int) = land exactly, r5/post differs on exactly these lines -> C (draft weights) |
+| c-enc-09 | 6 | M 6 | B1/B5 FAIL: 37.0 facts UNG_919 Swamp King Dred COST 7 -> 6 (tag 48), breaking the wiki curve the check pins; present at 5a4f50d |
+| c-enc-10 | 2 | M 2 | O2 random 1-Cost sample ids at 5a4f50d |
+| c-enc-11 | 10 | M 10 | J2 random pick BOT_066 -> BOT_107 (Missile Launcher, 1 damage to all others at end of turn) at 5a4f50d; probe (scratch cmp/probe/enc11) shows at J4 the shrine is already a corpse and re-formed awake before the power is aimed (targetable False, board TRLA_154,BOT_107): the Launcher killed it, so J4 FAIL is a fixture artifact of the moved random pick; L2 'kings True -> False' detail (MoveToDeck now drops the CS2_092e enchantment) at 5a4f50d |
+| c-enc-18 | 4 | M 4 | I3 pool 137 -> 136 and L2 random id, at 5a4f50d |
+| c-enc-19 | 6 | M 6 | L1-L3 Elemental Discover ids/pool 62 -> 65, at 5a4f50d |
+| c-enc-21 | 4 | M 4 | I1/I2 Demon pool 24 -> 25 and ids, at 5a4f50d |
+| c-enc-25 | 22 | M 13, C 9 | L1/L4 FAILs present at 5a4f50d (old saves' step digests differ from line 20: a draft line identical except the state digest; 37.0 costs); C: the 9 detail lines (C4 ULDA_038 34 -> 35, L1 '165' -> '262 lines differ', L4 notes) move between 073d8f0 and 67ab693: rebuilt in wt/int = land, wt/dal774 (073d8f0+DAL) = r5/post |
+| c-gen-9 | 53 | M 53 | +18 section M checks (e596de7, a merge follow-up) and W0 tag notes: 37.0 facts moved TOPDECK (377) to CASTSWHENDRAWN (1077) on the Casts When Drawn spells and on AT_130 Sea Reaver, so W0c FAILs (AT_130 cwd 1); G digests at 5a4f50d |
+| c-heroes-F14 | 20 | M 20 | game lines at 5a4f50d |
+| c-heroes-F6 | 6 | M 6 | game lines at 5a4f50d |
+| c-heroes-F9 | 8 | M 8 | game lines at 5a4f50d |
+| c-longrun-9 | 44 | C 26, M 16, N 2 | N: 'TIME <n>s' (left out by same.sh); M: 16 lines at 5a4f50d; C: the other 26 (W/D4 notes, D1 step and reload counts) move between r5/post and a rebuild in wt/int (= land exactly, TIME excepted) |
+| c-p7fix | 4 | M 4 | K6/W2 decision counts at 5a4f50d |
+| c-review-F18 | 6 | M 6 | game lines at 5a4f50d |
+| c-rules-05 | 2 | M 2 | detail line at 5a4f50d |
+| c-rules-06 | 4 | C 4 | V5 offers 30 -> 28, V7 picked cards: the known C move (the cost review) |
+| c-sched-9 | 3 | W 3 | new check BD32 (wave cards refused by CardReason, f2c596e changed verify/suites/p9/c-sched-9/Program.cs) and RESULT 73/0 -> 74/0 |
+| c-secretsearch | 42 | M 18, N 16, W 6, C 2 | N: '(N.Ns)' timing lines; M: 18 game lines equal at 5a4f50d; C: 'catalog HUNTER floor 6 -> player/boss' moves between r5/post and the wt/int rebuild; W: 2 FAIL + 2 FAILED + SUMMARY lines 'no-prior worlds identical to the old builder (53 vs 66)': wt/int rebuild passes 692/0, wt/cards rebuild (wave 1 on 5a4f50d) fails the same way; 0cd431a made FairBotState.AllImplementedSecrets skip AddedCards, the suite's OldWorlds reference still takes every implemented Secret of Cards.All (wave Secret reprints included) |
+| c-starters-F10 | 26 | M 20, T 6 | T: the 5 known T5 lines (+1 split pair); M: game lines at 5a4f50d |
+| c-teammates-T2 | 4 | M 4 | game lines at 5a4f50d |
+| c-treasures-F1 | 14 | M 14 | game lines at 5a4f50d |
+| c-treasures-F11 | 40 | M 40 | game lines at 5a4f50d |
+| c-treasures-F12 | 20 | M 19, T 1 | T: T30 ULDA_110 (known); rest at 5a4f50d |
+| c-treasures-F13 | 32 | M 31, T 1 | T: T20 ULDA_101 (known); rest at 5a4f50d |
+| c-treasures-F2 | 32 | M 31, T 1 | T: T33 (known); rest at 5a4f50d |
+| c-treasures-F3 | 14 | M 14 | game lines at 5a4f50d |
+| c-treasures-F4 | 16 | M 16 | game lines at 5a4f50d |
+| c-treasures-F5 | 36 | M 34, T 2 | T: T29 GILA_825 (known); rest at 5a4f50d |
+| c-treasures-F7 | 32 | M 32 | game lines at 5a4f50d |
+| c-treasures-F8 | 31 | M 29, T 2 | T: T21 DALA_743 (known); T1 FAIL: 37.0 facts moved LOOT_106t Scroll of Wonder from TOPDECK (377) to CASTSWHENDRAWN (1077), the check reads [TOPDECK]==1 (the engine reads Power.TopdeckTask, Draw.cs:112); rest at 5a4f50d |
+| randplay | 8 | M 4, W 2, D 2 | cards=10713 -> 11378: W (wt/cards randplay-1); fingerprint: changed at 5a4f50d (B/Sa5...) and again by the DAL_774 card change, its land value EsiHRCR... first in wt/dal774 randplay-1; regkeys hash and digest: M (int tag 9, 11-26 21:16, already BDA5B49253AC50A6) |
+| randplay-games | 400 | M 400 | M: identical to wt/int randplay-games-9 (11-26 21:16, between 60a2f27 and 7aa9874) and every later stage |
+| selfplay | 2 | M 2 | M: digest B79E3FAF857F2844 already in wt/int selfplay-9 (11-26 21:16); unchanged through cards, dal774, int tag 5 |
+| selfplay-games | 72 | M 72 | M: identical to wt/int selfplay-games-9 and every later stage |
+| **total** | **1153** | M 1038, C 67, N 18, T 17, W 11, D 2 |  |
+
+Pass/fail that moved (final-runs1.log; every other suite is unchanged):
+
+| Suite | BASE | LAND | Final tree (after section 6) |
+|---|---|---|---|
+| c-admission | 4117/0 | 4116/1 | 4117/0 |
+| c-deckops | 179/0 | 181/1 | 182/0 |
+| c-treasures-F8 | 256/0 | 255/1 | 256/0 |
+| c-dkdh-play | 5/0 | 4/1 | 4/1 |
+| c-collectibles-B | 108/0 | 107/1 | 108/0 |
+| c-enc-09 | 166/0 | 164/2 | 166/0 |
+| c-secretsearch | 692/0 | 690/2 | 692/0 |
+| c-enc-11 | 109/0 | 108/1 | 109/0 |
+| c-enc-25 | 42/0 | 39/3 | 39/3 |
+| c-sched-9 | 73/0 | 74/0 | 74/0 |
+| c-gen-9 | 92/0 | 110/1 | 111/0 |
+| selfplay digest | 2CE546A18F96DCBC | B79E3FAF857F2844 | B79E3FAF857F2844 |
+| randplay digest | D636637696A3BCE4 | BDA5B49253AC50A6 | BDA5B49253AC50A6 |
+
+### 4.3 same
+
+`verify/baseline` is the same in both trees and every run-1-vs-2 verdict is unchanged, so each line re-reports its suite's run-1 move (2 lines per suite).
+
+| suite | lines moved | cause |
+|---|---|---|
+| c-admission | 2 | M |
+| c-acts | 2 | C |
+| c-deferrals | 2 | M |
+| c-deckops | 2 | M |
+| c-heroes-F14 | 2 | M |
+| c-heroes-F6 | 2 | M |
+| c-heroes-F9 | 2 | M |
+| c-starters-F10 | 2 | M |
+| c-treasures-F1 | 2 | M |
+| c-treasures-F11 | 2 | M |
+| c-treasures-F13 | 2 | M |
+| c-treasures-F2 | 2 | M |
+| c-treasures-F3 | 2 | M |
+| c-treasures-F4 | 2 | M |
+| c-treasures-F5 | 2 | M |
+| c-treasures-F7 | 2 | M |
+| c-treasures-F8 | 2 | M |
+| c-dkdh-play | 2 | M |
+| c-review-F18 | 2 | M |
+| c-teammates-T2 | 2 | M |
+| c-p7fix | 2 | M |
+| c-collectibles-A | 2 | M |
+| c-collectibles-B | 2 | M |
+| c-collectibles-C | 2 | M |
+| c-rules-05 | 2 | M |
+| c-rules-06 | 2 | C |
+| c-enc-09 | 2 | M |
+| c-enc-10 | 2 | M |
+| c-secretsearch | 2 | W |
+| selfplay | 2 | M |
+| randplay | 2 | M |
+| c-enc-11 | 2 | M |
+| c-enc-18 | 2 | M |
+| c-enc-19 | 2 | M |
+| c-enc-21 | 2 | M |
+| c-enc-25 | 2 | M |
+| c-sched-9 | 2 | W |
+| c-gen-9 | 2 | M |
+| **total** | **76** | M 68, C 4, W 4 |
+
+### 4.4 released, released-all
+
+Both trees: faults 0, fallbacks 0, swallowed leaf exceptions 0, a and b runs identical. Result files (-b equals -a):
+
+| mode (bp-<mode>-a.txt; -b.txt identical) | lines moved | cause | evidence |
+|---|---|---|---|
+| run | 50 | M 50 | every moved line is in the 5a4f50d rebuild (scratch cmp/pb/c5a4f50d), which equals land exactly; the wt/int bp-run-a.txt (073d8f0, 03:56) also equals land |
+| act | 66 | M 45, C 21 | M lines in the 5a4f50d rebuild; 073d8f0 rebuild = 5a4f50d on the moved lines (T 0); C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0). The act harness drafts from the catalog, so the avgCost bands move it |
+| **total** | **116** | M 95, C 21 |  |
+
+All files per mode:
+
+| mode | lines moved | cause |
+|---|---|---|
+| run | 252 | M 200, N 52 |
+| act | 292 | M 182, C 86, N 24 |
+| final-released.log | 10 | M 5, C 5 |
+| **total** | **554** | M 387, C 91, N 76 |
+
+| mode (bp-<mode>-a.txt; -b.txt identical) | lines moved | cause | evidence |
+|---|---|---|---|
+| fixture | 48 | M 48 | all lines in the 5a4f50d rebuild; 073d8f0 and 67ab693 rebuilds equal land |
+| catalog | 68 | M 39, C 29 | M lines in the 5a4f50d rebuild; C lines first in the 67ab693 rebuild (catalog draft weights), which equals land exactly |
+| shrine | 66 | M 39, C 22, T 5 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineS2 | 60 | M 34, C 16, T 10 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineS3 | 64 | M 35, C 27, T 2 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineU | 68 | M 47, C 20, T 1 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineT1 | 62 | M 37, C 20, T 5 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineT2 | 68 | M 34, C 27, T 7 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineD | 76 | M 44, C 32 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| **total** | **580** | M 357, C 193, T 30 |  |
+
+All files per mode:
+
+| mode | lines moved | cause |
+|---|---|---|
+| fixture | 252 | M 196, N 56 |
+| catalog | 304 | M 158, C 118, N 28 |
+| shrine | 300 | M 160, C 88, N 32, T 20 |
+| shrineS2 | 288 | M 140, C 64, N 44, T 40 |
+| shrineS3 | 290 | M 142, C 110, N 30, T 8 |
+| shrineU | 302 | M 192, C 80, N 26, T 4 |
+| shrineT1 | 300 | M 152, C 80, N 48, T 20 |
+| shrineT2 | 310 | M 138, C 110, N 34, T 28 |
+| shrineD | 326 | M 178, C 130, N 18 |
+| final-released-all.log | 58 | M 28, C 28, T 2 |
+| **total** | **2730** | M 1484, C 808, N 316, T 122 |
+
+### 4.5 enc
+
+No faults, fallbacks, failed checks or stderr output in either tree; all 329 game rows read checks ok.
+
+| suite (bosspilot mode) | lines moved | cause |
+|---|---|---|
+| enc09 | 168 | M 40, C 108, N 20 |
+| enc09-seeds | 174 | M 40, C 118, N 16 |
+| enc09-auto | 114 | M 26, C 76, N 12 |
+| enc09-finals | 156 | M 42, T 8, C 92, N 14 |
+| enc09-rooms | 114 | M 26, C 76, N 12 |
+| enc09-cards | 172 | M 16, T 8, C 118, N 30 |
+| enc10 | 238 | M 96, C 126, N 16 |
+| enc10-nab | 92 | M 32, T 8, C 52 |
+| enc10-seeds | 252 | M 88, T 24, C 134, N 6 |
+| enc10-hagatha | 56 | M 16, C 36, N 4 |
+| enc10a | 246 | M 98, T 20, C 104, N 24 |
+| enc10b | 230 | M 96, T 16, C 110, N 8 |
+| enc10-cards | 270 | M 48, T 18, C 172, N 32 |
+| enc10-shrine | 314 | M 224, T 24, C 62, N 4 |
+| **total** | **2596** | **M 888, T 126, C 1384, N 198** |
+
+Boss wins at each chain point (base / M / T / C / W / D / LAND): enc09 15/15/15/14/14/14/14, enc09-seeds 15/14/..., enc09-auto 11 -> 10 (C), enc09-finals 20 -> 19 (M), enc09-rooms 7 -> 7, enc09-cards 23 -> 24 (M), enc10 23 -> 24 (T), enc10-nab 10 -> 9 (M), enc10-seeds 24 -> 23 (C), enc10-hagatha 6, enc10a 25, enc10b 22, enc10-cards 17 -> 16 (C), enc10-shrine 31 -> 30 (M). `power-unused` (a report column) moves in enc09, enc09-seeds, enc10-shrine (1 -> 0) and enc10-seeds (0 -> 1), all C.
+
+### 4.6 rules05, cross05, rules06, cross06
+
+Every mode was rerun at 5a4f50d, 073d8f0 and 67ab693; on all 78 the 67ab693 rerun equals LAND byte for byte, so W, D and the tail move nothing here. The last column: game lines with checks ok / FAIL, boss wins, failed checks, exit of runs 1/2.
+
+#### rules05
+
+| suite (mode) | lines moved | cause | base -> land (game lines ok/FAIL, boss wins, failed checks, exit runs 1/2) |
+|---|---|---|---|
+| rules05-DALA_829 | 130 | M 73, T 8, C 37, N 12 | 16/0, 11, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules05-DALA_831 | 92 | M 64, C 22, N 6 | 12/0, 8, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| rules05-DALA_832 | 124 | M 81, T 4, C 33, N 6 | 16/0, 10, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules05-DALA_833 | 94 | M 64, C 22, N 8 | 12/0, 8, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| rules05-DALA_851 | 132 | M 91, T 4, C 31, N 6 | 16/0, 13, 0, 0/0 -> 16/0, 12, 0, 0/0 |
+| rules05-DALA_852 | 130 | M 75, T 4, C 39, N 12 | 16/0, 10, 0, 0/0 -> 16/0, 12, 0, 0/0 |
+| rules05-DALA_853 | 128 | M 71, T 4, C 43, N 10 | 16/0, 9, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules05-DALA_854 | 142 | M 59, T 54, C 29 | 16/0, 11, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules05-DALA_855 | 128 | M 75, T 4, C 39, N 10 | 16/0, 12, 0, 0/0 -> 16/0, 13, 0, 0/0 |
+| rules05-DALA_856 | 128 | M 71, T 4, C 43, N 10 | 16/0, 10, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules05-DALA_858 | 126 | M 80, C 38, N 8 | 16/0, 9, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules05-DALA_859 | 132 | M 89, T 8, C 29, N 6 | 16/0, 10, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules05-DALA_860 | 130 | M 83, C 43, N 4 | 16/0, 10, 0, 0/0 -> 16/0, 12, 0, 0/0 |
+| rules05-DALA_861 | 128 | M 76, T 8, C 34, N 10 | 16/0, 9, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules05-DALA_862 | 138 | M 95, T 4, C 35, N 4 | 16/0, 11, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules05-DALA_863 | 122 | M 76, T 10, C 24, N 12 | 16/0, 10, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules05-DALA_865 | 142 | M 59, T 48, C 35 | 16/0, 13, 0, 0/0 -> 16/0, 14, 0, 0/0 |
+| rules05-DALA_867 | 134 | M 79, T 4, C 43, N 8 | 16/0, 7, 0, 0/0 -> 16/0, 8, 0, 0/0 |
+
+#### cross05
+
+| suite (mode) | lines moved | cause | base -> land (game lines ok/FAIL, boss wins, failed checks, exit runs 1/2) |
+|---|---|---|---|
+| cross-w2-DALA_829 | 132 | M 70, T 8, C 46, N 8 | 14/0, 12, 0, 0/0 -> 14/0, 11, 0, 0/0 |
+| cross-w2-DALA_831 | 128 | M 76, C 40, N 12 | 14/0, 11, 0, 0/0 -> 14/0, 11, 0, 0/0 |
+| cross-w2-DALA_832 | 136 | M 74, T 14, C 36, N 12 | 14/0, 10, 0, 0/0 -> 14/0, 12, 0, 0/0 |
+| cross-w2-DALA_833 | 122 | M 66, C 42, N 14 | 14/0, 14, 0, 0/0 -> 14/0, 13, 0, 0/0 |
+| cross-w2-DALA_851 | 136 | M 88, T 8, C 36, N 4 | 14/0, 11, 0, 0/0 -> 14/0, 12, 0, 0/0 |
+| cross-w2-DALA_852 | 120 | M 58, C 50, N 12 | 13/0, 13, 0, 0/0 -> 13/0, 10, 0, 0/0 |
+| cross-w2-DALA_853 | 108 | M 46, C 46, N 16 | 13/0, 10, 0, 0/0 -> 13/0, 12, 0, 0/0 |
+| cross-w2-DALA_854 | 136 | M 54, T 42, C 36, N 4 | 14/0, 10, 0, 0/0 -> 14/0, 11, 0, 0/0 |
+| cross-w2-DALA_855 | 126 | M 62, T 4, C 50, N 10 | 14/0, 12, 0, 0/0 -> 14/0, 12, 0, 0/0 |
+| cross-w2-DALA_856 | 126 | M 66, T 8, C 42, N 10 | 14/0, 12, 0, 0/0 -> 14/0, 10, 0, 0/0 |
+| cross-w2-DALA_858 | 130 | M 66, T 8, C 50, N 6 | 14/0, 11, 0, 0/0 -> 14/0, 10, 0, 0/0 |
+| cross-w2-DALA_859 | 104 | M 56, T 4, C 32, N 12 | 14/0, 9, 0, 0/0 -> 14/0, 9, 0, 0/0 |
+| cross-w2-DALA_860 | 128 | M 70, C 46, N 12 | 14/0, 11, 0, 0/0 -> 14/0, 14, 0, 0/0 |
+| cross-w2-DALA_861 | 132 | M 78, T 4, C 42, N 8 | 14/0, 10, 0, 0/0 -> 14/0, 11, 0, 0/0 |
+| cross-w2-DALA_862 | 124 | M 62, C 46, N 16 | 14/0, 12, 0, 0/0 -> 14/0, 11, 0, 0/0 |
+| cross-w2-DALA_863 | 146 | M 72, T 24, C 42, N 8 | 14/0, 10, 0, 0/0 -> 13/1, 11, 1, 1/1 |
+| cross-w2-DALA_865 | 136 | M 54, T 42, C 36, N 4 | 14/0, 14, 0, 0/0 -> 14/0, 13, 0, 0/0 |
+| cross-w2-DALA_867 | 134 | M 62, T 12, C 50, N 10 | 14/0, 9, 0, 0/0 -> 14/0, 9, 0, 0/0 |
+
+#### rules06
+
+| suite (mode) | lines moved | cause | base -> land (game lines ok/FAIL, boss wins, failed checks, exit runs 1/2) |
+|---|---|---|---|
+| rules06-ULDA_702 | 140 | M 96, T 4, C 34, N 6 | 16/0, 9, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules06-ULDA_705 | 132 | M 75, C 43, N 14 | 16/0, 10, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules06-ULDA_706 | 100 | M 64, C 22, N 14 | 12/0, 10, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| rules06-ULDA_707 | 126 | M 67, C 43, N 16 | 16/0, 11, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules06-ULDA_708 | 120 | M 51, T 12, C 39, N 18 | 16/0, 12, 0, 0/0 -> 16/0, 12, 0, 0/0 |
+| rules06-ULDA_709 | 132 | M 84, C 38, N 10 | 16/0, 8, 0, 0/0 -> 15/1, 10, 1, 1/1 |
+| rules06-ULDA_710 | 140 | M 91, T 4, C 39, N 6 | 16/0, 11, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules06-ULDA_711 | 130 | M 71, T 4, C 43, N 12 | 16/0, 8, 0, 0/0 -> 16/0, 8, 0, 0/0 |
+| rules06-ULDA_712 | 126 | M 80, T 4, C 34, N 8 | 16/0, 14, 0, 0/0 -> 16/0, 13, 0, 0/0 |
+| rules06-ULDA_713 | 136 | M 84, T 4, C 38, N 10 | 16/0, 14, 0, 0/0 -> 16/0, 13, 0, 0/0 |
+| rules06-ULDA_714 | 126 | M 71, T 4, C 35, N 16 | 16/0, 8, 0, 0/0 -> 16/0, 9, 0, 0/0 |
+| rules06-ULDA_715 | 110 | M 66, T 8, C 16, N 20 | 16/0, 11, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules06-ULDA_719 | 128 | M 81, T 4, C 25, N 18 | 16/0, 10, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules06-ULDA_720 | 136 | M 94, T 4, C 28, N 10 | 16/0, 9, 0, 0/0 -> 16/0, 8, 0, 0/0 |
+| rules06-ULDA_721 | 116 | M 45, T 8, C 41, N 22 | 16/0, 13, 0, 0/0 -> 16/0, 12, 0, 0/0 |
+| rules06-ULDA_724 | 132 | M 75, C 43, N 14 | 16/0, 11, 0, 0/0 -> 16/0, 10, 0, 0/0 |
+| rules06-ULDA_729 | 136 | M 45, C 81, N 10 | 16/0, 11, 0, 0/0 -> 16/0, 13, 0, 0/0 |
+| rules06-ULDA_801 | 120 | M 46, C 48, N 26 | 16/0, 9, 0, 0/0 -> 16/0, 9, 0, 0/0 |
+| rules06-ULDA_802 | 128 | M 55, T 8, C 47, N 18 | 16/0, 10, 0, 0/0 -> 16/0, 9, 0, 0/0 |
+| rules06-ULDA_803 | 134 | M 79, T 8, C 39, N 8 | 16/0, 11, 0, 0/0 -> 16/0, 11, 0, 0/0 |
+| rules06-ULDA_804 | 132 | M 67, T 8, C 43, N 14 | 16/0, 9, 0, 0/0 -> 16/0, 12, 0, 0/0 |
+
+#### cross06
+
+| suite (mode) | lines moved | cause | base -> land (game lines ok/FAIL, boss wins, failed checks, exit runs 1/2) |
+|---|---|---|---|
+| cross06-w3-ULDA_702 | 112 | M 56, T 4, C 40, N 12 | 12/0, 10, 0, 0/0 -> 12/0, 7, 0, 0/0 |
+| cross06-w3-ULDA_705 | 112 | M 64, C 36, N 12 | 12/0, 9, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_706 | 120 | M 76, C 36, N 8 | 12/0, 10, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_707 | 110 | M 60, T 4, C 36, N 10 | 12/0, 10, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_708 | 112 | M 68, C 32, N 12 | 12/0, 8, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_709 | 116 | M 68, C 40, N 8 | 12/0, 9, 0, 0/0 -> 12/0, 9, 0, 0/0 |
+| cross06-w3-ULDA_710 | 116 | M 64, C 44, N 8 | 12/0, 8, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_711 | 120 | M 64, T 4, C 40, N 12 | 12/0, 7, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| cross06-w3-ULDA_712 | 96 | M 48, C 32, N 16 | 12/0, 10, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_713 | 114 | M 64, T 4, C 40, N 6 | 12/0, 11, 0, 0/0 -> 12/0, 9, 0, 0/0 |
+| cross06-w3-ULDA_714 | 94 | M 48, C 24, N 22 | 12/0, 7, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| cross06-w3-ULDA_715 | 108 | M 48, T 4, C 44, N 12 | 12/0, 8, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_719 | 104 | M 64, C 28, N 12 | 11/0, 8, 0, 0/0 -> 11/0, 7, 0, 0/0 |
+| cross06-w3-ULDA_720 | 114 | M 64, T 12, C 24, N 14 | 12/0, 10, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| cross06-w3-ULDA_721 | 100 | M 36, C 44, N 20 | 12/0, 9, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| cross06-w3-ULDA_724 | 96 | M 48, C 32, N 16 | 12/0, 9, 0, 0/0 -> 12/0, 10, 0, 0/0 |
+| cross06-w3-ULDA_729 | 120 | M 32, C 84, N 4 | 12/0, 10, 0, 0/0 -> 12/0, 8, 0, 0/0 |
+| cross06-w3-ULDA_801 | 98 | M 44, C 36, N 18 | 12/0, 8, 0, 0/0 -> 12/0, 9, 0, 0/0 |
+| cross06-w3-ULDA_802 | 110 | M 60, C 40, N 10 | 12/0, 8, 0, 0/0 -> 12/0, 9, 0, 0/0 |
+| cross06-w3-ULDA_803 | 116 | M 64, C 44, N 8 | 12/0, 7, 0, 0/0 -> 12/0, 9, 0, 0/0 |
+| cross06-w3-ULDA_804 | 104 | M 56, T 4, C 36, N 8 | 11/0, 9, 0, 0/0 -> 11/0, 8, 0, 0/0 |
+
+### 4.7 w1, w2, w4, w5, w6
+
+#### w1
+
+| suite (bosspilot mode) | lines moved | cause | base verdict | land verdict |
+|---|---|---|---|---|
+| old01 | 90 | M 40, C 48, N 2 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| secretfix | 52 | M 16, C 32, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague-95 | 16 | M 8, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague-110 | 32 | M 24, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague-195 | 16 | M 8, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague-199 | 16 | M 8, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague-210 | 24 | T 16, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| finale | 62 | M 16, T 8, C 32, N 6 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| relay | 16 | M 8, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| collectA | 246 | M 80, T 8, C 152, N 6 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| collectP1 | 48 | M 32, C 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| collectP2 | 52 | M 40, C 8, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| collectP3 | 56 | M 24, C 32 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| collectP4 | 28 | M 24, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc03a | 142 | M 40, T 8, C 64, N 30 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc03b | 184 | M 32, T 24, C 112, N 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc03c | 96 | T 16, C 48, N 32 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc01-f03 | 148 | M 48, T 8, C 80, N 12 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| icarax2 | 48 | M 24, C 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| f04-boss | 246 | M 80, T 32, C 104, N 30 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| f04-player | 196 | M 80, T 8, C 104, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| f04-icarax0 | 40 | M 16, C 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| f04-icarax110 | 48 | M 32, C 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| f04-icarax210 | 36 | T 8, C 24, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| final-w1.log | 108 | M 69, T 10, C 29 |  |  |
+
+#### w2
+
+| suite (bosspilot mode) | lines moved | cause | base verdict | land verdict |
+|---|---|---|---|---|
+| enc01 | 144 | M 48, T 8, C 80, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| secret4 | 174 | M 72, C 80, N 22 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| rules01-DALA_850 | 80 | M 32, C 40, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| rules01-DALA_864 | 84 | M 40, C 40, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| rules01-DALA_866 | 74 | M 40, C 32, N 2 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc07a | 226 | M 128, T 16, C 48, N 34 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc07b | 264 | M 88, T 32, C 128, N 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| shrine07 | 192 | M 88, T 8, C 24, N 72 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| seeds07-19000 | 248 | M 72, T 40, C 96, N 40 | exit 0, faults 0, failed 0, fallbacks 0 | exit 1, faults 1, failed 0, fallbacks 0 |
+| enc08 | 250 | M 104, C 128, N 18 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc08-tag | 66 | M 24, C 40, N 2 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc08-cards | 88 | M 8, T 24, C 48, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc08-trapped | 48 | M 8, C 32, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc08-seeds | 254 | M 88, C 152, N 14 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| final-w2.log | 66 | M 29, T 5, C 32 |  |  |
+
+#### w4
+
+| suite (bosspilot mode) | lines moved | cause | base verdict | land verdict |
+|---|---|---|---|---|
+| enc11-pete | 64 | M 24, C 40 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc12 | 212 | M 56, T 32, C 120, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc12-seeds | 188 | M 32, T 24, C 112, N 20 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc12-hidden | 148 | M 48, C 96, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc13a | 208 | M 104, T 16, C 64, N 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc13b | 184 | M 40, T 8, C 120, N 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc13-seeds | 196 | M 80, T 16, C 88, N 12 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc11a | 212 | M 56, T 16, C 120, N 20 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc11b | 192 | M 72, C 112, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc11-cards | 176 | M 40, C 112, N 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc11-shrine | 218 | M 64, T 8, C 56, N 90 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| final-w4.log | 54 | M 26, C 28 |  |  |
+
+#### w5
+
+| suite (bosspilot mode) | lines moved | cause | base verdict | land verdict |
+|---|---|---|---|---|
+| enc14 | 226 | M 88, C 120, N 18 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc14-seeds | 224 | M 88, C 104, D 8, N 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc14-flight | 64 | M 24, T 8, C 8, D 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc14-cards | 90 | M 24, C 56, N 10 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc15 | 228 | M 80, T 8, C 128, N 12 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc15-seeds | 212 | M 64, T 8, C 112, N 28 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc15-rat | 64 | M 32, C 32 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc15-toys | 72 | M 32, C 40 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc16 | 210 | M 64, C 128, N 18 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc16-seeds | 212 | M 48, T 16, C 128, N 20 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc16-carousel | 54 | M 8, T 16, C 24, N 6 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc16-cards | 126 | M 24, C 88, N 14 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc19a | 152 | M 32, T 24, C 96 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc19b | 134 | M 40, C 80, N 14 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc19-seeds-a | 148 | M 16, T 32, C 96, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc19-seeds-b | 144 | M 56, C 80, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc17 | 228 | M 64, T 16, C 136, N 12 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc17-seeds | 220 | M 48, T 16, C 136, N 20 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc17-void | 56 | M 32, C 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc17-cards | 152 | M 48, T 8, C 80, N 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc18a | 96 | M 48, C 40, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc18b | 100 | M 40, C 56, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc18-finale | 80 | M 16, T 24, C 40 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| final-w5.log | 110 | M 64, T 2, C 44 |  |  |
+
+#### w6
+
+| suite (bosspilot mode) | lines moved | cause | base verdict | land verdict |
+|---|---|---|---|---|
+| enc20a | 138 | M 48, T 16, C 64, N 10 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc20b | 144 | M 56, T 8, C 72, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc20-seeds-a | 152 | M 48, T 24, C 72, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc20-seeds-b | 152 | M 56, T 8, C 80, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc21a | 126 | M 40, T 8, C 72, N 6 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc21b | 132 | M 32, C 80, N 20 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc21-seeds-a | 136 | M 16, T 32, C 80, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc21-seeds-b | 138 | M 48, C 80, N 10 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc22a | 128 | M 40, T 8, C 72, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc22b | 160 | M 48, T 24, C 80, N 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc22-seeds-a | 23044 | M 44, C 22988, N 12 | exit 0, faults 0, failed 0, fallbacks 0 | exit 134, no summary (crash) |
+| enc22-seeds-b | 154 | M 32, T 32, C 80, N 10 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc23 | 78 | M 24, C 48, N 6 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc23-seeds | 84 | M 24, T 8, C 48, N 4 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc24 | 56 | M 24, T 8, C 24 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague24-95 | 24 | M 8, T 8, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague24-110 | 32 | M 24, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague24-195 | 32 | M 24, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| plague24-210 | 32 | M 24, C 8 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| tekahn24 | 24 | T 8, C 16 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| enc23-cards | 114 | M 16, C 80, N 18 | exit 0, faults 0, failed 0, fallbacks 0 | exit 0, faults 0, failed 0, fallbacks 0 |
+| final-w6.log | 110 | M 64, T 1, C 45 |  |  |
+
+### 4.8 c25, p9
+
+#### c25
+
+| suite (mode) | lines moved | cause | exit base -> land | summary moves base -> land (faults, failed checks, wins) |
+|---|---|---|---|---|
+| finale25 | 80 | M 44, T 12, C 24 | 0 -> 0 | power-unused 0->1; most boss Secrets 3->5 |
+| tekahn25 | 24 | M 12, T 4, C 8 | 0 -> 0 | boss wins 0->1 |
+| sweep25-a | 124 | M 56, T 20, C 44, N 4 | 0 -> 0 | summary = |
+| sweep25-b | 128 | M 68, T 8, C 44, N 8 | 0 -> 0 | summary = |
+| sweep25-c | 120 | M 80, T 12, C 28 | 1 -> 1 | summary = |
+| final-c25.log | 8 | M 4, C 4 |  |  |
+| **total** | **484** | M 264, T 56, C 152, N 12 |  |  |
+
+#### p9
+
+| suite (mode) | lines moved | cause | exit base -> land | summary moves base -> land (faults, failed checks, wins) |
+|---|---|---|---|---|
+| pairs9-1 | 518 | M 256, T 60, C 116, N 86 | 0 -> 0 | boss wins 59->62 |
+| pairs9-2 | 540 | M 172, T 20, C 328, N 20 | 0 -> 0 | boss wins 54->56; turn caps 0->1 |
+| pairs9-3 | 606 | M 228, T 12, C 340, D 4, N 22 | 0 -> 0 | boss wins 65->67 |
+| pairs9-4 | 536 | M 280, T 40, C 192, N 24 | 0 -> 0 | boss wins 54->53; turn caps 1->0 |
+| pairs9-5 | 480 | M 320, T 44, C 32, D 4, N 80 | 0 -> 0 | boss wins 61->59 |
+| pairs9-6 | 526 | M 224, T 228, C 20, N 54 | 0 -> 0 | summary = |
+| pairs9-7 | 418 | M 256, T 48, C 20, D 4, N 90 | 0 -> 1 | boss wins 51->49; faults 0->1 |
+| pairs9-8 | 514 | M 348, T 44, C 48, N 74 | 0 -> 0 | boss wins 65->64 |
+| pairs9-9 | 440 | M 292, T 60, C 8, N 80 | 0 -> 0 | boss wins 56->57 |
+| pairs9-10 | 512 | M 332, T 76, C 32, D 8, N 64 | 0 -> 0 | boss wins 63->62 |
+| pairs9-11 | 470 | M 300, T 52, C 16, N 102 | 0 -> 0 | boss wins 59->57 |
+| pairs9-12 | 548 | M 220, T 240, C 36, N 52 | 0 -> 0 | boss wins 57->55 |
+| pairs9-13 | 428 | M 268, T 40, C 12, N 108 | 0 -> 0 | boss wins 51->53 |
+| pairs9-14 | 446 | M 296, T 44, C 16, D 4, N 86 | 0 -> 0 | boss wins 47->42 |
+| pairs9-15 | 510 | M 364, T 28, C 36, D 4, N 78 | 0 -> 0 | boss wins 51->56 |
+| pairs9-16 | 462 | M 312, T 36, C 28, N 86 | 0 -> 0 | boss wins 52->48; turn caps 0->1 |
+| pairs9-17 | 458 | M 276, T 56, C 36, N 90 | 0 -> 0 | boss wins 67->65 |
+| pairs9-18 | 398 | M 284, T 24, C 4, N 86 | 0 -> 0 | summary = |
+| pairs9-19 | 434 | M 268, T 44, C 20, D 4, N 98 | 0 -> 0 | boss wins 53->52; turn caps 0->1 |
+| pairs9-20 | 524 | M 408, T 20, C 24, D 4, N 68 | 0 -> 0 | boss wins 66->64; turn caps 0->1 |
+| pairs9-21 | 376 | M 220, T 36, C 24, N 96 | 0 -> 0 | boss wins 53->54 |
+| pairs9-22 | 478 | M 268, T 56, C 52, N 102 | 0 -> 0 | boss wins 58->60 |
+| pairs9-23 | 516 | M 384, T 48, C 16, N 68 | 0 -> 0 | boss wins 51->46 |
+| pairs9-24 | 496 | M 356, T 32, C 24, D 4, N 80 | 0 -> 0 | boss wins 59->60 |
+| pairs9-25 | 276 | M 184, T 32, N 60 | 0 -> 0 | boss wins 35->34 |
+| ends9-escape | 44 | M 16, T 4, C 20, N 4 | 0 -> 0 | summary = |
+| ends9-refuse | 16 | M 12, C 4 | 0 -> 0 | summary = |
+| ends9-rewind | 24 | M 8, T 4, C 4, N 8 | 0 -> 0 | summary = |
+| ends9-toki | 32 | M 20, C 12 | 0 -> 0 | games 8->6; restarts 3 rewind / 2 timeline->3 rewind / 0 timeline; boss wins 5->6 |
+| ends9-tekahn | 16 | M 8, T 8 | 0 -> 0 | summary = |
+| treasure9-0-21 | 154 | M 84, T 20, C 40, N 10 | 0 -> 0 | player wins 17->21; boss wins 4->0 |
+| treasure9-21-21 | 150 | M 68, T 20, C 56, N 6 | 0 -> 0 | player wins 18->17; ties 0->1 |
+| treasure9-42-21 | 154 | M 64, T 28, C 44, N 18 | 0 -> 0 | player wins 21->20; boss wins 0->1 |
+| treasure9-63-21 | 144 | M 64, T 8, C 56, N 16 | 0 -> 0 | player wins 19->21; boss wins 2->0 |
+| treasure9-84-21 | 144 | M 52, T 28, C 48, N 16 | 0 -> 0 | player wins 21->20; boss wins 0->1 |
+| treasure9-105-21 | 146 | M 60, T 28, C 48, N 10 | 0 -> 0 | player wins 19->18; ties 0->1 |
+| final-p9.log | 120 | M 52, T 30, C 38 |  |  |
+| **total** | **13054** | M 7624, T 1598, C 1850, D 40, N 1942 |  |  |
+
+### 4.9 hall
+
+hall/<name>.txt: 293 lines, all M (the `5a4f50d` export reproduces LAND's hall output byte for byte for all 39 harnesses, and `x/Mfacts` restores BASE for every data-caused line). final-hall.log: 104 (M 64, N 40). builds/hall-*.txt: 906, N (worktree path, Time Elapsed, warning order; the sorted, path-normalized line sets are equal, 0 errors).
+
+| suite | lines moved | cause |
+|---|---|---|
+| audit-chunk-1 | 10 | M (data) |
+| audit-chunk-11 | 42 | M (data) |
+| audit-chunk-12 | 14 | M (data) |
+| audit-chunk-13 | 10 | M (data) |
+| audit-chunk-14 | 14 | M (data) |
+| audit-chunk-15 | 6 | M (data) |
+| audit-chunk-7 | 6 | M (data) |
+| audit-chunk-9 | 6 | M (data) |
+| audit-chunk-6 | 2 | M (data) |
+| audit-chunk-17 | 22 | M: 14 location rule, 6 data, 2 summary |
+| audit-chunk-18 | 10 | M (location rule) |
+| audit-chunk-19 | 29 | M: 19 location rule, 8 taught spell, 2 summary |
+| audit-fix-Amirdrassil_cs | 36 | M (location rule) |
+| audit-fix-EruptingVolcano_cs | 16 | M (location rule) |
+| audit-fix-LadyAzshara_cs | 38 | M (location rule) |
+| audit-fix-UnderbellyNetwork_cs | 26 | M (location rule) |
+| audit-fix-HideousHusk_cs | 6 | M (Husk rule) |
+| the other 22 harnesses | 0 | — |
+
+By sub-cause (M): 37.0 card rows 92 lines (18 tests, 28 checks); spell-school tag 1635 8 lines (notes only); location cooldown #193 149 lines (17 tests, 53 checks); Treant taught-spell target 8 lines (1 test, 2 checks); Hideous Husk steal cap 4 lines (1 test, 1 check); SUMMARY lines 32. Pass/fail: 16 harnesses go from 0 bad tests to 37 and from 0 failed checks to 84; the other 23 are unchanged; nothing crashed.
+
+## 5. Regressions found by the comparison
+
+Every check that went PASS -> FAIL, and every new fault or crash. Where the cause is an intended data change the suite was
+updated (section 6). The others are below; none was hidden by a re-record (section 7.3 lists what was left out).
+
+### 5.1 Old Dungeon Run saves replay differently (c-enc-25 L1 and L4; owner decision needed)
+
+**What fails.** c-enc-25 L1 and L4 (two lines) replay Dungeon Run runs that were recorded and saved before the merge
+(`verify/fixtures/p8f25/...`, written by `record_replay_v3.sh` on the pre-merge engine). They still load, and they still
+replay to the end, but they no longer replay step for step: the first line that differs is a draft that reads the same
+except for its state digest; L1 reports "165 lines differ" at `5a4f50d` and "262 lines differ" in LAND (C then moves
+more steps, because the draft weights changed). c-enc-25 goes 42/0 -> 39/3 (the third FAIL is L4's second line).
+
+**Cause.** M: the merge's 37.0 card data (costs and stats of cards the run drafts and plays) reaches the run state and the
+draft weights, so a saved run's later steps come out differently on the merged engine. The owner decision took
+upstream's facts rows; no decision covers what that does to saves made before it. T, W and D do not move it (`wt/dal774`,
+`073d8f0` plus the DAL fix, equals the `073d8f0` record); C moves only its detail text.
+
+**What was done.** Nothing: the fixtures are not re-recorded and the check is not weakened. c-enc-25 is left failing and
+`verify/baseline/runs` holds no c-enc-25 log (it never had one).
+
+**Options for the owner.**
+1. Re-record the fixtures on the merged engine (`record_replay_v3.sh`), accepting that a run saved on an older build
+   continues differently after the update. Smallest change; the check then proves replay determinism on the new engine
+   again.
+2. Accept the difference as it is and change L1/L4 to check what still holds (the save loads, the replay reaches the end,
+   the run's own state is valid) instead of step-for-step equality.
+3. A compatibility path: record the card-data version in the save and replay old saves against the facts they were made
+   with. Most faithful, most work, and it keeps two card files alive in the engine.
+
+### 5.1b pairs9-7: a NullReferenceException in a Dungeon Run game (engine bug, already in BASE)
+
+`bp.sh pairs9 7`, case 488 (acts-v4h floor 13 ulda_35_ptah, MAGE, rules ULDA_804 and DALA_855) is now
+`-> FAULT NullReferenceException` (BASE: `-> boss turns 34`); exit 0 -> 1, faults 0 -> 1. Single-case reruns show it at
+`5a4f50d`, `073d8f0` and `67ab693` (cause M: the merged engine's trajectory reaches it). The bug itself is older: the run
+player has Zentimo (TRL_085) on the board and casts Tribute Dance (DINO_414) on a minion with neighbours. Zentimo's
+trigger queues the neighbour targets with `EnqueuePendingTask` inside an event whose `CurrentQueue` is null, and the
+selector step's `Game.ProcessTasks` then reaches `TaskQueue.ResumePendingTasks` (`TaskProcessor.cs:232`) with a null
+queue. A minimal repro throws the same exception on the BASE and the LAND engine. Tribute Dance came from Emberscarred
+Whelp's (FIR_927) Discover, Emberscarred Whelp from Carrier Whelp (CATA_556, a run-deck card): both are offline-pool
+client cards marked `ExcludeFromLegacyRandomPools`, generated in a run match through `OfflinePoolCatalog` membership,
+which BASE has too. Spirit of the Dragonhawk (TRL_319) uses the same `EnqueuePendingTask` pattern and is likely affected.
+
+Not fixed here: an engine change to the task queue reaches every game, and its own regression has to run after it. pairs9-7
+keeps no baseline (section 7.3). Recommendation: resume pending tasks into a fresh queue when `CurrentQueue` is null (or
+let the selector's drain respect the open event), with an engine-proof test built from the minimal repro; and an owner
+look at whether offline-pool cards should be generated in run matches at all, given decision a.
+
+### 5.2 w6 enc22-seeds-a: stack overflow in the boss's search (engine bug, exposed by C)
+
+`bp.sh enc22-seeds-a` dies with a stack overflow (exit 134 in both runs). BASE plays 16 games (13 boss wins); LAND stops
+after game 8 with no summary line and 3,361,507 bytes on stderr (22,952 stack-trace lines, C). `bp.sh` still prints
+"identical" for it: only `exit=134` and the Aborted lines show the crash. The chain: `5a4f50d` and `073d8f0` finish all 16
+games; `67ab693`, `b941d7a` and LAND crash at the same point; BASE with only C's catalog file finishes (it plays a different
+game there). Game 9 is ulda_65_thrud against the run player's Warrior, whose board holds Barricade Basher (DINO_400),
+Armorsmith (EX1_402), Alley Armorsmith (CFM_756) and Axe Flinger (BRM_016); the boss holds Commanding Shout, two Ironfur
+Grizzlies and Vendetta. The overflow is inside the boss's lethal search (`GoldenPilot -> LethalJob -> FairBotState.Apply`
+-> a spell's DamageTask -> TakeDamage -> ProcessTasks -> AttackTask -> AttackPhase -> TakeDamage ...): damage gives Armor,
+Armor makes the Basher attack, the attack deals damage, with no depth cap. A minimal probe ends on both engines, but the
+merged engine runs the chain one attack further. Reading: a real engine bug (an unbounded trigger recursion) that C's
+re-tuned decks now reach. Not fixed here (an engine change; same reason as 5.1b); enc22-seeds-a keeps its wave-6
+baseline. Recommendation: cap or queue the Basher's "after you gain Armor" attack (the retail game queues it as a
+trigger), with a test from the board above.
+
+### 5.3 w2 seeds07-19000: the boss pilot loops on a no-op hero power (exposed by C)
+
+`bp.sh seeds07 19000` has a new FAULT: game 6, loot_06_blackseed against a Rogue, "stuck after 1500 actions" with
+Evolvomancy repeated on Mountain Giant. `073d8f0` plays it out; `67ab693`, `b941d7a`, `826bc34` and LAND fault. The boss has
+Coldarra Drake (AT_008: unlimited hero power uses) and its own Mountain Giant; Evolve finds no scripted 13-Cost minion and
+does nothing (`DungeonRunEncounters.F07.cs`, `pool.Count == 0`), so the free power is a legal no-op and the pilot keeps
+choosing it. On its own the power exhausts normally. Reading: a latent no-progress loop (a legal option that changes
+nothing). Not fixed here; seeds07-19000 keeps its wave-6 baseline. Recommendation: do not offer (or score as worthless) a
+power use whose target has no evolve candidate, and a check that the boss pilot never repeats an option that leaves the
+state unchanged.
+
+A related latent fault: at `5a4f50d` and `073d8f0`, w2 enc08 faults with a NullReferenceException at turn 0 (loot_38_vex
+against GILA_600h / mh_darius_militia). BASE and LAND do not reach that game, so it does not show in LAND, but the code
+path is probably still there.
+
+### 5.4 cross05 cross-w2-DALA_863: an over-strict check (fixed)
+
+`CHECK loot_17_jinzo: rule DALA_863: each deck does not hold ten Hallucinations`, first at `67ab693` (C). The run deck
+drafted its own Hallucination (UNG_856 is in catalog entry tot.reno-jackson.discover, whose avgCost the re-tune moved
+4.3529 -> 4.2353), so the player held 11; the rule added its ten correctly. The probe in `p8f05/c-bosspilot-rules05` now
+counts ten beside each deck's own copies (section 6); the mode was rerun on the final tree (section 7).
+
+### 5.5 rules06-ULDA_709: Angelic Presence is stale while a Discover is pending (already in BASE; owner decision needed)
+
+`CHECK dala_21_whirt: rule ULDA_709: GIL_545 has 6 Attack and 2 Health`. It first fails at `5a4f50d` (in another game:
+gila_25_ivan, EX1_614 5/1); C moves it to LAND's game. Both are the probe's check right after Marked Shot (DAL_371) while
+its Discover is still pending: the AttackEqualsHealth aura has not updated yet. A c-rules-06 probe on a 6/6 Ghostly Charger
+under ULDA_709 gives the same on the BASE and the LAND engine: 6/2 while the Discover is pending, 2/2 after the pick. So
+the engine behaviour is unchanged by the merge; the merged games now reach it. Angelic Presence says "always", and the
+boss AI and the client can see the stale stats during the choice. Owner decision: move the check to after the choice
+(the probe's view), or update auras before a choice is offered (the engine's view). rules06-ULDA_709 keeps its wave-6
+baseline until then.
+
+### 5.6 c-deckops D12: the no-op proof's golden was recorded on the old engine (re-recorded)
+
+`D12 no slots, flags or bonuses: PowerHistory identical to the pre-change engine for 20 seeds (8 of 20)`, from
+`5a4f50d` (M). The golden digests (`verify/fixtures/p5/d12golden/d12-golden.txt`) were recorded on the phase-5
+pre-change engine; the merged engine prints a different history for 12 of the 20 plain games (its own changes to what a
+game prints). The D12 digests computed on `5a4f50d`, `826bc34` and the final tree are identical, so T, C, W, D and wave 2
+move none of them. Re-recorded on the final tree after two identical runs (section 7). What D12 now proves: a run match
+without per-card records plays exactly as the recorded games of this engine; its companion check (empty slot records give
+the same history as no records) still proves the no-op path inside one engine.
+
+### 5.7 c-dkdh-play: Omen (EDR_421) is never played (explained; left failing)
+
+`every curated card is played by the player in a real engine game through the run setup path (EDR_421)`, from `5a4f50d`
+(M). One probe (a scratch copy of the suite printing, at every player decision of Omen's three attempts, its copies in hand
+and deck, the mana and whether a play of it is among the options): Omen costs 10 (a 6/12; the same row in BASE and LAND),
+the three games end on turns 15, 15 and 14 with the player at 8, 8 and 7 Mana Crystals, and a play of Omen is never among
+the legal options (4 copies in hand at the end). So it is not an AI choice and not a fault: the merged engine's games end
+before the player can pay 10. In BASE the second attempt ran to turn 17 and played it once. AI and data are unchanged; the
+check stays failing and c-dkdh-play keeps its wave-6 baseline. A fix belongs in the suite (more attempts, or a later floor
+for a 10-Cost card), for the owner to choose.
+
+### 5.8 The hall: three upstream rules (owner confirmation needed before the hall is re-recorded)
+
+16 of the 39 hall harnesses go from 0 bad tests to 37 bad tests (84 failed checks), all from M:
+- 18 tests (28 checks): the 37.0 card rows (for example Assassin's Blade 3/4 -> 2/5, Worgen Greaser Health 3 -> 5): the
+  approved data change; the audit expectations need the new numbers.
+- 17 tests (53 checks), location cooldown #193: `LocationRules.Complete()` sets LOCATION_ACTION_COOLDOWN=1 on every
+  non-final use, so a location used on turn N is usable again on turn N+4, not N+2 (CATA_492, CATA_584, JAIL_877, FIR_907,
+  TIME_211t1, TIME_211t1t, TIME_211t2, TIME_211t2t, JAIL_987). Upstream pins it (`LocationCooldownProof`,
+  `LocationReviewProof.CooldownSkipsOwnersNextTurn`). The owner decision covers Underbelly Network only; the other six
+  locations need a confirmation.
+- 1 test (1 check), Hideous Husk (EDR_810): a leech now steals at most the victim's current Health
+  (`HealthLossRules.StealAmount`), so a second steal from a 1-Health victim gives 1, not 2 ("hero +4 expected 34, got 33").
+- 1 test (2 checks), MEND_046t Treant seed 4: `BashanaRunetotem.ConfigureTreant` now gives the Treant
+  REQ_TARGET_IF_AVAILABLE when its taught spell takes a target; the audit plays it with no target while one exists, so the
+  play is refused. The audit test is the likely thing to update.
+
+`verify/baseline/hall.txt` is unchanged (section 7.3).
+
+## 6. Checks updated to the 37.0 data
+
+Each of these failed only because the merged card data or the merged pools changed what the check pinned. Each suite now
+pins the new value, or uses a setup that exercises the same thing; one commit per suite, made before the re-record. No
+check was weakened to pass.
+
+| Suite | Check | Was | Now | Commit |
+|---|---|---|---|---|
+| c-collectibles-B | B63 Armagedillo | pinned 4/7; 37.0 gives ULD_258 8 Health | pins 4/8; the end-of-turn +2/+2 checks are unchanged. 107/1 -> 108/0 | `0ad9ee7` |
+| c-enc-09 | B1, B5 Tad's curve | 1-10 in order; 37.0 Swamp King Dred (UNG_919) costs 6 | B1 pins 1-6, 6, 8-10; B5 checks Catch and Release's own rule each turn (the minion of matching Cost if the deck has one, otherwise a random one), all ten pulled. 164/2 -> 166/0 | `891a0a8` |
+| c-gen-9 | W0c draw-effect minions | "neither Casts When Drawn nor Summoned When Drawn"; 37.0 moved Sea Reaver (AT_130) from TOPDECK (377) to CASTSWHENDRAWN (1077) | pins the new tag (Reaver has it, Flame Leviathan does not), keeps the Summoned When Drawn split; W1b/W9 still show the Reaver staying in hand (the engine keys on the TopdeckTask). 110/1 -> 111/0 | `1dc0fc9` |
+| c-treasures-F8 | T1 Scroll of Wonder | read `TOPDECK == 1`; 37.0 moved LOOT_106t to CASTSWHENDRAWN | reads CASTSWHENDRAWN next to the TopdeckTask. 255/1 -> 256/0 | `ae2f9cd` |
+| c-admission | "a non-run game filters nothing" | looked for the Wild-only BOT_257 in a plain Wild game's Mage spells; upstream's PoolFormat (Standard by default) has none | looks for what a run filter takes out of that pool (a Secret) and checks ExcludeGeneratedSecrets is off; the flag and BlocksGenerated clauses stay. 4116/1 -> 4117/0 | `2e6afb1` |
+| c-enc-11 | J4 A New Face on a board shrine | J2's random 6-Cost pick is now BOT_107 Missile Launcher, which kills the shrine during J3's rounds | J4 fights its own Face Collector match and aims at its shrine. 108/1 -> 109/0 | `7366259` |
+| c-secretsearch | Widen x2 "no-prior worlds identical to the old builder" (W) | the reference builder took every implemented Secret of `Cards.All`, wave Secret reprints included (53 vs 66) | leaves `AddedCards` out, as `FairBotState` does on purpose since `0cd431a`. 690/2 -> 692/0 | `e453d26` |
+| c-bosspilot-rules05 | DALA_863 start probe (cross-w2-DALA_863) | wanted exactly ten Hallucinations per deck; a drafted UNG_856 made eleven | wants ten beside each deck's own copies (from the match plan's decks); cross-w2-DALA_863 rerun: failed checks 1 -> 0 | `01da8a4` |
+
+## 7. Re-recorded baselines
+
+Approved by the owner once every moved line was explained here (section 2); recorded from the **final tree**
+(`wip/land040`: LAND, wave 2 and the section 6 updates), on Linux, 2026-11-30.
+
+### 7.1 What was rerun on the final tree
+
+| Run | Result |
+|---|---|
+| `engine.sh`, `builds.sh tool`, `builds.sh all`, `builds.sh randplay` | engine 0 warnings, 0 errors (md5 `62df7d2c6b6f838ddb8c306a9da49ef2`); the catalog tool, 93 suite projects and randplay exit 0, 0 errors |
+| `runs.sh 1 all`, `runs.sh 2 all` (77 entries) | run 1 = run 2 except c-secretsearch's timing lines and c-longrun-9's `TIME` line |
+| D12's digests (a scratch build of `D12.cs` against each engine) | final tree twice identical; equal to `5a4f50d`'s and `826bc34`'s |
+| `bp.sh cross DALA_863 w2 <14 bosses>` (cross05's call), `bp.sh rules05 DALA_863`, `bp.sh enc09`, `bp.sh run`, `bp.sh act` | each twice identical, stderr as before; equal to LAND byte for byte, except cross-w2-DALA_863's fixed check (one game line's `checks FAIL 1` -> `checks ok`, the summary's failed checks 1 -> 0) |
+
+### 7.2 What wave 2 and the section 6 updates changed against LAND
+
+Every final-tree run-1 log equals LAND's except: the seven updated suites (only their fixed check lines and RESULT
+lines), c-deckops (D12 passes: 181/1 -> 182/0), c-sched-9 (BD32's wording now names both waves), randplay (`cards=`
+11378 -> 11976, the fingerprint, `regkeys(nonTB)` 2582 -> 2678 and its hash; the games and the digest are unchanged),
+and the timing lines of c-secretsearch and c-longrun-9. selfplay's and randplay's game files are byte-identical to LAND's.
+So wave 2 moves no game, digest, Dungeon Run walk or check beyond the randplay card and key counts, as it claims; the
+five bosspilot reruns above (a released walk, a catalog act walk, an encounter mode, a rules mode and a cross mode) show
+the same for the bosspilot harnesses, and the remaining bosspilot results were recorded from LAND's run.
+
+### 7.3 Recorded, and left out
+
+| Baseline | Recorded | Left out (keeps its old record, or none) |
+|---|---|---|
+| `verify/baseline/runs` | 75 of 77 entries, from the final tree's run 2 (`6cffa2d`): 51 files move, 6 new (the step-9 suites) | c-enc-25 (5.1, on purpose), c-dkdh-play (5.7) |
+| `verify/baseline/bp` | 233 results (`708d1fa`): 193 records move, 40 new (the c25 and p9 modes); from LAND's second runs, and the five final-tree reruns of 7.1 | rules06-ULDA_709 (5.5), enc22-seeds-a (5.2), seeds07-19000 (5.3), pairs9-7 (5.1b, no record) |
+| `verify/baseline/hall.txt` | nothing | the whole hall (5.8): it waits for the owner to confirm the three upstream rules, then the 18 data-only audit tests take the 37.0 numbers and the hall is re-recorded |
+| `verify/fixtures/p5/d12golden/d12-golden.txt` | 12 of 20 digests (`05bde56`) | |
+| c-enc-25's replay fixtures | nothing | on purpose (5.1) |
+
+The rule used: a result is recorded unless this landing introduced a failure or fault into it, or the controller ruled
+it out. Failures that BASE already had, unchanged, are recorded as they are: c-enc-18 R2, c-rules-9 T2 and K1, and
+sweep25-c's "Local draft must fit its 30-card limit" FAULT. Of the lines the records move, those between the wave-6
+records and BASE predate this landing (the close-out, step 9 and Build Deck changes, which `verify/README.md` listed as
+"not a baseline yet"): 473 suite-log lines and 4694 bosspilot lines. Those between BASE and the final tree are this
+landing's: 654 suite-log lines and 8602 bosspilot result lines, every one in section 4 (plus section 6's check updates and
+wave 2's randplay lines).
+
+After the record, `same.sh` on the final tree prints "1 vs 2 identical; vs baseline: 0 differing lines" for 72 entries;
+the other five are as expected: c-secretsearch (only its 16 timing lines differ), c-longrun-9 ("identical (TIME
+excepted)", 0 lines), selfplay ("games identical to the baseline; summary equal"), c-dkdh-play (62 lines against its
+wave-6 record) and c-enc-25 (no baseline).
+
+### 7.4 The tests/run.py suites on the final tree
+
+`python3 tests/run.py --suite engine-proof cards facts-generator facts-drift goldens ai-golden ai ai-audit ai-golden-audit
+npc-world shop recipes recipe-picker projection native-match-logic native-bindings-logic standard-native launcher`
+(`SOLOSTONE_HSDATA` set to the wave-1 hsdata inputs, so facts-generator also ran its `--check` of every committed file,
+no test skipped): **18 of 18 suites passed, 0 skipped** (engine-proof 649 s, ai-golden 262 s, launcher 181 s; the rest
+under 75 s each).
+
+`tests.yml` (CI) is left alone: it runs `tests/run.py --ci` on GitHub, which installs Mono itself (here `fx-harmony`
+would skip for want of `mono`, which is this container's lack, not CI's). The full `--ci` set was not run in this task;
+nothing in it is known to fail on GitHub for an environment reason.
+
+## 8. Cards wave 1 (666 cards)
+
+Merged at `b941d7a` from `wip/cards-w1` with the card-facts generator (`tools/gen_card_facts.py`, which rebuilds the card
+file and its 13 locale files byte for byte, and records card waves and reprints). Wave 1 adds 665 overlay rows of
+collectible 37.0 cards the file did not have (634 reprints of cards the engine already plays: hidden Core copies,
+Classic-format `VAN_` copies, Caverns of Time and other set reprints; 31 cards with keyword text only) and makes one
+existing overlay row playable (CORE_CS2_231): 666 cards. No existing row changed. Every wave card is in
+`AddedCards`; the engine keeps every frozen pool, Dungeon Run list, deck-add path, sideboard and premium collection, and
+snapshot key as it was (`0cd431a`, `0c6bdb8`, `e31c9fe`, `f2c596e`; `CardsWave1Proof`).
+
+216 candidates were excluded, each with its reason in the wave's list (`facts/generator` overrides, `waves` entry 1):
+
+| Reason | Cards |
+|---|---|
+| the original plays from an older text than the reprint (for example AT_021 "+1/+1" vs the reprint's "+2/+1", KAR_076 5 damage vs 6) | 74 |
+| a Classic-format copy without the spell school its original has | 65 |
+| a rule keyed on the card id (Choose One options, frozen entourage lists, `Playable.cs`, `ShrineRules.cs`) | 25 |
+| in the frozen legacy lists (`LegacyGenerationV1`): implementing it would change Dungeon Run draws | 22 |
+| a Classic-format copy without the race its original has | 21 |
+| keyword encoding or text/tag mismatches (OVERLOAD, SPELLPOWER, DORMANT) and three stat or tag differences | 9 |
+
+## 9. Cards wave 2 (461 cards)
+
+Fast-forwarded from `wip/cards-w2` (`a2aaa7d`) after this comparison: nine batches, B1-B9, each implemented, verified and
+reviewed: Classic-format copies (B1, B2), Ashes of Outland, Demon Hunter Initiate and Legacy (B3), Scholomance Academy and
+Darkmoon Faire (B4), Forged in the Barrens and United in Stormwind (B5), Alterac Valley, Sunken City and Galakrond's
+Awakening (B6), March of the Lich King and Path of Arthas (B7), Castle Nathria, Festival of Legends and TITANS (B8), the
+Badlands, Whizbang's Workshop, Perils in Paradise, the Great Dark Beyond and Caverns of Time (B9). Their tokens, Choose One
+options and enchantments are `AddedCards.Wave2Support`. Also in the branch: the wave-1 Magnetic fix (a Magnetic reprint
+magnetizes with its original's enchantment row, `1950a9e`; the CORE_BOT_* reprints used to crash) and `CardsWave2KeysPin`
+(`a2aaa7d`), which pins every wave-2 snapshot continuation key with its owner.
+
+Left for later:
+- **8 medium cards** (AV_400, AV_661, BT_258, DEEP_026, ETC_717, JAM_020, YOG_082, YOP_021): need new mechanics; a later wave.
+- **B10, 33 gated cards**: stubs already in the frozen lists; filling them would change Dungeon Run generation (decision a),
+  so they wait for the medium wave behind a wave gate on the `Implemented` filters.
+- **CORE_LOOT_204**: dropped; its row is named "[CORE 2024] Cheat Death", and a reprint link would join two names. The owner
+  may decide a name patch.
+
+What wave 2 changes in the verify outputs (rerun on the final tree, section 7): the engine md5 and randplay's `cards=`,
+fingerprint and `regkeys` lines; no game, digest or Dungeon Run walk (section 7.2 shows the reruns).
+
+## 10. The DAL_774 fix
+
+`826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
+It is Dungeon Run loot and in Flight Master Belnaara's deck. The fix moves the engine md5, the randplay fingerprint (2 lines),
+w5 enc14-flight and enc14-seeds (32 lines) and nine p9 cases (40 lines); nothing else.
+
+## 11. Pre-existing bugs found, not fixed
+
+Found while implementing the card waves; each is older than this work, none is in a Dungeon Run pool path the waves touch.
+The owner decides whether and when:
+- EX1_158e Soul of the Forest: the Treant is summoned at the right end, not in the dead minion's slot.
+- EX1_625 Shadowform: the third cast gives Mind Spike (2), not 3 damage (pinned by `PoweredUpGlowTests.LegacyCore`).
+- UNG_061 counts neutral and played cards.
+- LOOTA_826: its FREEZE line is a no-op (harmless).
+- LOOT_051 Jasper Spellstone ignores Spell Damage.
+- A minion that goes dormant while exhausted wakes exhausted (JAIL_997).
+- RLK_821, the legacy Zombeast, is Beast only.
+- Retail behaviour that cannot be proven offline, built as described in the batch reports: DMF_519 (one hit of N, or N hits),
+  SCH_270 (dual-class Discover offers its own class only), BAR_032 (excess with Spell Damage), YOP_026 (cast with a full
+  board), ETC_379 (swaps on its owner's turns only), TTN_835 (counts locked plus owed Overload), JAM_002 (Spell Damage on
+  every wave).
+- From the comparison: the three engine and pilot bugs of 5.1b, 5.2 and 5.3, the Angelic Presence gap of 5.5, sweep25-c's
+  "Local draft must fit its 30-card limit" FAULT (hollow_regent, floor 5; identical in BASE and LAND, exit 1), and the w2
+  enc08 NullReferenceException seen only at `5a4f50d`/`073d8f0`.
+
+## 12. Pre-existing failing checks, and the private repository's CI
+
+| Check | State |
+|---|---|
+| c-admission "a non-run game filters nothing" | explained by the merge (upstream's Standard default pool); the check now looks for Secrets in the match pool and passes (section 6) |
+| c-gen-9 W0c | explained by the 37.0 data; pins the new tag and passes |
+| c-dkdh-play EDR_421 | explained (Omen costs 10; no game reaches 10 Mana); still failing; baseline not re-recorded (5.7) |
+| c-deckops D12 (8 of 20) | explained by the merge (the golden was the pre-merge engine's); re-recorded on the final tree after two identical runs (`05bde56`); passes (5.6) |
+| c-enc-25 L1, L4 x2 | explained by the merge; left failing on purpose for the owner (5.1) |
+| c-enc-18 R2, c-rules-9 T2 and K1 | failing in BASE and LAND alike (R2: the close-out's fixture check; T2/K1: calibration, by design until step 9's calibration); unchanged |
+
+`.github/workflows/scan.yml` (upstream's public release scan) now runs only by hand here (`workflow_dispatch`), with its
+upstream triggers in a comment for a public tree. `tests.yml` is unchanged (section 7.4 has the local run of its suites).
+Upstream's `AGENTS.md`, `CLAUDE.md`, `.github/CONTRIBUTING.md` and `.github/CODEOWNERS` came in with the merge;
+`HANDOFF.md` says that its rules win where they conflict (no pull requests to the public repository, no release scan,
+the re-record rules of this repository).
+
+## 13. Owner steps on the PC
+
+Only the PC has the Hearthstone client libraries (`references/`) and the client itself:
+1. Build the plugin: `dotnet build plugin/OfflineProbe.csproj -c Debug -p:EngineSource=true -p:Installer=true
+   -p:NuGetAudit=false` (keep the warning set of the last known build).
+2. Regenerate the native bindings (`client-bindings.txt` / `.extra.txt` are an interim union of both sides since the merge
+   and must be regenerated before any release), then run the bindings gate.
+3. Regenerate the private `ClientOverlay.xml` / `CardDefs.xml` for the client-tier `CardFactsProof`: its card count now
+   includes waves 1 and 2; and the client-export patches: `python3 tools/gen_card_facts.py --check --client-export`.
+4. Run the client-tier suites: `python3 tests/run.py --client <Hearthstone folder> --suite engine-proof-client native-match
+   transport-invariants progression-standard-batches`.
+5. Live checks in the client:
+   - Arena, then a Dungeon Run: the post-game routes back to the run, not to the Arena draft (`d8db274`).
+   - Load a real V15 save (Dungeon Run in progress): it upgrades to V17 and the run continues.
+   - English labels on the Dungeon Run screens in a non-English client.
+   - Exotic Mountseller in a run: it summons Beasts.
+6. Decide 5.1 (old saves), 5.5 (Angelic Presence), 5.8 (#193 for the six other locations, Hideous Husk, the Treant), then
+   re-record the hall and the excluded results of section 7.3; and decide on the bugs of section 11.
+
+## 14. Where the evidence is
+
+The compare write-ups are in the integrating session's scratchpad, not in the repository
+(`/tmp/claude-0/-home-user-SoloStone-wip/17cd0c92-5ca0-5f23-99aa-03b6556206e0/scratchpad/`; a reboot can clear it, and
+everything this document needs from them is copied above). They hold every row's evidence column:
+`cmp/g1.md` (engine, builds, runs1, runs2, same, released, released-all), `cmp/g2.md` (enc, hall), `cmp/g3.md` (rules05,
+cross05, rules06, cross06), `cmp/g4.md` (w1, w2, w4, w5, w6), `cmp/g5.md` (c25, p9), with their scripts and raw results in
+`cmp/g2w`, `cmp/g3`, `cmp/g4w`, `cmp/g5w`, and the chain exports in `cmp/x/<sha>`. The BASE and LAND outputs are in
+`/home/user/wt/base/verify/.out` and (for LAND before the re-record runs) a scratch copy of `/home/user/wt/land/verify/.out`.
+
+## 15. Commits of this landing
+
+After the fast-forward to `wip/cards-w2` (`a2aaa7d`), on `wip/land040`:
+
+| Commit | Subject |
+|---|---|
+| `910e776` | ci: upstream's release scan runs only by hand in this private repository |
+| `0ad9ee7` | verify: c-collectibles-B B63 pins Armagedillo's 37.0 Health (4/8) |
+| `891a0a8` | verify: c-enc-09 B1/B5 follow Swamp King Dred's 37.0 cost (6) |
+| `1dc0fc9` | verify: c-gen-9 W0c pins Sea Reaver's 37.0 Casts When Drawn tag |
+| `ae2f9cd` | verify: c-treasures-F8 T1 reads Scroll of Wonder's 37.0 Casts When Drawn tag |
+| `2e6afb1` | verify: c-admission's non-run check looks for Secrets in the match pool |
+| `7366259` | verify: c-enc-11 J4 fights its own Face Collector match |
+| `e453d26` | verify: c-secretsearch's old-builder reference leaves the card waves out |
+| `05bde56` | verify: re-record c-deckops D12's golden digests on the merged engine |
+| `01da8a4` | verify: the DALA_863 start probe counts ten Hallucinations beside a deck's own |
+| `6cffa2d` | verify: record the 0.4.0 landing's suite logs as the runs baseline |
+| `708d1fa` | verify: record the 0.4.0 landing's bosspilot results as the bp baseline |
+| (this commit) | docs: this record, `HANDOFF.md` and `verify/README.md` for the landing |
+

@@ -3,6 +3,12 @@
 For a Claude Code session in a fresh clone of this private repository (Linux container). It has never seen the
 Windows PC where phases 1-8 (so far) were built. Read this file first, then `verify/README.md`.
 
+**This file's rules come first.** Since the upstream 0.4.0 merge the tree also holds upstream's `AGENTS.md`, `CLAUDE.md`,
+`.github/CONTRIBUTING.md` and `.github/CODEOWNERS`, written for the public repository (feature branches and pull requests
+there, the release scan and CI as the gate, re-recording goldens). Where any upstream document conflicts with this file,
+this file's rules take precedence (section 6 and the re-record rules of section 5; the release scan does not run here).
+The latest landing is `handoff/integrate-upstream-0.4.0.md`.
+
 SoloStone is an offline Hearthstone mod: a SabberStone engine fork in `engine/` and a BepInEx plugin in `plugin/`.
 The work below folds the five solo adventures into one Dungeon Run mode. Until this export none of it was committed;
 the branch `feat/dungeon-run-engine` of this repository holds all of it.
@@ -47,10 +53,18 @@ parent session's summary. No file here holds the original nine-step text verbati
 | 5 Deck changes, taverns | done | `plugin/DungeonRun/DungeonRunDeck.cs`, `DungeonRunTavern.cs`, `data/dungeon-run/tavern-v1.json` |
 | 6 Heroes, powers, treasures | done | `data/dungeon-run/run-v1.json`, `engine/SabberStoneCore/src/CardSets/DungeonRun/DungeonRun{Heist,MonsterHunt,Tombs}*.cs`, `DungeonRunActives.cs` |
 | 7 Shrines, teammates | done | `engine/.../CardSets/DungeonRun/DungeonRunShrines*.cs` (S2, S3, U, T1, T2, D) |
-| 8 Encounters | families 01-24 merged; the close-out (family 25) done on `wip/c25`, its full regression pending | see below |
+| 8 Encounters | families 01-24 merged; the close-out (family 25) done on `wip/c25`; its full regression ran with the 0.4.0 landing (`final.sh` stage c25; `handoff/integrate-upstream-0.4.0.md`) | see below |
 | 9 Economy, scaling, prevention | implemented (lanes R, E, X, G; acts-v4h/v4t are the defaults) and tested on `wip/t-int` (seven test lanes, the full regression, the reduced calibration and the 48t/ULD_152 gate; `handoff/phase9/tests.md`). Calibration values and the [WIN] checks are open (section 3.3) | `handoff/phase9/implementation.md`, `plan.md`, `values.md`; `plugin/DungeonRun/DungeonRun.{Rules,Economy,Outcomes}.cs` |
 
 The design record is `docs/design/dungeon-run.md` (sections "Phase 8: the encounter model" and "Wave 1/2/3/4/5/6").
+
+**Upstream 0.4.0 and the card waves (landed on `wip/land040`, 2026-11-27/30).** Upstream SoloStone 0.4.0 is merged
+(`e004e3e`, a real merge of `wip/upstream-0.4.0`) with its follow-ups: Dungeon Run matches keep the frozen legacy Wild
+lists (`GameConfig.RunPoolsLegacy`), bosses ignore the NPC difficulty, Underbelly Network takes upstream's cooldown, our
+engine fixes are kept, the NPC-AI tables are regenerated and the catalog's average costs re-tuned to the 37.0 card data.
+Cards wave 1 (666 cards) and wave 2 (461 cards, batches B1-B9) are in, outside every pool and list that existed before,
+and Exotic Mountseller (DAL_774) summons a 3-Cost Beast. The record, with the owner decisions, every moved verify line and
+its cause, what was re-recorded and what is open: `handoff/integrate-upstream-0.4.0.md`.
 
 Step 8 progress:
 - The encounter model is merged: `data/dungeon-run/encounters-v1.json` (generated from
@@ -70,8 +84,9 @@ Step 8 progress:
 - Generators now: encounters "255 rows, 296 decks (125 authentic, 171 changed), 876 adaptations, 4 rejected"; catalog
   "506 entries (452 offerable pool, 2 withdrawn, 52 fixed), 6508 admitted and 1 excluded".
 - Family 25 needed no encounter scripts: `DungeonRunEncounters.F25.cs` and `DungeonRunAdmission.F25.cs` stay empty stubs.
-- `verify/` is proven on Linux (the cloud container, waves 4-6): the whole regression ran there and `verify/baseline`
-  holds the wave-6 Linux results (README section 6 lists the two platform differences).
+- `verify/` is proven on Linux (the cloud container, waves 4-6 and the 0.4.0 landing): the whole regression ran there,
+  and `verify/baseline` holds the final tree's results of the 0.4.0 landing (Linux, 2026-11-30), except the results
+  `handoff/integrate-upstream-0.4.0.md` section 7.3 leaves out (README section 6 lists the two platform differences).
 
 ## 3. What is left
 
@@ -150,8 +165,8 @@ casts of the stage-B review).
   (fixed at the user's request; released games move), Flame Leviathan hitting minions only and the opening deal firing
   draw effects (PR #3's port and its review; randplay digest D636637696A3BCE4, engine md5 b8159b68), and seven
   harness or fixture defects (tests.md section 2). The final-tree regression was stopped at
-  the user's request (63 of 177 lines, all exit 0), so `verify/baseline` is still wave 6's and the calibration
-  aggregation (agg.py, check_targets.py) was not rerun on the final tree. Known calibration misses: c-rules-9 T2 and K1,
+  the user's request (63 of 177 lines, all exit 0), so `verify/baseline` stayed wave 6's until the 0.4.0 landing
+  re-recorded it, and the calibration aggregation (agg.py, check_targets.py) was not rerun on the final tree. Known calibration misses: c-rules-9 T2 and K1,
   c-econ-9 A2 and A10 (tests.md section 6).
 - **Step 9 was implemented** on `wip/s9` (worktree `/home/user/wt/s9`); the record is
   `handoff/phase9/implementation.md` (per plan item: done, not done, deviations; the uncalibrated values; the [WIN] edits;
@@ -184,6 +199,18 @@ casts of the stage-B review).
   `twists-per-act`, `plague-twists-per-act` and `health-policy`.
 
 ### 3.4 Open issues
+
+From the upstream 0.4.0 landing (`handoff/integrate-upstream-0.4.0.md` section 5; each needs an owner decision or an
+engine fix with its own regression):
+- Old Dungeon Run saves replay differently on the merged engine (c-enc-25 L1/L4 fail on purpose until the owner chooses:
+  re-record the fixtures, accept, or a compatibility path).
+- Engine and pilot bugs the merged trajectories now reach: a NullReferenceException with Zentimo and Tribute Dance
+  (`bp.sh pairs9 7`), an unbounded Barricade Basher / Armorsmith recursion in the boss search (`bp.sh enc22-seeds-a`,
+  stack overflow), a boss pilot loop on a no-op Evolvomancy under Coldarra Drake (`bp.sh seeds07 19000`).
+- Angelic Presence (ULDA_709) is stale while a Discover is pending (`bp.sh rules06 ULDA_709`; already in BASE).
+- The hall waits for the owner to confirm three upstream rules (location cooldown #193 beyond Underbelly Network, Hideous
+  Husk's steal cap, the Treant's taught-spell target) and the 37.0 numbers in 18 audit tests.
+- c-dkdh-play: Omen (EDR_421, 10 Mana) is never playable in its three games (explained, left failing).
 
 Closed in wave 4: **`bp.sh rules01 DALA_850`** no longer faults. Unstable Evolution's hand copy (LOOT_504t) lacks the
 client's tag 1114, so Anomaly - Arcane cut it to (0); `DungeonRunEncounters.Repeatable` names it (c-enc-engine G7c), the
@@ -495,14 +522,16 @@ bash verify/bin/final.sh runs1 enc rules06 cross06 released released-all w1 w2 r
 ```
 
 `final.sh` stages and `bp.sh` modes are listed in `verify/README.md` section 4, with every expected number. In short:
-70 suite entries (`runs.sh`, `same.sh`: run 1 = run 2, 0 differing lines vs `verify/baseline/runs`), the hall
-(955 tests / 8285 checks), and the bosspilot modes (`bp.sh`: 196 results, each mode twice identical, 0 faults /
-fallbacks / failed checks / swallowed, 0 differing lines vs `verify/baseline/bp`, which holds every mode since wave 4).
-Headline numbers (wave 6): c-runlayer 244, c-catalog 127, c-content 905, c-admission 4120, c-acts 181, c-deckops 174,
-c-enc-model 141, c-enc-engine 124, c-enc-20 111, c-enc-21 100, c-enc-22 121, c-enc-23 68, c-enc-24 65, c-w5fix 29;
-selfplay digest 2CE546A18F96DCBC; randplay digest 1DE562A92D22C987 (regkeys 2588); released run 40/27, act 40/26.
-Engine md5 on Linux 317cf8451d56e7eebcb20629de20708f (builds are not byte-identical across platforms; not a failure by
-itself).
+77 suite entries (`runs.sh`, `same.sh`: run 1 = run 2, 0 differing lines vs `verify/baseline/runs`), the hall
+(955 tests / 8285 checks at wave 3; 16 harnesses differ since the merge), and the bosspilot modes (`bp.sh`: 237 results, each mode twice identical, 0 faults /
+fallbacks / failed checks / swallowed, 0 differing lines vs `verify/baseline/bp`, which holds every mode; since the
+0.4.0 landing four modes are known to differ, README section 4).
+Headline numbers (the 0.4.0 landing, README section 4): 77 run entries, c-runlayer 244, c-catalog 127, c-content 907,
+c-admission 4117, c-acts 181, c-deckops 182, c-enc-model 155, c-enc-engine 124, c-secretsearch 692, c-gen-9 111; known
+failures c-enc-18 R2, c-rules-9 T2/K1, c-enc-25 L1/L4 and c-dkdh-play EDR_421 (`handoff/integrate-upstream-0.4.0.md`
+section 5); selfplay digest B79E3FAF857F2844; randplay digest BDA5B49253AC50A6 (cards 11976, regkeys 2678); released run
+40/27, act 40/27. Engine md5 on Linux 62df7d2c6b6f838ddb8c306a9da49ef2 (builds are not byte-identical across platforms;
+not a failure by itself). Wave 6's numbers are README section 4a.
 
 Things to watch on Linux (README section 6): file-name case; fixtures compared with XmlSerializer output
 (`VerifyPaths.ReadText`); recorded hashes over Windows text (`VerifyPaths.WindowsText`, used by c-acts and c-deckops);
@@ -596,10 +625,12 @@ Details: `docs/BUILDING.md`.
   - `bin/`: runners (`build-all.sh`, `engine.sh`, `builds.sh`, `runs.sh`, `same.sh`, `bp.sh`, `cross05.sh`,
     `cross06.sh`, `hall.sh`, `final.sh`, `gen.sh`); `lib/`: `env.sh`, the suite registry `suites.sh`, `VerifyPaths.cs`
   - `suites/<origin>/<name>/`: 83 suite projects + randplay; `suites/hall/`: the base harness and 38 audit harnesses
-  - `fixtures/`: inputs; `baseline/`: `runs/` (suite logs), `bp/` (every bosspilot mode, wave 6, Linux), `bp-port/`,
+  - `fixtures/`: inputs; `baseline/`: `runs/` (suite logs), `bp/` (every bosspilot mode, the 0.4.0 landing, Linux), `bp-port/`,
     `bp-w1/`, `bp-w2/` (older records, history), `hall.txt`
   - `tools/`: `port_paths.py`, `gen/<family>/` fixture and harness generators
   - `.out/`: gitignored build output and logs
+- `handoff/integrate-upstream-0.4.0.md`: the upstream 0.4.0 landing (merge, owner decisions, cards waves 1 and 2, the
+  BASE vs LAND comparison with every moved line's cause, the re-records, the open regressions, the owner's PC steps).
 - `handoff/phase8/` (reference; Windows paths of the original PC; do not run its scripts):
   - `inventory.json`: the 25 families with ids and notes, and the inventory report
   - `reports/`: `design.md` (the phase-8 design), `implement-encounter-model.md`, `map-encounters.md`, the family
