@@ -727,8 +727,12 @@ Check("DungeonRun.BuildPlan source carries both lists, per run kind, and the pla
     var plainGame = new Game(new GameConfig { FormatType = FormatType.FT_WILD, RandomSeed = 5, StartPlayer = 1, Player1HeroClass = CardClass.MAGE, Player2HeroClass = CardClass.MAGE,
         Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(), Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(), Shuffle = false, SkipMulligan = true, History = false });
     plainGame.StartGame();
-    Check("engine: a non-run game filters nothing", !plainGame.FiltersGenerated && !plainGame.BlocksGenerated(Cards.FromId("ICC_851")) && !plainGame.BlocksGenerated(Cards.FromId("BOT_257"))
-        && RandomCardTask.GetCardList(plainGame.Player1.Hero, CardType.SPELL, CardClass.MAGE).Any(x => x.Id == "BOT_257"));
+    // Upstream 0.4.0: a non-run game draws from the match pool (GameConfig.PoolFormat, Standard by default), which has no
+    // Wild-only BOT_257; only run matches keep the frozen Wild lists (RunPoolsLegacy). So the generation side of the check
+    // looks for what a run filter would take out of that pool: Secrets (a legacy run match blocks every generated Secret).
+    var plainMage = RandomCardTask.GetCardList(plainGame.Player1.Hero, CardType.SPELL, CardClass.MAGE);
+    Check("engine: a non-run game filters nothing (no filter flag, nothing blocked, its generated Mage spells keep their Secrets)", !plainGame.FiltersGenerated && !plainGame.BlocksGenerated(Cards.FromId("ICC_851")) && !plainGame.BlocksGenerated(Cards.FromId("BOT_257"))
+        && !plainGame.ExcludeGeneratedSecrets && plainMage.Any(x => x.IsSecret), "pool " + plainMage.Count() + " secrets " + plainMage.Count(x => x.IsSecret));
 }
 
 // ---------------------------------------------------------------- 8. validator coverage: passive treasures, legacy powers, content shells
