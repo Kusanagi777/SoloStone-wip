@@ -57,7 +57,7 @@ PASS D11 after the revival one Armor gain both draws (discounted) and refreshes 
 PASS H1 TRLA_165 Battlestarved Lynx: draws every Beast of the deck (two Bloodfen Raptors, a River Crocolisk) and nothing else  (CS2_120,CS2_172,CS2_172)
 PASS H2 until the hand is full: 6 cards in hand, 4 Beasts drawn, the rest stay in the deck  (hand 10 deck 4)
 PASS H3 with Battle Totem (LOOTA_846) both Battlecries run and the deck's Beasts are all drawn once
-PASS H4 TRLA_166 Troll Harbinger: after a minion dies, a random Hunter spell joins the owner's hand (through the run's generation filter)  (ICC_200)
+PASS H4 TRLA_166 Troll Harbinger: after a minion dies, a random Hunter spell joins the owner's hand (through the run's generation filter)  (KAR_004)
 PASS H5 the run shrine's death (it goes dormant) counts as a minion death: one more Hunter spell
 PASS H5b the shrine revives (a fresh entity, no death): no Hunter spell for it  (hand 2->2)
 PASS H6 its own death adds nothing

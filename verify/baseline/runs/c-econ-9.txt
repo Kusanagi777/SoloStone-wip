@@ -1,0 +1,67 @@
+NOTE W 1600 walks: acts-v4h 696, acts-v4t 672, acts-v3h 232 (24 loadout seeds left out by FinaleExcludes); 81916 steps; origins Heist 36, MonsterHunt 4, Rumble 27, Tombs 16, classes 33
+PASS W1 the run set: 116 loadouts x {acts-v4h, acts-v4t} x 6 seeds (acts-v4t without DALA_Tekahn's 4) and 116 x acts-v3h x 2, every walk to Victory  (116 loadouts, 1368 v4 walks, 0 not won)
+PASS W2 A1: no deck ever exceeds deckMax (50 cards at most, deckMax 50), at any step of any walk
+PASS W3 every walk reaches its finale (its deck size entering the finale is recorded)
+NOTE A2 acts-v4h: deck entering the finale median 32, p95 47, min 11, max 50
+NOTE A2 acts-v4t: deck entering the finale median 32, p95 46, min 10, max 50
+MEASURE A2 deck size entering the finale (pooled v4), median / p95: 32 / 47 (acts-v3h today: 46 / 50) | target median 34-42, p95 <= 48 | [calibration target: missed]
+MEASURE A3 bundle drafts skipped for room per run (pooled v4), median / p95 / max / total: 0 / 0 / 2 / 7 (acts-v3h today: 0 / 3 / 4 / 126, 73 of 232 runs skip) | target median 0, p95 <= 1 | [calibration target: met]
+NOTE A3 bundle drafts skipped with nothing on offer (not for room): v4 0, acts-v3h 0
+PASS W4 A3: every bundle skip for room (and every reward with no room) becomes 1 banked gold, spent at the next tavern (7 banked gold over the v4 walks)  (0 walks; )
+PASS W5 A3: the released runs (acts-v3h) bank nothing (BankedGold stays 0; their taverns get the act's gold only)
+PASS W10 A12: every boss reward with room is granted (the treasure active and its card in the deck; 70 granted over the v4 walks)  (0 walks; )
+NOTE A5 per origin (v4): Heist 100.0% of 1852, MonsterHunt 100.0% of 219, Tombs 100.0% of 855; acts-v3h today 69.0% of 481
+PASS W6 A5: adventure loadouts' non-passive treasure offers holding at least one own-adventure treasure (D6 slot rule): 100.0% of 2926 (target >= 95%)  (acts-v3h today 69.0%)
+NOTE A6 Heist: rare share by act I / II / III 28.6% / 40.8% / 55.8% (8004 offered treasures)
+NOTE A6 MonsterHunt: rare share by act I / II / III 22.2% / 33.0% / 52.3% (945 offered treasures)
+NOTE A6 Rumble: rare share by act I / II / III 28.4% / 39.8% / 56.6% (6273 offered treasures)
+NOTE A6 Tombs: rare share by act I / II / III 40.3% / 46.5% / 60.6% (3717 offered treasures)
+NOTE A6 classes: rare share by act I / II / III 27.2% / 39.8% / 55.2% (7704 offered treasures)
+MEASURE A6 rare share of offered treasures by act I / II / III (pooled v4, every offer): 29.6% / 40.8% / 56.4% (26643 offered; acts-v3h today 28.0% / 28.3% / 33.9%) | target I 25-35%, II 38-50%, III 52-65% | [calibration target: met]
+PASS W7 A7: DALA_904 Good Food is bought at most twice per run on v4 (max 2, 248 runs at 2; acts-v3h today max 4, 11 runs past 2)
+PASS W8 every tavern offer is a Heist (DALA_9xx) or Tombs (ULDA_6xx, ULDA_038) option
+MEASURE A9 tavern offer share Heist : Tombs (pooled v4): 64.6% : 35.4% (31837 offers; acts-v3h today 75.0% : 25.0%) | target 60-68 : 32-40 | [calibration target: met]
+NOTE A9 offers per option (v4): DALA_901=1447 DALA_902=1949 DALA_903=1479 DALA_904=1421 DALA_905=1423 DALA_906=1397 DALA_907=1459 DALA_908=1426 DALA_909=1443 DALA_910=1444 DALA_911=1364 DALA_912=1391 DALA_913=1465 DALA_914=1474 ULDA_038=1062 ULDA_601=1479 ULDA_602=1432 ULDA_603=1467 ULDA_604=1458 ULDA_605=1420 ULDA_606=1532 ULDA_608=1405
+MEASURE A12 rewards per run, Heist (408 v4 runs): treasures / teammates / shrine upgrades / signatures / banked gold / boss rewards: 6.54 / 0.00 / 0.00 / 0.00 / 0.00 / 0.05 | target reported (input to B11) | [reported]
+MEASURE A12 rewards per run, MonsterHunt (48 v4 runs): treasures / teammates / shrine upgrades / signatures / banked gold / boss rewards: 6.56 / 0.00 / 0.00 / 0.00 / 0.02 / 0.02 | target reported (input to B11) | [reported]
+MEASURE A12 rewards per run, Rumble (324 v4 runs): treasures / teammates / shrine upgrades / signatures / banked gold / boss rewards: 6.45 / 4.00 / 2.00 / 0.00 / 0.02 / 0.06 | target reported (input to B11) | [reported]
+MEASURE A12 rewards per run, Tombs (192 v4 runs): treasures / teammates / shrine upgrades / signatures / banked gold / boss rewards: 6.45 / 0.00 / 0.00 / 1.00 / 0.00 / 0.05 | target reported (input to B11) | [reported]
+MEASURE A12 rewards per run, classes (396 v4 runs): treasures / teammates / shrine upgrades / signatures / banked gold / boss rewards: 6.48 / 0.00 / 0.00 / 0.00 / 0.00 / 0.05 | target reported (input to B11) | [reported]
+MEASURE A13 DEATHKNIGHT: distinct catalog entries offered per run (36 v4 runs), median / min / max: 15 / 14 / 17 (acts-v3h today 18) | target reported; follow-up if < 10 | [reported]
+MEASURE A13 DEMONHUNTER: distinct catalog entries offered per run (36 v4 runs), median / min / max: 15 / 12 / 18 (acts-v3h today 19) | target reported; follow-up if < 10 | [reported]
+PASS W9 A13: the Death Knight and Demon Hunter class rows are in the run set
+NOTE A4 Heist (36 loadouts): candidates acts-v3h 111-112, stamp 4 180-181
+NOTE A4 MonsterHunt (4 loadouts): candidates acts-v3h 99-100, stamp 4 187-188
+NOTE A4 Rumble (27 loadouts): candidates acts-v3h 67-68, stamp 4 179-180
+NOTE A4 Tombs (16 loadouts): candidates acts-v3h 111-112, stamp 4 179-180
+NOTE A4 classes (33 loadouts): candidates acts-v3h 67-69, stamp 4 179-181
+PASS C1 A4: every loadout drafts from at least 90 treasure candidates on stamp 4 (min 179, max 188; acts-v3h today 67-112)
+PASS C2 A4: on acts-v3h every loadout's candidates are the released scoped ones (no shared treasure widens a released run), and stamp 4 never offers fewer
+NOTE A8 charm_seedling (charm_seedling > charm_sprouting > charm_blooming): acts-v4h picked on floor 1, full growth on floor 9; acts-v3h picked on floor 1, full on floor 5
+PASS G1 A8: charm_seedling takes 8 floors from pick to full growth on acts-v4h (upgradeEveryFloors 4): 8
+PASS G2 A8: and 4 floors on acts-v3h, as released (rules.upgradeEveryFloors 2): 4
+PASS G3 A8: every walk of the run set that picked charm_seedling by floor 7 (v4) or 11 (acts-v3h) grew it fully in 8 floors on v4, 4 on acts-v3h (98 + 30 walks)
+PASS K1 acts-v4h: a won fight whose bundle draft has no room (48 cards + 3 takes > deckMax 50) opens no draft, keeps the deck at 48 and banks 1 gold  (phase PreMatch floor 3 banked 0 -> 1 deck 48)
+PASS K2 acts-v4h: the next tavern adds the banked gold (2: floor 2's skip and floor 3's) to the act's gold and BankedGold is 0 after it opens  (gold 4, act gold 2, banked 0, room skips on floor 3 1)
+PASS K1 acts-v3h: a won fight whose bundle draft has no room (48 cards + 3 takes > deckMax 50) opens no draft, keeps the deck at 48 and banks nothing  (phase PreMatch floor 3 banked 0 -> 0 deck 48)
+PASS K2 acts-v3h: the next tavern has the act's gold only (nothing was banked)  (gold 2, act gold 2, banked 0, room skips on floor 3 1)
+PASS K3 D5 (b): acts-v4h opens no bundle after an act II or III treasure floor or major (floors 6, 7, 10, 12), keeps act I's (floor 3, 3 takes) and the others (2 takes); acts-v3h as released  (acts-v4h:3=bundle/3 acts-v4h:6=none acts-v4h:7=none acts-v4h:8=bundle/2 acts-v4h:10=none acts-v4h:12=none acts-v4h:13=bundle/2 acts-v3h:7=bundle/2 acts-v3h:10=bundle/2)
+PASS K4 acts-v4h: Good Food can be bought after one buy; after two (HealthBonus 10) it is refused (maxPerRun 2); a save holding 30 fights with the cap, 10  (once True twice False knob 10 cap 10)
+PASS K4 acts-v3h: Good Food can be bought after one buy; after two (HealthBonus 10) it is still offered (no cap, as released); a save holding 30 fights with 30  (once True twice True knob 30 cap 10)
+PASS K5 the reward row: gila_43_damph's v4 reward is GILA_BOSS_43t, a reward row of run-v1.json (offered false, runs v4)
+PASS K6 acts-v4h: a won fight against Damph grants GILA_BOSS_43t as a deck card with room, and at deckMax banks 1 gold instead (plus 1 for the skipped bundle)  (granted True (deck 14 -> 15), at deckMax kept True, banked 0 -> 2)
+PASS K6 acts-v3h: a won fight against Damph grants nothing (released)  (granted False (deck 13 -> 13), at deckMax kept True, banked 0 -> 0)
+NOTE A10 default roll (600 runs, acts-v4h 343 acts-v4t 257): t1 36 rows 17-48 = 2.82, t2 75 rows 17-76 = 4.47, t3 83 rows 11-99 = 9.00, t4 42 rows 11-49 = 4.45, tmajor1 5 rows 52-67 = 1.29, tmajor2 5 rows 52-75 = 1.44, tmajor3 4 rows 74-81 = 1.09
+NOTE A10 acts-v3h / acts-v3t today (600 runs): t1 36 rows 8-118 = 14.75, t2 75 rows 11-235 = 21.36, t3 83 rows 7-252 = 36.00, t4 42 rows 8-101 = 12.62, tmajor1 5 rows 48-69 = 1.44, tmajor2 5 rows 66-73 = 1.11, tmajor3 4 rows 73-91 = 1.25
+NOTE A10 default roll, 6000 runs (sampling noise reduced): t1 36 rows 209-437 = 2.09, t2 75 rows 219-693 = 3.16, t3 83 rows 180-814 = 4.52, t4 42 rows 141-555 = 3.94, tmajor1 5 rows 562-605 = 1.08, tmajor2 5 rows 654-674 = 1.03, tmajor3 4 rows 729-763 = 1.05
+NOTE A10 6000 runs, t1: rows per provenance x mean meetings: ULDA 13x236.8, LOOT 10x258.7, DALA 6x324.3, GIL 5x330.0, TRL 2x424.5; min ulda_32_edra (ULDA) 209, max trl_201_zentimo (TRL) 437
+NOTE A10 6000 runs, t2: rows per provenance x mean meetings: ULDA 23x248.0, DALA 21x277.8, LOOT 17x260.6, GIL 12x365.4, TRL 2x677.0; min ulda_59_dire_bat (ULDA) 219, max trl_203_thekal (TRL) 693
+NOTE A10 6000 runs, t3: rows per provenance x mean meetings: DALA 34x203.6, GIL 16x285.9, LOOT 16x241.4, ULDA 15x261.5, TRL 2x801.5; min dala_71_anarii (DALA) 180, max trl_205_loti (TRL) 814
+NOTE A10 6000 runs, t4: rows per provenance x mean meetings: ULDA 21x172.4, DALA 9x223.2, GIL 9x216.6, TRL 3x543.3; min ulda_72_setesh (ULDA) 141, max trl_206_jeklik (TRL) 555
+NOTE A10 6000 runs, tmajor1: rows per provenance x mean meetings: LOOT 5x587.0; min loot_34_azari (LOOT) 562, max loot_26_xol (LOOT) 605
+NOTE A10 6000 runs, tmajor2: rows per provenance x mean meetings: GIL 5x663.0; min gila_59_godfrey (GIL) 654, max gila_48_infinite_toki (GIL) 674
+NOTE A10 6000 runs, tmajor3: rows per provenance x mean meetings: ULDA 4x742.5; min ulda_39_vesh (ULDA) 729, max ulda_38_kzrath (ULDA) 763
+MEASURE A10 per-row meeting ratio max/min within each encounter tier pool (600 default-roll runs), worst pool; median distinct provenances per run: 9.00; 6.0 (6000 runs: 4.52; acts-v3h/v3t today: 36.00; 6.0) | target <= 2.5; >= 5 | [calibration target: missed]
+PASS D1 the 600 runs follow both v4 defaults (acts-v4h and acts-v4t) and draw with provenance-mix-v2  (acts-v4h acts-v4t)
+PASS D2 A11: every encounter row is met at least once in the 600 default-roll runs (255 rows)
+RESULT 27 passed, 0 failed

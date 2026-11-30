@@ -1,5 +1,5 @@
-cards=10713
+cards=11976
 TB implemented=109 collectible=0
-fingerprint=4F0HGzdaw2aUQZxAVZ3vKj324flH4so9j9FDoIdU2AA=
-regkeys(nonTB)=2588 hash=22A64F76581D6731
-games=200 digest=1DE562A92D22C987
+fingerprint=sTmHvrY7jJI9+1YjOq2zPGRVRhIa0Ca5u4p4shL4pxI=
+regkeys(nonTB)=2678 hash=400302520565D8B1
+games=200 digest=BDA5B49253AC50A6

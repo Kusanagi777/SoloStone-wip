@@ -44,8 +44,8 @@ PASS H7 the run player's fatigue is not doubled
 PASS H8 the harvest reads form 1 and one form change
 PASS H9 before it breaks the boss's fatigue is the usual 1
 PASS H10 after 22 friendly deaths it restores 0 (never below 0) and still breaks
-PASS I1 Demon Emissary costs (2); its pool is scripted Demons of any class costing (3) or less  (24)
-PASS I2 ten uses summon Demons of the pool, several kinds  (BOT_224,BRM_006,GVG_018,CFM_039,KAR_089,CORE_BT_156,CORE_EX1_319,BOT_443)
+PASS I1 Demon Emissary costs (2); its pool is scripted Demons of any class costing (3) or less  (25)
+PASS I2 ten uses summon Demons of the pool, several kinds  (BOT_224,BRM_006,GVG_018,CFM_039,KAR_089,CFM_900,CORE_BT_156)
 PASS I3 with a full board it is not offered
 PASS J1 Desert Warfare is passive: started at match start, never an option
 PASS J2 after the boss's hero attacks, a random scripted Hunter card (no Quest, no Secret) goes to its hand  (BOT_039 pool 136)
@@ -54,7 +54,7 @@ PASS K1 Tol'vir Necromancy is passive: started at match start, never an option
 PASS K2 the boss's Reborn minion returns (no Reborn) at full Health, not 1  (2/2)
 PASS K3 the run player's Reborn minion is restored to full too ("a minion")
 PASS K4 a damaged minion summoned with the Reborn-returned mark but not by Reborn (no creator, or a living creator of its card) keeps its damage  (2/2)
-PASS L1 E.V.I.L. Conscription costs (1); each use adds a random scripted Lackey (only Lackeys of the pool, several kinds)  (pool 5: DAL_613,DAL_614,DAL_741)
+PASS L1 E.V.I.L. Conscription costs (1); each use adds a random scripted Lackey (only Lackeys of the pool, several kinds)  (pool 7: DAL_613,DAL_614,DRG_052)
 PASS L2 with a full hand it is not offered
 PASS M1 Cavalry of E.V.I.L. costs (1); any minion is a target
 PASS M2 the boss's Yeti summoned this turn takes 1 damage and gets Charge (ULDA_BOSS_54e): it can attack the hero at once
@@ -82,9 +82,9 @@ PASS S3 ulda_48_ilza: a Tombs row of tier 2 (wiki level 4, chapter 4) whose plan
 PASS S3 ulda_49_craz: a Tombs row of tier 4 (wiki level 7, chapter 3) whose plan is the row's (hero, power, a 30-card substituted deck, the act curve's Health, not the printed 10)  (substituted flags  health 30 tier 4 pools enc-t4)
 PASS S3 ulda_50_barkeye: a Tombs row of tier 3 (wiki level 6, chapter 1) whose plan is the row's (hero, power, a 30-card substituted deck, the act curve's Health, not the printed 10)  (substituted flags passive health 30 tier 3 pools enc-t3)
 PASS S3 ulda_51_kasmut: a Tombs row of tier 2 (wiki level 4, chapter 3) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags passive,bothPlayers health 30 tier 2 pools enc-t2)
-PASS S3 ulda_52_bazhial: a Tombs row of tier 4 (wiki level 7, chapter 3) whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health, not the printed 10)  (authentic flags forms health 30 tier 4 pools enc-t4)
+PASS S3 ulda_52_bazhial: a Tombs row of tier 4 (wiki level 7, chapter 3) whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health, not the printed 10)  (authentic flags forms,fatigue health 30 tier 4 pools enc-t4)
 PASS S3 ulda_53_maru: a Tombs row of tier 2 (wiki level 4, chapter 1) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags  health 30 tier 2 pools enc-t2)
-PASS S3 ulda_54_janak: a Tombs row of tier 2 (wiki level 4, chapter 3) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags  health 30 tier 2 pools enc-t2)
+PASS S3 ulda_54_janak: a Tombs row of tier 2 (wiki level 4, chapter 3) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags charge health 30 tier 2 pools enc-t2)
 PASS S3 ulda_55_murlocs: a Tombs row of tier 1 (wiki level 2, chapter 2) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags bothPlayers health 30 tier 1 pools enc-t1)
 PASS S3 ulda_56_frog: a Tombs row of tier 1 (wiki level 2, chapter 1) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags passive health 30 tier 1 pools enc-t1)
 PASS S3 ulda_57_winged_guardian: a Tombs row of tier 2 (wiki level 4, chapter 1) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags  health 30 tier 2 pools enc-t2)

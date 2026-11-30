@@ -54,8 +54,8 @@ PASS I6 the run player's board shrine never changes sides
 PASS I7 one Wisp: one random enemy minion is taken
 PASS I8 with no Wisp nothing is taken
 PASS J1 A New Face costs (0); any minion is a choice that has a minion costing (2) more (a Molten Giant, Cost 20, has none)  (TRLA_154,CS2_182,CS2_231 molten pool 0)
-PASS J2 the minion becomes a random scripted minion that costs (2) more, still the run player's  (BOT_066)
-PASS J3 ten more uses on the boss's own Wisp (Cost 0): always a scripted 2-Cost minion, of several kinds  (CORE_EX1_096,OG_330,CORE_KAR_062,ULD_195,DAL_603,EX1_049,OG_338,CORE_EX1_012,EX1_616,LOOT_013)
+PASS J2 the minion becomes a random scripted minion that costs (2) more, still the run player's  (BOT_107)
+PASS J3 ten more uses on the boss's own Wisp (Cost 0): always a scripted 2-Cost minion, of several kinds  (CORE_EX1_096,OG_338,BOT_288,CORE_LOOT_013,ULD_196,DAL_603,EX1_055,TRL_057,CORE_EX1_012,EX1_603)
 PASS J4 aimed at the run player's board shrine: the shrine is destroyed instead and goes dormant (the transform rule)
 PASS J5 flag mirrorDeck: the boss's deck is the run deck as this fight plays it, less what a boss may not hold (here all of it)  (10 of 10)
 PASS J6 a card the admission table keeps from a boss (a run treasure) is left out of the copy  (14 of 15 LOOTA_814 admitted 14 catalog True deck DAL_577,DAL_577,ICC_836,CS2_024,ICC_068,GVG_002,ICC_252,CS2_026,CS2_033,CFM_671,DAL_577,DAL_577,ICC_836,CS2_024,LOOTA_814)
@@ -73,7 +73,7 @@ PASS K7 Shallow Graves costs (9): fresh minions of the deaths of both sides this
 PASS K8 the dead run shrine is in the graveyard and is never among the candidates
 PASS K9 with more than seven deaths it summons seven  (7)
 PASS L1 Terrify costs (4); any minion is a choice (the awake shrine too)
-PASS L2 the run player's minion goes into the run player's deck, reset as the engine's MoveToDeck resets it (its damage gone), and costs (4) less there (Terrified)  (DECK cost 2 kings True damage 0 deck 27/26 mana 4)
+PASS L2 the run player's minion goes into the run player's deck, reset as the engine's MoveToDeck resets it (its damage gone), and costs (4) less there (Terrified)  (DECK cost 2 kings False damage 0 deck 27/26 mana 4)
 PASS L3 the boss's own minion goes into the boss's own deck, costing (0) now  (deck 25 from 25)
 PASS L4 the boss's own-deck ledger knows the card it shuffled into its own deck (its sample holds the one Crocolisk among the Yetis)  (CS2_182x24,CS2_120x1)
 PASS L5 aimed at the run player's board shrine: it is destroyed instead and goes dormant, it never enters a deck

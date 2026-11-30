@@ -65,13 +65,13 @@ PASS G1 Jar Dealer's Deathrattle adds a random scripted 1-Cost minion to its own
 PASS G2 Bazaar Mugger adds a random scripted minion of another class (not Rogue, not neutral) and has Rush  (CS2_033 MAGE)
 PASS G3 Dune Sculptor: after its owner casts a spell, a random scripted Mage minion is added to hand  (TRL_319)
 PASS G4 the opponent's spell adds nothing
-PASS G5 King Phaoris summons one random scripted minion of the same Cost for each spell in hand (4, 3, 0), none for the minion  (BOT_532:4,DAL_434:3,CORE_GIL_531:0)
+PASS G5 King Phaoris summons one random scripted minion of the same Cost for each spell in hand (4, 3, 0), none for the minion  (BOT_434:4,DAL_604:3,CORE_GIL_531:0)
 PASS G6 a full board stops it
 PASS G7 the family's pools never hold a card the run's generation rejects, a Quest or an unscripted card
 PASS G8 the run player's classes are not "another class" for it; neutral cards are of no class
 PASS B1 Oasis Surger, first choice: +2/+2 (a 5/5 with Rush)  (ULD_292:5/5)
 PASS B2 second choice: a copy of itself (two 3/3)  (ULD_292:5/5,ULD_292:3/3,ULD_292:3/3)
-PASS B3 with Fandral Staghelm both: +2/+2, then a copy of the buffed minion (two 5/5)  (OG_044:3/5,ULD_292:5/5,ULD_292:5/5)
+PASS B3 with Fandral Staghelm both: +2/+2, then a copy of the buffed minion (two 5/5)  (OG_044:3/6,ULD_292:5/5,ULD_292:5/5)
 PASS B4 Plague of Wrath destroys every damaged minion on both boards and no undamaged one
 PASS B5 Bloodsworn Mercenary cannot choose an undamaged or an enemy minion
 PASS B6 it summons a copy of the chosen damaged friendly minion as it is (8/9 with 2 damage)  (CS2_182:8/7,ULD_720:3/3,CS2_182:8/7)

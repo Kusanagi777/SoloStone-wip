@@ -1,0 +1,66 @@
+PASS P1 acts-v3h (stamp 3): Hearthstone and Rewind held, the plan keeps the defaults and the config no MatchEnds  (cap 100 ratchet False escape False restarts [] carried 0)
+PASS P2 acts-v4h combat fight: escape allowed, Rewind listed, cap 100, no ratchet; GameConfig.MatchEnds carries them  (cap 100 ratchet False escape True restarts [GILA_911] carried 0)
+PASS P3 acts-v4h with neither card held: the defaults, no MatchEnds (a tuned plan that needs none stays null)  (cap 100 ratchet False escape False restarts [] carried 0)
+PASS P4 TurnCap 150 and FormRatchet only on the stamp-4 relay fight: Tekahn on acts-v4t; acts-v3t's Tekahn and acts-v4h's Heist finale keep 100 and no ratchet  (v4t cap 150 ratchet True escape False restarts [] carried 0 | v3t cap 100 ratchet False escape False restarts [] carried 0 | v4h last cap 100 ratchet False escape False restarts [] carried 0)
+PASS P5 run.TurnCapFor: 150 for Tekahn on acts-v4t, 100 on acts-v3t and on every acts-v4h fight
+PASS P6 without the finale's turnCap/formRatchet keys a stamp-4 relay fight still gets 150 and the ratchet (the relay rule); a combat fight 100  (cap 150 ratchet True escape False restarts [] carried 0 | cap 100 ratchet False escape False restarts [] carried 0)
+PASS P7 fresh seed only when restartIndex > 0: index 0 is the floor's seed, 1 and 2 are StableSeed(seed, MatchStream, floor, index), all different  (287899310 442895522 1642812783)
+PASS P8 a released run (acts-v3h) with a restart index keeps the floor's seed  (1977800071 vs 1977800071)
+PASS P9 defaults: RunMatchPlan cap 100, no ratchet, no escape, no restarts; RunMatchEnd no marks, Turns 0; a restart source implies Restarted; negative Turns clamp to 0
+PASS E1 escape allowed on a combat fight, a major and a Plague Lord (acts-v4h floors 1, 5, 15; deck at deckMin + 1)  (deckMin 10)
+PASS E2 escape refused in a finale act (acts-v4h Norroa, Khadgar; acts-v4t Tekahn): EscapeAllowed and the plan say no
+PASS E3 the last node alone refuses it: acts-v4h without its finale ends on floor 15 (not a finale act): floor 15 refused, floor 14 allowed  (nodes 25 last floor 15)
+PASS E4 refused at deckMin (10 cards, the card one of them), without the card, and on a released schedule (acts-v3h)
+PASS E5 at deckMin the drawn Hearthstone is unplayable: not among the options, a forced play is refused and the game goes on  (in hand True cast False)
+PASS E6 at deckMin + 1 it is playable; its cast ends the game as the run player's win, marked (tag 32638), Hearthstone consumed, the boss alive at its Health  (remaining 10 of 10 turns 1)
+PASS E7 the run records the escape: a Win marked Escaped, no kill credit, no draft, the escape tavern on the same node, the card gone (deck at deckMin)  (treasure used up: ULDA_111 | escaped: floor 1 (loot_45_bink))
+PASS E8 leaving the escape tavern moves on to the next node (the run goes on)  (node 1 -> 2 PreMatch)
+PASS E9 an escaped major: no major credit, no draft, the escape tavern
+PASS E10 an escaped Plague Lord (Xatma, banked 260, Gnomebliterator 10, hit to 230): the escape banks 230, spends the run's lord damage, no kill credit  (carried 50 remaining 230 banked 230 attempts 2 lord damage 0)
+PASS E11 an escape reported on a finale fight is refused: restaged as a fault (note), the card kept, nothing else recorded  (escape refused: this fight allows no escape (restaged))
+PASS E12 an escape under Battle Scars keeps the hero's damage (5 -> 41); the card leaves even when the host passes no match result  (HeroDamage 41)
+PASS R1 a real game: the run hero dies with Rewind listed -> tag 32639 = 1, Rewind consumed, the game a loss, the harvest a Rewind restart with its turns  (state COMPLETE play LOST mark 1 turns 3)
+PASS R2 without Rewind listed the same death is a plain loss: no mark, nothing consumed
+PASS R3 the run restages the floor: a Fault marked Restarted, pre-match on the same floor, Rewind gone, restart 1 from GILA_911 with the game's turns  (treasure used up: GILA_911 | restarted (GILA_911): floor 1, restart 1)
+PASS R4 the restarted game: a fresh seed (restart 1), no restart left (Rewind used), the rest of the floor's budget as its cap (2 x 100 - turns)  (cap 197 ratchet False escape False restarts [] carried 0 seed 1143503460 -> 1728410617)
+PASS R5 a fault on the restarted floor keeps the restart seed; the floor decided (a win) clears RestartIndex, sources, carried damage and turns  (fault keeps True, index 0 sources - phase TreasureDraft)
+PASS R7 a Rewind restart with no match result still uses Rewind up
+PASS R8 Rewind's cap: once per floor; a second copy is not listed, and a second Rewind restart is refused: recorded as the loss, the run over  (restart refused (GILA_911): its once-per-floor restart is used; recorded as Loss)
+PASS R9 per-source caps: Toki's fight lists Rewind and Alternate Timeline; after Rewind only the Timeline; it restarts once more, then is capped too  (cap 100 ratchet False escape False restarts [GILA_911,GILA_BOSS_48t] carried 0 | cap 180 ratchet False escape False restarts [GILA_BOSS_48t] carried 0 | restarted (GILA_BOSS_48t): floor 10, restart 2 | restart refused (GILA_BOSS_48t): its once-per-floor restart is used; recorded as Loss)
+PASS R10 a restart from a source the fight could not use is refused and recorded as a loss (no Rewind held; the shipped Toki deck has no Timeline)  (restart refused (GILA_911): this fight has no such restart (the run holds no Rewind, or the boss deck no Alternate Timeline); recorded as Loss || restart refused (GILA_BOSS_48t): this fight has no such restart (the run holds no Rewind, or the boss deck no Alternate Timeline); recorded as Loss)
+PASS R11 the budget: a restart after 199 of 200 turns is refused as a TurnLimit; after 150 it is taken and the new game's cap is 50  (restart refused (GILA_911): the floor's turn budget is spent; recorded as TurnLimit | cap 50 ratchet False escape False restarts [] carried 0)
+PASS R12 lord damage banked on a restart: Xatma (Gnomebliterator 10) left at 240 -> the ledger holds 240, the run's lord damage is spent, the new game starts 60 down  (carried 10 -> 60, banked 240, lord damage 0)
+PASS R6 a restart is no last boss: LastBoss names the fight before it (the walk's floor 14), not Xatma's restarted game  (dala_55_hannigan)
+PASS R19 on a typed seed (no ledger) the restart banks nothing and keeps the run's lord damage: the new game starts 10 down again  (lord damage 10)
+PASS R20 Rewind comes after the relay: the run hero's death brings in a relay hero (no mark); the last relay hero's death marks the Rewind restart  (relay first True, relay 12, state COMPLETE, mark 1, heroes HERO_08>ULDA_Elise>ULDA_Finley>ULDA_Brann>ULDA_Reno)
+PASS R21 the relay fight's Rewind restart restages the finale and uses Rewind up
+PASS R13 Rewind under Battle Scars: started 10 down, died -> restarted 10 down (HeroDamage 10 kept, nothing carried)  (cap 100 ratchet False escape False restarts [GILA_911] carried 10 -> cap 180 ratchet False escape False restarts [] carried 10)
+PASS R14 48t carries Health: 17 damage taken -> RestartCarriedDamage 17, the new game 17 down; under Battle Scars (5 at the start, 25 at the end) 20 carried, 25 down  (cap 180 ratchet False escape False restarts [] carried 17 | cap 180 ratchet False escape False restarts [] carried 25)
+PASS R15 a real game: Toki casts Alternate Timeline -> tag 32639 = 2, a tie, the harvest a Timeline restart carrying the run hero's 9 damage  (can True cast True state COMPLETE play TIED damage 9)
+PASS R16 the run takes the tie with the mark as the restart: restaged, 9 damage carried into the new game
+PASS R17 on a released schedule (acts-v3h, Toki's deck holding it) Alternate Timeline is unplayable: no restart listed, a forced cast refused
+PASS R18 a released run (acts-v3h) ignores the marks: a reported restart is a plain fault (Rewind kept, no index), a reported escape a plain win  (TreasureDraft)
+PASS K1 FormRatchet (acts-v4t): Tekahn at 190 enters form 1 with his maximum clamped to 200, an engine heal of 60 stops at 200; at 90 form 2 clamps to 100  ((1, 200, 190, 200, 90, 100))
+PASS K2 without it (acts-v3t) the same blows keep his 300 maximum (the released behaviour): the engine heal goes to 250  ((1, 300, 190, 250, 90, 300))
+PASS D1 a lost Plague Lord fight: the profile's BossDamage (150), the summary's BossRemaining 150, BossForm 1 and HeroesUsed  (banked 150 remaining 150 form 1 heroes HERO_08,ULDA_Elise)
+PASS D2 a won fight under Battle Scars with a Gnomebliterator cast: HeroDamage 12, PlagueLordDamage 10  (HeroDamage 12 PlagueLordDamage 10)
+PASS D3 Escaped, Restarted and RestartCarriedDamage move with their marks
+PASS D4 three consecutive runs carry Xatma's damage (300 -> 250 -> 180 -> 90, each starting where the last left, in its form); a fourth starts at 90 and its win clears it  (run 1: starts at 300 form 0, left at 250 | run 2: starts at 250 form 0, left at 180 | run 3: starts at 180 form 1, left at 90 | fourth 90)
+PASS F1 every new field round-trips through the save: BankedGold, RestartIndex, RestartSources, RestartCarriedDamage, RestartTurns, summary Escaped and Restarted
+PASS F2 each is written as an attribute when set and omitted at its default (an earlier run writes the same body)
+PASS F3 a version-6 file with the step-9 attributes loads through DungeonRunStore (LoadedVersion 6, the fields intact); a version-7 file is refused
+PASS S1 DungeonRunStore.Restore puts back Version (6 -> 5), the profile and the run, and leaves LoadedVersion alone (4, the snapshot's 5)  (Version 5 LoadedVersion 4)
+PASS S2 Restore of a save with no run in progress: the run dropped again, Version 6 -> 4
+PASS S3 Resume refuses an unknown starter deck id, naming it  (Dungeon Run save: the run names starter deck no_such_deck, unknown to the loaded data; the run is not resumed.)
+PASS S4 Resume refuses an unknown BossSequence id, naming it  (Dungeon Run save: the run names boss no_such_boss, unknown to the loaded data; the run is not resumed.)
+PASS S5 Resume names every unknown id at once  (Dungeon Run save: the run names starter deck no_such_deck and bosses boss_a, boss_b, unknown to the loaded data; the run is not resumed.)
+PASS S6 a starter deck whose row is disabled is named as such  (Dungeon Run save: the run names starter deck mage_rimeward (its row is disabled), unknown to the loaded data; the run is not resumed.)
+PASS S7 Resume lets through a finished run (not checked), a run with no starter deck id (version 1) and a known run, which goes back to pre-match  (- | -)
+PASS V1 the relay: the run hero gains +4 Attack this turn (Heroic Strike), dies, a relay hero enters; the dead hero is set aside with its +4 still queued  (struck True, hero ULDA_Elise, old zone SETASIDE, queued True)
+PASS V2 the run player's fair view queues no one-turn effect on an actor it masked  (0 of 0; old hero in view Spell ULD_265)
+PASS V3 the run player's fair state ends the turn after the relay (no exception)
+PASS V4 the real game ends the turn and gives the set-aside hero's +4 back (Attack 0, nothing queued)  ( attack 0)
+PASS V5 Xatma gains +4 Attack this turn and crosses a form threshold: the next form enters, the old form is set aside with its +4 queued  (struck True, hero ULDA_BOSS_37h2, old zone SETASIDE, old 6, queued [6 ADD SabberStoneCore.Enchants.ATK 4], enchantments [CS2_105e>6])
+PASS V6 the boss's fair state ends its turn after its form change (no exception, no one-turn effect on a masked actor)  ( masked 0)
+PASS V7 the fair view keeps the public relay hero's own +4 this turn while dropping the masked old hero's  (struck True/True, relay ULDA_Elise, kept 1, masked 0 of 1)
+RESULT 65 passed, 0 failed

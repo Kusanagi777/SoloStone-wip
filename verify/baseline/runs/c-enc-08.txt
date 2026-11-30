@@ -90,7 +90,7 @@ PASS P3 loot_16_azun: a Dungeon Run row of tier 2 whose plan is the row's (hero,
 PASS P3 loot_17_jinzo: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive,bothPlayers,doubleBattlecry]  (authentic health 30 flags passive,bothPlayers,doubleBattlecry)
 PASS P3 loot_19_gutmook: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive)
 PASS P3 loot_33_gutmook: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive)
-PASS P3 loot_31_candlebeard: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive)
+PASS P3 loot_31_candlebeard: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive,charge]  (authentic health 30 flags passive,charge)
 PASS P3 loot_36_ixlid: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card substituted deck, its own 20 Health), flags []  (substituted health 20 flags )
 PASS P3 loot_37_lyris: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags )
 PASS P3 loot_38_vex: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive,bothPlayers,doubleBattlecry,doubleDeathrattle]  (authentic health 30 flags passive,bothPlayers,doubleBattlecry,doubleDeathrattle)
@@ -100,7 +100,7 @@ PASS P3 loot_41_whompwhisker: a Dungeon Run row of tier 2 whose plan is the row'
 PASS P3 loot_42_jari: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card substituted deck, the act curve's Health), flags []  (substituted health 30 flags )
 PASS P3 loot_43_jeeru: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card substituted deck, the act curve's Health), flags [bothPlayers,hiddenZone]  (substituted health 30 flags bothPlayers,hiddenZone)
 PASS P3 loot_46_flurgl: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags )
-PASS P3 loot_47_lava_chamber: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive,bothPlayers]  (authentic health 30 flags passive,bothPlayers)
+PASS P3 loot_47_lava_chamber: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive,bothPlayers,room]  (authentic health 30 flags passive,bothPlayers,room)
 PASS P3 loot_51_russell: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags )
 PASS P4 every power and card of the family is scripted by family 08 and keeps the client's text
 PASS P5 each has its own admission row: the powers and Tag Team a boss's only, the five boss deck minions a boss's and (taken from a boss) the run player's; none is ever generated

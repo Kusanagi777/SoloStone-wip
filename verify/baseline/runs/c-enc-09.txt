@@ -7,11 +7,11 @@ PASS A6 a silenced Stone Golem can attack (15 Attack), and it no longer costs a 
 PASS A7 it hits the run hero for 15; a silenced Golem's death leaves the Mana Crystals alone
 PASS A8 with every minion silenced already the power is not cast again (the Mana stays)
 PASS A9 a new Stone Golem brings the next cast (its Can't attack lifted); a clone taken before replays it on its own  (casts 2/1)
-PASS B1 the row's plan: Tad with Catch and Release at his own 20 Health, no bonus Mana Crystals, and the wiki's ten minions as a ten-card deck (flag listedDeck)  (LOOTA_102:3,UNG_852:10,OG_024:4,EX1_250:5,UNG_919:7,EX1_543:9,UNG_085:1,NEW1_029:2,EX1_110:6,EX1_298:8)
+PASS B1 the row's plan: Tad with Catch and Release at his own 20 Health, no bonus Mana Crystals, and the wiki's ten minions as a ten-card deck (flag listedDeck; 37.0 costs 1-6, 6, 8-10)  (LOOTA_102:3,UNG_852:10,OG_024:4,EX1_250:5,UNG_919:6,EX1_543:9,UNG_085:1,NEW1_029:2,EX1_110:6,EX1_298:8)
 PASS B2 at the first turn start the hand he was dealt is back in his deck: no hand, ten cards in the deck, the room's rules on him, and a deck fact gives his own-deck ledger the exact list  (0/10 rules 7)
 PASS B3 his turn: he draws nothing and takes no Fatigue; his only options are the hero power (0 Mana, clickable) and ending the turn  (2 options)
 PASS B4 Catch and Release at 1 Mana Crystal pulls Emerald Hive Queen from his deck (the wiki's order, not a random minion); once a turn
-PASS B5 turn by turn the minion whose Cost equals his Mana Crystals: Queen, Millhouse, Starving Crab, Flamewreathed Faceless, Earth Elemental, Cairne, Swamp King Dred, Ragnaros, King Krush, Tyrantus  (UNG_085,NEW1_029,LOOTA_102,OG_024,EX1_250,EX1_110,UNG_919,EX1_298,EX1_543,UNG_852)
+PASS B5 turn by turn the minion whose Cost equals his Mana Crystals (Queen, Millhouse, Starving Crab, Flamewreathed Faceless, Earth Elemental, a 6, ..., Ragnaros, King Krush, Tyrantus); at 7, with no 7 left (37.0 Dred costs 6), a random minion of his deck  (UNG_085:1,NEW1_029:2,LOOTA_102:3,OG_024:4,EX1_250:5,UNG_919:6,EX1_298:8,EX1_110:6,EX1_543:9,UNG_852:10)
 PASS B6 with his deck empty he still neither draws nor fatigues; on this eleventh turn the undamaged Tad has summoned his Sunken Chest, and the power (offered by board room alone) summons nothing more  (damage 0 fatigue 0 offered True board 1 deck 0)
 PASS B7 a draw effect does nothing for him either (no card, no Fatigue); the run player draws as ever
 PASS B8 with no minion of the matching Cost (0 Mana Crystals) a random minion of his deck is pulled
@@ -100,7 +100,7 @@ PASS I3 at the start of her turn with 10 Mana Stolen Time is cast by rule: all h
 PASS I4 she takes an extra turn, with 8 Mana and no second cast
 PASS I5 then the run player plays; a clone replays the cast on its own
 PASS I6 Archmage's Insight (3): her spells cost (0) this turn only; minions keep their Cost  (cost 4)
-PASS I7 Astral Portal (1) summons a random Legendary minion; it needs a free board slot  (BOT_700)
+PASS I7 Astral Portal (1) summons a random Legendary minion; it needs a free board slot  (BOT_433)
 PASS I8 Archmage's Apprentice (2/4 for 2): whenever its owner casts a spell a copy of it is shuffled into its owner's deck
 PASS I9 the opponent's spell is not copied
 PASS J1 the row's plan: A. F. Kay with Idle (2), the wiki's 30 cards with Bag of Stuffing and Boots of Haste (2 each); the two Fel Reavers the engine does not script are Bittertide Hydras
@@ -121,7 +121,7 @@ PASS K8 a clone finds its Treasure in the clone only
 PASS L0 each of the sixteen is admitted for a boss on a catalog run and stays the run player's; the legacy verdict of the fifteen run treasures is unchanged (the run player's only)
 PASS L1 Wand of Disintegration: the run player's minions are silenced and destroyed, his own stay
 PASS L2 Boots of Haste: his minions cost (0) this turn only
-PASS L3 Party Portal: his spell summons a random minion of the same Cost (4)  (CS2_197)
+PASS L3 Party Portal: his spell summons a random minion of the same Cost (4)  (CS2_119)
 PASS L4 Archmage Staff: at the start of his turn a random scripted Mage spell joins his hand  (CS2_024)
 PASS L5 Vorpal Dagger: a Poisonous weapon with Mega-Windfury on his hero
 PASS L6 Bag of Stuffing: he draws until his hand is full
@@ -134,7 +134,7 @@ PASS L12 Scroll of Confusion: every minion picks a side; none is lost and the ru
 PASS L13 Hilt of Quel'Delar: a minion gets +3/+3
 PASS L14 THE CANDLE: 4 damage to the run player's minions, and it shuffles itself into his deck
 PASS L15 Mask of Mimicry: the minions in his hand become copies of the chosen minion
-PASS L16 Golden Kobold (6/6 Taunt): his hand is replaced by Legendary minions  (DAL_431,TRL_096,BOT_548,DAL_752,ULD_304,EX1_062,EX1_543,TRL_126)
+PASS L16 Golden Kobold (6/6 Taunt): his hand is replaced by Legendary minions  (DAL_357,TRL_241,BOT_424,DAL_719,UNG_027,EX1_350,EX1_577,TRL_252)
 PASS N1 the Vault's closing is recorded as won with the no-loss mark and no boss kill credit; the run goes on
 PASS N2 the two treasures its Coffers added are in the run deck (origin match)  (10->12 LOOTA_827,TB_Coopv3_101)
 PASS N3 a no-loss ending reported as a loss is recorded the same way
@@ -143,16 +143,16 @@ PASS N5 breaking the Sunken Chest wins the fight (with kill credit) and Tad's Po
 PASS N6 a fight that is really lost (a concession) keeps nothing of the Coffers and ends the run
 PASS M1 the shipped data validates with the eleven family 09 rows
 PASS M2 family 09 holds exactly these eleven rows  (loot_20_brimstone,loot_22_tad,loot_50_max,loot_52_vault,loot_53_inara,loot_54_kay,loot_25_vustrasz,loot_26_xol,loot_34_azari,loot_49_darkness,loot_99_togwaggle)
-PASS M3 loot_20_brimstone: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [start,boardStart,passive]  (authentic health 30 flags start,boardStart,passive)
-PASS M3 loot_22_tad: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 10-card authentic deck, its own 20 Health), flags [listedDeck]  (authentic health 20 flags listedDeck)
+PASS M3 loot_20_brimstone: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [start,boardStart,passive,manaIdentity]  (authentic health 30 flags start,boardStart,passive,manaIdentity)
+PASS M3 loot_22_tad: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 10-card authentic deck, its own 20 Health), flags [listedDeck,manaIdentity,room]  (authentic health 20 flags listedDeck,manaIdentity,room)
 PASS M3 loot_50_max: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags )
-PASS M3 loot_52_vault: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 10-card curated deck, its own 60 Health), flags [start,boardStart,listedDeck,noLoss,passive]  (curated health 60 flags start,boardStart,listedDeck,noLoss,passive)
+PASS M3 loot_52_vault: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 10-card curated deck, its own 60 Health), flags [start,boardStart,listedDeck,noLoss,passive,manaIdentity,room]  (curated health 60 flags start,boardStart,listedDeck,noLoss,passive,manaIdentity,room)
 PASS M3 loot_53_inara: a Dungeon Run row of tier 3 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive)
 PASS M3 loot_54_kay: a Dungeon Run row of tier 2 whose plan is the row's (hero, power, a 30-card substituted deck, the act curve's Health), flags []  (substituted health 30 flags )
 PASS M3 loot_25_vustrasz: a Dungeon Run row of tier major1 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health plus 10), flags [start,boardStart]  (authentic health 40 flags start,boardStart)
 PASS M3 loot_26_xol: a Dungeon Run row of tier major1 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health plus 10), flags [passive]  (authentic health 40 flags passive)
 PASS M3 loot_34_azari: a Dungeon Run row of tier major1 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health plus 10), flags [hiddenZone,passive]  (authentic health 40 flags hiddenZone,passive)
-PASS M3 loot_49_darkness: a Dungeon Run row of tier major1 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health plus 10), flags [start]  (authentic health 40 flags start)
+PASS M3 loot_49_darkness: a Dungeon Run row of tier major1 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health plus 10), flags [start,handAdd]  (authentic health 40 flags start,handAdd)
 PASS M3 loot_99_togwaggle: a Dungeon Run row of tier major1 whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health plus 10), flags []  (authentic health 40 flags )
 PASS M4 every power and card of the family is scripted by family 09 and keeps the client's text
 PASS M5 each has its own admission row: the eleven powers a boss's only, the boss cards a boss's and (held by the run player) the run player's; none is ever generated

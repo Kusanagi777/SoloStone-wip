@@ -1,0 +1,71 @@
+PASS V1 the shipped data (scheduleVersion 4, the v4 schedules, every new key) validates
+PASS V2 the fixture schedule-twists9.json validates
+PASS V3 a flag exclusion without a reason is refused (DALA_859 listedDeck)  (rule DALA_859: exclusion listedDeck states no reason (exclusionReasons))
+PASS V4 a modifier, class and treasure exclusion without a reason are refused  (rule ULDA_715: exclusion mod_open_road states no reason (exclusionReasons) || rule DALA_833: exclusion GILA_600h states no reason (exclusionReasons) || rule ULDA_720: exclusion LOOTA_800 states no reason (exclusionReasons))
+PASS V5 below scheduleVersion 4 no reason is required (released files and fixtures keep validating)  (GILA_911: runs v4 needs scheduleVersion 4 | ULDA_111: runs v4 needs scheduleVersion 4 | GILA_BOSS_43t: runs v4 needs scheduleVersion 4 | schedule acts-v4h: version 4 is outside 1..3 | schedule acts-v4t: version 4 is outside 1..3)
+PASS V6 a reason for an entry the rule does not exclude is refused  (rule ULDA_702: exclusionReasons names boardStart, which is not one of its exclusions)
+PASS V7 a one-way rule exclusion without a reason is refused (ULDA_719 lists DALA_831, which does not list it back)  (rule ULDA_719: lists DALA_831 one-way (not listed back) with no reason declaring it (exclusionReasons))
+PASS V8 the shipped one-way lists all state their reason (ULDA_709 x ULDA_803, DALA_829 x ULDA_706, ULDA_719 x DALA_831)
+PASS V9 a symmetric pair with no reason on either side is refused; a reason on one side is enough  (rule DALA_831: exclusion DALA_832 (listed on both rules) states no reason on either (exclusionReasons) | rule DALA_832: exclusion DALA_831 (listed on both rules) states no reason on either (exclusionReasons) || )
+PASS V10 an unknown treasure or boss flag in an exclusion list is refused  (rule ULDA_720: incompatibleTreasures names unknown treasure LOOTA_000 || rule ULDA_710: unknown boss flag sprinting)
+PASS V11 the step-9 flags are known boss flags and are carried by their rows  (loot_48_trapped_room,ulda_44_trap_room,loot_47_lava_chamber,loot_22_tad,loot_52_vault)
+PASS V12 a v4 incompatibleModifiers entry naming an unknown modifier is refused  (boss loot_36_ixlid: v4 incompatibleModifiers names unknown modifier mod_nothing | boss loot_36_ixlid: v4 neutralises mod_nothing with no reason (modifierReasons))
+PASS V13 a reachable row that neutralises a modifier with no reason is refused  (boss loot_36_ixlid: v4 neutralises mod_iron_bosses with no reason (modifierReasons))
+PASS V14 with no stamp-4 schedule no row is reachable on v4, so no reason is required  (schedules: default acts-v4h is not a schedule | schedules: defaults names unknown schedule acts-v4h | schedules: defaults names unknown schedule acts-v4t | schedule acts-v4h: released with scheduleVersion 4 and missing; saved runs name it (bump scheduleVersion) | schedule acts-v4t: released with sch)
+PASS V15 a modifierReasons entry for a modifier the row lists nowhere is refused  (boss gila_43_damph: modifierReasons names mod_hot_start, which is not one of its incompatible modifiers)
+PASS V16 a v4 block on a custom (non-encounter) row is refused  (boss tunnel_rat v4: only an encounter row has a v4 block)
+PASS V17 a v4 reward that is not a reward row of run-v1.json is refused  (GILA_BOSS_43t: a reward no encounter row's v4 block grants | boss gila_43_damph v4: reward LOOTA_800 is not a reward row of run-v1.json)
+PASS V18 "none" (the offer's skip option) is refused as a modifier id and as a rule id  (modifier none: "none" is the offer's skip option || rule none: "none" is the offer's skip option | rule none: not in the card data)
+PASS V19 every exclusion entry of every shipped rule states a reason (or is the reason's other side of a symmetric pair)
+PASS F1 a run with no rule holds no forbidden pair
+PASS F2 a rule x boss flag pair is reported (ULDA_710 x loot_12_candlebeard flag charge)  (act 1: ULDA_710 x loot_12_candlebeard (flag charge))
+PASS F3 a rule x rule pair is reported in either order, once (ULDA_719 lists DALA_831 one-way)  (act 1: DALA_831 x ULDA_719 (incompatibleRules) || act 1: ULDA_719 x DALA_831 (incompatibleRules))
+PASS F4 rules of different acts never pair (DALA_831 on act 1, ULDA_719 on act 2)
+PASS F5 a run-scope rule x a held treasure is reported (ULDA_720 x LOOTA_800)  (act 1: ULDA_720 x treasure LOOTA_800 (incompatibleTreasures))
+PASS F6 a rule x modifier pair is reported (ULDA_715 x mod_open_road)  (act 1: ULDA_715 x mod_open_road (incompatibleModifiers))
+PASS F7 a rule x the run deck's opening flag is reported (ULDA_721)  (act 1: ULDA_721 x an opening-flag card of the run deck (noOpeningFlags))
+PASS F8 a noBoardShrine rule on a shrine run is reported (ULDA_706)  (act 1: ULDA_706 x board shrine TRLA_108 (noBoardShrine))
+PASS F9 a rule x the run class is reported (DALA_833 x GILA_600h)  (act 3: DALA_833 x trl_204_zuljin (flag shrine) | act 3: DALA_833 x run class GILA_600h (incompatibleClasses))
+PASS F10 a rule x a fight-only hero is reported (DALA_833 x Hagatha's GILA_600h2)  (act 1: DALA_833 x gila_61_hagatha (flag heroSwitch) | act 1: DALA_833 x gila_61_hagatha (fight-only hero GILA_600h2, incompatibleClasses))
+PASS F11 a modifier x boss pair: reported on a released schedule (act-wide ban), not on stamp 4 (per-fight neutralisation)  ( || act 1: mod_iron_bosses x loot_36_ixlid (the boss's incompatibleModifiers))
+PASS F12 BuildPlan logs each forbidden pair with its floor and builds the same plan  (floor 1: act 1: ULDA_710 x loot_12_candlebeard (flag charge))
+PASS F13 RuleCandidates leaves out each rule the cases above pair (ULDA_710 with a charge boss, ULDA_719 after DALA_831, ULDA_715 after Open Road, DALA_833 for Darius or with Hagatha)
+PASS F14 a rule x fight-only hero pair with no flag behind it: the predicate reports it and RuleCandidates leaves the rule out  (gate offers False; act 1: DALA_833 x gila_61_hagatha (fight-only hero GILA_600h2, incompatibleClasses))
+PASS F15 a run-scope anomaly is checked against a later act's bosses (ULDA_729 given incompatibleFlags charge, loot_12_candlebeard on act III floor 11): act I's gate leaves it out, offers it without that boss, and the predicate reports it once on act 3  (offered without True, with False; act 3: ULDA_729 x loot_12_candlebeard (flag charge))
+NOTE S 27 shrine decks, 10800 new runs (10800 with a board shrine), 10800 stored act I anomaly offers, 26992 rolled twists; noBoardShrine rules DALA_831,DALA_833,ULDA_706
+PASS S1 the shrine decks are the 27 Rumble decks and every run on them holds its board shrine  (0 without a shrine)
+PASS S2 every new shrine run stores its act I anomaly offer at once (the schedule starts with an anomaly node)
+PASS S3 no stored act I anomaly offer of a shrine run carries a noBoardShrine rule (the ordering fix)
+PASS S4 no shrine run rolls a noBoardShrine twist (DALA_831, DALA_833 on acts-v4h act III)
+NOTE T shipped default roll: 2000 runs, acts-v4h 1032, acts-v4t 968
+NOTE T act 1: chance 100, exclusion loss 0.0%, rolled 100.0%: DALA_829 44.0% ULDA_801 56.0%
+NOTE T act 2: chance 100, exclusion loss 0.2%, rolled 99.8%: DALA_832 52.8% ULDA_802 47.0%
+NOTE T act 3: chance 100, exclusion loss 0.0%, rolled 100.0%: DALA_831 9.8% DALA_833 10.2% ULDA_803 42.4% ULDA_804 37.7%
+PASS T1 the default roll on the shipped data gives stamp-4 runs only (acts-v4h and acts-v4t)
+FAIL T2 each of the eight act twists rolls in at least 15% of 2000 new runs  (DALA_829 44.0% DALA_831 9.8% DALA_832 52.8% DALA_833 10.2% ULDA_801 56.0% ULDA_802 47.0% ULDA_803 42.4% ULDA_804 37.7%)
+PASS T3 every roll is the chance draw and a compatible twist of the pool, and a hit with no compatible twist rolls none  (0 runs; first: )
+PASS T4 per act, the roll rate is the chance less the measured exclusion loss (within 3 points)  (act 1 100.0 vs 100.0 act 2 99.8 vs 99.8 act 3 100.0 vs 100.0)
+PASS T5 DALA_830 The Finale rolls on every acts-v4h run (and acts-v4t's finale has no twist)  (1032 of 1032)
+PASS T6 the shipped pools are the chapter mapping (I DALA_829 ULDA_801, II DALA_832 ULDA_802, III DALA_833 DALA_831 ULDA_803 ULDA_804) at chance 100, acts-v4t's the same acts
+PASS T7 acts-v3h rolls no act I-III twist (empty pools) and DALA_830 on every finale
+NOTE T fixture acts-v4h act 1: chance 70, hits 69.8%, exclusion loss 0.0%, rolled 69.8%: DALA_829 501 DALA_831 71 DALA_832 145 DALA_833 59 ULDA_801 171 ULDA_802 152 ULDA_803 170 ULDA_804 128
+NOTE T fixture acts-v4h act 2: chance 85, hits 86.0%, exclusion loss 0.0%, rolled 86.0%: DALA_829 685 DALA_831 95 DALA_832 160 DALA_833 64 ULDA_801 143 ULDA_802 200 ULDA_803 188 ULDA_804 186
+NOTE T fixture acts-v4h act 3: chance 55, hits 56.4%, exclusion loss 0.0%, rolled 56.4%: DALA_829 475 DALA_831 49 DALA_832 108 DALA_833 50 ULDA_801 77 ULDA_802 118 ULDA_803 137 ULDA_804 114
+PASS T8 fixture: every roll is the chance draw and a compatible twist (stamp 4 and the released pick)  ( )
+PASS T9 fixture: the chance draw hits at the act's chance (70 / 85 / 55, within 3 points)  (69.8 86.0 56.4)
+PASS T10 fixture: per act, the roll rate is the chance less the exclusion loss (within 3 points)
+NOTE T fixture DALA_829 (weight 4) : DALA_832 (weight 1): stamp 4 1661:413 = 4.02, released 912:923 = 0.99
+PASS T11 the stamp-4 pick honours the weight (DALA_829 : DALA_832 near 4), the released pick stays uniform (near 1)  (4.02 / 0.99)
+PASS T12 fixture: every one of the eight twists rolls on every act of acts-v4h  (act 1 missing  | act 2 missing  | act 3 missing )
+NOTE W 684 walks (acts-v3h 116, acts-v3t 112, acts-v4h 232, acts-v4t 224), 684 to Victory, 36242 steps, 2052 anomaly offers, 1394 rules taken (34 distinct), 1368 modifier offers, 19788 options probed
+PASS W1 every walk reaches Victory (every loadout; acts-v3t and acts-v4t without DALA_Tekahn's)  (684 of 684)
+PASS W2 C1: no state of any walk holds a forbidden pair  (0 states; )
+PASS W3 C1: every offered rule, modifier and treasure keeps the state clean when taken (the gates match the predicate)  (0 of 19788; )
+PASS W4 every fight's plan builds (BuildPlan never throws at PreMatch)
+PASS W5 C3: on stamp 4 every modifier node opens an offer (912 nodes)
+PASS W6 C3: on stamp 4 every modifier offer holds at least one modifier and ends with "none" (no forced single pick)
+PASS W7 the walks take anomalies of many kinds (at least 25 distinct rules, both run-scope ones included: ULDA_720, ULDA_729)  (DALA_850,DALA_851,DALA_852,DALA_853,DALA_854,DALA_855,DALA_856,DALA_858,DALA_859,DALA_860,DALA_861,DALA_862,DALA_863,DALA_864,DALA_865,DALA_866,DALA_867,ULDA_702,ULDA_705,ULDA_706,ULDA_707,ULDA_708,ULDA_709,ULDA_710,ULDA_711,ULDA_712,ULDA_713,ULDA_714,ULDA_715,ULDA_719,ULDA_720,ULDA_721,ULDA_724,ULDA_729)
+NOTE K 57 rows on acts-v4h and acts-v4t: knobs visible 112, declared neutral 42, on a floor no modifier reaches 115, silent 16
+NOTE K declared neutral: ulda_40_icarax mod_iron_bosses.bossHealthDelta, ulda_40_icarax mod_open_road.bossHealthDelta, gila_61_hagatha mod_iron_bosses.bossHealthDelta, gila_61_hagatha mod_hot_start.bossManaDelta, gila_61_hagatha mod_open_road.bossHealthDelta, loot_15_george_karl mod_iron_bosses.bossHealthDelta, loot_15_george_karl mod_open_road.bossHealthDelta, loot_36_ixlid mod_iron_bosses.bossHealthDelta, loot_36_ixlid mod_open_road.bossHealthDelta, loot_22_tad mod_iron_bosses.bossHealthDelta, loot_22_tad mod_hot_start.bossManaDelta, loot_22_tad mod_open_road.bossHealthDelta, loot_52_vault mod_iron_bosses.bossHealthDelta, loot_52_vault mod_hot_start.bossManaDelta, loot_52_vault mod_open_road.bossHealthDelta, ulda_37_xatma mod_iron_bosses.bossHealthDelta, ulda_37_xatma mod_open_road.bossHealthDelta, ulda_38_kzrath mod_iron_bosses.bossHealthDelta, ulda_38_kzrath mod_open_road.bossHealthDelta, ulda_39_vesh mod_iron_bosses.bossHealthDelta, ulda_39_vesh mod_open_road.bossHealthDelta
+FAIL K1 C4: no modifier knob is a silent no-op on a major, finale or fixedHealth row (it moves the plan or is neutralised with a reason)  (16: acts-v4h devouring_maw (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h gilded_king (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h sleepless_one (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h hollow_sovereign (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h ulda_40_icarax (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h ulda_37_xatma (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h ulda_38_kzrath (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4h ulda_39_vesh (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4t devouring_maw (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4t gilded_king (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4t sleepless_one (floor 15) mod_hot_start.bossManaDelta (3 -> 3) | acts-v4t hollow_sovereign (floor 15) mod_hot_start.bossManaDelta (3 -> 3))
+RESULT 56 passed, 2 failed
