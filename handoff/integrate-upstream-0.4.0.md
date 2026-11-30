@@ -730,7 +730,8 @@ trigger), with a test from the board above.
 
 ### 5.3 w2 seeds07-19000: the boss pilot loops on a no-op hero power (exposed by C)
 
-**Fixed on `wip/fix3`** (`d0e2ffe`, recorded in `af08366`; not landed yet): see 5.3b.
+**Fixed on `wip/fix3`** (not landed yet): by `01d3c02` (retail's evolve reroll) and `a9e83f4` (the boss pilot's hero power
+loop guard), see "The current fix" below and 5.3b. The first fix, `d0e2ffe`'s `CanEvolve` gate, was reverted by `01d3c02`.
 
 `bp.sh seeds07 19000` has a new FAULT: game 6, loot_06_blackseed against a Rogue, "stuck after 1500 actions" with
 Evolvomancy repeated on Mountain Giant. `073d8f0` plays it out; `67ab693`, `b941d7a`, `826bc34` and LAND fault. The boss has
@@ -741,9 +742,10 @@ nothing). Not fixed here; seeds07-19000 keeps its wave-6 baseline. Recommendatio
 power use whose target has no evolve candidate, and a check that the boss pilot never repeats an option that leaves the
 state unchanged.
 
-Fixed after the landing on `wip/fix3` (`d0e2ffe`), not yet landed: Evolvomancy (LOOTA_BOSS_06p) and Greater Evolution
-(LOOTA_BOSS_29p) carry a target predicate, so a minion with no scripted minion of its Cost + N is not a choice (A New
-Face's rule, GILA_BOSS_56p). The results it moves, each waiting for the owner's re-record with the other fixes:
+**The first fix (superseded).** Fixed after the landing on `wip/fix3` (`d0e2ffe`), then reverted by `01d3c02`:
+Evolvomancy (LOOTA_BOSS_06p) and Greater Evolution (LOOTA_BOSS_29p) carried a target predicate, so a minion with no
+scripted minion of its Cost + N was not a choice (A New Face's rule, GILA_BOSS_56p, removed by `01d3c02` too). The results
+it moved, as measured on `d0e2ffe` (the current figures are under "The current fix"):
 - seeds07-19000: game 6 `FAULT` -> `boss`, the summary's faults 1 -> 0; no other line.
 - c-enc-07: A13b reworded, A13c, A13d and A14b new, RESULT 161 -> 164.
 - randplay: the `regkeys(nonTB)` line, 2678 hash 400302520565D8B1 -> 2680 hash 08642A25A93A78D2. ContinuationRegistry
@@ -752,14 +754,46 @@ Face's rule, GILA_BOSS_56p). The results it moves, each waiting for the owner's 
   Snapshot bytes, the schema fingerprint, every existing key, the games and the digest do not move: a Card is written as
   its id, and delegates are not definition types. `HANDOFF.md`'s "regkeys 2678" is the landing's figure.
 
-Measured unchanged: c-gen-9, which plays both Blackseeds (games 166 and 246), byte-identical to its baseline; and the
-Blackseed modes the diagnosis reran (enc07a, enc07b, shrine07, sweep25-c, the 18 cross-w2-DALA modes). Still open:
-Evolvomancy's adaptation note in `data/dungeon-run/reference/encounters/F07.json` (copied into
-`tools/restoration-ledger/curation.json`) still says the minion stays as it is. Regenerating it waits for a data pass,
-because `verify/bin/gen.sh` is not byte-identical on this tree before any edit: it moves enc-ulda_65_thrud's deck fill
-(DAL_716 out, UNG_856 in), the ledger's name for UNG_856 (now "Spore Hallucination") and its counts. Retail rerolls an Evolve with no
-candidate at the nearest Cost (hearthstone.wiki.gg/wiki/Transform, patch 16.0); the engine models that nowhere (OG_027,
-A New Face), so a later change to retail reroll semantics should revisit all three together.
+Measured unchanged on `d0e2ffe`: c-gen-9, which plays both Blackseeds (games 166 and 246), byte-identical to its baseline;
+and the Blackseed modes the diagnosis reran (enc07a, enc07b, shrine07, sweep25-c, the 18 cross-w2-DALA modes). Two items
+that were open at `d0e2ffe` are closed by later commits: Evolvomancy's and A New Face's adaptation notes (F07.json, F11.json
+and `curation.json`) state retail's evolve rule since `39bc203`, with `make_f11.py` writing the F11 note (`d666057`) and the
+encounter fixtures rebuilt for the new source hashes (`9b703b8`); and the engine models retail's reroll everywhere since
+`01d3c02` (below).
+
+**The current fix: retail's reroll (`01d3c02`) plus the boss pilot's loop guard (`a9e83f4`).** Retail does not refuse the
+power. https://hearthstone.wiki.gg/wiki/Transform, Patch 16.0.0.37060: such cards "will now always re-roll the minion, even
+if no minion exists in the target-cost minion pool. The minion will be re-rolled at the nearest possible cost."
+https://hearthstone.wiki.gg/wiki/Coldarra_Drake: "You can use your Hero Power any number of times."
+- `01d3c02` (engine): `Actions.CostTransformRules` holds the retail rule for every cost-relative random transform, and the
+  `CanEvolve` predicates are removed. Evolvomancy may target any minion; on a 12-Cost Mountain Giant each use is a reroll
+  into another 12-Cost minion (the same page, Patch 32.0.0.217964: "Minions that cost 11 or more mana can now only
+  transform into minions that cost the same amount as them"). So under Coldarra Drake the power is a legal, never-ending
+  choice, as in retail.
+- `a9e83f4` (AI, not a game rule): `GoldenPilot.RestsHeroPower` (`plugin/Npc/GoldenPilot.cs`), called from the pilot's
+  fair-view factory. From the second hero power use of a turn on, the pilot rests the power in its own fair view only
+  (`FairBotState.RestOwnHeroPower`) when either (1) the controller's public `HEROPOWER_ACTIVATIONS_THIS_TURN` is at least
+  `HeroPowerUsesPerTurn` = 10, or (2) no hero power use offered now changes the public state the pilot compares
+  (`GoldenPublicKey`) in its simulated result (a simulation error counts as a change). The planner, the lethal searches
+  and the fallbacks all read that view; the real game still offers the power. The first use of a turn is never guarded,
+  and the guard is stateless. The unchanged-state rule cannot stop the Evolvomancy reroll (every reroll changes the
+  board), so the cap of 10 is what ends the turn. The same factory serves live boss fights (`plugin/NativeMatch.cs`).
+  How often a player should press a useless repeatable power is not documented by retail; the cap is the pilot's choice.
+- Test: engine-proof group `hero-power-repeat` (`tests/engine-proof/HeroPowerRepeatProof.cs`). Without the guard, G3
+  (Evolvomancy under Coldarra against an enemy Mountain Giant, the bosspilot budget) reached 60 decisions in one turn, 59
+  of them the power; with it, the turn ends after 10 uses.
+- Results on `a9e83f4` (`bp.sh`, twice each, identical, 0 stderr bytes):
+  - seeds07-19000: exit 0, games 36, boss wins 32, faults 0. Against `d0e2ffe`'s run, game 6 is the only line that moves:
+    `-> boss turns 16 decisions 69 ... power 39` -> `-> boss turns 18 decisions 57 ... power 26`. Without the guard (on
+    `329d67b`) game 6 already ended as a boss win (`turns 16 decisions 102 ... power 75`): with the reroll the search
+    stops pressing by chance, so the 1500-action FAULT of LAND is not reproduced in this mode; G3 reproduces the
+    unbounded loop.
+  - shrine07: one row moves against its record, `loot_29_blackseed ... TRLA_209h_Druid ... -> player`, turns 29 -> 27,
+    decisions 62 -> 55, power 13 -> 12. The move is the same with and without the guard, so it comes from `01d3c02`'s
+    evolve rule (the boss in that row is the second Blackseed, whose Greater Evolution follows it).
+  - enc07a and enc07b: 0 lines against their records.
+  - c-enc-07: RESULT 170 passed (A13b-d and A14b on the retail evolve rule; A16c-A16h from Light's Will, 5.3b).
+  - randplay: games 97 and 196 move with `01d3c02`, so the digest moves too (5.3b, "Still to do").
 
 A related latent fault: at `5a4f50d` and `073d8f0`, w2 enc08 faults with a NullReferenceException at turn 0 (loot_38_vex
 against GILA_600h / mh_darius_militia). BASE and LAND do not reach that game, so it does not show in LAND, but the code
@@ -808,14 +842,31 @@ from the minimal repro. The diagnoses, implementation reports and reviews are in
 **Bug 3 (5.3): Blackseed's no-op Evolve under Coldarra Drake.**
 - Root cause: Evolvomancy and Greater Evolution offered a minion that has no scripted minion of its Cost + N. Under Coldarra
   Drake that left a free use that changes nothing, and the pilot repeated it.
-- Fix, `d0e2ffe` (documented in `af08366`; details in 5.3): both powers carry a `CanEvolve` target predicate.
-- Test: `verify/suites/p8f07/c-enc-07`, A13b reworded and A13c, A13d and A14b new. Before the fix it gave 160 passed and 4
-  failed; after it, 164 passed.
-- Targeted result: `bp.sh seeds07 19000`. Both runs exit 0 and are identical, with 0 stderr bytes. Game 6 goes from `FAULT`
-  to `boss turns 16`. The summary goes from 31 boss wins and 1 fault to 32 boss wins and 0 faults; no other line moves.
-  Against the wave-6 record, 60 lines differ, the same 60 as LAND (C).
+- First fix, `d0e2ffe` (documented in `af08366`): both powers carried a `CanEvolve` target predicate. Test:
+  `verify/suites/p8f07/c-enc-07`, A13b reworded and A13c, A13d and A14b new (160 passed and 4 failed before, 164 passed
+  after). Result: `bp.sh seeds07 19000`, twice, identical, 0 stderr bytes; game 6 `FAULT` -> `boss turns 16`, the summary
+  31 boss wins and 1 fault -> 32 boss wins and 0 faults, no other line moved; against the wave-6 record, 60 lines differ,
+  the same 60 as LAND (C).
+- **Superseded.** Retail does not refuse the power: an evolve with no candidate rerolls at the nearest Cost, and Coldarra
+  Drake allows any number of uses (sources quoted in 5.3, "The current fix"). `01d3c02` reverted the gate and applied
+  retail's reroll to every cost-relative transform; c-enc-07's A13b-d and A14b now pin that rule.
+- **Current fix: `01d3c02` plus `a9e83f4`.** The boss pilot's loop guard (`GoldenPilot.RestsHeroPower`, the
+  unchanged-public-state rule and the cap of 10 uses a turn; details in 5.3) stops the pilot, not the game. Test:
+  engine-proof group `hero-power-repeat` (E1-E3, G1-G4). Result: `bp.sh seeds07 19000`, twice, identical, 0 stderr bytes:
+  exit 0, 32 boss wins, 0 faults; game 6 now reads `-> boss turns 18 decisions 57 ... power 26` (it was `turns 16
+  decisions 69 ... power 39` on `d0e2ffe`). shrine07's `loot_29_blackseed ... TRLA_209h_Druid` row moves with `01d3c02`
+  (turns 29 -> 27, decisions 62 -> 55, power 13 -> 12, still `-> player`).
+- **Light's Will: `94f46db` and its revert `329d67b`.** `94f46db` offered Graves's Light's Will (LOOTA_BOSS_10p) only while
+  it would act (`LightsWillActs`), to stop the same loop under Coldarra Drake. Retail lists no requirement for it
+  (https://hearthstone.wiki.gg/wiki/Light%27s_Will: card text "Restore 2 Health to all minions.", cost 0, no play
+  requirement on the page), so `329d67b` reverted the gate; the heal task is unchanged and the loop is left to the pilot's
+  guard. c-enc-07 keeps A16d-A16g (the heal and its conversions: Auchenai, Bwonsamdi's Covenant, Ruby Sanctum); A16c now
+  pins that the power is offered with nothing to heal and heals nothing, and A16h that under Coldarra Drake it is offered
+  after every use (20 uses). RESULT 170 passed. `94f46db`'s measured moves (enc07a's two Graves games, sweep25-a's one,
+  randplay's regkeys +1) go back with the revert: enc07a is again 0 lines against its record (measured on `a9e83f4`);
+  sweep25-a was not rerun.
 
-**Verification so far.** The engine builds with 0 warnings and 0 errors (md5 `8517764c31f4dcd70840ea2c5010c4f1`). Each of
+**Verification so far** (on `af08366`, before the later commits). The engine builds with 0 warnings and 0 errors (md5 `8517764c31f4dcd70840ea2c5010c4f1`). Each of
 these modes was run twice, the two runs were identical, and each equals its record (0 differing lines): enc07a, enc07b,
 shrine07, enc22-seeds-b, enc13-seeds and sweep25-c. sweep25-c's FAULT is BASE's (7.3). The suite runs, also twice and
 identical, move only bug 3's lines:
@@ -825,11 +876,24 @@ identical, move only bug 3's lines:
 `python3 tests/run.py` passed all 18 suites of 7.4, with 0 skipped; `SOLOSTONE_HSDATA` was set as in 7.4. The
 engine-proof log includes the PASS lines of both new groups and of `fork-snapshot-schema-ids-only`.
 
+On `a9e83f4` (engine md5 `4524327cf46ecf7024cd8f107ac10aee`; each run twice and identical): seeds07-19000, shrine07,
+enc07a and enc07b as listed under bug 3; c-enc-07 RESULT 170 passed; randplay as below; `tests/run.py --suite ai --suite
+ai-golden` passed; the engine-proof groups `hero-power-repeat` and `cost-transform-retail` pass.
+
 **Still to do.** The full verification (`final.sh`, every stage) has not been rerun on the fixed tree. The baselines these
 fixes move are not re-recorded yet:
 - pairs9-7: it has no record.
-- enc22-seeds-a and seeds07-19000: both keep their wave-6 records.
-- c-enc-07 and randplay in `verify/baseline/runs`.
+- enc22-seeds-a: it keeps its wave-6 record.
+- seeds07-19000: it keeps its wave-6 record; on `a9e83f4` game 6 reads `-> boss turns 18 decisions 57 ... power 26`.
+- shrine07: its `loot_29_blackseed ... TRLA_209h_Druid` row moves (`01d3c02`; 2 lines against its record).
+- c-enc-07 (the record's RESULT 161; 170 on `a9e83f4`) and randplay in `verify/baseline/runs`. randplay on `a9e83f4`: `regkeys(nonTB)=2677
+  hash=C5576D0361B55392` and `games=200 digest=4FF39C8913AE14B9` (the record: 2678 hash 400302520565D8B1, digest
+  BDA5B49253AC50A6). Games 97 and 196 move. An export of `32d74c9` still gives the recorded games and digest, and one of
+  its child `01d3c02` gives the new ones, so the game moves are `01d3c02`'s retail transform rule. The regkeys count
+  follows the predicates: +2 (`d0e2ffe`), +1 (`94f46db`), net -3 (`01d3c02`, measured: both `CanEvolve` and A New Face's predicate),
+  -1 (`329d67b`). `HANDOFF.md`'s "regkeys 2678" and randplay digest are the landing's figures.
+- Not rerun since `01d3c02`: the modes its report expects to move (the enc11 modes, the 18 cross-w2-DALA modes,
+  sweep25-c, c-gen-9's Blackseed games), and sweep25-a after `329d67b`.
 
 ### 5.4 cross05 cross-w2-DALA_863: an over-strict check (fixed)
 

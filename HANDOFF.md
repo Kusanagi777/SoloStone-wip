@@ -206,7 +206,11 @@ engine fix with its own regression):
   re-record the fixtures, accept, or a compatibility path).
 - Engine and pilot bugs the merged trajectories now reach: a NullReferenceException with Zentimo and Tribute Dance
   (`bp.sh pairs9 7`), an unbounded Barricade Basher / Armorsmith recursion in the boss search (`bp.sh enc22-seeds-a`,
-  stack overflow), a boss pilot loop on a no-op Evolvomancy under Coldarra Drake (`bp.sh seeds07 19000`).
+  stack overflow), a boss pilot loop on a no-op Evolvomancy under Coldarra Drake (`bp.sh seeds07 19000`). All three are
+  fixed on `wip/fix3`, not landed yet, and their baselines wait for the owner's re-record (landing record 5.3b, "Still to
+  do"). The third is now fixed by retail's evolve reroll (`01d3c02`, which reverted the first fix's `CanEvolve` gate) plus
+  the boss pilot's hero power loop guard (`a9e83f4`, `GoldenPilot.RestsHeroPower`); `94f46db`'s gate on Light's Will was
+  reverted for retail (`329d67b`).
 - Angelic Presence (ULDA_709) is stale while a Discover is pending (`bp.sh rules06 ULDA_709`; already in BASE).
 - The hall waits for the owner to confirm three upstream rules (location cooldown #193 beyond Underbelly Network, Hideous
   Husk's steal cap, the Treant's taught-spell target) and the 37.0 numbers in 18 audit tests.
