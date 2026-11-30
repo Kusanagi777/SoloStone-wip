@@ -296,19 +296,21 @@ Guard("Graves", () =>
     int before = warden.AttackDamage;
     Power(g);
     Check("A16b the heal is a real heal: Lightwarden gains Attack for each minion healed", warden.AttackDamage == before + 2 * 2, warden.AttackDamage + " from " + before);
-    // A clickable power that would do nothing is not offered (the family rule): Light's Will acts on a damaged minion, or on
-    // any minion where the heal deals damage instead (HealingRules.Heal). The boards are public, so the offer is exact.
+    // Retail's Light's Will has no requirement (https://hearthstone.wiki.gg/wiki/Light%27s_Will lists none): it is offered with
+    // nothing to heal, and a use then heals nothing.
     var none = At("10");
     var whole = At("10", new[] { Ogre }, new[] { Yeti });
     whole.Player1.Hero.Damage = 4; whole.Player2.Hero.Damage = 4;
-    Check("A16c with no minion in play, or with only undamaged minions (both heroes damaged), Light's Will would do nothing: it is not offered", !Offered(none) && !Offered(whole)
-        && whole.Player1.Hero.Damage == 4 && whole.Player2.Hero.Damage == 4);
+    bool idle = Offered(none) && Power(none) && Offered(whole) && Power(whole);
+    Check("A16c with no minion in play, or with only undamaged minions (both heroes damaged), Light's Will is offered and its use heals nothing", idle
+        && whole.Player1.BoardZone[0].Damage == 0 && whole.Player2.BoardZone[0].Damage == 0 && whole.Player1.Hero.Damage == 4 && whole.Player2.Hero.Damage == 4 && Hp(whole).IsExhausted);
     var mine = At("10", new[] { Ogre }, new[] { Yeti });
     var theirs = At("10", new[] { Ogre }, new[] { Yeti });
     mine.Player2.BoardZone[0].Damage = 1; theirs.Player1.BoardZone[0].Damage = 1;
     bool healMine = Offered(mine) && Power(mine), healTheirs = Offered(theirs) && Power(theirs);
     Check("A16d one damaged minion on either board: offered, and it heals that minion", healMine && healTheirs && mine.Player2.BoardZone[0].Damage == 0 && theirs.Player1.BoardZone[0].Damage == 0);
-    // Auchenai Soulpriest (EX1_591) on the boss's board: his heals deal damage instead, so Light's Will acts on full Health.
+    // Where the heal deals damage instead (HealingRules.Heal), Light's Will damages every minion. Auchenai Soulpriest (EX1_591)
+    // on the boss's board: his heals deal damage instead.
     var auch = At("10", new[] { Ogre }, new[] { "EX1_591" });
     var aOgre = auch.Player1.BoardZone[0]; var priest = auch.Player2.BoardZone[0];
     bool burned = Offered(auch) && Power(auch);
@@ -326,15 +328,16 @@ Guard("Graves", () =>
     Enchantment.GetInstance(ruby.Player2, ruby.Player2.Hero, ruby.Player2, C("CATA_301e"));
     bool rubied = Offered(ruby) && Power(ruby);
     Check("A16g with a Ruby Sanctum grant on the boss it is offered with nothing damaged, and the Ogre takes 2", rubied && ruby.Player1.BoardZone[0].Damage == 2, "ogre damage " + ruby.Player1.BoardZone[0].Damage);
-    // Coldarra Drake (AT_008) on the boss's board: the free power is offered again after each use, but only while a minion is
-    // damaged, so the uses run out instead of repeating a heal that does nothing (the Evolvomancy loop of A13d).
+    // Coldarra Drake (AT_008, "You can use your Hero Power any number of times.", https://hearthstone.wiki.gg/wiki/Coldarra_Drake)
+    // on the boss's board: the free power is offered again after every use, also once nothing is left to heal. Stopping there is
+    // the pilot's choice (GoldenPilot's hero power loop guard), not a rule of the power.
     var cold = At("10", new[] { Ogre }, new[] { "AT_008" });
     var hurt = cold.Player1.BoardZone[0];
     hurt.Damage = 5;
     int uses = 0;
-    while (Offered(cold) && uses < 200) { Power(cold); uses++; }
-    Check("A16h under Coldarra Drake Light's Will is used while it heals and then is no longer offered (5 damage: three uses), never repeated on undamaged minions", uses == 3 && hurt.Damage == 0
-        && !Offered(cold) && !Hp(cold).IsExhausted, uses + " uses, damage " + hurt.Damage);
+    while (Offered(cold) && uses < 20) { Power(cold); uses++; }
+    Check("A16h under Coldarra Drake Light's Will is offered again after every use, also after the 5-damage Ogre is healed (20 uses, all legal)", uses == 20 && hurt.Damage == 0
+        && Offered(cold) && !Hp(cold).IsExhausted, uses + " uses, damage " + hurt.Damage);
 });
 
 // ============================================================ A17-A20 Overseer Mogark: Cruel Words, Searing Lash

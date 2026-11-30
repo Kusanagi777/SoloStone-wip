@@ -102,17 +102,6 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Generic.ChangeEntityBlock.Invoke(c, target, pool[g.Random.Next(pool.Count)], true);
 		});
 
-		/// <summary>
-		/// LOOTA_BOSS_10p Light's Will would act: a minion of either board an effect can pick is damaged, or its heal deals damage
-		/// instead (HealingRules.Heal: the owner's restore-to-damage aura or Ruby Sanctum grant, an enemy's Bwonsamdi's Covenant).
-		/// The boards and the owner's player enchantments are public, so the offer is exact in the boss's view.
-		/// </summary>
-		public static bool LightsWillActs(Controller c)
-		{
-			bool converted = c.RestoreToDamage || c.AppliedEnchantments?.Any(e => e.Card.Id == "CATA_301e") == true;
-			return Touchable(c).Concat(Touchable(c.Opponent)).Any(m => m.Damage > 0 || converted || HealingRules.DamagesEnemies(c, m));
-		}
-
 		private static void F07()
 		{
 			var aMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET };
@@ -143,8 +132,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Power("LOOTA_BOSS_09p", aMinion, () => ComplexTask.Freeze(EntityType.TARGET));
 
 			// ---------------- Graves the Cleric (LOOTA_BOSS_10h). Light's Will (0): "Restore #2 Health to all minions."
-			// Offered only while it would act (LightsWillActs): a free heal of undamaged minions is not a choice.
-			Power("LOOTA_BOSS_10p", null, () => new HealTask(2, EntityType.ALLMINIONS), usable: LightsWillActs);
+			Power("LOOTA_BOSS_10p", null, () => new HealTask(2, EntityType.ALLMINIONS));
 
 			// ---------------- Overseer Mogark (LOOTA_BOSS_11h, 20 Health; LOOTA_BOSS_30h, 60 Health)
 			// Cruel Words (1): "Deal 1 damage to a friendly minion and give it +2 Attack." (Cruel Taskmaster's rule on the boss's
