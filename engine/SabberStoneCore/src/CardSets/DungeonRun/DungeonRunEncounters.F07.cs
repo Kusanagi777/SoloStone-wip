@@ -81,8 +81,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// LOOTA_BOSS_06p Evolvomancy / LOOTA_BOSS_29p Greater Evolution: "Transform a minion into a random one that costs (N)
-		/// more." Evolve's rule on one minion of either board: the printed Cost of its card plus N; with no scripted minion of
-		/// that Cost it stays as it is. A run shrine is destroyed instead (an awake one goes dormant; a dormant form stays).
+		/// more." Evolve's rule on one minion of either board: the printed Cost of its card plus N; a minion with no scripted
+		/// minion of that Cost is not a choice (<see cref="CanEvolve"/>), and the task leaves it as it is if it is reached another
+		/// way. A run shrine is destroyed instead (an awake one goes dormant; a dormant form stays).
 		/// </summary>
 		internal static ISimpleTask Evolve(int more) => new CustomTask((g, c, s, t, stack) =>
 		{
@@ -93,6 +94,34 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			g.OnRandomHappened(true);
 			Generic.ChangeEntityBlock.Invoke(c, target, pool[g.Random.Next(pool.Count)], true);
 		});
+
+		/// <summary>
+		/// A minion Evolve would change: an awake run shrine (destroyed instead) or one with a scripted minion of its card's Cost
+		/// plus <paramref name="more"/> in <see cref="EvolvePool"/>. Any other minion is not a choice (A New Face's rule, F11).
+		/// </summary>
+		public static bool CanEvolve(IEntity source, Minion target, int more)
+		{
+			if (ShrineRules.IsAwake(target)) return true;
+			Game g = source.Game;
+			int cost = target.Card.Cost + more;
+			// A run match reads the frozen lists of its FormatType (GameConfig.RunPoolsLegacy): the answer depends only on the
+			// format, the Cost and the generation filter of both sides, so it is kept (as RuleMinions keeps its pools). The boss's
+			// search asks it for every minion at every option list. Any other game reads the pool each time.
+			if (!g.LegacyRandomPools) return EvolvePool(g, source, target, cost).Count > 0;
+			string key;
+			using (g.GenerateFor(target.Controller)) key = g.FormatType + "|" + cost + "|" + g.FiltersGenerated + "|" + g.GeneratedFilterKey;
+			lock (EvolveCandidates)
+				if (EvolveCandidates.TryGetValue(key, out bool known)) return known;
+			bool any = EvolvePool(g, source, target, cost).Count > 0;
+			lock (EvolveCandidates) EvolveCandidates[key] = any;
+			return any;
+		}
+
+		private static readonly Dictionary<string, bool> EvolveCandidates = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+		private static void EvolvePower(string id, int more) =>
+			Add(id, EncounterCardKind.Power, () => new CardDef(Reqs(PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET), new Power { PowerTask = Evolve(more) }),
+				card => card.SourceTargetingPredicate = (source, target) => target is Minion m && CanEvolve(source, m, more));
 
 		private static void F07()
 		{
@@ -117,8 +146,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Blackseed (LOOTA_BOSS_06h, 40 Health; LOOTA_BOSS_29h, 60 Health)
 			// Evolvomancy (0): "Transform a minion into a random one that costs (1) more." Greater Evolution (1): "(3) more."
-			Power("LOOTA_BOSS_06p", aMinion, () => Evolve(1));
-			Power("LOOTA_BOSS_29p", aMinion, () => Evolve(3));
+			EvolvePower("LOOTA_BOSS_06p", 1);
+			EvolvePower("LOOTA_BOSS_29p", 3);
 
 			// ---------------- Frostfur (LOOTA_BOSS_09h). Freeze (2): "Freeze a minion."
 			Power("LOOTA_BOSS_09p", aMinion, () => ComplexTask.Freeze(EntityType.TARGET));

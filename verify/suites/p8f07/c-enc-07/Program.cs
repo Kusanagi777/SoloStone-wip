@@ -212,19 +212,50 @@ Guard("Blackseed", () =>
     var pool = DungeonRunEncounters.EvolvePool(g, Hp(g), g.Player1.BoardZone[0], 5);
     Check("A13 over 30 seeds the result is always a scripted collectible 5-Cost minion outside the run's generation rejects, and it varies; the pool holds no rejected card", ok && results.Count > 5
         && pool.Count > 20 && pool.All(c => c.Cost == 5 && c.Implemented && !blocked.Contains(c.Id)) && results.All(id => pool.Any(c => c.Id == id)), results.Count + " results, pool " + pool.Count);
-    // No scripted minion of the Cost: the minion stays (Evolve's rule). A 25-Cost minion: nothing costs 26.
+    // No scripted minion of the Cost: the power would leave the minion as it is, so the minion is not a choice (A New Face's
+    // rule, family 11). A 20-Cost Molten Giant: nothing costs 21.
     var big = At("06");
     var giant = Board(big, big.Player1, "EX1_620"); // Molten Giant
     int top = giant.Card.Cost;
     bool none = DungeonRunEncounters.EvolvePool(big, Hp(big), giant, top + 1).Count == 0;
     bool tried = Power(big, giant);
-    Check("A13b with no scripted minion that costs (1) more the minion stays as it is", none && tried && big.Player1.BoardZone[0] == giant && giant.Card.Id == "EX1_620", "cost " + top + " pool empty " + none);
+    Check("A13b with no scripted minion that costs (1) more the minion is not a choice: the power is not offered with only that minion in play, and the minion stays", none && !tried && !Offered(big)
+        && big.Player1.BoardZone[0] == giant && giant.Card.Id == "EX1_620" && !Hp(big).IsExhausted, "cost " + top + " pool empty " + none + " used " + tried);
+    // Coldarra Drake (AT_008, "You can use your Hero Power any number of times") on the boss's board and the run player's
+    // Mountain Giant (12; nothing costs 13): the free power is never offered on the Giant, so it cannot be repeated without
+    // changing the board (verify w2 seeds07-19000 game 6: the boss repeated it on the Giant until the 1500-action guard).
+    var cold = At("06", new[] { "EX1_105" }, new[] { "AT_008", Wisp });
+    var mountain = cold.Player1.BoardZone[0];
+    var drake = cold.Player2.BoardZone.First(m => m.Card.Id == "AT_008");
+    var wisp0 = cold.Player2.BoardZone.First(m => m.Card.Id == Wisp);
+    var coldTargets = Targets(cold);
+    bool noThirteen = DungeonRunEncounters.EvolvePool(cold, Hp(cold), mountain, 13).Count == 0;
+    bool first = Power(cold, wisp0);
+    var again = Targets(cold);
+    Check("A13c with Coldarra Drake the boss's Evolvomancy is offered on the Drake and a Wisp, never on the run player's Mountain Giant; after a use it is offered again, still not on the Giant", noThirteen
+        && coldTargets.Count == 2 && coldTargets.Contains(drake) && coldTargets.Contains(wisp0) && !coldTargets.Contains(mountain)
+        && first && Offered(cold) && !again.Contains(mountain) && again.Count == 2 && mountain.Zone == cold.Player1.BoardZone && mountain.Card.Id == "EX1_105",
+        string.Join(",", coldTargets.Select(x => x.Card.Id)) + " / " + string.Join(",", again.Select(x => x.Card.Id)));
+    // Every use changes the board, so under the Drake the uses run out: each one raises a minion's Cost by (1) until no minion
+    // has a scripted minion of the next Cost (the Drake itself is a choice and leaves with its first transform).
+    int uses = 0;
+    // The Giant is taken whenever it is offered (what the boss pilot did), else the last choice.
+    while (Offered(cold) && uses < 200) { var ts = Targets(cold); Power(cold, ts.Contains(mountain) ? mountain : ts.Last()); uses++; }
+    Check("A13d under Coldarra Drake the boss's Evolvomancy uses run out (each one changes the board); the Giant stays as it is", uses < 200 && !Offered(cold)
+        && mountain.Card.Id == "EX1_105" && mountain.Zone == cold.Player1.BoardZone, uses + " uses");
 
     var e = At("29", new[] { Yeti });
     bool greater = Power(e, e.Player1.BoardZone[0]);
     var seven = e.Player1.BoardZone[0];
     Check("A14 Greater Evolution (1) \"Transform a minion into a random one that costs (3) more.\": the Yeti becomes a scripted 7-Cost minion", Text("LOOTA_BOSS_29p") == "<b>Hero Power</b> Transform a minion into a random one that costs (3) more."
         && Hp(e).Cost == 1 && greater && seven.Card.Cost == 7 && seven.Card.Implemented && e.Player2.UsedMana == 1, seven.Card.Id + " cost " + seven.Card.Cost);
+    // Greater Evolution: a 10-Cost Sea Giant has no scripted 13-Cost minion and is not a choice; a 9-Cost Ysera (12) is.
+    var ge = At("29", new[] { "EX1_586", "EX1_572" });
+    var sea = ge.Player1.BoardZone.First(m => m.Card.Id == "EX1_586"); var ysera = ge.Player1.BoardZone.First(m => m.Card.Id == "EX1_572");
+    var geTargets = Targets(ge);
+    Check("A14b Greater Evolution is not offered on a minion with no scripted minion that costs (3) more (a 10-Cost Sea Giant) and is on a 9-Cost Ysera", geTargets.Count == 1 && geTargets[0] == ysera
+        && !geTargets.Contains(sea) && DungeonRunEncounters.EvolvePool(ge, Hp(ge), sea, 13).Count == 0 && DungeonRunEncounters.EvolvePool(ge, Hp(ge), ysera, 12).Count > 0,
+        string.Join(",", geTargets.Select(x => x.Card.Id)));
 });
 
 // ============================================================ A15 Frostfur: Freeze
