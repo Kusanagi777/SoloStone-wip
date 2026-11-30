@@ -218,6 +218,10 @@ namespace SabberStoneCore.Enchants
 				Game = clone.Game,
 				Target = clone,
 				IsOneTurnEffect = IsOneTurnEffect,
+				// A raised count not yet applied by Update must apply the same delta in the copy.
+				_count = _count,
+				_lastCount = _lastCount,
+				_toBeUpdated = _toBeUpdated,
 			};
 			clone.OngoingEffect = copy;
 			copy.Game.Auras.Add(copy);
