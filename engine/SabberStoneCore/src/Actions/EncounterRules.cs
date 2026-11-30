@@ -64,7 +64,7 @@ namespace SabberStoneCore.Actions
 		public const GameTag TagTeamBench = (GameTag)32643;
 		/// <summary>
 		/// On a controller: the special-room rules it plays by, as bits (EncounterRules.RoomEntered, RoomNoDraw, RoomNoPlay).
-		/// Family 09 (Tad and the Treasure Vault hold no cards, A. F. Kay is idle; rules in EncounterRules.F09.cs).
+		/// Family 09 (Tad and the Treasure Vault hold no cards; rules in EncounterRules.F09.cs).
 		/// </summary>
 		public const GameTag RoomRules = (GameTag)32644;
 		/// <summary>

@@ -19,10 +19,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Devourer, The Darkness, King Togwaggle), the special rooms (Treasure Vault, Tad, Brimstone Warden, A. F. Kay,
 	// Chronomancer Inara) and Mushhuckster Max, with the cards they bring. The texts are the client's
 	// (facts/violet-hold-2026-09.json); what the client text does not say is the wiki's (hearthstone.wiki.gg, recorded per row
-	// in data/dungeon-run/reference/encounters/F09.json). A clickable power that would do nothing is not offered, by a condition
-	// that reads only public boards, public counts or the boss's own hand count. Every random choice uses the game RNG and
-	// reports a random event; every piece of state is an entity tag (the room rules: EncounterRules.RoomRules; a power's own
-	// counters: TAG_SCRIPT_DATA_NUM_1 / _2 on the hero power entity), so clones and AI simulations replay it.
+	// in data/dungeon-run/reference/encounters/F09.json). A clickable power is legal exactly when retail's play requirements
+	// allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing it then is the boss's AI policy
+	// (DungeonRunEncounters.BossWouldUse), which reads only public boards, public counts or the boss's own hand count. Every
+	// random choice uses the game RNG and reports a random event; every piece of state is an entity tag (the room rules:
+	// EncounterRules.RoomRules; a power's own counters: TAG_SCRIPT_DATA_NUM_1 / _2 on the hero power entity), so clones and AI
+	// simulations replay it.
 	public static partial class DungeonRunEncounters
 	{
 		/// <summary>Vustrasz starts with this many Master Chests (LOOT_357l); Vindictive Breath counts the ones that are missing.</summary>
@@ -30,7 +32,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const string MasterChest = "LOOT_357l";
 		/// <summary>The Treasure Vault closes when it has this many Mana Crystals at the start of its turn.</summary>
 		public const int VaultClosesAtMana = 5;
-		/// <summary>A. F. Kay plays no card before her turn of this number.</summary>
+		/// <summary>A. F. Kay's AI plays no card from her hand before her turn of this number (its policy, not a game rule).</summary>
 		public const int KayFirstActiveTurn = 6;
 		/// <summary>Tad summons the Sunken Chest at the start of his turn of this number, if he has taken no damage.</summary>
 		public const int TadChestTurn = 11;
@@ -294,8 +296,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Tad (LOOTA_BOSS_22h): no hand, no draw, no Fatigue; ten minions in his deck
-			// Catch and Release (0): "Summon a random minion from your deck." The room: Tad holds no cards and plays none; at the
-			// start of his eleventh turn, if he has taken no damage, he summons the Sunken Chest (once).
+			// Catch and Release (0): "Summon a random minion from your deck." No live play requirement (36393: its FRIENDLY /
+			// MINION targets are inert on an untargeted power; no slot requirement): with a full board it summons nothing, and the
+			// boss's AI does not press it then (its policy reads the board, never the deck). The room: Tad holds no cards and plays
+			// none; at the start of his eleventh turn, if he has taken no damage, he summons the Sunken Chest (once).
 			Add("LOOTA_BOSS_22p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => CatchAndRelease(c, s)),
@@ -305,7 +309,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					s[GameTag.TAG_SCRIPT_DATA_NUM_2] = 1;
 					new SummonTask("LOOTA_103").Process(g, c, s, null, null);
 				}),
-			}), card => card.PlayAvailabilityPredicate += (c, _) => !c.BoardZone.IsFull, activate: true);
+			}), activate: true);
+			Policy("LOOTA_BOSS_22p", worth: c => !c.BoardZone.IsFull);
 			// Sunken Chest (0/1): "Deathrattle: Add Tad's Pole to your opponent's Dungeon Deck and lose the game." Its owner
 			// loses; the Pole joins the run deck when that opponent is the run player.
 			BossCard("LOOTA_103", () => new CardDef(new Power
@@ -323,12 +328,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Vustrasz the Ancient (LOOTA_BOSS_25h): starts with five Master Chests (the row's start block)
-			// Vindictive Breath (0): "Deal 1 damage to all enemies for each missing Master Chest." Not offered while none is missing.
+			// Vindictive Breath (0): "Deal 1 damage to all enemies for each missing Master Chest." No live play requirement (36393:
+			// inert target filters); with none missing it does nothing, and the boss's AI does not press it then.
 			Power("LOOTA_BOSS_25p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				int missing = MissingChests(c);
 				if (missing > 0) new DamageTask(missing, EntityType.ENEMIES).Process(g, c, s, t, stack);
-			}), usable: c => MissingChests(c) > 0);
+			}), worth: c => MissingChests(c) > 0);
 			// Chromatic Dragonkin (a Blackrock Mountain adventure card his deck lists): "Whenever your opponent casts a spell,
 			// gain +2/+2." (Draconic Lineage, BRMA12_8te)
 			BossCard("BRMA12_8t", () => new CardDef(new Power
@@ -415,8 +421,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- The Darkness (LOOTA_BOSS_49h): the run player starts with three Luminous Candles (the row's start block)
-			// Encroaching Darkness (0): "Summon a 5/5 Darkspawn."
-			Power("LOOTA_BOSS_49p", null, () => new SummonTask("LOOTA_BOSS_49t"), usable: c => !c.BoardZone.IsFull);
+			// Encroaching Darkness (0): "Summon a 5/5 Darkspawn." It needs a free board slot (36393: REQ_NUM_MINION_SLOTS).
+			Power("LOOTA_BOSS_49p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new SummonTask("LOOTA_BOSS_49t"));
 			Token("LOOTA_BOSS_49t");
 			// Luminous Candle (0): "Destroy all Darkspawns." Every Darkspawn in play, on either board.
 			BossCard("LOOTA_BOSS_49t2", () => new CardDef(new Power
@@ -432,8 +438,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Mushhuckster Max (LOOTA_BOSS_50h)
-			// Mushroom, Mushroom (2): "Craft a custom Mushroom Potion." Not offered with a full hand.
-			Power("LOOTA_BOSS_50p", null, () => MushroomCraft, usable: c => !c.HandZone.IsFull);
+			// Mushroom, Mushroom (2): "Craft a custom Mushroom Potion." Retail requires a free board slot (36393:
+			// REQ_NUM_MINION_SLOTS, although the potion goes to the hand), not hand room: with a full hand nothing is crafted, and
+			// the boss's AI does not press it then.
+			Power("LOOTA_BOSS_50p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => MushroomCraft, worth: c => !c.HandZone.IsFull);
 			// Mushroom Potion (1): "{0} {1}", its two ingredients in order. It takes a target when one of them is Heart of Fire.
 			BossCard(MushroomPotion, () => new CardDef(Reqs(PlayReq.REQ_TARGET_IF_AVAILABLE), new Power
 			{
@@ -506,21 +514,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- A. F. Kay (LOOTA_BOSS_54h)
-			// Idle (2): "Do nothing." The room: she plays no card from her hand before her sixth turn (the wiki: "her AI prevents
-			// her from playing any of her cards until turn 6", but "it won't stop her from attacking"); her hero power and her
-			// attacks stay.
+			// Idle (2): "Do nothing." No play requirement (36393). Her idle turns are her AI's, not a game rule (the wiki: "her AI
+			// prevents her from playing any of her cards until turn 6", but "it won't stop her from attacking"): her hand cards
+			// stay legal, and her policy declines every hand play before her sixth turn (the turn count is her power's
+			// TAG_SCRIPT_DATA_NUM_1, which her room trigger keeps; her room puts no rule on her). Her hero power and her attacks
+			// stay.
 			Add("LOOTA_BOSS_54p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => { }),
-				Trigger = Room(EncounterRules.RoomNoPlay, (g, c, s, turn) =>
-				{
-					if (turn >= KayFirstActiveTurn) EncounterRules.SetRoomRule(c, EncounterRules.RoomNoPlay, false);
-				}),
+				Trigger = Room(0),
 			}), activate: true);
+			Policy("LOOTA_BOSS_54p", worthPlay: (c, card) => c.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] >= KayFirstActiveTurn);
 
 			// ---------------- King Togwaggle (LOOTA_BOSS_99h)
-			// Magic Candle (3): "Find a Treasure!" One of his sixteen Treasures at random into his hand; not offered with a full
-			// hand. At the start of his turn he "occasionally" (the wiki) casts Rakanishu: here with a chance of 1 in 4.
+			// Magic Candle (3): "Find a Treasure!" One of his sixteen Treasures at random into his hand. No play requirement
+			// (36393): with a full hand it finds nothing, and the boss's AI does not press it then. At the start of his turn he
+			// "occasionally" (the wiki) casts Rakanishu: here with a chance of 1 in 4.
 			Add("LOOTA_BOSS_99p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
@@ -541,7 +550,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						new EffectContext(g, c.Id, s.Id, stack: stack).CastSpell(spell.Id, HistoryCastKind.Effect);
 					}),
 				},
-			}), card => card.PlayAvailabilityPredicate += (c, _) => !c.HandZone.IsFull, activate: true);
+			}), activate: true);
+			Policy("LOOTA_BOSS_99p", worth: c => !c.HandZone.IsFull);
 			// Rakanishu (0): "Deal $4 damage to a random enemy."
 			BossCard("LOOTA_BOSS_99t", () => new CardDef(new Power { PowerTask = ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 4, true) }));
 		}

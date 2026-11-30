@@ -1654,9 +1654,10 @@ public sealed class FairBotState
     internal bool IsLocation(int id) => game.IdEntityDic.TryGetValue(id, out var entity) && entity is BoardObject;
 #endif
     // The Dungeon Run encounter boss's power policy (DungeonRunEncounters.BossWouldUse: the boss's AI, never a game rule): its
-    // options leave out a hero power use the power's policy declines now (Dampen Magic with Counterspell in play). Every search
-    // component (planner, lethal searches, plan reuse, the fallbacks, GoldenPilot's loop guard) reads these lists, and every
-    // state the search derives from this view applies it again to its own position; the real game still offers the use. Only
+    // options leave out a hero power use the power's policy declines now (Dampen Magic with Counterspell in play) and a hand
+    // card play its power's policy declines now (A. F. Kay before her sixth turn). Every search component (planner, lethal
+    // searches, plan reuse, the fallbacks, GoldenPilot's loop guard) reads these lists, and every state the search derives
+    // from this view applies it again to its own position; the real game still offers the use or the play. Only
     // the boss of a run match (DungeonRunEncounters.IsEncounterBoss: DungeonRunSetup.Configure's player 2) is filtered: the
     // run player, a ladder NPC and every other game see every option.
     private bool BossKeeps(PlayerTask task) =>
@@ -1669,7 +1670,7 @@ public sealed class FairBotState
     // The same policy on an action of the real game's list (FastFinish's search-free choice reads that list, not this view's).
     internal bool BossDeclines(BotAction action)
     {
-        if (action == null || action.Type != PlayerTaskType.HERO_POWER || !CanExpand) return false;
+        if (action == null || (action.Type != PlayerTaskType.HERO_POWER && action.Type != PlayerTaskType.PLAY_CARD) || !CanExpand) return false;
         var task = Bot.Options().FirstOrDefault(t => BotAction.From(t).Equals(action));
         return task != null && !BossKeeps(task);
     }

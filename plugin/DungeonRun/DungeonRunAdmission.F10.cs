@@ -19,8 +19,10 @@ internal static partial class DungeonRunAdmission
                 + "Health to its hero (GILA_BOSS_33p), Devour Soul halves the enemy hero's Health, rounded in the hero's favour and never "
                 + "below 1, without damage (GILA_BOSS_34p), Bloodthirst gives a minion of the boss Lifesteal (GILA_BOSS_35p) and Witch's "
                 + "Kiss transforms a random minion of either board into a 0/1 Frog with Taunt (GILA_BOSS_36p; a run shrine picked is "
-                + "destroyed instead and goes dormant: ShrineRules.InterceptTransform). A power that would do nothing is not offered, by "
-                + "a condition that reads only the public boards and heroes; every random pick uses the game RNG and is reported as a "
+                + "destroyed instead and goes dormant: ShrineRules.InterceptTransform). Each is legal exactly as retail's play "
+                + "requirements have it (HearthstoneJSON 36393; Witch's Kiss needs an enemy minion), also where it would do nothing; "
+                + "the boss's AI does not press it then (DungeonRunEncounters.BossWouldUse), by a condition that reads only the public "
+                + "boards and heroes; every random pick uses the game RNG and is reported as a "
                 + "random event; no hidden zone is read (c-enc-10 B1-B3, C1-C2, D1-D2, F1-F2, H1-H3, I1-I4, J1-J2, K1-K4, L1-L3, "
                 + "M1-M5; the enc10a and enc10b bosspilot modes)",
             Ids = new[] { "GILA_BOSS_21p", "GILA_BOSS_22p", "GILA_BOSS_23p", "GILA_BOSS_27p", "GILA_BOSS_31p", "GILA_BOSS_32p", "GILA_BOSS_33p",
@@ -30,11 +32,12 @@ internal static partial class DungeonRunAdmission
         {
             Family = "boss-own-hand-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable Monster Hunt boss hero power that writes the boss's own hand, which the boss knows exactly and the run "
-                + "player sees as a count: Guttural Howl gives a random minion the boss holds +1/+1 (GILA_BOSS_20p; offered only while "
-                + "it holds a minion), It's Raining Fin draws up to three random Murlocs from the boss's own deck by ordinary draws of "
-                + "those cards (GILA_BOSS_37p; offered by hand room only, never by what the deck holds, which the boss's search only "
-                + "samples) and Call of the Raven adds a random scripted 1-Cost minion to its hand from the pool the run's generation "
-                + "filter allows for the boss (GILA_BOSS_38p). The run player's hidden zones are neither read nor written "
+                + "player sees as a count: Guttural Howl gives a random minion the boss holds +1/+1 (GILA_BOSS_20p), It's Raining Fin "
+                + "draws up to three random Murlocs from the boss's own deck by ordinary draws of those cards (GILA_BOSS_37p) and Call "
+                + "of the Raven adds a random scripted 1-Cost minion to its hand from the pool the run's generation filter allows for "
+                + "the boss (GILA_BOSS_38p). None has a play requirement (HearthstoneJSON 36393); the boss's AI presses Guttural Howl "
+                + "only while it holds a minion and the other two only while its hand has room, never by what the deck holds, which "
+                + "its search only samples (DungeonRunEncounters.BossWouldUse). The run player's hidden zones are neither read nor written "
                 + "(c-enc-10 A1-A4, N1-N4, O1-O3; the enc10a and enc10b bosspilot modes)",
             Ids = new[] { "GILA_BOSS_20p", "GILA_BOSS_37p", "GILA_BOSS_38p" },
         },
@@ -44,7 +47,8 @@ internal static partial class DungeonRunAdmission
             Reason = "Sazzmi Gentlehorn's Infatuation, \"Gain control of enemy minions with 1 or less Attack\": a control change of every "
                 + "such public board minion, in board order (the engine's ControlTask on each: one taken while the boss's board is full "
                 + "is destroyed). A run shrine never changes sides and is left as it is, awake or dormant (ShrineRules.CanChangeController); "
-                + "the power is offered only while a minion it can take is on the enemy board, which is public "
+                + "the power is legal while the boss's board has room (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS), and the boss's AI "
+                + "presses it only while a minion it can take is on the enemy board, which is public "
                 + "(c-enc-10 G1-G5; the enc10a bosspilot mode)",
             Ids = new[] { "GILA_BOSS_29p" },
         },
@@ -55,8 +59,10 @@ internal static partial class DungeonRunAdmission
                 + "set-aside store of a Stuffed Sack summoned for the boss (EncounterRules.Store: the minion itself, its damage and "
                 + "enchantments kept, in its own controller's set-aside zone; the link is one private tag on the sack, "
                 + "EncounterRules.SetAsideStore, that game clones and the boss's fair view carry). The stored minion was public and "
-                + "stays known to both sides; no hidden zone is read. Nab needs a free slot on the boss's board, and a run shrine is "
-                + "never a legal target, awake or dormant (a shrine never enters a store) "
+                + "stays known to both sides; no hidden zone is read. Nab is legal on any enemy minion (HearthstoneJSON 36393), also with "
+                + "the boss's board full or on a run shrine; the use then does nothing (the store refuses a shrine, a dormant or a dying "
+                + "minion: EncounterRules.CanStore), and the boss's AI neither presses it then nor aims it there "
+                + "(DungeonRunEncounters.BossWouldUse) "
                 + "(c-enc-10 E1-E14; the enc10a and enc10-nab bosspilot modes)",
             Ids = new[] { "GILA_BOSS_26p" },
         },

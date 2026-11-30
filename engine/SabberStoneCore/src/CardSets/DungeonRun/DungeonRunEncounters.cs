@@ -58,6 +58,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		internal Func<Controller, bool> Worth { get; set; }
 		/// <summary>The boss AI's policy for a targeted power: whether the encounter boss aims it at this target; null = any legal target.</summary>
 		internal Func<Controller, IPlayable, bool> WorthTarget { get; set; }
+		/// <summary>
+		/// The boss AI's policy on its hand, held by the boss's power (never a game rule): whether the encounter boss plays this
+		/// hand card now (A. F. Kay's idle turns: her AI plays no card before her sixth turn); null = any legal play.
+		/// </summary>
+		internal Func<Controller, IPlayable, bool> WorthPlay { get; set; }
 		internal Func<CardDef> Script { get; set; }
 		internal Action<Card> Shape { get; set; }
 		/// <summary>A global rule's hooks beyond its player enchantment (<see cref="EncounterCardKind.Rule"/>), or null.</summary>
@@ -173,15 +178,23 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static bool IsEncounterBoss(Controller c) => c?.Game != null && c.PlayerId == c.Game.RunBossPlayerId;
 
 		/// <summary>
-		/// The boss AI's policy (<see cref="EncounterCard.Worth"/>, <see cref="EncounterCard.WorthTarget"/>) on one of its options:
-		/// false only for a hero power use whose power's policy declines it now (Dampen Magic with Counterspell already in play).
-		/// True for every other task and for a power with no policy. It reads the game, never changes it, and is not a rule:
-		/// the engine still offers the use (Controller.Options), and the caller applies it to the encounter boss only
-		/// (<see cref="IsEncounterBoss"/>; FairBotState's action lists).
+		/// The boss AI's policy (<see cref="EncounterCard.Worth"/>, <see cref="EncounterCard.WorthTarget"/>,
+		/// <see cref="EncounterCard.WorthPlay"/>) on one of its options: false only for a hero power use whose power's policy
+		/// declines it now (Dampen Magic with Counterspell already in play) and for a hand card play the policy of the boss's
+		/// power declines now (A. F. Kay before her sixth turn). True for every other task and for a power with no policy. It
+		/// reads the game, never changes it, and is not a rule: the engine still offers the use or the play
+		/// (Controller.Options), and the caller applies it to the encounter boss only (<see cref="IsEncounterBoss"/>;
+		/// FairBotState's action lists).
 		/// </summary>
 		public static bool BossWouldUse(PlayerTask task)
 		{
-			if (task == null || task.PlayerTaskType != PlayerTaskType.HERO_POWER || task.Controller == null) return true;
+			if (task == null || task.Controller == null) return true;
+			if (task.PlayerTaskType == PlayerTaskType.PLAY_CARD)
+			{
+				Func<Controller, IPlayable, bool> play = Find(task.Controller.Hero?.HeroPower?.Card.Id)?.WorthPlay;
+				return play == null || play(task.Controller, task.Source);
+			}
+			if (task.PlayerTaskType != PlayerTaskType.HERO_POWER) return true;
 			HeroPower power = task.Source as HeroPower ?? task.Controller.Hero?.HeroPower;
 			EncounterCard entry = Find(power?.Card.Id);
 			if (entry == null) return true;
@@ -254,12 +267,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// The boss AI's policy (the Power helper's rule) for a clickable power registered with Add (a power with valued play
 		/// requirements or a shape): set after its registration, in the same family.
 		/// </summary>
-		private static void Policy(string id, Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null)
+		/// <remarks><paramref name="worthPlay"/>: the boss AI's policy on its own hand cards while it holds this power (<see cref="EncounterCard.WorthPlay"/>).</remarks>
+		private static void Policy(string id, Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null,
+			Func<Controller, IPlayable, bool> worthPlay = null)
 		{
 			EncounterCard entry = Entries.Single(e => e.Id == id);
 			if (entry.Kind != EncounterCardKind.Power) throw new InvalidOperationException("A policy belongs to a clickable power: " + id);
 			entry.Worth = worth;
 			entry.WorthTarget = worthTarget;
+			entry.WorthPlay = worthPlay;
 		}
 
 		/// <summary>

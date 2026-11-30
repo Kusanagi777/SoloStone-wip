@@ -17,9 +17,10 @@ internal static partial class DungeonRunAdmission
             Family = "boss-public-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable boss hero power whose whole effect is public board and hero state the engine resolves, with no hidden "
                 + "zone read: Vindictive Breath deals 1 damage to all enemies for each Master Chest the boss is missing of its five "
-                + "(LOOTA_BOSS_25p), Encroaching Darkness summons a 5/5 Darkspawn (LOOTA_BOSS_49p). A power that would do nothing is "
-                + "not offered, by a condition that reads only the public boards, so an option of the search is always an option of "
-                + "the real game (c-enc-09 C1-C8, F1-F7; the enc09, enc09-chests and enc09-seeds bosspilot modes)",
+                + "(LOOTA_BOSS_25p), Encroaching Darkness summons a 5/5 Darkspawn (LOOTA_BOSS_49p). Each is legal exactly as retail's "
+                + "play requirements have it (HearthstoneJSON 36393: Encroaching Darkness needs a board slot), also where it would do "
+                + "nothing; the boss's AI does not press Vindictive Breath with no Master Chest missing (DungeonRunEncounters.BossWouldUse, "
+                + "reading only the public boards) (c-enc-09 C1-C8, F1-F7; the enc09, enc09-chests and enc09-seeds bosspilot modes)",
             Ids = new[] { "LOOTA_BOSS_25p", "LOOTA_BOSS_49p" },
         },
         new AdmissionRule
@@ -40,11 +41,14 @@ internal static partial class DungeonRunAdmission
                 + "clones carry. Tad (LOOTA_BOSS_22p Catch and Release) and the Treasure Vault (LOOTA_BOSS_52p Doors Are Closing) hold "
                 + "no cards: the dealt hand goes back into the deck (a deck fact tells the boss's own-deck ledger the exact list), they "
                 + "never draw, never fatigue and play no card. Catch and Release summons the deck minion whose Cost equals Tad's Mana "
-                + "Crystals (else a random deck minion): the boss's own deck, a known multiset, by a public summon; it is offered by "
-                + "board room only, never by what the deck holds; at the start of his eleventh turn an undamaged Tad summons the Sunken "
+                + "Crystals (else a random deck minion): the boss's own deck, a known multiset, by a public summon; it is legal whatever "
+                + "the board and the deck hold (HearthstoneJSON 36393), and the boss's AI does not press it on a full board; at the "
+                + "start of his eleventh turn an undamaged Tad summons the Sunken "
                 + "Chest. Doors Are Closing is auto-cast by rule, never an option: at the start of the Vault's turn with 5 Mana Crystals "
                 + "the fight ends with no loss for the run player (EncounterRules.EndWithNoLoss; the run records a win with no boss kill "
-                + "credit). A. F. Kay (LOOTA_BOSS_54p Idle, \"Do nothing\") plays no card from her hand before her sixth turn; her "
+                + "credit). A. F. Kay (LOOTA_BOSS_54p Idle, \"Do nothing\"): her room puts no rule on her; her AI plays no card from "
+                + "her hand before her sixth turn (the wiki: \"her AI prevents her from playing any of her cards until turn 6\"; "
+                + "DungeonRunEncounters.BossWouldUse, read from her power's own turn count), while her cards stay legal plays; her "
                 + "attacks and her power stay. No hidden zone of the run player is read (c-enc-09 B1-B14, H1-H12, J1-J7; the enc09 "
                 + "and enc09-rooms bosspilot modes)",
             Ids = new[] { "LOOTA_BOSS_22p", "LOOTA_BOSS_52p", "LOOTA_BOSS_54p" },
@@ -75,7 +79,8 @@ internal static partial class DungeonRunAdmission
             Reason = "Mushhuckster Max's Mushroom, Mushroom, \"Craft a custom Mushroom Potion\": two Discovers among the nine 1-Cost Kazakus "
                 + "effects (three random offers, then three of the others; the engine's own choice chain, which the boss's AI answers "
                 + "as any Discover), and the potion of the two joins the boss's own hand. The offers are fixed client cards, never a "
-                + "generation pool; offered by the boss's own hand count (c-enc-09 G1-G6; the enc09 bosspilot mode)",
+                + "generation pool; legal while the boss's board has room (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS), and the boss's "
+                + "AI does not press it with a full hand (c-enc-09 G1-G6; the enc09 bosspilot mode)",
             Ids = new[] { "LOOTA_BOSS_50p" },
         },
         new AdmissionRule
@@ -94,7 +99,8 @@ internal static partial class DungeonRunAdmission
             Reason = "King Togwaggle's Magic Candle, \"Find a Treasure!\": one of the sixteen Treasures the wiki lists for it joins the "
                 + "boss's own hand at random (DungeonRunEncounters.TogwaggleTreasures; the game RNG), each a card the table admits for "
                 + "a boss on catalog runs (the run-treasure-boss-find row, LOOTA_839's row, Golden Kobold); at the start of his turn the "
-                + "power casts Rakanishu with a chance of 1 in 4. Offered by the boss's own hand count (c-enc-09 K1-K8; the "
+                + "power casts Rakanishu with a chance of 1 in 4. Legal always (HearthstoneJSON 36393: no requirement); the boss's AI "
+                + "does not press it with a full hand (c-enc-09 K1-K8; the "
                 + "enc09-finals and enc09-treasures bosspilot modes)",
             Ids = new[] { "LOOTA_BOSS_99p" },
         },

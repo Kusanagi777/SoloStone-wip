@@ -468,7 +468,7 @@ namespace SabberStoneCore.Model.Entities
 					if (heroPowerCard.IsPlayableByCardReq(this))
 					{
 						Character[] targets = GetTargets(heroPowerCard);
-						// A hero power's own target rule (phase 8 family 10: Nab never aims at a run shrine), as a hand card's below and as Playable.TargetingRequirements.
+						// A hero power's own target rule (its card's SourceTargetingPredicate), as a hand card's below and as Playable.TargetingRequirements.
 						if (targets != null && heroPowerCard.SourceTargetingPredicate != null)
 						{
 							var source = power;

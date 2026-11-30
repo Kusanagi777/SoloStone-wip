@@ -110,6 +110,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -141,6 +144,8 @@ Game FightRow(string bossId, string playerDeck = Yeti, int seed = 7, string cls 
 int Rules(Controller c) => c[EncounterRules.RoomRules];
 int Casts(Controller c) => DungeonRunEncounters.AutoCasts(c.Hero.HeroPower);
 bool PlayOptions(Controller c) => c.Options().Any(o => o is PlayCardTask);
+// The encounter boss's AI plays none of its legal hand plays now (its power's policy: A. F. Kay's idle turns).
+bool PlaysNone(Controller c) => DungeonRunEncounters.IsEncounterBoss(c) && c.Options().Where(o => o is PlayCardTask).All(o => !DungeonRunEncounters.BossWouldUse(o));
 bool AttackOptions(Controller c) => c.Options().Any(o => o is MinionAttackTask);
 // The boss's next turn starts with exactly `mana` Mana Crystals (the turn start adds one).
 void BossTurnWith(Game g, int mana) { if (g.CurrentPlayer == g.Player2) EndTurn(g); g.Player2.BaseMana = mana - 1; EndTurn(g); }
@@ -228,10 +233,11 @@ Guard("Tad", () =>
     ClearBoard(g, boss); boss.Hero.Damage = 0;
     Round(g);
     string b6 = "damage " + boss.Hero.Damage + " fatigue " + boss.Hero.Fatigue + " offered " + Offered(g) + " board " + boss.BoardZone.Count + " deck " + boss.DeckZone.Count;
-    Check("B6 with his deck empty he still neither draws nor fatigues; on this eleventh turn the undamaged Tad has summoned his Sunken Chest, and the power (offered by board room alone) summons nothing more",
+    Check("B6 with his deck empty he still neither draws nor fatigues; on this eleventh turn the undamaged Tad has summoned his Sunken Chest, and the power (offered whatever the deck holds) summons nothing more",
         boss.Hero.Damage == 0 && boss.Hero.Fatigue == 0 && Offered(g) && Count(boss, SunkenChest) == 1 && Power(g) && boss.BoardZone.Count == 1, b6);
     Check("B7 a draw effect does nothing for him either (no card, no Fatigue); the run player draws as ever", Generic.Draw(boss) == null && boss.Hero.Damage == 0 && Generic.Draw(player) != null);
-    // No minion of the matching Cost: a random minion of the deck (the card's text). A full board: not offered.
+    // No minion of the matching Cost: a random minion of the deck (the card's text). A full board: still offered (36393: no
+    // slot requirement), the boss's AI declines it.
     var g2 = FightRow("loot_22_tad");
     Controller boss2 = g2.Player2;
     EndTurn(g2);
@@ -240,7 +246,7 @@ Guard("Tad", () =>
     Check("B8 with no minion of the matching Cost (0 Mana Crystals) a random minion of his deck is pulled", any && boss2.BoardZone.Count == 1 && boss2.DeckZone.Count == 9 && order.Contains(boss2.BoardZone[0].Card.Id));
     Round(g2);
     while (!boss2.BoardZone.IsFull) Board(g2, boss2, Wisp);
-    Check("B9 with a full board the power is not offered", !Offered(g2));
+    Check("B9 with a full board the power is still offered and the boss's AI declines it", Declined(g2));
     // The Sunken Chest: the start of his eleventh turn, undamaged.
     var g3 = FightRow("loot_22_tad");
     Controller boss3 = g3.Player2, player3 = g3.Player1;
@@ -311,8 +317,8 @@ Guard("Vustrasz", () =>
     var chests = boss.BoardZone.Where(m => m.Card.Id == Chest).ToList();
     var mine = Board(g, player, Yeti);
     ToBoss(g);
-    Check("C2 five Master Chests (0/8) stand on his board; with none missing Vindictive Breath (0) is not offered", chests.Count == 5 && chests.All(m => m.AttackDamage == 0 && m.Health == 8)
-        && DungeonRunEncounters.MissingChests(boss) == 0 && !Offered(g) && boss.Hero.HeroPower.Cost == 0 && !boss.Hero.HeroPower.IsPassiveHeroPower);
+    Check("C2 five Master Chests (0/8) stand on his board; with none missing Vindictive Breath (0) is still offered (36393: no live requirement) and the boss's AI declines it", chests.Count == 5 && chests.All(m => m.AttackDamage == 0 && m.Health == 8)
+        && DungeonRunEncounters.MissingChests(boss) == 0 && Declined(g) && boss.Hero.HeroPower.Cost == 0 && !boss.Hero.HeroPower.IsPassiveHeroPower);
     int hand = player.HandZone.Count;
     Kill(g, chests[0]);
     string[] marin = { "LOOT_998h", "LOOT_998j", "LOOT_998k", "LOOT_998l" };
@@ -577,7 +583,11 @@ Guard("Max", () =>
     }
     FillHand(g, boss);
     Round(g);
-    Check("G6 over forty crafts every one of the nine ingredients is offered; with a full hand the power is not offered", seen.Count == 9 && boss.HandZone.IsFull && !Offered(g) && !Over(g), seen.Count + " seen");
+    // Retail requires a board slot (36393: REQ_NUM_MINION_SLOTS), not hand room: with a full hand the AI declines it.
+    bool fullHand = boss.HandZone.IsFull && Declined(g);
+    while (!boss.BoardZone.IsFull) Board(g, boss, Yeti);
+    Check("G6 over forty crafts every one of the nine ingredients is offered; with a full hand the power is still offered and the boss's AI declines it; with a full board it is not offered",
+        seen.Count == 9 && fullHand && !Offered(g) && !Over(g), seen.Count + " seen");
 
     // Each ingredient, in potions given directly.
     Game Lab() { var lab = Fight("loot_50_max"); ToBoss(lab); return lab; }
@@ -771,25 +781,27 @@ Guard("Kay", () =>
     Controller boss = g.Player2, player = g.Player1;
     int hand = boss.HandZone.Count;
     EndTurn(g);
-    Check("J2 the room's rule is on her from the first turn start; she keeps her hand and draws as ever", Rules(boss) == (EncounterRules.RoomEntered | EncounterRules.RoomNoPlay) && !EncounterRules.NeverDraws(boss)
-        && boss.HandZone.Count == hand + 1 && boss.HandZone.Count > 0);
+    // Her idle turns are her AI's (the wiki: "her AI prevents her from playing any of her cards until turn 6"): her room puts no
+    // rule on her, her hand stays legal, and her power's policy declines every play (DungeonRunEncounters.BossWouldUse).
+    Check("J2 her room puts no rule on her from the first turn start (no play lock); she keeps her hand and draws as ever", Rules(boss) == EncounterRules.RoomEntered && !EncounterRules.NeverDraws(boss)
+        && !EncounterRules.PlaysNoCards(boss) && boss.HandZone.Count == hand + 1 && boss.HandZone.Count > 0);
     Mana(boss);
     var given = Board(g, boss, "CS2_124"); // Wolfrider: Charge
     int hp = player.Hero.Health;
-    Check("J3 her first turn with 10 Mana: no card of her hand can be played; Idle (2, clickable) and attacks stay", !PlayOptions(boss) && Offered(g) && AttackOptions(boss) && boss.Hero.HeroPower.Cost == 2
+    Check("J3 her first turn with 10 Mana: her hand cards are legal plays and her AI declines every one; Idle (2, clickable) and attacks stay", PlayOptions(boss) && PlaysNone(boss) && Offered(g) && AttackOptions(boss) && boss.Hero.HeroPower.Cost == 2
         && !boss.Hero.HeroPower.IsPassiveHeroPower);
     g.Process(MinionAttackTask.Any(boss, given, player.Hero));
     int board = boss.BoardZone.Count, cards = boss.HandZone.Count;
     bool idle = Power(g);
     Check("J4 Idle does nothing (2 Mana paid, nothing else changes); a minion given to her attacks", idle && boss.UsedMana == 2 && boss.BoardZone.Count == board && boss.HandZone.Count == cards && player.Hero.Health == hp - 3);
     bool blocked = true;
-    for (int turn = 2; turn <= 5; turn++) { Round(g); blocked &= !PlayOptions(boss) && boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == turn; }
-    Check("J5 through her fifth turn she plays no card", blocked && EncounterRules.PlaysNoCards(boss));
+    for (int turn = 2; turn <= 5; turn++) { Round(g); blocked &= PlaysNone(boss) && boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == turn; }
+    Check("J5 through her fifth turn her AI plays no card (each play stays legal)", blocked && !EncounterRules.PlaysNoCards(boss));
     var clone = g.Clone();
     Round(g);
-    Check("J6 from her sixth turn her hand is playable", boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == 6 && !EncounterRules.PlaysNoCards(boss) && PlayOptions(boss) && Rules(boss) == EncounterRules.RoomEntered);
+    Check("J6 from her sixth turn her AI plays her hand", boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == 6 && PlayOptions(boss) && !PlaysNone(boss) && Rules(boss) == EncounterRules.RoomEntered);
     Round(clone);
-    Check("J7 a clone taken on her fifth turn frees her on its own sixth", PlayOptions(clone.Player2) && !EncounterRules.PlaysNoCards(clone.Player2));
+    Check("J7 a clone taken on her fifth turn frees her on its own sixth", PlayOptions(clone.Player2) && !PlaysNone(clone.Player2));
 });
 
 // ============================================================ K  King Togwaggle: Magic Candle, Rakanishu
@@ -827,7 +839,7 @@ Guard("Togwaggle", () =>
     Check("K4 at the start of his turn he casts Rakanishu (4 damage to a random enemy) now and then: about one turn in four", turns == 240 && rakanishu >= 40 && rakanishu <= 80, rakanishu + " of " + turns);
     FillHand(g, boss);
     Round(g);
-    Check("K5 with a full hand the power is not offered", boss.HandZone.IsFull && !Offered(g));
+    Check("K5 with a full hand the power is still offered (36393: no requirement) and the boss's AI declines it", boss.HandZone.IsFull && Declined(g));
     var g2 = Fight("loot_99_togwaggle");
     ToBoss(g2);
     var bystander = Board(g2, g2.Player2, Yeti);
