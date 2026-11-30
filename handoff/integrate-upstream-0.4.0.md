@@ -692,6 +692,8 @@ upstream's facts rows; no decision covers what that does to saves made before it
 
 ### 5.1b pairs9-7: a NullReferenceException in a Dungeon Run game (engine bug, already in BASE)
 
+**Fixed on `wip/fix3`** (`6423ace`, `499e19d`; not landed yet): see 5.3b.
+
 `bp.sh pairs9 7`, case 488 (acts-v4h floor 13 ulda_35_ptah, MAGE, rules ULDA_804 and DALA_855) is now
 `-> FAULT NullReferenceException` (BASE: `-> boss turns 34`); exit 0 -> 1, faults 0 -> 1. Single-case reruns show it at
 `5a4f50d`, `073d8f0` and `67ab693` (cause M: the merged engine's trajectory reaches it). The bug itself is older: the run
@@ -710,6 +712,8 @@ look at whether offline-pool cards should be generated in run matches at all, gi
 
 ### 5.2 w6 enc22-seeds-a: stack overflow in the boss's search (engine bug, exposed by C)
 
+**Fixed on `wip/fix3`** (`467b439`, `039f9de`; not landed yet): see 5.3b.
+
 `bp.sh enc22-seeds-a` dies with a stack overflow (exit 134 in both runs). BASE plays 16 games (13 boss wins); LAND stops
 after game 8 with no summary line and 3,361,507 bytes on stderr (22,952 stack-trace lines, C). `bp.sh` still prints
 "identical" for it: only `exit=134` and the Aborted lines show the crash. The chain: `5a4f50d` and `073d8f0` finish all 16
@@ -725,6 +729,8 @@ baseline. Recommendation: cap or queue the Basher's "after you gain Armor" attac
 trigger), with a test from the board above.
 
 ### 5.3 w2 seeds07-19000: the boss pilot loops on a no-op hero power (exposed by C)
+
+**Fixed on `wip/fix3`** (`d0e2ffe`, recorded in `af08366`; not landed yet): see 5.3b.
 
 `bp.sh seeds07 19000` has a new FAULT: game 6, loot_06_blackseed against a Rogue, "stuck after 1500 actions" with
 Evolvomancy repeated on Mountain Giant. `073d8f0` plays it out; `67ab693`, `b941d7a`, `826bc34` and LAND fault. The boss has
@@ -758,6 +764,72 @@ A New Face), so a later change to retail reroll semantics should revisit all thr
 A related latent fault: at `5a4f50d` and `073d8f0`, w2 enc08 faults with a NullReferenceException at turn 0 (loot_38_vex
 against GILA_600h / mh_darius_militia). BASE and LAND do not reach that game, so it does not show in LAND, but the code
 path is probably still there.
+
+### 5.3b The three bugs, fixed on wip/fix3
+
+The three fixes are on `wip/fix3` (`330a9c3..af08366`). They are not landed yet. Each fix had a failing test first, built
+from the minimal repro. The diagnoses, implementation reports and reviews are in the fix3 scratchpad reports
+(`diag-*`, `impl-*`, `fixup-*`, `rereview-*`, `verify.md`).
+
+**Bug 1 (5.1b): Zentimo with a decision spell.**
+- Root cause: Zentimo (TRL_085) parks its neighbour copies with `EnqueuePendingTask` until the next `Game.ProcessTasks`.
+  A `DecisionSpellTask` body (Tribute Dance and five other targeted decision spells) runs outside the task queue. So the
+  first drain inside it called `TaskQueue.ResumePendingTasks` with a null `CurrentQueue`.
+- Fix, `6423ace`: each copy of a decision spell is enqueued on the TARGET event's own queue. It resolves there as an
+  automatic cast, before the player's cast, with Overload once per copy. Plain spells, Choose One spells and hero powers,
+  Spirit of the Dragonhawk (TRL_319) included, keep the pending path.
+- Fix, `499e19d`: `ResumePendingTasks` waits for a drain that owns a queue. This closes a second null-queue path: with a
+  plain spell pending, Spellbender (tt_010) triggers in the same TARGET event and drains its summon with no queue open.
+- Test: `tests/engine-proof/ZentimoPendingCopiesProof.cs`, group `zentimo-pending-copies` (Z1-Z9, C1, C2, D1, S1). Without
+  `6423ace`'s change, 19 of its cases fail. Without `499e19d`'s guard, Z9's six cases fail.
+- Targeted result: `bp.sh pairs9 7`, the whole chunk of 72 cases, run twice. Both runs exit 0 and are identical, with 0
+  stderr bytes. Case 488 goes from `FAULT NullReferenceException` to `boss turns 32`. The summary goes from 49 boss wins
+  and 1 fault to 50 boss wins and 0 faults. The other 71 cases equal LAND's run.
+
+**Bug 2 (5.2): Barricade Basher's self-feeding attack.**
+- Root cause: `AttackTask` resolves a triggered attack inside the damage event that triggered it. So a trigger that its own
+  combat feeds recursed on the C# stack without bound: Barricade Basher plus Armorsmith, against a defender that Commanding
+  Shout keeps alive. The boss's lethal search reached this loop and overflowed the stack.
+- Fix, `467b439`: `Game.TriggeredAttackDepth` counts nested triggered attacks. An attack that would nest past
+  `Game.MaxTriggeredAttackDepth` = 32 ends the game in a draw, with the diagnostic `Triggered attack depth limit=32`. It
+  shares `Game.EndUnsettled` with the cleanup budget. Retail names no stop for a loop inside one action; its only stop for an
+  unbounded game is the turn-limit draw.
+- Fix-up, `039f9de`: the doc comment and the proof now say that the cap also cuts a finite chain deeper than 32, which then
+  ends in a draw. The bot trace label becomes `GAME_UNSETTLED`.
+- Deferred: the diagnosis's Part A (a doomed Basher's queued attack is skipped, as in retail). F1 pins the current 16/0
+  declaration as a known deviation.
+- Test: `tests/engine-proof/TriggeredAttackLoopProof.cs`, group `triggered-attack-loop`. L1-L4 are the loops, including the
+  enc22 turn-16 board; before the fix, all four ran away. F1-F3 pin finite chains, and F4 pins the 29/30/40 Health boundary.
+  The cases also run on a 1 MB stack.
+- Targeted result: `bp.sh enc22-seeds-a`. Both runs exit 0 (exit 134 before) and are identical, with 0 stderr bytes: 16
+  games, 10 boss wins, 0 faults. Games 1-8 equal LAND's. Game 9 (ulda_65_thrud against warrior_plated) is now
+  `-> player`, and games 10-16 are new. Against the wave-6 record, 34 lines differ, all through C (5.2).
+
+**Bug 3 (5.3): Blackseed's no-op Evolve under Coldarra Drake.**
+- Root cause: Evolvomancy and Greater Evolution offered a minion that has no scripted minion of its Cost + N. Under Coldarra
+  Drake that left a free use that changes nothing, and the pilot repeated it.
+- Fix, `d0e2ffe` (documented in `af08366`; details in 5.3): both powers carry a `CanEvolve` target predicate.
+- Test: `verify/suites/p8f07/c-enc-07`, A13b reworded and A13c, A13d and A14b new. Before the fix it gave 160 passed and 4
+  failed; after it, 164 passed.
+- Targeted result: `bp.sh seeds07 19000`. Both runs exit 0 and are identical, with 0 stderr bytes. Game 6 goes from `FAULT`
+  to `boss turns 16`. The summary goes from 31 boss wins and 1 fault to 32 boss wins and 0 faults; no other line moves.
+  Against the wave-6 record, 60 lines differ, the same 60 as LAND (C).
+
+**Verification so far.** The engine builds with 0 warnings and 0 errors (md5 `8517764c31f4dcd70840ea2c5010c4f1`). Each of
+these modes was run twice, the two runs were identical, and each equals its record (0 differing lines): enc07a, enc07b,
+shrine07, enc22-seeds-b, enc13-seeds and sweep25-c. sweep25-c's FAULT is BASE's (7.3). The suite runs, also twice and
+identical, move only bug 3's lines:
+- c-enc-07: 7 lines.
+- randplay: the `regkeys(nonTB)` line, 2678 -> 2680. Its games equal LAND's.
+
+`python3 tests/run.py` passed all 18 suites of 7.4, with 0 skipped; `SOLOSTONE_HSDATA` was set as in 7.4. The
+engine-proof log includes the PASS lines of both new groups and of `fork-snapshot-schema-ids-only`.
+
+**Still to do.** The full verification (`final.sh`, every stage) has not been rerun on the fixed tree. The baselines these
+fixes move are not re-recorded yet:
+- pairs9-7: it has no record.
+- enc22-seeds-a and seeds07-19000: both keep their wave-6 records.
+- c-enc-07 and randplay in `verify/baseline/runs`.
 
 ### 5.4 cross05 cross-w2-DALA_863: an over-strict check (fixed)
 
