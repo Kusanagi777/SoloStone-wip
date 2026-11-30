@@ -90,7 +90,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// deck and not admitted until the stage-3 gate passes.
 			BossCard(RunMatchEnds.AlternateTimeline,
 				() => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.RestartGame(c)) }));
-			Policy("GILA_BOSS_48p", worthPlay: (c, card) => card?.Card.Id != RunMatchEnds.AlternateTimeline
+			Policy("GILA_BOSS_48p", worthPlay: (c, card) => card == null || !card.Card.IsSameCardAs(Cards.FromId(RunMatchEnds.AlternateTimeline))
 				|| EncounterRules.RestartAllowed(c.Game, RunMatchEnds.AlternateTimeline));
 
 			// ---------------- Glinda Crowskin (GILA_BOSS_49h, 50 Health)
