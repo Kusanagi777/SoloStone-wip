@@ -20,11 +20,11 @@
 # there is a second maintainer).
 name: scan
 
+# Private SoloStone fork: this is upstream's release scan for the PUBLIC repository. Nothing is released from this private
+# repository, which holds private material on purpose (HANDOFF.md section 6), so the scan does not run on push or pull
+# request here, only by hand. Upstream's triggers, to restore in a public tree:
+#   push: branches [main]; pull_request_target: types [opened, synchronize, reopened, edited]; workflow_dispatch
 on:
-  push:
-    branches: [main]
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited]  # `edited` fires when the base branch is retargeted
   workflow_dispatch:
 
 permissions:
