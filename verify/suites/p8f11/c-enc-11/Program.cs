@@ -493,10 +493,14 @@ Guard("FaceCollector", () =>
         Kill(g, now);
     }
     Check("J3 ten more uses on the boss's own Wisp (Cost 0): always a scripted 2-Cost minion, of several kinds", kinds.Count >= 4 && !kinds.Any(k => k.StartsWith("BAD:")), string.Join(",", kinds));
-    Round(g);
-    Power(g, shrine);
-    var form = ShrineRules.Of(player).FirstOrDefault();
-    Check("J4 aimed at the run player's board shrine: the shrine is destroyed instead and goes dormant (the transform rule)", ShrineRules.IsCorpse(shrine) && form != null && form.IsDormant);
+    // J4 gets a fight of its own: J2's random 6-Cost minion stays on the run player's board through J3's rounds, and under
+    // the upstream 0.4.0 pools it is BOT_107 Missile Launcher, whose end-of-turn damage kills the shrine before J4 aims at it.
+    var g4 = Fight("gila_56_face_collector", shrine: Shrine);
+    var shrine4 = ShrineRules.Of(g4.Player1).First();
+    ToBoss(g4);
+    Power(g4, shrine4);
+    var form = ShrineRules.Of(g4.Player1).FirstOrDefault();
+    Check("J4 aimed at the run player's board shrine: the shrine is destroyed instead and goes dormant (the transform rule)", ShrineRules.IsCorpse(shrine4) && form != null && form.IsDormant);
     // The mirror deck.
     var s = At("MAGE", 4400, "gila_56_face_collector");
     var plan = run.BuildPlan(s, all);
