@@ -161,7 +161,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Boom Bullets (2): "Summon a 0/2 Goblin Bomb. Give all other Goblin Bombs +1 Attack." The new Bomb first, then every
 			// other Goblin Bomb on either board ("all other" names no side) gains +1 Attack. On a full board no Bomb is summoned and
 			// the others still gain the Attack. No live play requirement (36393: REQ_MINION_TARGET, inert on an untargeted power; no
-			// slot requirement); the boss's AI presses it while its board has room or another Goblin Bomb is on a board.
+			// slot requirement); the boss's AI presses it while its board has room (a Bomb is summoned) or, on a full board, while a
+			// Goblin Bomb of its own stands to gain the Attack: it declines a full-board press that would only buff the run player's
+			// Bombs (or nothing).
 			Power("ULDA_BOSS_01p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				Minion bomb = null;
@@ -172,7 +174,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				}
 				foreach (Minion other in Touchable(c).Concat(Touchable(c.Opponent)).Where(m => m != bomb && m.Card.Id == TombsA.GoblinBomb).ToList())
 					Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_01e"), (IPlayable)s, other);
-			}), worth: c => !c.BoardZone.IsFull || Touchable(c).Concat(Touchable(c.Opponent)).Any(m => m.Card.Id == TombsA.GoblinBomb));
+			}), worth: c => !c.BoardZone.IsFull || Touchable(c).Any(m => m.Card.Id == TombsA.GoblinBomb));
 			Enchantment("ULDA_BOSS_01e", () => new Power { Enchant = new Enchant(Effects.Attack_N(1)) });
 
 			// ---------------- Dark Ritualist Zafarr (ULDA_BOSS_02h)

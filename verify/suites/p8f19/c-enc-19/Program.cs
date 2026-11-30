@@ -172,13 +172,16 @@ Guard("Cardish", () =>
     FillBoard(g, boss);
     bool pressed = Pressed(g);
     bool full = Power(g);
-    Check("A4 with a full board it is still offered (36393: an inert requirement, no slot) and the boss's AI presses it (Goblin Bombs are on the boards): no Bomb is summoned, the others still gain +1 Attack",
+    Check("A4 with a full board it is still offered (36393: an inert requirement, no slot) and the boss's AI presses it (Goblin Bombs of its own are on its board): no Bomb is summoned, the others still gain +1 Attack",
         pressed && full && boss.BoardZone.Count == 7 && boss.BoardZone.Count(m => m.Card.Id == Bomb) == 3 && own.AttackDamage == 3 && theirs.AttackDamage == 3 && fresh.AttackDamage == 2,
         own.AttackDamage + "/" + theirs.AttackDamage + "/" + fresh.AttackDamage);
     var plain = Fight("ulda_01_cardish");
     ToBoss(plain);
     FillBoard(plain, plain.Player2);
     Check("A5 with a full board and no Goblin Bomb on a board the boss's AI declines it", plain.Player2.BoardZone.All(m => m.Card.Id != Bomb) && Declined(plain));
+    var enemyBomb = Board(plain, plain.Player1, Bomb);
+    Check("A6 with a full board and Goblin Bombs only on the run player's board it is still offered and the boss's AI declines it (the press would only give the run player's Bombs Attack)",
+        plain.Player2.BoardZone.All(m => m.Card.Id != Bomb) && enemyBomb.Zone == plain.Player1.BoardZone && Declined(plain));
 });
 
 // ============================================================ B  Dark Ritualist Zafarr: Mummy Ritual

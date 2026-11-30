@@ -91,7 +91,7 @@ internal static class RetailPlayReqF14F24Proof
         Case("F17b Boogie Woogie aims at any minion (the AI at its own); Lava Belch is offered on a full board; Fruit Slasher needs an enemy target", Family17Reqs);
         Case("F18a Web Grab, Darken and Invest! are offered where they do nothing; Soul Weave needs only a slot; Summon Protectors, Arcane Runes and Summon Elemental keep theirs", Family18);
         Case("B70 Bombardment: offered with no minion (the AI declines); its reload (DALA_BOSS_70e) still holds it for the next boss turn", Bombardment);
-        Case("F19a Boom Bullets is offered on a full board and buffs the other Goblin Bombs there", BoomBullets);
+        Case("F19a Boom Bullets is offered on a full board and buffs the other Goblin Bombs there; the AI declines it there when only the run player's Bombs would gain", BoomBullets);
         Case("F19b Belch needs a minion that died this game, no slot; Venomous Stinger may aim at a stung minion", Family19Reqs);
         Case("F19c Druid of the Rat, Well Equipped, Snakeshot and Puffertrooper are offered where they do nothing; Brick by Brick needs hand room", Family19NoOps);
         Case("F20a Hatching Time, Gatling Wand, \"Retired\" Treasure Hunter and Whispering Sentinel are offered where they do nothing; Corrupted Oasis needs hand room", Family20NoOps);
@@ -476,6 +476,16 @@ internal static class RetailPlayReqF14F24Proof
         var yetis = Fight("ULDA_BOSS_01p");
         FillBoard(yetis.Player2);
         OfferedDeclined(yetis, "Boom Bullets on a full board with no Goblin Bomb");
+        // On a full board the press summons nothing; with Goblin Bombs only on the run player's board it would only give them
+        // Attack: the effect acts (retail allows the press), the boss's AI declines it.
+        var theirs = Summon(yetis.Player1, DungeonRunEncounters.TombsA.GoblinBomb);
+        OfferedDeclined(yetis, "Boom Bullets on a full board with Goblin Bombs only on the run player's board");
+        int before = theirs.AttackDamage;
+        PressPaid(yetis, Powers(yetis.Player2)[0], "Boom Bullets on a full board with an enemy Goblin Bomb");
+        Verify(theirs.AttackDamage == before + 1, "Boom Bullets did not give the run player's Goblin Bomb +1 Attack (\"all other Goblin Bombs\")");
+        var room = Fight("ULDA_BOSS_01p");
+        Summon(room.Player1, DungeonRunEncounters.TombsA.GoblinBomb);
+        OfferedUsed(room, "Boom Bullets with room and an enemy Goblin Bomb (it summons a Bomb)");
     }
 
     private static void Family19Reqs()
