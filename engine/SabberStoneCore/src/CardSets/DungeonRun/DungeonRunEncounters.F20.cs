@@ -22,10 +22,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// public zones (the boards, the heroes) or on the boss's own hand; two read the run player's hand by the rule their text states
 	// ("Retired" Treasure Hunter copies a random card of it, Mighty Windstorm puts a random minion of it onto the board), and in the
 	// boss's fair-view projection that hand holds masked cards (Unknown), so there they use only cards the boss already saw go into
-	// it. A power that would do nothing is not offered, by a condition that reads only public zones, zone counts or the boss's own
-	// hand (never a deck, never the identity of a hidden card). Every random choice uses the game RNG and is reported as a random
+	// it. A clickable power is legal exactly when retail's play requirements allow it (HearthstoneJSON 36393), also where it
+	// would do nothing; not pressing it then is the boss's AI policy (DungeonRunEncounters.BossWouldUse), which reads only
+	// public zones, zone counts or the boss's own hand (never a deck, never the identity of a hidden card). Every random choice uses the game RNG and is reported as a random
 	// event. No state is kept outside entity tags. A run shrine never leaves the board (Mighty Windstorm does not choose one), a
-	// destroy aimed at one makes it go dormant (Vengeful Construct), and a dormant one (untouchable) is left out of every effect.
+	// destroy aimed at one makes it go dormant (Vengeful Construct), and a dormant one (untouchable) is left out of every effect
+	// (it still counts for Madness Incarnate's REQ_MINIMUM_ENEMY_MINIONS, as the engine counts a board).
 	public static partial class DungeonRunEncounters
 	{
 		/// <summary>
@@ -256,22 +258,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Skarik (ULDA_BOSS_23h)
-			// Hatching Time (2): "Reduce the Cost of Beasts in your hand by (1)." (ULDA_BOSS_23e "Costs 1 less.") Offered while the
-			// boss holds a Beast.
+			// Hatching Time (2): "Reduce the Cost of Beasts in your hand by (1)." (ULDA_BOSS_23e "Costs 1 less.") No play
+			// requirement (36393); the boss's AI presses it only while it holds a Beast.
 			Power("ULDA_BOSS_23p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (IPlayable beast in TombsB.HandBeasts(c))
 					Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_23e"), (IPlayable)s, beast);
-			}), usable: c => TombsB.HandBeasts(c).Count > 0);
+			}), worth: c => TombsB.HandBeasts(c).Count > 0);
 			Enchantment("ULDA_BOSS_23e", () => new Power { Enchant = new Enchant(Effects.ReduceCost(1)) });
 
 			// ---------------- Suspicious Palm Tree (ULDA_BOSS_24h)
-			// Corrupted Oasis (2): "Add two 2/2 Treants to your hand." As many as fit. Offered while the hand has room.
-			Power("ULDA_BOSS_24p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// Corrupted Oasis (2): "Add two 2/2 Treants to your hand." As many as fit. Needs hand room (36393: REQ_HAND_NOT_FULL).
+			Power("ULDA_BOSS_24p", new[] { PlayReq.REQ_HAND_NOT_FULL }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				for (int i = 0; i < 2 && !c.HandZone.IsFull; i++)
 					Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, Cards.FromId(TombsB.OasisTreant)));
-			}), usable: c => !c.HandZone.IsFull);
+			}));
 
 			// ---------------- Beetle Herder Zenda (ULDA_BOSS_25h)
 			// Beetle Stampede (2): "Summon a Plated Beetle." Needs a free slot.
@@ -280,14 +282,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Thudd Lockspring (ULDA_BOSS_26h)
 			// Gatling Wand (2): "Deal 2 damage split among enemy minions." Two 1-damage hits, each on a random enemy minion still
-			// alive (Arcane Missiles' rule, minions only). Offered while the opponent has a minion an effect can reach.
+			// alive (Arcane Missiles' rule, minions only). No play requirement (36393); the boss's AI presses it only while the
+			// opponent has a minion an effect can reach.
 			Power("ULDA_BOSS_26p", null, () => SplitHits.Inline(2, ComplexTask.DamageRandomTargets(1, EntityType.OP_MINIONS, 1), deathProcessing: false),
-				usable: c => Touchable(c.Opponent).Any());
+				worth: c => Touchable(c.Opponent).Any());
 
 			// ---------------- Ol' Toomba (ULDA_BOSS_27h)
 			// "Retired" Treasure Hunter (2): "Copy a card from your opponent's hand and add it to your hand." A random card of the
-			// opponent's hand, copied with its in-hand enchantments (Generic.Copy). Offered while the boss's hand has room and the
-			// opponent's hand (a public count) holds a card.
+			// opponent's hand, copied with its in-hand enchantments (Generic.Copy). No play requirement (36393); the boss's AI
+			// presses it only while its hand has room and the opponent's hand (a public count) holds a card.
 			Power("ULDA_BOSS_27p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
@@ -298,7 +301,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				// A hand-to-hand copy keeps the card's in-hand enchantments (Mind Vision's rule, the power's template); Generic.Copy
 				// also marks it a copy of an opponent's card and records the power as its creator.
 				Generic.Copy(c, s, pick, Zone.HAND);
-			}), usable: c => !c.HandZone.IsFull && c.Opponent.HandZone.Count > 0);
+			}), worth: c => !c.HandZone.IsFull && c.Opponent.HandZone.Count > 0);
 
 			// ---------------- Sazin (ULDA_BOSS_28h)
 			// Mighty Windstorm (0): "Each player swaps a minion from their hand with one on their battlefield." The boss first, then
@@ -341,8 +344,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Pillager Drasar (ULDA_BOSS_31h)
-			// Pillaged Relics (2): "Choose a minion. Give it +1/+1, Divine Shield or Taunt at random." Any minion.
-			Power("ULDA_BOSS_31p", aMinion, () => new CustomTask((g, c, s, t, stack) =>
+			// Pillaged Relics (2): "Choose a minion. Give it +1/+1, Divine Shield or Taunt at random." A friendly minion (36393: TTP,
+			// MINION, FRIENDLY, although the text says "a minion"); its own array, as aMinion is shared with Vengeful Construct.
+			Power("ULDA_BOSS_31p", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (!(t is Minion m) || m.Zone?.Type != Zone.PLAY) return;
 				g.OnRandomHappened(true);
@@ -356,9 +360,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Enchantment("ULDA_BOSS_31e1", () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
 
 			// ---------------- Edra (ULDA_BOSS_32h)
-			// Whispering Sentinel (1): "Summon a 1/1 Wisp. Give it Lifesteal." Needs a free slot.
-			Power("ULDA_BOSS_32p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
-				TombsB.Summon(g, c, s, TombsB.SentinelWisp, TombsB.SentinelLifesteal)));
+			// Whispering Sentinel (1): "Summon a 1/1 Wisp. Give it Lifesteal." Nothing on a full board. No play requirement (36393);
+			// the boss's AI presses it only while its board has room.
+			Power("ULDA_BOSS_32p", null, () => new CustomTask((g, c, s, t, stack) =>
+				TombsB.Summon(g, c, s, TombsB.SentinelWisp, TombsB.SentinelLifesteal)), worth: c => !c.BoardZone.IsFull);
 
 			// ---------------- Runaway Ruby (ULDA_BOSS_33h)
 			// Out of Control (1): "Deal 1 damage to the Center-most minions." The center-most minions of each board (TombsB.CenterMost).
@@ -376,38 +381,43 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Power("ULDA_BOSS_34p", null, () => SplitHits.Inline(4, ComplexTask.DamageRandomTargets(1, EntityType.ALL, 1), deathProcessing: false));
 
 			// ---------------- Earthrager Ptah (ULDA_BOSS_35h)
-			// Vengeful Construct (3): "Choose a minion with 2 or less Health. Destroy it and its neighbors." A minion of either side;
-			// it and the minions next to it on its board are destroyed (a dormant run shrine is left as it is).
-			Add("ULDA_BOSS_35p", EncounterCardKind.Power, () => new CardDef(Reqs(aMinion), new Power
+			// Vengeful Construct (3): "Choose a minion with 2 or less Health. Destroy it and its neighbors." A minion of either side
+			// (36393: TTP, MINION; no requirement names the Health, so any minion may be chosen). The text's Health test is the
+			// effect's: a chosen minion with 2 or less Health is destroyed with the minions next to it on its board (a dormant run
+			// shrine is left as it is); one with more does nothing. What retail does with such a choice is not in the data; doing
+			// nothing is the engine's reading, flagged for the owner. The boss's AI aims it only at a minion with 2 or less Health.
+			Power("ULDA_BOSS_35p", aMinion, () => new CustomTask((g, c, s, t, stack) =>
 			{
-				PowerTask = new CustomTask((g, c, s, t, stack) =>
-				{
-					if (!(t is Minion chosen) || chosen.Zone?.Type != Zone.PLAY) return;
-					foreach (Minion m in TombsB.WithNeighbours(chosen))
-						if (!m.Untouchable && !m.ToBeDestroyed) m.Destroy();
-				}),
-			}), card => card.SourceTargetingPredicate = (source, target) => target is Minion m && m.Health <= TombsB.ConstructMaxHealth);
+				if (!(t is Minion chosen) || chosen.Zone?.Type != Zone.PLAY || chosen.Health > TombsB.ConstructMaxHealth) return;
+				foreach (Minion m in TombsB.WithNeighbours(chosen))
+					if (!m.Untouchable && !m.ToBeDestroyed) m.Destroy();
+			}), worthTarget: (c, t) => t is Minion m && m.Health <= TombsB.ConstructMaxHealth);
 
 			// ---------------- Kasa Softspeaker (ULDA_BOSS_36h)
 			// Madness Incarnate (1): "Gain +1 Attack this turn and attack 3 different random enemy minions." The hero gets
 			// ULDA_BOSS_36e, then attacks up to three different random enemy minions one after another (forced attacks), stopping
-			// when either hero dies or no new target is left. Offered while there is an enemy minion it can attack.
-			Power("ULDA_BOSS_36p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// when either hero dies or no new target is left. Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1,
+			// a dormant one counted by the engine); the boss's AI presses it only while there is one it can attack.
+			Add("ULDA_BOSS_36p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 			{
-				Hero hero = c.Hero;
-				Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_36e"), (IPlayable)s, hero);
-				var attacked = new HashSet<int>();
-				for (int i = 0; i < TombsB.MadnessAttacks; i++)
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
-					if (g.State == State.COMPLETE || hero.IsDead || hero.ToBeDestroyed || c.Opponent.Hero.IsDead || c.Opponent.Hero.ToBeDestroyed) break;
-					var pool = TombsB.MadnessTargets(c).Where(m => !attacked.Contains(m.Id)).ToList();
-					if (pool.Count == 0) break;
-					if (pool.Count > 1) g.OnRandomHappened(true);
-					Minion victim = pool.Count == 1 ? pool[0] : pool[g.Random.Next(pool.Count)];
-					attacked.Add(victim.Id);
-					TombsB.ForceHeroAttack(hero, victim);
-				}
-			}), usable: c => TombsB.MadnessTargets(c).Count > 0);
+					Hero hero = c.Hero;
+					Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_36e"), (IPlayable)s, hero);
+					var attacked = new HashSet<int>();
+					for (int i = 0; i < TombsB.MadnessAttacks; i++)
+					{
+						if (g.State == State.COMPLETE || hero.IsDead || hero.ToBeDestroyed || c.Opponent.Hero.IsDead || c.Opponent.Hero.ToBeDestroyed) break;
+						var pool = TombsB.MadnessTargets(c).Where(m => !attacked.Contains(m.Id)).ToList();
+						if (pool.Count == 0) break;
+						if (pool.Count > 1) g.OnRandomHappened(true);
+						Minion victim = pool.Count == 1 ? pool[0] : pool[g.Random.Next(pool.Count)];
+						attacked.Add(victim.Id);
+						TombsB.ForceHeroAttack(hero, victim);
+					}
+				}),
+			}));
+			Policy("ULDA_BOSS_36p", worth: c => TombsB.MadnessTargets(c).Count > 0);
 			Enchantment("ULDA_BOSS_36e", () => new Power { Enchant = new Enchant(Effects.Attack_N(1)) { IsOneTurnEffect = true } });
 		}
 	}

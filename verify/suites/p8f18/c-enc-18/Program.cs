@@ -114,6 +114,11 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI presses its power (its policy keeps a use).
+bool Pressed(Game g) => g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -139,11 +144,11 @@ Guard("Saelorn", () =>
     Controller boss = g.Player2, player = g.Player1;
     EmptyHand(player);
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var raptor = ToHand(g, player, Raptor);
     ToHand(g, player, Moonfire); ToHand(g, player, Fireball);
-    Check("A1 Web Grab costs (0), is clickable, and is offered only while the run player's hand holds a card (an empty hand: not offered)",
-        Cost("DALA_BOSS_61p") == 0 && !boss.Hero.HeroPower.IsPassiveHeroPower && none && Offered(g) && PowerTargets(g).Count == 0);
+    Check("A1 Web Grab costs (0), is clickable, and is offered with the run player's hand empty too (36393: no requirement); the boss's AI presses it only while that hand holds a card",
+        Cost("DALA_BOSS_61p") == 0 && !boss.Hero.HeroPower.IsPassiveHeroPower && none && Pressed(g) && PowerTargets(g).Count == 0);
     int board = player.BoardZone.Count, hand = player.HandZone.Count;
     Check("A2 the run player's only minion in hand is summoned to that player's board; the two spells stay in hand", Power(g) && raptor.Zone == player.BoardZone && raptor.Controller == player
         && player.BoardZone.Count == board + 1 && player.HandZone.Count == hand - 1 && player.HandZone.All(p => p.Card.Type == CardType.SPELL), player.BoardZone.Count + " on board");
@@ -153,7 +158,7 @@ Guard("Saelorn", () =>
     Check("A3 with only spells in that hand the power is offered (the hand's content is hidden) and summons nothing", Offered(g) && Power(g) && player.BoardZone.Count == board && player.HandZone.Count == 2);
     Round(g);
     ToHand(g, player, Croc); FillBoard(g, player);
-    Check("A4 with the run player's board full it is not offered", !Offered(g) && player.HandZone.Any(p => p.Card.Id == Croc));
+    Check("A4 with the run player's board full it is still offered and the boss's AI declines it", Declined(g) && player.HandZone.Any(p => p.Card.Id == Croc));
     var g2 = Fight("dala_61_saelorn");
     EmptyHand(g2.Player1); var croc = ToHand(g2, g2.Player1, Croc); ToHand(g2, g2.Player1, Moonfire);
     ToBoss(g2);
@@ -172,9 +177,10 @@ Guard("Haro", () =>
     var g = Fight("dala_62_haro");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var mine = Board(g, player, Yeti); var wisp = Board(g, player, Wisp); var his = Board(g, boss, Croc);
-    Check("B1 Darken costs (2) and is offered only while a minion is on a board", Cost("DALA_BOSS_62p") == 2 && none && Offered(g) && PowerTargets(g).Count == 0);
+    Check("B1 Darken costs (2); with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it; it presses it with one", Cost("DALA_BOSS_62p") == 2 && none
+        && Pressed(g) && PowerTargets(g).Count == 0);
     Check("B2 every minion of both boards gets Darkened: -2 Attack (a 1-Attack minion goes to 0)", Power(g) && mine.AttackDamage == 2 && wisp.AttackDamage == 0 && his.AttackDamage == 0
         && Has(mine, Darkened) && Has(his, Darkened) && boss.UsedMana == 2, mine.AttackDamage + "/" + wisp.AttackDamage + "/" + his.AttackDamage);
     EndTurn(g);
@@ -218,7 +224,7 @@ Guard("Biggs", () =>
         && yeti.AttackDamage == 8 && yeti.Health == 9 && yeti.Damage == 0 && boss.HandZone.Count == hand + 1 && boss.UsedMana == 4, yeti.AttackDamage + "/" + yeti.Health);
     Round(g);
     Board(g, boss, Raptor); FillHand(g, boss);
-    Check("D3 with the boss's hand full it is not offered (the bounce would destroy the minion)", !Offered(g));
+    Check("D3 with the boss's hand full it is still offered (36393: a friendly minion only) and the boss's AI declines it (the bounce would destroy the minion)", Declined(g));
 });
 
 // ============================================================ E  Valdera Highborne: Impervious
@@ -300,9 +306,10 @@ Guard("Smiggs", () =>
     var g = Fight("dala_70_smiggs");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var yeti = Board(g, player, Yeti); var his = Board(g, boss, Yeti); var wisp = Board(g, player, Wisp);
-    Check("G1 Bombardment costs (2) and is offered only while a minion is on a board", Cost("DALA_BOSS_70p") == 2 && none && Offered(g));
+    Check("G1 Bombardment costs (2); with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it; it presses it with one", Cost("DALA_BOSS_70p") == 2 && none
+        && Pressed(g));
     Check("G2 it deals 2 damage to every minion of both boards", Power(g) && yeti.Damage == 2 && his.Damage == 2 && wisp.Zone != player.BoardZone, yeti.Damage + "/" + his.Damage);
     Round(g);
     Check("G3 reloading: the boss's next turn it is not offered (minions on the boards)", !Offered(g) && player.BoardZone.Count > 0 && !DungeonRunEncounters.BombardmentReady(boss.Hero.HeroPower));
@@ -393,15 +400,16 @@ Guard("Kara", () =>
     Controller boss = g.Player2;
     ToBoss(g);
     EmptyHand(boss);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var yeti = ToHand(g, boss, Yeti);
     int board = boss.BoardZone.Count;
-    Check("L1 Soul Weave costs (3) and is offered only while the boss holds a card", Cost("DALA_BOSS_74p") == 3 && none && Offered(g));
+    Check("L1 Soul Weave costs (3); with an empty hand it is still offered (36393: a board slot only) and the boss's AI declines it; it presses it while it holds a card",
+        Cost("DALA_BOSS_74p") == 3 && none && Pressed(g));
     Check("L2 it discards the card (the only one) and summons a random minion of its Cost (4)", Power(g) && yeti.Zone == boss.GraveyardZone && boss.HandZone.Count == 0
         && boss.BoardZone.Count == board + 1 && boss.BoardZone.Last().Card.Cost == 4, string.Join(",", boss.BoardZone.Select(m => m.Card.Id + ":" + m.Card.Cost)));
     Round(g);
     ToHand(g, boss, Moonfire); FillBoard(g, boss);
-    Check("L3 with the boss's board full it is not offered", !Offered(g));
+    Check("L3 with the boss's board full it is not offered (36393: REQ_NUM_MINION_SLOTS 1)", !Offered(g));
 });
 
 // ============================================================ N  Magistrix Norroa: Kaironomaly

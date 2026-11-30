@@ -116,6 +116,11 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -287,7 +292,7 @@ Guard("Skarik", () =>
     ToBoss(g);
     EmptyHand(boss);
     var yeti = ToHand(g, boss, Yeti);
-    Check("E1 Hatching Time costs (2); with no Beast in the boss's hand (a Beast of the run player's does not count) it is not offered", Cost("ULDA_BOSS_23p") == 2 && !Offered(g));
+    Check("E1 Hatching Time costs (2); with no Beast in the boss's hand (a Beast of the run player's does not count) it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_23p") == 2 && Declined(g));
     var raptor = ToHand(g, boss, Raptor); var croc = ToHand(g, boss, Croc);
     bool used = Power(g);
     Check("E2 each Beast in the boss's hand costs (1) less (ULDA_BOSS_23e); the other cards and the run player's Beast are unchanged", used && raptor.Cost == 1 && croc.Cost == 1
@@ -339,7 +344,7 @@ Guard("Thudd", () =>
     var g = Fight("ulda_26_thudd");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("H1 Gatling Wand costs (2); with no enemy minion it is not offered", Cost("ULDA_BOSS_26p") == 2 && !Offered(g));
+    Check("H1 Gatling Wand costs (2); with no enemy minion it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_26p") == 2 && Declined(g));
     ToPlayer(g);
     Board(g, player, Yeti); Board(g, player, Yeti);
     ToBoss(g);
@@ -363,7 +368,7 @@ Guard("Toomba", () =>
     EmptyHand(player);
     ToBoss(g);
     EmptyHand(player);
-    Check("I1 \"Retired\" Treasure Hunter costs (2); with the run player's hand empty it is not offered", Cost("ULDA_BOSS_27p") == 2 && !Offered(g));
+    Check("I1 \"Retired\" Treasure Hunter costs (2); with the run player's hand empty it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_27p") == 2 && Declined(g));
     ToHand(g, player, Moonfire); ToHand(g, player, Archer);
     EmptyHand(boss);
     var (view, viewBoss, viewPlayer) = FairView(g);
@@ -388,7 +393,7 @@ Guard("Toomba", () =>
     Check("I5 over seven uses both cards of the run player's hand were copied (the game RNG picks)", seen.SetEquals(new[] { Moonfire, Archer }), string.Join(",", seen));
     Round(g);
     FillHand(g, boss);
-    Check("I6 with the boss's hand full it is not offered", !Offered(g));
+    Check("I6 with the boss's hand full it is still offered and the boss's AI declines it", Declined(g));
     var g2 = Fight("ulda_27_toomba");
     ToBoss(g2);
     EmptyHand(g2.Player1); EmptyHand(g2.Player2);
@@ -502,7 +507,8 @@ Guard("Drasar", () =>
     ToBoss(g);
     var own = Board(g, boss, Yeti);
     var targets = PowerTargets(g);
-    Check("M1 Pillaged Relics costs (2); any minion is a target, never a hero", Cost("ULDA_BOSS_31p") == 2 && targets.Count == 2 && targets.Contains(own) && targets.Contains(theirs));
+    Check("M1 Pillaged Relics costs (2); a friendly minion is the only target (36393: REQ_FRIENDLY_TARGET, although the text says \"a minion\"), never an enemy or a hero",
+        Cost("ULDA_BOSS_31p") == 2 && targets.Count == 1 && targets[0] == own);
     var outcomes = new HashSet<string>();
     bool single = true;
     for (int i = 0; i < 16; i++)
@@ -517,8 +523,8 @@ Guard("Drasar", () =>
     }
     Check("M2 each use gives exactly one of +1/+1 (ULDA_BOSS_31e1), Divine Shield or Taunt; over sixteen uses all three come up", single && outcomes.SetEquals(new[] { "stats", "shield", "taunt" }),
         string.Join(",", outcomes));
-    Power(g, theirs);
-    Check("M3 on the run player's minion too", theirs.HasDivineShield || theirs.HasTaunt || Has(theirs, "ULDA_BOSS_31e1"));
+    bool enemyUse = g.Process(HeroPowerTask.Any(boss, theirs));
+    Check("M3 never on the run player's minion: a use aimed there is refused and changes nothing", !enemyUse && !theirs.HasDivineShield && !theirs.HasTaunt && !Has(theirs, "ULDA_BOSS_31e1"));
 });
 
 // ============================================================ N  Edra: Whispering Sentinel
@@ -536,7 +542,7 @@ Guard("Edra", () =>
     Attack(g, wisp, player.Hero);
     Check("N2 its attack heals the boss's hero for the damage it deals", player.Hero.Health == hp - 1 && boss.Hero.Damage == 4);
     FillBoard(g, boss);
-    Check("N3 with a full board it is not offered", !Offered(g));
+    Check("N3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ O  Runaway Ruby: Out of Control
@@ -605,8 +611,9 @@ Guard("Ptah", () =>
     ToBoss(g);
     var raptor = Board(g, boss, Raptor); var own = Board(g, boss, Yeti);
     var targets = PowerTargets(g);
-    Check("Q1 Vengeful Construct costs (3); its targets are the minions of either side with 2 or less Health (the Wisp, the Raptor), never a hero", Cost("ULDA_BOSS_35p") == 3 && FactCost("ULDA_BOSS_35p") == 3
-        && targets.Count == 2 && targets.Contains(wisp) && targets.Contains(raptor), string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("Q1 Vengeful Construct costs (3); its targets are the minions of either side (36393: any minion, no Health requirement), never a hero; the boss's AI aims it only at those with 2 or less Health (the Wisp, the Raptor)",
+        Cost("ULDA_BOSS_35p") == 3 && FactCost("ULDA_BOSS_35p") == 3 && targets.Count == 6 && targets.Contains(left) && targets.Contains(own)
+        && AimsAt(g, wisp) && AimsAt(g, raptor) && !AimsAt(g, left) && !AimsAt(g, right) && !AimsAt(g, own), string.Join(",", targets.Select(t => t.Card.Id)));
     bool used = Power(g, wisp);
     Check("Q2 it destroys the chosen minion and its two neighbours; the others stay", used && wisp.Zone != player.BoardZone && left.Zone != player.BoardZone && right.Zone != player.BoardZone
         && far.Zone == player.BoardZone && raptor.Zone == boss.BoardZone && own.Zone == boss.BoardZone);

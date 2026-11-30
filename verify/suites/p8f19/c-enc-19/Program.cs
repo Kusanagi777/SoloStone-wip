@@ -113,6 +113,13 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI presses its power (its policy keeps a use).
+bool Pressed(Game g) => g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -156,7 +163,15 @@ Guard("Cardish", () =>
     Check("A3 used again: the older Bombs reach +2, the previous new one +1", own.AttackDamage == 2 && theirs.AttackDamage == 2 && fresh.AttackDamage == 1 && boss.BoardZone.Count(m => m.Card.Id == Bomb) == 3);
     Round(g);
     FillBoard(g, boss);
-    Check("A4 with a full board it is not offered", !Offered(g));
+    bool pressed = Pressed(g);
+    bool full = Power(g);
+    Check("A4 with a full board it is still offered (36393: an inert requirement, no slot) and the boss's AI presses it (Goblin Bombs are on the boards): no Bomb is summoned, the others still gain +1 Attack",
+        pressed && full && boss.BoardZone.Count == 7 && boss.BoardZone.Count(m => m.Card.Id == Bomb) == 3 && own.AttackDamage == 3 && theirs.AttackDamage == 3 && fresh.AttackDamage == 2,
+        own.AttackDamage + "/" + theirs.AttackDamage + "/" + fresh.AttackDamage);
+    var plain = Fight("ulda_01_cardish");
+    ToBoss(plain);
+    FillBoard(plain, plain.Player2);
+    Check("A5 with a full board and no Goblin Bomb on a board the boss's AI declines it", plain.Player2.BoardZone.All(m => m.Card.Id != Bomb) && Declined(plain));
 });
 
 // ============================================================ B  Dark Ritualist Zafarr: Mummy Ritual
@@ -247,14 +262,18 @@ Guard("Nash", () =>
     Check("D3 twelve more uses with a dead minion of each side: both are raised", seen.SetEquals(new[] { Croc, Raptor }), string.Join(",", seen));
     Round(g);
     FillBoard(g, boss);
-    Check("D4 with a full board it is not offered", !Offered(g));
+    Check("D4 with a full board it is still offered (36393: REQ_MINION_DIED_THIS_GAME only, no slot) and the boss's AI declines it", Declined(g));
     var g2 = Fight("ulda_04_nash", shrine: Shrine);
     var shrine = ShrineRules.Of(g2.Player1).FirstOrDefault();
     ToBoss(g2);
     if (shrine != null) Kill(g2, shrine);
-    Check("D5 a run shrine destroyed is a corpse in its owner's graveyard (its dormant form takes its slot): Belch never raises it and is not offered",
+    bool shrineDeclined = Declined(g2);
+    int bossBoard = g2.Player2.BoardZone.Count;
+    bool shrineUsed = Power(g2);
+    Check("D5 a run shrine destroyed is a corpse in its owner's graveyard (its dormant form takes its slot): Belch never raises it (the death counts for retail's requirement, so it is offered; the boss's AI declines it and the use summons nothing)",
         shrine != null && ShrineRules.IsCorpse(shrine) && g2.Player1.GraveyardZone.Contains(shrine) && ShrineRules.Of(g2.Player1).Any(ShrineRules.IsDormantForm)
-        && DungeonRunEncounters.TombsA.BelchCorpses(g2.Player2).Count == 0 && DungeonRunEncounters.TombsA.DiedThisGame(g2.Player1).Count == 0 && !Offered(g2));
+        && DungeonRunEncounters.TombsA.BelchCorpses(g2.Player2).Count == 0 && DungeonRunEncounters.TombsA.DiedThisGame(g2.Player1).Count == 0 && shrineDeclined && shrineUsed
+        && g2.Player2.BoardZone.Count == bossBoard);
 });
 
 // ============================================================ E  Glack the Scorpid: Venomous Stinger
@@ -271,7 +290,8 @@ Guard("Glack", () =>
     Check("E2 it stings the minion (ULDA_BOSS_05e) and does nothing else yet", used && Has(yeti, "ULDA_BOSS_05e") && yeti.Zone == player.BoardZone && yeti.Health == 5 && boss.UsedMana == 2);
     Round(g);
     targets = PowerTargets(g);
-    Check("E3 a stung minion is no longer a target", !targets.Contains(yeti) && targets.Contains(own), string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("E3 a stung minion is still a target (36393: any minion); the boss's AI does not aim at it again", targets.Contains(yeti) && targets.Contains(own) && !AimsAt(g, yeti) && AimsAt(g, own),
+        string.Join(",", targets.Select(t => t.Card.Id)));
     Hit(g, yeti, 1);
     Check("E4 the stung minion takes 1 damage and is destroyed", yeti.Zone != player.BoardZone && player.GraveyardZone.Contains(yeti));
     var g2 = Fight("ulda_05_glack", shrine: Shrine);
@@ -329,7 +349,7 @@ Guard("Squeamlish", () =>
     Controller boss = g.Player2, player = g.Player1;
     var theirs = Board(g, player, Yeti);
     ToBoss(g);
-    Check("G1 Druid of the Rat costs (2); with no minion of the boss's it is not offered", Cost("ULDA_BOSS_07p") == 2 && Clickable(g) && !Offered(g));
+    Check("G1 Druid of the Rat costs (2); with no minion of the boss's it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_07p") == 2 && Clickable(g) && Declined(g));
     var a = Board(g, boss, Croc); var b = Board(g, boss, Raptor);
     bool used = Power(g);
     Check("G2 it gives each of the boss's minions +1/+1 (ULDA_BOSS_07e); the run player's get nothing", used && a.AttackDamage == 3 && a.Health == 4 && b.AttackDamage == 4 && b.Health == 3
@@ -444,7 +464,7 @@ Guard("Terraviss", () =>
         && pool.All(c => c.Class == CardClass.ROGUE && !c.IsSecret && !c.IsQuest) && pool.Any(c => c.Type == CardType.WEAPON), kinds.Count + " kinds, pool " + pool.Count);
     Round(g);
     FillHand(g, boss);
-    Check("J3 with a full hand it is not offered", !Offered(g));
+    Check("J3 with a full hand it is still offered (36393: an inert requirement) and the boss's AI declines it", Declined(g));
     Check("J4 the Rogue pool holds no Secret although the class has some (the generation filter of this row)", C("EX1_133").Implemented && pool.All(c => !c.IsSecret)
         && Cards.All.Any(c => c.Class == CardClass.ROGUE && c.IsSecret && c.Collectible));
 });
@@ -525,7 +545,7 @@ Guard("Scalesnout", () =>
     Check("M2 the Snake attacks a 4/5: the Poisonous Snake destroys it", hit && yeti.Zone != player.BoardZone);
     Round(g);
     FillBoard(g, boss);
-    Check("M3 with a full board it is not offered", !Offered(g));
+    Check("M3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ N  Sword Dancer Sirinell: Sword Dance
@@ -596,7 +616,7 @@ Guard("Herring", () =>
     var yeti = Board(g, player, Yeti);
     ToBoss(g);
     var croc = Board(g, boss, Croc);
-    Check("O1 Puffertrooper costs (2); with no Murloc of the boss's it is not offered (the run player's do not count)", Cost("ULDA_BOSS_15p") == 2 && !Offered(g));
+    Check("O1 Puffertrooper costs (2); with no Murloc of the boss's it is still offered (36393: no requirement) and the boss's AI declines it (the run player's do not count)", Cost("ULDA_BOSS_15p") == 2 && Declined(g));
     var murloc = Board(g, boss, MurlocRaider);
     bool attackBefore = murloc.CanAttack;
     bool used = Power(g);
@@ -604,7 +624,7 @@ Guard("Herring", () =>
         && !theirs.IsRush && !Has(theirs, "ULDA_BOSS_15e") && boss.UsedMana == 2);
     Check("O3 the Murloc summoned this turn can now attack a minion (Rush)", !attackBefore && Attack(g, murloc, yeti) && yeti.Damage == 2);
     Round(g);
-    Check("O4 with every Murloc of the boss's already holding Rush it is not offered", !Offered(g));
+    Check("O4 with every Murloc of the boss's already holding Rush the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ P  Battrund: Under Wraps
