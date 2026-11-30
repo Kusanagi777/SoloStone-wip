@@ -256,11 +256,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					}),
 				},
 			});
-			// Ashes Anew (0): "Destroy a friendly Murloc to summon a Scaly Golem."
+			// Ashes Anew (0): "Destroy a friendly Murloc to summon a Scaly Golem." Exactly its retail play requirements (36393:
+			// REQ_TARGET_TO_PLAY, REQ_MINION_TARGET, REQ_FRIENDLY_TARGET, REQ_TARGET_WITH_RACE 14 = MURLOC, a valued one, so an
+			// explicit dictionary): a friendly Murloc minion, nothing else gates it. No AI policy: every legal target is a use.
 			Add("ULDA_BOSS_39p2", EncounterCardKind.Power, () => new CardDef(
-				new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_FRIENDLY_TARGET, 0 } },
-				new Power { PowerTask = new CustomTask((g, c, s, t, stack) => AshesAnew(g, c, s, t)) }),
-				card => card.SourceTargetingPredicate = (source, target) => IsMurloc(target));
+				new Dictionary<PlayReq, int>
+				{
+					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_FRIENDLY_TARGET, 0 },
+					{ PlayReq.REQ_TARGET_WITH_RACE, (int)Race.MURLOC },
+				},
+				new Power { PowerTask = new CustomTask((g, c, s, t, stack) => AshesAnew(g, c, s, t)) }));
 			// Mur-nado (15): "Shuffle all minions into your deck. After a Murloc dies, reduce this Cost by (1)." The Murlocs that
 			// died while the power was active are counted on it (EncounterRules.PlagueCount); its Cost follows at every aura update.
 			Add("ULDA_BOSS_39p3", EncounterCardKind.Power, () => new CardDef(new Power

@@ -70,6 +70,7 @@ internal static class RetailPlayReqF14F24Proof
         ("GILA_BOSS_59p", R(TTP, MINION, ENEMY)), ("GILA_BOSS_48t", R()),
         // family 24
         ("ULDA_BOSS_38p2", R()), ("ULDA_BOSS_38p1", R()), ("ULDA_BOSS_67p1", R()), ("ULDA_BOSS_67t", R(SLOTS)),
+        ("ULDA_BOSS_39p2", V(PlayReq.REQ_TARGET_WITH_RACE, (int)Race.MURLOC, TTP, MINION, FRIENDLY)),
     };
     // Requirements whose value the engine reads.
     private static readonly HashSet<PlayReq> Valued = new() { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, PlayReq.REQ_MINIMUM_TOTAL_MINIONS, PlayReq.REQ_TARGET_WITH_RACE };
@@ -103,6 +104,7 @@ internal static class RetailPlayReqF14F24Proof
         Case("F23 Pistol Barrage aims at enemy minions only; Alternate Timeline is playable where the match lists no restart (its cast does nothing; the AI declines)", Family23);
         Case("F24a Systematic Betrayal and Evoke Panic are offered where they do nothing; The Final Plague?! needs a slot", Family24);
         Case("F24b Awaken the Flame is untargeted: it finds the Sanctum Golem itself, does nothing without one, and the AI presses it only with one", AwakenTheFlame);
+        Case("F24c Ashes Anew aims at a friendly Murloc only (REQ_TARGET_WITH_RACE 14, no target predicate) and turns it into a Scaly Golem", AshesAnew);
         if (Failures.Count != 0)
             throw new Exception($"Retail play requirements F14-F24: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS retail play requirements F14-F24: the encounter powers and boss cards of families 14-24 are legal as retail has them; the old gates are the boss AI's policy");
@@ -753,5 +755,23 @@ internal static class RetailPlayReqF14F24Proof
         Verify(Powers(h.Player2).All(t => t.ActionTarget == null), "Awaken the Flame is targeted");
         PressPaid(h, Powers(h.Player2)[0], "Awaken the Flame");
         Verify(h.Player2.BoardZone.Count == 1 && h.Player2.BoardZone[0].Card.Id == DungeonRunEncounters.EnflamedGolem, "Awaken the Flame did not enflame the Sanctum Golem");
+    }
+
+    // ------------------------------------------------------------------ Ashes Anew (an audit KEEP, not a spec row)
+
+    private static void AshesAnew()
+    {
+        var g = Fight("ULDA_BOSS_39p2");
+        NotOffered(g, "Ashes Anew with no minion");
+        Summon(g.Player2, Yeti);
+        Summon(g.Player1, Murloc);
+        NotOffered(g, "Ashes Anew with no friendly Murloc (a friendly Yeti, an enemy Murloc)");
+        var murloc = Summon(g.Player2, Murloc);
+        var targets = Targets(g.Player2);
+        Verify(targets.Count == 1 && targets[0] == murloc, "Ashes Anew aims at " + string.Join(",", targets.Select(t => t.Card.Id)) + ", not the friendly Murloc alone");
+        Verify(Powers(g.Player2).All(DungeonRunEncounters.BossWouldUse), "the boss's AI declines Ashes Anew on its Murloc");
+        Verify(g.Process(Powers(g.Player2).Single()), "Ashes Anew (0) was refused");
+        Verify(murloc.Zone != g.Player2.BoardZone && g.Player2.BoardZone.Count(m => m.Card.Id == DungeonRunEncounters.ScalyGolem) == 1,
+            "Ashes Anew did not destroy the Murloc and summon a Scaly Golem");
     }
 }
