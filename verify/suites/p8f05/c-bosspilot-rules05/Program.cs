@@ -274,7 +274,7 @@ for (int bi = 0; bi < bosses.Count; bi++)
                 }
                 foreach (var option in plan.PlayerHeroCards)
                     Check(game.Player1.HandZone.Concat(game.Player1.DeckZone).Any(c => c.Card.Id == option.Hero.Id), "hero card " + option.Hero.Id + " was not given", problems);
-                var probe = forcedRule == null ? null : new RuleProbe(forcedRule, game);
+                var probe = forcedRule == null ? null : new RuleProbe(forcedRule, game, plan.PlayerDeck.Count(c => c.Id == "UNG_856"), plan.BossDeck.Count(c => c.Id == "UNG_856"));
                 probe?.Start(problems);
                 int decisionIndex = 0, actions = 0;
                 var recent = new Queue<string>();
@@ -388,7 +388,10 @@ sealed class RuleProbe
     private int handBefore, spellCost = -1, targetDamage, recasts; private bool hadPrison1, hadPrison2;
     private IPlayable played; private ICharacter aimed; private Controller actor;
     public int Seen;
-    public RuleProbe(string rule, Game game) { this.rule = rule; this.game = game; }
+    // Hallucinations each side's own deck already held (a drafted UNG_856): DALA_863 adds ten on top of them.
+    private readonly int ownHallucinations1, ownHallucinations2;
+    public RuleProbe(string rule, Game game, int ownHallucinations1 = 0, int ownHallucinations2 = 0)
+    { this.rule = rule; this.game = game; this.ownHallucinations1 = ownHallucinations1; this.ownHallucinations2 = ownHallucinations2; }
     private IEnumerable<Minion> Boards => game.Player1.BoardZone.Concat(game.Player2.BoardZone);
     private static bool Has(IPlayable p, string enchantment) => p.AppliedEnchantments?.Any(e => e.Card.Id == enchantment) == true;
     private int Recasts() => game.IdEntityDic.Values.Count(e => e is Spell s && RecastRules.IsRecast(s));
@@ -415,7 +418,8 @@ sealed class RuleProbe
                 Seen++;
                 break;
             case "DALA_863":
-                Fail(problems, p1.DeckZone.Concat(p1.HandZone).Count(c => c.Card.Id == "UNG_856") == 10 && p2.DeckZone.Concat(p2.HandZone).Count(c => c.Card.Id == "UNG_856") == 10, "each deck does not hold ten Hallucinations");
+                Fail(problems, p1.DeckZone.Concat(p1.HandZone).Count(c => c.Card.Id == "UNG_856") == 10 + ownHallucinations1
+                    && p2.DeckZone.Concat(p2.HandZone).Count(c => c.Card.Id == "UNG_856") == 10 + ownHallucinations2, "each deck does not hold ten Hallucinations beside its own");
                 break;
             case "DALA_852": Fail(problems, p1.ExtraBattlecry && p2.ExtraBattlecry, "Battlecries do not trigger twice for both players"); break;
             // At least twice: a run shrine (TRLA_114 Bwonsamdi's Sanctum) adds two more for its owner.
