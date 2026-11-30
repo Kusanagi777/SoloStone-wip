@@ -26,10 +26,9 @@ namespace SabberStoneCore.Actions
 	{
 		// ------------------------------------------------------------------ forced attacks
 
-		// A character a forced attack may involve: in play, alive, and not a permanent or a dormant minion.
-		private static bool CanFight(ICharacter x) =>
-			x is Minion m ? m.Zone?.Type == Zone.PLAY && !m.Untouchable && !m.ToBeDestroyed && m.Health > 0
-				: x is Hero h && ReferenceEquals(h.Controller.Hero, h) && !h.ToBeDestroyed && h.Health > 0;
+		// A character a forced attack may involve: in play, alive, and not a permanent or a dormant minion (the triggered attack
+		// rule, CombatRules.CanFight).
+		private static bool CanFight(ICharacter x) => CombatRules.CanFight(x);
 
 		/// <summary>
 		/// <paramref name="attacker"/> attacks <paramref name="defender"/> now, whatever its state (Mass Hysteria's rule: 0 Attack,

@@ -42,6 +42,17 @@ namespace SabberStoneCore.Actions
         public static int AttackLimit(ICharacter source) => source[GameTag.MEGA_WINDFURY] > 0 || source is Hero hero && hero.WeaponHasMegaWindfury
             ? 4 : source.HasWindfury ? 2 : 1;
 
+        // A character a triggered or forced attack may involve: in play, not mortally wounded (0 or less Health), not pending
+        // destroy, and not a permanent or a dormant minion. Retail skips such an attack: nothing is proposed and no attack trigger
+        // fires (Advanced rulebook Rule 6: "Subsequent Phases of a Sequence will not run if a subject is required but is no longer
+        // in play", "The subjects of combat are the attacker and defender"; Mass Hysteria: "When a minion that is next in queue to
+        // attack has 0 or less Health, its attack gets skipped"; Swamp King Dred: its attack happens only if "the triggering minion
+        // is still a minion and has not received lethal damage"). A minion lifted back above 0 Health by healing or a Health buff
+        // before the check may fight again (Minion.ToBeDestroyed drops a rescued damage wound).
+        public static bool CanFight(ICharacter x) =>
+            x is Minion m ? m.Zone?.Type == Zone.PLAY && !m.Untouchable && !m.ToBeDestroyed && m.Health > 0
+                : x is Hero h && ReferenceEquals(h.Controller.Hero, h) && !h.ToBeDestroyed && h.Health > 0;
+
         // Fyrakk the Blazing: "Immune to Fire spells." It is his text, not a tag, so silence switches it off.
         public static bool PreventsFire(CardType sourceType, int school, ICharacter target) =>
             sourceType == CardType.SPELL && school == 2

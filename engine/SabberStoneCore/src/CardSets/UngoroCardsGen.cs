@@ -473,6 +473,10 @@ namespace SabberStoneCore.CardSets
 							var target = (ICharacter)plist[1];
 							if (target.Card.Untouchable)
 								return null;
+							// Retail: Dred attacks only if the played minion "is still a minion and has not received lethal
+							// damage" (CombatRules.CanFight, for Dred too).
+							if (!CombatRules.CanFight(source) || !CombatRules.CanFight(target))
+								return null;
 							EventMetaData temp = source.Game.CurrentEventData;
 							Generic.AttackBlock.Invoke(source.Controller, source, target, true, false);
 							source.Game.CurrentEventData = temp;
