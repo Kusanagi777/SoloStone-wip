@@ -710,12 +710,12 @@ Guard("Fray", () =>
         && yeti.AttackDamage == 4 && yeti.Health == 5 && onBoard.AttackDamage == 3 && onBoard.Health == 3 && grizzly.AppliedEnchantments.Any(e => e.Card.Id == "ULD_256e"));
     Mana(p, 10);
     var dillo = (Minion)ToHand(g, p, "ULD_258");
-    bool played = dillo.Cost == 6 && Play(g, dillo) && dillo.AttackDamage == 4 && dillo.Health == 7 && dillo.HasTaunt && dillo.Card.IsRace(Race.BEAST);
+    bool played = dillo.Cost == 6 && Play(g, dillo) && dillo.AttackDamage == 4 && dillo.Health == 8 && dillo.HasTaunt && dillo.Card.IsRace(Race.BEAST);
     bool notYet = grizzly.AttackDamage == 5;
     EndTurn(g);
     bool once = grizzly.AttackDamage == 7 && grizzly.Health == 7 && yeti.AttackDamage == 4;
     EndTurn(g);
-    Check("B63 ULD_258 Armagedillo (6 mana 4/7 Taunt Beast): at the end of its owner's turn (only) the Taunt minions in its owner's hand get +2/+2", played && notYet && once && grizzly.AttackDamage == 7
+    Check("B63 ULD_258 Armagedillo (6 mana 4/8 Taunt Beast; 37.0 card data, was 4/7): at the end of its owner's turn (only) the Taunt minions in its owner's hand get +2/+2", played && notYet && once && grizzly.AttackDamage == 7
         && grizzly.AppliedEnchantments.Any(e => e.Card.Id == "ULD_258e"), played + " " + notYet + " " + once + " " + grizzly.AttackDamage);
     Mana(p, 10);
     Check("B63 the buffed minion is played with its stats", Play(g, grizzly) && grizzly.Zone == p.BoardZone && grizzly.AttackDamage == 7 && grizzly.Health == 7);
