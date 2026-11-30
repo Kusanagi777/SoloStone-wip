@@ -181,6 +181,7 @@ namespace SabberStoneCore.Model.Entities
             }
 
 			this[GameTag.SPELLPOWER] = 0;
+			if (this[Actions.SpellDamageRules.SpellPowerNature] > 0) this[Actions.SpellDamageRules.SpellPowerNature] = 0;
 
 			// remove enchantments, aura and trigger
 			OngoingEffect?.Remove();

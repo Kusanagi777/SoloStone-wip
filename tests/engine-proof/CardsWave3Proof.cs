@@ -25,9 +25,9 @@ internal static class CardsWave3Proof
     /// Dragons cards (CORE_DRG_026, CORE_DRG_226, CORE_DRG_229) and of five cards the engine already played (CORE_EX1_164,
     /// CORE_EX1_178, CORE_EX1_573, CORE_ICC_832, CORE_LOE_076), and the Caverns of Time copy WON_302 of Mire Keeper. Chunk 2: 29
     /// more whose retail text the engine's original already plays (hidden Core and Classic-format copies, Caverns of Time copies and
-    /// the Wild copies of Core cards).
+    /// the Wild copies of Core cards). Chunk 3: 82 Classic-format copies. Chunk 4: the Caverns of Time copy WON_350 of CORE_WON_350.
     /// </summary>
-    internal const int ReprintCount = 120;
+    internal const int ReprintCount = 121;
 
     /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed (as wave 2's VAN_EX1_572): chunk 2's Ysera copy.</summary>
     private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "CORE_VAN_EX1_572" };

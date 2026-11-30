@@ -35,6 +35,16 @@ namespace SabberStoneCore.Actions
             owner[RestorationTurn]=owner.Game.Turn+1;
             owner[RestorationAmount]=DamageArithmetic.Add(previous,amount);
         }
+        /// <summary>WON_336 Hallazeal the Ascended: "Your spells have Lifesteal." while it is on its owner's board, awake and not
+        /// silenced (an aura of the minion, as its Spell Damage: CurrentSpellPower).</summary>
+        public const string SpellLifesteal = "WON_336";
+        public static bool SpellsHaveLifesteal(Controller owner)
+        {
+            if (owner == null) return false;
+            foreach (var m in owner.BoardZone)
+                if (m.Card.Id == SpellLifesteal && !m.IsSilenced && !m.Untouchable) return true;
+            return false;
+        }
         public static bool ReplacesHealthLoss(Controller owner) => owner.Game.CurrentPlayer == owner
             && owner.BoardZone.Any(m => m.Card.Id == "CATA_155" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed);
 

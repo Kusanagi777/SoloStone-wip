@@ -97,6 +97,7 @@ namespace SabberStoneCore.src.Loader
 			// Cards wave 3 (CardSets.Client.AddedCards.Wave3): the rows the wave added; its prior rows are filled where their set is.
 			Wave3CardsGen.AddAll(_cardDefsDic);
 			Wave3Chunk2CardsGen.AddAll(_cardDefsDic);
+			Wave3Chunk4CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).

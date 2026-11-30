@@ -108,6 +108,13 @@ namespace SabberStoneCore.Model.Entities
 
         public bool IsAura => Card[(GameTag)3429] == 1;
 
+        /// <summary>A spell has Lifesteal of its own, or while its controller has "Your spells have Lifesteal" (HealingRules).</summary>
+        public override bool HasLifeSteal
+        {
+            get => base.HasLifeSteal || Actions.HealingRules.SpellsHaveLifesteal(Controller);
+            set => base.HasLifeSteal = value;
+        }
+
 		public bool IsCountered
 		{
 			get { return this[GameTag.CANT_PLAY] == 1; }

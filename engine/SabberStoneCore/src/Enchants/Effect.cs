@@ -198,7 +198,8 @@ namespace SabberStoneCore.Enchants
             int previousAttackLimit = windfuryHero?.AttackLimit ?? 1;
 
             if (Tag == GameTag.COST && playable is Playable costTarget)
-            { Actions.CostRules.Manager(costTarget).AddCostAura(Operator, Value, sourceId); return; }
+            { Actions.CostRules.Manager(costTarget).AddCostAura(Operator, Value, sourceId,
+                Operator == EffectOperator.SUB && Actions.CostRules.FloorsAtOne(costTarget.Game, sourceId)); return; }
 
             bool hadAttackKeyword = (Tag == GameTag.CHARGE || Tag == GameTag.RUSH || Tag == GameTag.WINDFURY)
                 && playable[Tag] > 0;

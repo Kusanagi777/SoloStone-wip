@@ -9,8 +9,23 @@ namespace SabberStoneCore.Actions
             && (target.Controller.Opponent.AppliedEnchantments?.Any(e => e.Card.Id == "TLC_250e") ?? false);
 
         public static int Bonus(IPlayable source) => source is Spell spell
-            ? DamageArithmetic.Double(DamageArithmetic.Add(source.Controller.CurrentSpellPower, source[GameTag.SPELLPOWER]), spell.ReceveivesDoubleSpellDamage ? 1 : 0)
+            ? DamageArithmetic.Double(DamageArithmetic.Add(DamageArithmetic.Add(source.Controller.CurrentSpellPower, source[GameTag.SPELLPOWER]),
+                SchoolBonus(spell)), spell.ReceveivesDoubleSpellDamage ? 1 : 0)
             : source.Controller.CurrentSpellPower;
+
+        // School-specific Spell Damage ("Nature Spell Damage +3", BAR_048 Bru'kan): the minion's SPELLPOWER_NATURE value (its row
+        // carries the text's number) adds to the controller's Nature spells only, as SPELLPOWER does to every spell (an awake minion
+        // on the board; Silence clears it). Nature is spell school 4.
+        public const GameTag SpellPowerNature = (GameTag)1948;
+        private const int NatureSchool = 4;
+        public static int SchoolBonus(Spell spell)
+        {
+            if (spell[GameTag.SPELL_SCHOOL] != NatureSchool) return 0;
+            int bonus = 0;
+            foreach (var minion in spell.Controller.BoardZone)
+                if (!minion.Untouchable) bonus = DamageArithmetic.Add(bonus, minion[SpellPowerNature]);
+            return bonus;
+        }
         public static int Amount(IPlayable source, int amount) => DamageArithmetic.Double(DamageArithmetic.Add(amount, Bonus(source)),
             source.Controller.ControllerAuraEffects[GameTag.SPELLPOWER_DOUBLE]);
     }
