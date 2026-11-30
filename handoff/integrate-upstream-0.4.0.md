@@ -133,8 +133,9 @@ the load only moved timing columns (N).
 | c25 | 484 | 264 | 56 | 152 | | | 12 | 0 | none (sweep25-c's FAULT is in BASE too) |
 | p9 | 13054 | 7624 | 1598 | 1850 | | 40 | 1942 | 0 | pairs9-7 FAULT (5.1b) |
 
-W moves only randplay's `cards=` line, c-sched-9's new check BD32, c-secretsearch's Widen reference (two FAILs) and the
-c-deckops pass count; D moves only the engine md5, the randplay fingerprint and the games that meet Flight Master
+W moves only randplay's `cards=` line, c-sched-9's new check BD32 and c-secretsearch's Widen reference (two FAILs); it
+also adds c-deckops' three D9 checks, but that suite's pass-count line is counted under M, the cause of its remaining
+FAIL (D12); D moves only the engine md5, the randplay fingerprint and the games that meet Flight Master
 Belnaara, whose deck holds DAL_774 (w5 enc14-flight and enc14-seeds, nine p9 cases). The tail moves nothing. T moves the
 known suite lines (c-companions-D X1, c-starters-F10 T5, c-treasures-F2 T33, F5 T29, F8 T21, F12 T30, F13 T20) and, beyond
 the known list, the shrine and other bosspilot modes whose bosses read the tables. C moves much more than the cost review
@@ -305,7 +306,7 @@ All files per mode:
 | shrineU | 68 | M 47, C 20, T 1 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
 | shrineT1 | 62 | M 37, C 20, T 5 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
 | shrineT2 | 68 | M 34, C 27, T 7 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
-| shrineD | 76 | M 44, C 32 | M lines in the 5a4f50d rebuild; T lines first in the 073d8f0 rebuild; C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
+| shrineD | 76 | M 44, C 32 | M lines in the 5a4f50d rebuild; the 073d8f0 rebuild moves none (T 0); C lines first in the 67ab693 rebuild, which equals land exactly (W and D 0) |
 | **total** | **580** | M 357, C 193, T 30 |  |
 
 All files per mode:
@@ -1002,5 +1003,6 @@ After the fast-forward to `wip/cards-w2` (`a2aaa7d`), on `wip/land040`:
 | `01da8a4` | verify: the DALA_863 start probe counts ten Hallucinations beside a deck's own |
 | `6cffa2d` | verify: record the 0.4.0 landing's suite logs as the runs baseline |
 | `708d1fa` | verify: record the 0.4.0 landing's bosspilot results as the bp baseline |
-| (this commit) | docs: this record, `HANDOFF.md` and `verify/README.md` for the landing |
+| `946de80` | docs: the upstream 0.4.0 landing's record, HANDOFF.md and verify/README.md |
+| (this commit) | docs: the landing record's review corrections (same.sh exceptions, the W summary, shrineD's T column) |
 

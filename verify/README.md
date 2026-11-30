@@ -102,7 +102,9 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
 - `baseline/runs`: 75 of the 77 run entries, from their second run (run 1 = run 2 except c-secretsearch's timing lines
   and c-longrun-9's TIME line). Not recorded: c-enc-25 (L1 and L4 fail on purpose: saves made before the merge replay
   differently; the owner decides) and c-dkdh-play (EDR_421 is never playable; left failing). Expect `same.sh` to print
-  "1 vs 2 identical; vs baseline: 0 differing lines" for every other entry. Results: c-runlayer 244, c-catalog 127,
+  "1 vs 2 identical; vs baseline: 0 differing lines" for every other entry, except c-secretsearch (only its timing lines
+  differ, run to run and from the baseline), c-longrun-9 ("identical (TIME excepted)", 0 lines) and selfplay ("games
+  identical to the baseline; summary equal"). Results: c-runlayer 244, c-catalog 127,
   c-content 907, c-admission 4117, c-acts 181, c-deferrals 150, c-deckops 182, c-enc-model 155, c-secretsearch 692 / 0,
   c-collectibles-B 108, c-enc-09 166, c-enc-11 109, c-sched-9 74, c-econ-9 27, c-ends-9 65, c-gen-9 111, c-longrun-9 10,
   all 0 failed; known failures c-enc-18 108 / 1 (R2), c-rules-9 56 / 2 (T2, K1), c-enc-25 39 / 3, c-dkdh-play 4 / 1;

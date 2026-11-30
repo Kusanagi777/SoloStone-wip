@@ -522,10 +522,11 @@ bash verify/bin/final.sh runs1 enc rules06 cross06 released released-all w1 w2 r
 ```
 
 `final.sh` stages and `bp.sh` modes are listed in `verify/README.md` section 4, with every expected number. In short:
-77 suite entries (`runs.sh`, `same.sh`: run 1 = run 2, 0 differing lines vs `verify/baseline/runs`), the hall
+77 suite entries (`runs.sh`, `same.sh`: run 1 = run 2, 0 differing lines vs `verify/baseline/runs`, except the entries
+README section 4 names), the hall
 (955 tests / 8285 checks at wave 3; 16 harnesses differ since the merge), and the bosspilot modes (`bp.sh`: 237 results, each mode twice identical, 0 faults /
 fallbacks / failed checks / swallowed, 0 differing lines vs `verify/baseline/bp`, which holds every mode; since the
-0.4.0 landing four modes are known to differ, README section 4).
+0.4.0 landing four modes are known to differ, and sweep25-c's recorded FAULT predates the landing, README section 4).
 Headline numbers (the 0.4.0 landing, README section 4): 77 run entries, c-runlayer 244, c-catalog 127, c-content 907,
 c-admission 4117, c-acts 181, c-deckops 182, c-enc-model 155, c-enc-engine 124, c-secretsearch 692, c-gen-9 111; known
 failures c-enc-18 R2, c-rules-9 T2/K1, c-enc-25 L1/L4 and c-dkdh-play EDR_421 (`handoff/integrate-upstream-0.4.0.md`
