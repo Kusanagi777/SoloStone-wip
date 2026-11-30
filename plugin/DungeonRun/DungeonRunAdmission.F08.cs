@@ -15,8 +15,9 @@ internal static partial class DungeonRunAdmission
                 + "Spore (LOOTA_BOSS_36p), Arcane Infusion adds one known card, Arcane Missiles, to the boss's own hand (LOOTA_BOSS_37p), "
                 + "Giant Stomp deals 1 damage to the run player's minions (LOOTA_BOSS_39p), Fading Light gives a minion -1 Attack "
                 + "(LOOTA_BOSS_40p), Mystic Barrier gains 3 Armor (LOOTA_BOSS_42p), Fungal Infection gives the boss's minions +1/+1 "
-                + "(LOOTA_BOSS_46p). A power that would do nothing is not offered, by a condition that reads only the public boards or "
-                + "the boss's own hand count, so an option of the search is always an option of the real game "
+                + "(LOOTA_BOSS_46p). Each is legal exactly as retail's play requirements have it (HearthstoneJSON 36393; Fading Light: "
+                + "an enemy minion with Attack left), also where it would do nothing; the boss's AI does not press it then "
+                + "(DungeonRunEncounters.BossWouldUse), by a condition that reads only the public boards or the boss's own hand count "
                 + "(c-enc-08 A2, A2b, E1-E2, F1-F2, G1-G2, H1-H2, J1, L1-L2; the enc08 bosspilot mode)",
             Ids = new[] { "LOOTA_BOSS_15p", "LOOTA_BOSS_36p", "LOOTA_BOSS_37p", "LOOTA_BOSS_39p", "LOOTA_BOSS_40p", "LOOTA_BOSS_42p", "LOOTA_BOSS_46p" },
         },
@@ -61,7 +62,8 @@ internal static partial class DungeonRunAdmission
                 + "a hidden zone that is one card shorter; nothing else of it is shown), and the boss's own-deck ledger sees its own "
                 + "card leave. In the boss's fair-view projection the run player's deck holds no known minion, so there only the "
                 + "boss's own minion arrives: the search never reads the hidden deck, and the real summon is a random event it "
-                + "re-plans after. Offered by board room only, never by what a deck holds (c-enc-08 I1-I6; the enc08 bosspilot mode)",
+                + "re-plans after. Legal while the boss's own board has room (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS), never by "
+                + "what a deck holds (c-enc-08 I1-I6; the enc08 bosspilot mode)",
             Ids = new[] { "LOOTA_BOSS_41p" },
         },
         new AdmissionRule

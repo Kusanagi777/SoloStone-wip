@@ -85,10 +85,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// LOOTA_BOSS_06p Evolvomancy / LOOTA_BOSS_29p Greater Evolution: "Transform a minion into a random one that costs (N)
-		/// more." Evolve's rule on any minion of either board, retail's rule for an evolve effect (Actions.CostTransformRules):
-		/// the printed Cost of its card plus N, capped at 10 for a minion of 10 or less; a minion of 11 or more becomes one of its
-		/// own Cost; a Cost with no scripted minion rerolls at the nearest Cost that has one. A run shrine is destroyed instead
-		/// (an awake one goes dormant; a dormant form stays).
+		/// more." Evolve's rule on the target (a friendly minion: the powers' retail play requirements), retail's rule for an
+		/// evolve effect (Actions.CostTransformRules): the printed Cost of its card plus N, capped at 10 for a minion of 10 or
+		/// less; a minion of 11 or more becomes one of its own Cost; a Cost with no scripted minion rerolls at the nearest Cost
+		/// that has one. A run shrine is destroyed instead (an awake one goes dormant; a dormant form stays).
 		/// </summary>
 		internal static ISimpleTask Evolve(int more) => new CustomTask((g, c, s, t, stack) =>
 		{
@@ -107,6 +107,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var aMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET };
 			var aFriendlyMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET };
 			var aMinionAndRoom = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_NUM_MINION_SLOTS };
+			var anEnemyMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET };
 
 			// ---------------- Waxmancer Sturmi (LOOTA_BOSS_04h, 30 Health; LOOTA_BOSS_27h, 50 Health)
 			// Sculpt Wax (1): "Summon a 1/1 copy of a minion." A copy of a minion of either board on the boss's board (its
@@ -115,8 +116,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				new CopyTask(EntityType.TARGET, Zone.PLAY, addToStack: true),
 				new AddEnchantmentTask("LOOTA_BOSS_04e", EntityType.STACK)));
 			Enchantment("LOOTA_BOSS_04e", () => new Power { Enchant = new Enchant(Effects.SetAttackHealth(1)) });
-			// Harden Sculpture (3): "Summon a copy of a minion."
-			Power("LOOTA_BOSS_27p", aMinionAndRoom, () => new CopyTask(EntityType.TARGET, Zone.PLAY));
+			// Harden Sculpture (3): "Summon a copy of a minion." Retail requires a minion target only (36393: no slot requirement,
+			// unlike Sculpt Wax): with a full board the copy is not summoned, and the boss's AI does not press it then (its policy).
+			Power("LOOTA_BOSS_27p", aMinion, () => new CopyTask(EntityType.TARGET, Zone.PLAY), worth: c => !c.BoardZone.IsFull);
 
 			// ---------------- Pathmaker Hamm (LOOTA_BOSS_05h, 20 Health; LOOTA_BOSS_28h, 60 Health)
 			// Unstable Explosion (1): "Deal 1 damage to two random enemies." Unstable Demolition (2): "Deal 2 damage to three random enemies."
@@ -125,11 +127,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Blackseed (LOOTA_BOSS_06h, 40 Health; LOOTA_BOSS_29h, 60 Health)
 			// Evolvomancy (0): "Transform a minion into a random one that costs (1) more." Greater Evolution (1): "(3) more."
-			Power("LOOTA_BOSS_06p", aMinion, () => Evolve(1));
-			Power("LOOTA_BOSS_29p", aMinion, () => Evolve(3));
+			// The text says "a minion"; retail's play requirements (36393) name a friendly minion, and the data governs.
+			Power("LOOTA_BOSS_06p", aFriendlyMinion, () => Evolve(1));
+			Power("LOOTA_BOSS_29p", aFriendlyMinion, () => Evolve(3));
 
-			// ---------------- Frostfur (LOOTA_BOSS_09h). Freeze (2): "Freeze a minion."
-			Power("LOOTA_BOSS_09p", aMinion, () => ComplexTask.Freeze(EntityType.TARGET));
+			// ---------------- Frostfur (LOOTA_BOSS_09h). Freeze (2): "Freeze a minion." An enemy minion (36393).
+			Power("LOOTA_BOSS_09p", anEnemyMinion, () => ComplexTask.Freeze(EntityType.TARGET));
 
 			// ---------------- Graves the Cleric (LOOTA_BOSS_10h). Light's Will (0): "Restore #2 Health to all minions."
 			Power("LOOTA_BOSS_10p", null, () => new HealTask(2, EntityType.ALLMINIONS));
@@ -147,8 +150,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Enchantment("LOOTA_BOSS_30e", () => new Power { Enchant = new Enchant(Effects.Attack_N(5)) });
 
 			// ---------------- Candlebeard (LOOTA_BOSS_12h; his Rank 2 passive LOOTA_BOSS_31p is family 08's)
-			// Charge! (1): "Give a minion Charge." Any minion; one summoned this turn can attack at once.
-			Power("LOOTA_BOSS_12p", aMinion, () => new AddEnchantmentTask("LOOTA_BOSS_12e", EntityType.TARGET));
+			// Charge! (1): "Give a minion Charge." A friendly minion (36393; the text says "a minion"); one summoned this turn can
+			// attack at once.
+			Power("LOOTA_BOSS_12p", aFriendlyMinion, () => new AddEnchantmentTask("LOOTA_BOSS_12e", EntityType.TARGET));
 			Enchantment("LOOTA_BOSS_12e", () => new Power { Enchant = new Enchant(Effects.Charge) });
 
 			// ---------------- Thaddock the Thief (LOOTA_BOSS_13h). Tactical Retreat (1): "Return a friendly minion to your hand."
@@ -159,8 +163,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Token("LOOTA_BOSS_18t");
 
 			// ---------------- Gnosh the Greatworm (LOOTA_BOSS_21h)
-			// Swallow Whole (2): "Destroy the minion with the highest Attack." Of both boards; among several one at random. Offered
-			// only while a minion it can destroy is on a board (the boards are public: the offer is exact in the boss's view).
+			// Swallow Whole (2): "Destroy the minion with the highest Attack." Of both boards; among several one at random. Retail
+			// lists no play requirement (36393): with no minion it does nothing. The boss's AI presses it only while the victim may
+			// be an enemy minion (the boards are public: exact in its view).
 			Power("LOOTA_BOSS_21p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var top = HighestAttack(c);
@@ -173,7 +178,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				}
 				DeathContextRules.RecordDestroy(victim, s);
 				victim.Destroy();
-			}), usable: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
+			}), worth: c => HighestAttack(c).Any(m => m.Controller != c));
 
 			// ---------------- Bristlesnarl (LOOTA_BOSS_23h)
 			// Hunter's Call (3): "Reduce the Cost of cards in your hand by (1)." The client has no enchantment card for it: the

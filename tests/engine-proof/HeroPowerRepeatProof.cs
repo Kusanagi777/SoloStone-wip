@@ -12,7 +12,8 @@ using static Core2026Proof;
 // engine offers a free power again after every use, also a use that changes nothing (E1-E3). Stopping a pilot from pressing
 // such a power without end is the pilot's job, not a game rule: GoldenPilot's hero power loop guard (G1-G4) ends the boss's turn
 // on the two loops the bosspilot met, Light's Will on full-Health minions and Evolvomancy rerolling a 12-Cost minion (w2
-// seeds07-19000 game 6), while the real game still offers the power.
+// seeds07-19000 game 6), while the real game still offers the power. Evolvomancy aims at a friendly minion only (its 36393 play
+// requirements), so the 12-Cost Mountain Giant it rerolls is the boss's own.
 internal static class HeroPowerRepeatProof
 {
     private const int Runaway = 60;           // decisions in one turn past which the pilot counts as looping
@@ -28,7 +29,7 @@ internal static class HeroPowerRepeatProof
         Case("E3 under Coldarra Drake the engine offers Evolvomancy again after each reroll of a 12-Cost minion", ColdarraRepeatsEvolvomancy);
         Case("G1 the pilot's turn ends under Coldarra with Light's Will and nothing to heal; the power stays offered", () => PilotTurn("LOOTA_BOSS_10p", damaged: 0, legacy: false));
         Case("G2 the pilot's turn ends under Coldarra with Light's Will and a 5-damage minion, healed; the power stays offered", () => PilotTurn("LOOTA_BOSS_10p", damaged: 5, legacy: false));
-        Case("G3 the pilot's turn ends under Coldarra with Evolvomancy and an enemy Mountain Giant; the power stays offered", () => PilotTurn("LOOTA_BOSS_06p", damaged: 0, legacy: true));
+        Case("G3 the pilot's turn ends under Coldarra with Evolvomancy and its own Mountain Giant; the power stays offered while Coldarra stays", () => PilotTurn("LOOTA_BOSS_06p", damaged: 0, legacy: true));
         Case("G4 the guard's rule: no repeat whose simulated result changes nothing, at most the cap per turn, never the first use", GuardRule);
         if (Failures.Count != 0)
             throw new Exception($"Hero power repeat: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
@@ -93,15 +94,15 @@ internal static class HeroPowerRepeatProof
     private static void ColdarraRepeatsEvolvomancy()
     {
         var g = Fixture("LOOTA_BOSS_06p", true);
-        Summon(g.Player1, Coldarra);
-        Summon(g.Player2, MountainGiant);
+        var drake = Summon(g.Player1, Coldarra);
+        Summon(g.Player1, MountainGiant);
         for (int i = 1; i <= 10; i++)
         {
-            var target = g.Player2.BoardZone.Single();
+            var target = g.Player1.BoardZone.Single(m => m != drake);
             var power = Powers(g.Player1).FirstOrDefault(t => t.Target?.Id == target.Id);
-            Verify(power != null, $"use {i}: not offered on the enemy {target.Card.Id}");
+            Verify(power != null, $"use {i}: not offered on its own {target.Card.Id}");
             Verify(g.Process(power), $"use {i}: refused");
-            var after = g.Player2.BoardZone.Single();
+            var after = g.Player1.BoardZone.Single(m => m != drake);
             Verify(after.Card.Cost == 12, $"use {i}: became {after.Card.Id} ({after.Card.Cost}), not a 12-Cost minion");
         }
         Verify(!g.Player1.Hero.HeroPower.IsExhausted, "the power is spent after 10 uses");
@@ -115,7 +116,8 @@ internal static class HeroPowerRepeatProof
         var boss = g.Player1;
         Summon(boss, Coldarra);
         var own = Summon(boss, Ogre); own.Damage = damaged;
-        Summon(g.Player2, legacy ? MountainGiant : Ogre);
+        // Evolvomancy (legacy) rerolls the boss's own Mountain Giant; Light's Will faces an enemy Ogre.
+        Summon(legacy ? boss : g.Player2, legacy ? MountainGiant : Ogre);
         var budget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
         var profile = NpcCatalog.All[0].WithBudget(budget);
         var pilot = new GoldenPilot(profile);
@@ -129,8 +131,9 @@ internal static class HeroPowerRepeatProof
             Verify(trace?.Kind != "fallback", "the search fell back: " + trace?.FallbackReason);
             if (task is HeroPowerTask) uses++;
             line.Add(task.ToString());
-            // Before the pilot's END_TURN the real game still offers the power: the guard is the pilot's, not the engine's.
-            if (task.PlayerTaskType == PlayerTaskType.END_TURN)
+            // Before the pilot's END_TURN the real game still offers the power: the guard is the pilot's, not the engine's. (An
+            // Evolvomancy the pilot spent on its own Coldarra Drake ends the repeats by the engine's rule: once per turn again.)
+            if (task.PlayerTaskType == PlayerTaskType.END_TURN && boss.BoardZone.Any(m => m.Card.Id == Coldarra))
                 Verify(Powers(boss).Count > 0 && !boss.Hero.HeroPower.IsExhausted, "the engine stopped offering the power after " + uses + " uses");
             Verify(g.Process(task), "the engine refused " + task);
         }
@@ -159,11 +162,11 @@ internal static class HeroPowerRepeatProof
         Verify(Offers(View(hurt)), "a repeat that still heals (3 damage left) is not in the pilot's view");
 
         var cap = Fixture("LOOTA_BOSS_06p", true);
-        Summon(cap.Player1, Coldarra); Summon(cap.Player2, MountainGiant);
+        var capDrake = Summon(cap.Player1, Coldarra); Summon(cap.Player1, MountainGiant);
         for (int i = 1; i <= GoldenPilot.HeroPowerUsesPerTurn; i++)
         {
             Verify(Offers(View(cap)), $"before use {i} the reroll is not in the pilot's view");
-            var target = cap.Player2.BoardZone.Single();
+            var target = cap.Player1.BoardZone.Single(m => m != capDrake);
             Verify(cap.Process(Powers(cap.Player1).First(t => t.Target?.Id == target.Id)), $"use {i} refused");
         }
         Verify(Powers(cap.Player1).Count > 0, $"the engine stopped offering the power after {GoldenPilot.HeroPowerUsesPerTurn} uses");

@@ -108,6 +108,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -138,9 +141,9 @@ Guard("TagTeam", () =>
     Controller boss = g.Player2, player = g.Player1;
     var mine = Board(g, player, Yeti);
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var a = Board(g, boss, Yeti); var b = Board(g, boss, Yeti);
-    Check("A2 Divinity costs (2), is clickable, is not offered with no minion, and gives every minion of the boss (not the run player's) Divine Shield", boss.Hero.HeroPower.Cost == 2
+    Check("A2 Divinity costs (2), is clickable, is offered with no minion (36393: no live requirement) but the boss's AI declines it, and gives every minion of the boss (not the run player's) Divine Shield", boss.Hero.HeroPower.Cost == 2
         && !boss.Hero.HeroPower.IsPassiveHeroPower && none && EncounterRules.IsTagTeam(g) && Power(g) && a.HasDivineShield && b.HasDivineShield && !mine.HasDivineShield && boss.UsedMana == 2);
     // Tag Team in the same turn: the hero and the power change, the new power is fresh.
     boss.Hero.Damage = 7; boss.Hero.Armor = 3;
@@ -187,13 +190,13 @@ Guard("TagTeam", () =>
     Check("A11 Karl defeated as well: the boss loses; the harvest reads form 1 after three form changes", Over(g) && player.PlayState == PlayState.WON && boss.PlayState == PlayState.LOST && end.BossRemainingHealth == 0
         && end.BossForm == 1 && end.BossFormChanges == 3, g.State + " form " + end.BossForm + " changes " + end.BossFormChanges);
 
-    // Divinity is offered only while a minion of the boss lacks Divine Shield.
+    // The boss's AI presses Divinity only while a minion of the boss lacks Divine Shield (its policy; the power stays legal).
     var gd = Fight("loot_15_george_karl");
     ToBoss(gd);
     var shielded = Board(gd, gd.Player2, "EX1_008"); // Argent Squire: Divine Shield
-    bool allShielded = shielded.HasDivineShield && !Offered(gd);
+    bool allShielded = shielded.HasDivineShield && Declined(gd);
     Board(gd, gd.Player2, Yeti);
-    Check("A2b Divinity is not offered while every minion of the boss has Divine Shield already, and is again once one lacks it", allShielded && Offered(gd));
+    Check("A2b the boss's AI declines Divinity while every minion of the boss has Divine Shield already (still offered), and presses it once one lacks it", allShielded && Offered(gd) && !Declined(gd));
 
     // George dies without a Tag Team: Karl enters at his full Health.
     var g2 = Fight("loot_15_george_karl");
@@ -344,7 +347,7 @@ Guard("Ixlid", () =>
         && used && boss.UsedMana == 2 && spore != null && spore.AttackDamage == 1 && spore.Health == 1 && spore.Poisonous && spore.ActivatedTrigger != null, "health " + boss.Hero.Health);
     while (!boss.BoardZone.IsFull) Board(g, boss, Yeti);
     Round(g);
-    Check("E2 with a full board the power is not offered", !Offered(g));
+    Check("E2 with a full board the power is still offered (36393: no slot requirement) and the boss's AI declines it", Declined(g));
     Check("E3 the Spore deals damage to the run player's hero: the hero is destroyed and the boss wins", g.Process(MinionAttackTask.Any(boss, spore, player.Hero)) && Over(g) && boss.PlayState == PlayState.WON && player.PlayState == PlayState.LOST,
         g.State + " " + player.Hero.Health);
 
@@ -386,7 +389,7 @@ Guard("Lyris", () =>
     var g2 = Fight("loot_37_lyris");
     ToBoss(g2);
     FillHand(g2, g2.Player2);
-    Check("F2 with a full hand it is not offered", g2.Player2.HandZone.IsFull && !Offered(g2));
+    Check("F2 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it", g2.Player2.HandZone.IsFull && Declined(g2));
 });
 
 // ============================================================ G  Kraxx: Giant Stomp
@@ -395,11 +398,11 @@ Guard("Kraxx", () =>
     var g = Fight("loot_39_kraxx");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var y1 = Board(g, player, Yeti); var y2 = Board(g, player, Yeti); var own = Board(g, boss, Yeti);
     Check("G1 Giant Stomp costs (2) and deals 1 damage to every enemy minion (not the hero, not the boss's minions)", boss.Hero.HeroPower.Cost == 2 && Power(g) && y1.Damage == 1 && y2.Damage == 1 && own.Damage == 0
         && player.Hero.Damage == 0 && boss.UsedMana == 2);
-    Check("G2 it is not offered while the run player has no minion", none);
+    Check("G2 while the run player has no minion it is still offered (36393: no requirement) and the boss's AI declines it", none);
 });
 
 // ============================================================ H  Seriona: Fading Light
@@ -410,11 +413,11 @@ Guard("Seriona", () =>
     ToBoss(g);
     var theirs = Board(g, player, Yeti); var own = Board(g, boss, Yeti); var totem = Board(g, player, "EX1_565"); // Flametongue Totem, 0 Attack
     var targets = PowerTargets(g);
-    bool legal = targets.Contains(theirs) && targets.Contains(own) && !targets.Contains(totem) && !targets.Any(t => t is Hero);
+    bool legal = targets.Contains(theirs) && !targets.Contains(own) && !targets.Contains(totem) && !targets.Any(t => t is Hero);
     int before = theirs.AttackDamage;
     Check("H1 Fading Light costs (2) and gives a minion -1 Attack (its own enchantment)", boss.Hero.HeroPower.Cost == 2 && Power(g, theirs) && theirs.AttackDamage == before - 1
         && theirs.AppliedEnchantments.Any(e => e.Card.Id == "LOOTA_BOSS_40pe") && theirs.Health == 5 && boss.UsedMana == 2, before + "->" + theirs.AttackDamage);
-    Check("H2 any minion with Attack left is a legal target (either side); a 0-Attack minion and the heroes are not", legal, string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("H2 an enemy minion with Attack left is a legal target (36393: enemy, at least 1 Attack); the boss's own minion, a 0-Attack minion and the heroes are not", legal, string.Join(",", targets.Select(t => t.Card.Id)));
 });
 
 // ============================================================ I  Whompwhisker: Join the Fray
@@ -434,16 +437,19 @@ Guard("Whompwhisker", () =>
     ToBoss(g2);
     int deck2 = g2.Player1.DeckZone.Count;
     Check("I3 a deck with no minion Recruits none: only the boss's minion arrives", Power(g2) && g2.Player2.BoardZone.Count == 1 && g2.Player1.BoardZone.Count == 0 && g2.Player1.DeckZone.Count == deck2);
+    // Retail requires a free slot on the boss's own board (36393: REQ_NUM_MINION_SLOTS), whatever the enemy board holds.
     var g3 = Fight("loot_41_whompwhisker", bossDeck: Yeti, playerDeck: Croc);
     ToBoss(g3);
-    while (!g3.Player2.BoardZone.IsFull) Board(g3, g3.Player2, Yeti);
-    bool offeredOneFull = Offered(g3);
-    int bd3 = g3.Player2.DeckZone.Count;
-    bool used3 = Power(g3);
-    bool onlyPlayer = g3.Player2.DeckZone.Count == bd3 && g3.Player1.BoardZone.Count == 1;
     while (!g3.Player1.BoardZone.IsFull) Board(g3, g3.Player1, Croc);
-    Round(g3);
-    Check("I4 with the boss's board full only the run player Recruits; with both boards full the power is not offered", offeredOneFull && used3 && onlyPlayer && !Offered(g3));
+    bool offeredEnemyFull = Offered(g3);
+    int pd3 = g3.Player1.DeckZone.Count;
+    bool used3 = Power(g3);
+    bool onlyBoss = g3.Player1.DeckZone.Count == pd3 && g3.Player2.BoardZone.Count == 1;
+    var g3b = Fight("loot_41_whompwhisker", bossDeck: Yeti, playerDeck: Croc);
+    ToBoss(g3b);
+    while (!g3b.Player2.BoardZone.IsFull) Board(g3b, g3b.Player2, Yeti);
+    Check("I4 with the run player's board full only the boss Recruits; with the boss's board full the power is not offered (36393: a slot on its own board), whatever the enemy board holds",
+        offeredEnemyFull && used3 && onlyBoss && !Offered(g3b) && !g3b.Player1.BoardZone.IsFull);
     // The boss's fair view: the run player's deck is hidden there, so the power takes nothing from it.
     var g4 = Fight("loot_41_whompwhisker", bossDeck: Yeti, playerDeck: Croc);
     ToBoss(g4);
@@ -503,11 +509,11 @@ Guard("Flurgl", () =>
     var g = Fight("loot_46_flurgl");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var a = Board(g, boss, Yeti); var b = Board(g, boss, Croc); var theirs = Board(g, player, Yeti);
     Check("L1 Fungal Infection costs (2) and gives the boss's minions +1/+1 (its own enchantment), not the run player's", boss.Hero.HeroPower.Cost == 2 && Power(g) && a.AttackDamage == 5 && a.Health == 6
         && b.AttackDamage == 3 && b.Health == 4 && a.AppliedEnchantments.Any(e => e.Card.Id == "LOOTA_BOSS_46pe") && theirs.AttackDamage == 4 && theirs.Health == 5 && boss.UsedMana == 2);
-    Check("L2 it is not offered while the boss has no minion", none);
+    Check("L2 while the boss has no minion it is still offered (36393: no requirement) and the boss's AI declines it", none);
 });
 
 // ============================================================ M  Lava-Filled Chamber: The Floor is Lava

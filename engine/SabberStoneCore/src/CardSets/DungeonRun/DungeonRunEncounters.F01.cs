@@ -110,14 +110,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Token("LOOTA_BOSS_48t");
 			// Manhunter Ivan (GILA_BOSS_25h). Trap Preparation: "Put a random Secret from your deck into the battlefield." Mad
 			// Scientist's rule (ComplexTask.PutSecretFromDeck): a Secret of the deck that is not in play yet, by the game RNG; with
-			// none it does nothing, as the original. Offered whenever the Secret zone has room: the offer must not depend on the
-			// deck, which the boss's search only samples (an option legal in the sampled deck but not in the real one cannot be
-			// taken), so whether a Secret is left is the search's estimate, not a rule.
-			Power("GILA_BOSS_25p", null, () => ComplexTask.PutSecretFromDeck, usable: c => !c.SecretZone.IsFull);
+			// none it does nothing, as the original. Retail's one live play requirement (36393; its FRIENDLY / MINION targets are
+			// inert on an untargeted power) is REQ_SECRET_ZONE_CAP_FOR_NON_SECRET: legal whenever the Secret zone has room, never
+			// by what the deck holds (the boss's search only samples its deck, so whether a Secret is left is its estimate).
+			Power("GILA_BOSS_25p", new[] { PlayReq.REQ_SECRET_ZONE_CAP_FOR_NON_SECRET }, () => ComplexTask.PutSecretFromDeck);
 			// Trap Room (ULDA_BOSS_44h). Tricks and Traps: "Play a random Secret from your hand or deck." One Secret of the hand or
 			// deck that is not in play yet, by the game RNG, played by the effect: cast without payment (the engine's rule for an
-			// effect play, Actions.AutoPlayRules), so it enters the Secret zone as a cast Secret does. With none it does nothing;
-			// offered whenever the Secret zone has room (as Trap Preparation).
+			// effect play, Actions.AutoPlayRules), so it enters the Secret zone as a cast Secret does. With none, or with a full
+			// Secret zone, it does nothing. Retail lists no play requirement (36393), so it is legal whenever its Cost is paid;
+			// the boss's AI does not press it with a full Secret zone (its policy).
 			Power("ULDA_BOSS_44p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var secrets = SecretsToPlay(c, true);
@@ -125,7 +126,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				Spell pick = secrets[g.Random.Next(secrets.Count)];
 				g.OnRandomHappened(true);
 				Generic.CastSpell(c, g, pick, null, 0);
-			}), usable: c => !c.SecretZone.IsFull);
+			}), worth: c => !c.SecretZone.IsFull);
 
 			// ---------------- Hagatha the Witch (GILA_BOSS_61h; her power is the collectible hero's passive, GIL_504h Bewitch)
 			ExistingPassive("GIL_504h");
