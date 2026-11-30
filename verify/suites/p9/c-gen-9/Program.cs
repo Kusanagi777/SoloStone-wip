@@ -736,8 +736,11 @@ Guard("W", () =>
         Few(withTask.Where(x => x.Type != CardType.SPELL && x.Type != CardType.MINION).Select(x => x.Id + ":" + x.Type)));
     Check("W0b the minions with a TopdeckTask are the two 'When you draw this' minions and the three Summoned When Drawn minions",
         nonSpells.Select(x => x.Id).SequenceEqual(new[] { Illusion, Imp, Leviathan, Reaver, Ninja }.OrderBy(x => x, StringComparer.Ordinal)), Few(nonSpells.Select(x => x.Id)));
-    Check("W0c the 'When you draw this' minions carry neither Casts When Drawn nor Summoned When Drawn; the other three carry Summoned When Drawn",
-        nonSpells.All(x => staysInHand.Contains(x.Id) == (!Casts(x) && x[SummonedWhenDrawn] == 0)),
+    // The 37.0 card data gives Sea Reaver CASTSWHENDRAWN (1077) where it had TOPDECK (377). The engine keys on the TopdeckTask,
+    // not on the tag, so it still stays in hand (W1b, W9); the check pins the new tag and the Summoned When Drawn split.
+    Check("W0c the 'When you draw this' minions carry no Summoned When Drawn (37.0: Sea Reaver carries Casts When Drawn, Flame Leviathan neither); the other three carry Summoned When Drawn",
+        nonSpells.All(x => staysInHand.Contains(x.Id) == (x[SummonedWhenDrawn] == 0)) && Casts(Cards.FromId(Reaver)) && !Casts(Cards.FromId(Leviathan))
+        && nonSpells.Where(x => !staysInHand.Contains(x.Id)).All(x => !Casts(x)),
         Few(nonSpells.Select(x => x.Id + " cwd " + (Casts(x) ? 1 : 0) + " swd " + x[SummonedWhenDrawn])));
     Check("W0d " + withTask.Count + " cards with a TopdeckTask (" + withTask.Count(x => x.Type == CardType.SPELL) + " spells)", withTask.Count >= 20, Few(withTask.Select(x => x.Id), 40));
 
