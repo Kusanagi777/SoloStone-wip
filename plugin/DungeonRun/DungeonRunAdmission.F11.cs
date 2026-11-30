@@ -21,8 +21,10 @@ internal static partial class DungeonRunAdmission
                 + "generation filter of its controller's side (GILA_BOSS_56p; a run shrine chosen goes dormant: "
                 + "ShrineRules.InterceptTransform), Desecrate deals 1 damage to all minions and is readied again when one dies "
                 + "(GILA_BOSS_57p; EncounterRules.PowerRefresh, one private tag on the power) and Cull the Meek destroys a minion with "
-                + "the lowest Attack (GILA_BOSS_62p). A power that would do nothing is not offered, by a condition that reads only the "
-                + "public boards, heroes and Armor; every random pick uses the game RNG and is reported as a random event; no hidden "
+                + "the lowest Attack (GILA_BOSS_62p). Each is legal exactly as retail's play requirements have it (HearthstoneJSON 36393; "
+                + "A New Face: a friendly minion), also where it would do nothing; the boss's AI does not press it then "
+                + "(DungeonRunEncounters.BossWouldUse), by a condition that reads only the public boards, heroes and Armor; every "
+                + "random pick uses the game RNG and is reported as a random event; no hidden "
                 + "zone is read (c-enc-11 sections B, C, D, E, F, G, I, J, K and M; the enc11a and enc11b bosspilot modes)",
             Ids = new[] { "GILA_BOSS_41p", "GILA_BOSS_42p", "GILA_BOSS_43p", "GILA_BOSS_44p", "GILA_BOSS_51p", "GILA_BOSS_52p2", "GILA_BOSS_55p",
                 "GILA_BOSS_56p", "GILA_BOSS_57p", "GILA_BOSS_62p" },
@@ -32,9 +34,11 @@ internal static partial class DungeonRunAdmission
             Family = "boss-hunt-own-hand", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable Monster Hunt boss hero power that writes the boss's own hand, which the boss knows exactly and the run "
                 + "player sees as a count: Grafted Bark adds to the boss's hand a 2/2 copy that costs (2) of a public board minion whose "
-                + "card the run's generation filter lets the boss be given (GILA_BOSS_40p; offered only while the hand has room) and "
-                + "One with the Trees makes the minions the boss holds cost (1) less (GILA_BOSS_54p; offered only while it holds a "
-                + "minion that costs (1) or more). The run player's hidden zones are neither read nor written (c-enc-11 sections A and "
+                + "card the run's generation filter lets the boss be given (GILA_BOSS_40p; legal on any minion and with a full hand, "
+                + "HearthstoneJSON 36393, where it adds nothing; the boss's AI presses it only while the hand has room, aimed at a "
+                + "minion it may copy) and One with the Trees makes the minions the boss holds cost (1) less (GILA_BOSS_54p; legal "
+                + "always; the boss's AI presses it only while it holds a minion that costs (1) or more). The run player's hidden "
+                + "zones are neither read nor written (c-enc-11 sections A and "
                 + "H; the enc11a and enc11b bosspilot modes)",
             Ids = new[] { "GILA_BOSS_40p", "GILA_BOSS_54p" },
         },
@@ -56,7 +60,8 @@ internal static partial class DungeonRunAdmission
             Reason = "Grum's Terrify, \"Shuffle a minion into its owner's deck. It costs (4) less\": a public board minion of either "
                 + "side goes into its own controller's deck through the engine's MoveToDeck (Recycle's path: a shuffle fact; the card "
                 + "that entered the deck was public) and is Terrified there (Costs (4) less). A run shrine chosen is destroyed instead "
-                + "and goes dormant (ShrineRules.InterceptLeave); a minion whose owner's deck is full (a public count) is not a choice. "
+                + "and goes dormant (ShrineRules.InterceptLeave); a minion whose owner's deck is full (a public count) is a legal target "
+                + "(HearthstoneJSON 36393) the use leaves in play, and the boss's AI never aims there. "
                 + "The boss's own-deck ledger learns a card it shuffled into its own deck from the ordinary shuffle facts (c-enc-11 "
                 + "section L; the enc11b bosspilot mode)",
             Ids = new[] { "GILA_BOSS_58p" },

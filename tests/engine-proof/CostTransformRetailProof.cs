@@ -63,11 +63,11 @@ internal static class CostTransformRetailProof
         Case("E5 Devolve (CFM_696) devolves a 20-Cost Molten Giant to the first lower Cost with a minion (12 in the legacy Wild pool)", () =>
             Spell("CFM_696", MoltenGiant, enemy: true, expectCost: -1, mustChange: true, legacy: true));
 
-        Case("D1 Evolvomancy (LOOTA_BOSS_06p) offers every minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
+        Case("D1 Evolvomancy (LOOTA_BOSS_06p) offers every friendly minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
             DungeonRunPower("LOOTA_BOSS_06p", MountainGiant, 12, offeredOnAny: true, legacy: true));
         Case("D2 Greater Evolution (LOOTA_BOSS_29p) turns a 9-Cost Ysera into a 10-Cost minion, never a 12", () =>
             DungeonRunPower("LOOTA_BOSS_29p", Ysera, 10, offeredOnAny: true));
-        Case("D3 A New Face (GILA_BOSS_56p) offers every minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
+        Case("D3 A New Face (GILA_BOSS_56p) offers every friendly minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
             DungeonRunPower("GILA_BOSS_56p", MountainGiant, 12, offeredOnAny: true, legacy: true));
         Case("D4 A New Face (GILA_BOSS_56p) turns a 10-Cost Sea Giant into a 10-Cost minion", () =>
             DungeonRunPower("GILA_BOSS_56p", SeaGiant, 10, offeredOnAny: true));
@@ -174,7 +174,9 @@ internal static class CostTransformRetailProof
             results.Add(after.Card.Id);
         }
         Verify(results.Any(id => id != minion), $"never rerolled: {string.Join(",", results)}");
-        if (offeredOnAny) Verify(card.SourceTargetingPredicate == null, power + " offers every minion (no target predicate)");
+        // Retail's play requirements (36393) name a friendly minion target and nothing else: no predicate narrows them.
+        if (offeredOnAny) Verify(card.SourceTargetingPredicate == null && card.PlayRequirements.ContainsKey(PlayReq.REQ_FRIENDLY_TARGET),
+            power + " offers every friendly minion (no target predicate)");
     }
 
     private static void PuzzleBox()

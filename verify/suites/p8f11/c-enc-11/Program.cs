@@ -111,6 +111,11 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -153,13 +158,14 @@ Guard("Splintergraft", () =>
     bool played = Play(g, copy);
     Check("A3 played, the copy stays a 2/2 for 2 Mana", played && copy.Zone == boss.BoardZone && ((Minion)copy).AttackDamage == 2 && ((Minion)copy).Health == 2, copy.Zone?.Type.ToString());
     FillHand(g, boss);
-    Check("A4 with a full hand it is not offered", !Offered(g));
-    // A minion whose card the run's generation filter keeps from the boss is no target.
+    Check("A4 with a full hand it is still offered (36393: a minion target only, no hand requirement) and the boss's AI declines it", Declined(g));
+    // A minion whose card the run's generation filter keeps from the boss is a legal target the boss's AI never aims at.
     EmptyHand(boss);
     var blockedId = DungeonRunAdmission.GeneratedRejects(true).Concat(DungeonRunAdmission.GeneratedRejectsBoss(true))
         .Where(id => { try { var k = C(id); return k != null && k.Type == CardType.MINION && k.Implemented && !k.Untouchable; } catch { return false; } }).OrderBy(id => id, StringComparer.Ordinal).FirstOrDefault();
     var blocked = blockedId == null ? null : Board(g, player, blockedId);
-    Check("A5 a minion whose card the boss may never be given (the run's generation filter) is not a choice", blocked != null && !PowerTargets(g).Contains(blocked) && PowerTargets(g).Contains(yeti),
+    Check("A5 a minion whose card the boss may never be given (the run's generation filter) is still a choice (36393: any minion); the boss's AI aims only at one it may copy", blocked != null
+        && PowerTargets(g).Contains(blocked) && PowerTargets(g).Contains(yeti) && !AimsAt(g, blocked) && AimsAt(g, yeti),
         blockedId ?? "no blocked minion found");
 });
 
@@ -170,10 +176,10 @@ Guard("Brushwood", () =>
     Controller boss = g.Player2, player = g.Player1;
     var wisp = Board(g, player, Wisp); var croc = Board(g, player, Croc); var bearer = Board(g, player, Shieldbearer);
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var yeti = Board(g, boss, Yeti);
     int bossHealth = boss.Hero.Health, playerHealth = player.Hero.Health;
-    Check("B1 Survival of the Fittest costs (3), has no target and is offered only while both boards hold a minion", Cost("GILA_BOSS_41p") == 3 && none && Offered(g) && PowerTargets(g).Count == 0);
+    Check("B1 Survival of the Fittest costs (3), has no target and is offered on any board (36393: no requirement); the boss's AI presses it only while both boards hold a minion", Cost("GILA_BOSS_41p") == 3 && none && Offered(g) && !Declined(g) && PowerTargets(g).Count == 0);
     bool used = Power(g);
     Check("B2 every minion attacks a random enemy minion, in play order: the Wisp, the Crocolisk and the 0-Attack Shieldbearer each attack the Yeti and die on it (3 damage); the Yeti has no enemy minion left; the heroes are never attacked",
         used && wisp.Zone != player.BoardZone && croc.Zone != player.BoardZone && bearer.Zone != player.BoardZone && yeti.Zone == boss.BoardZone && yeti.Damage == 3
@@ -218,14 +224,14 @@ Guard("Baran", () =>
     Controller boss = g.Player2, player = g.Player1;
     var yeti = Board(g, player, Yeti);
     ToBoss(g);
-    bool noArmor = !Offered(g);
+    bool noArmor = Declined(g);
     boss.Hero.Armor = 6;
-    Check("C1 Bulldoze costs (1), has no target and is offered only with Armor and a minion on a board", Cost("GILA_BOSS_42p") == 1 && noArmor && Offered(g) && PowerTargets(g).Count == 0);
+    Check("C1 Bulldoze costs (1), has no target and is offered without Armor too (36393: no requirement); the boss's AI presses it only with Armor and a minion on a board", Cost("GILA_BOSS_42p") == 1 && noArmor && Offered(g) && !Declined(g) && PowerTargets(g).Count == 0);
     bool used = Power(g);
     Check("C2 all the Armor is spent as one hit on a random minion: the only minion, a Yeti, takes 6 and dies", used && boss.Hero.Armor == 0 && yeti.Zone != player.BoardZone && boss.UsedMana == 1);
     Round(g);
     boss.Hero.Armor = 3;
-    Check("C3 with Armor but no minion on a board it is not offered", !Offered(g));
+    Check("C3 with Armor but no minion on a board it is still offered and the boss's AI declines it", Declined(g));
     var a = Board(g, player, Ogre); var b = Board(g, boss, Ogre);
     var hits = new HashSet<string>();
     for (int i = 0; i < 12; i++)
@@ -246,11 +252,11 @@ Guard("Damph", () =>
     Controller boss = g.Player2, player = g.Player1;
     var yeti = Board(g, player, Yeti);
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var hoarder = Board(g, player, Hoarder);
     var golem = Board(g, boss, Golem);
     int playerHand = player.HandZone.Count, playerDeck = player.DeckZone.Count;
-    Check("D1 Grave Mistake costs (3), has no target and is offered only while a minion with a Deathrattle is on a board", Cost("GILA_BOSS_43p") == 3 && none && Offered(g) && PowerTargets(g).Count == 0);
+    Check("D1 Grave Mistake costs (3), has no target and is offered with no Deathrattle too (36393: no live requirement); the boss's AI presses it only while a minion with a Deathrattle is on a board", Cost("GILA_BOSS_43p") == 3 && none && Offered(g) && !Declined(g) && PowerTargets(g).Count == 0);
     bool used = Power(g);
     Check("D2 every minion's Deathrattle resolves twice for its own controller: the run player's Loot Hoarder draws the run player 2 cards, the boss's Harvest Golem summons 2 Damaged Golems for the boss; both stay alive",
         used && player.HandZone.Count == playerHand + 2 && player.DeckZone.Count == playerDeck - 2 && boss.BoardZone.Count(m => m.Card.Id == DamagedGolem) == 2
@@ -269,9 +275,9 @@ Guard("Damph", () =>
     int before = boss.BoardZone.Count;
     Power(g);
     Check("D4 a Deathrattle an enchantment gave resolves twice too (Murloc Infestation's: two Murlocs)", boss.BoardZone.Count == Math.Min(7, before + 2), (boss.BoardZone.Count - before).ToString());
-    Check("D5 the AI's view: the power is no option without a Deathrattle on a board", !new Func<bool>(() =>
+    Check("D5 the AI's policy: without a Deathrattle on a board the boss's AI declines the power (the engine still offers it)", new Func<bool>(() =>
     {
-        var g3 = Fight("gila_43_damph"); ToBoss(g3); Board(g3, g3.Player2, Yeti); Board(g3, g3.Player1, Croc); return Offered(g3);
+        var g3 = Fight("gila_43_damph"); ToBoss(g3); Board(g3, g3.Player2, Yeti); Board(g3, g3.Player1, Croc); return Declined(g3);
     })());
     // The spell (the hunt's treasure).
     var g2 = Fight("gila_43_damph");
@@ -330,7 +336,7 @@ Guard("Garrow", () =>
     var g2 = Fight("gila_51_garrow");
     ToBoss(g2);
     Board(g2, g2.Player2, Yeti);
-    Check("F3 with no minion on the run player's board it is not offered", !Offered(g2));
+    Check("F3 with no minion on the run player's board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g2));
 });
 
 // ============================================================ G  Crooked Pete: Soot Up, Beastly Pete, Beast Within
@@ -351,7 +357,8 @@ Guard("Pete", () =>
     ToBoss(g);
     var yeti = Board(g, boss, Yeti); var stealthy = Board(g, boss, Panther);
     var targets = PowerTargets(g);
-    Check("G3 Soot Up's targets are the boss's own minions that have no Stealth yet", targets.Count == 1 && targets[0] == yeti, Ids(targets.Cast<IPlayable>()));
+    Check("G3 Soot Up's targets are the boss's own minions, a Stealthed one too (36393); the boss's AI aims only at one that has no Stealth yet", targets.Count == 2 && targets.Contains(yeti)
+        && targets.Contains(stealthy) && AimsAt(g, yeti) && !AimsAt(g, stealthy), Ids(targets.Cast<IPlayable>()));
     Power(g, yeti);
     Check("G4 the minion has Stealth (Covered in Soot)", yeti.HasStealth && Has(yeti, "GILA_BOSS_52e2") && boss.UsedMana == 1);
     EndTurn(g);
@@ -399,10 +406,10 @@ Guard("Pete", () =>
     Mana(g2.Player1);
     for (int i = 0; i < 10 && !Over(g2); i++) Cast(g2, Fireball, boss2.Hero);
     Check("G13 a Pete killed outright before such a turn start dies (no form change on death)", Over(g2) && g2.Player1.PlayState == PlayState.WON && boss2[EncounterRules.FormIndex] == 0);
-    Check("G14 with no Beast Within target (no minion of his) the power is not offered", new Func<bool>(() =>
+    Check("G14 with no minion of his Beast Within is still offered (36393: no requirement) and the boss's AI declines it", new Func<bool>(() =>
     {
         var g3 = Fight("gila_52_pete"); g3.Player2.Hero.Damage = g3.Player2.Hero.BaseHealth - g3.Player2.Hero.BaseHealth / 2; ToBoss(g3);
-        return g3.Player2.Hero.Card.Id == "GILA_BOSS_52h2" && !Offered(g3);
+        return g3.Player2.Hero.Card.Id == "GILA_BOSS_52h2" && Declined(g3);
     })());
 });
 
@@ -414,9 +421,9 @@ Guard("Cragtorr", () =>
     ToBoss(g);
     EmptyHand(boss);
     var spell = ToHand(g, boss, Fireball);
-    bool spellsOnly = !Offered(g);
+    bool spellsOnly = Declined(g);
     var ogre = ToHand(g, boss, Ogre); var wisp = ToHand(g, boss, Wisp);
-    Check("H1 One with the Trees costs (2) and is offered only while the boss holds a minion that costs (1) or more", Cost("GILA_BOSS_54p") == 2 && spellsOnly && Offered(g));
+    Check("H1 One with the Trees costs (2) and is offered with no minion in hand too (36393: no requirement); the boss's AI presses it only while it holds a minion that costs (1) or more", Cost("GILA_BOSS_54p") == 2 && spellsOnly && Offered(g) && !Declined(g));
     Power(g);
     Check("H2 every minion the boss holds costs (1) less (Assimilation); the spell does not", ogre.Cost == 5 && Has(ogre, "GILA_BOSS_54e") && wisp.Cost == 0 && spell.Cost == 4 && !Has(spell, "GILA_BOSS_54e")
         && boss.UsedMana == 2, ogre.Cost + " " + spell.Cost);
@@ -441,7 +448,7 @@ Guard("Azalina", () =>
     Power(g);
     Check("I2 with room for two only two are summoned", boss.BoardZone.Count == 7 && boss.BoardZone.Count(m => m.Card.Id == AzWisp) == 5);
     Round(g);
-    Check("I3 with a full board it is not offered", !Offered(g));
+    Check("I3 with a full board it is still offered (36393: no slot requirement) and the boss's AI declines it", Declined(g));
     // Soul Assimilation: five Wisps of hers (and a classic Wisp) for two takeable minions and a shrine.
     var classic = boss.BoardZone.First(m => m.Card.Id == Raptor);
     Kill(g, classic);
@@ -471,20 +478,23 @@ Guard("FaceCollector", () =>
     Controller boss = g.Player2, player = g.Player1;
     var shrine = ShrineRules.Of(player).First();
     var yeti = Board(g, player, Yeti);
-    var molten = Board(g, player, Molten);
     ToBoss(g);
     var own = Board(g, boss, Wisp);
+    var molten = Board(g, boss, Molten);
+    var mine = Board(g, boss, Yeti);
     var targets = PowerTargets(g);
-    // Retail's evolve rule (Actions.CostTransformRules; https://hearthstone.wiki.gg/wiki/Transform): every minion is a choice, and
-    // "minions that cost 11 or more mana can only transform into minions that cost the same amount as them through evolve and
-    // revolve effects": a 20-Cost Molten Giant's pool is the 20-Cost minions.
+    // Retail's play requirements (36393) name a friendly minion (the text says "a minion"; the data governs). Retail's evolve rule
+    // (Actions.CostTransformRules; https://hearthstone.wiki.gg/wiki/Transform): "minions that cost 11 or more mana can only
+    // transform into minions that cost the same amount as them through evolve and revolve effects": a 20-Cost Molten Giant's pool
+    // is the 20-Cost minions.
     var moltenPool = DungeonRunEncounters.FacePool(g, molten);
-    Check("J1 A New Face costs (0); any minion is a choice (a Molten Giant, Cost 20, too: its pool is the scripted 20-Cost minions)", Cost("GILA_BOSS_56p") == 0 && targets.Contains(yeti) && targets.Contains(own)
-        && targets.Contains(shrine) && targets.Contains(molten) && moltenPool.Count > 0 && moltenPool.All(c => c.Cost == 20) && targets.All(t => t is Minion), Ids(targets.Cast<IPlayable>()) + " molten pool " + moltenPool.Count);
-    Power(g, yeti);
-    var became = player.BoardZone.FirstOrDefault(m => m.Card.Id != Molten && ShrineRules.Of(player).All(s => s != m));
-    Check("J2 the minion becomes a random scripted minion that costs (2) more, still the run player's", yeti.Zone != player.BoardZone && became != null && became.Card.Cost == 6 && became.Card.Implemented
-        && became.Controller == player, became?.Card.Id);
+    Check("J1 A New Face costs (0); any friendly minion is a choice (a Molten Giant, Cost 20, too: its pool is the scripted 20-Cost minions), never an enemy minion or the run player's shrine",
+        Cost("GILA_BOSS_56p") == 0 && targets.Count == 3 && targets.Contains(own) && targets.Contains(molten) && targets.Contains(mine) && !targets.Contains(yeti) && !targets.Contains(shrine)
+        && moltenPool.Count > 0 && moltenPool.All(c => c.Cost == 20), Ids(targets.Cast<IPlayable>()) + " molten pool " + moltenPool.Count);
+    Power(g, mine);
+    var became = boss.BoardZone.FirstOrDefault(m => m != own && m != molten);
+    Check("J2 the minion becomes a random scripted minion that costs (2) more, still the boss's", mine.Zone != boss.BoardZone && became != null && became.Card.Cost == 6 && became.Card.Implemented
+        && became.Controller == boss, became?.Card.Id);
     var kinds = new HashSet<string>();
     for (int i = 0; i < 10; i++)
     {
@@ -496,14 +506,16 @@ Guard("FaceCollector", () =>
         Kill(g, now);
     }
     Check("J3 ten more uses on the boss's own Wisp (Cost 0): always a scripted 2-Cost minion, of several kinds", kinds.Count >= 4 && !kinds.Any(k => k.StartsWith("BAD:")), string.Join(",", kinds));
-    // J4 gets a fight of its own: J2's random 6-Cost minion stays on the run player's board through J3's rounds, and under
-    // the upstream 0.4.0 pools it is BOT_107 Missile Launcher, whose end-of-turn damage kills the shrine before J4 aims at it.
+    // J4 gets a fight of its own (J2's random 6-Cost minion may hurt the shrine through J3's rounds). The shrine is no target of
+    // A New Face (friendly minions only); its transform, run on it (the task itself), destroys it instead.
     var g4 = Fight("gila_56_face_collector", shrine: Shrine);
     var shrine4 = ShrineRules.Of(g4.Player1).First();
     ToBoss(g4);
-    Power(g4, shrine4);
+    bool target4 = PowerTargets(g4).Contains(shrine4);
+    C("GILA_BOSS_56p").Power.PowerTask.Process(g4, g4.Player2, g4.Player2.Hero.HeroPower, shrine4, null);
+    g4.DeathProcessingAndAuraUpdate();
     var form = ShrineRules.Of(g4.Player1).FirstOrDefault();
-    Check("J4 aimed at the run player's board shrine: the shrine is destroyed instead and goes dormant (the transform rule)", ShrineRules.IsCorpse(shrine4) && form != null && form.IsDormant);
+    Check("J4 the run player's board shrine is no target; the transform run on it destroys it instead and it goes dormant (the transform rule)", !target4 && ShrineRules.IsCorpse(shrine4) && form != null && form.IsDormant);
     // The mirror deck.
     var s = At("MAGE", 4400, "gila_56_face_collector");
     var plan = run.BuildPlan(s, all);
@@ -573,7 +585,7 @@ Guard("Raeth", () =>
     Check("K5 a clone carries the ready power", !clone.Player2.Hero.HeroPower.IsExhausted && clone.Player2.Options().Any(o => o is HeroPowerTask));
     var g0 = Fight("gila_57_raeth");
     ToBoss(g0);
-    Check("K6 with no minion on a board it is not offered", !Offered(g0));
+    Check("K6 with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g0));
     // Shallow Graves: two Yetis and the shrine died, a Crocolisk was discarded.
     var g2 = Fight("gila_57_raeth", shrine: Shrine);
     boss = g2.Player2; player = g2.Player1;
@@ -636,7 +648,8 @@ Guard("Grum", () =>
     while (!player.DeckZone.IsFull) Generic.ShuffleIntoDeck(player, player.Hero, Entity.FromCard(player, C(Croc)));
     ToBoss(g2);
     var mine = Board(g2, boss, Croc);
-    Check("L6 a minion whose owner's deck is full is no choice", !PowerTargets(g2).Contains(y2) && PowerTargets(g2).Contains(mine));
+    Check("L6 a minion whose owner's deck is full is still a choice (36393: any minion; the use does nothing), and the boss's AI never aims there", PowerTargets(g2).Contains(y2) && PowerTargets(g2).Contains(mine)
+        && !AimsAt(g2, y2) && AimsAt(g2, mine));
 });
 
 // ============================================================ M  Gustave: Cull the Meek
@@ -661,7 +674,7 @@ Guard("Gustave", () =>
     var a = Board(g2, player, Croc); var b = Board(g2, player, Croc);
     ToBoss(g2);
     var c = Board(g2, boss, Croc);
-    Check("M4 with no minion on a board it is not offered", new Func<bool>(() => { var g3 = Fight("gila_62_gustave"); ToBoss(g3); return !Offered(g3); })());
+    Check("M4 with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it", new Func<bool>(() => { var g3 = Fight("gila_62_gustave"); ToBoss(g3); return Declined(g3); })());
     var dead = new HashSet<string>();
     for (int i = 0; i < 12; i++)
     {

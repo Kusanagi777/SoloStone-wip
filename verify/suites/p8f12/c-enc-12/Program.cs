@@ -115,6 +115,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null, bool refill = true) 
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -415,7 +418,7 @@ Guard("Winslow", () =>
     var g2 = Fight("gila_64_winslow");
     ToBoss(g2);
     EmptyHand(g2.Player1); EmptyHand(g2.Player2);
-    Check("I7 with both hands empty it is not offered", !Offered(g2));
+    Check("I7 with both hands empty it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g2));
     ToHand(g2, g2.Player1, Wisp);
     Check("I8 one card in the run player's hand is enough", Offered(g2));
     var g3 = Fight("gila_64_winslow", history: false);
