@@ -161,8 +161,11 @@ BOSSES = [
                "own deck, a curated Rogue list of basic and classic cards (the hero's class) the wiki does not give, is used only when fewer "
                "than 10 such cards remain.")]),
          power("A New Face (0) transforms a minion of either board into a random scripted minion whose Cost is its card's Cost + 2 (any "
-               "class, behind the run's generation filter for the side that controls it); a minion with no such minion is not a choice. A "
-               "run shrine chosen is destroyed instead and goes dormant, as from any transform.")],
+               "class, behind the run's generation filter for the side that controls it); any minion is a choice, under retail's rule for "
+               "an evolve effect (hearthstone.wiki.gg/wiki/Transform): never above 10 for a minion that costs 10 or less, the same Cost "
+               "for a minion that costs 11 or more (Patch 32.0), and the nearest Cost with a scripted minion when its Cost has none (Patch "
+               "16.0; the lower Cost on a tie, which retail does not document). A run shrine chosen is destroyed instead and goes dormant, "
+               "as from any transform.")],
         flags=["mirrorDeck"], deckSpec=OD([("list", "Deck"), ("kind", "curated")])),
     row("57", "gila_57_raeth", "Raeth Ghostsong", "Raeth_Ghostsong", "4", 60, "6-8", "control",
         cards(("Shallow Graves", 4, "GILA_BOSS_57t"), ("Resurrect", 2), ("Acolyte of Agony", 2), ("Lesser Diamond Spellstone", 2), ("Corrupting Mist", 2),
