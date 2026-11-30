@@ -133,7 +133,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// threshold (step 9 D11, Tekahn on acts-v4t). False keeps every form change as before.
 		/// </summary>
 		public bool FormRatchet { get; set; }
-		/// <summary>ULDA_111 Hearthstone may be cast this fight (step 9 D14); false makes it unplayable.</summary>
+		/// <summary>
+		/// ULDA_111 Hearthstone's cast escapes this fight (step 9 D14). False: the card stays playable as retail has it
+		/// (HearthstoneJSON 36393 lists no play requirement), and its cast escapes nothing (the card is spent, the run deck keeps it).
+		/// </summary>
 		public bool EscapeAllowed { get; set; }
 		/// <summary>
 		/// The restart sources this fight may still use (step 9 D13: <see cref="RunMatchEnds.Rewind"/> while the run holds it,
@@ -158,7 +161,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>GILA_BOSS_48t Alternate Timeline (Infinite Toki): "Start a new game, but your opponent's Health stays the same."</summary>
 		public const string AlternateTimeline = "GILA_BOSS_48t";
 
-		/// <summary>The run player may cast ULDA_111 Hearthstone (<see cref="RunMatchPlan.EscapeAllowed"/>).</summary>
+		/// <summary>ULDA_111 Hearthstone's cast escapes the fight (<see cref="RunMatchPlan.EscapeAllowed"/>); the card is playable either way.</summary>
 		public bool EscapeAllowed { get; }
 		/// <summary>A boss form with a Health threshold and no Health of its own clamps the boss's maximum Health (<see cref="RunMatchPlan.FormRatchet"/>).</summary>
 		public bool FormRatchet { get; }
