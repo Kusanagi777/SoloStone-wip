@@ -40,9 +40,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		// (e) Step 9 (lane X, handoff/phase9/plan.md D13, D14): ULDA_111 Hearthstone (an active treasure: "Start of Game: Draw
 		//     this. Escape to the Tavern and remove this from your Adventure deck.") and GILA_911 Rewind (a passive treasure: "When
 		//     your hero dies, restart the game and remove this from your Dungeon Deck."), offered on tuned runs only (run-v1.json
-		//     runs "v4"). Their match ends are Actions.EncounterRules' (EncounterRules.S9.cs): Hearthstone is playable only when
-		//     the match allows an escape (RunMatchPlan.EscapeAllowed), Rewind restarts only when the match lists it
-		//     (RunMatchPlan.Restarts); the run layer records both (plugin DungeonRun.Outcomes.cs).
+		//     runs "v4"). Their match ends are Actions.EncounterRules' (EncounterRules.S9.cs): Hearthstone is playable in every
+		//     match (36393: no play requirement) and escapes only when the match allows it (RunMatchPlan.EscapeAllowed), Rewind
+		//     restarts only when the match lists it (RunMatchPlan.Restarts); the run layer records both (plugin
+		//     DungeonRun.Outcomes.cs).
 		// GILA_900p Temporal Loop ships no content: a final rejection (a SoloStone adaptation: Toki keeps the Mage basic power;
 		// NativeMatch has no client history re-sync for a restarted turn).
 
@@ -277,16 +278,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				effect: "fx_GILA_511", ownShell: true);
 
 			// ---------------- (e) step 9: the match ends (EncounterRules.S9.cs)
-			// Hearthstone: a self-drawing Start of Game source; playable only while the match allows an escape (a play requirement,
-			// so the check happens when it is cast); its cast ends the fight as an escape.
+			// Hearthstone: a self-drawing Start of Game source. Playable in every match, as retail (36393: no play requirement); its
+			// cast ends the fight as an escape only while the match allows one (EncounterRules.EscapeToTavern reads
+			// RunMatchPlan.EscapeAllowed) and does nothing elsewhere: the card is spent, the run deck keeps it. Whether retail's
+			// escape is refused anywhere is not in the data; the effect's rule is the run layer's, kept for the owner.
 			Active(RunMatchEnds.Hearthstone, "Hearthstone",
 				"[x]<b>Start of Game:</b> Draw this.\nEscape to the Tavern and\nremove this from your\nAdventure deck.", 0,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.EscapeToTavern(c)) }),
-				card =>
-				{
-					DeclareSogDraw(card);
-					card.PlayAvailabilityPredicate += (c, _) => EncounterRules.EscapeAllowed(c);
-				});
+				card => DeclareSogDraw(card));
 			// Rewind: no player enchantment; EncounterRules.ResolveRewind reads the match's restart list when the run hero dies.
 			Treasure(RunMatchEnds.Rewind, "Rewind",
 				"<b>Passive</b>\nWhen your hero dies, restart the game and remove this from your Dungeon Deck.", ownShell: true);

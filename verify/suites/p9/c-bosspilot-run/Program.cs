@@ -19,7 +19,8 @@ using SabberStoneCore.Tasks.PlayerTasks;
 // Fault) and DungeonRun.RecordOutcome; a restarted floor is played again until it is decided. The game loop is the encounter
 // harness's (PlayGame.cs, a copy). ULDA_111 Hearthstone is left out of the player's options (lane-x.md section 6: the AI would
 // score the escape as a win; the cast is covered by lane ends: c-ends-9 section E and bp.sh ends9 escape / refuse): every fight's
-// plan has its escape closed (Step9.CloseEscape), so the card is unplayable on the game and on the fair search's own copies of it.
+// plan has its escape closed (Step9.CloseEscape), so its cast would escape nothing, on the game and on the fair search's own
+// copies of it (the card stays playable: 36393 lists no play requirement), and the player's filter keeps it out.
 //   MODE=slots     plan B1-B4: new runs (the default roll unless SCHEDULE) of rotating loadouts, each walked to a floor of the
 //                  band and fought against the boss its run drew there. BANDS=I-combat,I-major,II-combat,II-major,III-combat,III-major
 //                  (default all); game g of band b: loadout (37g + 11b) mod L, seed SEED_BASE + 1000000 b + g, a combat band's
@@ -234,7 +235,8 @@ void Check(bool ok, string what, List<string> problems) { if (!ok) problems.Add(
             }
         };
         var playerSide = new FairSide(game, game.Player1.PlayerId, pp.Deck.Style, playerGolden, pp.Profile, "player " + boss.Id);
-        // The filter stays as a guard, and counts: with the escape closed the player is never offered the cast.
+        // The filter keeps the cast out and counts the offers (the card is playable, 36393: no play requirement); with the escape
+        // closed no fight may end as an escape.
         int hearthOffered = 0;
         if (hearth != null) playerSide.Enabled = t =>
         {
@@ -279,7 +281,7 @@ void Check(bool ok, string what, List<string> problems) { if (!ok) problems.Add(
         // A choice answered off turn (PlayGame.Loop) is counted on the fight's line (offturn=N; absent when none).
         try { offTurn += PlayGame.Loop(game, cap, bossSide.Decide, Player, Secrets, actionLimit: 15 * Math.Max(100, cap)); }
         finally { decisions += bossSide.Decisions + playerSide.Decisions; bossFallbacks += bossSide.Fallbacks; playerFallbacks += playerSide.Fallbacks; }
-        Check(hearthOffered == 0, "game " + k + ": the player was offered ULDA_111 Hearthstone's cast " + hearthOffered + " times (its escape is closed)", problems);
+        Check(game[EncounterRules.Escape] == 0, "game " + k + ": the fight ended as an escape though its escape is closed (Hearthstone offered " + hearthOffered + " times)", problems);
         Secrets();
         foreach (var e in secrets) if (game.IdEntityDic.TryGetValue(e.Key, out var ent) && ent.Zone?.Type == Zone.GRAVEYARD) Bump(sprung, e.Value);
         turns += game.Turn;

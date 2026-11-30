@@ -38,9 +38,9 @@ namespace SabberStoneCore.Actions
 		public static bool EndedByScript(Game game) => game != null && (game[Escape] != 0 || game[Restart] != 0);
 
 		/// <summary>
-		/// ULDA_111 Hearthstone may be cast by <paramref name="c"/> now: the run player of a match whose plan allows the escape
+		/// ULDA_111 Hearthstone's cast by <paramref name="c"/> escapes now: the run player of a match whose plan allows the escape
 		/// (RunMatchPlan.EscapeAllowed: a tuned run, the deck above its minimum, not a finale act, not the last node). False in
-		/// every other match, so the card is unplayable there (a card play requirement: checked when it is cast).
+		/// every other match, where the cast does nothing (the card has no play requirement in 36393, so it stays playable).
 		/// </summary>
 		public static bool EscapeAllowed(Controller c) =>
 			c?.Game != null && c == c.Game.Player1 && Ends(c.Game)?.EscapeAllowed == true && !EndedByScript(c.Game);

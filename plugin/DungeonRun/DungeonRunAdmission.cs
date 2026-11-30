@@ -411,9 +411,10 @@ internal static partial class DungeonRunAdmission
             Family = "start-of-game-draw", Admit = AdmitScope.Player, Lift = RunTreasureLift,
             Reason = "treasure: only the player can hold it (a tuned run's, run-v1.json runs v4); drawn at the start of the game "
                 + "(StartOfGameRules, a self-drawing source never dealt in an opening hand), so it is public to both players; playable "
-                + "only while the match allows an escape (RunMatchPlan.EscapeAllowed: the deck above deckMin, not a finale act, not the "
-                + "last node), and its cast ends the fight as an escape (Actions.EncounterRules.EscapeToTavern: the boss leaves the table "
-                + "alive, the run layer records no kill or major credit, removes the card and opens an escape tavern; step 9 D14)",
+                + "in every match (36393: no play requirement); its cast ends the fight as an escape only while the match allows one "
+                + "(RunMatchPlan.EscapeAllowed: the deck above deckMin, not a finale act, not the last node; elsewhere it does nothing) "
+                + "(Actions.EncounterRules.EscapeToTavern: the boss leaves the table alive, the run layer records no kill or major "
+                + "credit, removes the card and opens an escape tavern; step 9 D14)",
             Ids = new[] { "ULDA_111" },
         },
         new AdmissionRule
