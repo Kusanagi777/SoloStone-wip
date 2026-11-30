@@ -79,6 +79,11 @@ namespace SabberStoneCore.Model
         public static Card Pick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination = PoolDestination.Hand) =>
             Pick(Manifest(game), game.Random, filter, heroClass, sourceDbfId, destination, game.ExcludesGeneratedSecretsNow, game);
 
+        /// <summary>Whether <see cref="Pick(Game, OfflinePoolFilter, CardClass, int, PoolDestination)"/> would find a card: the same
+        /// pool, and no random draw.</summary>
+        public static bool CanPick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination = PoolDestination.Hand) =>
+            ForGame(game, Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, false)).Count > 0;
+
         // Run games (GameConfig.Player1/Player2ExcludeGeneratedSecrets, per generating controller) never generate Secrets. The filtered list is kept per pool list,
         // and the pool lists are themselves cached, so each filtered pool is built once.
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<Card>, IReadOnlyList<Card>> WithoutSecrets =

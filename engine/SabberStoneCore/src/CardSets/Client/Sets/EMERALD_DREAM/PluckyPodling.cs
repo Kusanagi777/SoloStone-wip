@@ -20,9 +20,15 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
             TransformRules.Register(card.Id, (source, intended) => {
-                int cost = intended.Cost >= 10 ? intended.Cost : Math.Min(10, intended.Cost + 2);
-                return new EffectContext(source.Game, source.Controller.Id, source.Id, stack: new TaskStack { Number = cost })
-                    .PickRandomCard(Filter(), PoolCostBinding.StackNumber, DbfId);
+                // Retail's evolve rule (CostTransformRules): the intended Cost + 2 capped at 10, 11 or more keeps its Cost, and an
+                // empty Cost rerolls at the nearest Cost that has a minion.
+                var stack = new TaskStack();
+                var context = new EffectContext(source.Game, source.Controller.Id, source.Id, stack: stack);
+                int cost = CostTransformRules.ResolveCost(intended.Cost, 2, n => {
+                    stack.Number = n; return context.CanPickRandomCard(Filter(), PoolCostBinding.StackNumber, DbfId); });
+                if (cost < 0) return null;
+                stack.Number = cost;
+                return context.PickRandomCard(Filter(), PoolCostBinding.StackNumber, DbfId);
             });
         }
     }

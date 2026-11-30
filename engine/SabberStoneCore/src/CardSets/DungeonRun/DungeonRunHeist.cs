@@ -61,14 +61,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// DALA_Shaman_HP1 Evolution: the friendly minion becomes a random scripted minion of the generation pool that costs (1)
-		/// more than its card (the Evolve rule, OG_027); a minion with no such minion stays.
+		/// more than its card (the Evolve rule, OG_027), by retail's rule for an evolve effect (Actions.CostTransformRules): capped
+		/// at 10 for a minion of 10 or less, a minion of 11 or more keeps its Cost, and a Cost with no minion rerolls at the nearest
+		/// Cost that has one.
 		/// </summary>
 		private static void Evolution(Game g, Controller c, IEntity s, IPlayable t)
 		{
 			if (!(t is Minion minion) || minion.Zone?.Type != Zone.PLAY || minion.ToBeDestroyed) return;
-			int cost = minion.Card.Cost + 1;
-			var options = ScriptedMinions(g, minion.Controller, s).Where(card => card.Cost == cost).ToList();
-			if (options.Count == 0) return;
+			var scripted = ScriptedMinions(g, minion.Controller, s);
+			int cost = CostTransformRules.ResolveCost(minion.Card.Cost, 1, n => scripted.Any(card => card.Cost == n));
+			if (cost < 0) return;
+			var options = scripted.Where(card => card.Cost == cost).ToList();
 			Generic.ChangeEntityBlock(c, minion, options[g.Random.Next(options.Count)], true);
 			g.OnRandomHappened(true);
 		}

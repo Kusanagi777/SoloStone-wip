@@ -212,50 +212,54 @@ Guard("Blackseed", () =>
     var pool = DungeonRunEncounters.EvolvePool(g, Hp(g), g.Player1.BoardZone[0], 5);
     Check("A13 over 30 seeds the result is always a scripted collectible 5-Cost minion outside the run's generation rejects, and it varies; the pool holds no rejected card", ok && results.Count > 5
         && pool.Count > 20 && pool.All(c => c.Cost == 5 && c.Implemented && !blocked.Contains(c.Id)) && results.All(id => pool.Any(c => c.Id == id)), results.Count + " results, pool " + pool.Count);
-    // No scripted minion of the Cost: the power would leave the minion as it is, so the minion is not a choice (A New Face's
-    // rule, family 11). A 20-Cost Molten Giant: nothing costs 21.
+    // Retail's evolve rule (Actions.CostTransformRules; https://hearthstone.wiki.gg/wiki/Transform): "minions that cost 11 or more
+    // mana can only transform into minions that cost the same amount as them through evolve and revolve effects", and an evolve
+    // "will now always re-roll the minion, even if no minion exists in the target-cost minion pool. The minion will be re-rolled
+    // at the nearest possible cost" (Patch 16.0). Every minion is a choice. A 20-Cost Molten Giant becomes a 20-Cost minion.
     var big = At("06");
     var giant = Board(big, big.Player1, "EX1_620"); // Molten Giant
-    int top = giant.Card.Cost;
-    bool none = DungeonRunEncounters.EvolvePool(big, Hp(big), giant, top + 1).Count == 0;
+    bool twenty = DungeonRunEncounters.EvolvePool(big, Hp(big), giant, 20).Count > 0;
     bool tried = Power(big, giant);
-    Check("A13b with no scripted minion that costs (1) more the minion is not a choice: the power is not offered with only that minion in play, and the minion stays", none && !tried && !Offered(big)
-        && big.Player1.BoardZone[0] == giant && giant.Card.Id == "EX1_620" && !Hp(big).IsExhausted, "cost " + top + " pool empty " + none + " used " + tried);
+    var bigAfter = big.Player1.BoardZone[0];
+    Check("A13b a minion of 11 or more is a choice and keeps its Cost: a 20-Cost Molten Giant becomes a scripted 20-Cost minion, and the power is spent", twenty && tried
+        && bigAfter.Card.Cost == 20 && bigAfter.Card.Implemented && Hp(big).IsExhausted && !Offered(big), bigAfter.Card.Id + " cost " + bigAfter.Card.Cost);
     // Coldarra Drake (AT_008, "You can use your Hero Power any number of times") on the boss's board and the run player's
-    // Mountain Giant (12; nothing costs 13): the free power is never offered on the Giant, so it cannot be repeated without
-    // changing the board (verify w2 seeds07-19000 game 6: the boss repeated it on the Giant until the 1500-action guard).
+    // Mountain Giant (12): the Giant is a choice like any minion and is rerolled into a scripted 12-Cost minion; the power stays
+    // offered (verify w2 seeds07-19000 game 6 is that board).
     var cold = At("06", new[] { "EX1_105" }, new[] { "AT_008", Wisp });
     var mountain = cold.Player1.BoardZone[0];
     var drake = cold.Player2.BoardZone.First(m => m.Card.Id == "AT_008");
     var wisp0 = cold.Player2.BoardZone.First(m => m.Card.Id == Wisp);
     var coldTargets = Targets(cold);
-    bool noThirteen = DungeonRunEncounters.EvolvePool(cold, Hp(cold), mountain, 13).Count == 0;
-    bool first = Power(cold, wisp0);
-    var again = Targets(cold);
-    Check("A13c with Coldarra Drake the boss's Evolvomancy is offered on the Drake and a Wisp, never on the run player's Mountain Giant; after a use it is offered again, still not on the Giant", noThirteen
-        && coldTargets.Count == 2 && coldTargets.Contains(drake) && coldTargets.Contains(wisp0) && !coldTargets.Contains(mountain)
-        && first && Offered(cold) && !again.Contains(mountain) && again.Count == 2 && mountain.Zone == cold.Player1.BoardZone && mountain.Card.Id == "EX1_105",
-        string.Join(",", coldTargets.Select(x => x.Card.Id)) + " / " + string.Join(",", again.Select(x => x.Card.Id)));
-    // Every use changes the board, so under the Drake the uses run out: each one raises a minion's Cost by (1) until no minion
-    // has a scripted minion of the next Cost (the Drake itself is a choice and leaves with its first transform).
-    int uses = 0;
-    // The Giant is taken whenever it is offered (what the boss pilot did), else the last choice.
-    while (Offered(cold) && uses < 200) { var ts = Targets(cold); Power(cold, ts.Contains(mountain) ? mountain : ts.Last()); uses++; }
-    Check("A13d under Coldarra Drake the boss's Evolvomancy uses run out (each one changes the board); the Giant stays as it is", uses < 200 && !Offered(cold)
-        && mountain.Card.Id == "EX1_105" && mountain.Zone == cold.Player1.BoardZone, uses + " uses");
+    bool first = Power(cold, mountain);
+    var rerolled = cold.Player1.BoardZone[0];
+    Check("A13c with Coldarra Drake the boss's Evolvomancy is offered on every minion, the run player's Mountain Giant included; on it the Giant becomes a scripted 12-Cost minion and the power is offered again",
+        coldTargets.Count == 3 && coldTargets.Contains(drake) && coldTargets.Contains(wisp0) && coldTargets.Contains(mountain)
+        && first && rerolled.Card.Cost == 12 && rerolled.Card.Implemented && rerolled.Controller == cold.Player1 && Offered(cold),
+        string.Join(",", coldTargets.Select(x => x.Card.Id)) + " -> " + rerolled.Card.Id);
+    // Retail has no stop under the Drake: each use on the run player's 12-Cost minion rerolls it into another 12-Cost minion (it
+    // may be the same card), and the free power is offered again. 30 uses: every one rerolls, the power is still offered.
+    int uses = 0; var seen = new HashSet<string>(StringComparer.Ordinal); bool twelve = true;
+    while (Offered(cold) && uses < 30) { Power(cold, cold.Player1.BoardZone[0]); uses++; twelve &= cold.Player1.BoardZone[0].Card.Cost == 12; seen.Add(cold.Player1.BoardZone[0].Card.Id); }
+    Check("A13d under Coldarra Drake the boss's Evolvomancy is offered after every use; each use rerolls the run player's 12-Cost minion into a 12-Cost minion, and the results vary", uses == 30 && Offered(cold)
+        && twelve && seen.Count > 1, uses + " uses, " + string.Join(",", seen));
 
     var e = At("29", new[] { Yeti });
     bool greater = Power(e, e.Player1.BoardZone[0]);
     var seven = e.Player1.BoardZone[0];
     Check("A14 Greater Evolution (1) \"Transform a minion into a random one that costs (3) more.\": the Yeti becomes a scripted 7-Cost minion", Text("LOOTA_BOSS_29p") == "<b>Hero Power</b> Transform a minion into a random one that costs (3) more."
         && Hp(e).Cost == 1 && greater && seven.Card.Cost == 7 && seven.Card.Implemented && e.Player2.UsedMana == 1, seven.Card.Id + " cost " + seven.Card.Cost);
-    // Greater Evolution: a 10-Cost Sea Giant has no scripted 13-Cost minion and is not a choice; a 9-Cost Ysera (12) is.
+    // Greater Evolution under retail's evolve cap (Patch 32.0: "Minions that cost 10 or less mana can no longer be evolved into
+    // minions that cost 11 or more mana. Instead, evolve effects for those minions are capped at 10 mana."): a 10-Cost Sea Giant
+    // and a 9-Cost Ysera are both choices and each becomes a scripted 10-Cost minion, never a 12 or a 13.
     var ge = At("29", new[] { "EX1_586", "EX1_572" });
     var sea = ge.Player1.BoardZone.First(m => m.Card.Id == "EX1_586"); var ysera = ge.Player1.BoardZone.First(m => m.Card.Id == "EX1_572");
     var geTargets = Targets(ge);
-    Check("A14b Greater Evolution is not offered on a minion with no scripted minion that costs (3) more (a 10-Cost Sea Giant) and is on a 9-Cost Ysera", geTargets.Count == 1 && geTargets[0] == ysera
-        && !geTargets.Contains(sea) && DungeonRunEncounters.EvolvePool(ge, Hp(ge), sea, 13).Count == 0 && DungeonRunEncounters.EvolvePool(ge, Hp(ge), ysera, 12).Count > 0,
-        string.Join(",", geTargets.Select(x => x.Card.Id)));
+    var geSea = At("29", new[] { "EX1_586" }); bool seaUsed = Power(geSea, geSea.Player1.BoardZone[0]);
+    var geYsera = At("29", new[] { "EX1_572" }); bool yseraUsed = Power(geYsera, geYsera.Player1.BoardZone[0]);
+    Check("A14b Greater Evolution is offered on a 10-Cost Sea Giant and a 9-Cost Ysera; each becomes a scripted 10-Cost minion (the evolve cap)", geTargets.Count == 2
+        && geTargets.Contains(sea) && geTargets.Contains(ysera) && seaUsed && yseraUsed && geSea.Player1.BoardZone[0].Card.Cost == 10 && geYsera.Player1.BoardZone[0].Card.Cost == 10,
+        string.Join(",", geTargets.Select(x => x.Card.Id)) + " -> " + geSea.Player1.BoardZone[0].Card.Id + ", " + geYsera.Player1.BoardZone[0].Card.Id);
 });
 
 // ============================================================ A15 Frostfur: Freeze

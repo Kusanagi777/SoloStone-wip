@@ -39,9 +39,15 @@ internal static class B17TransformAttackProof
             {
                 var podling = Summon(p, "EDR_529");
                 var destination = Cards.FromId(intended);
-                int tier = destination.Cost >= 10 ? destination.Cost : Math.Min(10, destination.Cost + 2);
-                var candidates = OfflineCardPools.Candidates(g, p.HeroClass, OfflinePoolFilter.Random(type: CardType.MINION).WithCost(tier), 115295).ToArray();
-                Console.WriteLine("Podling bucket " + tier + "=" + candidates.Length);
+                int wanted = destination.Cost >= 10 ? destination.Cost : Math.Min(10, destination.Cost + 2);
+                // Retail's reroll (Patch 16.0, https://hearthstone.wiki.gg/wiki/Transform): an empty Cost is replaced by the nearest
+                // Cost with a minion, the lower one first (not documented); a minion of 10 or less never goes above 10.
+                Card[] Bucket(int cost) => OfflineCardPools.Candidates(g, p.HeroClass, OfflinePoolFilter.Random(type: CardType.MINION).WithCost(cost), 115295).ToArray();
+                int top = destination.Cost > 10 ? 99 : 10;
+                int tier = Enumerable.Range(0, 100).SelectMany(d => new[] { wanted - d, wanted + d }).Where(c => c >= 0 && c <= top)
+                    .Select(c => (int?)c).FirstOrDefault(c => Bucket(c.Value).Length > 0) ?? wanted;
+                var candidates = Bucket(tier);
+                Console.WriteLine("Podling bucket " + wanted + "->" + tier + "=" + candidates.Length);
                 var rng = g.CloneExact().Random;
                 var expected = candidates.Length == 0 ? "EDR_529" : candidates[rng.Next(candidates.Length)].Id;
                 int start = g.PowerHistory?.Last.Count ?? 0;

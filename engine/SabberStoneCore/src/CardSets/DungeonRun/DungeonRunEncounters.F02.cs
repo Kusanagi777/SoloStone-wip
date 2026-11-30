@@ -375,13 +375,18 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}
 		});
 
-		/// <summary>GVG_108 Recombobulator: "Battlecry: Transform a friendly minion into a random minion with the same Cost."</summary>
+		/// <summary>
+		/// GVG_108 Recombobulator: "Battlecry: Transform a friendly minion into a random minion with the same Cost." A revolve
+		/// effect under retail's rule (Actions.CostTransformRules): the Cost of the minion's card, and a Cost with no scripted
+		/// minion rerolls at the nearest Cost that has one.
+		/// </summary>
 		internal static ISimpleTask Recombobulator => new CustomTask((g, c, s, t, stack) =>
 		{
 			if (!(t is Minion target) || target.Zone != c.BoardZone) return;
-			int cost = target.Card.Cost;
-			var pool = ScriptedPool(g, c, s, card => card.Type == CardType.MINION && card.Cost == cost, anyClass: true);
-			if (pool.Count == 0) return;
+			var minions = ScriptedPool(g, c, s, card => card.Type == CardType.MINION, anyClass: true);
+			int cost = CostTransformRules.ResolveCost(target.Card.Cost, 0, n => minions.Any(card => card.Cost == n));
+			if (cost < 0) return;
+			IReadOnlyList<Card> pool = minions.Where(card => card.Cost == cost).ToArray();
 			g.OnRandomHappened(true);
 			Generic.ChangeEntityBlock.Invoke(c, target, pool[g.Random.Next(pool.Count)], true);
 		});

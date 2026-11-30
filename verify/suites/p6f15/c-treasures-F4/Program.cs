@@ -663,9 +663,12 @@ void Thin(Game g, Controller c, Func<IPlayable, bool> keep)
         var enemy = Board(g, g.Player2, "CS2_172"); var big = Board(g, g.Player2, "NEW1_030");
         Play(g, box);
         var mine = p1.BoardZone.GetAll(); var theirs = g.Player2.BoardZone.GetAll();
-        Check($"T17 GILA_910 ({seed}): every minion becomes a scripted minion costing (3) more (Wisp 0->3, Yeti 4->7, Raptor 2->5); Deathwing (10) has no 13-cost minion and stays",
+        // Retail's evolve cap (Patch 32.0, https://hearthstone.wiki.gg/wiki/Transform: "Minions that cost 10 or less mana can no
+        // longer be evolved into minions that cost 11 or more mana. Instead, evolve effects for those minions are capped at 10
+        // mana."): Deathwing (10) becomes a 10-Cost minion.
+        Check($"T17 GILA_910 ({seed}): every minion becomes a scripted minion costing (3) more (Wisp 0->3, Yeti 4->7, Raptor 2->5); Deathwing (10) is capped at 10",
             mine.Length == 2 && mine[0].Card.Cost == 3 && mine[1].Card.Cost == 7 && theirs.Length == 2 && theirs[0].Card.Cost == 5 && theirs[0].Controller == g.Player2
-            && (theirs[1].Card.Id == "NEW1_030" || theirs[1].Card.Cost == 13) && mine.Concat(theirs).All(x => x.Card.Implemented),
+            && theirs[1].Card.Cost == 10 && theirs[1].Controller == g.Player2 && mine.Concat(theirs).All(x => x.Card.Implemented),
             string.Join(",", mine.Concat(theirs).Select(x => x.Card.Id + ":" + x.Card.Cost)));
         return string.Join(",", mine.Concat(theirs).Select(x => x.Card.Id));
     }

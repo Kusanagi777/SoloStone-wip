@@ -245,6 +245,13 @@ namespace SabberStoneCore.EffectSystem
             return OfflineCardPools.Pick(_game, filter, Controller.HeroClass, Source.Card.AssetId, destination);
         }
 
+        /// <summary>Whether PickRandomCard with the same arguments (and the same stack Number) would find a card; draws nothing.</summary>
+        public bool CanPickRandomCard(OfflinePoolFilter filter, PoolCostBinding costBinding = PoolCostBinding.None, int? recipeDbfId = null)
+        {
+            filter = ResolvePoolFilter(filter, costBinding, recipeDbfId, out var destination);
+            return OfflineCardPools.CanPick(_game, filter, Controller.HeroClass, Source.Card.AssetId, destination);
+        }
+
         /// <summary>Like PickRandomCard, but cards the caller rejects are left out of the pool first (same one Next(count) draw).</summary>
         public Card PickRandomCard(OfflinePoolFilter filter, Func<Card, bool> exclude, int? recipeDbfId = null)
         {

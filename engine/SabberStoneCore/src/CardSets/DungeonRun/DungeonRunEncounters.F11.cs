@@ -48,15 +48,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		}
 
 		/// <summary>
-		/// GILA_BOSS_56p A New Face: the scripted minions <paramref name="m"/> may become (Cost = its card's Cost + 2, any class,
-		/// behind the generation filter of the side that controls it).
+		/// GILA_BOSS_56p A New Face: the scripted minions <paramref name="m"/> may become (any class, behind the generation filter
+		/// of the side that controls it). The Cost is retail's for an evolve effect (Actions.CostTransformRules): its card's Cost
+		/// + 2, capped at 10 for a minion of 10 or less; a minion of 11 or more keeps its Cost; a Cost with no scripted minion
+		/// rerolls at the nearest Cost that has one. Empty only when no Cost has a minion.
 		/// </summary>
 		public static IReadOnlyList<Card> FacePool(Game g, Minion m)
 		{
 			if (m == null) return Array.Empty<Card>();
-			int cost = m.Card.Cost + 2;
-			return RuleMinions(g, m.Controller, m, "cost" + cost, card => card.Cost == cost);
+			int cost = CostTransformRules.ResolveCost(m.Card.Cost, 2, n => FaceCostPool(g, m, n).Count > 0);
+			return cost < 0 ? (IReadOnlyList<Card>)Array.Empty<Card>() : FaceCostPool(g, m, cost);
 		}
+
+		private static IReadOnlyList<Card> FaceCostPool(Game g, Minion m, int cost) =>
+			RuleMinions(g, m.Controller, m, "cost" + cost, card => card.Cost == cost);
 
 		/// <summary>
 		/// GILA_BOSS_57t Shallow Graves: the minions of both players that died this game (the graveyards are public; a discarded
@@ -269,10 +274,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Face Collector (GILA_BOSS_56h, 60 Health)
-			// A New Face (0): "Transform a minion into a random one that costs (2) more." Any minion of either board becomes a random
-			// scripted minion whose Cost is its card's Cost + 2 (any class, behind the generation filter of its controller's side);
-			// a minion with no such minion is not a choice. A run shrine chosen is destroyed instead and goes dormant (the transform
-			// rule of Actions.Generic).
+			// A New Face (0): "Transform a minion into a random one that costs (2) more." Any minion of either board is a choice and
+			// becomes a random scripted minion (any class, behind the generation filter of its controller's side) of the Cost
+			// FacePool gives: retail's evolve rule (Cost + 2, capped at 10; 11 or more keeps its Cost; an empty Cost rerolls at the
+			// nearest one). A run shrine chosen is destroyed instead and goes dormant (the transform rule of Actions.Generic).
 			Add("GILA_BOSS_56p", EncounterCardKind.Power, () => new CardDef(Reqs(aMinion), new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
@@ -283,7 +288,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					g.OnRandomHappened(true);
 					Generic.TransformBlock.Invoke(m.Controller, pool[g.Random.Next(pool.Count)], m);
 				}),
-			}), card => card.SourceTargetingPredicate = (source, target) => target is Minion m && FacePool(source.Game, m).Count > 0);
+			}));
 
 			// ---------------- Raeth Ghostsong (GILA_BOSS_57h, 60 Health)
 			// Desecrate (1): "Deal $1 damage to all minions. If any die, refresh this." A hero power: no Spell Damage. When a hit

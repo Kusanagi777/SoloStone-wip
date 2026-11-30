@@ -256,7 +256,7 @@ internal static class ImbueProof
 
     private static void Lean_Wind(int seed, int n, int expectedCost)
     {
-        // imbue-10: printed Cost + N, exact offline pool, empty pool leaves target untouched.
+        // imbue-10: printed Cost + N (retail's evolve rule: capped at 10), exact offline pool.
         var g = Make(CardClass.SHAMAN, seed); var p = g.Player1; Context(p).Imbue(n);
         var left = Summon(p, "CS2_182"); var target = Summon(p, "CS2_182"); var right = Summon(p, "CS2_182");
         var admission = OfflinePoolAdmission.Evaluate(g.OfflinePools).Cards.Single(c => c.CardId == "EDR_448p");
@@ -295,10 +295,11 @@ internal static class ImbueProof
         while (!p.BoardZone.IsFull) Summon(p, "CS2_182");
         power.IsExhausted = false; p.UsedMana = 0;
         Check(g.Process(HeroPowerTask.Any(p, left)) && p.BoardZone.SlotCount == 7, "Wind transforms on full board");
+        // Retail's evolve cap (Patch 32.0, https://hearthstone.wiki.gg/wiki/Transform: "Minions that cost 10 or less mana can no
+        // longer be evolved into minions that cost 11 or more mana. Instead, evolve effects for those minions are capped at 10
+        // mana."): a magnitude far past 10 gives a 10-Cost minion, never an empty Cost (Actions.CostTransformRules).
         Context(p).Imbue(99); power.IsExhausted = false; p.UsedMana = 0;
-        string original = result.Card.Id; var noCandidate = g.CloneExact(history: true);
-        Check(g.Process(HeroPowerTask.Any(p, result)) && result.Card.Id == original && p.BoardZone.SlotCount == 7, "Wind empty exact-cost pool no-op");
-        Check(g.Random.Next() == noCandidate.Random.Next(), "Wind empty exact-cost pool consumes no RNG");
+        Check(g.Process(HeroPowerTask.Any(p, result)) && result.Card.Cost == 10 && p.BoardZone.SlotCount == 7, "Wind past 10 is capped at a 10-Cost minion");
         Check(Context(p).TriggerCurrentHeroPower(int.MaxValue) == TaskState.STOP, "stale target safely refused");
     }
 

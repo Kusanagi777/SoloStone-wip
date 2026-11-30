@@ -170,11 +170,19 @@ internal static class EvCardsProof
         StandardSetsProof.ParkBoard(p);StandardSetsProof.ParkBoard(p.Opponent);
         var expensive=Cards.FromId("CS2_182").Clone();expensive.Tags[GameTag.COST]=19;typeof(Card).GetProperty("Cost").SetValue(expensive,19);
         var original=(Minion)Entity.FromCard(p,expensive);Generic.SummonBlock(g,original,-1,null);
-        original.Damage=1;var originalHealth=original.Health;
+        original.Damage=1;
         while(p.BoardZone.Count<7) Summon(p,"CS2_182");
         var eligible = p.BoardZone.Skip(1).ToArray();
         var fullRng = g.Random.Clone();
         for (int i = 0; i < 4; i++) fullRng.Next(twos.Length);
+        // Retail's evolve rule (Actions.CostTransformRules; https://hearthstone.wiki.gg/wiki/Transform): a minion of 11 or more
+        // keeps its Cost ("minions that cost 11 or more mana can only transform into minions that cost the same amount as them
+        // through evolve and revolve effects"), and with no minion at that Cost it "will be re-rolled at the nearest possible
+        // cost" (Patch 16.0): the 19-Cost body is rerolled first, at the nearest Cost the pool has (the lower one on a tie).
+        int nearest = Enumerable.Range(0, 100).SelectMany(d => new[] { 19 - d, 19 + d }).First(c => c >= 0
+            && EventCardPools.MinionCandidates(g,p,source,c,PoolDestination.Transform).Length > 0);
+        var nearBucket = EventCardPools.MinionCandidates(g,p,source,nearest,PoolDestination.Transform);
+        string originalExpected = nearBucket[fullRng.Next(nearBucket.Length)].Id;
         var fullExpected = eligible.Select(body => {
             var bucket = EventCardPools.MinionCandidates(g,p,source,body.Card.Cost+1,PoolDestination.Transform);
             Core2026Proof.Check(bucket.Length >= 3, "full-board evolution has at least three eligible replacements");
@@ -184,10 +192,11 @@ internal static class EvCardsProof
         Core2026Proof.Check(p.BoardZone.Count==7 && p.BoardZone.Skip(1).Select(m=>m.Card.Id).SequenceEqual(fullExpected)
             && p.BoardZone.Skip(1).All(m=>m.Card.Cost==eligible[0].Card.Cost+1),
             "all six eligible full-board bodies evolve left-to-right into seeded exact-cost replacements");
-        Core2026Proof.Check(original.Zone==p.BoardZone && original.Health==originalHealth && p.BoardZone[0].Id==original.Id,
-            "empty exact twenty bucket preserves original identity, position and damage");
-        Core2026Proof.Check(p.Opponent.BoardZone.Count==2,"full friendly board does not prevent enemy summons");
+        Core2026Proof.Check(nearest != 19 && nearest != 20 && original.Zone!=p.BoardZone && p.BoardZone[0].Card.Id==originalExpected && p.BoardZone[0].Card.Cost==nearest,
+            "a 19-Cost body with no 19-Cost minion is rerolled first, at the nearest Cost with a minion, in its own position");
 
-        foreach(int cost in new[]{0,2,3,7,20}) System.Console.WriteLine("ev-cards exact "+cost+" bucket="+EventCardPools.MinionCandidates(g,p,source,cost,PoolDestination.Transform).Length);
+        foreach(int cost in new[]{0,2,3,7,11,19,20}) System.Console.WriteLine("ev-cards exact "+cost+" bucket="+EventCardPools.MinionCandidates(g,p,source,cost,PoolDestination.Transform).Length);
+        System.Console.WriteLine("ev-cards nearest to 19 = "+nearest);
+        Core2026Proof.Check(p.Opponent.BoardZone.Count==2,"full friendly board does not prevent enemy summons");
     }
 }

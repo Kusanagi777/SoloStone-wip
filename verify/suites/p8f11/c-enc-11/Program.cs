@@ -475,9 +475,12 @@ Guard("FaceCollector", () =>
     ToBoss(g);
     var own = Board(g, boss, Wisp);
     var targets = PowerTargets(g);
-    bool moltenOut = DungeonRunEncounters.FacePool(g, molten).Count == 0;
-    Check("J1 A New Face costs (0); any minion is a choice that has a minion costing (2) more (a Molten Giant, Cost 20, has none)", Cost("GILA_BOSS_56p") == 0 && targets.Contains(yeti) && targets.Contains(own)
-        && targets.Contains(shrine) && (moltenOut ? !targets.Contains(molten) : targets.Contains(molten)) && targets.All(t => t is Minion), Ids(targets.Cast<IPlayable>()) + " molten pool " + DungeonRunEncounters.FacePool(g, molten).Count);
+    // Retail's evolve rule (Actions.CostTransformRules; https://hearthstone.wiki.gg/wiki/Transform): every minion is a choice, and
+    // "minions that cost 11 or more mana can only transform into minions that cost the same amount as them through evolve and
+    // revolve effects": a 20-Cost Molten Giant's pool is the 20-Cost minions.
+    var moltenPool = DungeonRunEncounters.FacePool(g, molten);
+    Check("J1 A New Face costs (0); any minion is a choice (a Molten Giant, Cost 20, too: its pool is the scripted 20-Cost minions)", Cost("GILA_BOSS_56p") == 0 && targets.Contains(yeti) && targets.Contains(own)
+        && targets.Contains(shrine) && targets.Contains(molten) && moltenPool.Count > 0 && moltenPool.All(c => c.Cost == 20) && targets.All(t => t is Minion), Ids(targets.Cast<IPlayable>()) + " molten pool " + moltenPool.Count);
     Power(g, yeti);
     var became = player.BoardZone.FirstOrDefault(m => m.Card.Id != Molten && ShrineRules.Of(player).All(s => s != m));
     Check("J2 the minion becomes a random scripted minion that costs (2) more, still the run player's", yeti.Zone != player.BoardZone && became != null && became.Card.Cost == 6 && became.Card.Implemented

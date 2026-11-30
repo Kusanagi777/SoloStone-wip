@@ -243,8 +243,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// GILA_910 Puzzle Box: every minion in play (the owner's board first, then the opponent's, left to right) becomes a
-		/// random scripted minion of the generation pool that costs (3) more than its card (as Evolve, OG_027); a minion with no
-		/// such minion stays. Each side's new minions pass that side's generation rules.
+		/// random scripted minion of the generation pool that costs (3) more than its card (as Evolve, OG_027), by retail's rule for
+		/// an evolve effect (Actions.CostTransformRules): capped at 10 for a minion of 10 or less, a minion of 11 or more keeps its
+		/// Cost, and a Cost with no minion rerolls at the nearest Cost that has one. Each side's new minions pass that side's
+		/// generation rules.
 		/// </summary>
 		private static void PuzzleBox(Game g, Controller c, IEntity s)
 		{
@@ -257,9 +259,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				if (!pools.TryGetValue(side, out var pool))
 					using (g.GenerateFor(side))
 						pools[side] = pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => card.Implemented && card.Type == CardType.MINION).ToList();
-				int cost = minion.Card.Cost + PuzzleBoxCostDelta;
+				int cost = CostTransformRules.ResolveCost(minion.Card.Cost, PuzzleBoxCostDelta, n => pool.Any(card => card.Cost == n));
+				if (cost < 0) continue;
 				var options = pool.Where(card => card.Cost == cost).ToList();
-				if (options.Count == 0) continue;
 				Generic.ChangeEntityBlock(c, minion, options[g.Random.Next(options.Count)], true);
 			}
 			g.OnRandomHappened(true);
