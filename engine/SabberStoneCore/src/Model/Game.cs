@@ -1886,8 +1886,14 @@ namespace SabberStoneCore.Model
 		/// <summary>
 		/// Triggered attacks (<see cref="Tasks.SimpleTasks.AttackTask"/>) that may run nested inside one another. A triggered attack
 		/// resolves inside the damage event that triggered it, so a trigger fed by its own attack recurses on the stack: Barricade
-		/// Basher with Armorsmith against a defender that cannot die never ends. One nested level costs about 8 KB of stack, so
-		/// 32 levels fit a 1 MB thread; no finite chain seen goes past 7.
+		/// Basher with Armorsmith against a defender that cannot die never ends. A stack guard, not a rule: one nested level costs
+		/// about 7 KB of stack on .NET (about 150 levels fit a 1 MB thread from a shallow base); mono's cost is not measured, so
+		/// 32 levels leave room for the search's own frames on a 1 MB thread even if mono's frames are a few times larger (the
+		/// plugin's search runs on ThreadPool threads). It also cuts a FINITE chain that
+		/// would nest deeper than 32, which retail finishes: that game ends in the draw too. The deepest finite chain seen in play
+		/// or search is 7; a deeper one needs an attacker kept alive and re-triggered by its own combat, e.g. a Barricade Basher
+		/// with 30 or more Health against a 3-Attack minion under Commanding Shout (TriggeredAttackLoopProof F4), or The Black
+		/// Blood with Lifesteal against a wide board of 0-Attack minions.
 		/// </summary>
 		public const int MaxTriggeredAttackDepth = 32;
 		// Transient: a snapshot is taken only between actions, when no triggered attack is running.
