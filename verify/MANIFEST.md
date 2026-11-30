@@ -125,6 +125,7 @@ Each suite folder holds its `*.cs` and `*.csproj` only (no `Program.cs.pre-*` ba
 | (new in step 9, test lane gen) | `verify/suites/p9/c-gen-9` | step 9 | Gen9.csproj Program.cs (lane G: generation hygiene) |
 | (new in step 9, test lane long) | `verify/suites/p9/c-longrun-9` | step 9 | LongRun9.csproj Program.cs, links `p9/common/PickPolicy.cs` and `LongRunWalker.cs` (D1, D2, D4, C1 long walks) |
 | (new in step 9, lane M) | `verify/suites/p9/c-bosspilot-run` | step 9 | BossPilotRun.csproj Program.cs RunPilot.cs PlayGame.cs (the encounter harness's game loop, copied: the four generators patch that loop by its text, so it stays inline in `p8f01/c-bosspilot-encounter`); built by `builds.sh only p9/c-bosspilot-run`, run by `bp.sh slots9`, `outliers9`, `finale9`, `tekahn9`, `longrun9`, `treasure9`, `gate48t`, `uld152` |
+| (new: OngoingEnchant.Clone fix) | `verify/suites/engine-proof/c-ongoing-clone` | engine proof | OngoingClone.csproj Program.cs (a stacking OngoingEnchant's pending Count++ survives CloneExact, CloneForSimulation and a snapshot reload) |
 
 ## 3. The audit hall (all G3)
 

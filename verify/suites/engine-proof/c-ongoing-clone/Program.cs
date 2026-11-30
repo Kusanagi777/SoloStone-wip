@@ -14,12 +14,12 @@ using SabberStoneCore.Tasks.PlayerTasks;
 
 static class P
 {
-    static int _fail;
+    static int _pass, _fail;
 
     static void Check(string what, bool ok, string detail = "")
     {
         Console.WriteLine((ok ? "  PASS " : "  FAIL ") + what + (detail.Length > 0 ? " (" + detail + ")" : ""));
-        if (!ok) _fail++;
+        if (ok) _pass++; else _fail++;
     }
 
     static Minion Summon(Controller c, string id)
@@ -86,7 +86,7 @@ static class P
             Check(name + ": Frothing ends at 4 Attack", game.Player1.BoardZone[0].Card.Id == "EX1_604" && attack == 4, "attack=" + attack);
         }
 
-        Console.WriteLine(_fail == 0 ? "ongoing-clone: ALL PASS" : "ongoing-clone: " + _fail + " FAIL");
+        Console.WriteLine("RESULT " + _pass + " passed, " + _fail + " failed");
         return _fail == 0 ? 0 : 1;
     }
 }
