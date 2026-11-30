@@ -34,9 +34,10 @@ internal static class CardsWave1Proof
             && wave.Where(id => !AddedCards.IsNewRow(id)).SequenceEqual(AddedCards.PriorRowReprints.Keys), "665 new overlay rows and CORE_CS2_231's");
         var originals = wave.ToDictionary(id => id, id => rows[id].OriginalId ?? AddedCards.PriorRowReprints.GetValueOrDefault(id), StringComparer.Ordinal);
         Check(originals.Count(p => p.Value != null) == ReprintCount, "635 reprints");
-        // reprintOf also names wave 2's reprints (CardsWave2Proof.ReprintCount, checked there); wave 1's are exactly its own.
+        // reprintOf also names the later waves' reprints (CardsWave2Proof/CardsWave3Proof.ReprintCount, checked there); wave 1's are
+        // exactly its own.
         var reprintOfWave1 = reprintOf.Where(p => AddedCards.WaveOf(p.Key) == 1).ToArray();
-        Check(reprintOf.Count == ReprintCount - 1 + CardsWave2Proof.ReprintCount && reprintOfWave1.Length == ReprintCount - 1
+        Check(reprintOf.Count == ReprintCount - 1 + CardsWave2Proof.ReprintCount + CardsWave3Proof.ReprintCount && reprintOfWave1.Length == ReprintCount - 1
             && reprintOfWave1.All(p => originals.GetValueOrDefault(p.Key) == p.Value), "every overlay reprint carries the original reprintOf names");
         var keywordOnly = originals.Where(p => p.Value == null).Select(p => p.Key).ToArray();
         Check(keywordOnly.Length == KeywordOnlyCount && keywordOnly.All(id => CardDefs.Instance.Get.TryGetValue(id, out var def) && def.Power == null),
@@ -61,10 +62,12 @@ internal static class CardsWave1Proof
         Console.WriteLine($"PASS cards wave 1: {wave.Count} cards ({ReprintCount} reprints, {KeywordOnlyCount} keyword-only) in no pool, no earlier key, each reprint plays as its original");
     }
 
-    // No wave card (of `wave`: one wave's cards, or every wave's with their support rows) is in any list generation or a run reads.
+    // No wave card (of `wave`: one wave's cards, or every wave's with their support rows) is in any list generation or a run reads,
+    // except a card the wave gate holds (WaveGate: a frozen list held it as an unscripted stub before its wave; CardsWave3Proof
+    // checks that every reader of those lists still sees the stub).
     internal static void Pools(IReadOnlyCollection<string> wave, string label)
     {
-        var ids = new HashSet<string>(wave, StringComparer.Ordinal);
+        var ids = new HashSet<string>(wave.Where(id => !WaveGate.Holds(id)), StringComparer.Ordinal);
         string Leak(IEnumerable<Card> cards) => string.Join(",", cards.Where(c => c != null && ids.Contains(c.Id)).Select(c => c.Id).Distinct().Take(5));
         foreach (string name in LegacyGenerationV1.Names)
             Check(!LegacyGenerationV1.Ids(name).Any(ids.Contains), "frozen legacy list " + name + " holds no wave card");
@@ -97,9 +100,9 @@ internal static class CardsWave1Proof
     // Each reprint has its original's whole behaviour; the 57 Core reprints keep theirs.
     private static void Reprints(Dictionary<string, string> originals)
     {
-        // The registry also holds wave 2's reprints (CardsWave2Proof.ReprintCount, checked there).
-        Check(SabberStoneCore.CardSets.Client.Reprints.ByDbfId.Count == CoreReprintCount + ReprintCount + CardsWave2Proof.ReprintCount,
-            "reprint registry: 57 Core reprints, the wave's 635 and wave 2's");
+        // The registry also holds the later waves' reprints (CardsWave2Proof/CardsWave3Proof.ReprintCount, checked there).
+        Check(SabberStoneCore.CardSets.Client.Reprints.ByDbfId.Count == CoreReprintCount + ReprintCount + CardsWave2Proof.ReprintCount
+            + CardsWave3Proof.ReprintCount, "reprint registry: 57 Core reprints, the wave's 635 and the later waves'");
         int core = 0;
         foreach (var (dbf, originalDbf) in SabberStoneCore.CardSets.Client.Reprints.ByDbfId)
         {

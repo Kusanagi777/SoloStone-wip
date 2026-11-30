@@ -810,7 +810,7 @@ Guard("BDF", () =>
             && tokenAdd == "Cannot add Mirror Image: not a collectible card.",
         (token == null ? "no card" : "collectible " + token.Collectible) + " / " + (tokenReason ?? "null") + " / " + string.Join("|", tokenDeck) + " / " + tokenAdd);
 
-    // Cards waves 1 and 2 (CardSets/Client/AddedCards) are playable, never offered: before a wave a wave id was "missing" (no
+    // Cards waves 1 to 3 (CardSets/Client/AddedCards) are playable, never offered: before a wave a wave id was "missing" (no
     // card); now it is refused by name before any other rule. Argent Squire's Core reprint CORE_EX1_008 (its original EX1_008 is
     // a legal neutral) is one nothing else would refuse; the editor's add of it as a non-candidate gives the same code. Every
     // wave's cards are checked (AddedCards.Ids), wave 2's Classic-format copies too.
@@ -823,7 +823,7 @@ Guard("BDF", () =>
     string waveWant = DungeonRunValidator.WaveCardCode + " " + waveSquire;
     Check("BD32 every wave card (AddedCards: wave 1's 666 and wave 2's) is \"wave-card\" in CardReason, before any other rule; Argent Squire's Core reprint is, its original EX1_008 is legal; "
         + "DeckReasons names it, the editor's AddCode of it is \"wave-card CORE_EX1_008\" and the add refusal says \"Cannot add Argent Squire: not a card this run can use.\"",
-        waveReasons.Count == 666 + SabberStoneCore.CardSets.Client.AddedCards.Wave2.Count && waveReasons.All(w => w.r == DungeonRunValidator.WaveCardCode) && waveReasons.Any(w => w.id == waveSquire)
+        waveReasons.Count == SabberStoneCore.CardSets.Client.AddedCards.Ids.Count && waveReasons.All(w => w.r == DungeonRunValidator.WaveCardCode) && waveReasons.Any(w => w.id == waveSquire)
             && DungeonRunBuild.CardReason("EX1_008", mage, pol) == null && waveDeck.SequenceEqual(new[] { waveWant })
             && waveEditor.Code == waveWant && waveEditor.EngineId == waveSquire && waveAdd == "Cannot add Argent Squire: not a card this run can use.",
         string.Join(",", waveReasons.Where(w => w.r != DungeonRunValidator.WaveCardCode).Take(10).Select(w => w.id + "=" + (w.r ?? "null")))

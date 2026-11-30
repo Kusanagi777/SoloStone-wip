@@ -33,9 +33,9 @@ internal static class CoreReprintsProof
         LoaderBoundaries();
         AttackRegressions();
         GrizzlyHealthLoss();
-        // The registry also holds the 635 Wild reprints of cards wave 1 and wave 2's hidden Core copies of its own cards
-        // (CardsWave1Proof and CardsWave2Proof check them); the 57 below stay the Core ones.
-        Check(Reprints.ByDbfId.Count == 57 + CardsWave1Proof.ReprintCount + CardsWave2Proof.ReprintCount, "registry keyed by dbfId");
+        // The registry also holds the 635 Wild reprints of cards wave 1 and the reprint rows of waves 2 and 3 (CardsWave1Proof,
+        // CardsWave2Proof and CardsWave3Proof check them); the 57 below stay the Core ones.
+        Check(Reprints.ByDbfId.Count == 57 + CardsWave1Proof.ReprintCount + CardsWave2Proof.ReprintCount + CardsWave3Proof.ReprintCount, "registry keyed by dbfId");
         Check(Reprints.ByDbfId.Count(pair => !AddedCards.Contains(Cards.FromAssetId(pair.Key).Id)) == 57, "57 Core reprints outside the wave");
         var localOverrides = typeof(StandardCardAttribute).Assembly.GetTypes()
             .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))

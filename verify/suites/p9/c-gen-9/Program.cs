@@ -93,9 +93,10 @@ string[] Thirty(string id) => Enumerable.Repeat(id, 30).ToArray();
 // fixed-choice mechanism cards (Kazakus's potion bases, written by KazakusPower; Kobold Hermit's four basic Totems, the whole
 // choice) and cards whose whole text is keywords their own tags carry (Murmy's "Reborn"). The mechanism list is frozen here,
 // independent of DungeonRunAdmission.GenerationMechanismIds; the keyword exemption is the admission's PlaysFromTags, whose
-// result set is pinned below (U4), so a change to the heuristic shows.
+// result set is pinned below (U4), so a change to the heuristic shows. Implemented is read through the wave gate (WaveGate): a
+// card a wave scripted that the frozen lists hold reads as the stub it was, so these pins hold across the waves.
 var mechanismIds = new HashSet<string>(StringComparer.Ordinal) { "AT_132_SHAMANa", "AT_132_SHAMANb", "AT_132_SHAMANc", "AT_132_SHAMANd", "CFM_621t", "CFM_621t14", "CFM_621t15" };
-bool Unscripted(Card card) => card != null && !card.Implemented && !mechanismIds.Contains(card.Id) && !DungeonRunAdmission.PlaysFromTags(card);
+bool Unscripted(Card card) => card != null && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !mechanismIds.Contains(card.Id) && !DungeonRunAdmission.PlaysFromTags(card);
 var unscriptedAll = new HashSet<string>(Cards.All.Where(Unscripted).Select(c => c.Id), StringComparer.Ordinal);
 var legacyIds = OfflineCardPools.LegacyGeneratedIds();
 var legacyNames = OfflineCardPools.LegacyPoolNames();
@@ -234,7 +235,7 @@ Guard("U", () =>
     // LegacyPoolNames leaves the Entourage pools out by construction, so only the counts can fail.)
     Check("U3 the legacy pools hold 2924 distinct ids over 88 pools (pinned)", legacyIds.Count == 2924 && legacyNames.Count == 88,
         legacyIds.Count + " ids, " + legacyNames.Count + " pools");
-    var keywordOnly = legacyIds.Select(C).Where(c => c != null && !c.Implemented && !mechanismIds.Contains(c.Id) && DungeonRunAdmission.PlaysFromTags(c)).Select(c => c.Id).ToList();
+    var keywordOnly = legacyIds.Select(C).Where(c => c != null && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !mechanismIds.Contains(c.Id) && DungeonRunAdmission.PlaysFromTags(c)).Select(c => c.Id).ToList();
     Note("keyword-only unscripted pool cards exempted (" + keywordOnly.Count + ", " + Hash(keywordOnly) + "): " + string.Join(",", keywordOnly));
     Check("U4 the keyword-only exemptions are the 6 pool cards whose whole text is keywords (DRG_061 DRG_065 DRG_239 ULD_193 ULD_450 ULD_723); each carries every keyword it names and is not a hero",
         keywordOnly.SequenceEqual(new[] { "DRG_061", "DRG_065", "DRG_239", "ULD_193", "ULD_450", "ULD_723" }) && keywordOnly.All(id => { var c = C(id); string tx = (c.Text ?? "").ToLowerInvariant();
@@ -374,7 +375,7 @@ Guard("C", () =>
         var g = Ready(BasePlan(false, excluded), seed);
         return g;
     }
-    IEnumerable<string> Scripted(IEnumerable<Card> pool, int n) => pool.Where(c => c.Implemented && !c.IsSecret).Select(c => c.Id).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(n);
+    IEnumerable<string> Scripted(IEnumerable<Card> pool, int n) => pool.Where(c => SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !c.IsSecret).Select(c => c.Id).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(n);
     void Site(string name, IReadOnlyList<Card> pool, int keepN, Func<Game, IEnumerable<string>> once, int tries = 12, bool anyCard = false)
     {
         var keep = (anyCard ? pool.Select(c => c.Id).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(keepN) : Scripted(pool, keepN)).ToList();

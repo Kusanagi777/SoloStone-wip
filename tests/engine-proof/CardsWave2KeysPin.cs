@@ -22,7 +22,7 @@ internal static class CardsWave2KeysPin
             .Keys.Cast<string>().ToArray();
         static string Owner(string key) => key.StartsWith("card/", StringComparison.Ordinal) ? key.Substring(5, key.IndexOf('/', 5) - 5) : null;
         var actual = Field("_definitions").Select(k => (Kind: "key", Key: k)).Concat(Field("_recipes").Select(k => (Kind: "recipe", Key: k)))
-            .Where(p => AddedCards.WaveOf(Owner(p.Key)) != 0)
+            .Where(p => AddedCards.WaveOf(Owner(p.Key)) is 1 or 2)
             .Select(p => (p.Kind, Owner: Owner(p.Key), Path: p.Key.Substring(("card/" + Owner(p.Key) + "/v1/").Length)))
             .OrderBy(p => p.Owner, StringComparer.Ordinal).ThenBy(p => p.Kind, StringComparer.Ordinal).ThenBy(p => p.Path, StringComparer.Ordinal).ToArray();
         if (Environment.GetEnvironmentVariable("SOLOSTONE_WAVE2_KEYS_DUMP") == "1")
