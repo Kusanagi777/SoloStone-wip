@@ -93,11 +93,20 @@ var added = new Dictionary<string, (string Kind, string Why)>(StringComparer.Ord
 string[] newFlags = { "attackRedirect", "charge", "windfury", "statSwap", "fatigue", "handAdd", "manaIdentity", "room" };
 // Value changes of reference fields that step 9 made on purpose and that no released run reads as play: (object, dump line now,
 // the reference's line, cause). Each is put back before hashing, so everything else of the object must still equal the reference.
+// Thrud's Heroic fill (encounters regenerated at 60c24d5): the upstream 0.4.0 merge's 37.0 card data (e004e3e) names UNG_856
+// "Spore Hallucination", the wiki's name in Thrud's Heroic list; under the old name "Hallucination" that row resolved to no card
+// and the fill skipped it. It now resolves, is admitted and takes the first Heroic slot, so the last one, Vendetta, drops.
+const string ThrudFill = "37.0 card data (e004e3e): the Heroic row \"Spore Hallucination\" now resolves to UNG_856, the first Heroic fill; "
+    + "DAL_716 Vendetta, the last, drops out of the 30";
 var attributed = new List<(string Key, string Now, string Then, string Cause)>
 {
     ("boss:gila_48_infinite_toki", ".Source.Substitutions[1].Reason=admission:nemesis-rejected-restart", ".Source.Substitutions[1].Reason=unscripted",
         "lane X: GILA_BOSS_48t Alternate Timeline is scripted now (the restart path) but stays out of Toki's deck until the stage-4 gate, so the deck's "
         + "substitution reason moved from \"unscripted\" to \"admission:nemesis-rejected-restart\"; the deck's cards are the reference's"),
+    ("boss:ulda_65_thrud", ".Source.Substitutions[5].Used=UNG_856", ".Source.Substitutions[5].Used=EX1_124", ThrudFill),
+    ("boss:ulda_65_thrud", ".Source.Substitutions[6].Used=EX1_124", ".Source.Substitutions[6].Used=OG_330", ThrudFill),
+    ("boss:ulda_65_thrud", ".Source.Substitutions[7].Used=OG_330", ".Source.Substitutions[7].Used=DAL_416", ThrudFill),
+    ("boss:ulda_65_thrud", ".Source.Substitutions[8].Used=DAL_416", ".Source.Substitutions[8].Used=DAL_716", ThrudFill),
 };
 string FlagsOut(string line)
 {
