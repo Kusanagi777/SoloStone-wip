@@ -359,12 +359,24 @@ namespace SabberStoneCore.Model
 					case PlayReq.REQ_FRIENDLY_DEATHRATTLE_MINION_DIED_THIS_GAME:
 						PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyDeathrattleMinionDiedThisGame;
 						break;
+					case PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_TURN:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyMinionDiedThisTurn;
+						break;
+					case PlayReq.REQ_FRIENDLY_REBORN_MINION_DIED_THIS_GAME:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyRebornMinionDiedThisGame;
+						break;
+					case PlayReq.REQ_MINION_DIED_THIS_GAME:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqMinionDiedThisGame;
+						break;
 					case PlayReq.REQ_FRIENDLY_MINION_OF_RACE_DIED_THIS_TURN:
 						PlayAvailabilityPredicate +=
 							TargetingPredicates.ReqFriendlyMinionOfRaceDiedThisTurn((Race) requirement.Value);
 						break;
 					case PlayReq.REQ_MUST_PLAY_OTHER_CARD_FIRST:
 						PlayAvailabilityPredicate += (c, card) => false;
+						break;
+					case PlayReq.REQ_CANNOT_PLAY_THIS:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqCannotPlayThis;
 						break;
 					//	REQ_STEADY_SHOT
 					//	REQ_MINION_OR_ENEMY_HERO	//	Steady Shot
@@ -594,12 +606,24 @@ namespace SabberStoneCore.Model
 				case PlayReq.REQ_FRIENDLY_DEATHRATTLE_MINION_DIED_THIS_GAME:
 					PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyDeathrattleMinionDiedThisGame;
 					break;
+				case PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_TURN:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyMinionDiedThisTurn;
+					break;
+				case PlayReq.REQ_FRIENDLY_REBORN_MINION_DIED_THIS_GAME:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyRebornMinionDiedThisGame;
+					break;
+				case PlayReq.REQ_MINION_DIED_THIS_GAME:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqMinionDiedThisGame;
+					break;
 				case PlayReq.REQ_FRIENDLY_MINION_OF_RACE_DIED_THIS_TURN:
 					PlayAvailabilityPredicate +=
 						TargetingPredicates.ReqFriendlyMinionOfRaceDiedThisTurn((Race) requirement.Value);
 					break;
 				case PlayReq.REQ_MUST_PLAY_OTHER_CARD_FIRST:
 					PlayAvailabilityPredicate += (c, card) => false;
+					break;
+				case PlayReq.REQ_CANNOT_PLAY_THIS:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqCannotPlayThis;
 					break;
 				//	REQ_STEADY_SHOT
 				//	REQ_MINION_OR_ENEMY_HERO	//	Steady Shot

@@ -148,7 +148,10 @@ internal static class CostPaymentProof
         foreach (int cost in new[] { 0, 3 })
         {
             var game = HeroDivineShieldProof.NewGame(history); var p = game.Player1;
-            var scroll = Generic.DrawCard(p, Cards.FromId("LOOT_104")); scroll.Cost = cost;
+            // Shifting Scroll's HideStat card without its REQ_CANNOT_PLAY_THIS (73), which makes the real scroll never playable.
+            var hidden = Cards.FromId("LOOT_104").Clone(); hidden.PlayAvailabilityPredicate = null;
+            hidden.SetPlayRequirements(new Dictionary<PlayReq, int>());
+            var scroll = Generic.DrawCard(p, hidden); scroll.Cost = cost;
             bool Offered() => p.Options().Any(t => t is PlayCardTask && t.Source == scroll);
             Check(scroll.Card.HideStat && !Offered(), "HideStat suppresses affordable Mana option");
             p.BaseMana = 0;

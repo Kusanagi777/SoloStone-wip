@@ -121,6 +121,29 @@ namespace SabberStoneCore.Loader
 		public static readonly AvailabilityPredicate ReqFriendlyDeathrattleMinionDiedThisGame
 			= (c, card) => c.GraveyardZone.Any(q => q is Minion m && m.ToBeDestroyed && m.Card[GameTag.DEATHRATTLE] == 1);
 
+		/// <summary>
+		/// REQ_FRIENDLY_MINION_DIED_THIS_TURN (53; DALA_BOSS_09p Repeat History): a friendly minion died this turn. The engine's
+		/// counter of the client tag NUM_FRIENDLY_MINIONS_THAT_DIED_THIS_TURN, which every turn start resets for both players.
+		/// </summary>
+		public static readonly AvailabilityPredicate ReqFriendlyMinionDiedThisTurn
+			= (c, card) => c.NumFriendlyMinionsThatDiedThisTurn > 0;
+
+		/// <summary>
+		/// REQ_FRIENDLY_REBORN_MINION_DIED_THIS_GAME (89; ULDA_BOSS_02p Mummy Ritual): a friendly minion with Reborn died this
+		/// game. Reborn is read from the dead minion's card, as REQ_FRIENDLY_DEATHRATTLE_MINION_DIED_THIS_GAME reads Deathrattle:
+		/// whether retail also counts a minion that had Reborn only from an enchantment (or had lost it) is not documented
+		/// (HearthstoneJSON 36393 names the requirement only), so the engine's printed-tag reading is kept.
+		/// </summary>
+		public static readonly AvailabilityPredicate ReqFriendlyRebornMinionDiedThisGame
+			= (c, card) => c.GraveyardZone.Any(q => q is Minion m && m.ToBeDestroyed && m.Card[GameTag.REBORN] == 1);
+
+		/// <summary>REQ_MINION_DIED_THIS_GAME (90; ULDA_BOSS_04p Belch): a minion of either player died this game.</summary>
+		public static readonly AvailabilityPredicate ReqMinionDiedThisGame
+			= (c, card) => ReqFriendlyMinionDiedThisGame(c, card) || ReqFriendlyMinionDiedThisGame(c.Opponent, card);
+
+		/// <summary>REQ_CANNOT_PLAY_THIS (73; LOOT_104 Shifting Scroll, DALA_701 The Box): never playable.</summary>
+		public static readonly AvailabilityPredicate ReqCannotPlayThis = (c, card) => false;
+
 		/// <summary>REQ_TARGET_IF_AVAILABLE_AND_MINIMUM_SPELLS_PLAYED_THIS_TURN (TRL_522 Wartbringer): the owner played at least
 		/// <paramref name="value"/> spells this turn.</summary>
 		public static AvailabilityPredicate MinimumSpellsPlayedThisTurn(int value)
