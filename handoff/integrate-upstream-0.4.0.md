@@ -735,6 +735,26 @@ nothing). Not fixed here; seeds07-19000 keeps its wave-6 baseline. Recommendatio
 power use whose target has no evolve candidate, and a check that the boss pilot never repeats an option that leaves the
 state unchanged.
 
+Fixed after the landing on `wip/fix3` (`d0e2ffe`), not yet landed: Evolvomancy (LOOTA_BOSS_06p) and Greater Evolution
+(LOOTA_BOSS_29p) carry a target predicate, so a minion with no scripted minion of its Cost + N is not a choice (A New
+Face's rule, GILA_BOSS_56p). The results it moves, each waiting for the owner's re-record with the other fixes:
+- seeds07-19000: game 6 `FAULT` -> `boss`, the summary's faults 1 -> 0; no other line.
+- c-enc-07: A13b reworded, A13c, A13d and A14b new, RESULT 161 -> 164.
+- randplay: the `regkeys(nonTB)` line, 2678 hash 400302520565D8B1 -> 2680 hash 08642A25A93A78D2. ContinuationRegistry
+  registers every Card definition field, so the two predicates add the keys
+  `card/LOOTA_BOSS_06p/v1/<SourceTargetingPredicate>k__BackingField` and the same for 29p (25 predicate keys, was 23).
+  Snapshot bytes, the schema fingerprint, every existing key, the games and the digest do not move: a Card is written as
+  its id, and delegates are not definition types. `HANDOFF.md`'s "regkeys 2678" is the landing's figure.
+
+Measured unchanged: c-gen-9, which plays both Blackseeds (games 166 and 246), byte-identical to its baseline; and the
+Blackseed modes the diagnosis reran (enc07a, enc07b, shrine07, sweep25-c, the 18 cross-w2-DALA modes). Still open:
+Evolvomancy's adaptation note in `data/dungeon-run/reference/encounters/F07.json` (copied into
+`tools/restoration-ledger/curation.json`) still says the minion stays as it is. Regenerating it waits for a data pass,
+because `verify/bin/gen.sh` is not byte-identical on this tree before any edit: it moves enc-ulda_65_thrud's deck fill
+(DAL_716 out, UNG_856 in), the ledger's name for UNG_856 (now "Spore Hallucination") and its counts. Retail rerolls an Evolve with no
+candidate at the nearest Cost (hearthstone.wiki.gg/wiki/Transform, patch 16.0); the engine models that nowhere (OG_027,
+A New Face), so a later change to retail reroll semantics should revisit all three together.
+
 A related latent fault: at `5a4f50d` and `073d8f0`, w2 enc08 faults with a NullReferenceException at turn 0 (loot_38_vex
 against GILA_600h / mh_darius_militia). BASE and LAND do not reach that game, so it does not show in LAND, but the code
 path is probably still there.
