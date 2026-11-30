@@ -274,7 +274,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// The boss AI's policy (the Power helper's rule) for a clickable power registered with Add (a power with valued play
-		/// requirements or a shape): set after its registration, in the same family.
+		/// requirements or a shape): set after its registration, in the same family. Only the parts passed are set; a part left
+		/// null keeps what the registration gave it (a Power call's worth or worthTarget stays when a later Policy adds worthPlay).
 		/// </summary>
 		/// <remarks><paramref name="worthPlay"/>: the boss AI's policy on its own hand cards while it holds this power (<see cref="EncounterCard.WorthPlay"/>).</remarks>
 		private static void Policy(string id, Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null,
@@ -282,9 +283,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			EncounterCard entry = Entries.Single(e => e.Id == id);
 			if (entry.Kind != EncounterCardKind.Power) throw new InvalidOperationException("A policy belongs to a clickable power: " + id);
-			entry.Worth = worth;
-			entry.WorthTarget = worthTarget;
-			entry.WorthPlay = worthPlay;
+			if (worth != null) entry.Worth = worth;
+			if (worthTarget != null) entry.WorthTarget = worthTarget;
+			if (worthPlay != null) entry.WorthPlay = worthPlay;
 		}
 
 		/// <summary>
