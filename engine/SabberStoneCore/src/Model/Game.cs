@@ -1859,12 +1859,13 @@ namespace SabberStoneCore.Model
 		[NonSerialized] private int _cleanupCycles;
 
 		/// <summary>
-		/// True once a cleanup ran out of <see cref="MaxCleanupCycles"/>: the game is over, and later cleanups resolve nothing.
+		/// True once a cleanup ran out of <see cref="MaxCleanupCycles"/> or a triggered attack would nest deeper than
+		/// <see cref="MaxTriggeredAttackDepth"/>: the game is over, and later cleanups and triggered attacks resolve nothing.
 		/// Runtime-only (never in a snapshot): it is only ever true on a finished game. Clone copies it so clones stay exact.
 		/// </summary>
 		[field: NonSerialized] public bool CycleBudgetExhausted { get; private set; }
 
-		/// <summary>Called once, with a short reason, when a cleanup runs out of its cycle budget.</summary>
+		/// <summary>Called once, with a short reason, when a cleanup runs out of its cycle budget or triggered attacks nest too deep.</summary>
 		[field: NonSerialized] public Action<string> CycleBudgetExhaustedDiagnostic { get; set; }
 
 		// The rulebook repeats Death Phases "until no new Deaths occur" and states no limit, and no source says what retail
@@ -1877,10 +1878,29 @@ namespace SabberStoneCore.Model
 			DeadMinions.Clear();
 			DeadBoardObjects.Clear();
 			SummonedMinions.Clear();
-			if (CycleBudgetExhausted) return false;
+			EndUnsettled($"Cleanup cycle limit={MaxCleanupCycles}", Logging
+				? $"Cleanup stopped after {MaxCleanupCycles} Death Phases and Summon Resolution passes without settling; the game ends." : "");
+			return false;
+		}
+
+		/// <summary>
+		/// Triggered attacks (<see cref="Tasks.SimpleTasks.AttackTask"/>) that may run nested inside one another. A triggered attack
+		/// resolves inside the damage event that triggered it, so a trigger fed by its own attack recurses on the stack: Barricade
+		/// Basher with Armorsmith against a defender that cannot die never ends. One nested level costs about 8 KB of stack, so
+		/// 32 levels fit a 1 MB thread; no finite chain seen goes past 7.
+		/// </summary>
+		public const int MaxTriggeredAttackDepth = 32;
+		// Transient: a snapshot is taken only between actions, when no triggered attack is running.
+		[NonSerialized] internal int TriggeredAttackDepth;
+
+		// A loop that does not end on its own (the cleanup cycle budget, the triggered attack depth) ends the game: a draw, unless
+		// a hero already lost. Later cleanups and triggered attacks resolve nothing (CycleBudgetExhausted). Engine choice, not a
+		// rulebook rule: retail's turn limit also ends an unbounded game in a draw.
+		internal void EndUnsettled(string message, string log)
+		{
+			if (CycleBudgetExhausted) return;
 			CycleBudgetExhausted = true;
-			string message = $"Cleanup cycle limit={MaxCleanupCycles}";
-			Log(LogLevel.WARNING, BlockType.PLAY, "Game", !Logging ? "" : $"Cleanup stopped after {MaxCleanupCycles} Death Phases and Summon Resolution passes without settling; the game ends.");
+			Log(LogLevel.WARNING, BlockType.PLAY, "Game", log);
 			if (State != State.COMPLETE)
 			{
 				bool decided = Player1.PlayState == PlayState.LOSING || Player1.PlayState == PlayState.CONCEDED
@@ -1894,7 +1914,6 @@ namespace SabberStoneCore.Model
 			}
 			try { CycleBudgetExhaustedDiagnostic?.Invoke(message); }
 			catch { } // Diagnostic sinks cannot interrupt an authoritative action.
-			return false;
 		}
 
 		// Summon Resolution Step: "whenever you summon" triggers for the summons of the Phase that just ended.
