@@ -662,7 +662,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (game.ExcludesGeneratedSecretsFor(c.PlayerId)) return Array.Empty<Card>();
 			if (!Cards.FormatTypeClassCards(game.FormatType).TryGetValue(cardClass, out var classCards)) return Array.Empty<Card>();
 			var excluded = game.ExcludedGeneratedIds;
-			return classCards.Where(card => card != null && card.IsSecret && card.Implemented && (excluded == null || !excluded.Contains(card.Id)))
+			return classCards.Where(card => card != null && card.IsSecret && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && (excluded == null || !excluded.Contains(card.Id)))
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(g => g.First())
 				.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}

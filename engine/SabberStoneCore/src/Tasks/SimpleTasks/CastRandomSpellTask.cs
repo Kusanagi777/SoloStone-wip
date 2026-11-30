@@ -54,7 +54,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			do
 			{
 				randCard = cards[rnd.Next(cards.Length)];
-			} while (!randCard.Implemented || randCard.HideStat);
+			} while (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(randCard) || randCard.HideStat);
 
 			game.OnRandomHappened(true);
 

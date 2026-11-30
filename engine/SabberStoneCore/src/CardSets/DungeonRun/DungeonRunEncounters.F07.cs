@@ -79,7 +79,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			using (g.GenerateFor(target.Controller))
 				return RandomCardTask.GetCardList(source, CardType.MINION)
-					.Where(card => card.Implemented && card.Type == CardType.MINION)
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 

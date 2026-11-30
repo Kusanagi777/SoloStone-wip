@@ -85,7 +85,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static IReadOnlyList<Card> ResourcefulnessWeapons(Controller c, IEntity source)
 		{
 			using (c.Game.GenerateFor(c))
-				return RandomCardTask.GetCardList(source, CardType.WEAPON).Where(card => card.Implemented && card.Type == CardType.WEAPON)
+				return RandomCardTask.GetCardList(source, CardType.WEAPON).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.WEAPON)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 

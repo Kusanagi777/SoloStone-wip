@@ -61,7 +61,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Game game = c.Game;
 			return game.Player1.PlayHistory.Concat(game.Player2.PlayHistory).Select(e => e.SourceCard)
 				.Where(card => card != null && card.Type == CardType.SPELL && card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID
-					&& card.Implemented && !(game.FiltersGenerated && game.BlocksGenerated(card)))
+					&& SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !(game.FiltersGenerated && game.BlocksGenerated(card)))
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(g => g.First())
 				.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
@@ -119,7 +119,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Only a weapon that broke: one replaced by a newly equipped weapon leaves the hero armed, and equipping over it
 			// would destroy that weapon in turn.
 			if (c.Hero.Weapon != null) return;
-			var pool = RandomCardTask.GetCardList(s, CardType.WEAPON).Where(card => card.Implemented && card.Type == CardType.WEAPON)
+			var pool = RandomCardTask.GetCardList(s, CardType.WEAPON).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.WEAPON)
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
 			if (pool.Count == 0) return;
 			stack.Playables = new[] { Entity.FromCard(c, pool[g.Random.Next(pool.Count)]) };

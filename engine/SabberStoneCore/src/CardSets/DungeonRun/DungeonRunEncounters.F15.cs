@@ -52,7 +52,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var pool = RuleMinions(g, c, source, "totem", card => card.IsRace(Race.TOTEM)).ToList();
 			using (g.GenerateFor(c))
 				foreach (Card basic in BasicTotems.Select(Cards.FromId))
-					if (basic != null && basic.Implemented && !g.BlocksGenerated(basic) && pool.All(p => p.Id != basic.Id)) pool.Add(basic);
+					if (basic != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(basic) && !g.BlocksGenerated(basic) && pool.All(p => p.Id != basic.Id)) pool.Add(basic);
 			return pool;
 		}
 

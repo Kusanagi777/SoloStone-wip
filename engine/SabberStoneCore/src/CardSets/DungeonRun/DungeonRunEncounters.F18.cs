@@ -54,7 +54,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static IReadOnlyList<Card> ArcaneRunesPool(Game g, Controller c)
 		{
 			using (g.GenerateFor(c))
-				return ArcaneRunes.Select(Cards.FromId).Where(card => card != null && card.Implemented && !g.BlocksGenerated(card)).ToArray();
+				return ArcaneRunes.Select(Cards.FromId).Where(card => card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !g.BlocksGenerated(card)).ToArray();
 		}
 
 		/// <summary>DALA_BOSS_70p Bombardment is loaded: never fired, or <see cref="BombardmentReload"/> game turns have passed since its last shot.</summary>

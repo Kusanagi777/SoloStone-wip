@@ -19,9 +19,11 @@ namespace SabberStoneCore.CardSets.Client
     /// card needs are rows of the wave too (<see cref="Wave2Support"/>), never in a wave list: nobody puts them in a deck.
     /// The cards are playable, not offered: nothing that existed before a wave changes with it. They stay out of the live
     /// Demon Hunter and Death Knight lists (Cards.Wild/Standard, read by the Dungeon Run and its boss Secret pool), the AI's
-    /// Secret fallback, the client set projection, and are visited last for the snapshot continuation keys; no wave card is
-    /// in the frozen legacy lists (LegacyGenerationV1) or the offline pool catalog. A card in the frozen lists is never a wave
-    /// card: implementing it would change what the frozen lists' Implemented filters (Dungeon Run generation) draw.
+    /// Secret fallback, the client set projection, and are visited last for the snapshot continuation keys; no card of waves 1
+    /// and 2 is in the frozen legacy lists (LegacyGenerationV1) or the offline pool catalog. Wave 3 (2026-11-30, in chunks): the
+    /// remaining trivial and easy cards, among them unscripted stubs the frozen lists hold (rows the file already had,
+    /// <see cref="Wave3PriorRows"/>); those are behind the wave gate (<see cref="WaveGate"/>): every Implemented filter of
+    /// random generation and of the Dungeon Run reads them as the stubs they were, so no draw moves.
     /// Every rule that keeps a wave out asks <see cref="Contains"/>, which covers every wave.
     /// </summary>
     public static class AddedCards
@@ -204,14 +206,54 @@ namespace SabberStoneCore.CardSets.Client
             "YOP_022e", "YOP_026e",
         });
 
+        /// <summary>Wave 3, ordinal (the chunks add to it; collectible cards only; the same ids as overrides `waves` entry 3).</summary>
+        public static IReadOnlyList<string> Wave3 { get; } = Array.AsReadOnly(new[]
+        {
+            "CORE_DRG_026", "CORE_DRG_226", "CORE_DRG_229", "CORE_EX1_164", "CORE_EX1_178", "CORE_EX1_573", "CORE_ICC_314", "CORE_ICC_832",
+            "CORE_ICC_854", "CORE_LOE_076", "CORE_LOOT_204", "DRG_010", "DRG_020", "DRG_023", "DRG_024", "DRG_026",
+            "DRG_061", "DRG_065", "DRG_066", "DRG_067", "DRG_070", "DRG_073", "DRG_079", "DRG_081",
+            "DRG_084", "DRG_102", "DRG_106", "DRG_107", "DRG_206", "DRG_211", "DRG_213", "DRG_215",
+            "DRG_216", "DRG_226", "DRG_229", "DRG_239", "DRG_256", "DRG_301", "DRG_309", "DRG_310",
+            "DRG_312", "DRG_313", "DRG_500", "GVG_112", "GVG_122", "LOE_023", "TRL_345", "TRL_532",
+            "ULD_133", "ULD_165", "ULD_168", "ULD_171", "ULD_178", "ULD_183", "ULD_184", "ULD_190",
+            "ULD_191", "ULD_193", "ULD_271", "ULD_272", "ULD_280", "ULD_450", "ULD_723", "VAN_EX1_112",
+            "VAN_EX1_166", "VAN_EX1_178", "WON_302",
+        });
+
+        /// <summary>
+        /// The rows wave 3 added for its cards' Choose One options, tokens and enchantments, ordinal (as <see cref="Wave2Support"/>).
+        /// A row the file already had that a wave-3 card names (an enchantment stub such as ULD_183e) gains its definition with the
+        /// card and is no row of the wave.
+        /// </summary>
+        public static IReadOnlyList<string> Wave3Support { get; } = Array.AsReadOnly(new[]
+        {
+            "VAN_EX1_166a", "VAN_EX1_166b", "VAN_EX1_178a", "VAN_EX1_178b",
+        });
+
+        /// <summary>
+        /// The wave-3 cards whose rows the file already had (unscripted stubs until their wave), ordinal: rows, identity keys and
+        /// (having had no callback) continuation keys stay what they were (<see cref="PriorRows"/>).
+        /// </summary>
+        public static IReadOnlyList<string> Wave3PriorRows { get; } = Array.AsReadOnly(new[]
+        {
+            "DRG_010", "DRG_020", "DRG_023", "DRG_024", "DRG_026", "DRG_061", "DRG_065", "DRG_066",
+            "DRG_067", "DRG_070", "DRG_073", "DRG_079", "DRG_081", "DRG_084", "DRG_102", "DRG_106",
+            "DRG_107", "DRG_206", "DRG_211", "DRG_213", "DRG_215", "DRG_216", "DRG_226", "DRG_229",
+            "DRG_239", "DRG_256", "DRG_301", "DRG_309", "DRG_310", "DRG_312", "DRG_313", "DRG_500",
+            "GVG_112", "GVG_122", "LOE_023", "TRL_345", "TRL_532", "ULD_133", "ULD_165", "ULD_168",
+            "ULD_171", "ULD_178", "ULD_183", "ULD_184", "ULD_190", "ULD_191", "ULD_193", "ULD_271",
+            "ULD_272", "ULD_280", "ULD_450", "ULD_723",
+        });
+
         /// <summary>Every wave card, wave by wave.</summary>
-        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).ToArray());
+        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).ToArray());
 
         private static readonly HashSet<string> CardIds = new HashSet<string>(Ids, StringComparer.Ordinal);
 
         // Wave of each listed id; 0 marks an id listed twice (Validate refuses it).
         private static readonly Dictionary<string, int> Waves = Wave1.Select(id => (id, wave: 1)).Concat(Wave2.Select(id => (id, wave: 2)))
-            .Concat(Wave2Support.Select(id => (id, wave: 2))).GroupBy(p => p.id, StringComparer.Ordinal)
+            .Concat(Wave2Support.Select(id => (id, wave: 2))).Concat(Wave3.Select(id => (id, wave: 3)))
+            .Concat(Wave3Support.Select(id => (id, wave: 3))).GroupBy(p => p.id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().wave : 0, StringComparer.Ordinal);
 
         /// <summary>True for a card some wave added, of any wave (a support row is not a card of the wave).</summary>
@@ -228,11 +270,25 @@ namespace SabberStoneCore.CardSets.Client
             new Dictionary<string, string>(StringComparer.Ordinal) { ["CORE_CS2_231"] = "CS2_231" });
 
         /// <summary>
-        /// Every row the card file had before a wave that the wave makes playable, ordinal: the prior-row reprints and, in wave 2,
-        /// VAN_EX1_572 (a loaded overlay row with no definition until its batch gave it one). Their rows, identity keys and (having
-        /// had no definition) continuation keys stay what they were.
+        /// Wave-3 prior rows that play as the current Core card of their name (the same text), through its behaviour
+        /// (Reprints.ApplyAdded) but with no reprint link: the prior row has the older dbf, and a link to the Core card would make
+        /// the Core card the root of both and move its identity key (CardIdentity joins the two by name as before).
         /// </summary>
-        public static IReadOnlyList<string> PriorRows { get; } = Array.AsReadOnly(new[] { "CORE_CS2_231", "VAN_EX1_572" });
+        internal static readonly IReadOnlyDictionary<string, string> PriorRowCopies = new ReadOnlyDictionary<string, string>(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["DRG_024"] = "CORE_DRG_024", ["DRG_107"] = "CORE_DRG_107", ["DRG_256"] = "CORE_DRG_256", ["LOE_023"] = "CORE_WON_096",
+                ["TRL_345"] = "CORE_TRL_345", ["ULD_133"] = "CORE_ULD_133", ["ULD_165"] = "CORE_ULD_165", ["ULD_178"] = "CORE_ULD_178",
+                ["ULD_191"] = "CORE_ULD_191", ["ULD_271"] = "CORE_ULD_271", ["ULD_280"] = "CORE_ULD_280",
+            });
+
+        /// <summary>
+        /// Every row the card file had before a wave that the wave makes playable, ordinal: the prior-row reprints, in wave 2
+        /// VAN_EX1_572 (a loaded overlay row with no definition until its batch gave it one) and in wave 3 its
+        /// <see cref="Wave3PriorRows"/>. Their rows, identity keys and (having had no definition) continuation keys stay what they were.
+        /// </summary>
+        public static IReadOnlyList<string> PriorRows { get; } = Array.AsReadOnly(new[] { "CORE_CS2_231", "VAN_EX1_572" }
+            .Concat(Wave3PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
 
         private static readonly HashSet<string> PriorRowIds = new HashSet<string>(PriorRows, StringComparer.Ordinal);
 
@@ -255,9 +311,38 @@ namespace SabberStoneCore.CardSets.Client
             foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
-            foreach (string id in Wave2Support)
+            foreach (string id in Wave2Support.Concat(Wave3Support))
                 if (!cards.TryGetValue(id, out Card card) || card.Collectible)
                     throw new InvalidDataException("Added support row missing or collectible: " + id);
+            foreach (string id in WaveGate.Ids)
+                if (!PriorRowIds.Contains(id))
+                    throw new InvalidDataException("A frozen list holds a wave card whose row the wave added: " + id);
         }
+    }
+
+    /// <summary>
+    /// The wave gate (wave 3 on). The frozen legacy lists (LegacyGenerationV1) hold some cards as unscripted stubs, and random
+    /// generation and the Dungeon Run filter what they read from those lists (and from the whole card list) by Implemented, so a
+    /// wave that scripts such a card would change what they draw. Those filters ask <see cref="Implemented"/> instead: a card
+    /// a wave added that a frozen list holds reads as the stub it was (not implemented), every other card as its own
+    /// Implemented. The card itself plays its script wherever it is played; it is only never drawn where it was not before.
+    /// Deck and play rules (Cards.IsFormatLegal, the wave lists' own checks) keep reading Card.Implemented.
+    /// </summary>
+    public static class WaveGate
+    {
+        private static readonly Lazy<HashSet<string>> Gated = new Lazy<HashSet<string>>(() =>
+        {
+            var frozen = new HashSet<string>(LegacyGenerationV1.Names.SelectMany(LegacyGenerationV1.Ids), StringComparer.Ordinal);
+            return new HashSet<string>(AddedCards.Ids.Where(frozen.Contains), StringComparer.Ordinal);
+        });
+
+        /// <summary>The wave cards the frozen legacy lists hold, ordinal.</summary>
+        public static IReadOnlyList<string> Ids => Gated.Value.OrderBy(id => id, StringComparer.Ordinal).ToArray();
+
+        /// <summary>True for a wave card that a frozen legacy list holds.</summary>
+        public static bool Holds(string id) => id != null && Gated.Value.Contains(id);
+
+        /// <summary>Card.Implemented as the frozen lists and the run's generation read it: false for a card the gate holds.</summary>
+        public static bool Implemented(Card card) => card != null && card.Implemented && !Holds(card.Id);
     }
 }

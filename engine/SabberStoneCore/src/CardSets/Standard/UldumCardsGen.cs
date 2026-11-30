@@ -28,7 +28,7 @@ namespace SabberStoneCore.CardSets.Standard
 				var pool = new List<Card>();
 				using (g.GenerateFor(null))
 					foreach (Card p in RandomCardTask.GetCardList(s, type, cardClass, race: race, gameTagFilter: tag == 0 ? null : new[] { tag }))
-						if (p.Implemented) pool.Add(p);
+						if (SabberStoneCore.CardSets.Client.WaveGate.Implemented(p)) pool.Add(p);
 				if (pool.Count == 0) { stack.Playables = new List<IPlayable>(); return; }
 				stack.Playables = new List<IPlayable> { Entity.FromCard(c, pool[g.Random.Next(pool.Count)]) };
 				g.OnRandomHappened(true);
@@ -1395,9 +1395,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("ULD_272", new CardDef(new Power
 			{
-				// TODO [ULD_272] Holy Ripple && Test: Holy Ripple_ULD_272
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: CS1_112 Holy Nova with 1, on all enemies.
+				PowerTask = ComplexTask.Create(
+					new DamageTask(1, EntityType.ENEMIES, true),
+					new HealTask(1, EntityType.FRIENDS))
 			}));
 
 			// ----------------------------------------- SPELL - PRIEST
@@ -1665,7 +1666,7 @@ namespace SabberStoneCore.CardSets.Standard
 						var pool = new List<Card>();
 						using (g.GenerateFor(null))
 							foreach (Card p in RandomCardTask.GetCardList(s, CardType.SPELL))
-								if (p.Implemented && p.Class != own && System.Array.IndexOf(classes, p.Class) >= 0) pool.Add(p);
+								if (SabberStoneCore.CardSets.Client.WaveGate.Implemented(p) && p.Class != own && System.Array.IndexOf(classes, p.Class) >= 0) pool.Add(p);
 						var picks = new List<IPlayable>(2);
 						for (int i = 0; i < 2 && pool.Count > 0; i++) picks.Add(Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
 						if (picks.Count > 0) g.OnRandomHappened(true);
@@ -1892,10 +1893,12 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("ULD_171", new CardDef(new Power
 			{
-				// TODO [ULD_171] Totemic Surge && Test: Totemic Surge_ULD_171
+				// Cards wave 3: AT_049 Thunder Bluff Valiant's Totem buff.
 				InfoCardId = "ULD_171e",
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = ComplexTask.Create(
+					new IncludeTask(EntityType.MINIONS),
+					new FilterStackTask(SelfCondition.IsRace(Race.TOTEM)),
+					new AddEnchantmentTask("ULD_171e", EntityType.STACK))
 			}));
 
 			// ----------------------------------------- SPELL - SHAMAN
@@ -1987,10 +1990,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// PlayReq:
 			// - REQ_FRIENDLY_TARGET = 0
 			// --------------------------------------------------------
-			cards.Add("ULD_171e", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_FRIENDLY_TARGET,0}}, new Power
+			cards.Add("ULD_171e", new CardDef(new Power
 			{
-				// TODO [ULD_171e] Big Surge && Test: Big Surge_ULD_171e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_171e")
+				// Cards wave 3: "+2 Attack."
+				Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_171e")
 			}));
 
 			// ----------------------------------- ENCHANTMENT - SHAMAN
@@ -2128,10 +2131,9 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("ULD_168", new CardDef(new Power
 			{
-				// TODO [ULD_168] Dark Pharaoh Tekahn && Test: Dark Pharaoh Tekahn_ULD_168
+				// Cards wave 3: Rakanishu's (ULDA_033) Battlecry, the same text.
 				InfoCardId = "ULD_168e",
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = new AddEnchantmentTask("ULD_168e", EntityType.CONTROLLER)
 			}));
 
 			// ---------------------------------------- SPELL - WARLOCK
@@ -2671,10 +2673,12 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("ULD_183", new CardDef(new Power
 			{
-				// TODO [ULD_183] Anubisath Warbringer && Test: Anubisath Warbringer_ULD_183
+				// Cards wave 3: each minion in its owner's hand gets ULD_183e.
 				InfoCardId = "ULD_183e",
-				//PowerTask = null,
-				//Trigger = null,
+				DeathrattleTask = ComplexTask.Create(
+					new IncludeTask(EntityType.HAND),
+					new FilterStackTask(SelfCondition.IsMinion),
+					new AddEnchantmentTask("ULD_183e", EntityType.STACK))
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2688,9 +2692,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("ULD_184", new CardDef(new Power
 			{
-				// TODO [ULD_184] Kobold Sandtrooper && Test: Kobold Sandtrooper_ULD_184
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: EX1_029 Leper Gnome with 3.
+				DeathrattleTask = new DamageTask(3, EntityType.OP_HERO)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2758,11 +2761,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
 			// --------------------------------------------------------
-			cards.Add("ULD_190", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
+			cards.Add("ULD_190", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0}}, new Power
 			{
-				// TODO [ULD_190] Pit Crocolisk && Test: Pit Crocolisk_ULD_190
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: AT_103's Battlecry damage with 5.
+				PowerTask = new DamageTask(5, EntityType.TARGET)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2796,12 +2798,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - TAUNT = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_193", new CardDef(new Power
-			{
-				// TODO [ULD_193] Living Monument && Test: Living Monument_ULD_193
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Taunt from its row.
+			cards.Add("ULD_193", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_194] Wasteland Scorpid - COST:7 [ATK:3/HP:9]
@@ -3120,12 +3118,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - LIFESTEAL = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_450", new CardDef(new Power
-			{
-				// TODO [ULD_450] Vilefiend && Test: Vilefiend_ULD_450
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Lifesteal from its row.
+			cards.Add("ULD_450", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_702] Mortuary Machine - COST:5 [ATK:8/HP:8]
@@ -3251,12 +3245,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - REBORN = 1
 			// --------------------------------------------------------
+			// Cards wave 3: Reborn from its row. The empty power stays: the Core reprint CORE_ULD_723 shares this object.
 			cards.Add("ULD_723", new CardDef(new Power
 			{
-				// TODO [ULD_723] Murmy && Test: Murmy_ULD_723
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			}) { Configure = card => card.Implemented = true });
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_727] Body Wrapper - COST:4 [ATK:4/HP:4]
@@ -3297,8 +3289,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("ULD_183e", new CardDef(new Power
 			{
-				// TODO [ULD_183e] Anubisath Power && Test: Anubisath Power_ULD_183e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_183e")
+				// Cards wave 3: "+3/+3."
+				Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_183e")
 			}));
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL

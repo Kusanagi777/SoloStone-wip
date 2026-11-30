@@ -87,7 +87,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var pool = new List<Card>();
 			using (source.Game.GenerateFor(null))
 				foreach (Card p in RandomCardTask.GetCardList(source, type))
-					if (p.Implemented && (keep == null || keep(p))) pool.Add(p);
+					if (SabberStoneCore.CardSets.Client.WaveGate.Implemented(p) && (keep == null || keep(p))) pool.Add(p);
 			return pool;
 		}
 

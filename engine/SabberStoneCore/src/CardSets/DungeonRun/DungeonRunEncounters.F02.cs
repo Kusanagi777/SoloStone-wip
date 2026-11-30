@@ -46,7 +46,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var classes = RunHelpers.RunPlayerClasses(c);
 			using (g.GenerateFor(c))
 				return RandomCardTask.GetCardList(source)
-					.Where(card => card.Implemented && card.Type != CardType.HERO && (anyClass || classes.Contains(card.Class) || card.Class == CardClass.NEUTRAL) && filter(card))
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type != CardType.HERO && (anyClass || classes.Contains(card.Class) || card.Class == CardClass.NEUTRAL) && filter(card))
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 
@@ -414,7 +414,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				IReadOnlyList<Card> pool;
 				using (g.GenerateFor(player))
 					pool = RandomCardTask.GetCardList(s, CardType.WEAPON)
-						.Where(card => card.Implemented && card.Collectible)
+						.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Collectible)
 						.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 				if (pool.Count == 0 || player.Hero == null || player.Hero.ToBeDestroyed) continue;
 				g.OnRandomHappened(true);

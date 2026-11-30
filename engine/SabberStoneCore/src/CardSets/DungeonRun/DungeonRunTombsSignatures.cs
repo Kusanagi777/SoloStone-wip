@@ -180,7 +180,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var classes = RunHelpers.RunPlayerClasses(c);
 			using (g.GenerateFor(c))
 				return RandomCardTask.GetCardList(source, type)
-					.Where(card => card.Implemented && card.Type == type && (classes.Contains(card.Class) || card.Class == CardClass.NEUTRAL))
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == type && (classes.Contains(card.Class) || card.Class == CardClass.NEUTRAL))
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 
@@ -266,7 +266,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			g.DeathProcessingAndAuraUpdate();
 			IReadOnlyList<Card> pool;
 			using (g.GenerateFor(c))
-				pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => card.Implemented && card.Type == CardType.MINION && card.IsRace(Race.MURLOC))
+				pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION && card.IsRace(Race.MURLOC))
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 			if (pool.Count == 0) return;
 			var free = new AddEnchantmentTask(ScalesCostEnchantment, EntityType.TARGET);

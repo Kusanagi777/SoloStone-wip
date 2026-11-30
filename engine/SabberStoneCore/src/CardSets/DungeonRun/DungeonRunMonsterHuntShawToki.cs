@@ -195,7 +195,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			foreach (var cls in EnhanceAMaticClasses)
 			{
-				var pool = RandomCardTask.GetCardList(s, CardType.SPELL, cls).Where(card => card.Implemented && card.Type == CardType.SPELL && !card.IsQuest).ToList();
+				var pool = RandomCardTask.GetCardList(s, CardType.SPELL, cls).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsQuest).ToList();
 				if (pool.Count == 0) continue;
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
 				g.OnRandomHappened(true);
@@ -258,7 +258,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				var side = minion.Controller;
 				if (!pools.TryGetValue(side, out var pool))
 					using (g.GenerateFor(side))
-						pools[side] = pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => card.Implemented && card.Type == CardType.MINION).ToList();
+						pools[side] = pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION).ToList();
 				int cost = CostTransformRules.ResolveCost(minion.Card.Cost, PuzzleBoxCostDelta, n => pool.Any(card => card.Cost == n));
 				if (cost < 0) continue;
 				var options = pool.Where(card => card.Cost == cost).ToList();

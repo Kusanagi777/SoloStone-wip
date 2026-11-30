@@ -35,7 +35,7 @@ namespace SabberStoneCore.Model
                         if (card == null || card.AssetId <= 0 || !card.Collectible ||
                             (pool.Filter.Type.HasValue && card.Type != pool.Filter.Type))
                             throw new InvalidDataException("Curated exemption requires retail collectible identities: " + cardId);
-                        return !card.Implemented && !registry.Values.Contains(cardId) &&
+                        return !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !registry.Values.Contains(cardId) &&
                             !manifest.Standard.Concat(manifest.Past).Any(m => m.CardId == cardId);
                     }).ToArray() : Array.Empty<string>();
                     int minimum = pool.AllowThinExactCost ? 0 : pool.AllowUnimplementedCuratedCards

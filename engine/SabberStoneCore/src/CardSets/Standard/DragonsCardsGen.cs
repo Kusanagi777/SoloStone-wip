@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
@@ -468,9 +469,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_312", new CardDef(new Power
 			{
-				// TODO [DRG_312] Shrubadier && Test: Shrubadier_DRG_312
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: CFM_648's summon; DRG_311t is the 2/2 Treant its row names.
+				PowerTask = new SummonTask("DRG_311t", SummonSide.RIGHT)
 			}));
 
 			// ----------------------------------------- MINION - DRUID
@@ -488,9 +488,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_313", new CardDef(new Power
 			{
-				// TODO [DRG_313] Emerald Explorer && Test: Emerald Explorer_DRG_313
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: DRG_052's Discover; Taunt from its row.
+				PowerTask = new DiscoverTask(DiscoverType.DRAGON)
 			}));
 
 			// ----------------------------------------- MINION - DRUID
@@ -741,9 +740,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_010", new CardDef(new Power
 			{
-				// TODO [DRG_010] Diving Gryphon && Test: Diving Gryphon_DRG_010
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: GIL_580 Town Crier's draw.
+				PowerTask = ComplexTask.DrawFromDeck(1, SelfCondition.HasRush)
 			}));
 
 			// ---------------------------------------- MINION - HUNTER
@@ -959,9 +957,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_102", new CardDef(new Power
 			{
-				// TODO [DRG_102] Azure Explorer && Test: Azure Explorer_DRG_102
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: DRG_052's Discover; Spell Damage +2 from its row.
+				PowerTask = new DiscoverTask(DiscoverType.DRAGON)
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -1060,11 +1057,13 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DISCOVER = 1
 			// - USE_DISCOVER_VISUALS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_106", new CardDef(new Power
+			cards.Add("DRG_106", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
 			{
-				// TODO [DRG_106] Arcane Breath && Test: Arcane Breath_DRG_106
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: 2 damage (Spell Damage), then the Dragon check and a spell Discover.
+				PowerTask = ComplexTask.Create(
+					new DamageTask(2, EntityType.TARGET, true),
+					new ConditionTask(EntityType.SOURCE, SelfCondition.IsDragonInHand),
+					new FlagTask(true, new DiscoverTask(DiscoverType.SPELL)))
 			}));
 
 			// ------------------------------------------- SPELL - MAGE
@@ -1361,11 +1360,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_226", new CardDef(new Power
+			cards.Add("DRG_226", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0}}, new Power
 			{
-				// TODO [DRG_226] Amber Watcher && Test: Amber Watcher_DRG_226
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: CS2_117 Earthen Ring Farseer with 8.
+				PowerTask = new HealTask(8, EntityType.TARGET)
 			}));
 
 			// --------------------------------------- MINION - PALADIN
@@ -1383,9 +1381,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_229", new CardDef(new Power
 			{
-				// TODO [DRG_229] Bronze Explorer && Test: Bronze Explorer_DRG_229
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: DRG_052's Discover; Lifesteal from its row.
+				PowerTask = new DiscoverTask(DiscoverType.DRAGON)
 			}));
 
 			// --------------------------------------- MINION - PALADIN
@@ -1453,9 +1450,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_309", new CardDef(new Power
 			{
-				// TODO [DRG_309] Nozdormu the Timeless && Test: Nozdormu the Timeless_DRG_309
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: TRL_564 Mojomaster Zihi with 10.
+				PowerTask = new ManaCrystalSetTask(10)
 			}));
 
 			// ---------------------------------------- SPELL - PALADIN
@@ -1711,9 +1707,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_301", new CardDef(new Power
 			{
-				// TODO [DRG_301] Whispers of EVIL && Test: Whispers of EVIL_DRG_301
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: DAL_400's Lackey.
+				PowerTask = new AddLackeyTask(1)
 			}));
 
 			// ----------------------------------------- SPELL - PRIEST
@@ -2052,12 +2047,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - SPELLPOWER = 2
 			// - OVERLOAD = 2
 			// --------------------------------------------------------
-			cards.Add("DRG_211", new CardDef(new Power
-			{
-				// TODO [DRG_211] Squallhunter && Test: Squallhunter_DRG_211
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Spell Damage and Overload from its row.
+			cards.Add("DRG_211", new CardDef());
 
 			// ---------------------------------------- MINION - SHAMAN
 			// [DRG_216] Surging Tempest - COST:1 [ATK:1/HP:3]
@@ -2070,10 +2061,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_216", new CardDef(new Power
 			{
-				// TODO [DRG_216] Surging Tempest && Test: Surging Tempest_DRG_216
+				// Cards wave 3: TRL_352 Likkim's Overloaded test with 1.
 				InfoCardId = "DRG_216e",
-				//PowerTask = null,
-				//Trigger = null,
+				Aura = new AdaptiveEffect(GameTag.ATK, EffectOperator.ADD,
+					p => p.Controller.OverloadLocked > 0 || p.Controller.OverloadOwed > 0 ? 1 : 0)
 			}));
 
 			// ---------------------------------------- MINION - SHAMAN
@@ -2148,10 +2139,9 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_215", new CardDef(new Power
 			{
-				// TODO [DRG_215] Storm's Wrath && Test: Storm's Wrath_DRG_215
+				// Cards wave 3: +1/+1 to each friendly minion; Overload from its row.
 				InfoCardId = "DRG_215e",
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = new AddEnchantmentTask("DRG_215e", EntityType.MINIONS)
 			}));
 
 			// ----------------------------------------- SPELL - SHAMAN
@@ -2528,9 +2518,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_206", new CardDef(new Power
 			{
-				// TODO [DRG_206] Rain of Fire && Test: Rain of Fire_DRG_206
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: CS2_062 Hellfire with 1.
+				PowerTask = new DamageTask(1, EntityType.ALL, true)
 			}));
 
 			// ---------------------------------------- SPELL - WARLOCK
@@ -2645,9 +2634,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_020", new CardDef(new Power
 			{
-				// TODO [DRG_020] EVIL Quartermaster && Test: EVIL Quartermaster_DRG_020
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: DAL_400's Lackey, then the Armor.
+				PowerTask = ComplexTask.Create(
+					new AddLackeyTask(1),
+					new ArmorTask(3))
 			}));
 
 			// --------------------------------------- MINION - WARRIOR
@@ -2660,9 +2650,15 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_023", new CardDef(new Power
 			{
-				// TODO [DRG_023] Skybarge && Test: Skybarge_DRG_023
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: GVG_075 Ship's Cannon's trigger.
+				Trigger = new Trigger(TriggerType.AFTER_SUMMON)
+				{
+					TriggerSource = TriggerSource.FRIENDLY,
+					Condition = SelfCondition.IsRace(Race.PIRATE),
+					SingleTask = ComplexTask.Create(
+						new RandomTask(1, EntityType.ENEMIES),
+						new DamageTask(2, EntityType.STACK))
+				}
 			}));
 
 			// --------------------------------------- MINION - WARRIOR
@@ -2694,9 +2690,19 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_026", new CardDef(new Power
 			{
-				// TODO [DRG_026] Deathwing, Mad Aspect && Test: Deathwing, Mad Aspect_DRG_026
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: Ursoc's (EDR_819) Battlecry, the other minions in a random order while it lives.
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					var victims = c.BoardZone.Interactable.Concat(c.Opponent.BoardZone.Interactable).Where(m => m != s && !m.Untouchable).ToArray();
+					for (int i = victims.Length - 1; i > 0; i--)
+					{ int j = g.Random.Next(i + 1); var swap = victims[i]; victims[i] = victims[j]; victims[j] = swap; }
+					foreach (var victim in victims)
+					{
+						if (!(s is Minion attacker) || attacker.Zone != c.BoardZone || attacker.ToBeDestroyed) break;
+						if (victim.Zone != victim.Controller.BoardZone || victim.ToBeDestroyed || victim.Untouchable || victim.IsImmune) continue;
+						new AttackTask(EntityType.SOURCE, EntityType.TARGET).Process(g, c, s, victim, stack);
+					}
+				})
 			}));
 
 			// ---------------------------------------- SPELL - WARRIOR
@@ -2737,11 +2743,13 @@ namespace SabberStoneCore.CardSets.Standard
 			//       minion. If you're holding
 			//       a Dragon, gain 5 Armor. @spelldmg
 			// --------------------------------------------------------
-			cards.Add("DRG_500", new CardDef(new Power
+			cards.Add("DRG_500", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
 			{
-				// TODO [DRG_500] Molten Breath && Test: Molten Breath_DRG_500
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: 5 damage (Spell Damage), then the Dragon check and the Armor.
+				PowerTask = ComplexTask.Create(
+					new DamageTask(5, EntityType.TARGET, true),
+					new ConditionTask(EntityType.SOURCE, SelfCondition.IsDragonInHand),
+					new FlagTask(true, new ArmorTask(5)))
 			}));
 
 			// --------------------------------------- WEAPON - WARRIOR
@@ -2961,12 +2969,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - WINDFURY = 1
 			// - RUSH = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_061", new CardDef(new Power
-			{
-				// TODO [DRG_061] Gyrocopter && Test: Gyrocopter_DRG_061
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Rush and Windfury from its row.
+			cards.Add("DRG_061", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_062] Wyrmrest Purifier - COST:2 [ATK:3/HP:2]
@@ -3038,12 +3042,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - TAUNT = 1
 			// - RUSH = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_065", new CardDef(new Power
-			{
-				// TODO [DRG_065] Hippogryph && Test: Hippogryph_DRG_065
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Rush and Taunt from its row.
+			cards.Add("DRG_065", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_066] Evasive Chimaera - COST:2 [ATK:2/HP:1]
@@ -3057,12 +3057,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - CANT_BE_TARGETED_BY_HERO_POWERS = 1
 			// - POISONOUS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_066", new CardDef(new Power
-			{
-				// TODO [DRG_066] Evasive Chimaera && Test: Evasive Chimaera_DRG_066
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Poisonous and the two targeting tags (311, 332) from its row.
+			cards.Add("DRG_066", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_067] Troll Batrider - COST:4 [ATK:3/HP:3]
@@ -3075,9 +3071,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_067", new CardDef(new Power
 			{
-				// TODO [DRG_067] Troll Batrider && Test: Troll Batrider_DRG_067
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: UNG_818's random enemy minion, as a Battlecry.
+				PowerTask = ComplexTask.DamageRandomTargets(1, EntityType.OP_MINIONS, 3)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -3123,11 +3118,10 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_070", new CardDef(new Power
+			cards.Add("DRG_070", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0},{PlayReq.REQ_FRIENDLY_TARGET,0},{PlayReq.REQ_MINION_TARGET,0},{PlayReq.REQ_TARGET_WITH_RACE,24}}, new Power
 			{
-				// TODO [DRG_070] Dragon Breeder && Test: Dragon Breeder_DRG_070
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: TRL_097's copy, on a friendly Dragon.
+				PowerTask = new CopyTask(EntityType.TARGET, Zone.HAND)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -3172,12 +3166,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - CANT_BE_TARGETED_BY_SPELLS = 1
 			// - CANT_BE_TARGETED_BY_HERO_POWERS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_073", new CardDef(new Power
-			{
-				// TODO [DRG_073] Evasive Feywing && Test: Evasive Feywing_DRG_073
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: the two targeting tags (311, 332) from its row.
+			cards.Add("DRG_073", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_074] Camouflaged Dirigible - COST:6 [ATK:6/HP:6]
@@ -3277,12 +3267,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - RUSH = 1
 			// - 1211 = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_079", new CardDef(new Power
-			{
-				// TODO [DRG_079] Evasive Wyrm && Test: Evasive Wyrm_DRG_079
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Divine Shield, Rush and the two targeting tags from its row.
+			cards.Add("DRG_079", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_081] Scalerider - COST:3 [ATK:3/HP:3]
@@ -3293,11 +3279,12 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_081", new CardDef(new Power
+			cards.Add("DRG_081", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE_AND_DRAGON_IN_HAND,0}}, new Power
 			{
-				// TODO [DRG_081] Scalerider && Test: Scalerider_DRG_081
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: BRM_034 Blackwing Corruptor with 2 damage.
+				PowerTask = ComplexTask.Create(
+					new ConditionTask(EntityType.SOURCE, SelfCondition.IsDragonInHand),
+					new FlagTask(true, new DamageTask(2, EntityType.TARGET)))
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -3327,10 +3314,18 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_084", new CardDef(new Power
 			{
-				// TODO [DRG_084] Tentacled Menace && Test: Tentacled Menace_DRG_084
+				// Cards wave 3: each player draws, then BOT_436 Prismatic Lens's cost swap with DRG_084e.
 				InfoCardId = "DRG_084e",
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					// Each player draws (the controller first); two drawn cards in hand swap their Costs (BOT_436's swap).
+					IPlayable mine = Generic.Draw(c), theirs = Generic.Draw(c.Opponent);
+					if (mine == null || theirs == null || mine.Zone != c.HandZone || theirs.Zone != c.Opponent.HandZone) return;
+					int myCost = mine.Cost, theirCost = theirs.Cost;
+					Card swapped = Cards.FromId("DRG_084e");
+					Generic.AddEnchantmentBlock(g, swapped, (IPlayable)s, mine, theirCost);
+					Generic.AddEnchantmentBlock(g, swapped, (IPlayable)s, theirs, myCost);
+				})
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -3452,21 +3447,16 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_213", new CardDef(new Power
 			{
-				// TODO [DRG_213] Twin Tyrant && Test: Twin Tyrant_DRG_213
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: two different random enemy minions.
+				PowerTask = ComplexTask.DamageRandomTargets(2, EntityType.OP_MINIONS, 4)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_239] Blazing Battlemage - COST:1 [ATK:2/HP:2]
 			// - Set: dragons, Rarity: common
 			// --------------------------------------------------------
-			cards.Add("DRG_239", new CardDef(new Power
-			{
-				// TODO [DRG_239] Blazing Battlemage && Test: Blazing Battlemage_DRG_239
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: no text.
+			cards.Add("DRG_239", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_242] Shield of Galakrond - COST:5 [ATK:4/HP:5]
@@ -3518,12 +3508,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// - CANT_BE_TARGETED_BY_SPELLS = 1
 			// - CANT_BE_TARGETED_BY_HERO_POWERS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_310", new CardDef(new Power
-			{
-				// TODO [DRG_310] Evasive Drakonid && Test: Evasive Drakonid_DRG_310
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 3: Taunt and the two targeting tags from its row.
+			cards.Add("DRG_310", new CardDef());
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_401] Grizzled Wizard - COST:2 [ATK:3/HP:2]
@@ -3653,8 +3639,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("DRG_084e", new CardDef(new Power
 			{
-				// TODO [DRG_084e] Tentacle Confusion && Test: Tentacle Confusion_DRG_084e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("DRG_084e")
+				// Cards wave 3: BOT_436e, the other drawn card's Cost (the script value).
+				Enchant = new Enchant(Effects.SetCost(0)) { UseScriptTag = true }
 			}));
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL

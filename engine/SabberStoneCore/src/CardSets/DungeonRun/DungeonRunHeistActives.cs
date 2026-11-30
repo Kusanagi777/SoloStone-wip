@@ -97,7 +97,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				foreach (string id in QuestRewards)
 				{
 					Card card = Cards.FromId(id);
-					if (card == null || !card.Implemented || game.FiltersGenerated && game.BlocksGenerated(card)) continue;
+					if (card == null || !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || game.FiltersGenerated && game.BlocksGenerated(card)) continue;
 					list.Add(card);
 				}
 			return list.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
@@ -108,7 +108,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			using (g.GenerateFor(receiver))
 				return RandomCardTask.GetCardList(source, CardType.MINION, rarity: Rarity.LEGENDARY)
-					.Where(card => card.Implemented && card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY)
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION && card.Rarity == Rarity.LEGENDARY)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
 		}
 
@@ -116,7 +116,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static List<Card> ScriptedRandomCards(Game g, Controller receiver, IEntity source)
 		{
 			using (g.GenerateFor(receiver))
-				return RandomCardTask.GetCardList(source).Where(card => card.Implemented && card.Type != CardType.HERO_POWER
+				return RandomCardTask.GetCardList(source).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type != CardType.HERO_POWER
 						&& card.Type != CardType.ENCHANTMENT && card.Type != CardType.INVALID)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
 		}
@@ -238,7 +238,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			RepeatUntil(() => next >= log.Count || g.State == State.COMPLETE, ElistraMaxRecasts, () =>
 			{
 				Card card = Cards.FromId(log[next++]);
-				if (card == null || !card.Implemented || card.Type != CardType.SPELL) return true;
+				if (card == null || !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || card.Type != CardType.SPELL) return true;
 				if (elistra.Zone?.Type != Zone.PLAY || elistra.ToBeDestroyed) return false;
 				var spell = (Spell)Entity.FromCard(c, card, new EntityData { [GameTag.DISPLAYED_CREATOR] = s.Id });
 				int? target = ctx.RandomLegalTarget(spell.Id, new[] { elistra.Id });
@@ -270,7 +270,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			RepeatUntil(() => next >= killed.Count || c.BoardZone.IsFull || g.State == State.COMPLETE, ScytheMaxSummons, () =>
 			{
 				Card card = Cards.FromId(killed[next++]);
-				if (card == null || !card.Implemented || card.Type != CardType.MINION) return true;
+				if (card == null || !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || card.Type != CardType.MINION) return true;
 				ctx.Summon(card.Id);
 				return true;
 			});

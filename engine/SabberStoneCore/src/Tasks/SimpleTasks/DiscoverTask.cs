@@ -586,12 +586,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				case DiscoverType.SCRIPTED_CHOOSE_ONE:
 				{
 					choiceAction = ChoiceAction.HAND;
-					return GetFilter(pool, in controller, list => list.Where(p => p.Implemented && p[GameTag.CHOOSE_ONE] == 1));
+					return GetFilter(pool, in controller, list => list.Where(p => SabberStoneCore.CardSets.Client.WaveGate.Implemented(p) && p[GameTag.CHOOSE_ONE] == 1));
 				}
 				case DiscoverType.SCRIPTED_FOUR_COST:
 				{
 					choiceAction = ChoiceAction.HAND;
-					return GetFilter(pool, in controller, list => list.Where(p => p.Implemented && p[GameTag.COST] == 4));
+					return GetFilter(pool, in controller, list => list.Where(p => SabberStoneCore.CardSets.Client.WaveGate.Implemented(p) && p[GameTag.COST] == 4));
 				}
 				case DiscoverType.FRIENDLY_DEATHRATTLE_DIED:
 				{
@@ -682,7 +682,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		private Card[][] GetAnotherClassWeapons(CardClass myClass, MatchRandomPool pool)
 		{
 			if (myClass == CardClass.DEMONHUNTER || myClass == CardClass.DEATHKNIGHT)
-				return new[] { pool.All.Where(p => p.Collectible && p.Implemented &&
+				return new[] { pool.All.Where(p => p.Collectible && SabberStoneCore.CardSets.Client.WaveGate.Implemented(p) &&
 					p.Type == CardType.WEAPON && Cards.HeroClasses.Contains(p.Class)).ToArray() };
 
 			switch (myClass)
@@ -748,7 +748,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					if (!criteria.Evaluate(card)) continue;
 
 					if ((pool.Legacy ? card.Class != cls : !pool.InClass(card, cls)) && ((cls != CardClass.DEMONHUNTER && cls != CardClass.DEATHKNIGHT) ||
-						card.Implemented && Cards.HeroClasses.Contains(card.Class)))
+						SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && Cards.HeroClasses.Contains(card.Class)))
 						matching.Add(card);
 				}
 

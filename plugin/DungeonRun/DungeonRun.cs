@@ -357,7 +357,7 @@ internal sealed partial class DungeonRun
         if (classes.Count != 1 || !Data.Teammates.TryGetValue(classes[0], out var ids)) return new List<string>();
         var taken = new HashSet<string>(state.Drafts.Where(d => d.Kind == TeammateKind && d.Picked != null).Select(d => d.Picked), StringComparer.Ordinal);
         return ids.Distinct(StringComparer.Ordinal).Where(id => DungeonRunShrines.ScriptedTeammates.Contains(id) && !taken.Contains(id)
-                && (Cards.FromId(id)?.Implemented ?? false)
+                && SabberStoneCore.CardSets.Client.WaveGate.Implemented(Cards.FromId(id))
                 && DungeonRunAdmission.Classify(null, id, AdmitScope.Player, null, state.IsCatalogRun).Admitted)
             .OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
@@ -809,7 +809,7 @@ internal sealed partial class DungeonRun
             if (!DungeonRunContent.TryGet(t.Id, out var content) || content.ShellId == null) continue;
             SabberStoneCore.Model.Card card;
             try { card = Cards.FromId(content.ShellId); } catch { continue; }
-            if (card != null && card.Implemented) ids.Add(content.ShellId);
+            if (card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) ids.Add(content.ShellId);
         }
         return ids.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
@@ -1091,7 +1091,7 @@ internal sealed partial class DungeonRun
         try { card = Cards.FromId(DungeonRunSetup.PowerCardId(powerId)); } catch { card = null; }
         if (card == null) return powerId + " is not in the card data";
         if (card.Type != SabberStoneCore.Enums.CardType.HERO_POWER) return powerId + " is not a hero power";
-        if (!card.Implemented) return powerId + " is not scripted";
+        if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) return powerId + " is not scripted";
         var verdict = DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Player, null);
         return verdict.Admitted ? null : powerId + " is not admitted for the run player (" + verdict.Family + ")";
     }

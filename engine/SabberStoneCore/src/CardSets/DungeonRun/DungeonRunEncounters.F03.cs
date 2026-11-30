@@ -203,7 +203,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var byId = new SortedDictionary<string, Card>(StringComparer.Ordinal);
 			using (g.GenerateFor(receiver))
 				foreach (Card card in RandomCardTask.GetCardList(source, type, race: race))
-					if (card.Implemented && card.Type == type && !byId.ContainsKey(card.Id)) byId.Add(card.Id, card);
+					if (SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == type && !byId.ContainsKey(card.Id)) byId.Add(card.Id, card);
 			return new List<Card>(byId.Values);
 		}
 

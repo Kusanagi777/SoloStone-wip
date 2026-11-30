@@ -82,7 +82,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			{
 				if (Array.IndexOf(exclude, id) >= 0) continue;
 				Card card = Cards.FromId(id);
-				if (card == null || !card.Implemented || game.FiltersGenerated && game.BlocksGenerated(card)) continue;
+				if (card == null || !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || game.FiltersGenerated && game.BlocksGenerated(card)) continue;
 				if (filter != null && !filter(card)) continue;
 				list.Add(card);
 			}
@@ -121,7 +121,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>The scripted minions of <paramref name="cost"/> the generating controller's generation may yield, ordinal by id.</summary>
 		private static IReadOnlyList<Card> RandomMinionPool(IEntity source, int cost) =>
 			RandomCardTask.GetCardList(source, CardType.MINION)
-				.Where(card => card.Implemented && card.Type == CardType.MINION && card.Cost == cost)
+				.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION && card.Cost == cost)
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First())
 				.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 

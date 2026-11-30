@@ -59,6 +59,17 @@ namespace SabberStoneCore.CardSets.Client
 				if (!cards.TryGetValue(pair.Value, out Card original)) throw new InvalidDataException("Invalid reprint module: " + pair.Key);
 				Copy(Link(cards, pair.Key, pair.Value, original.AssetId), original, reprints);
 			}
+			// Prior rows that play as a Core card with no reprint link (AddedCards.PriorRowCopies): its behaviour, and their own flag
+			// for the legacy random pools (the stub's; no pool a wave card could enter reads it).
+			foreach (var pair in AddedCards.PriorRowCopies)
+			{
+				if (!cards.TryGetValue(pair.Key, out Card copy) || !cards.TryGetValue(pair.Value, out Card original)
+					|| !AddedCards.PriorRows.Contains(pair.Key) || copy.Name != original.Name || copy.Type != original.Type)
+					throw new InvalidDataException("Invalid prior-row copy: " + pair.Key);
+				bool exclude = copy.ExcludeFromLegacyRandomPools;
+				Copy(copy, original, reprints);
+				copy.ExcludeFromLegacyRandomPools = exclude;
+			}
 		}
 
 		private static Card Link(Dictionary<string, Card> cards, string id, string originalId, int originalDbfId)

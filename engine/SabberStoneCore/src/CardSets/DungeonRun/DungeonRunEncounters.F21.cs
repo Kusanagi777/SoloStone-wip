@@ -60,7 +60,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			public static IReadOnlyList<Card> LackeyPool(Game g, Controller c)
 			{
 				using (g.GenerateFor(c))
-					return Lackeys.Select(Cards.FromId).Where(card => card != null && card.Implemented && !(g.FiltersGenerated && g.BlocksGenerated(card))).ToArray();
+					return Lackeys.Select(Cards.FromId).Where(card => card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !(g.FiltersGenerated && g.BlocksGenerated(card))).ToArray();
 			}
 
 			/// <summary>ULDA_BOSS_49p Demon Emissary: the Demons it may summon for <paramref name="c"/> (any class, Cost 3 or less).</summary>

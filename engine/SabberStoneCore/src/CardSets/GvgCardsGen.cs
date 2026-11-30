@@ -519,8 +519,8 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("GVG_122", new CardDef(new Power
 			{
-				// TODO [GVG_122] Wee Spellstopper && Test: Wee Spellstopper_GVG_122
-				//Aura = new Aura(AuraType.ADJACENT, new Effect(GameTag.CANT_BE_TARGETED_BY_SPELLS, EffectOperator.SET))
+				// Cards wave 3: EX1_162 Dire Wolf Alpha's aura with GVG_122e.
+				Aura = new AdjacentAura("GVG_122e")
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -2258,9 +2258,13 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("GVG_112", new CardDef(new Power
 			{
-				// TODO [GVG_112] Mogor the Ogre && Test: Mogor the Ogre_GVG_112
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: Ogreish (DALA_861) for every minion's attack while it is in play.
+				Trigger = new Trigger(TriggerType.ATTACK)
+				{
+					TriggerSource = TriggerSource.ALL_MINIONS,
+					FastExecution = true,
+					SingleTask = SabberStoneCore.Actions.EncounterRules.WrongTargetTask
+				}
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2420,6 +2424,19 @@ namespace SabberStoneCore.CardSets
 
 		private static void NeutralNonCollect(IDictionary<string, CardDef> cards)
 		{
+			// ------------------------------------ ENCHANTMENT - MAGE
+			// [GVG_122e] Spellstopping (*) - COST:0
+			// - Set: gvg,
+			// --------------------------------------------------------
+			// Text: Can't be targeted by spells or Hero Powers.
+			// --------------------------------------------------------
+			cards.Add("GVG_122e", new CardDef(new Power
+			{
+				// Cards wave 3: GVG_122's aura (RLK_048e Anti-Magic Shell's two targeting effects).
+				Enchant = new Enchant(CantBeTargetedBySpells.Effect(),
+					new Effect(GameTag.CANT_BE_TARGETED_BY_HERO_POWERS, EffectOperator.SET, 1))
+			}));
+
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [GVG_010b] Velen's Chosen (*) - COST:0
 			// - Set: gvg,

@@ -48,7 +48,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static IReadOnlyList<Card> GnomePool(Game g, Controller c)
 		{
 			using (g.GenerateFor(c))
-				return Gnomes.Select(Cards.FromId).Where(card => card != null && card.Implemented && !g.BlocksGenerated(card)).ToArray();
+				return Gnomes.Select(Cards.FromId).Where(card => card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !g.BlocksGenerated(card)).ToArray();
 		}
 
 		/// <summary>
