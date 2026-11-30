@@ -9,9 +9,13 @@ using static Core2026Proof;
 // Retail lets a Hero Power be used whenever its own text allows: Light's Will (LOOTA_BOSS_10p, 0 Mana, "Restore 2 Health to all
 // minions.", https://hearthstone.wiki.gg/wiki/Light%27s_Will) lists no requirement, and Coldarra Drake (AT_008, "You can use
 // your Hero Power any number of times.", https://hearthstone.wiki.gg/wiki/Coldarra_Drake) puts no bound on the uses. So the
-// engine offers a free power again after every use, also a use that changes nothing (E1-E3).
+// engine offers a free power again after every use, also a use that changes nothing (E1-E3). Stopping a pilot from pressing
+// such a power without end is the pilot's job, not a game rule: GoldenPilot's hero power loop guard (G1-G4) ends the boss's turn
+// on the two loops the bosspilot met, Light's Will on full-Health minions and Evolvomancy rerolling a 12-Cost minion (w2
+// seeds07-19000 game 6), while the real game still offers the power.
 internal static class HeroPowerRepeatProof
 {
+    private const int Runaway = 60;           // decisions in one turn past which the pilot counts as looping
     private const string Ogre = "CS2_200", Coldarra = "AT_008", MountainGiant = "EX1_105";
     private static readonly List<string> Failures = new();
 
@@ -22,9 +26,13 @@ internal static class HeroPowerRepeatProof
         Case("E1 Light's Will is offered with no minion in play and with only undamaged minions (retail: no requirement)", OfferedWithNothingToHeal);
         Case("E2 under Coldarra Drake the engine offers Light's Will again after each use, also when it heals nothing", ColdarraRepeatsLightsWill);
         Case("E3 under Coldarra Drake the engine offers Evolvomancy again after each reroll of a 12-Cost minion", ColdarraRepeatsEvolvomancy);
+        Case("G1 the pilot's turn ends under Coldarra with Light's Will and nothing to heal; the power stays offered", () => PilotTurn("LOOTA_BOSS_10p", damaged: 0, legacy: false));
+        Case("G2 the pilot's turn ends under Coldarra with Light's Will and a 5-damage minion, healed; the power stays offered", () => PilotTurn("LOOTA_BOSS_10p", damaged: 5, legacy: false));
+        Case("G3 the pilot's turn ends under Coldarra with Evolvomancy and an enemy Mountain Giant; the power stays offered", () => PilotTurn("LOOTA_BOSS_06p", damaged: 0, legacy: true));
+        Case("G4 the guard's rule: no repeat whose simulated result changes nothing, at most the cap per turn, never the first use", GuardRule);
         if (Failures.Count != 0)
             throw new Exception($"Hero power repeat: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
-        Console.WriteLine("PASS hero power repeat: the engine offers Light's Will and Evolvomancy whenever retail does, also repeated under Coldarra Drake");
+        Console.WriteLine($"PASS hero power repeat: the engine offers Light's Will and Evolvomancy whenever retail does, also repeated under Coldarra Drake; the pilot does not repeat a use that changes nothing and stops after {GoldenPilot.HeroPowerUsesPerTurn} uses in a turn");
     }
 
     private static void Case(string name, Action body)
@@ -97,5 +105,70 @@ internal static class HeroPowerRepeatProof
             Verify(after.Card.Cost == 12, $"use {i}: became {after.Card.Id} ({after.Card.Cost}), not a 12-Cost minion");
         }
         Verify(!g.Player1.Hero.HeroPower.IsExhausted, "the power is spent after 10 uses");
+    }
+
+    // The bosspilot's turn: GoldenPilot through BotDriver.Decide on the bosspilot budget (c-bosspilot-encounter's testBudget),
+    // every decision played on the game, until the pilot ends its turn.
+    private static void PilotTurn(string power, int damaged, bool legacy)
+    {
+        var g = Fixture(power, legacy);
+        var boss = g.Player1;
+        Summon(boss, Coldarra);
+        var own = Summon(boss, Ogre); own.Damage = damaged;
+        Summon(g.Player2, legacy ? MountainGiant : Ogre);
+        var budget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
+        var profile = NpcCatalog.All[0].WithBudget(budget);
+        var pilot = new GoldenPilot(profile);
+        int index = 0, decisions = 0, uses = 0;
+        var line = new List<string>();
+        while (g.CurrentPlayer == boss && g.State != State.COMPLETE)
+        {
+            Verify(++decisions <= Runaway, $"no END_TURN after {Runaway} decisions ({uses} power uses): " + string.Join(" ", line.TakeLast(6)));
+            var (task, trace) = BotDriver.Decide(g, boss.PlayerId, DeckStyle.Tempo,
+                st => pilot.DecidePilot(st, new GoldenContext(g.Turn, index, unchecked(997 * g.Turn + index * 31), profile)), ref index, pilot.Options);
+            Verify(trace?.Kind != "fallback", "the search fell back: " + trace?.FallbackReason);
+            if (task is HeroPowerTask) uses++;
+            line.Add(task.ToString());
+            // Before the pilot's END_TURN the real game still offers the power: the guard is the pilot's, not the engine's.
+            if (task.PlayerTaskType == PlayerTaskType.END_TURN)
+                Verify(Powers(boss).Count > 0 && !boss.Hero.HeroPower.IsExhausted, "the engine stopped offering the power after " + uses + " uses");
+            Verify(g.Process(task), "the engine refused " + task);
+        }
+        Verify(uses <= GoldenPilot.HeroPowerUsesPerTurn, $"{uses} power uses in one turn (cap {GoldenPilot.HeroPowerUsesPerTurn})");
+        if (damaged > 0) Verify(uses > 0 && own.Damage == 0, $"the damaged Ogre was not healed: {uses} uses, damage {own.Damage}");
+    }
+
+    // The guard reads the real game and rests the power in the pilot's own fair view only: never before the first use of a turn,
+    // after a use when no use now changes the public state, and after HeroPowerUsesPerTurn uses; a new turn starts over.
+    private static void GuardRule()
+    {
+        var pilot = new GoldenPilot(NpcCatalog.All[0]);
+        FairBotState View(Game game) => pilot.Options.FairViewFactory(game, game.Player1.PlayerId, 71, DeckStyle.Tempo);
+        bool Offers(FairBotState view) => view.Actions.Any(a => a.Type == PlayerTaskType.HERO_POWER);
+
+        var idle = Fixture("LOOTA_BOSS_10p", false);
+        Summon(idle.Player1, Coldarra); Summon(idle.Player2, Ogre);
+        Verify(Offers(View(idle)), "the first use of a turn is guarded (nothing to heal, no use yet)");
+        Verify(idle.Process(Powers(idle.Player1)[0]), "first use refused");
+        Verify(Powers(idle.Player1).Count == 1, "the engine stopped offering the power after a use that healed nothing");
+        Verify(!Offers(View(idle)), "a repeat that heals nothing is in the pilot's view");
+
+        var hurt = Fixture("LOOTA_BOSS_10p", false);
+        Summon(hurt.Player1, Coldarra); var ogre = Summon(hurt.Player2, Ogre); ogre.Damage = 5;
+        Verify(hurt.Process(Powers(hurt.Player1)[0]), "heal refused");
+        Verify(Offers(View(hurt)), "a repeat that still heals (3 damage left) is not in the pilot's view");
+
+        var cap = Fixture("LOOTA_BOSS_06p", true);
+        Summon(cap.Player1, Coldarra); Summon(cap.Player2, MountainGiant);
+        for (int i = 1; i <= GoldenPilot.HeroPowerUsesPerTurn; i++)
+        {
+            Verify(Offers(View(cap)), $"before use {i} the reroll is not in the pilot's view");
+            var target = cap.Player2.BoardZone.Single();
+            Verify(cap.Process(Powers(cap.Player1).First(t => t.Target?.Id == target.Id)), $"use {i} refused");
+        }
+        Verify(Powers(cap.Player1).Count > 0, $"the engine stopped offering the power after {GoldenPilot.HeroPowerUsesPerTurn} uses");
+        Verify(!Offers(View(cap)), $"after {GoldenPilot.HeroPowerUsesPerTurn} uses the power is still in the pilot's view");
+        End(cap); End(cap);
+        Verify(Offers(View(cap)), "the cap outlived the turn");
     }
 }

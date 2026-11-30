@@ -17,6 +17,34 @@ public sealed class GoldenPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
         ParallelLethalEnabled = false;
 #endif
     }
+    // Hero power loop guard (the pilot's choice, never a game rule). Retail lets a Hero Power be used as often as its text and
+    // the board allow (Coldarra Drake: "any number of times"), so the engine offers a free power again after every use, also a
+    // use that changes nothing (Light's Will on full-Health minions) or that only rerolls (Evolvomancy on a 12-Cost minion); a
+    // search that values such a use at least as much as passing presses it until the turn or the host's action guard ends.
+    // From the second use of a turn on, the pilot stops using the power for the rest of the turn when
+    //  - it has used the power HeroPowerUsesPerTurn times this turn (the controller's public HEROPOWER_ACTIVATIONS_THIS_TURN), or
+    //  - no hero power use offered now changes the public state the pilot compares (GoldenPublicKey) in its simulated result.
+    // It stops by resting the power in its own fair view (FairBotState.RestOwnHeroPower) before any search runs, so the planner,
+    // the lethal search and the fallbacks all see it as used; the real game still offers it. The first use of a turn is never
+    // guarded, so a power that can be used once per turn is searched exactly as before. 10 is well above the fixed repeats
+    // cards grant (twice a turn) and far below the bosspilot harness's 1500-action guard.
+    internal const int HeroPowerUsesPerTurn = 10;
+    internal static bool RestsHeroPower(SabberStoneCore.Model.Game game, int owner, FairBotState view)
+    {
+        var bot = game.Player1.PlayerId == owner ? game.Player1 : game.Player2;
+        int used = bot[GameTag.HEROPOWER_ACTIVATIONS_THIS_TURN];
+        if (used == 0 || game.CurrentPlayer != bot) return false;
+        var powers = view.Actions.Where(a => a.Type == PlayerTaskType.HERO_POWER).ToArray();
+        if (powers.Length == 0) return false;
+        if (used >= HeroPowerUsesPerTurn) return true;
+        string now = GoldenPublicKey.For(view);
+        foreach (var power in powers)
+        {
+            try { if (GoldenPublicKey.For(view.Apply(power)) != now) return false; }
+            catch (Exception error) when (!(error is OutOfMemoryException)) { return false; }
+        }
+        return true;
+    }
     internal Action<TurnPlannerJob> ObservePlanner { get; set; }
     internal Action<ParallelLethalSearch> ObserveLethalSearch { get; set; }
     public NpcProfile Profile { get; }
@@ -73,6 +101,7 @@ public sealed class GoldenPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
 #endif
             };
             var factoryView = FairBotState.Create(game, owner, seed, style, fairOptions);
+            if (RestsHeroPower(game, owner, factoryView)) factoryView.RestOwnHeroPower();
 #if ENGINE_SOURCE
             deckObservations = fairOptions.Observations;
 #endif

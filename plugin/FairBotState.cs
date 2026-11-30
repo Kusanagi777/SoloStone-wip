@@ -1341,6 +1341,15 @@ public sealed class FairBotState
     }
     private FairFacts facts;
     public FairFacts Facts => facts ?? (facts = new FairFacts(game, Bot, opponentSecretCount, ownDeckKnowledge, opaqueQuestRewards, deckRoots));
+    // GoldenPilot's hero power loop guard: in this view (and every state the search derives from it) the bot's own Hero Power
+    // reads as used, so no search or fallback picks it. Only this fair copy changes: the real game still offers the power.
+    internal void RestOwnHeroPower()
+    {
+        var power = Bot.Hero?.HeroPower;
+        if (power == null || power.IsExhausted) return;
+        power.IsExhausted = true;
+        facts = null;
+    }
     public double Evaluate(IStateEvaluator evaluator) => evaluator == null ? Evaluate() : evaluator.Evaluate(Facts);
     // Each worker owns its lazy facts/options, game and RNG; callbacks drain on the pumping thread.
     // Fork on the thread that owns this state: tag arrays are shared copy-on-write, so a write during the fork would reach the fork.
