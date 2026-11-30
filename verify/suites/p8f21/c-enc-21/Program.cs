@@ -116,6 +116,11 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -166,10 +171,10 @@ Guard("Alda", () =>
     Check("A4 a deck without minions: nothing is drawn", g3.Player2.HandZone.Count == 0 && g3.Player2.DeckZone.Count == spells);
     Round(g3);
     FillHand(g3.Player2);
-    Check("A5 with a full hand it is not offered", !Offered(g3));
+    Check("A5 with a full hand it is not offered (36393: REQ_HAND_NOT_FULL)", !Offered(g3));
     Round(g3);
     EmptyHand(g3.Player2); EmptyDeck(g3.Player2);
-    Check("A6 with an empty deck it is not offered", !Offered(g3));
+    Check("A6 with an empty deck it is still offered (36393: hand room only) and the boss's AI declines it", Declined(g3));
 });
 
 // ============================================================ B  Sandshaper Rhogi: Sand Shapin'
@@ -182,8 +187,9 @@ Guard("Rhogi", () =>
     var own = Board(g, boss, Raptor);
     var shrine = ShrineRules.Of(player).FirstOrDefault();
     var targets = PowerTargets(g);
-    Check("B1 Sand Shapin' costs (3); its targets are enemy minions only, never a run shrine or a friendly minion", C("ULDA_BOSS_42p").Cost == 3 && shrine != null
-        && targets.Contains(croc) && !targets.Contains(shrine) && !targets.Contains(own) && targets.Count == 1, string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("B1 Sand Shapin' costs (3); its targets are enemy minions only (36393), the run shrine too, never a friendly minion; the boss's AI never aims it at the shrine (never copied)",
+        C("ULDA_BOSS_42p").Cost == 3 && shrine != null && targets.Contains(croc) && targets.Contains(shrine) && !targets.Contains(own) && targets.Count == 2
+        && AimsAt(g, croc) && !AimsAt(g, shrine), string.Join(",", targets.Select(t => t.Card.Id)));
     int deck = boss.DeckZone.Count;
     bool used = Power(g, croc);
     var copy = boss.DeckZone.FirstOrDefault(p => p.Card.Id == Croc);
@@ -206,7 +212,7 @@ Guard("Rhogi", () =>
     Check("B5 the boss's fair view counts its own deck (the public shuffle is known to it)", view.boss.DeckZone.Count == boss.DeckZone.Count);
     Round(g);
     while (!boss.DeckZone.IsFull) Entity.FromCard(boss, C(Yeti), zone: boss.DeckZone);
-    Check("B6 with a full deck it is not offered", !Offered(g));
+    Check("B6 with a full deck it is still offered (36393: no deck requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ C  Jolene Knottley: Spoil the Ending
@@ -217,7 +223,8 @@ Guard("Jolene", () =>
     EmptyHand(player);
     ToBoss(g);
     EmptyHand(boss);
-    Check("C1 Spoil the Ending costs (2); with the run player's hand empty it is not offered", C("ULDA_BOSS_43p").Cost == 2 && Clickable(g) && !Offered(g));
+    Check("C1 Spoil the Ending costs (2); with the run player's hand empty it is still offered (36393: no requirement) and the boss's AI declines it", C("ULDA_BOSS_43p").Cost == 2
+        && Clickable(g) && Declined(g));
     Round(g);
     EmptyHand(player);
     var fireball = ToHand(g, player, Fireball);
@@ -258,7 +265,7 @@ Guard("Jolene", () =>
         string.Join(",", costs.Distinct()));
     Round(g);
     FillHand(boss);
-    Check("C6 with the boss's hand full it is not offered", !Offered(g));
+    Check("C6 with the boss's hand full it is still offered and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ D  Belloc Brightblade: Reliquary's Relics
@@ -356,8 +363,8 @@ Guard("Jar", () =>
     ToBoss(g);
     var own = Board(g, boss, Croc);
     var targets = PowerTargets(g);
-    Check("G1 What's in the Jar? costs (2); any minion is a target, never a run shrine", C("ULDA_BOSS_47p").Cost == 2 && shrine != null && targets.Contains(yeti) && targets.Contains(own)
-        && !targets.Contains(shrine) && targets.Count == 2);
+    Check("G1 What's in the Jar? costs (2); any minion is a target (36393), the run shrine too; the boss's AI never aims it at the shrine (never copied)", C("ULDA_BOSS_47p").Cost == 2
+        && shrine != null && targets.Contains(yeti) && targets.Contains(own) && targets.Contains(shrine) && targets.Count == 3 && AimsAt(g, yeti) && !AimsAt(g, shrine));
     Hit(g, yeti, 2);
     Generic.AddEnchantmentBlock(g, C("ULDA_BOSS_57e"), player.Hero, yeti);
     bool used = Power(g, yeti);
@@ -367,7 +374,7 @@ Guard("Jar", () =>
         copy == null ? "none" : copy.AttackDamage + "/" + copy.Health);
     Round(g);
     FillBoard(g, boss);
-    Check("G3 with a full board it is not offered", !Offered(g));
+    Check("G3 with a full board it is still offered (36393: no slot requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ H  Lich Baz'hial: Lich's Phylactery, Broken Phylactery (the power swap)
@@ -380,8 +387,8 @@ Guard("Bazhial", () =>
     Controller boss = g.Player2, player = g.Player1;
     var phylactery = boss.Hero.HeroPower;
     ToBoss(g);
-    Check("H2 Lich's Phylactery costs (0), is clickable, is started (its death count runs) and restores 20 on the card; at full Health it is not offered",
-        C("ULDA_BOSS_52p1").Cost == 0 && Clickable(g) && phylactery[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery) == 20 && !Offered(g));
+    Check("H2 Lich's Phylactery costs (0), is clickable, is started (its death count runs) and restores 20 on the card; at full Health it is still offered (36393: no requirement) and the boss's AI declines it",
+        C("ULDA_BOSS_52p1").Cost == 0 && Clickable(g) && phylactery[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery) == 20 && Declined(g));
     for (int i = 0; i < 3; i++) Kill(g, Board(g, boss, Wisp));
     Kill(g, Board(g, player, Wisp));
     Check("H3 three friendly minions die (and one of the run player's): it now restores 17", DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery) == 17, DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery).ToString());
@@ -517,7 +524,7 @@ Guard("Maru", () =>
     Check("L1 E.V.I.L. Conscription costs (1); each use adds a random scripted Lackey (only Lackeys of the pool, several kinds)", C("ULDA_BOSS_53p").Cost == 1 && pool.Count >= 4
         && pool.All(c => c.Implemented) && seen.Count >= 3 && seen.All(id => pool.Any(c => c.Id == id)), "pool " + pool.Count + ": " + string.Join(",", seen));
     FillHand(boss);
-    Check("L2 with a full hand it is not offered", !Offered(g));
+    Check("L2 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ M  Janak: Cavalry of E.V.I.L.
@@ -549,7 +556,7 @@ Guard("Murlocs", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
     var yeti = Board(g, boss, Yeti);
-    Check("N1 Fish Food costs (1); with no Murloc on either board it is not offered", C("ULDA_BOSS_55p").Cost == 1 && !Offered(g));
+    Check("N1 Fish Food costs (1); with no Murloc on either board it is still offered (36393: no requirement) and the boss's AI declines it", C("ULDA_BOSS_55p").Cost == 1 && Declined(g));
     var mine = Board(g, boss, "EX1_103");
     var theirs = Board(g, player, "EX1_507");
     Hit(g, mine, 1); Hit(g, theirs, 1); Hit(g, yeti, 3);

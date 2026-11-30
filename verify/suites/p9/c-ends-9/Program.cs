@@ -546,9 +546,11 @@ Guard("R", () =>
     var gr = Ready(trPlan);
     EndTurn(gr); Mana(gr.Player2);
     var tl = ToHand(gr, gr.Player2, Timeline);
+    bool trPlayable = Playable(gr.Player2, Timeline);
+    bool trDeclined = !gr.Player2.Options().OfType<PlayCardTask>().Where(t => t.Source == tl).Any(DungeonRunEncounters.BossWouldUse);
     bool trCast = gr.Process(PlayCardTask.Any(gr.Player2, tl));
-    Check("R17 on a released schedule (acts-v3h, Toki's deck holding it) Alternate Timeline is unplayable: no restart listed, a forced cast refused",
-        trPlan.Restarts.Count == 0 && !Playable(gr.Player2, Timeline) && !trCast && gr.State != State.COMPLETE && gr[EncounterRules.Restart] == 0);
+    Check("R17 on a released schedule (acts-v3h, Toki's deck holding it) no restart is listed: Alternate Timeline is playable (36393: no requirement), Toki's AI declines it, and a cast restarts nothing",
+        trPlan.Restarts.Count == 0 && trPlayable && trDeclined && trCast && gr.State != State.COMPLETE && gr[EncounterRules.Restart] == 0);
 });
 Guard("R", () =>
 {

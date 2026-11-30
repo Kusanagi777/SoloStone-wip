@@ -83,11 +83,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 			// Alternate Timeline (10): "Start a new game, but your opponent's Health stays the same." Step 9 (lane X, D13): its cast
 			// ends the fight as a restart (EncounterRules.RestartGame); the run layer restages the floor with the run player's
-			// damage carried (DungeonRunState.RestartCarriedDamage). Playable only while the match lists it (RunMatchPlan.Restarts:
-			// a tuned run, once per floor). Not in any boss deck and not admitted until the stage-3 gate passes.
+			// damage carried (DungeonRunState.RestartCarriedDamage). No play requirement (36393): it is playable in every match, but
+			// the cast restarts only while the match lists it (RunMatchPlan.Restarts: a tuned run, once per floor) and otherwise
+			// does nothing (the run plan's rule stays in the effect; what the card should do there is the owner's decision, not in
+			// the data). Infinite Toki's AI plays it only while the match lists it (the policy of his power, below). Not in any boss
+			// deck and not admitted until the stage-3 gate passes.
 			BossCard(RunMatchEnds.AlternateTimeline,
-				() => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.RestartGame(c)) }),
-				card => card.PlayAvailabilityPredicate += (c, _) => EncounterRules.RestartAllowed(c.Game, RunMatchEnds.AlternateTimeline));
+				() => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.RestartGame(c)) }));
+			Policy("GILA_BOSS_48p", worthPlay: (c, card) => card?.Card.Id != RunMatchEnds.AlternateTimeline
+				|| EncounterRules.RestartAllowed(c.Game, RunMatchEnds.AlternateTimeline));
 
 			// ---------------- Glinda Crowskin (GILA_BOSS_49h, 50 Health)
 			// False Heart: "Passive Hero Power. While you control a minion, your hero is Immune." Family 06's hero aura
@@ -108,9 +112,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Lord Godfrey (GILA_BOSS_59h, 60 Health)
-			// Pistol Barrage (1): "Deal 2 damage to a minion and the minions next to it." A hero power: no Spell Damage; the three
-			// hits are one damage event (Cone of Cold's rule).
-			Power("GILA_BOSS_59p", aMinion, () => ComplexTask.Create(
+			// Pistol Barrage (1): "Deal 2 damage to a minion and the minions next to it." An enemy minion (36393: TTP, MINION, ENEMY,
+			// although the text says "a minion"; its own array, as aMinion is Crowskin Pact's). A hero power: no Spell Damage; the
+			// three hits are one damage event (Cone of Cold's rule).
+			Power("GILA_BOSS_59p", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET }, () => ComplexTask.Create(
 				new IncludeAdjacentTask(EntityType.TARGET, true),
 				new DamageTask(2, EntityType.STACK)));
 

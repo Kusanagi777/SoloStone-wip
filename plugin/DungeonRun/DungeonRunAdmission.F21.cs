@@ -15,13 +15,15 @@ internal static partial class DungeonRunAdmission
         {
             Family = "boss-tombs-c-board-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable Tombs of Terror boss hero power whose whole effect is public board and hero state the engine resolves: "
-                + "What's in the Jar? summons a 1/1 copy of any minion for the boss, never of a run shrine (ULDA_BOSS_47p), Demon Emissary "
+                + "What's in the Jar? summons a 1/1 copy of any minion for the boss, never of a run shrine (ULDA_BOSS_47p; a run shrine "
+                + "or a full board may still be chosen, and the use then does nothing), Demon Emissary "
                 + "summons a random scripted Demon of Cost 3 or less the run's generation filter allows (ULDA_BOSS_49p), Cavalry of "
                 + "E.V.I.L. deals 1 damage to a minion and gives it Charge (ULDA_BOSS_54p), Fish Food restores 2 Health to every Murloc "
                 + "(ULDA_BOSS_55p), Titan's Beast sets a minion's Attack and Health to 3 (ULDA_BOSS_57p) and Food Chain deals 2 damage to "
-                + "a minion and restores 5 Health to the boss's hero if it dies (ULDA_BOSS_59p). A power that would do nothing is not "
-                + "offered, by a condition that reads only the public boards; no hidden zone is read (c-enc-21 sections G, I, M, N, P, R; "
-                + "the enc21 bosspilot modes)",
+                + "a minion and restores 5 Health to the boss's hero if it dies (ULDA_BOSS_59p). Each is legal exactly as retail's play "
+                + "requirements have it (HearthstoneJSON 36393), also where it would do nothing; the boss's AI does not press or aim it "
+                + "then (DungeonRunEncounters.BossWouldUse), by a condition that reads only the public boards; no hidden zone is read "
+                + "(c-enc-21 sections G, I, M, N, P, R; the enc21 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_47p", "ULDA_BOSS_49p", "ULDA_BOSS_54p", "ULDA_BOSS_55p", "ULDA_BOSS_57p", "ULDA_BOSS_59p" },
         },
         new AdmissionRule
@@ -32,8 +34,10 @@ internal static partial class DungeonRunAdmission
                 + "(ULDA_BOSS_41p), Sand Shapin' shuffles a plain copy of an enemy minion's card (the board is public; never a run shrine) "
                 + "into the boss's own deck as a public shuffle, marked \"Summon when Drawn\" (ULDA_BOSS_42p, ULDA_BOSS_42e: drawn, it is "
                 + "summoned and its holder draws), E.V.I.L. Conscription adds a random scripted Lackey behind the generation filter "
-                + "(ULDA_BOSS_53p). Offered by the public counts of the boss's hand and deck only (c-enc-21 sections A, B, L; the enc21 "
-                + "bosspilot modes)",
+                + "(ULDA_BOSS_53p). Legal exactly as retail's play requirements have it (36393: Running Wild hand room, Sand Shapin' an "
+                + "enemy minion, a run shrine or a full deck then taking nothing); the boss's AI presses them by the public counts of its "
+                + "hand and deck only, and never aims Sand Shapin' at a run shrine (c-enc-21 sections A, B, L; the enc21 bosspilot "
+                + "modes)",
             Ids = new[] { "ULDA_BOSS_41p", "ULDA_BOSS_42p", "ULDA_BOSS_53p" },
         },
         new AdmissionRule
@@ -42,8 +46,9 @@ internal static partial class DungeonRunAdmission
             Reason = "Jolene Knottley's Spoil the Ending, \"Copy a spell in your opponent's hand. It costs (2) less\": in the real game a new "
                 + "copy of the card of a random spell of the run player's hand goes to the boss's hand (the boss learns exactly that card, "
                 + "now its own); nothing links the copy to the source card, so the boss's fair view keeps the run player's hand masked, "
-                + "and its search, which sees that hand as stand-ins, finds no spell to copy (it under-knows, never over-knows). Offered "
-                + "by the public hand counts only (c-enc-21 section C; the enc21 bosspilot modes)",
+                + "and its search, which sees that hand as stand-ins, finds no spell to copy (it under-knows, never over-knows). Legal "
+                + "always (36393: no requirement); the boss's AI presses it by the public hand counts only (c-enc-21 section C; the "
+                + "enc21 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_43p" },
         },
         new AdmissionRule
@@ -74,8 +79,9 @@ internal static partial class DungeonRunAdmission
             Reason = "Lich Baz'hial's Lich's Phylactery, \"Restore @ Health to your Hero. Reduce by 1 for every friendly minion that dies\": @ "
                 + "is the power's own public script number (20, lowered by each friendly minion's death); used once, it breaks: the boss "
                 + "enters the row's script form 1 (power only: hero, Health, Armor and weapon stay), Broken Phylactery. Every fact is "
-                + "public board and hero state; the form index and change count are the model's tags (c-enc-21 section H; the enc21 "
-                + "bosspilot modes)",
+                + "public board and hero state; the form index and change count are the model's tags. Legal always (36393: no "
+                + "requirement); the boss's AI presses it only while its hero is damaged (c-enc-21 section H; the enc21 bosspilot "
+                + "modes)",
             Ids = new[] { "ULDA_BOSS_52p1" },
         },
         new AdmissionRule

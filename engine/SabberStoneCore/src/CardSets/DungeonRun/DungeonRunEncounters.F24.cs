@@ -22,8 +22,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	//   Vesh, Plague Lord of Murlocs (ULDA_BOSS_39h): Made of Murlocs, Ashes Anew, Mur-nado; Scaly Golem.
 	//   Tekahn, Plague Lord of Flame (ULDA_BOSS_67h): Awaken the Flame, Curse of Flame, Soul Pyre; Sanctum Golem, Enflamed
 	//   Golem, Rakanishu, The Final Plague?!.
-	// The texts are the client's (facts/violet-hold-2026-09.json). A power that would do nothing is offered by a condition that
-	// reads only the public boards; every random choice uses the game RNG and is reported as a random event; the only state is
+	// The texts are the client's (facts/violet-hold-2026-09.json). A clickable power or boss card is legal exactly when retail's
+	// play requirements allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing it then is the boss's AI
+	// policy (DungeonRunEncounters.BossWouldUse), which reads only the public boards; every random choice uses the game RNG and is reported as a random event; the only state is
 	// one private tag (Actions.EncounterRules.PlagueCount). A run shrine never changes sides (K'zrath's rotation passes it over),
 	// never leaves its board for a deck (Mur-nado: it goes dormant, as from any such effect: Actions.ShrineRules), and is never a
 	// minion that "dies" for these powers.
@@ -183,6 +184,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			new RandomTask(n, EntityType.STACK),
 			new SummonCopyTask(EntityType.STACK));
 
+		/// <summary>ULDA_BOSS_67p1 Awaken the Flame: the Sanctum Golems an effect can pick, the caster's board first.</summary>
+		private static List<Minion> SanctumGolems(Controller c) =>
+			Touchable(c).Concat(Touchable(c.Opponent)).Where(m => m.Card.Id == SanctumGolem).ToList();
+
 		private static void F24()
 		{
 			// ================ Xatma, Plague Lord of Death (ULDA_BOSS_37h / h2 / h3: 300, 200, 100)
@@ -212,17 +217,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// The client links the 300 form to Systematic Betrayal (38p2) and the 200 form to Evoke Panic (38p1); the rows follow it.
 			// Systematic Betrayal (0): "Rotate all minions counter-clockwise. Minions that switch sides gain +1/+1." Counter-clockwise
 			// as the run player sees the boards (its row at the bottom): family 16's EncounterRules.Rotate; a run shrine keeps its
-			// place. Offered while any minion can rotate.
+			// place. No play requirement (36393); the boss's AI presses it only while any minion can rotate.
 			Power("ULDA_BOSS_38p2", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion crossed in EncounterRules.Rotate(c.Opponent, false, s))
 					if (crossed.Zone?.Type == Zone.PLAY) Generic.AddEnchantmentBlock(g, Cards.FromId(ChosenBetrayer), (IPlayable)s, crossed);
-			}), usable: c => EncounterRules.RotationRing(c).Count + EncounterRules.RotationRing(c.Opponent).Count > 0);
+			}), worth: c => EncounterRules.RotationRing(c).Count + EncounterRules.RotationRing(c.Opponent).Count > 0);
 			Enchantment(ChosenBetrayer, () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
-			// Evoke Panic (0): "Force the minion with the lowest Health to attack one of its neighbors." (Either row; offered while
-			// a row holds two neighbors that can fight.)
+			// Evoke Panic (0): "Force the minion with the lowest Health to attack one of its neighbors." (Either row.) No play
+			// requirement (36393); the boss's AI presses it only while a row holds two neighbors that can fight.
 			Power("ULDA_BOSS_38p1", null, () => new CustomTask((g, c, s, t, stack) => EncounterRules.EvokePanic(g)),
-				usable: c => EncounterRules.PanicPossible(c.Game));
+				worth: c => EncounterRules.PanicPossible(c.Game));
 			// Murmurs of Mortality: "Passive Hero Power. After a friendly minion dies, bring an enemy minion to 1 Health."
 			Passive("ULDA_BOSS_38p3", () => new Power
 			{
@@ -295,12 +300,23 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ================ Tekahn, Plague Lord of Flame (ULDA_BOSS_67h: 300; the Tombs finale)
-			// Awaken the Flame (2): "Imbue a Sanctum Golem with the power of fire." The Sanctum Golem becomes an Enflamed Golem in
-			// place, keeping its enchantments, stats and damage (the wiki's note).
-			Add("ULDA_BOSS_67p1", EncounterCardKind.Power, () => new CardDef(
-				new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 } },
-				new Power { PowerTask = new ChangeEntityTask(EnflamedGolem, EntityType.TARGET) }),
-				card => card.SourceTargetingPredicate = (source, target) => target.Card.Id == SanctumGolem);
+			// Awaken the Flame (2): "Imbue a Sanctum Golem with the power of fire." Untargeted, with no play requirement (36393): the
+			// power finds a Sanctum Golem itself (an effect can pick it, on either board, a random one of several by the game RNG:
+			// the engine's reading, as the data does not say which one retail takes) and it becomes an Enflamed Golem in place,
+			// keeping its enchantments, stats and damage (the wiki's note); with none it does nothing. The boss's AI presses it
+			// only while a Sanctum Golem is on a board.
+			Power("ULDA_BOSS_67p1", null, () => new CustomTask((g, c, s, t, stack) =>
+			{
+				var golems = SanctumGolems(c);
+				if (golems.Count == 0) return;
+				Minion golem = golems[0];
+				if (golems.Count > 1)
+				{
+					golem = golems[g.Random.Next(golems.Count)];
+					g.OnRandomHappened(true);
+				}
+				new ChangeEntityTask(EnflamedGolem, EntityType.TARGET).Process(g, c, s, golem, stack);
+			}), worth: c => SanctumGolems(c).Count > 0);
 			// Curse of Flame (2): "Choose an enemy minion. If it lives until your next turn, deal 5 damage to all characters."
 			Power("ULDA_BOSS_67p2", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET },
 				() => new AddEnchantmentTask("ULDA_BOSS_67p2e", EntityType.TARGET));
@@ -335,8 +351,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Rakanishu (2, 4/4): "Battlecry: For the rest of the game, your Lackeys are 4/4." Dark Pharaoh Tekahn's rule: the
 			// client's player enchantment ULD_168e (a hand-and-board aura of ULD_168e3, 4/4, on every Lackey).
 			BossCard("ULDA_033", () => new CardDef(new Power { PowerTask = new AddEnchantmentTask("ULD_168e", EntityType.CONTROLLER) }));
-			// The Final Plague?! (10): "Resummon that which was long dead." The four Old Gods.
-			BossCard("ULDA_BOSS_67t", () => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => FinalPlague(g, c, s)) }));
+			// The Final Plague?! (10): "Resummon that which was long dead." The four Old Gods. Retail requires a board slot (36393:
+			// REQ_NUM_MINION_SLOTS 1).
+			BossCard("ULDA_BOSS_67t", () => new CardDef(Reqs(PlayReq.REQ_NUM_MINION_SLOTS), new Power { PowerTask = new CustomTask((g, c, s, t, stack) => FinalPlague(g, c, s)) }));
 		}
 	}
 

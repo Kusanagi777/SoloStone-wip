@@ -276,7 +276,8 @@ Guard("Godfrey", () =>
     ToBoss(g);
     var targets = PowerTargets(g);
     bool used = Power(g, b);
-    Check("C1 Pistol Barrage costs (1) and may target any minion", Cost("GILA_BOSS_59p") == 1 && targets.Contains(a) && targets.Contains(geo) && used && boss.UsedMana == 1);
+    Check("C1 Pistol Barrage costs (1) and may target any enemy minion, never the boss's own (36393: REQ_ENEMY_TARGET, although the text says \"a minion\")", Cost("GILA_BOSS_59p") == 1
+        && targets.Contains(a) && targets.Contains(d) && !targets.Contains(geo) && used && boss.UsedMana == 1);
     Check("C2 2 damage to the minion and the minions next to it, none further; a hero power, so the boss's Spell Damage +1 adds nothing",
         a.Damage == 2 && b.Damage == 2 && c.Damage == 2 && d.Damage == 0 && player.Hero.Damage == 0, a.Damage + "," + b.Damage + "," + c.Damage + "," + d.Damage);
     Round(g);

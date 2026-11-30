@@ -113,6 +113,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -412,7 +415,7 @@ Guard("Thrud", () =>
     Check("E7 with the boss's hand full the stolen card is burned (out of the run player's deck all the same)", g2.Player1.DeckZone.Count == deck2 - 1 && g2.Player2.GraveyardZone.Count == grave + 1);
     var g3 = Fight("ulda_65_thrud");
     EmptyDeck(g3.Player1); ToBoss(g3);
-    Check("E8 the run player's deck empty: not offered", !Offered(g3));
+    Check("E8 the run player's deck empty: still offered (36393: no requirement) and the boss's AI declines it", Declined(g3));
 });
 
 // ============================================================ F  Siamat: Masterful Djinn, Servant of Siamat
@@ -455,7 +458,8 @@ Guard("Wasp", () =>
     var target = Board(g, player, Yeti); var theirBeast = Board(g, player, Croc);
     ToBoss(g);
     var mine = Board(g, boss, Yeti);
-    Check("G1 \"Upgraded\" Fauna costs (2) and is not offered while the boss controls no Beast (the run player's Beast does not count)", Cost("ULDA_BOSS_68p") == 2 && !Offered(g));
+    Check("G1 \"Upgraded\" Fauna costs (2); while the boss controls no Beast (the run player's Beast does not count) it is still offered on an enemy minion (36393) and the boss's AI declines it",
+        Cost("ULDA_BOSS_68p") == 2 && Declined(g) && PowerTargets(g).Contains(target) && !PowerTargets(g).Contains(mine));
     Board(g, boss, Croc); Board(g, boss, Croc); Board(g, boss, Croc);
     var targets = PowerTargets(g);
     Check("G2 with Beasts it targets enemy minions only", targets.Count == 2 && targets.Contains(target) && targets.Contains(theirBeast) && !targets.Contains(mine));
@@ -505,7 +509,7 @@ Guard("Rajh", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
     foreach (var p in boss.HandZone.Where(p => p is Spell).ToArray()) { boss.HandZone.Remove(p); boss.SetasideZone.Add(p); }
-    Check("I1 Lord of the Sun costs (1) and is not offered while the boss holds no spell", Cost("ULDA_BOSS_70p") == 1 && Clickable(g) && !Offered(g));
+    Check("I1 Lord of the Sun costs (1); while the boss holds no spell it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_70p") == 1 && Clickable(g) && Declined(g));
     var moon = ToHand(g, boss, Moonfire);
     bool used = Power(g);
     Check("I2 with a spell in hand it is used: the boss has Spell Damage +3 (ULDA_BOSS_70e on its hero)", used && boss.CurrentSpellPower == 3 && Has(boss.Hero, "ULDA_BOSS_70e"),
@@ -525,7 +529,7 @@ Guard("Ammunae", () =>
     var theirs = Board(g, player, Yeti);
     ToBoss(g);
     var mine = Board(g, boss, Yeti);
-    Check("J1 Lord of Life costs (2) and is not offered while no minion is damaged", Cost("ULDA_BOSS_71p") == 2 && !Offered(g));
+    Check("J1 Lord of Life costs (2); while no minion is damaged it is still offered (36393: any minion) and the boss's AI declines it", Cost("ULDA_BOSS_71p") == 2 && Declined(g));
     Hit(g, mine, 3); Hit(g, theirs, 2);
     var targets = PowerTargets(g);
     Check("J2 any damaged minion is a target (either side), never a hero", targets.Count == 2 && targets.Contains(mine) && targets.Contains(theirs));
@@ -596,7 +600,8 @@ Guard("Barim", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
     var mine = Board(g, boss, Yeti);
-    Check("M1 Burst of Light costs (3), has Lifesteal and is not offered while the run player controls no minion", Cost("ULDA_BOSS_74p") == 3 && BossPower(g).HasLifeSteal && !Offered(g));
+    Check("M1 Burst of Light costs (3), has Lifesteal and is not offered while the run player controls no minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1)", Cost("ULDA_BOSS_74p") == 3
+        && BossPower(g).HasLifeSteal && !Offered(g));
     var a = Board(g, player, Yeti); var b = Board(g, player, Croc); var w = Board(g, player, Wisp);
     Hit(g, boss.Hero, 10);
     int hp = boss.Hero.Health;
@@ -633,7 +638,7 @@ Guard("Tarkus", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
     Board(g, boss, Yeti);
-    Check("O1 Noble Champion costs (4) and is not offered while the run player controls no minion", Cost("ULDA_BOSS_76p") == 4 && !Offered(g));
+    Check("O1 Noble Champion costs (4) and is not offered while the run player controls no minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1)", Cost("ULDA_BOSS_76p") == 4 && !Offered(g));
     var yeti = Board(g, player, Yeti); var croc = Board(g, player, Croc);
     Power(g);
     Check("O2 a random enemy minion takes damage equal to its own Attack (the Yeti 4, the Crocolisk 2)", yeti.Damage == 4 && croc.Damage == 0 || croc.Zone != player.BoardZone && yeti.Damage == 0,
@@ -646,7 +651,7 @@ Guard("Gorebite", () =>
     var g = Fight("ulda_77_gorebite");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("P1 Snapping Jaw costs (2) and is not offered while the boss's hero has no Attack", Cost("ULDA_BOSS_77p") == 2 && !Offered(g));
+    Check("P1 Snapping Jaw costs (2); while the boss's hero has no Attack it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_77p") == 2 && Declined(g));
     Play(g, ToHand(g, boss, WarAxe));
     bool used = Power(g);
     Check("P2 with a 3-Attack weapon it doubles the hero's Attack this turn (+3, ULDA_BOSS_77e)", used && boss.Hero.AttackDamage == 6 && Has(boss.Hero, "ULDA_BOSS_77e"), boss.Hero.AttackDamage.ToString());
