@@ -153,6 +153,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- the powers (name, text and cost as the client prints them). A power's tokens are the minions it
 			// summons (The Pact's Imp); the cards Pet Training and Backup put in hand are not summoned, so they list none.
+			// Requirements are retail's (HearthstoneJSON build 36393): Pet Training, Yoink! and Backup need hand room
+			// (REQ_HAND_NOT_FULL; their REQ_MINION_TARGET is inert on an untargeted power and is not carried).
 			Power("DALA_Mage_HP1", "DALA_Mage_HP1", "Burning Wit", "[x]<b>Hero Power</b>\nReduce the cost of a\nrandom card in your\nhand by (2).", 1, null,
 				() => ComplexTask.Create(new IncludeTask(EntityType.HAND), new RandomTask(1, EntityType.STACK),
 					new AddEnchantmentTask("DALA_Mage_HP1e", EntityType.STACK)));
@@ -163,7 +165,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					ComplexTask.Freeze(EntityType.TARGET)));
 			Power("DALA_Hunter_HP1", "DALA_Hunter_HP1", "Opportunist", "<b>Hero Power</b>\nGive a minion +2_Attack this turn.", 2,
 				AnyMinion, () => new AddEnchantmentTask("DALA_Hunter_HP1e", EntityType.TARGET));
-			Power("DALA_Hunter_HP2", "DALA_Hunter_HP2", "Pet Training", "<b>Hero Power</b>\nAdd a 1/1 Shifting Chameleon to your hand.", 1, null,
+			Power("DALA_Hunter_HP2", "DALA_Hunter_HP2", "Pet Training", "<b>Hero Power</b>\nAdd a 1/1 Shifting Chameleon to your hand.", 1, HandRoom,
 				() => new AddCardTo(ShiftingChameleon, EntityType.HAND));
 			Power("DALA_Shaman_HP1", "DALA_Shaman_HP1", "Evolution", "<b>Hero Power</b>\nTransform a friendly minion into one that costs (1) more.", 2,
 				FriendlyMinion, () => new CustomTask((g, c, s, t, stack) => Evolution(g, c, s, t)));
@@ -176,7 +178,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				AnyMinion, () => new SwapAttackHealthTask(EntityType.TARGET, "DALA_Priest_HP1e"));
 			Power("DALA_Priest_HP2", "DALA_Priest_HP2", "Soothe", "<b>Hero Power</b>\nGive a minion -2_Attack until your next turn.", 1,
 				AnyMinion, () => new AddEnchantmentTask("DALA_Priest_HP2e", EntityType.TARGET));
-			Power("DALA_Rogue_HP1", "DALA_Rogue_HP1", "Yoink!", "[x]<b>Hero Power</b>\nAdd a random\ncard to your hand\n<i>(from another class).</i>", 2, null,
+			Power("DALA_Rogue_HP1", "DALA_Rogue_HP1", "Yoink!", "[x]<b>Hero Power</b>\nAdd a random\ncard to your hand\n<i>(from another class).</i>", 2, HandRoom,
 				() => new CustomTask((g, c, s, t, stack) => Yoink(g, c, s)));
 			Power("DALA_Rogue_HP2", "DALA_Rogue_HP2", "Cut-less", "<b>Hero Power</b>\nDeal $2 damage to an undamaged minion.", 2,
 				new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_UNDAMAGED_TARGET }, () => new DamageTask(2, EntityType.TARGET));
@@ -188,7 +190,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				AnyMinion, () => new HealFullTask(EntityType.TARGET));
 			Power("DALA_Druid_HP2", "DALA_Druid_HP2", "Touch of Bark", "<b>Hero Power</b>\nGive a minion +1/+1.", 2,
 				AnyMinion, () => new AddEnchantmentTask("DALA_Druid_HP2e", EntityType.TARGET));
-			Power("DALA_Paladin_HP1", "DALA_Paladin_HP1", "Backup", "<b>Hero Power</b>\nAdd three 1/1 Silver Hand Recruits to your hand.", 2, null,
+			Power("DALA_Paladin_HP1", "DALA_Paladin_HP1", "Backup", "<b>Hero Power</b>\nAdd three 1/1 Silver Hand Recruits to your hand.", 2, HandRoom,
 				() => new AddCardTo(SilverHandRecruit, EntityType.HAND, BackupRecruits));
 			Power("DALA_Paladin_HP2", "DALA_Paladin_HP2", "Boon of Light", "<b>Hero Power</b>\nGive a friendly minion <b>Divine Shield</b>.", 2,
 				FriendlyMinion, () => ComplexTask.DivineShield(EntityType.TARGET));

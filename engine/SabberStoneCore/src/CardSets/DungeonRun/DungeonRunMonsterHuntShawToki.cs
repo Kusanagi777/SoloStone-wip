@@ -335,8 +335,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => ChaosTheory(g, c)) }));
 			Active("GILA_903", "Enhance-a-matic", "Add a random spell from each class to your_hand.", 1,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EnhanceAMatic(g, c, s)) }));
+			// 36393 lists REQ_MINIMUM_TOTAL_MINIONS 1 (a minion on either board), not an enemy minion, whatever the text says: the
+			// data governs, so it is playable with only friendly minions and then destroys nothing.
 			Active("GILA_904", "Stroke of Midnight", "<b>Echo</b>\nDestroy a random enemy minion.", 2,
-				() => new CardDef(new Dictionary<PlayReq, int> { [PlayReq.REQ_MINIMUM_ENEMY_MINIONS] = 1 }, new Power
+				() => new CardDef(new Dictionary<PlayReq, int> { [PlayReq.REQ_MINIMUM_TOTAL_MINIONS] = 1 }, new Power
 				{
 					PowerTask = ComplexTask.Create(new IncludeTask(EntityType.OP_MINIONS), new RandomTask(1, EntityType.STACK), new DestroyTask(EntityType.STACK)),
 				}));

@@ -405,11 +405,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- spells
 			Active("DALA_700", "Continuum Collider", "Take an extra turn. Your opponent takes an extra turn after.", 4,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => ContinuumCollider(g, c, s)) }));
+			// The Box is never playable (36393: REQ_CANNOT_PLAY_THIS); it only transforms in hand.
 			Active("DALA_701", "The Box", "Each turn this is in your hand, transform it into a random treasure.", 0,
-				() => new CardDef(new Power
+				() => Def(new Power
 				{
 					Trigger = new Trigger(TriggerType.TURN_START) { TriggerActivation = TriggerActivation.HAND, SingleTask = Sift(EntityType.SOURCE) },
-				}));
+				}, PlayReq.REQ_CANNOT_PLAY_THIS));
 			Active("DALA_702", "Gnomish Army Knife",
 				"[x]Give a minion <b>Charge</b>,\n<b>Windfury</b>, <b>Divine Shield</b>,\n<b>Lifesteal</b>, <b>Poisonous</b>,\n<b>Taunt</b>, and <b>Stealth</b>.", 5,
 				// Stealth is a state the engine clears when the minion attacks (Attack.cs), not an enchantment effect: it is set on
@@ -427,6 +428,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power { PowerTask = new ControlTask(EntityType.OP_MINIONS) }));
 			Active("DALA_708", "Untold Splendor", "Shuffle 5 random treasures into your deck.", 1,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => UntoldSplendor(g, c, s)) }));
+			// Dreamgrove Ring and Annoy-o Horn have no play requirement (36393): playable on a full board, where they summon nothing.
 			Active("DALA_711", "Dreamgrove Ring", "<b>Discover</b> a <b>Legendary</b> minion. Summon five copies of it.", 9,
 				() => Def(new Power
 				{
@@ -437,7 +439,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						var ctx = new EffectContext(g, c.Id, s.Id, stack: stack);
 						if (pool.Count > 0) ctx.Discover(ctx.SampleDistinct(pool, 3), ChoiceAction.SUMMON, new CopyTask(EntityType.TARGET, Zone.PLAY, DreamgroveCopies - 1));
 					}),
-				}, PlayReq.REQ_NUM_MINION_SLOTS));
+				}));
 			// "$20 split between all enemies": twenty 1-damage hits at random living enemies; Spell Damage adds hits (Avenging Wrath).
 			Active("DALA_712", "Orb of the Untold", "Deal $20 damage split between all enemies.", 4,
 				() => Def(new Power { PowerTask = new EnqueueTask(OrbOfTheUntoldDamage, ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 1), true) }));
@@ -477,7 +479,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						var ctx = new EffectContext(g, c.Id, s.Id, stack: stack);
 						RepeatUntil(() => c.BoardZone.IsFull, 7, () => ctx.Summon(AnnoyoTron) != 0);
 					}),
-				}, PlayReq.REQ_NUM_MINION_SLOTS), null, AnnoyoTron);
+				}), null, AnnoyoTron);
 			// "Do it again at the start of your next turn": a player enchantment that destroys every minion once, then leaves.
 			Active("DALA_724", "Big Boomba", "Destroy ALL minions. Do it again at the start of your next turn.", 2,
 				() => Def(new Power

@@ -465,8 +465,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						SingleTask = new CustomTask((g, c, s, t, stack) => Navigator(g, c, s, t)),
 					},
 				}));
+			// Staff of Renewal needs a friendly minion that died this game and a board slot (36393).
 			Active("ULDA_304", "Staff of Renewal", "Resurrect 7 friendly minions with\nthe highest Cost.\nGive them <b>Taunt</b>.", 7,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => StaffOfRenewal(g, c, s)) }));
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => StaffOfRenewal(g, c, s)) },
+					PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_GAME, PlayReq.REQ_NUM_MINION_SLOTS));
 
 			// ---------------- Brann Bronzebeard (HUNTER_WARRIOR)
 			Active("ULDA_401", "Ol' Faithful", "After your hero attacks, deal 1 damage to all enemies.", 3,
@@ -479,8 +481,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				{
 					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_FRIENDLY_TARGET, 0 }, { PlayReq.REQ_TARGET_WITH_RACE, (int)Race.BEAST },
 				}, new Power { PowerTask = new AddEnchantmentTask("ULDA_402e", EntityType.TARGET) }));
+			// Titan-Forged Grapnel needs an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1; the value is the minimum).
 			Active("ULDA_404", "Titan-Forged Grapnel", "Destroy 2 random enemy minions.\nGain Armor equal to their combined attack.", 3,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => TitanForgedGrapnel(g, c, s, stack)) }));
+				() => new CardDef(new Dictionary<PlayReq, int> { [PlayReq.REQ_MINIMUM_ENEMY_MINIONS] = 1 },
+					new Power { PowerTask = new CustomTask((g, c, s, t, stack) => TitanForgedGrapnel(g, c, s, stack)) }));
 			Active("ULDA_018", "Jr. Excavator", "<b>Battlecry:</b> Draw 3 cards.\nAny minions you draw\ncost_(2)_less.", 4,
 				() => Def(new Power { PowerTask = Excavator("ULDA_018e") }), WithBattlecry);
 			Active("ULDA_023", "Sr. Excavator", "<b>Battlecry:</b> Draw 3 cards.\nAny minions you draw\ncost_(5)_less.", 4,

@@ -129,8 +129,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static void MonsterHuntTessDarius()
 		{
 			// ---------------- Tess Greymane: Scavenge, her weapons, her treasures
+			// Scavenge needs hand room (36393: REQ_HAND_NOT_FULL).
 			Power("GILA_500p2", "GILA_500p2", "Scavenge", "[x]<b>Hero Power</b>\n<b>Discover</b> a class spell\nthat has been played\nthis game.", 2,
-				null, () => new CustomTask((g, c, s, t, stack) => Scavenge(g, c, s, stack)));
+				HandRoom, () => new CustomTask((g, c, s, t, stack) => Scavenge(g, c, s, stack)));
 			Active(ScavengeFallback, "A Small Rock", "Deal $1 damage.", 0,
 				() => Def(new Power { PowerTask = new DamageTask(1, EntityType.TARGET, true) }, PlayReq.REQ_TARGET_TO_PLAY));
 			Active("GILA_500t", "Stake Thrower", "<b>Windfury</b>", 1, () => new CardDef(), card => card.Tags[GameTag.WINDFURY] = 1);

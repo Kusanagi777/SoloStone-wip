@@ -705,9 +705,11 @@ void Thin(Game g, Controller c, Func<IPlayable, bool> keep)
     var (_, _, g2) = Fight(Toki, 242, new[] { "GILA_904" });
     var q = g2.Player1;
     var stroke = Draw(g2, "GILA_904"); Mana(q, 10);
-    Check("T18 GILA_904: not playable with no enemy minion", !q.Options().OfType<PlayCardTask>().Any(o => o.Source == stroke));
-    var e1 = Board(g2, g2.Player2, "CS2_182"); var e2 = Board(g2, g2.Player2, "CS2_231");
+    Check("T18 GILA_904: not playable with no minion on either board", !q.Options().OfType<PlayCardTask>().Any(o => o.Source == stroke));
     var mine = Board(g2, q, "CS2_182");
+    Check("T18 GILA_904: playable with only a friendly minion (36393: REQ_MINIMUM_TOTAL_MINIONS 1, not an enemy minion)",
+        q.Options().OfType<PlayCardTask>().Any(o => o.Source == stroke));
+    var e1 = Board(g2, g2.Player2, "CS2_182"); var e2 = Board(g2, g2.Player2, "CS2_231");
     Play(g2, stroke);
     var echo = q.HandZone.FirstOrDefault(x => x.Card.Id == "GILA_904");
     Check("T18 GILA_904: one random enemy minion is destroyed (mine stays); Echo leaves a copy in hand",
