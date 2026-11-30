@@ -116,6 +116,13 @@ bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
 // Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
 bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
     && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 // The boss's AI presses its power (its policy keeps a use).
 bool Pressed(Game g) => g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 // The boss's AI aims its power at this target (its policy; the target is legal).
@@ -367,8 +374,8 @@ Guard("Sinkhole", () =>
     ToPlayer(g);
     int deck = player.DeckZone.Count, bossDeck = boss.DeckZone.Count;
     EndTurn(g);
-    Check("H1 Sand Surge costs (1) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY): at the boss's turn start one Sand Trap joins the run player's deck, (1) is paid; the boss's deck loses only its draw",
-        Cost("ULDA_BOSS_08p") == 1 && PassiveStarted(g, "ULDA_BOSS_08p") && C("ULDA_BOSS_08p")[(GameTag)367] == 1 && !Offered(g) && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1
+    Check("H1 Sand Surge costs (1) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY): at the boss's turn start one Sand Trap joins the run player's deck, (1) is paid; the boss's deck loses only its draw",
+        Cost("ULDA_BOSS_08p") == 1 && RuleCastStarted(g, "ULDA_BOSS_08p") && C("ULDA_BOSS_08p")[(GameTag)367] == 1 && NoPress(g) && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1
         && player.DeckZone.Count == deck + 1 && player.DeckZone.Count(p => p.Card.Id == SandTrap) == 1 && boss.DeckZone.Count == bossDeck - 1 && boss.UsedMana == 1,
         "casts " + DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) + " deck " + deck + "->" + player.DeckZone.Count + " boss deck " + bossDeck + "->" + boss.DeckZone.Count + " used " + boss.UsedMana);
     var (view, viewBoss, viewPlayer) = FairView(g);
@@ -403,7 +410,7 @@ Guard("Sinkhole", () =>
     ToPlayer(g4);
     while (!g4.Player1.DeckZone.IsFull) Entity.FromCard(g4.Player1, C(Yeti), zone: g4.Player1.DeckZone);
     EndTurn(g4);
-    Check("H7 with the run player's deck full it is not cast", DungeonRunEncounters.AutoCasts(g4.Player2.Hero.HeroPower) == 0 && !g4.Player1.DeckZone.Any(p => p.Card.Id == SandTrap) && !Offered(g4));
+    Check("H7 with the run player's deck full it is not cast", DungeonRunEncounters.AutoCasts(g4.Player2.Hero.HeroPower) == 0 && !g4.Player1.DeckZone.Any(p => p.Card.Id == SandTrap) && NoPress(g4));
     var g5 = Fight("ulda_08_sinkhole", bossDeck: Croc);
     var b5 = g5.Player2;
     var bossTrap = Entity.FromCard(b5, C(SandTrap));
@@ -753,7 +760,7 @@ Guard("Rows", () =>
             b.Source.Kind + " health " + plan.BossHealth + " tier " + b.Tier + " level " + b.LevelSource + ":" + b.LevelOriginal + " pools " + string.Join(",", b.Pools));
     }
     // The five passive powers and Sand Surge, cast by rule since the close-out review (family 09's AutoCast registers it as a passive).
-    string[] passives = { "ULDA_BOSS_03p", "ULDA_BOSS_06p", "ULDA_BOSS_08p", "ULDA_BOSS_11p", "ULDA_BOSS_14p", "ULDA_BOSS_16p" };
+    string[] passives = { "ULDA_BOSS_03p", "ULDA_BOSS_06p", "ULDA_BOSS_11p", "ULDA_BOSS_14p", "ULDA_BOSS_16p" };
     string[] powers = rows.Select(r => "ULDA_BOSS_" + r.n + "p").ToArray();
     string[] enchantments = { "ULDA_BOSS_01e", "ULDA_BOSS_03e", "ULDA_BOSS_05e", "ULDA_BOSS_07e", "ULDA_BOSS_12e", "ULDA_BOSS_13e", "ULDA_BOSS_15e", "ULDA_BOSS_16e", "ULDA_BOSS_17e", "ULDA_BOSS_18e" };
     var scripted = powers.Concat(new[] { SandTrap }).ToArray();
@@ -761,8 +768,8 @@ Guard("Rows", () =>
     var retexted = scripted.Concat(enchantments).Where(id => C(id).Text != factById[id].GetProperty("text").GetString()).ToList();
     Check("S4 every power, Sand Trap and every enchantment of the family is scripted by family 19 and keeps the client's text (18 powers, 1 card, 10 enchantments)", unscripted.Count == 0
         && retexted.Count == 0 && scripted.Length == 19, string.Join(",", unscripted.Concat(retexted)));
-    Check("S5 the five passive powers and the rule-cast Sand Surge are the registry's passive ones (never an option), the twelve others clickable; each power's Cost is the client's",
-        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
+    Check("S5 the five passive powers are the registry's passive ones (never an option), the thirteen others clickable, the rule-cast Sand Surge among them (D-4); each power's Cost is the client's",
+        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).RuleCast == (p == "ULDA_BOSS_08p") && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
             && C(p).Cost == (factById[p].GetProperty("tags").EnumerateArray().Where(t => t[0].GetInt32() == 48).Select(t => t[1].GetInt32()).FirstOrDefault())));
     var expectFamily = new Dictionary<string, string>
     {

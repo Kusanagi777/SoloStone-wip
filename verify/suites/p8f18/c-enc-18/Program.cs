@@ -117,6 +117,13 @@ bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
 // Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
 bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
     && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 // The boss's AI presses its power (its policy keeps a use).
 bool Pressed(Game g) => g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
@@ -261,8 +268,8 @@ Guard("Marei", () =>
     int ph = player.HandZone.Count, pd = player.DeckZone.Count, bh = boss.HandZone.Count + 1, bd = boss.DeckZone.Count - 1;
     EndTurn(g);
     bool used = DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1;
-    Check("F1 Next... costs (0) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY) while a player has a card in hand and in deck",
-        Cost("DALA_BOSS_66p") == 0 && IsPassive(boss, "DALA_BOSS_66p") && C("DALA_BOSS_66p")[(GameTag)367] == 1 && !Offered(g) && used);
+    Check("F1 Next... costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY) while a player has a card in hand and in deck",
+        Cost("DALA_BOSS_66p") == 0 && RuleCastStarted(g, "DALA_BOSS_66p") && C("DALA_BOSS_66p")[(GameTag)367] == 1 && NoPress(g) && used);
     Check("F2 at the boss's turn start each left-most hand card goes into its owner's deck and a card of that deck takes the left-most slot: the boss now holds a Crocolisk first, the run player a Raptor",
         used && moonfire.Zone == boss.DeckZone && boss.HandZone[0].Card.Id == Croc && fireball.Zone == player.DeckZone && player.HandZone[0].Card.Id == Raptor
         && player.HandZone.Count == ph && player.DeckZone.Count == pd && boss.HandZone.Count == bh && boss.DeckZone.Count == bd,
@@ -277,7 +284,7 @@ Guard("Marei", () =>
     EmptyHand(boss); EmptyHand(player); EmptyDeck(player); EmptyDeck(boss);
     int casts = DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower);
     EndTurn(g);
-    Check("F5 with no card in either hand and both decks empty (the boss's turn-start draw finds none) it is not cast", DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == casts && !Offered(g));
+    Check("F5 with no card in either hand and both decks empty (the boss's turn-start draw finds none) it is not cast", DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == casts && NoPress(g));
     ToPlayer(g);
     EmptyHand(boss);
     for (int k = 0; k < 2; k++) Entity.FromCard(boss, C(Croc), zone: boss.DeckZone);
@@ -621,7 +628,8 @@ Guard("Rows", () =>
     Check("M2 family 18 holds exactly these sixteen rows", data.Encounters.Where(b => b.Family == "18").Select(b => b.Id).OrderBy(i => i, StringComparer.Ordinal)
         .SequenceEqual(rows.Select(r => r.id).OrderBy(i => i, StringComparer.Ordinal)), string.Join(",", data.Encounters.Where(b => b.Family == "18").Select(b => b.Id)));
     // The passive powers and Marei Loom's Next..., cast by rule since the close-out review (family 09's AutoCast registers it as a passive).
-    string[] passives = { "DALA_BOSS_65p", "DALA_BOSS_66p", "DALA_BOSS_68p", "DALA_BOSS_72p", "DALA_BOSS_43p" };
+    // D-4: Next... (DALA_BOSS_66p) is a clickable power the boss uses by rule, not a passive one.
+    string[] passives = { "DALA_BOSS_65p", "DALA_BOSS_68p", "DALA_BOSS_72p", "DALA_BOSS_43p" };
     foreach (var r in rows)
     {
         var b = data.Boss(r.id);

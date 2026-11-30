@@ -119,6 +119,13 @@ bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
 // Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
 bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
     && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 // The boss's AI aims its power at this target (its policy; the target is legal).
 bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
@@ -271,8 +278,8 @@ Guard("Colossus", () =>
     var theirs = Board(g, player, Yeti); var fresh = Board(g, player, Croc);
     ToPlayer(g);
     EndTurn(g);
-    Check("D1 Power of Wrath costs (0) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY); with no damaged minion it is not cast",
-        Cost("ULDA_BOSS_22p") == 0 && FactCost("ULDA_BOSS_22p") == 0 && PassiveStarted(g, "ULDA_BOSS_22p") && C("ULDA_BOSS_22p")[(GameTag)367] == 1 && !Offered(g)
+    Check("D1 Power of Wrath costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with no damaged minion it is not cast",
+        Cost("ULDA_BOSS_22p") == 0 && FactCost("ULDA_BOSS_22p") == 0 && RuleCastStarted(g, "ULDA_BOSS_22p") && C("ULDA_BOSS_22p")[(GameTag)367] == 1 && NoPress(g)
         && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 0 && theirs.Damage == 0 && fresh.Damage == 0);
     var own = Board(g, boss, Yeti); var weak = Board(g, boss, Raptor);
     Hit(g, theirs, 1); Hit(g, own, 2); Hit(g, weak, 1);
@@ -280,7 +287,7 @@ Guard("Colossus", () =>
     Check("D2 at the boss's next turn start it deals 1 damage to every damaged minion of both boards (each once), the boss's own too; the undamaged ones are untouched",
         DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && theirs.Damage == 2 && own.Damage == 3 && fresh.Damage == 0 && weak.Zone != boss.BoardZone,
         theirs.Damage + "/" + own.Damage + "/" + fresh.Damage + " casts " + DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower));
-    Check("D3 once per turn, never a click: not offered after the cast", !Offered(g) && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1);
+    Check("D3 once per turn by rule: the boss's AI does not press it after the cast", NoPress(g) && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1);
 });
 
 // ============================================================ E  Skarik: Hatching Time
@@ -420,8 +427,8 @@ Guard("Sazin", () =>
     EmptyHand(boss); EmptyHand(player);
     var croc = (Minion)Entity.FromCard(player, C(Croc));
     Generic.AddHandPhase.Invoke(player, croc); Generic.AddHandPhase.Invoke(player, Entity.FromCard(player, C(Moonfire)));
-    Check("J1 Mighty Windstorm costs (0) and is cast by rule (passive in the registry; the card carries AI_MUST_PLAY); with no minion in the boss's hand a cast is still due while the run player can swap (a board minion and a card in hand, public counts)",
-        Cost("ULDA_BOSS_28p") == 0 && FactCost("ULDA_BOSS_28p") == 0 && boss.Hero.HeroPower.IsPassiveHeroPower && DungeonRunEncounters.PassivePowers.Contains("ULDA_BOSS_28p")
+    Check("J1 Mighty Windstorm costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with no minion in the boss's hand a cast is still due while the run player can swap (a board minion and a card in hand, public counts)",
+        Cost("ULDA_BOSS_28p") == 0 && FactCost("ULDA_BOSS_28p") == 0 && RuleCastStarted(g, "ULDA_BOSS_28p")
         && C("ULDA_BOSS_28p")[(GameTag)367] == 1 && TombsB.WindstormUsable(boss));
     var yeti = Board(g, boss, Yeti);
     Hit(g, yeti, 2);
@@ -433,7 +440,7 @@ Guard("Sazin", () =>
         && TombsB.SwappableHand(player).Count == 1 && viewPlayer.HandZone.Count == player.HandZone.Count);
     int hp = player.Hero.Health, bossHp = boss.Hero.Health;
     EndTurn(g);
-    bool used = DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && !Offered(g);
+    bool used = DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && NoPress(g);
     Check("J3 at the boss's turn start each player swaps: the boss's hand minion (Elven Archer) is put onto the board in the place of its board minion (the damaged Yeti), which returns to the boss's hand as a fresh, undamaged card",
         used && archer.Zone == boss.BoardZone && boss.BoardZone.Count == 1 && yeti.Zone == boss.HandZone && yeti.Damage == 0 && boss.HandZone.Any(p => p.Card.Id == Moonfire),
         string.Join(",", boss.BoardZone.Select(m => m.Card.Id)) + " | " + string.Join(",", boss.HandZone.Select(p => p.Card.Id)));
@@ -447,7 +454,7 @@ Guard("Sazin", () =>
     Generic.AddHandPhase.Invoke(g2.Player1, Entity.FromCard(g2.Player1, C(Croc)));
     EndTurn(g2);
     Check("J6 the run player's board holds only the shrine and the boss has no minion in hand (it drew a Moonfire): not cast", ShrineRules.Of(g2.Player1).Count == 1 && g2.Player1.BoardZone.Count == 1
-        && DungeonRunEncounters.AutoCasts(g2.Player2.Hero.HeroPower) == 0 && !Offered(g2));
+        && DungeonRunEncounters.AutoCasts(g2.Player2.Hero.HeroPower) == 0 && NoPress(g2));
     Board(g2, g2.Player2, Yeti); ToHand(g2, g2.Player2, Raptor);
     EndTurn(g2);
     int playerHand = g2.Player1.HandZone.Count;
@@ -554,8 +561,8 @@ Guard("Ruby", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToPlayer(g);
     EndTurn(g);
-    Check("O1 Out of Control costs (1) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY); with both boards empty it is not cast",
-        Cost("ULDA_BOSS_33p") == 1 && PassiveStarted(g, "ULDA_BOSS_33p") && C("ULDA_BOSS_33p")[(GameTag)367] == 1 && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 0);
+    Check("O1 Out of Control costs (1) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with both boards empty it is not cast",
+        Cost("ULDA_BOSS_33p") == 1 && RuleCastStarted(g, "ULDA_BOSS_33p") && C("ULDA_BOSS_33p")[(GameTag)367] == 1 && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 0);
     ToPlayer(g);
     var p1 = Board(g, player, Yeti); var p2 = Board(g, player, Yeti); var p3 = Board(g, player, Yeti);
     var b = Enumerable.Range(0, 4).Select(_ => Board(g, boss, Yeti)).ToList();
@@ -732,9 +739,9 @@ Guard("Rows", () =>
     var retexted = powers.Concat(enchantments).Concat(new[] { Cultist, Ra }).Where(id => C(id).Text.Replace(" @spelldmg", "") != Text(id)).ToList();
     Check("S4 every power and enchantment of the family is scripted by family 20, and they, Mogu Cultist and Highkeeper Ra keep the client's text (18 powers, 4 enchantments)",
         unscripted.Count == 0 && retexted.Count == 0 && powers.Length == 18, string.Join(",", unscripted.Concat(retexted)));
-    Check("S5 the four passive powers and the three rule-cast ones are the registry's passive ones (never an option), the eleven others clickable; each power's Cost is the client's",
-        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == (passives.Contains(p) || ruleCast.Contains(p))
-            && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) || ruleCast.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
+    Check("S5 the four passive powers are the registry's passive ones (never an option), the fourteen others clickable, the three rule-cast ones among them (D-4); each power's Cost is the client's",
+        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).RuleCast == ruleCast.Contains(p)
+            && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
             && C(p).Cost == FactCost(p)));
     var expectFamily = new Dictionary<string, string>();
     foreach (var p in new[] { "19", "25", "26", "31", "32", "34", "35" }) expectFamily["ULDA_BOSS_" + p + "p"] = "boss-tombs-b-board-power";

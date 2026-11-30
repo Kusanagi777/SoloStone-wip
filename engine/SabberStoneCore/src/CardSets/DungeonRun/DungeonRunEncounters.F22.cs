@@ -16,8 +16,8 @@ using SabberStoneCore.Triggers;
 namespace SabberStoneCore.CardSets.DungeonRun
 {
 	// Phase 8, family 22: Tombs of Terror bosses D (ULDA_BOSS_60 to ULDA_BOSS_79 without 64 and 67) and Siamat's Servant
-	// (ULDA_026). Twelve clickable powers, three passive ones (Plaguebringer, Mistress of Magic, Shockwave) and three the boss
-	// casts by rule, the wiki's "auto-cast" (Mirage; Lord of Destruction and Massive Tentacles through AutoCast). The texts are
+	// (ULDA_026). Twelve clickable powers, three passive ones (Plaguebringer, Mistress of Magic, Shockwave) and three clickable
+	// ones the encounter boss also casts by rule, the wiki's "auto-cast" (Mirage, Lord of Destruction, Massive Tentacles: AutoCast). The texts are
 	// the client's (facts/violet-hold-2026-09.json). A power works on public zones (the boards, the heroes) or on the boss's own
 	// hand; Ogre-Sized Thief takes a hidden card of the run player's deck by the deck-steal rule of TRLA_186 (the boss learns that
 	// card and nothing else), and Mirage copies a hidden card of the run player's hand into that same hand (the boss never learns
@@ -310,37 +310,36 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Power("ULDA_BOSS_61p", aMinion, () => new CustomTask((g, c, s, t, stack) => TombsD.ChainLightning(g, (IPlayable)s, t as Minion)));
 
 			// ---------------- A Beautiful Oasis (ULDA_BOSS_62h)
-			// Mirage (0): "Give your opponent an illusion card. If played, they discard a random card." Auto-cast (the wiki), as
-			// AutoCast does: after the boss's turn-start draw (EncounterCard.AfterDraw, EncounterRules.AfterTurnStartDraw; a TURN_START
-			// trigger before the draw until the wave-6 merge review) while the run player's hand holds a card and has room. A copy of a
-			// random card of that hand joins it; one of the two is the illusion (marked by the private tag MirageIllusion; the power
-			// holds only its public hand position, TombsD.MirageSlot). Played, the
-			// illusion makes its player discard a random card; at the end of its player's turn it leaves the hand (both still
-			// there: the copy leaves).
-			Passive("ULDA_BOSS_62p", () => new Power
+			// Mirage (0): "Give your opponent an illusion card. If played, they discard a random card." No play requirement (36393):
+			// any holder may click it (TombsD.Mirage does nothing while the opponent's hand is empty or full). Auto-cast (the wiki),
+			// as AutoCast does for the encounter boss only: after its turn-start draw (EncounterCard.AfterDraw,
+			// EncounterRules.AfterTurnStartDraw) while the run player's hand holds a card and has room (TombsD.MirageReady, its
+			// policy). A copy of a random card of that hand joins it; one of the two is the illusion (marked by the private tag
+			// MirageIllusion; the power holds only its public hand position, TombsD.MirageSlot). Played, the illusion makes its
+			// player discard a random card; at the end of its player's turn it leaves the hand (both still there: the copy leaves).
+			// The illusion's two triggers are the encounter boss's only: for another holder (the run player after ULDA_306 Stolen
+			// Titan Secrets) its use makes the copy and nothing else of the illusion runs (what a stolen Mirage does is not
+			// documented; the boss's fair-view marks are the boss's).
+			AutoCast("ULDA_BOSS_62p", TombsD.MirageReady, (g, c, s, stack) => TombsD.Mirage(g, c, (HeroPower)s), more: power =>
 			{
-				Aura = TombsD.MirageSlot(),
-				Trigger = new MultiTrigger(
+				power.Aura = TombsD.MirageSlot();
+				power.Trigger = new MultiTrigger(
 					new Trigger(TriggerType.AFTER_PLAY_CARD)
 					{
 						TriggerSource = TriggerSource.ENEMY,
-						SingleTask = new CustomTask((g, c, s, t, stack) => TombsD.IllusionPlayed(g, (HeroPower)s, t)),
+						SingleTask = new CustomTask((g, c, s, t, stack) =>
+						{
+							if (IsEncounterBoss(c)) TombsD.IllusionPlayed(g, (HeroPower)s, t);
+						}),
 					},
 					new Trigger(TriggerType.TURN_END)
 					{
 						EitherTurn = true,
 						SingleTask = new CustomTask((g, c, s, t, stack) =>
 						{
-							if (g.CurrentPlayer == c.Opponent) TombsD.IllusionFades((HeroPower)s);
+							if (IsEncounterBoss(c) && g.CurrentPlayer == c.Opponent) TombsD.IllusionFades((HeroPower)s);
 						}),
-					}),
-			}).AfterDraw = new CustomTask((g, c, s, t, stack) =>
-			{
-				int cost = (s as HeroPower)?.Cost ?? 0;
-				if (c.RemainingMana < cost || !TombsD.MirageReady(c)) return;
-				c.UsedMana += cost;
-				s[GameTag.TAG_SCRIPT_DATA_NUM_2] = s[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
-				TombsD.Mirage(g, c, (HeroPower)s);
+					});
 			});
 
 			// ---------------- Vessina (ULDA_BOSS_63h)
@@ -419,15 +418,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Power("ULDA_BOSS_71p", aMinion, () => new HealFullTask(EntityType.TARGET), worthTarget: (c, t) => t is Minion m && m.Damage > 0);
 
 			// ---------------- Setesh (ULDA_BOSS_72h)
-			// Lord of Destruction (0): "Curse a random enemy minion to damage its owner each turn." Auto-cast (the wiki): at the start
-			// of the boss's turn while the run player controls a minion. Cursed! (ULDA_BOSS_72e) stacks on one minion.
+			// Lord of Destruction (0): "Curse a random enemy minion to damage its owner each turn." Retail requires an enemy minion
+			// (36393: REQ_MINIMUM_ENEMY_MINIONS 1, the engine's count, a dormant one included, as for Burst of Light). Auto-cast (the
+			// wiki): at the start of the boss's turn while the run player controls a minion it can curse. Cursed! (ULDA_BOSS_72e)
+			// stacks on one minion.
 			AutoCast("ULDA_BOSS_72p", c => TombsD.Pickables(c.Opponent).Count > 0, (g, c, s, stack) =>
 			{
 				var minions = TombsD.Pickables(c.Opponent);
 				if (minions.Count == 0) return;
 				if (minions.Count > 1) g.OnRandomHappened(true);
 				Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_72e"), (IPlayable)s, minions[minions.Count == 1 ? 0 : g.Random.Next(minions.Count)]);
-			});
+			}, new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } });
 			// Cursed!: "Deal 2 damage to your hero at the end of your turn." "Your" is the cursed minion's controller (the enchantment's
 			// creator is the boss's power): its hero takes 2 at the end of each of its turns.
 			Enchantment("ULDA_BOSS_72e", () => new Power
@@ -501,11 +502,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				card => card.Tags[GameTag.TAG_ONE_TURN_EFFECT] = 1);
 
 			// ---------------- Octosari (ULDA_BOSS_78h)
-			// Massive Tentacles (0): "If there are 8 or more minions on the battlefield, destroy them all." Auto-cast (the wiki): at
-			// the start of the boss's turn when the battlefield holds 8 or more minions (a dormant or permanent one does not count).
-			// A run shrine so destroyed goes dormant.
+			// Massive Tentacles (0): "If there are 8 or more minions on the battlefield, destroy them all." No play requirement
+			// (36393): any holder may use it at any count, and the 8-minion test is the effect's (fewer: nothing). Auto-cast (the
+			// wiki): at the start of the boss's turn when the battlefield holds 8 or more minions (a dormant or permanent one does
+			// not count). A run shrine so destroyed goes dormant.
 			AutoCast("ULDA_BOSS_78p", c => TombsD.Battlefield(c) >= TombsD.TentaclesAt, (g, c, s, stack) =>
 			{
+				if (TombsD.Battlefield(c) < TombsD.TentaclesAt) return;
 				foreach (Minion m in TombsD.Pickables(c).Concat(TombsD.Pickables(c.Opponent)).ToList())
 					new DestroyTask(EntityType.TARGET).Process(g, c, s, m, stack);
 			});

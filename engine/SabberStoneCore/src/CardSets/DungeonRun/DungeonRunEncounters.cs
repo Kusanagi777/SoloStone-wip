@@ -46,10 +46,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>A hero power whose Cost follows the game: what is added to its printed Cost (EncounterRules.RefreshCosts); null for a fixed Cost.</summary>
 		internal Func<Game, int> DynamicCost { get; set; }
 		/// <summary>
-		/// A hero power the boss uses by rule (DungeonRunEncounters.AutoCast): its use, run by EncounterRules.AfterTurnStartDraw
-		/// right after its owner's turn-start draw; null for every other card.
+		/// A clickable hero power the encounter boss also uses by rule (DungeonRunEncounters.AutoCast): the boss's automatic use,
+		/// run by EncounterRules.AfterTurnStartDraw right after the encounter boss's turn-start draw (never for another holder);
+		/// null for every other card.
 		/// </summary>
 		internal ISimpleTask AfterDraw { get; set; }
+		/// <summary>
+		/// A clickable boss power the encounter boss uses by rule only (the wiki's auto-cast: DungeonRunEncounters.AutoCast, and
+		/// Doors Are Closing through its room): legal for every holder by its retail play requirements, used automatically by the
+		/// encounter boss alone, never pressed by the boss's AI (its policy declines every press).
+		/// </summary>
+		public bool RuleCast { get; internal set; }
 		/// <summary>
 		/// The boss AI's policy for a clickable power (never a game rule): whether the encounter boss presses it at all now
 		/// (DungeonRunEncounters.BossWouldUse); null = whenever it is legal. It never touches the Card, so what is legal (the
@@ -158,6 +165,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static EncounterCard Find(string id) => id != null && ById.TryGetValue(id, out var e) ? e : null;
 		/// <summary>The id is a scripted encounter card.</summary>
 		public static bool IsScripted(string id) => Find(id) != null;
+		/// <summary>The clickable boss powers the encounter boss uses by rule only (<see cref="EncounterCard.RuleCast"/>), in registration order.</summary>
+		public static IEnumerable<string> RuleCastPowers => Entries.Where(e => e.RuleCast).Select(e => e.Id);
 		/// <summary>The passive boss powers registered here (they join DungeonRunCardsGen.PassiveHeroPowers).</summary>
 		public static IEnumerable<string> PassivePowers => Entries.Where(e => e.Kind == EncounterCardKind.Passive).Select(e => e.Id);
 		/// <summary>

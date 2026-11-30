@@ -194,8 +194,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Disidra Stormglory (DALA_BOSS_18h)
 			// Totemic Summons (2): "Summon ANY random Totem." The wiki's auto-cast: cast by rule at the start of the boss's turn while
-			// its board has room; a random Totem of any class and set, the basic Totems included (TotemPool).
-			AutoCast("DALA_BOSS_18p", c => !c.BoardZone.IsFull, (g, c, s, stack) => SummonRandom(g, c, s, TotemPool(g, c, s)));
+			// its board has room; a random Totem of any class and set, the basic Totems included (TotemPool). Clickable for any
+			// holder with a free board slot (36393: REQ_NUM_MINION_SLOTS).
+			AutoCast("DALA_BOSS_18p", c => !c.BoardZone.IsFull, (g, c, s, stack) => SummonRandom(g, c, s, TotemPool(g, c, s)),
+				Reqs(PlayReq.REQ_NUM_MINION_SLOTS));
 
 			// ---------------- Linzi Redgrin (DALA_BOSS_19h)
 			// Lil' Eviscerate (2): "Deal 1 damage. Combo: 2 instead." Any character; Combo when the boss played a card this turn.

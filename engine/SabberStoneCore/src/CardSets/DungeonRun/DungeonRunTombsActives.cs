@@ -330,7 +330,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>
 		/// ULDA_306 Stolen Titan Secrets: the owner's hero power becomes a copy of the opponent's (a start-of-game passive runs
 		/// now, as it would have at the start); for the run player it stays for the rest of the run (RunHelpers.OverridePower,
-		/// kept after a won fight). A boss that came to hold it copies for this match only.
+		/// kept after a won fight). A boss that came to hold it copies for this match only. A power the encounter boss uses by
+		/// rule (DungeonRunEncounters.AutoCast, Mirage, Doors Are Closing) is an ordinary clickable power for the copier: its
+		/// automatic use, room and illusion triggers stay the encounter boss's (EncounterRules.AfterTurnStartDraw).
 		/// </summary>
 		private static void StolenTitanSecrets(Game g, Controller c, IEntity s)
 		{

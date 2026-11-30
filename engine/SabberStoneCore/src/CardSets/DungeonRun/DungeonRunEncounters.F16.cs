@@ -70,6 +70,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			return list[g.Random.Next(list.Count)];
 		}
 
+		/// <summary>
+		/// DALA_BOSS_32p Makeover's legal targets for <paramref name="c"/>: its friendly minions a hero power can target (on the
+		/// board, not dormant or dying, not Elusive: Model.Entities.HeroPower.TargetingRequirements). The boss's use by rule picks
+		/// among them.
+		/// </summary>
+		public static List<Minion> MakeoverTargets(Controller c) => Touchable(c).Where(m => !m.CantBeTargetedByHeroPowers).ToList();
+
 		/// <summary>DALA_BOSS_31p Bling it On!: the minion is Golden (the client's PREMIUM tag).</summary>
 		public static bool IsGolden(IPlayable p) => p != null && p[GameTag.PREMIUM] != 0;
 
@@ -125,13 +132,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Enchantment(BlingedOut, () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(4)) });
 
 			// ---------------- Kizi Copperclip (DALA_BOSS_32h)
-			// Makeover (1): "Give a friendly minion a random haircut." Auto-cast (the wiki): at the start of her turn, with (1) Mana
-			// and a friendly minion, a random friendly minion gets one of the four haircuts. Never an option of the boss's AI.
-			AutoCast("DALA_BOSS_32p", c => Touchable(c).Any(), (g, c, s, stack) =>
+			// Makeover (1): "Give a friendly minion a random haircut." The chosen friendly minion gets one of the four haircuts
+			// (36393: TTP, MINION, FRIENDLY; a hero power's target rule leaves out an Elusive one). Auto-cast (the wiki): at the
+			// start of her turn, with (1) Mana and a friendly minion her power can target, a random one of them gets the haircut.
+			// Never an option of the boss's AI.
+			AutoCast("DALA_BOSS_32p", c => MakeoverTargets(c).Any(), (g, c, s, t, stack) =>
 			{
-				Minion m = HeistCPick(g, Touchable(c).ToList());
-				if (m != null) Generic.AddEnchantmentBlock(g, Cards.FromId(HeistCPick(g, KiziHaircuts)), (IPlayable)s, m);
-			});
+				if (t is Minion m) Generic.AddEnchantmentBlock(g, Cards.FromId(HeistCPick(g, KiziHaircuts)), (IPlayable)s, m);
+			}, Reqs(PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET), (c, power) => HeistCPick(c.Game, MakeoverTargets(c)));
 			Enchantment("DALA_BOSS_32e1", () => new Power { Enchant = new Enchant(Effects.StealthEff) });
 			Enchantment("DALA_BOSS_32e2", () => new Power { Enchant = new Enchant(Effects.TauntEff) });
 			Enchantment("DALA_BOSS_32e3", () => new Power { Enchant = new Enchant(Effects.Health_N(2)) });

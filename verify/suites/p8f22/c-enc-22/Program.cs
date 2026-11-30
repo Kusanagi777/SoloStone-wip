@@ -116,6 +116,13 @@ bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
 // Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
 bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
     && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -231,7 +238,7 @@ Guard("Oasis", () =>
     var g = Fight("ulda_62_oasis", playerDeck: Croc);
     Controller boss = g.Player2, player = g.Player1;
     var power = BossPower(g);
-    Check("C1 Mirage costs (0), is rule-cast (never an option; started at match start); not cast yet", Cost("ULDA_BOSS_62p") == 0 && PassiveStarted(g, "ULDA_BOSS_62p")
+    Check("C1 Mirage costs (0), is rule-cast (a clickable power the boss's AI never presses; started at match start); not cast yet", Cost("ULDA_BOSS_62p") == 0 && RuleCastStarted(g, "ULDA_BOSS_62p")
         && DungeonRunEncounters.AutoCasts(power) == 0 && C("ULDA_BOSS_62p").Text == ClientText("ULDA_BOSS_62p"));
     var before = player.HandZone.Select(p => p.Id).ToList();
     ToBoss(g);
@@ -241,7 +248,7 @@ Guard("Oasis", () =>
     Check("C2 at the start of the boss's turn it is cast: a copy of a card of the run player's hand joins that hand, and one of the two is the illusion",
         DungeonRunEncounters.AutoCasts(power) == 1 && player.HandZone.Count == before.Count + 1 && copy != null && illusion != null && twin != null
         && illusion.Zone == player.HandZone && twin.Zone == player.HandZone && (illusion == copy) != (twin == copy) && illusion.Card.Id == twin.Card.Id
-        && DungeonRunEncounters.TombsD.IllusionIsCopy(illusion) == (illusion == copy) && !Offered(g), $"hand {before.Count}->{player.HandZone.Count}");
+        && DungeonRunEncounters.TombsD.IllusionIsCopy(illusion) == (illusion == copy) && NoPress(g), $"hand {before.Count}->{player.HandZone.Count}");
     var (view, vb, vp, bot) = FairView(g);
     Check("C3 the boss's fair view: the run player's hand (the copy too) stays unknown cards, one more of them", vp.HandZone.Count == player.HandZone.Count
         && vp.HandZone.All(p => p is Unknown) && bot.Facts.Opponent.Hand.All(c => c.Unknown), vp.HandZone.Count.ToString());
@@ -543,7 +550,7 @@ Guard("Setesh", () =>
     var g = Fight("ulda_72_setesh");
     Controller boss = g.Player2, player = g.Player1;
     var power = BossPower(g);
-    Check("K1 Lord of Destruction costs (0) and is rule-cast (never an option; started at match start)", Cost("ULDA_BOSS_72p") == 0 && PassiveStarted(g, "ULDA_BOSS_72p"));
+    Check("K1 Lord of Destruction costs (0) and is rule-cast (a clickable power the boss's AI never presses; started at match start)", Cost("ULDA_BOSS_72p") == 0 && RuleCastStarted(g, "ULDA_BOSS_72p"));
     ToBoss(g);
     Check("K2 not cast while the run player controls no minion", DungeonRunEncounters.AutoCasts(power) == 0);
     var victim = Board(g, player, Yeti);
@@ -665,7 +672,7 @@ Guard("Octosari", () =>
     var g = Fight("ulda_78_octosari", shrine: Shrine);
     Controller boss = g.Player2, player = g.Player1;
     var power = BossPower(g);
-    Check("Q1 Massive Tentacles costs (0) and is rule-cast (never an option; started at match start)", Cost("ULDA_BOSS_78p") == 0 && PassiveStarted(g, "ULDA_BOSS_78p"));
+    Check("Q1 Massive Tentacles costs (0) and is rule-cast (a clickable power the boss's AI never presses; started at match start)", Cost("ULDA_BOSS_78p") == 0 && RuleCastStarted(g, "ULDA_BOSS_78p"));
     var shrine = ShrineRules.Of(player).First();
     for (int i = 0; i < 3; i++) Board(g, player, Yeti);
     for (int i = 0; i < 3; i++) Board(g, boss, Yeti);
@@ -778,9 +785,9 @@ Guard("Rows", () =>
     Check("S4 every power, the Servant and every enchantment of the family is scripted by family 22 and keeps the client's text (18 powers, 1 token, 5 enchantments)", unscripted.Count == 0
         && retexted.Count == 0 && scripted.Length == 19, string.Join(",", unscripted.Concat(retexted)));
     int ClientCost(string p) => factById[p].GetProperty("tags").EnumerateArray().Where(t => t[0].GetInt32() == 48).Select(t => t[1].GetInt32()).FirstOrDefault();
-    Check("S5 the three passive powers and the three rule-cast ones are the registry's passive ones (never an option), the twelve others clickable; each power's Cost is the client's",
-        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == (passives.Contains(p) || ruleCast.Contains(p))
-            && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) || ruleCast.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power) && C(p).Cost == ClientCost(p)));
+    Check("S5 the three passive powers are the registry's passive ones (never an option), the fifteen others clickable, the three rule-cast ones among them (D-4); each power's Cost is the client's",
+        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).RuleCast == ruleCast.Contains(p)
+            && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power) && C(p).Cost == ClientCost(p)));
     var expectFamily = new Dictionary<string, string>
     {
         ["ULDA_BOSS_61p"] = "boss-tombs-d-board-power", ["ULDA_BOSS_66p"] = "boss-tombs-d-board-power", ["ULDA_BOSS_68p"] = "boss-tombs-d-board-power",

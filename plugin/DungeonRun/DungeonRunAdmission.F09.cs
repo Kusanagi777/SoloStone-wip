@@ -44,7 +44,7 @@ internal static partial class DungeonRunAdmission
                 + "Crystals (else a random deck minion): the boss's own deck, a known multiset, by a public summon; it is legal whatever "
                 + "the board and the deck hold (HearthstoneJSON 36393), and the boss's AI does not press it on a full board; at the "
                 + "start of his eleventh turn an undamaged Tad summons the Sunken "
-                + "Chest. Doors Are Closing is auto-cast by rule, never an option: at the start of the Vault's turn with 5 Mana Crystals "
+                + "Chest. Doors Are Closing is auto-cast by rule, never an option of the boss's AI: at the start of the Vault's turn with 5 Mana Crystals "
                 + "the fight ends with no loss for the run player (EncounterRules.EndWithNoLoss; the run records a win with no boss kill "
                 + "credit). A. F. Kay (LOOTA_BOSS_54p Idle, \"Do nothing\"): her room puts no rule on her; her AI plays no card from "
                 + "her hand before her sixth turn (the wiki: \"her AI prevents her from playing any of her cards until turn 6\"; "

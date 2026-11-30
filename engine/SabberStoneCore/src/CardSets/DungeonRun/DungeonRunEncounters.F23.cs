@@ -121,8 +121,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Captain Shivers (GILA_BOSS_60h, 75 Health; he starts with Kingsbane equipped: the row's start block)
 			// Plunder (0): "Draw a weapon from your deck." Auto-cast (the client card carries AI_MUST_PLAY; the wiki marks it so):
-			// used by rule at the start of his turn while his deck holds a weapon and his hand has room (family 09's AutoCast;
-			// never offered as a click). In practice it draws Kingsbane back after its Deathrattle shuffled it in.
+			// used by rule at the start of his turn while his deck holds a weapon and his hand has room (family 09's AutoCast; his
+			// AI never presses it besides). No play requirement (36393: no hand-room one either), so any other holder may click it.
+			// In practice it draws Kingsbane back after its Deathrattle shuffled it in.
 			AutoCast("GILA_BOSS_60p", c => !c.HandZone.IsFull && c.DeckZone.Any(p => p is Weapon), (g, c, s, stack) => Plunder(c));
 			// Cursed Crewmember (2 Mana 2/1 Pirate): "Battlecry: Draw 2 cards, then shuffle a copy of your hand into your deck."
 			// Dead Man's Hand's rule for the copies (a copy of each card in hand, the cards just drawn included).

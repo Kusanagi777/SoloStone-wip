@@ -113,13 +113,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>
 		/// A special room's rules, on its hero power: at the first turn start of the match (either player's) the room's rules land
 		/// on the power's owner (EncounterRules.EnterRoom), and at the start of each of its owner's turns <paramref name="ownTurn"/>
-		/// runs with that turn's number (the power's TAG_SCRIPT_DATA_NUM_1 counts them).
+		/// runs with that turn's number (the power's TAG_SCRIPT_DATA_NUM_1 counts them). <paramref name="bossOnly"/>: the room is
+		/// the encounter boss's alone (<see cref="IsEncounterBoss"/>; the Treasure Vault's), so the trigger does nothing for any
+		/// other holder of the power (the run player after ULDA_306 Stolen Titan Secrets).
 		/// </summary>
-		private static Trigger Room(int rules, Action<Game, Controller, IEntity, int> ownTurn = null) => new Trigger(TriggerType.TURN_START)
+		private static Trigger Room(int rules, Action<Game, Controller, IEntity, int> ownTurn = null, bool bossOnly = false) => new Trigger(TriggerType.TURN_START)
 		{
 			EitherTurn = true,
 			SingleTask = new CustomTask((g, c, s, t, stack) =>
 			{
+				if (bossOnly && !IsEncounterBoss(c)) return;
 				EncounterRules.EnterRoom(c, rules);
 				if (g.CurrentPlayer != c) return;
 				int turn = s[GameTag.TAG_SCRIPT_DATA_NUM_1] + 1;
@@ -129,24 +132,60 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		};
 
 		/// <summary>
-		/// A hero power the boss uses by rule, not by a choice of its AI (the wiki's "auto-cast", for the powers whose worth the
-		/// AI's evaluation cannot see: burning unknown cards, an extra turn, a Silence of its own minions): at the start of its
-		/// owner's turn, when the owner can pay its Cost and <paramref name="when"/> holds, the Cost is paid and
-		/// <paramref name="effect"/> runs. The wiki's Hero Power page has auto-cast powers used "as the boss's first action each
-		/// turn" and its Auto-cast page after the start-of-turn triggered effects, so the use comes after the turn-start draw:
-		/// EncounterRules.AfterTurnStartDraw runs it from Game.MainStart (wave 5 integration; until then it was a TURN_START
-		/// trigger, before the draw). The engine never offers it (it is registered with the passive powers); the power's
-		/// TAG_SCRIPT_DATA_NUM_2 counts its uses.
+		/// A boss power the wiki marks auto-cast (for the powers whose worth the AI's evaluation cannot see: burning unknown cards,
+		/// an extra turn, a Silence of its own minions). For every holder it is an ordinary clickable hero power: legal by its
+		/// Cost, once per turn and exactly its retail play requirements (<paramref name="reqs"/>, HearthstoneJSON build 36393
+		/// playRequirements with their values; none for most), its use running <paramref name="effect"/> (on the chosen target for
+		/// a targeted power, else on none). Only the encounter boss (<see cref="IsEncounterBoss"/>) also uses it by rule, not by
+		/// a choice of its AI: the wiki's Hero Power page has auto-cast powers used "as the boss's first action each turn" and its
+		/// Auto-cast page after the start-of-turn triggered effects, so right after the boss's turn-start draw
+		/// (EncounterRules.AfterTurnStartDraw from Game.MainStart), when it can pay the Cost, the power is legal for it
+		/// (<see cref="RuleLegal"/>: retail would let it be used) and <paramref name="when"/> holds (the boss's policy: the old
+		/// auto-cast condition), the Cost is paid and the effect runs, on <paramref name="pick"/>'s target for a targeted power
+		/// (no use when it finds none). The boss's AI never presses it besides (its <see cref="EncounterCard.Worth"/> declines
+		/// every press), so the boss uses it once per turn by rule only, as before; any other holder (the run player after ULDA_306
+		/// Stolen Titan Secrets, also in a later fight) only clicks it and nothing fires by itself. <paramref name="more"/> adds
+		/// the power's own trigger or aura (Mirage's). The power's TAG_SCRIPT_DATA_NUM_2 counts the uses by rule.
 		/// </summary>
-		private static void AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, TaskStack> effect) =>
-			Passive(id, () => new Power()).AfterDraw = new CustomTask((g, c, s, t, stack) =>
+		private static EncounterCard AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, TaskStack> effect,
+			Dictionary<PlayReq, int> reqs = null, Action<Power> more = null) =>
+			AutoCast(id, when, (g, c, s, t, stack) => effect(g, c, s, stack), reqs, null, more);
+
+		private static EncounterCard AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, IPlayable, TaskStack> effect,
+			Dictionary<PlayReq, int> reqs, Func<Controller, HeroPower, IPlayable> pick, Action<Power> more = null)
+		{
+			EncounterCard entry = Add(id, EncounterCardKind.Power, () =>
 			{
-				int cost = (s as HeroPower)?.Cost ?? 0;
-				if (c.RemainingMana < cost || !when(c)) return;
-				c.UsedMana += cost;
-				s[GameTag.TAG_SCRIPT_DATA_NUM_2] = s[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
-				effect(g, c, s, stack);
+				var power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => effect(g, c, s, t as IPlayable, stack)) };
+				more?.Invoke(power);
+				return reqs == null || reqs.Count == 0 ? new CardDef(power) : new CardDef(new Dictionary<PlayReq, int>(reqs), power);
+			}, activate: true);
+			entry.Worth = ByRuleOnly;
+			entry.RuleCast = true;
+			entry.AfterDraw = new CustomTask((g, c, s, t, stack) =>
+			{
+				if (!(s is HeroPower power) || c.RemainingMana < power.Cost || !RuleLegal(c, power) || !when(c)) return;
+				IPlayable target = pick?.Invoke(c, power);
+				if (pick != null && target == null) return;
+				c.UsedMana += power.Cost;
+				power[GameTag.TAG_SCRIPT_DATA_NUM_2] = power[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
+				effect(g, c, power, target, stack);
 			});
+			return entry;
+		}
+
+		/// <summary>
+		/// The boss's policy for a power it uses by rule only (<see cref="AutoCast"/>, Doors Are Closing): its AI never presses
+		/// it, so the rule's use stays the boss's only one.
+		/// </summary>
+		private static bool ByRuleOnly(Controller c) => false;
+
+		/// <summary>
+		/// A use by rule of <paramref name="power"/> is one retail would allow its owner now: hero powers are not disabled
+		/// (Mindbreaker) and the power's play requirements hold (Playable.IsPlayableByCardReq), as Controller.Options asks of a
+		/// click. The Cost is the caller's (a rule that pays it checks the Mana itself).
+		/// </summary>
+		internal static bool RuleLegal(Controller c, HeroPower power) => power != null && !c.HeroPowerDisabled && power.IsPlayableByCardReq;
 
 		/// <summary>How often a rule-cast power (<see cref="AutoCast"/>) was used this match.</summary>
 		public static int AutoCasts(HeroPower power) => power == null ? 0 : power[GameTag.TAG_SCRIPT_DATA_NUM_2];
@@ -457,19 +496,26 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}), card => card.SourceTargetingPredicate = (source, target) => PotionParts(source).Contains(HeartOfFire));
 
 			// ---------------- Treasure Vault (LOOTA_BOSS_52h): starts with seven Treasure Coffers (the row's start block)
-			// Doors Are Closing (5): "End the game." Auto-cast, as the wiki states it ("when the boss reaches 5 mana, it activates
-			// its Hero Power, and the level ends in the player's victory"): no choice of the boss's AI, so it is registered as a
-			// power the engine never offers; its trigger closes the Vault at the start of its turn once it has 5 Mana Crystals.
-			// The room: the Vault holds no cards and plays none.
-			Passive("LOOTA_BOSS_52p", () => new Power
+			// Doors Are Closing (5): "End the game." No play requirement (36393). Its use ends the fight as the Vault's ending
+			// does (EncounterRules.EndWithNoLoss: its holder leaves the table, the game marked no-loss); any holder may click it.
+			// For the Vault it is auto-cast, as the wiki states it ("when the boss reaches 5 mana, it activates its Hero Power, and
+			// the level ends in the player's victory"): no choice of the boss's AI (its policy declines every press), its room
+			// trigger closes the Vault at the start of its turn once it has 5 Mana Crystals and retail would let it use the power
+			// (RuleLegal). The room: the Vault holds no cards and plays none. The room and the 5-Mana end are the encounter boss's
+			// only: another holder (the run player after ULDA_306 Stolen Titan Secrets) gets neither. What a run player's click of
+			// a stolen copy means for the run is not documented; the engine keeps the effect as the card has it.
+			EncounterCard vault = Add("LOOTA_BOSS_52p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
+				PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.EndWithNoLoss(c)),
 				Trigger = Room(EncounterRules.RoomNoDraw | EncounterRules.RoomNoPlay, (g, c, s, turn) =>
 				{
-					if (c.BaseMana < VaultClosesAtMana) return;
+					if (c.BaseMana < VaultClosesAtMana || !RuleLegal(c, s as HeroPower)) return;
 					s[GameTag.TAG_SCRIPT_DATA_NUM_2] = s[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
 					EncounterRules.EndWithNoLoss(c);
-				}),
-			});
+				}, bossOnly: true),
+			}), activate: true);
+			Policy("LOOTA_BOSS_52p", worth: ByRuleOnly);
+			vault.RuleCast = true;
 			// Treasure Coffer (0/10): "Deathrattle: Add a random Treasure to the Player's Dungeon Deck."
 			BossCard("LOOTA_BOSS_52t", () => new CardDef(new Power { DeathrattleTask = new CustomTask((g, c, s, t, stack) => CofferTreasure(g)) }));
 

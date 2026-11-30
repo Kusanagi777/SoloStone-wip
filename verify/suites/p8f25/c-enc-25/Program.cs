@@ -322,8 +322,8 @@ Guard("D", () =>
 Guard("P", () =>
 {
     // A power whose client card carries AI_MUST_PLAY (tag 367 = 1; the wiki's Hero Power tables mark the same powers "Auto-cast")
-    // is either cast by rule (registered with the passive powers through family 09's AutoCast: never an option of the boss's
-    // AI) or its row's "power" adaptation note says the wiki's auto-cast is not followed and why. Every encounter row's power
+    // is either cast by rule (a passive power, or a clickable power the boss uses by rule through family 09's AutoCast: never
+    // pressed by the boss's AI) or its row's "power" adaptation note says the wiki's auto-cast is not followed and why. Every encounter row's power
     // and each form's power are checked.
     var powerNotes = curation.RootElement.GetProperty("encounterAdaptations").EnumerateArray()
         .Where(a => a.GetProperty("kind").GetString() == "power").GroupBy(a => a.GetProperty("id").GetString())
@@ -332,14 +332,15 @@ Guard("P", () =>
     foreach (var b in data.Encounters)
         foreach (string power in new[] { b.Power }.Concat(b.Forms.Select(f => f.Power)).Where(x => x != null).Distinct())
             if (SabberStoneCore.Model.Cards.FromId(power)[SabberStoneCore.Enums.GameTag.AI_MUST_PLAY] == 1) mustPlay.Add((b.Id, power));
-    bool RuleCast(string power) => SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.PassivePowers.Contains(power);
+    bool RuleCast(string power) => SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.PassivePowers.Contains(power)
+        || SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.Find(power)?.RuleCast == true;
     bool Noted(string row) => powerNotes.TryGetValue(row, out var n) && n.IndexOf("auto-cast", StringComparison.OrdinalIgnoreCase) >= 0;
     var silent = mustPlay.Where(x => !RuleCast(x.Power) && !Noted(x.Row)).Select(x => x.Row + ":" + x.Power).ToList();
     Check("P1 every AI_MUST_PLAY encounter power is cast by rule or its row's power note says why the AI chooses instead (" + mustPlay.Count + " powers, "
         + mustPlay.Count(x => RuleCast(x.Power)) + " cast by rule)", mustPlay.Count > 30 && silent.Count == 0, string.Join(" ", silent));
     var reviewed = new[] { "ULDA_BOSS_08p", "ULDA_BOSS_22p", "ULDA_BOSS_28p", "ULDA_BOSS_33p", "DALA_BOSS_66p" };
     Check("P2 the five the close-out review moved to a rule cast (Sand Surge, Power of Wrath, Mighty Windstorm, Out of Control, Next...) are cast by rule and their notes say so",
-        reviewed.All(p => mustPlay.Any(x => x.Power == p) && RuleCast(p) && SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.Find(p).Kind == SabberStoneCore.CardSets.DungeonRun.EncounterCardKind.Passive
+        reviewed.All(p => mustPlay.Any(x => x.Power == p) && RuleCast(p) && SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.Find(p).Kind == SabberStoneCore.CardSets.DungeonRun.EncounterCardKind.Power
             && Noted(mustPlay.First(x => x.Power == p).Row)),
         string.Join(" ", reviewed.Where(p => !RuleCast(p) || !mustPlay.Any(x => x.Power == p && Noted(x.Row)))));
 });

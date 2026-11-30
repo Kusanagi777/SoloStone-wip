@@ -228,7 +228,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// boss's turn when it can pay, its board has room and the run player's deck holds a card: the worth of a card drawn
 			// from a hidden deck is outside the boss's fair view (family 09's rule for such powers). Bribed: when it dies, a new
 			// copy goes to the hand of its controller's opponent.
-			AutoCast("DALA_BOSS_56p", c => !c.BoardZone.IsFull && c.Opponent.DeckZone.Count > 0, (g, c, s, stack) => Bribe(c, s));
+			// Clickable for any holder with a free board slot (36393: REQ_NUM_MINION_SLOTS).
+			AutoCast("DALA_BOSS_56p", c => !c.BoardZone.IsFull && c.Opponent.DeckZone.Count > 0, (g, c, s, stack) => Bribe(c, s),
+				Reqs(PlayReq.REQ_NUM_MINION_SLOTS));
 			Enchantment(Bribed, () => new Power
 			{
 				DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
