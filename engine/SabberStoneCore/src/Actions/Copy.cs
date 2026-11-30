@@ -196,7 +196,7 @@ namespace SabberStoneCore.Actions
 
             // Board copies retain awakened state and an independent remaining timer.
             if (sourceZone == Zone.PLAY && targetZone == Zone.PLAY && source is Minion original && !DormantRules.HasState(original) &&
-                (source.Card.Id == "CORE_BT_156" || source.Card.Id == "EDR_469"))
+                (source.Card.Id == "CORE_BT_156" || source.Card.Id == "BT_156" || source.Card.Id == "EDR_469"))
             {
                 ((Minion)copiedEntity).CopiedDormantState = original[GameTag.DORMANT];
                 copiedEntity[GameTag.TAG_SCRIPT_DATA_NUM_1] = original[GameTag.TAG_SCRIPT_DATA_NUM_1];

@@ -17,6 +17,8 @@ namespace SabberStoneCore.Loader
             {
                 case "CORE_AT_037": case "CORE_EX1_154": case "CORE_EX1_160": case "CORE_OG_047":
                 case "CORE_ONY_018": case "CORE_TSC_650": case "Core_LOE_115":
+                // Cards wave 3: the Wild copies of these Core cards (and the prior rows that play as them) offer them the same way.
+                case "ONY_018": case "TSC_650": case "EX1_154": case "EX1_160":
                     data[Generic.PrivateDecisionOfferTag] = controller.PlayerId;
                     break;
             }
@@ -31,10 +33,10 @@ namespace SabberStoneCore.Loader
             {
                 case "CORE_AT_037": return new[] { Cards.FromId("AT_037a"), Cards.FromId("AT_037b") };
                 case "CORE_EX1_154": return new[] { Cards.FromId("EX1_154a"), Cards.FromId("EX1_154b") };
-                case "CORE_EX1_160": return new[] { Cards.FromId("EX1_160a"), Cards.FromId("EX1_160b") };
+                case "CORE_EX1_160": case "VAN_EX1_160": return new[] { Cards.FromId("EX1_160a"), Cards.FromId("EX1_160b") };
                 case "CORE_OG_047": return new[] { Cards.FromId("OG_047a"), Cards.FromId("OG_047b") };
-                case "CORE_ONY_018": return new[] { Cards.FromId("ONY_018t"), Cards.FromId("ONY_018t2") };
-                case "CORE_TSC_650": return new[] { Cards.FromId("TSC_650a"), Cards.FromId("TSC_650d") };
+                case "CORE_ONY_018": case "ONY_018": return new[] { Cards.FromId("ONY_018t"), Cards.FromId("ONY_018t2") };
+                case "CORE_TSC_650": case "TSC_650": return new[] { Cards.FromId("TSC_650a"), Cards.FromId("TSC_650d") };
                 case "Core_LOE_115": return new[] { Cards.FromId("LOE_115a"), Cards.FromId("LOE_115b") };
                 case "EDR_525": return new[] { Cards.FromId("EDR_525A"), Cards.FromId("EDR_525B") };
                 case "EDR_570": return new[] { Cards.FromId("EDR_570A"), Cards.FromId("EDR_570B") };
@@ -45,6 +47,10 @@ namespace SabberStoneCore.Loader
                 case "CORE_EX1_573": return new[] { Cards.FromId("EX1_573a"), Cards.FromId("EX1_573b") };
                 case "CORE_ICC_832": return new[] { Cards.FromId("ICC_832a"), Cards.FromId("ICC_832b") };
                 case "WON_302": return new[] { Cards.FromId("OG_202a"), Cards.FromId("OG_202b") };
+                case "CORE_EX1_165": return new[] { Cards.FromId("EX1_165a"), Cards.FromId("EX1_165b") };
+                case "CORE_ICC_047": return new[] { Cards.FromId("ICC_047a"), Cards.FromId("ICC_047b") };
+                case "CORE_ICC_051": return new[] { Cards.FromId("ICC_051a"), Cards.FromId("ICC_051b") };
+                case "CORE_NEW1_008": return new[] { Cards.FromId("NEW1_008a"), Cards.FromId("NEW1_008b") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }
         }

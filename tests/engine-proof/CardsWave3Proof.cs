@@ -23,9 +23,14 @@ internal static class CardsWave3Proof
     /// <summary>
     /// Wave 3's reprint rows (reprintOf, Reprints.ApplyAdded). Chunk 1: nine, the hidden Core copies of three of its own Descent of
     /// Dragons cards (CORE_DRG_026, CORE_DRG_226, CORE_DRG_229) and of five cards the engine already played (CORE_EX1_164,
-    /// CORE_EX1_178, CORE_EX1_573, CORE_ICC_832, CORE_LOE_076), and the Caverns of Time copy WON_302 of Mire Keeper.
+    /// CORE_EX1_178, CORE_EX1_573, CORE_ICC_832, CORE_LOE_076), and the Caverns of Time copy WON_302 of Mire Keeper. Chunk 2: 29
+    /// more whose retail text the engine's original already plays (hidden Core and Classic-format copies, Caverns of Time copies and
+    /// the Wild copies of Core cards).
     /// </summary>
-    internal const int ReprintCount = 9;
+    internal const int ReprintCount = 38;
+
+    /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed (as wave 2's VAN_EX1_572): chunk 2's Ysera copy.</summary>
+    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "CORE_VAN_EX1_572" };
 
     internal static void Run()
     {
@@ -44,8 +49,9 @@ internal static class CardsWave3Proof
         var rows = ClientOverlay.Data.Cards.Where(d => !d.ScopedSnapshot).ToDictionary(d => d.CardId, StringComparer.Ordinal);
         var added = wave.Where(AddedCards.IsNewRow).Concat(support).ToArray();
         Check(added.All(id => overlay.Contains(id) && rows.ContainsKey(id) && AddedCards.WaveOf(id) == 3)
-            && prior.All(id => !AddedCards.IsNewRow(id) && !overlay.Contains(id) && !rows.ContainsKey(id)),
-            "every added wave-3 row is an overlay row of wave 3; every prior row is a base row the file had");
+            && prior.All(id => !AddedCards.IsNewRow(id) && (OverlayPriorRows.Contains(id) ? overlay.Contains(id) && rows.ContainsKey(id)
+                : !overlay.Contains(id) && !rows.ContainsKey(id))),
+            "every added wave-3 row is an overlay row of wave 3; every prior row is a base row the file had (or an overlay row it had)");
         foreach (string id in wave)
         {
             var card = Cards.FromId(id);
@@ -145,7 +151,7 @@ internal static class CardsWave3Proof
     }
 
     // Every wave-3 card plays through the Core reprint scenario (boards, targets, follow-up spells, four turns). A card that asks for
-    // a choice (Discover, Choose One, Siamat's picks) is played instead in a short match with a Dragon in hand, a minion on each
+    // a choice (Discover, Choose One, Siamat's picks) is played instead in a short match with a Dragon in hand, a Demon and a minion on each
     // side, each Choose One option in turn and the first offer of every choice taken, and the turn ended. Option rows play through
     // their cards.
     private static void Play(IReadOnlyCollection<string> all)
@@ -174,6 +180,7 @@ internal static class CardsWave3Proof
         var game = Wave2Play.New();
         var player = game.Player1;
         Wave2Play.Summon(player, "CS2_182");
+        Wave2Play.Summon(player, "CS2_065"); // a Demon: Demonfuse (WON_093) needs one to target
         var foe = Wave2Play.Summon(game.Player2, "CS2_182");
         Core2026Proof.Add(player, "EX1_043");
         var source = Core2026Proof.Add(player, id);

@@ -576,14 +576,14 @@ namespace SabberStoneCore.Model.Entities
 
         internal void StartDormant()
         {
-            if (Card.Id != "CORE_BT_156" && Card.Id != "EDR_469") return;
+            if (Card.Id != "CORE_BT_156" && Card.Id != "BT_156" && Card.Id != "EDR_469") return;
             bool copied = CopiedDormantState.HasValue;
             int dormant = CopiedDormantState ?? 1;
             CopiedDormantState = null;
             this[GameTag.DORMANT] = dormant;
             this[GameTag.DORMANT_VISUAL] = dormant;
             this[GameTag.UNTOUCHABLE] = dormant;
-            if (!copied) this[GameTag.TAG_SCRIPT_DATA_NUM_1] = Card.Id == "CORE_BT_156" ? 2 : 0;
+            if (!copied) this[GameTag.TAG_SCRIPT_DATA_NUM_1] = Card.Id == "CORE_BT_156" || Card.Id == "BT_156" ? 2 : 0;
         }
 
         internal void LeaveDormant()

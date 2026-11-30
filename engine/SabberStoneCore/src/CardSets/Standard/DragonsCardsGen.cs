@@ -3565,7 +3565,12 @@ namespace SabberStoneCore.CardSets.Standard
 				InfoCardId = "DRG_403e",
 				//PowerTask = null,
 				//Trigger = null,
-			}));
+			}) { Configure = card =>
+			{
+				// Cards wave 3: the row is the base build's ("costs (3)"); the card plays as CORE_DRG_403 (AddedCards.PriorRowCopies),
+				// whose enchantment DRG_403e is the retail (2) more, so the card shows the retail text.
+				card.Text = "<b>Battlecry:</b> Your opponent's next Hero Power costs (2)_more.";
+			} });
 
 		}
 

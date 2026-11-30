@@ -209,15 +209,26 @@ namespace SabberStoneCore.CardSets.Client
         /// <summary>Wave 3, ordinal (the chunks add to it; collectible cards only; the same ids as overrides `waves` entry 3).</summary>
         public static IReadOnlyList<string> Wave3 { get; } = Array.AsReadOnly(new[]
         {
-            "CORE_DRG_026", "CORE_DRG_226", "CORE_DRG_229", "CORE_EX1_164", "CORE_EX1_178", "CORE_EX1_573", "CORE_ICC_314", "CORE_ICC_832",
-            "CORE_ICC_854", "CORE_LOE_076", "CORE_LOOT_204", "DRG_010", "DRG_020", "DRG_023", "DRG_024", "DRG_026",
-            "DRG_061", "DRG_065", "DRG_066", "DRG_067", "DRG_070", "DRG_073", "DRG_079", "DRG_081",
-            "DRG_084", "DRG_102", "DRG_106", "DRG_107", "DRG_206", "DRG_211", "DRG_213", "DRG_215",
-            "DRG_216", "DRG_226", "DRG_229", "DRG_239", "DRG_256", "DRG_301", "DRG_309", "DRG_310",
-            "DRG_312", "DRG_313", "DRG_500", "GVG_112", "GVG_122", "LOE_023", "TRL_345", "TRL_532",
-            "ULD_133", "ULD_165", "ULD_168", "ULD_171", "ULD_178", "ULD_183", "ULD_184", "ULD_190",
-            "ULD_191", "ULD_193", "ULD_271", "ULD_272", "ULD_280", "ULD_450", "ULD_723", "VAN_EX1_112",
-            "VAN_EX1_166", "VAN_EX1_178", "WON_302",
+            "BT_156", "CORE_AT_011", "CORE_AT_021", "CORE_AT_053", "CORE_AT_075", "CORE_BOT_568", "CORE_CFM_605", "CORE_CFM_606",
+            "CORE_CS2_089", "CORE_CS2_097", "CORE_DAL_721", "CORE_DRG_026", "CORE_DRG_226", "CORE_DRG_229", "CORE_EX1_084", "CORE_EX1_164",
+            "CORE_EX1_165", "CORE_EX1_178", "CORE_EX1_248", "CORE_EX1_258", "CORE_EX1_573", "CORE_EX1_625", "CORE_GIL_653", "CORE_GIL_663",
+            "CORE_GIL_667", "CORE_ICC_047", "CORE_ICC_051", "CORE_ICC_314", "CORE_ICC_832", "CORE_ICC_849", "CORE_ICC_854", "CORE_ICC_856",
+            "CORE_KAR_036", "CORE_KAR_076", "CORE_LOE_076", "CORE_LOOT_204", "CORE_NEW1_008", "CORE_UNG_817", "CORE_UNG_833", "CORE_VAN_EX1_572",
+            "DRG_010", "DRG_020", "DRG_023", "DRG_024", "DRG_026", "DRG_061", "DRG_065", "DRG_066",
+            "DRG_067", "DRG_070", "DRG_073", "DRG_079", "DRG_081", "DRG_084", "DRG_102", "DRG_106",
+            "DRG_107", "DRG_206", "DRG_211", "DRG_213", "DRG_215", "DRG_216", "DRG_226", "DRG_229",
+            "DRG_239", "DRG_256", "DRG_301", "DRG_309", "DRG_310", "DRG_312", "DRG_313", "DRG_403",
+            "DRG_500", "EX1_154", "EX1_160", "GVG_112", "GVG_122", "LOE_023", "ONY_018", "REV_308",
+            "SW_033", "SW_061", "TRL_345", "TRL_532", "TSC_650", "ULD_133", "ULD_165", "ULD_168",
+            "ULD_171", "ULD_178", "ULD_183", "ULD_184", "ULD_190", "ULD_191", "ULD_193", "ULD_271",
+            "ULD_272", "ULD_280", "ULD_450", "ULD_723", "VAN_CS2_080", "VAN_CS2_103", "VAN_EX1_084", "VAN_EX1_112",
+            "VAN_EX1_160", "VAN_EX1_166", "VAN_EX1_178", "VAN_EX1_250", "VAN_EX1_563", "VAN_EX1_577", "VAN_NEW1_010", "VAN_NEW1_030",
+            "VAN_NEW1_031", "WON_003", "WON_009", "WON_018", "WON_021", "WON_024", "WON_025", "WON_029",
+            "WON_033", "WON_035", "WON_036", "WON_038", "WON_056", "WON_057", "WON_058", "WON_063",
+            "WON_070", "WON_071", "WON_076", "WON_082", "WON_085", "WON_093", "WON_095", "WON_097",
+            "WON_099", "WON_105", "WON_110", "WON_114", "WON_117", "WON_124", "WON_125", "WON_135",
+            "WON_162", "WON_300", "WON_302", "WON_304", "WON_309", "WON_314", "WON_320", "WON_322",
+            "WON_323", "WON_329", "WON_333", "WON_341", "WON_342", "WON_344", "WON_365", "WW_374",
         });
 
         /// <summary>
@@ -227,7 +238,8 @@ namespace SabberStoneCore.CardSets.Client
         /// </summary>
         public static IReadOnlyList<string> Wave3Support { get; } = Array.AsReadOnly(new[]
         {
-            "VAN_EX1_166a", "VAN_EX1_166b", "VAN_EX1_178a", "VAN_EX1_178b",
+            "VAN_CS2_103e2", "VAN_EX1_166a", "VAN_EX1_166b", "VAN_EX1_178a", "VAN_EX1_178b", "WON_009e", "WON_056e", "WON_076t",
+            "WON_093e", "WON_099e", "WON_105e", "WON_110e", "WON_117e", "WON_344e",
         });
 
         /// <summary>
@@ -236,13 +248,13 @@ namespace SabberStoneCore.CardSets.Client
         /// </summary>
         public static IReadOnlyList<string> Wave3PriorRows { get; } = Array.AsReadOnly(new[]
         {
-            "DRG_010", "DRG_020", "DRG_023", "DRG_024", "DRG_026", "DRG_061", "DRG_065", "DRG_066",
-            "DRG_067", "DRG_070", "DRG_073", "DRG_079", "DRG_081", "DRG_084", "DRG_102", "DRG_106",
-            "DRG_107", "DRG_206", "DRG_211", "DRG_213", "DRG_215", "DRG_216", "DRG_226", "DRG_229",
-            "DRG_239", "DRG_256", "DRG_301", "DRG_309", "DRG_310", "DRG_312", "DRG_313", "DRG_500",
-            "GVG_112", "GVG_122", "LOE_023", "TRL_345", "TRL_532", "ULD_133", "ULD_165", "ULD_168",
-            "ULD_171", "ULD_178", "ULD_183", "ULD_184", "ULD_190", "ULD_191", "ULD_193", "ULD_271",
-            "ULD_272", "ULD_280", "ULD_450", "ULD_723",
+            "CORE_VAN_EX1_572", "DRG_010", "DRG_020", "DRG_023", "DRG_024", "DRG_026", "DRG_061", "DRG_065",
+            "DRG_066", "DRG_067", "DRG_070", "DRG_073", "DRG_079", "DRG_081", "DRG_084", "DRG_102",
+            "DRG_106", "DRG_107", "DRG_206", "DRG_211", "DRG_213", "DRG_215", "DRG_216", "DRG_226",
+            "DRG_229", "DRG_239", "DRG_256", "DRG_301", "DRG_309", "DRG_310", "DRG_312", "DRG_313",
+            "DRG_403", "DRG_500", "EX1_154", "EX1_160", "GVG_112", "GVG_122", "LOE_023", "TRL_345",
+            "TRL_532", "ULD_133", "ULD_165", "ULD_168", "ULD_171", "ULD_178", "ULD_183", "ULD_184",
+            "ULD_190", "ULD_191", "ULD_193", "ULD_271", "ULD_272", "ULD_280", "ULD_450", "ULD_723",
         });
 
         /// <summary>Every wave card, wave by wave.</summary>
@@ -280,6 +292,7 @@ namespace SabberStoneCore.CardSets.Client
                 ["DRG_024"] = "CORE_DRG_024", ["DRG_107"] = "CORE_DRG_107", ["DRG_256"] = "CORE_DRG_256", ["LOE_023"] = "CORE_WON_096",
                 ["TRL_345"] = "CORE_TRL_345", ["ULD_133"] = "CORE_ULD_133", ["ULD_165"] = "CORE_ULD_165", ["ULD_178"] = "CORE_ULD_178",
                 ["ULD_191"] = "CORE_ULD_191", ["ULD_271"] = "CORE_ULD_271", ["ULD_280"] = "CORE_ULD_280",
+                ["DRG_403"] = "CORE_DRG_403", ["EX1_154"] = "CORE_EX1_154", ["EX1_160"] = "CORE_EX1_160",
             });
 
         /// <summary>

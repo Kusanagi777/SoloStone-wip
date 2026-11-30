@@ -28,6 +28,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
             "JAIL_448", "MEND_502", "MEND_505", "TIME_000", "TIME_014", "TIME_038",
             "TIME_058", "TIME_448", "TIME_613", "TLC_109", "TLC_235", "TLC_442",
             "TLC_461", "TLC_462", "TLC_469", "TLC_514", "TLC_602",
+            // Cards wave 3: the Wild copies of Maze Guide, Silvermoon Portal and Corpse Farm.
+            "REV_308", "WON_309", "WW_374",
         });
         internal static bool RequiresOpening(Game game)
         {
