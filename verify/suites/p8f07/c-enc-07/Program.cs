@@ -292,6 +292,45 @@ Guard("Graves", () =>
     int before = warden.AttackDamage;
     Power(g);
     Check("A16b the heal is a real heal: Lightwarden gains Attack for each minion healed", warden.AttackDamage == before + 2 * 2, warden.AttackDamage + " from " + before);
+    // A clickable power that would do nothing is not offered (the family rule): Light's Will acts on a damaged minion, or on
+    // any minion where the heal deals damage instead (HealingRules.Heal). The boards are public, so the offer is exact.
+    var none = At("10");
+    var whole = At("10", new[] { Ogre }, new[] { Yeti });
+    whole.Player1.Hero.Damage = 4; whole.Player2.Hero.Damage = 4;
+    Check("A16c with no minion in play, or with only undamaged minions (both heroes damaged), Light's Will would do nothing: it is not offered", !Offered(none) && !Offered(whole)
+        && whole.Player1.Hero.Damage == 4 && whole.Player2.Hero.Damage == 4);
+    var mine = At("10", new[] { Ogre }, new[] { Yeti });
+    var theirs = At("10", new[] { Ogre }, new[] { Yeti });
+    mine.Player2.BoardZone[0].Damage = 1; theirs.Player1.BoardZone[0].Damage = 1;
+    bool healMine = Offered(mine) && Power(mine), healTheirs = Offered(theirs) && Power(theirs);
+    Check("A16d one damaged minion on either board: offered, and it heals that minion", healMine && healTheirs && mine.Player2.BoardZone[0].Damage == 0 && theirs.Player1.BoardZone[0].Damage == 0);
+    // Auchenai Soulpriest (EX1_591) on the boss's board: his heals deal damage instead, so Light's Will acts on full Health.
+    var auch = At("10", new[] { Ogre }, new[] { "EX1_591" });
+    var aOgre = auch.Player1.BoardZone[0]; var priest = auch.Player2.BoardZone[0];
+    bool burned = Offered(auch) && Power(auch);
+    Check("A16e with Auchenai Soulpriest on the boss's board (heals deal damage) it is offered with nothing damaged, and every minion takes 2", burned && aOgre.Damage == 2 && priest.Damage == 2,
+        aOgre.Damage + "," + priest.Damage);
+    // The run player's Bwonsamdi's Covenant (TRLA_147, "Healing enemies damages them instead"): the boss's own minions are its
+    // enemies, so his heal damages them.
+    var cov = At("10", null, new[] { Ogre }, shrine: "TRLA_147");
+    var cOgre = cov.Player2.BoardZone[0];
+    bool cursed = Offered(cov) && Power(cov);
+    Check("A16f with the run player's awake Bwonsamdi's Covenant it is offered with nothing damaged: the boss's Ogre takes 2", ShrineRules.IsAwake(ShrineRules.Of(cov.Player1).FirstOrDefault())
+        && cursed && cOgre.Damage == 2, "ogre damage " + cOgre.Damage);
+    // Ruby Sanctum's grant (CATA_301e: the next heal deals damage instead) on the boss: it acts on full Health too.
+    var ruby = At("10", new[] { Ogre });
+    Enchantment.GetInstance(ruby.Player2, ruby.Player2.Hero, ruby.Player2, C("CATA_301e"));
+    bool rubied = Offered(ruby) && Power(ruby);
+    Check("A16g with a Ruby Sanctum grant on the boss it is offered with nothing damaged, and the Ogre takes 2", rubied && ruby.Player1.BoardZone[0].Damage == 2, "ogre damage " + ruby.Player1.BoardZone[0].Damage);
+    // Coldarra Drake (AT_008) on the boss's board: the free power is offered again after each use, but only while a minion is
+    // damaged, so the uses run out instead of repeating a heal that does nothing (the Evolvomancy loop of A13d).
+    var cold = At("10", new[] { Ogre }, new[] { "AT_008" });
+    var hurt = cold.Player1.BoardZone[0];
+    hurt.Damage = 5;
+    int uses = 0;
+    while (Offered(cold) && uses < 200) { Power(cold); uses++; }
+    Check("A16h under Coldarra Drake Light's Will is used while it heals and then is no longer offered (5 damage: three uses), never repeated on undamaged minions", uses == 3 && hurt.Damage == 0
+        && !Offered(cold) && !Hp(cold).IsExhausted, uses + " uses, damage " + hurt.Damage);
 });
 
 // ============================================================ A17-A20 Overseer Mogark: Cruel Words, Searing Lash
