@@ -146,6 +146,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// every press), so the boss uses it once per turn by rule only, as before; any other holder (the run player after ULDA_306
 		/// Stolen Titan Secrets, also in a later fight) only clicks it and nothing fires by itself. <paramref name="more"/> adds
 		/// the power's own trigger or aura (Mirage's). The power's TAG_SCRIPT_DATA_NUM_2 counts the uses by rule.
+		/// Owner decision, kept as is: the use by rule does not mark the power used this turn (no exhaustion, no hero power
+		/// activation counted), so the power stays offered and a client may show it as ready; only the boss AI's ByRuleOnly policy
+		/// keeps a second use from happening. How retail shows an auto-cast power after its use is not in the data.
 		/// </summary>
 		private static EncounterCard AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, TaskStack> effect,
 			Dictionary<PlayReq, int> reqs = null, Action<Power> more = null) =>
@@ -184,6 +187,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// A use by rule of <paramref name="power"/> is one retail would allow its owner now: hero powers are not disabled
 		/// (Mindbreaker) and the power's play requirements hold (Playable.IsPlayableByCardReq), as Controller.Options asks of a
 		/// click. The Cost is the caller's (a rule that pays it checks the Mana itself).
+		/// Owner decision, kept as is: honouring HeroPowerDisabled is the engine's reading (a boss's auto-cast is its hero power's
+		/// use, and Mindbreaker disables hero powers); the data names only the play requirements. With hero powers disabled the
+		/// Treasure Vault never closes by rule.
 		/// </summary>
 		internal static bool RuleLegal(Controller c, HeroPower power) => power != null && !c.HeroPowerDisabled && power.IsPlayableByCardReq;
 
@@ -338,7 +344,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Catch and Release (0): "Summon a random minion from your deck." No live play requirement (36393: its FRIENDLY /
 			// MINION targets are inert on an untargeted power; no slot requirement): with a full board it summons nothing, and the
 			// boss's AI does not press it then (its policy reads the board, never the deck). The room: Tad holds no cards and plays
-			// none; at the start of his eleventh turn, if he has taken no damage, he summons the Sunken Chest (once).
+			// none; at the start of his eleventh turn, if he has taken no damage, he summons the Sunken Chest (once). Owner decision,
+			// kept as is: the room is not the encounter boss's only (Room without bossOnly), so a run player holding a stolen copy in
+			// a later fight (ULDA_306 Stolen Titan Secrets) gets the room's no-draw / no-play rule and the chest turn too.
 			Add("LOOTA_BOSS_22p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => CatchAndRelease(c, s)),
@@ -503,7 +511,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// trigger closes the Vault at the start of its turn once it has 5 Mana Crystals and retail would let it use the power
 			// (RuleLegal). The room: the Vault holds no cards and plays none. The room and the 5-Mana end are the encounter boss's
 			// only: another holder (the run player after ULDA_306 Stolen Titan Secrets) gets neither. What a run player's click of
-			// a stolen copy means for the run is not documented; the engine keeps the effect as the card has it.
+			// a stolen copy means for the run is not documented; the engine keeps the effect as the card has it. Owner decision,
+			// kept as is: that click ends the fight with no loss, which the run records as a Win with no kill credit, in this fight
+			// and (the copy stays for the run) in every later one, for 5 Mana.
 			EncounterCard vault = Add("LOOTA_BOSS_52p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.EndWithNoLoss(c)),
@@ -564,7 +574,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// prevents her from playing any of her cards until turn 6", but "it won't stop her from attacking"): her hand cards
 			// stay legal, and her policy declines every hand play before her sixth turn (the turn count is her power's
 			// TAG_SCRIPT_DATA_NUM_1, which her room trigger keeps; her room puts no rule on her). Her hero power and her attacks
-			// stay.
+			// stay. Owner decision, kept as is: the room trigger (Room(0), not bossOnly) also counts the turns of a run player
+			// holding a stolen copy; it adds no rule, and her policy is read only for the encounter boss.
 			Add("LOOTA_BOSS_54p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => { }),

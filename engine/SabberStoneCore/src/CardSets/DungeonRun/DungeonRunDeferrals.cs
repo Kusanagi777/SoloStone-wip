@@ -281,7 +281,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Hearthstone: a self-drawing Start of Game source. Playable in every match, as retail (36393: no play requirement); its
 			// cast ends the fight as an escape only while the match allows one (EncounterRules.EscapeToTavern reads
 			// RunMatchPlan.EscapeAllowed) and does nothing elsewhere: the card is spent, the run deck keeps it. Whether retail's
-			// escape is refused anywhere is not in the data; the effect's rule is the run layer's, kept for the owner.
+			// escape is refused anywhere is not in the data; the effect's rule is the run layer's, kept for the owner. Owner
+			// decision, kept as is: a boss that holds the card (GILA_906's hand swap) may cast it too, a 0-Mana cast that does
+			// nothing; no AI policy declines it.
 			Active(RunMatchEnds.Hearthstone, "Hearthstone",
 				"[x]<b>Start of Game:</b> Draw this.\nEscape to the Tavern and\nremove this from your\nAdventure deck.", 0,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.EscapeToTavern(c)) }),

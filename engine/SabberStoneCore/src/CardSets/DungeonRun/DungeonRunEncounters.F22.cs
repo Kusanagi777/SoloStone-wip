@@ -319,7 +319,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// player discard a random card; at the end of its player's turn it leaves the hand (both still there: the copy leaves).
 			// The illusion's two triggers are the encounter boss's only: for another holder (the run player after ULDA_306 Stolen
 			// Titan Secrets) its use makes the copy and nothing else of the illusion runs (what a stolen Mirage does is not
-			// documented; the boss's fair-view marks are the boss's).
+			// documented; the boss's fair-view marks are the boss's). Owner decision, kept as is: the marked card a stolen Mirage
+			// puts in the boss's hand keeps its MirageIllusion mark (no discard, no fade) until the power's next use.
 			AutoCast("ULDA_BOSS_62p", TombsD.MirageReady, (g, c, s, stack) => TombsD.Mirage(g, c, (HeroPower)s), more: power =>
 			{
 				power.Aura = TombsD.MirageSlot();

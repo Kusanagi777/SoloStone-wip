@@ -181,7 +181,9 @@ namespace SabberStoneCore.Config
 		/// Dungeon Run: the <see cref="Model.Entities.Controller.PlayerId"/> of the fight's encounter boss (DungeonRunSetup.Configure
 		/// seats the boss as player 2); 0 outside a run match. Read only by the boss AI's hero power policy
 		/// (CardSets.DungeonRun.DungeonRunEncounters.IsEncounterBoss / BossWouldUse), never by a game rule. A clone shares it;
-		/// not carried by snapshots, as <see cref="Encounter"/>.
+		/// not carried by snapshots, as <see cref="Encounter"/>. Owner decision, kept as is: since the boss's rule uses (AutoCast,
+		/// the Vault's room and 5-Mana end, Mirage's illusion triggers) also read it, a Rewind load, which rebuilds the config,
+		/// leaves it 0: the boss then uses no power by rule and its AI policy is off for the rest of that game.
 		/// </summary>
 		[field: NonSerialized]
 		public int RunBossPlayerId { get; set; }
