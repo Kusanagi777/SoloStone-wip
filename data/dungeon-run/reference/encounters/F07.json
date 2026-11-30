@@ -274,7 +274,7 @@
     },
     {
      "kind": "power",
-     "note": "Evolvomancy (0) turns the minion into a random scripted minion that costs (1) more, of any class, that the run's generation filter allows for the minion's owner; any minion of either board is a choice. Retail's rule for an evolve effect applies (hearthstone.wiki.gg/wiki/Transform): a minion that costs 10 or less is never evolved above 10 (Patch 32.0), a minion that costs 11 or more becomes one of its own Cost (Patch 32.0), and with no scripted minion at the Cost it is rerolled at the nearest Cost that has one (Patch 16.0; the lower Cost on a tie, which retail does not document). A run player's board shrine is destroyed instead of transformed (it goes dormant)."
+     "note": "Evolvomancy (0) turns the minion into a random scripted minion that costs (1) more, of any class, that the run's generation filter allows for the minion's owner; any friendly minion is a choice (retail's play requirements, HearthstoneJSON 36393, name a friendly minion; the text says \"a minion\"). Retail's rule for an evolve effect applies (hearthstone.wiki.gg/wiki/Transform): a minion that costs 10 or less is never evolved above 10 (Patch 32.0), a minion that costs 11 or more becomes one of its own Cost (Patch 32.0), and with no scripted minion at the Cost it is rerolled at the nearest Cost that has one (Patch 16.0; the lower Cost on a tie, which retail does not document). The run player's board shrine is never the boss's choice (a friendly minion only); a transform that reaches one destroys it instead (it goes dormant)."
     }
    ]
   },
@@ -951,7 +951,7 @@
    "adaptations": [
     {
      "kind": "power",
-     "note": "The wiki marks Swallow Whole (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power. It is offered only while a minion it can destroy is on a board; among several minions with the highest Attack one is destroyed at random; a dormant minion is never picked."
+     "note": "The wiki marks Swallow Whole (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also with no minion, where it does nothing; the boss's AI presses it only while the victim may be an enemy minion; among several minions with the highest Attack one is destroyed at random; a dormant minion is never picked."
     }
    ]
   },

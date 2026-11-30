@@ -1198,7 +1198,7 @@
     },
     {
      "kind": "power",
-     "note": "Hypnotize (2): the boss first, then the run player, each shuffles its whole hand into its deck and draws as many cards (the ordinary draw rules: a short deck fatigues). Both hands and both decks change while hidden: a belief reset of hand and deck is recorded for each player (RunHelpers.BeliefReset), so what either side learned about those cards before is dropped, and the boss's own-deck ledger is told its deck's exact list (EncounterRules.DeckRewritten). Offered while either hand holds a card (hand sizes are public)."
+     "note": "Hypnotize (2): the boss first, then the run player, each shuffles its whole hand into its deck and draws as many cards (the ordinary draw rules: a short deck fatigues). Both hands and both decks change while hidden: a belief reset of hand and deck is recorded for each player (RunHelpers.BeliefReset), so what either side learned about those cards before is dropped, and the boss's own-deck ledger is told its deck's exact list (EncounterRules.DeckRewritten). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while either hand holds a card (hand sizes are public)."
     }
    ]
   },

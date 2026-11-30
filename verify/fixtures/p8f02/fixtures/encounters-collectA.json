@@ -3,28 +3,28 @@
  "encountersVersion": 1,
  "generatedBy": "tools/dungeon-run-catalog (encounters); do not edit by hand",
  "sources": {
-  "reference/encounters/F01.json": "7092a622d0abd122ac9917566a0e91b4043544f20293f4c46596795204eba944",
+  "reference/encounters/F01.json": "6fc5e382aa40696e6862bd1c059a971aef87007f2ad97e2a8b7903a6bb118356",
   "reference/encounters/F02.json": "a6bbdee328103e3da259ea3ec2723ea856447c5075615299bbc93d9e86eccba8",
   "reference/encounters/F04.json": "f7cfbce84fe4dcda144e6ca2b355b52c1dcb5f326342d3f3a5b2f3f430685466",
   "reference/encounters/F05.json": "8c7aab5f719ff9c227c14a2ebbda2e96c5042a1cba883d95ee27e54b4e9eb206",
   "reference/encounters/F06.json": "950c2268088073de3055ab49d444a40be440198596d0b90ef54a4a1520c644c3",
-  "reference/encounters/F07.json": "1d724a54b20d7e4b96186619455ef1cbd96a7bf51f7dac749369f65aa6228e8f",
-  "reference/encounters/F08.json": "0cf2a6cbce554e100fc7b63c2d33cdfa70a5eaf986795980e09b5e17d3ddc373",
-  "reference/encounters/F09.json": "7f990fff99efba0e22d12d3e0aabaa4274ff93d818d50b27bd27c2629d8480f3",
-  "reference/encounters/F10.json": "1a60d503f8dba089d546f68fb9651f123116b8fe0db56cd278adddb970ed229d",
-  "reference/encounters/F11.json": "cff58aaff2e304606935aa24f99ddfc2864863d547e020ddf14b0a7a909f76b9",
-  "reference/encounters/F12.json": "cb74f52139ba8deb70e4e9c782b7c20d072d75175827c1dac6333ab5d3d2a185",
+  "reference/encounters/F07.json": "66f2f90603afd7920b0b497aa434ffd225239c3a26b9bb28f5296312dff8942f",
+  "reference/encounters/F08.json": "c52af3c78d9efae40905e82d80301af7396ba951c5fb6e2216bea5975da97598",
+  "reference/encounters/F09.json": "241e56e29c73548bf08c375b466e71c31e35323146520ec2be6cf9ac557b5ea6",
+  "reference/encounters/F10.json": "5183168267306c3a86421846c616791f3e92256f2e409481034cc74234ff28a2",
+  "reference/encounters/F11.json": "10513990256d792f615764949a3c6a553a0b83f83928616176d41273eb217470",
+  "reference/encounters/F12.json": "7702cca633c87cbfe1e6a4b6289e69a4f24ad30e67c8d8f8887342befdcce953",
   "reference/encounters/F13.json": "af231d6f727a76abe7d59b79992da06d29aeee81e6c431023b1a127261b5f177",
-  "reference/encounters/F14.json": "59d35c36e60a52de1980c794f7e7c5b6727f62f7c00c3bc92b5c3280ac280f09",
-  "reference/encounters/F15.json": "0aae24c5914850b47cd9c4cb558d1c47a59c6c1329ce9418646626467f1b19c7",
-  "reference/encounters/F16.json": "cd862d1bf2097c191844e99a9f136cea69acf3d495dc061e2067b729eb793789",
-  "reference/encounters/F17.json": "221166aaf47a8a09b18c5c83a764bf9228497d011cb5df2d767e41caeee515f3",
-  "reference/encounters/F18.json": "1db8594d48e6d93c5a7b3a4115220ae5a130e35c016dd756372f7a203183986d",
-  "reference/encounters/F19.json": "8fb3514de4def1db4b452ed7dffb7efc4e7c0bc3016494fe627a2090a31784e3",
-  "reference/encounters/F20.json": "c25d1ba99c457bb1a46873e62a64d2a22b5a8dc2861107d1d73e1f14e65009f9",
-  "reference/encounters/F21.json": "f04f76ad4c831df98bd5760bf0b5d35c4f0c4dda177bc78bb3632fdf72632f47",
-  "reference/encounters/F22.json": "8e25e86416663b1f9a5f36b67e4e2832e6628f6d3aefb73c8a435aa4c41c77e6",
-  "reference/encounters/F23.json": "387a88be80ac64b4e833ee51928d75b6074508b385a92febcdb53cc36ab84819",
+  "reference/encounters/F14.json": "c5ce771da2ac997a198d421fae4d3d8ea80deb75b183f5c3a929c6759c7c227a",
+  "reference/encounters/F15.json": "3fa497a76563551a5987a9b6fe928853e6df23c48f93b001ce31b4b0123cee09",
+  "reference/encounters/F16.json": "2c42d3f4b1fef132833ab8fb4f36b2b3e5e06bc09a8d6e1c4cf958184c7e2c78",
+  "reference/encounters/F17.json": "89089f04b3a53a7a491694791e847ef68cfdbc88345af3a52fbcc2845369b773",
+  "reference/encounters/F18.json": "f83101d27b9c38097464696a930b5cda9134b299136a243ef31939efbf88cfbd",
+  "reference/encounters/F19.json": "ca79cdf3efd31b6b8c098d73cb899f1c46f593fe6ad100b1b07045e0bd5d2c3e",
+  "reference/encounters/F20.json": "8f38778ab23f4aa8fb64a9177ef04495e65b30368aee9b3d7f417c15fba9f97d",
+  "reference/encounters/F21.json": "3d0553ae15d08398feadfa2b54e881ea809f020b4db296372db5420869a9bc34",
+  "reference/encounters/F22.json": "818f0bf9a75abe2810ecfb915850296816fcec7067389e31ea4c320b63f8d320",
+  "reference/encounters/F23.json": "218b6311621a4702515ede97c3b9a6f8602a59487d426dbb49d19d9df1f4d3af",
   "reference/encounters/F24.json": "c4130510ee19ed03abaea0f8b7f98cbfa301cdca05780698f3008e8e3626c740"
  },
  "decks": {
@@ -8598,10 +8598,10 @@
    "CS2_125",
    "CS2_125",
    "GIL_696",
+   "UNG_856",
    "EX1_124",
    "OG_330",
-   "DAL_416",
-   "DAL_716"
+   "DAL_416"
   ],
   "enc-ulda_66_siamat": [
    "CS2_022",
@@ -23245,6 +23245,10 @@
       "reason": "fill:second-copy"
      },
      {
+      "used": "UNG_856",
+      "reason": "fill:Heroic"
+     },
+     {
       "used": "EX1_124",
       "reason": "fill:Heroic"
      },
@@ -23254,10 +23258,6 @@
      },
      {
       "used": "DAL_416",
-      "reason": "fill:Heroic"
-     },
-     {
-      "used": "DAL_716",
       "reason": "fill:Heroic"
      }
     ]
