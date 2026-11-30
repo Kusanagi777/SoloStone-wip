@@ -67,6 +67,7 @@ internal static class RetailPlayReqF01F12Proof
         Case("F09b Mushroom, Mushroom needs a board slot, not hand room; Encroaching Darkness needs a board slot", Family09Slots);
         Case("K1 A. F. Kay's hand cards are legal before her sixth turn (no room rule); her AI declines every play", KayIdleIsPolicy);
         Case("K2 the boss's fair view drops Kay's plays before her sixth turn and keeps them from it; the run player's plays are never dropped", KayFairView);
+        Case("K3 FairBotState.BossDeclines declines Kay's real-game plays before her sixth turn, so FastFinish never makes one; from her sixth turn FastFinish plays her card; the run player's plays are never declined", KayFastFinish);
         Case("F10a Guttural Howl, Unstable Growth, Devour Soul, It's Raining Fin and Call of the Raven are offered where they do nothing; the AI declines", Family10NoOps);
         Case("F10b Nab: any enemy minion, also with a full board and on a run shrine; the AI aims only where the sack can hold it", Nab);
         Case("F10c Infatuation needs a board slot; with room and nothing to take it is offered and declined", Infatuation);
@@ -366,6 +367,40 @@ internal static class RetailPlayReqF01F12Proof
         ToKayTurn(g, DungeonRunEncounters.KayFirstActiveTurn);
         Hand(g.Player2, Yeti);
         Verify(PlaysIn(View(g, g.Player2)), "the boss's fair view drops Kay's play on her sixth turn");
+    }
+
+    // The clock-cut path (FastFinish.Choose) reads the real game's list, not the fair view's, and filters it with BossDeclines.
+    private static void KayFastFinish()
+    {
+        var pilot = new GoldenPilot(NpcCatalog.All[0]);
+        FairBotState View(Game game, Controller c) => pilot.Options.FairViewFactory(game, c.PlayerId, 71, DeckStyle.Tempo);
+        BotAction[] Legal(Controller c) => c.Options().Select(BotAction.From).ToArray();
+        BotAction PlayOf(Controller c, IPlayable card) =>
+            BotAction.From(c.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source == card));
+
+        var g = Fight(Kay, KayHero);
+        var boss = g.Player2;
+        var yeti = Hand(boss, Yeti);
+        var view = View(g, boss);
+        Verify(view.BossDeclines(PlayOf(boss, yeti)), "BossDeclines keeps Kay's Yeti play on her first turn");
+        Verify(!view.BossDeclines(BotAction.From(boss.Options().First(t => t.PlayerTaskType == PlayerTaskType.END_TURN))), "BossDeclines declines END_TURN");
+        var first = FastFinish.Choose(view, Legal(boss), out string firstKind);
+        Verify(first == null || first.Type != PlayerTaskType.PLAY_CARD, $"FastFinish plays a card of Kay's on her first turn ({firstKind}: {first})");
+        // The run player holding Kay's power is not the encounter boss: its plays are never declined.
+        var player = g.Player1;
+        End(g);
+        new ReplaceHeroPower(Cards.FromId(Kay)).Process(g, player, player.Hero, null);
+        Clear(player); Mana(player);
+        var mine = Hand(player, Yeti);
+        Verify(!View(g, player).BossDeclines(PlayOf(player, mine)), "BossDeclines declines a play of the run player holding Idle");
+        End(g);
+        ToKayTurn(g, DungeonRunEncounters.KayFirstActiveTurn);
+        var sixth = Hand(boss, Yeti);
+        var later = View(g, boss);
+        Verify(!later.BossDeclines(PlayOf(boss, sixth)), "BossDeclines declines Kay's play on her sixth turn");
+        var pick = FastFinish.Choose(later, Legal(boss), out string kind);
+        Verify(kind == FastFinish.Mana && pick != null && pick.Type == PlayerTaskType.PLAY_CARD && pick.Source == sixth.Id,
+            $"FastFinish does not play Kay's Yeti on her sixth turn ({kind}: {pick})");
     }
 
     // ------------------------------------------------------------------ family 10
