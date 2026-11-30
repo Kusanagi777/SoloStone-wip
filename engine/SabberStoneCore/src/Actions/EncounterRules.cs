@@ -513,5 +513,8 @@ namespace SabberStoneCore.Model
 
 		/// <summary>The encounter rules of this match (GameConfig.Encounter), or null outside an encounter match.</summary>
 		public RunEncounter EncounterOrNull => _gameConfig?.Encounter;
+
+		/// <summary>The PlayerId of this run match's encounter boss (GameConfig.RunBossPlayerId), 0 outside a run match.</summary>
+		public int RunBossPlayerId => _gameConfig?.RunBossPlayerId ?? 0;
 	}
 }

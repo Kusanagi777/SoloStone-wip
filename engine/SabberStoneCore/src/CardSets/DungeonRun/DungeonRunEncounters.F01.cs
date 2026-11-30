@@ -95,10 +95,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- The four Secret bosses (Dungeon Run, Monster Hunt, Tombs of Terror)
 			// Elder Brandlemar (LOOTA_BOSS_35h). Dampen Magic: "Put a 'Counterspell' Secret into the battlefield." Put, not cast (no
-			// "cast a spell" trigger): one fixed, known Secret, never a second copy (Hearthstone holds one Secret of a name), so
-			// the power is not offered while Counterspell is in play or the Secret zone is full.
+			// "cast a spell" trigger): one fixed, known Secret, never a second copy (Hearthstone holds one Secret of a name). Retail
+			// lists no play requirement (HearthstoneJSON 36393), so it is legal whenever its Cost is paid; with Counterspell in play
+			// or a full Secret zone the use puts nothing (PutSecret). The boss's AI does not press it then (its policy).
 			Power("LOOTA_BOSS_35p", null, () => new CustomTask((g, c, s, t, stack) => PutSecret(c, Cards.FromId(Counterspell))),
-				usable: c => !c.SecretZone.IsFull && !c.SecretZone.Any(secret => secret.Card.Id == Counterspell));
+				worth: c => !c.SecretZone.IsFull && !c.SecretZone.Any(secret => secret.Card.Id == Counterspell));
 			// Trapped Room (LOOTA_BOSS_48h). Alarm: "Passive Hero Power. Whenever you reveal a Secret, summon a 3/3 Sawblade."
 			// A revealed Secret is one that triggered (ComplexTask.Secret marks it REVEALED as it leaves play); one destroyed
 			// unrevealed (Flare, Eater of Secrets) summons nothing. Nothing when the boss's board is full.

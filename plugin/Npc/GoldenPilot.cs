@@ -28,6 +28,8 @@ public sealed class GoldenPilot : IFrameSlicedGoldenPilot, IGoldenPilotHost
     // the lethal search and the fallbacks all see it as used; the real game still offers it. The first use of a turn is never
     // guarded, so a power that can be used once per turn is searched exactly as before. 10 is well above the fixed repeats
     // cards grant (twice a turn) and far below the bosspilot harness's 1500-action guard.
+    // A Dungeon Run encounter boss's view already leaves out a use its power's policy declines (FairBotState.Actions,
+    // DungeonRunEncounters.BossWouldUse); the guard looks only at the uses left, and rests nothing when none is left.
     internal const int HeroPowerUsesPerTurn = 10;
     internal static bool RestsHeroPower(SabberStoneCore.Model.Game game, int owner, FairBotState view)
     {

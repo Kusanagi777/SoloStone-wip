@@ -178,6 +178,15 @@ namespace SabberStoneCore.Config
 		public CardSets.DungeonRun.RunEncounter Encounter { get; set; }
 
 		/// <summary>
+		/// Dungeon Run: the <see cref="Model.Entities.Controller.PlayerId"/> of the fight's encounter boss (DungeonRunSetup.Configure
+		/// seats the boss as player 2); 0 outside a run match. Read only by the boss AI's hero power policy
+		/// (CardSets.DungeonRun.DungeonRunEncounters.IsEncounterBoss / BossWouldUse), never by a game rule. A clone shares it;
+		/// not carried by snapshots, as <see cref="Encounter"/>.
+		/// </summary>
+		[field: NonSerialized]
+		public int RunBossPlayerId { get; set; }
+
+		/// <summary>
 		/// Step 9: what a Dungeon Run fight may end with besides a win or a loss (CardSets.DungeonRun.RunMatchEnds: the ULDA_111
 		/// escape, the GILA_911 and GILA_BOSS_48t restarts, the form ratchet). Immutable, so a clone shares it; null on every
 		/// match before step 9, where every Actions.EncounterRules step-9 hook is a no-op.

@@ -23,8 +23,9 @@ internal static partial class DungeonRunAdmission
         {
             Family = "secret-named", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "Elder Brandlemar's Dampen Magic: puts one fixed, known Secret (Counterspell) into play for the boss, who knows its "
-                + "own Secrets; put, not cast, never a second copy (the power is not offered while Counterspell is in play or the "
-                + "Secret zone is full, read from the boss's own public Secret count and its own Secrets). The run player sees a "
+                + "own Secrets; put, not cast, never a second copy (retail lists no play requirement: with Counterspell in play or a "
+                + "full Secret zone the use puts nothing, and the boss's AI does not press it then, read from its own public Secret "
+                + "count and its own Secrets: DungeonRunEncounters.BossWouldUse). The run player sees a "
                 + "face-down Secret as from any Secret card (c-enc-secrets S1-S6, the enc01 bosspilot mode)",
             Ids = new[] { "LOOTA_BOSS_35p" },
         },

@@ -8,6 +8,7 @@ using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.src.Loader;
 using SabberStoneCore.Tasks;
+using SabberStoneCore.Tasks.PlayerTasks;
 using SabberStoneCore.Tasks.SimpleTasks;
 
 namespace SabberStoneCore.CardSets.DungeonRun
@@ -49,6 +50,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// right after its owner's turn-start draw; null for every other card.
 		/// </summary>
 		internal ISimpleTask AfterDraw { get; set; }
+		/// <summary>
+		/// The boss AI's policy for a clickable power (never a game rule): whether the encounter boss presses it at all now
+		/// (DungeonRunEncounters.BossWouldUse); null = whenever it is legal. It never touches the Card, so what is legal (the
+		/// retail play requirements) is the same for every holder.
+		/// </summary>
+		internal Func<Controller, bool> Worth { get; set; }
+		/// <summary>The boss AI's policy for a targeted power: whether the encounter boss aims it at this target; null = any legal target.</summary>
+		internal Func<Controller, IPlayable, bool> WorthTarget { get; set; }
 		internal Func<CardDef> Script { get; set; }
 		internal Action<Card> Shape { get; set; }
 		/// <summary>A global rule's hooks beyond its player enchantment (<see cref="EncounterCardKind.Rule"/>), or null.</summary>
@@ -156,6 +165,30 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>An existing client passive power listed with <see cref="ExistingPassive"/> (unclickable once EncounterRules started it).</summary>
 		public static bool IsExistingPassive(string powerId) => powerId != null && ExistingPassives.Contains(powerId);
 
+		/// <summary>
+		/// <paramref name="c"/> is the encounter boss of a Dungeon Run match (GameConfig.RunBossPlayerId, set by
+		/// DungeonRunSetup.Configure: player 2). Only its AI reads the powers' policies (<see cref="BossWouldUse"/>); the run player,
+		/// also one holding a boss power (ULDA_306), and every other match never do.
+		/// </summary>
+		public static bool IsEncounterBoss(Controller c) => c?.Game != null && c.PlayerId == c.Game.RunBossPlayerId;
+
+		/// <summary>
+		/// The boss AI's policy (<see cref="EncounterCard.Worth"/>, <see cref="EncounterCard.WorthTarget"/>) on one of its options:
+		/// false only for a hero power use whose power's policy declines it now (Dampen Magic with Counterspell already in play).
+		/// True for every other task and for a power with no policy. It reads the game, never changes it, and is not a rule:
+		/// the engine still offers the use (Controller.Options), and the caller applies it to the encounter boss only
+		/// (<see cref="IsEncounterBoss"/>; FairBotState's action lists).
+		/// </summary>
+		public static bool BossWouldUse(PlayerTask task)
+		{
+			if (task == null || task.PlayerTaskType != PlayerTaskType.HERO_POWER || task.Controller == null) return true;
+			HeroPower power = task.Source as HeroPower ?? task.Controller.Hero?.HeroPower;
+			EncounterCard entry = Find(power?.Card.Id);
+			if (entry == null) return true;
+			if (entry.Worth != null && !entry.Worth(task.Controller)) return false;
+			return entry.WorthTarget == null || task.ActionTarget == null || entry.WorthTarget(task.Controller, task.ActionTarget);
+		}
+
 		/// <summary>Registers the scripts. Called by DungeonRunCardsGen.AddAll while the card database loads.</summary>
 		internal static void AddAll(Dictionary<string, CardDef> cards)
 		{
@@ -186,21 +219,48 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static Dictionary<PlayReq, int> Reqs(params PlayReq[] reqs) => reqs.ToDictionary(r => r, r => 0);
 
 		/// <summary>
-		/// A clickable boss power on its own client id (its printed Cost and text are the client's). <paramref name="reqs"/> are
-		/// its play requirements (none for an untargeted power). <paramref name="cost"/> is added to the printed Cost while the
-		/// power is on the board (Wrath Smash: the damaged minions): the engine's adaptive cost effects cover hand cards only, so
-		/// EncounterRules.RefreshCosts sets a hero power's Cost at every aura update once EncounterRules.ActivatePower started it.
-		/// <paramref name="usable"/> is an extra condition for offering the power at all (Dampen Magic: no Counterspell in play
-		/// yet); it joins the card's play requirements. It may read only what is exact in the owner's fair view (the boards, its
-		/// own hand and Secrets, zone counts), never its deck or the opponent's hidden zones: the boss's search samples those, and
-		/// an option that is legal in a sample but not in the real game cannot be taken (a fallback).
+		/// A clickable boss power on its own client id (its printed Cost and text are the client's). Two separate things decide
+		/// its use:
+		/// - Legality: <paramref name="reqs"/>, exactly the power's retail play requirements (HearthstoneJSON build 36393
+		///   playRequirements; none for an untargeted power). Nothing else gates it, so it is legal for every holder exactly when
+		///   retail allows it, also when its effect would do nothing (the effect then does nothing, as retail).
+		/// - Policy: <paramref name="worth"/> (press it at all) and <paramref name="worthTarget"/> (aim it at this target), the
+		///   boss AI's choice only (<see cref="BossWouldUse"/>, read by the encounter boss's move generator, FairBotState): the old
+		///   "would do nothing, so not offered" conditions (Dampen Magic: not while Counterspell is in play). They never touch
+		///   the Card, so the run player and the authoritative game are unaffected. A policy may read only what is exact in the
+		///   boss's fair view (the boards, its own hand and Secrets, zone counts, public counts), never its deck order or the
+		///   opponent's hidden zones: the boss's search samples those, and a sample-only choice would be a fallback; a policy
+		///   that looks at the deck uses its count only.
+		/// <paramref name="cost"/> is added to the printed Cost while the power is on the board (Wrath Smash: the damaged
+		/// minions): the engine's adaptive cost effects cover hand cards only, so EncounterRules.RefreshCosts sets a hero power's
+		/// Cost at every aura update once EncounterRules.ActivatePower started it.
+		/// <paramref name="usable"/> is the old gate that joins the card's play requirements; it is being retired (a row keeps it
+		/// only until it is converted to retail requirements plus a policy) and takes no new use.
 		/// </summary>
-		private static void Power(string id, PlayReq[] reqs, Func<ISimpleTask> task, Func<Game, int> cost = null, Func<Controller, bool> usable = null) =>
-			Add(id, EncounterCardKind.Power, () =>
+		private static void Power(string id, PlayReq[] reqs, Func<ISimpleTask> task, Func<Game, int> cost = null, Func<Controller, bool> usable = null,
+			Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null)
+		{
+			EncounterCard entry = Add(id, EncounterCardKind.Power, () =>
 			{
 				var power = new Power { PowerTask = task() };
 				return reqs == null || reqs.Length == 0 ? new CardDef(power) : new CardDef(Reqs(reqs), power);
-			}, usable == null ? (Action<Card>)null : card => card.PlayAvailabilityPredicate += (c, _) => usable(c), activate: cost != null).DynamicCost = cost;
+			}, usable == null ? (Action<Card>)null : card => card.PlayAvailabilityPredicate += (c, _) => usable(c), activate: cost != null);
+			entry.DynamicCost = cost;
+			entry.Worth = worth;
+			entry.WorthTarget = worthTarget;
+		}
+
+		/// <summary>
+		/// The boss AI's policy (the Power helper's rule) for a clickable power registered with Add (a power with valued play
+		/// requirements or a shape): set after its registration, in the same family.
+		/// </summary>
+		private static void Policy(string id, Func<Controller, bool> worth = null, Func<Controller, IPlayable, bool> worthTarget = null)
+		{
+			EncounterCard entry = Entries.Single(e => e.Id == id);
+			if (entry.Kind != EncounterCardKind.Power) throw new InvalidOperationException("A policy belongs to a clickable power: " + id);
+			entry.Worth = worth;
+			entry.WorthTarget = worthTarget;
+		}
 
 		/// <summary>
 		/// A passive boss power on its own client id: <paramref name="power"/> holds its Trigger and/or Aura (no PowerTask). The

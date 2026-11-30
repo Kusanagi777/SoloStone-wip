@@ -1653,8 +1653,28 @@ public sealed class FairBotState
     internal bool HasLocationHand => Bot.HandZone.Any(card => card is BoardObject);
     internal bool IsLocation(int id) => game.IdEntityDic.TryGetValue(id, out var entity) && entity is BoardObject;
 #endif
-    public BotAction[] Actions => RewindKeep != null ? new[] { RewindKeep } : CanExpand ? Bot.Options().Select(BotAction.From).ToArray() : new BotAction[0];
-    public BotAction[] OrderedActions => RewindKeep != null ? new[] { RewindKeep } : CanExpand ? Bot.Options().OrderByDescending(LocalBot.Score)
+    // The Dungeon Run encounter boss's power policy (DungeonRunEncounters.BossWouldUse: the boss's AI, never a game rule): its
+    // options leave out a hero power use the power's policy declines now (Dampen Magic with Counterspell in play). Every search
+    // component (planner, lethal searches, plan reuse, the fallbacks, GoldenPilot's loop guard) reads these lists, and every
+    // state the search derives from this view applies it again to its own position; the real game still offers the use. Only
+    // the boss of a run match (DungeonRunEncounters.IsEncounterBoss: DungeonRunSetup.Configure's player 2) is filtered: the
+    // run player, a ladder NPC and every other game see every option.
+    private bool BossKeeps(PlayerTask task) =>
+#if ENGINE_SOURCE
+        !SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.IsEncounterBoss(task.Controller)
+        || SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.BossWouldUse(task);
+#else
+        true;
+#endif
+    // The same policy on an action of the real game's list (FastFinish's search-free choice reads that list, not this view's).
+    internal bool BossDeclines(BotAction action)
+    {
+        if (action == null || action.Type != PlayerTaskType.HERO_POWER || !CanExpand) return false;
+        var task = Bot.Options().FirstOrDefault(t => BotAction.From(t).Equals(action));
+        return task != null && !BossKeeps(task);
+    }
+    public BotAction[] Actions => RewindKeep != null ? new[] { RewindKeep } : CanExpand ? Bot.Options().Where(BossKeeps).Select(BotAction.From).ToArray() : new BotAction[0];
+    public BotAction[] OrderedActions => RewindKeep != null ? new[] { RewindKeep } : CanExpand ? Bot.Options().Where(BossKeeps).OrderByDescending(LocalBot.Score)
         .ThenBy(t => BotAction.From(t).ToString(), StringComparer.Ordinal).Select(BotAction.From).ToArray() : new BotAction[0];
     public FairBotState Apply(BotAction action)
     {

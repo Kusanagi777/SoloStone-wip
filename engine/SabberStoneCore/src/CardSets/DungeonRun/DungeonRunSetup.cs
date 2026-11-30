@@ -428,6 +428,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (plan.PlayerShrineCopies < 1 || plan.PlayerShrineCopies > 2) throw new ArgumentException("Run plan shrine copies must be 1 or 2.");
 
 			config.Player2HeroCard = plan.BossHero;
+			// The boss is player 2: its AI reads the encounter powers' policies (DungeonRunEncounters.BossWouldUse), the run
+			// player's never does.
+			config.RunBossPlayerId = 2;
 			config.Player2HeroClass = plan.BossHero.Class;
 			config.Player2Deck = plan.BossDeck;
 			config.Player2HeroPower = PowerCard(plan.BossHeroPowerId);
