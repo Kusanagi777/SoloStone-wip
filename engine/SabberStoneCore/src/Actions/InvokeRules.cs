@@ -25,6 +25,19 @@ namespace SabberStoneCore.Actions
 
         public static bool IsGalakrond(Card card) => card != null && card.Type == CardType.HERO && card[GameTag.GALAKROND_HERO_CARD] != 0;
 
+        /// <summary>The tag the data puts on the Invoke cards and the five Galakronds (3623, unnamed in the data, 22 rows).</summary>
+        public const GameTag GenerationGroupTag = (GameTag)3623;
+
+        /// <summary>
+        /// True when one of the player's starting deck cards is an Invoke card or a Galakrond. Retail (hearthstone.wiki.gg, Invoke, patch
+        /// 31.0.0.210009, 2024-10-29): "Invoke cards and Galakronds can now only be randomly generated if one of them started in the
+        /// player's deck."
+        /// </summary>
+        public static bool StartedWithInvoke(Controller controller) => controller != null && controller.DeckCards.Exists(c => c[GenerationGroupTag] != 0);
+
+        /// <summary>Whether random generation for a player may yield the card (see <see cref="StartedWithInvoke"/>).</summary>
+        public static bool Generatable(Card card, bool startedWithInvoke) => startedWithInvoke || card[GenerationGroupTag] == 0;
+
         /// <summary>The base card id of the card's Galakrond line (DRG_600, DRG_600t2 and DRG_600t3 are one line).</summary>
         public static string Line(Card card) => card.Id.Length >= 7 ? card.Id.Substring(0, 7) : card.Id;
 

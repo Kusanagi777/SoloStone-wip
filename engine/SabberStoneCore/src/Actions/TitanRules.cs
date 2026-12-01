@@ -48,6 +48,12 @@ namespace SabberStoneCore.Actions
         /// <summary>A Titan card (a Titan can't be generated at random; effects that give one pick from this pool).</summary>
         public static bool IsTitanCard(Card card) => card.Type == CardType.MINION && card[TitanTag] == 1;
 
+        /// <summary>
+        /// Retail (hearthstone.wiki.gg, Titan): "Titans can't be randomly summoned, transformed into, Discovered, or generated."
+        /// Only an effect that names a Titan gives one (The Azerite Hawk, through <see cref="Pool"/>).
+        /// </summary>
+        public static bool Generatable(Card card) => !IsTitanCard(card);
+
         public static Card[] Pool(IEntity source) => Cards.All.Where(c => IsTitanCard(c) && c.Collectible && c.Implemented
             && Cards.IsFormatLegal(c, source.Game.FormatType) && CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c))
             .GroupBy(c => c.Identity).Select(g => g.First()).ToArray();

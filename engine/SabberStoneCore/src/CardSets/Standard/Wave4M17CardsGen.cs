@@ -115,15 +115,19 @@ namespace SabberStoneCore.CardSets.Standard
 
         /// <summary>The cards of a StarCraft family a card may generate: collectible, implemented, legal in the format, wave gated (the match's random pool holds no card of this wave).</summary>
         internal static Card[] FamilyPool(IEntity source, CardType type, Func<Card, bool> where) => Cards.All.Where(c => c.Type == type && c.Collectible && c.Implemented
-            && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c))
-            .GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
+            && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c)
+            && RetailGeneratable(source, c)).GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
+
+        /// <summary>The retail generation bans a Cards.All pool applies: no Titan; an Invoke card or Galakrond only for a player who started with one.</summary>
+        internal static bool RetailGeneratable(IEntity source, Card c) => TitanRules.Generatable(c) && InvokeRules.Generatable(c, InvokeRules.StartedWithInvoke(source.Controller));
 
         /// <summary>The CARD_SET value of The Great Dark Beyond (the current expansion, never "from the past").</summary>
         internal const int GreatDarkBeyondSet = 1935;
 
         /// <summary>Cards "from the past" / "from an older timeline": collectible, implemented cards that are not legal in Standard (whatever the match's format), wave gated.</summary>
         internal static Card[] PastPool(IEntity source, CardType type, Func<Card, bool> where) => Cards.All.Where(c => c.Type == type && c.Collectible && c.Implemented
-            && c[GameTag.CARD_SET] != GreatDarkBeyondSet && !Cards.IsFormatLegal(c, FormatType.FT_STANDARD) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c))
+            && c[GameTag.CARD_SET] != GreatDarkBeyondSet && !Cards.IsFormatLegal(c, FormatType.FT_STANDARD) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c)
+            && RetailGeneratable(source, c))
             .GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
 
         internal static IPlayable GetFromFamily(Game game, Controller controller, IEntity source, CardType type, Func<Card, bool> where)

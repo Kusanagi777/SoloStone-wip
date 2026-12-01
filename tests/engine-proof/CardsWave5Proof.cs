@@ -527,6 +527,15 @@ internal static class CardsWave5Proof
         game = Wave2Play.New(CardClass.MAGE); player = game.Player1;
         Wave2Play.Play(game, player, "WW_001t24");
         Check(player.HandZone.Count == 1 && TitanRules.IsTitanCard(player.HandZone[0].Card), "Azerite Hawk: gets a random Titan");
+        // Retail generation bans (wiki: Titans are never randomly summoned, transformed into, Discovered or generated; Invoke cards and
+        // Galakronds only for a player who started with one): no Titan in the match pool or in a "from the past" pool (GDB_857's
+        // 10-Cost minions would otherwise offer Eonar); an Invoke card passes only for a player whose starting deck had one.
+        Check(!Cards.RandomPool(game).All.Any(TitanRules.IsTitanCard), "Titans: never in the match's random pool");
+        Check(!SabberStoneCore.CardSets.Standard.Wave4M17CardsGen.PastPool(player.Hero, CardType.MINION, c => c.Cost == 10).Any(TitanRules.IsTitanCard),
+            "Titans: never Discovered from the past (GDB_857)");
+        Check(!InvokeRules.StartedWithInvoke(player) && !InvokeRules.Generatable(Cards.FromId("DRG_303"), false)
+            && InvokeRules.Generatable(Cards.FromId("DRG_303"), true) && InvokeRules.Generatable(Cards.FromId("CS2_023"), false),
+            "Invoke cards: generated only for a player who started with an Invoke card or a Galakrond");
     }
 
     // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;

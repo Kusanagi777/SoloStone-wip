@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Actions;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 
@@ -139,6 +140,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			var pool = Cards.RandomPool(game, PoolDestination.Hand, source);
 			if (!pool.Legacy)
 			{
+				bool startedWithInvoke = InvokeRules.StartedWithInvoke(source.Controller);
 				// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both
 				// types, and the generated card is never its own source. Both filters keep the pool's order.
 				var matches = (cardClass == CardClass.INVALID ? pool.All : pool.ClassOnly(cardClass)).Where(p =>
@@ -148,8 +150,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					(rarity == Rarity.INVALID || p.Rarity == rarity) &&
 					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
 					!p.IsQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))
-					// Cards wave 5 (H7): Titans and Invoke cards are never generated at random (retail bans both; Galakrond decks are left aside).
-					&& p[(GameTag)2772] == 0 && p[(GameTag)3623] == 0).ToArray();
+					// Cards wave 5: Invoke cards only for a player who started with one or a Galakrond (Titans: the pool has none).
+					&& InvokeRules.Generatable(p, startedWithInvoke)).ToArray();
 				return pool.WithoutSource(matches, source);
 			}
 

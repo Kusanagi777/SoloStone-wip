@@ -86,6 +86,8 @@ namespace SabberStoneCore.Model.RandomPools
                 if (m.Tags.TryGetValue(4754, out int oldGod) && oldGod > 0) continue;
                 var card = OfflinePoolManifest.Definition(m);
                 if (card == null || !card.Implemented) continue;
+                // Retail: Titans are never randomly summoned, transformed into, Discovered or generated (TitanRules.Generatable).
+                if (!SabberStoneCore.Actions.TitanRules.Generatable(card)) continue;
                 // Retail 26.0.4: cards costing three runes of any mix are never generated.
                 if (card[GameTag.COST_BLOOD] + card[GameTag.COST_FROST] + card[GameTag.COST_UNHOLY] >= 3) continue;
                 members.Add(m); cards.Add(card);
