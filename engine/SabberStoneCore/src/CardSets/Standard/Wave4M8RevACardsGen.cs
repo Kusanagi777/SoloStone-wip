@@ -223,6 +223,8 @@ namespace SabberStoneCore.CardSets.Standard
                         me.Zone.Remove(me);
                         controller.SetasideZone.Add(me);
                         new WeaponTask("REV_316t").Process(game, controller, source, null, new TaskStack { Playables = new List<IPlayable>() });
+                        // the weapon remembers which card it came from (the Core copy returns itself)
+                        if (controller.Hero.Weapon != null) controller.Hero.Weapon[GameTag.TAG_SCRIPT_DATA_NUM_1] = me.Card.AssetId;
                     })
                 }
             }));
@@ -236,7 +238,7 @@ namespace SabberStoneCore.CardSets.Standard
                         if (!(source is Weapon weapon)) return;
                         weapon.Destroy();
                         game.DeathProcessingAndAuraUpdate();
-                        Summon(game, controller, source, "REV_316", SummonSide.SPELL);
+                        Summon(game, controller, source, Cards.FromAssetId(weapon[GameTag.TAG_SCRIPT_DATA_NUM_1])?.Id ?? "REV_316", SummonSide.SPELL);
                     })
                 }
             }));

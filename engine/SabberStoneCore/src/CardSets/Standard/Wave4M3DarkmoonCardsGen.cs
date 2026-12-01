@@ -316,7 +316,13 @@ namespace SabberStoneCore.CardSets.Standard
             // DMF_733 MINION 3/2/3 (Druid): Solar Eclipse and Lunar Eclipse (DMF_057) to the hand
             cards.Add("DMF_733", new CardDef(new Power
             {
-                PowerTask = ComplexTask.Create(new AddCardTo("DMF_058", EntityType.HAND), new AddCardTo("DMF_057", EntityType.HAND))
+                // a Core copy (CORE_DMF_733) adds the Core copies of the two Eclipses
+                PowerTask = new CustomTask((game, controller, source, target, stack) =>
+                {
+                    string prefix = source.Card.Id.StartsWith("CORE_") ? "CORE_" : "";
+                    foreach (string id in new[] { "DMF_058", "DMF_057" })
+                        new AddCardTo(prefix + id, EntityType.HAND).Process(game, controller, source, null, new TaskStack { Playables = new List<IPlayable>() });
+                })
             }));
             // DMF_734 MINION 4/4/5 (Druid): Taunt; the Deathrattle gives a random friendly minion "Deathrattle: Summon Greybough" (DMF_734e)
             cards.Add("DMF_734", new CardDef(new Power
@@ -324,9 +330,18 @@ namespace SabberStoneCore.CardSets.Standard
                 DeathrattleTask = ComplexTask.Create(
                     new IncludeTask(EntityType.MINIONS),
                     new RandomTask(1, EntityType.STACK),
-                    new AddEnchantmentTask("DMF_734e", EntityType.STACK))
+                    // the enchantment remembers which card it came from (the Core copy summons itself)
+                    new CustomTask((game, controller, source, target, stack) =>
+                    {
+                        foreach (var p in stack.Playables) Enchant(game, "DMF_734e", source, p, source.Card.AssetId);
+                    }))
             }));
-            cards.Add("DMF_734e", new CardDef(new Power { DeathrattleTask = new SummonTask("DMF_734") }));
+            cards.Add("DMF_734e", new CardDef(new Power
+            {
+                // "Summon Greybough": the card that gave the Deathrattle (the Core copy summons itself)
+                DeathrattleTask = new CustomTask((game, controller, source, target, stack) =>
+                    Summon(game, controller, source, Cards.FromAssetId(((target as Enchantment) ?? (source as Enchantment))?.ScriptTag1 ?? 0)?.Id ?? "DMF_734", SummonSide.DEATHRATTLE))
+            }));
             // DMF_084 SPELL 8 (Hunter): three friendly Deathrattle minions that died this game, at random
             cards.Add("DMF_084", new CardDef(new Power
             {
