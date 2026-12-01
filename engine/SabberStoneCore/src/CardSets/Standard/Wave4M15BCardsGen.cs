@@ -33,6 +33,7 @@ namespace SabberStoneCore.CardSets.Standard
         {
             Spells1(cards);
             Spells2(cards);
+            Spells3(cards);
             Locations(cards);
         }
 
@@ -481,6 +482,88 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) => controller.Hero.Armor += 6),
                 Aura = new AdaptiveCostEffect(p => p.Controller.Hero.Armor == 0 ? p.Card.Cost : 0)
+            }));
+        }
+
+
+        private static void Spells3(Dictionary<string, CardDef> cards)
+        {
+            // TOY_826 SPELL 2 (Death Knight, Rare): give all minions "Deathrattle: deal 1 damage to all minions" (TOY_826e)
+            cards.Add("TOY_826", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                    EnchantAll(game, "TOY_826e", source, controller.BoardZone.Concat(controller.Opponent.BoardZone).Cast<IPlayable>().ToArray()))
+            }));
+            cards.Add("TOY_826e", new CardDef(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                {
+                    foreach (var m in controller.BoardZone.Concat(controller.Opponent.BoardZone).ToArray()) if (!Dead(m)) Generic.DamageCharFunc((IPlayable)source, m, 1, false);
+                })
+            }));
+            // TOY_529 SPELL 8 (Warlock, Legendary): destroy your deck; in 5 turns, destroy the enemy hero (TOY_529e1 counts your turns down in its script data)
+            cards.Add("TOY_529", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    foreach (var p in controller.DeckZone.ToArray()) DestroyCard(game, p);
+                    Enchant(game, "TOY_529e1", source, controller, 5);
+                })
+            }));
+            cards.Add("TOY_529e1", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.TURN_START)
+                {
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (--source[GameTag.TAG_SCRIPT_DATA_NUM_1] > 0) return;
+                        if (source is Enchantment e) e.Remove();
+                        controller.Opponent.Hero.Destroy();
+                    })
+                }
+            }));
+            // TOY_822 SPELL 2 (Death Knight, Epic): choose a friendly minion; discover a spell that costs (4) or less for it to cast when it dies (TOY_822e)
+            cards.Add("TOY_822", new CardDef(FriendlyMinionTarget, new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    if (!(target is Minion m)) return;
+                    var pool = PoolOf(source, CardType.SPELL, CardClass.INVALID, c => c.Cost <= 4);
+                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) =>
+                    {
+                        int asset = chosen.Card.AssetId;
+                        Generic.RemoveFromZone(c, chosen);
+                        if (!Dead(m)) Enchant(g, "TOY_822e", s, m, asset);
+                    });
+                })
+            }));
+            cards.Add("TOY_822e", new CardDef(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                {
+                    var card = Cards.FromAssetId(source[GameTag.TAG_SCRIPT_DATA_NUM_1]);
+                    if (card != null && card.Type == CardType.SPELL) Recast(game, controller, card, 0);
+                })
+            }));
+            // TOY_376 MINION 3/? (Mage, Epic, Elemental): Battlecry: draw a Frost spell; at the start of your turns, reduce its Cost by (1) (TOY_376e1 -> TOY_376e)
+            cards.Add("TOY_376", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var drawn = DrawWhere(game, controller, p => IsFrostSpell(p));
+                    if (drawn != null) Enchant(game, "TOY_376e1", source, drawn);
+                })
+            }));
+            cards.Add("TOY_376e", CostsLess(1));
+            cards.Add("TOY_376e1", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.TURN_START)
+                {
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (source is Enchantment e && e.Target is IPlayable p && p.Zone == controller.HandZone) Enchant(game, "TOY_376e", source, p);
+                    })
+                }
             }));
         }
 
