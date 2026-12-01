@@ -77,6 +77,13 @@ namespace SabberStoneCore.CardSets.Standard
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            // REV_504 SPELL 3 (Priest... Paladin): until your next turn, your hero can only take 1 damage at a time (REV_504e: EncounterRules.HeroDamageCap on the hero, as LOE_119)
+            cards.Add("REV_504", new CardDef(new Power { PowerTask = new AddEnchantmentTask("REV_504e", EntityType.HERO) }));
+            cards.Add("REV_504e", new CardDef(new Power
+            {
+                Enchant = new Enchant(new Effect(EncounterRules.HeroDamageCap, EffectOperator.SET, 1)),
+                Trigger = new Trigger(TriggerType.TURN_START) { SingleTask = RemoveEnchantmentTask.Task }
+            }));
             // REV_505 SPELL 4 (Mage): summon two 2/2 Volatile Skeletons (REV_845); gain 4 Armor
             cards.Add("REV_505", new CardDef(new Power
             {
@@ -281,6 +288,21 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             cards.Add("REV_841e2", new CardDef());
+            // REV_239 SPELL 3 (Warlock, Shadow): when you play or discard this, destroy a random enemy minion
+            var suffocate = Cust((game, controller, source, target) =>
+            {
+                var pick = PickOne(game, controller.Opponent.BoardZone.Where(Alive).ToList());
+                if (pick != null) pick.Destroy();
+            });
+            cards.Add("REV_239", new CardDef(new Power
+            {
+                PowerTask = suffocate,
+                Trigger = new Trigger(TriggerType.DISCARD) { TriggerActivation = TriggerActivation.HAND, TriggerSource = TriggerSource.SELF, SingleTask = suffocate }
+            }));
+            // REV_842 SPELL 1 (Paladin): give a Silver Hand Recruit +3/+3 and Taunt (REV_842e)
+            cards.Add("REV_842", new CardDef(MinionTarget, new Power { PowerTask = new AddEnchantmentTask("REV_842e", EntityType.TARGET) })
+                { Configure = card => card.SourceTargetingPredicate = (source, target) => target.Card.Id == "CS2_101t" });
+            cards.Add("REV_842e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(3), Effects.Health_N(3), Effects.TauntEff) }));
             // REV_900 MINION 2/?/4 (Neutral): Taunt. Battlecry: if you control a Secret, summon a copy of this
             cards.Add("REV_900", new CardDef(new Power
             {

@@ -273,6 +273,8 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("MAW_030e2", new CardDef(new Power { Enchant = new Enchant(Effects.Rush) }));
             cards.Add("MAW_030e3", new CardDef(new Power { Enchant = new Enchant(new Effect(GameTag.DIVINE_SHIELD, EffectOperator.SET, 1)) }));
             cards.Add("MAW_030e4", new CardDef(new Power { Enchant = new Enchant(Effects.Windfury) }));
+            // MAW_032 MINION 2/?/3 (Rogue... Neutral, Naga): Secrets can't be revealed (SecretTriggerTask asks Wave4M8CardsGen.SecretsBlocked)
+            cards.Add("MAW_032", new CardDef(new Power()) { Configure = card => card.Implemented = true });
             // MAW_034 MINION 10/?/10 (Warlock... Neutral, Legendary): Battlecry: destroy your deck. This minion gains Immune (MAW_034e, MAW_034e2)
             cards.Add("MAW_034", new CardDef(new Power
             {

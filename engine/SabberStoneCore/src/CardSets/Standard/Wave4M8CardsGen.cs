@@ -62,6 +62,10 @@ namespace SabberStoneCore.CardSets.Standard
         /// <summary>The other cards the controller played this turn (the card being played counts in the controller's tag).</summary>
         internal static int OtherCardsPlayed(Controller controller) => Math.Max(0, controller.NumCardsPlayedThisTurn - 1);
 
+        /// <summary>MAW_032 Tight-Lipped Witness: a Secret does nothing (stays hidden) while an awake Witness is on either board.</summary>
+        internal static bool SecretsBlocked(Game game) =>
+            game.Player1.BoardZone.Concat(game.Player2.BoardZone).Any(m => m.Card.Id == "MAW_032" && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
+
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
             Wave4M8MawCardsGen.AddAll(cards);
