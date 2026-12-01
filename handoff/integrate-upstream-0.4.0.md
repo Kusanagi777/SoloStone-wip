@@ -1347,7 +1347,29 @@ Owner steps:
 End of wave: NPC-AI tables regenerated (23 death rows and 66 trigger rows added, Galakrond's Hero Power `DRG_238p` on the
 Attack-arming list; all wave-5 cards, their support rows and `DRG_255t2`; no row moved); the catalog report's card-file hash line.
 `catalog-v1.json`, `encounters-v1.json` and the restoration ledger come out byte-identical, and the facts and locale files
-regenerate unchanged.
+regenerate unchanged. The full run (first pass 15 of 18: engine-proof, goldens and launcher failing; the six verify suites and
+the plugin build passed) found these, fixed in the end-of-wave commits:
+- Card.IsQuest had been widened to Sidequests and Questlines for the quest zone, and every generation filter read it, so draws
+  from the frozen lists (which hold the Descent of Dragons Sidequests) moved; pool filters read `Card.IsUngeneratedQuest`
+  (Quests and Questlines; "Sidequests can be generated or Discovered"), the old reading for every listed card.
+- Honorable Kill marked every exactly-killed minion with a private tag (367 of the 371 golden games that moved); only a
+  declared reader (Korrak) is marked.
+- Power's Honorable Kill and Frenzy tasks and SelectorSpec's filter moved the bytes of every encoded history definition (the
+  other goldens): they are definition version 8, written only when set, as versions 4 to 7 were.
+- `ForgeCardTask` shifted the snapshot type ids after it (a published batch-13 definition no longer decoded): appended to
+  `ForkExtensions`.
+- Three wave-5 classes registered their Discover follow-ups in static fields that initialised at first use in play, after the
+  continuation registry was built (no save while Keywarden Ivory, Ring Toss or a Schematic was pending): explicit static
+  constructors.
+- `REV_336t2` and `REV_350t` had been dropped from `Wave4Support` by H1 (CardFactsProof's text-hash count): restored.
+- Pins explained by the wave: MagneticTask cards 23 -> 24 (TTN_730t), nine exact-printing sites on the reprint-identity allow
+  list, the pool oracles of PoolCacheIsolationProof and ClassHeroesProof read the gate and `IsUngeneratedQuest`, ruRU
+  placeholder mismatches + ONY_010 and ONY_014 (launcher).
+- Random generation's Titan and Invoke exclusion of H7 moved no result (no pool held such a card) and now follows retail exactly
+  (above).
+After the fixes all 18 suites pass, `progression` passes except its one root-only check (the container runs as root; run with
+that check skipped locally, all else passes), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission 4,118,
+c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the NPC-AI tables match the card set.
 
 ## 10. The DAL_774 fix
 
