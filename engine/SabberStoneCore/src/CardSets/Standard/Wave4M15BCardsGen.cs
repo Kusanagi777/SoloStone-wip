@@ -525,17 +525,18 @@ namespace SabberStoneCore.CardSets.Standard
             // TOY_822 SPELL 2 (Death Knight, Epic): choose a friendly minion; discover a spell that costs (4) or less for it to cast when it dies (TOY_822e)
             cards.Add("TOY_822", new CardDef(FriendlyMinionTarget, new Power
             {
-                PowerTask = Cust((game, controller, source, target) =>
-                {
-                    if (!(target is Minion m)) return;
-                    var pool = PoolOf(source, CardType.SPELL, CardClass.INVALID, c => c.Cost <= 4);
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) =>
+                // A decision recipe (snapshot-safe while the Discover is pending); the target comes back with the recipe.
+                PowerTask = new DecisionSpellTask("wave4/TOY_822/v1",
+                    new DiscoverThenContinueTask((g, c, s, stack) => Offer(g, PoolOf(s, CardType.SPELL, CardClass.INVALID, card => card.Cost <= 4)),
+                        DiscoverRealRules.PrepareDiscover),
+                    new CustomTask((g, c, s, t, stack) =>
                     {
+                        var chosen = stack.Playables?.LastOrDefault();
+                        if (chosen == null) return;
                         int asset = chosen.Card.AssetId;
                         Generic.RemoveFromZone(c, chosen);
-                        if (!Dead(m)) Enchant(g, "TOY_822e", s, m, asset);
-                    });
-                })
+                        if (t is Minion m && !Dead(m)) Enchant(g, "TOY_822e", s, m, asset);
+                    }))
             }));
             cards.Add("TOY_822e", new CardDef(new Power
             {

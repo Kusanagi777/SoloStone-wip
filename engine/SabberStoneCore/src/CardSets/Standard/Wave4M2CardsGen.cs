@@ -130,8 +130,11 @@ namespace SabberStoneCore.CardSets.Standard
             var current = controller.Hero.HeroPower;
             string original = originalId ?? (IsBlast(current) ? Original(current) : current.Card.Id);
             if (newId == null) newId = original;
+            // A Blast no Metamorphosis put in place (a copied or generated Demonic Blast) knows no original: it stays.
+            if (newId == null) return;
             new ReplaceHeroPower(Cards.FromId(newId)).Process(game, controller, controller.Hero, null, new TaskStack { Playables = new List<IPlayable>() });
-            if (newId == "BT_429p" || newId == "BT_429p2") controller.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] = Cards.FromId(original).AssetId;
+            if ((newId == "BT_429p" || newId == "BT_429p2") && original != null)
+                controller.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] = Cards.FromId(original).AssetId;
         }
     }
 }

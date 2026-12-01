@@ -288,17 +288,19 @@ namespace SabberStoneCore.CardSets.Standard
             // NX2_008 SPELL 1 (Shaman): choose a minion; Discover one that costs (1) more to transform it into
             cards.Add("NX2_008", new CardDef(MinionTarget, new Power
             {
-                PowerTask = Cust((game, controller, source, target) =>
-                {
-                    if (!(target is Minion victim)) return;
-                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == victim.Card.Cost + 1);
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) =>
+                // A decision recipe (snapshot-safe while the Discover is pending): the target's Cost + 1 rides in the saved stack.
+                PowerTask = new DecisionSpellTask("wave4/NX2_008/v1",
+                    new CustomTask((g, c, s, t, stack) => stack.Number = t is Minion victim ? victim.Card.Cost + 1 : -1),
+                    new DiscoverThenContinueTask((g, c, s, stack) => stack.Number < 0 ? new Card[0]
+                        : Offer(g, PoolOf(s, CardType.MINION, CardClass.INVALID, card => card.Cost == stack.Number)), DiscoverRealRules.PrepareDiscover),
+                    new CustomTask((g, c, s, t, stack) =>
                     {
+                        var chosen = stack.Playables?.LastOrDefault();
+                        if (chosen == null) return;
                         Generic.RemoveFromZone(c, chosen);
-                        if (!Dead(victim) && victim.Zone == victim.Controller.BoardZone)
+                        if (t is Minion victim && !Dead(victim) && victim.Zone == victim.Controller.BoardZone)
                             new TransformTask(chosen.Card, EntityType.TARGET).Process(g, c, s, victim, new TaskStack());
-                    });
-                })
+                    }))
             }));
             // NX2_013 SPELL 2 (Hunter): Secret: after your opponent plays a minion, summon four 1/1 Zombees (NX2_013t) to attack it
             cards.Add("NX2_013", Zombees("NX2_013t"));
