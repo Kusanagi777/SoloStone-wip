@@ -635,10 +635,12 @@ namespace SabberStoneCore.CardSets.Standard
                 Trigger = new Trigger(TriggerType.AFTER_CAST)
                 {
                     TriggerSource = TriggerSource.FRIENDLY,
-                    Condition = SelfCondition.IsSpellTargetingMinion,
+                    // On this minion: the cast spell's target is the trigger's owner (an untargeted spell has CardTarget 0).
                     SingleTask = ComplexTask.Create(
-                        new RandomCardTask(CardType.SPELL, CardClass.PRIEST),
-                        new AddStackTo(EntityType.HAND))
+                        new CustomTask((g, c, s, t, stack) => stack.Flag = t is Spell spell && spell.CardTarget == s.Id),
+                        new FlagTask(true, ComplexTask.Create(
+                            new RandomCardTask(CardType.SPELL, CardClass.PRIEST),
+                            new AddStackTo(EntityType.HAND))))
                 }
             }));
             // BT_702 MINION 2/3/2: +3 Attack and Immune this turn for a Stealthed minion (BT_702e)

@@ -373,8 +373,9 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             cards.Add("DMF_086e", new CardDef());
-            // DMF_087 MINION 5/5/5 (Hunter, Beast): Rush; after it kills a minion the excess damage hits the enemy hero (DeathContextRules.ExcessCombat, as Briarspawn Drake)
-            cards.Add("DMF_087", new CardDef() { Configure = card => card.Tags[DeathContextRules.ExcessCombat] = 1 });
+            // DMF_087 MINION 5/5/5 (Hunter, Beast): Rush; after it kills a minion the excess damage hits the enemy hero (DeathContextRules.ExcessCombat 2:
+            // as Briarspawn Drake, but only when the minion dies, so not through a Divine Shield or Immune)
+            cards.Add("DMF_087", new CardDef() { Configure = card => card.Tags[DeathContextRules.ExcessCombat] = 2 });
             // DMF_088 WEAPON 2/4/2 (Hunter): after your hero attacks, Discover a Secret and cast it
             cards.Add("DMF_088", new CardDef(new Power
             {
@@ -460,7 +461,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = new CustomTask((game, controller, source, target, stack) =>
                 {
-                    int count = 1 + controller[SecretsTriggered];
+                    int count = 1 + SecretsTriggered(controller);
                     for (int i = 0; i < count; i++) Generic.Draw(controller);
                 })
             }));

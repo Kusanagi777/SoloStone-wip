@@ -96,10 +96,7 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("MAW_002e", new CardDef(new Power
             {
-                Trigger = new Trigger(TriggerType.TURN_END) { EitherTurn = true, SingleTask = Cust((game, controller, source, target) =>
-                {
-                    if ((source as Enchantment)?.Target is Minion m && Alive(m)) m.Destroy();
-                }) }
+                Trigger = new Trigger(TriggerType.TURN_END) { EitherTurn = true, SingleTask = new DestroyTask(EntityType.TARGET) }
             }));
             // MAW_004 MINION 5/?/3 (Warlock): Battlecry: swap this with a random minion from your opponent's deck
             cards.Add("MAW_004", new CardDef(new Power

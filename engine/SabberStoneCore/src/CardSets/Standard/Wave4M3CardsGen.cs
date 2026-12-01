@@ -22,8 +22,11 @@ namespace SabberStoneCore.CardSets.Standard
     /// </summary>
     public static class Wave4M3CardsGen
     {
-        /// <summary>The Controller tag counting the friendly Secrets that triggered this game (Sayge; SecretTriggerTask raises it).</summary>
-        public const GameTag SecretsTriggered = (GameTag)35100;
+        /// <summary>The friendly Secrets that triggered this game (Sayge): a triggered Secret is revealed and retired to its owner's
+        /// graveyard (SecretTriggerTask, LifecycleRules); a destroyed or stolen one is not revealed. No counter tag, so games without
+        /// Sayge keep their state.</summary>
+        public static int SecretsTriggered(Controller controller) =>
+            controller.GraveyardZone.Count(e => e.Card.IsSecret && e[GameTag.REVEALED] == 1);
 
         internal static readonly Race[] MinionTypes =
         {

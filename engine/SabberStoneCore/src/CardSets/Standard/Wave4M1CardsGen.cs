@@ -1033,7 +1033,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("YOD_038", new CardDef(new Power
             {
                 PowerTask = ComplexTask.Conditional(
-                    new SelfCondition(me => me.Game.HistoryFacts.Query.Plays().Any(f => f.ControllerId == me.Controller.Id && f.Definition.ReadDefinition().IsQuest)),
+                    new SelfCondition(me => me.Game.HistoryFacts.Query.Plays().Any(f => f.ControllerId == me.Controller.Id && f.DefinitionKnown && f.Definition.ReadDefinition().IsQuest)),
                     new SummonTask("YOD_038t", SummonSide.RIGHT))
             }) { Configure = card => card.ConsumesHistory = true });
             cards.Add("YOD_038t", new CardDef());

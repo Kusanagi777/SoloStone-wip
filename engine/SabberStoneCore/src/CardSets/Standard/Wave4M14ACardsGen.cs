@@ -100,18 +100,22 @@ namespace SabberStoneCore.CardSets.Standard
                 Enchant = new Enchant(Effects.AttackHealth_N(2)),
                 DeathrattleTask = Cust((game, controller, source, target) => LeaperGift(game, controller, source))
             }));
-            // TTN_719 Sparkbots (TTN_719t..t7, 1/1 Mechs): Magnetic with the keyword of the index; their rows are TTN_719e..e7
-            IEffect[] keywords =
-            {
-                new Effect(GameTag.DIVINE_SHIELD, EffectOperator.SET, 1), Effects.TauntEff, Effects.Rush, Effects.Windfury,
-                new Effect(GameTag.POISONOUS, EffectOperator.SET, 1), Effects.CantBeTargetedBySpellsAndHeroPowers,
-                new Effect(GameTag.REBORN, EffectOperator.SET, 1), Effects.Lifesteal
-            };
+            // TTN_719 Sparkbots (TTN_719t..t7, 1/1 Mechs): Magnetic with the keyword of the index. Their rows TTN_719e..e7 are the
+            // engine's Bonus Effect enchantments (BonusEffects.ConfigureEnchantment, keyword only), so the Sparkbot's +1/+1 goes on
+            // the host as a script-stats row (WW_342e) once the Magnetic row is attached.
             for (int i = 0; i < 8; i++)
             {
-                string suffix = i == 0 ? "" : i.ToString();
-                cards.Add("TTN_719t" + suffix, new CardDef(new Power { PowerTask = new MagneticTask("TTN_719e" + suffix) }));
-                cards.Add("TTN_719e" + suffix, Mag(keywords[i]));
+                string row = "TTN_719e" + (i == 0 ? "" : i.ToString());
+                cards.Add("TTN_719t" + (i == 0 ? "" : i.ToString()), new CardDef(new Power { PowerTask = Cust((game, controller, source, target) =>
+                {
+                    if (!(source is Minion s)) return;
+                    int pos = s.ZonePosition;
+                    var host = pos < controller.BoardZone.SlotCount - 1
+                        ? (controller.BoardZone.HasLocations ? controller.BoardZone.GetSlot(pos + 1) as Minion : controller.BoardZone[pos + 1]) : null;
+                    int atk = s.AttackDamage, health = s.BaseHealth;
+                    new MagneticTask(row).Process(game, controller, source, null, new TaskStack());
+                    if (host != null && s.Zone == controller.SetasideZone) Enchant(game, "WW_342e", source, host, atk, health);
+                }) }));
             }
             // TTN_860 MINION 1/1/? (Neutral, Mech): Battlecry: get a Sparkbot with a random Bonus Effect
             cards.Add("TTN_860", new CardDef(new Power { PowerTask = Cust((game, controller, source, target) => GetSparkbot(game, controller)) }));
