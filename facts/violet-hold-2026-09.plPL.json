@@ -11810,6 +11810,7 @@
 "TTN_862t3e":["0d82e275","Kosztuje (2) mniej."],
 "TTN_862t4":["a04c09fc","<b>Prowokacja</b>"],
 "TTN_866":["bcf2a143","<b>Kradzież_życia</b>\nNa koniec twojej tury& zmuś wszystkich wrogich stronników do_zaatakowania tego_stronnika."],
+"TTN_908":["6aac7bdb","Za każdym razem gdy przyjazny stronnik zaatakuje, daj mu +2/+1.\nTrwa @ |4(turę,tury,tur)."],
 "TTN_908e2":["2475e2e1","+2/+1."],
 "TTN_931":["a45193c5","<b>Prowokacja</b>\nNie może atakować."],
 "VAC_327":["3a38d3c9","<b>Okrzyk bojowy:</b> Daj_stronnikowi +3/+3 i_<b>Zamroź</b> go."],

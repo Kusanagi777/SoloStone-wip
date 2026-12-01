@@ -11818,6 +11818,7 @@
 "TTN_862t3e":["0d82e275","Coûte (2)_|4(cristal,cristaux) de_moins."],
 "TTN_862t4":["a04c09fc","<b>Provocation</b>"],
 "TTN_866":["bcf2a143","<b>Vol de vie</b>\nÀ la fin de votre tour,& force tous les serviteurs adverses à attaquer ce serviteur."],
+"TTN_908":["6aac7bdb","Chaque fois qu’un serviteur allié attaque, lui_donne_+2/+1. Dure @_tours."],
 "TTN_908e2":["2475e2e1","+2/+1."],
 "TTN_931":["a45193c5","<b>Provocation</b>\nNe peut pas attaquer."],
 "VAC_327":["3a38d3c9","<b>Cri de guerre_:</b> donne_+3/+3 à un serviteur et le <b>gèle</b>."],
