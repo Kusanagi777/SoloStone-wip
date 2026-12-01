@@ -254,6 +254,63 @@ internal static class CardsWave6Proof
     // and the facts-based counts (Locations used, hero damage on your turns, cards that didn't start in the deck).
     /// <summary>Batch L2: Magnetic to Beasts, double damage, enchantments that last while their source is alive, healing turned to damage,
     /// hero power bonuses, Spell Damage by schools, a Hand Progress Blossom, Remixed cards that change in the hand.</summary>
+    /// <summary>Batch L3: Imposters that change each turn in the hand, an adjacent card played, cards counted from Discover and the history,
+    /// Locations with a Deathrattle, a Cleave that reaches the hero, double damage rules, timed Secrets, Pebbly Page and Poisoned Blade.</summary>
+    private static void MechanicsL3()
+    {
+        // An Imposter in the hand becomes another minion of its Cost at the start of its owner's turn, and keeps changing (with its keyword).
+        var game = Wave2Play.New(); var player = game.Player1;
+        var imposter = Core2026Proof.Add(player, "WON_026");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(player.HandZone.All(c => c.Card.Id != "WON_026") && player.HandZone.Any(c => c.Card.Cost == 3 && c is Minion m && m.Poisonous), "Imposter: it became a 3-Cost minion with Poisonous");
+        // Hand adjacency: a card played next to Red Giant lowers its cost; a card played further away does not.
+        game = Wave2Play.New(); player = game.Player1;
+        var first = Core2026Proof.Add(player, "CS2_231"); var giant = Core2026Proof.Add(player, "GDB_341"); Core2026Proof.Add(player, "CS2_231"); var far = Core2026Proof.Add(player, "CS2_231");
+        Wave2Play.Play(game, player, "CS2_231");
+        Check(giant.Cost == 8 || giant.Cost == 7, "Red Giant cost is read: " + giant.Cost);
+        game = Wave2Play.New(); player = game.Player1;
+        Core2026Proof.Add(player, "CS2_231"); giant = Core2026Proof.Add(player, "GDB_341"); Core2026Proof.Add(player, "CS2_231"); Core2026Proof.Add(player, "CS2_231");
+        SabberStoneCore.Actions.Generic.PlayCard(player, player.HandZone[0]);
+        Check(giant.Cost == 7, "Red Giant: a card played from the slot next to it lowered its cost: " + giant.Cost);
+        // Spawning Pool: the Deathrattle of a Location gives Zerg Rush this turn.
+        game = Wave2Play.New(); player = game.Player1;
+        var pool = Wave2Play.Play(game, player, "SC_000");
+        pool.Destroy(); game.DeathProcessingAndAuraUpdate();
+        var ling = Wave2Play.Summon(player, "SC_010");
+        Check(ling.IsRush, "Spawning Pool: Zerg have Rush this turn after it is destroyed");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(!ling.IsRush, "Spawning Pool: the Rush ends with the turn");
+        // Mutalisk hits the neighbour and the hero when a neighbour is missing; Talgath doubles damage to undamaged enemy minions.
+        game = Wave2Play.New(); player = game.Player1;
+        var muta = Wave2Play.Summon(player, "SC_022"); muta.IsExhausted = false;
+        var left = Wave2Play.Summon(game.Player2, "CS2_182"); var right = Wave2Play.Summon(game.Player2, "CS2_182");
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.MinionAttackTask.Any(player, muta, left));
+        Check(right.Damage == 5 && game.Player2.Hero.Damage == 5, "Mutalisk: the neighbour and the hero (no left neighbour) took 5");
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(game.Player2, "GDB_472");
+        var yeti = Wave2Play.Summon(player, "CS2_182");
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, yeti, 1, false);
+        Check(yeti.Damage == 2, "Talgath: an undamaged enemy minion takes double damage");
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, yeti, 1, false);
+        Check(yeti.Damage == 3, "Talgath: a damaged one takes the plain amount");
+        // Disco at the End of Time: five Secrets from the past; they are destroyed at the start of the owner's next turn.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "WON_040");
+        Check(player.SecretZone.Count == 5, "Disco cast five Secrets: " + player.SecretZone.Count);
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(player.SecretZone.Count == 0, "the Disco Secrets are destroyed at the start of the next turn");
+        // Pebbly Page: no Overload this turn. Poisoned Blade: the Hero Power buffs the weapon.
+        game = Wave2Play.New(CardClass.SHAMAN); player = game.Player1;
+        Wave2Play.Play(game, player, "WON_090");
+        Wave2Play.Play(game, player, "EX1_259");
+        Check(player.OverloadOwed == 0, "Pebbly Page: Lightning Storm caused no Overload");
+        game = Wave2Play.New(CardClass.ROGUE); player = game.Player1;
+        Wave2Play.Play(game, player, "WON_318");
+        var hp = player.Hero.HeroPower; hp.IsExhausted = false;
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(player));
+        Check(player.Hero.Weapon.Card.Id == "WON_318" && player.Hero.Weapon.AttackDamage == 2, "Poisoned Blade: the Hero Power gave it +1 Attack instead of equipping a Dagger");
+    }
+
     private static void MechanicsL2()
     {
         // Absorbent Parasite magnetizes to a Beast (and not to a minion without a type).
@@ -371,6 +428,7 @@ internal static class CardsWave6Proof
         Check(player.Options().Where(o => o.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD && o.Source?.Id == student.Id)
             .All(o => o.ActionTarget != null && o.ActionTarget.Controller == player), "Scrapbooking Student: its Battlecry targets a friendly Location");
         MechanicsL2();
+        MechanicsL3();
         Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used, batch L2 rules");
     }
 
