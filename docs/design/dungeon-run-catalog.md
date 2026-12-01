@@ -22,7 +22,7 @@ with fewer than 3; the catalog marks every card `clientChecked: false` for that 
 | `data/dungeon-run/reference/buckets.json` | `b3015218a0ea9193` |
 | `data/dungeon-run/run-v1.json` | `06aff301eb5cc865` |
 | `data/npc/decks-v1.json` | `6c94aa100d51468f` |
-| `facts/violet-hold-2026-09.json` | `4b9996a770901888` |
+| `facts/violet-hold-2026-09.json` | `cc15bdaf5d0de797` |
 | `tools/dungeon-run-catalog/curation.json` | `1c0e6c4da35df6ba` |
 
 ## Counts
