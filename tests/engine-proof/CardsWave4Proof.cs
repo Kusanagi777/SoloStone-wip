@@ -20,11 +20,11 @@ internal static class CardsWave4Proof
     /// <summary>Rows wave 4 added to the card file (CardFactsProof counts them): its cards less its prior rows, and its support rows.</summary>
     internal static int NewRows => AddedCards.Wave4.Count(AddedCards.IsNewRow) + AddedCards.Wave4Support.Count;
 
-    /// <summary>Wave 4 has no reprint rows so far (its cards play scripts of their own).</summary>
-    internal const int ReprintCount = 95;
+    /// <summary>Wave 4 reprint rows: batches M10 (95) and M11 (99); a reprint of an overlay row the file already had counts too.</summary>
+    internal const int ReprintCount = 194;
 
     /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed: LEG_CS3_033 (batch M3).</summary>
-    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "LEG_CS3_033" };
+    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "LEG_CS3_033", "CS3_033" };
 
     internal static void Run()
     {
@@ -111,7 +111,7 @@ internal static class CardsWave4Proof
         var reprintOf = overrides.RootElement.GetProperty("reprintOf").EnumerateObject().Where(p => AddedCards.WaveOf(p.Name) == 4)
             .ToDictionary(p => p.Name, p => p.Value.GetString(), StringComparer.Ordinal);
         int count = 0;
-        foreach (string id in wave.Where(AddedCards.IsNewRow))
+        foreach (string id in wave.Where(id => AddedCards.IsNewRow(id) || OverlayPriorRows.Contains(id)))
         {
             string originalId = rows[id].OriginalId;
             Check(originalId == reprintOf.GetValueOrDefault(id), id + ": its row's originalId is the one reprintOf names");

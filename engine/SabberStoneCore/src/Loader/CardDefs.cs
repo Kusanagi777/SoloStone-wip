@@ -115,6 +115,8 @@ namespace SabberStoneCore.src.Loader
 			Wave4M8CardsGen.AddAll(_cardDefsDic);
 			// Cards wave 4, batch M9: Voyage to the Sunken City.
 			Wave4M9CardsGen.AddAll(_cardDefsDic);
+			// Cards wave 4, batch M11: hidden Core copies.
+			Wave4M11CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).
