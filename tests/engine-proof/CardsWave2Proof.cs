@@ -76,10 +76,10 @@ internal static class CardsWave2Proof
                 id + " (support row) is an implemented card that is not collectible");
             Check(all.Any(other => other != id && Mentions(other, id)), id + " is named by a wave-2 definition");
         }
-        Check(!AddedCards.Contains(null) && AddedCards.Ids.Count == AddedCards.Wave1.Count + wave.Count + AddedCards.Wave3.Count
+        Check(!AddedCards.Contains(null) && AddedCards.Ids.Count == AddedCards.Wave1.Count + wave.Count + AddedCards.Wave3.Count + AddedCards.Wave4.Count
             && AddedCards.Ids.All(AddedCards.Contains) && !support.Any(AddedCards.Contains), "AddedCards.Contains covers every wave's cards");
 
-        CardsWave1Proof.Pools(AddedCards.Ids.Concat(support).Concat(AddedCards.Wave3Support).ToArray(), "cards waves 1 to 3");
+        CardsWave1Proof.Pools(AddedCards.Ids.Concat(support).Concat(AddedCards.Wave3Support).Concat(AddedCards.Wave4Support).ToArray(), "cards waves 1 to 4");
         Client(all);
         Live();
         Modules(wave);
