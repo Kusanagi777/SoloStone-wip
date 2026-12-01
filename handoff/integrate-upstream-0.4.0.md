@@ -1178,7 +1178,7 @@ under new effect wording (owner approval 2026-11-30; `waves` entry 4, the sixth 
 medium cards, 1,874 are playable, plus Arcane Bolt (`RLK_843`, added by M7 for the cards that generate it): 1,783 new overlay
 rows (194 of them reprint rows through `reprintOf`: hidden Core copies, Caverns of Time and other copies that play as their
 originals) and 92 rows the file already had (`AddedCards.Wave4PriorRows`, 90 of them in the frozen legacy lists and behind the
-wave gate), plus 1,074 support rows (`Wave4Support`: Twinspell copies, tokens, enchantments, Choose One options, Harmonic and
+wave gate), plus 1,066 support rows (`Wave4Support`: Twinspell copies, tokens, enchantments, Choose One options, Harmonic and
 Dissonant forms, Drink stages, Crewmates, Dormant conditions). By batch: M1 115 (Galakrond's Awakening, Descent of Dragons,
 Saviors of Uldum and older), M2 185 (Ashes of Outland, Demon Hunter Initiate, Scholomance Academy), M3 141 (Darkmoon Faire,
 Legacy), M4 118 (Forged in the Barrens), M5 123 (United in Stormwind), M6 106 (Alterac Valley, Onyxia's Lair), M7 121 (March of
@@ -1229,9 +1229,31 @@ Open reading notes (retail details the batches could not confirm, followed liter
 - The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (owner step, as for waves 1-3).
 
 End of wave: 15 raw card comparisons of the batches use the identity helper (8) or are on the reprint-identity allow list with
-a reason (7); NPC-AI tables regenerated (256 death rows and 132 trigger rows added, all wave-4 cards
-and their support rows; no row moved); the catalog report's card-file hash line. `catalog-v1.json`, `encounters-v1.json` and the
-restoration ledger come out byte-identical, and the facts and locale files regenerate unchanged.
+a reason (7); NPC-AI tables regenerated (256 death rows and 132 trigger rows added, all wave-4 cards and their support rows; no
+row moved); the catalog report's card-file hash line. `catalog-v1.json`, `encounters-v1.json` and the restoration ledger come out
+byte-identical, and the facts and locale files regenerate unchanged. The full run (first pass 14 of 18; c-gen-9 and c-admission
+failing among the verify suites) found these, fixed in the end-of-wave commits:
+- Sayge's counter was a Controller tag every Secret trigger raised, which moved the final state of every game with a Secret
+  (goldens: 9 games); Sayge counts the revealed Secrets in its owner's graveyard now.
+- Trampling Rhino had changed the shared excess-damage rule, so Briarspawn Drake (EDR_453) stopped spilling through a Divine
+  Shield (engine-proof); the kill condition is keyed on the Rhino (`ExcessCombat` 2).
+- The Sparkbots redefined `TTN_719e`..`e7`, the engine's Bonus Effect enchantments (the module overwrote the wave's power, so
+  the Sparkbot's +1/+1 was lost); they keep their rows and leave `Wave4Support` (1,066 support rows, not 1,074; CardFactsProof's
+  text-hash count), and a Sparkbot's +1/+1 goes on the host as a script-stats row.
+- Sethekk Veilweaver's condition threw on every untargeted spell (the trigger table's probe Error); Habeas Corpses' destroy
+  was invisible to doomed-minion detection; YOD_038 read private play facts in a fair view; NX2_008 and TOY_822 held their
+  Discover follow-up as a runtime closure (no snapshot while pending; now decision recipes); Metamorphosis threw for a Demonic
+  Blast it did not place.
+- Pins explained by the wave: MagneticTask cards 18 -> 23, targeted decision spells + 2, doomed enchantments 10 -> 11, c-gen-9
+  W0's 'When you draw this' minions + Roach and Time-Lost Protodrake, ruRU placeholder mismatches + 4, c-admission's Generated
+  pool leaves out support rows as the builder does, Bayfin Bodybuilder skips the summon sweep's death modes on its own turn,
+  SnapshotProof's continuation fixture for an enchantment source.
+- The launcher's first failure was the machine's free disk (0.5 GB), not the code.
+
+Open: the other wave-4 Discover follow-ups (`DiscoverToHand` with a callback, about 45 sites) are runtime closures too: a
+snapshot taken while one is pending is refused, and a closure that captured an entity would act on the original game from a
+clone. Nothing reaches them in play today (the wave's cards are in no player pool, deck list or generation pool); convert them
+to decision recipes, as NX2_008 and TOY_822, before the cards enter pools.
 
 ## 10. The DAL_774 fix
 
