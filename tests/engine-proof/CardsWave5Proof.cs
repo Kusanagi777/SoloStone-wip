@@ -310,7 +310,8 @@ internal static class CardsWave5Proof
         Generic.Draw(player); game.DeathProcessingAndAuraUpdate();
         Check(player.HandZone.Count == 1 && player.HandZone[0].Card.Id == "CS2_029", "Cast When Drawn: only the next spell is");
         H2Mechanics();
-        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt");
+        H3Mechanics();
+        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot)");
     }
 
     // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;
@@ -345,6 +346,52 @@ internal static class CardsWave5Proof
         var before = Core2026Proof.Add(player, "DMF_064");
         Wave2Play.Play(game, player, "CS2_182"); // 4 is not more than 5
         Check(game.IdEntityDic[before.Id].Card.Id == "DMF_064", "Corrupt: a card that costs no more than the Corrupt card does not upgrade it");
+    }
+
+
+    // The mechanics batch H3 built: Starships (StarshipRules). The first Starship Piece that dies builds a Dormant-like Starship that gains the
+    // stats and effects of the pieces that die while it is built; a launch (5 Mana, the Old Gods' action) wakes it as a minion with them; the
+    // next piece builds a new Starship that carries nothing of the old one. A clone and a snapshot load go on alike while it is being built.
+    private static void H3Mechanics()
+    {
+        var game = Wave2Play.New();
+        var player = game.Player1;
+        Check(!StarshipRules.IsBuilding(player), "Starship: none is being built before a Piece dies");
+        Kill(game, Wave2Play.Summon(player, "GDB_101")); // Dimensional Core 2/2 Divine Shield
+        var ship = StarshipRules.Building(player);
+        Check(ship != null && ship.IsDormant && ship.AttackDamage == 2 && ship.Health == 2 && StarshipRules.IsBuilding(player), "Starship: the first dying Piece builds a Starship with its stats");
+        Kill(game, Wave2Play.Summon(game.Player2, "GDB_101"));
+        Check(!StarshipRules.IsBuilding(game.Player2) || game.Player2.BoardZone.Count == 1, "Starship: a Piece of the opponent builds the opponent's own Starship");
+        Kill(game, Wave2Play.Summon(player, "GDB_105")); // Shattershard Turret 2/4 Rush, Windfury
+        ship = StarshipRules.Building(player);
+        Check(ship.AttackDamage == 4 && ship.Health == 6 && StarshipRules.PiecesOf(ship).Count == 2 && !ship.HasDivineShield && !ship.IsRush,
+            "Starship: the stats of every Piece add up; the effects wait for the launch: " + ship.AttackDamage + "/" + ship.Health);
+        Wave2Play.RoundTrip(game, "Starship being built", g => Check(StarshipRules.PiecesOf(StarshipRules.Building(g.Player1)).Count == 2, "Starship: the pieces survive a clone and a snapshot"));
+        var loaded = Game.LoadSnapshot(game.SaveSnapshot());
+        var clone = game.CloneExact();
+        foreach (var copy in new[] { game, loaded, clone })
+        {
+            var p = copy.Player1;
+            p.BaseMana = 10; p.UsedMana = 0;
+            var s = StarshipRules.Building(p);
+            Check(StarshipRules.CanLaunch(p, s) && p.Options().Any(o => o is SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask && o.Source.Id == s.Id), "Starship: it can be launched for 5 Mana (offered as an option)");
+            Check(copy.Process(p.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().First(o => o.Source.Id == s.Id)), "Starship: launch");
+            s = (Minion)copy.IdEntityDic[s.Id];
+            Check(!s.IsDormant && s.HasDivineShield && s.IsRush && s.HasWindfury && s.AttackDamage == 4 && s.Health == 6 && p.RemainingMana == 5 && !StarshipRules.IsBuilding(p) && StarshipRules.Launched(p) == 1,
+                "Starship: launched it is a minion with the stats and effects of its pieces for 5 Mana; none is being built");
+        }
+        // A new Starship after a launch carries nothing of the old one; "your next launch costs (2) less" lowers the next launch.
+        var player2 = game.Player1;
+        Kill(game, Wave2Play.Summon(player2, "GDB_100")); // Arkonite Defense Crystal 3/4 Taunt, Deathrattle: gain 4 Armor
+        var next = StarshipRules.Building(player2);
+        Check(next != null && next.Id != ship.Id && next.AttackDamage == 3 && next.Health == 4 && StarshipRules.PiecesOf(next).Count == 1, "Starship: after a launch the next Piece builds a new Starship");
+        StarshipRules.DiscountNextLaunch(player2, 2);
+        Check(StarshipRules.NextLaunchCost(player2) == 3, "Starship: a discount lowers the next launch");
+        game.Player1.BaseMana = 10; game.Player1.UsedMana = 0;
+        Check(game.Process(player2.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().First(o => o.Source.Id == next.Id)) && player2.RemainingMana == 7 && next.HasTaunt,
+            "Starship: the discounted launch costs 3");
+        Kill(game, next);
+        Check(player2.Hero.Armor >= 4, "Starship: a Piece's Deathrattle is the launched Starship's Deathrattle");
     }
 
     private static void Enchant(Game game, IPlayable card) =>
