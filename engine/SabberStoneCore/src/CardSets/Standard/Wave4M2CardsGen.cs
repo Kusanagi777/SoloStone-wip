@@ -74,7 +74,7 @@ namespace SabberStoneCore.CardSets.Standard
         /// <summary>Destroys a Soul Fragment of the deck: the stack's Flag says whether one was there (FlagTask then runs the effect).</summary>
         internal static readonly ISimpleTask DestroyFragment = new CustomTask((game, controller, source, target, stack) =>
         {
-            var fragment = controller.DeckZone.FirstOrDefault(p => p.Card.Id == SoulFragment);
+            var fragment = controller.DeckZone.FirstOrDefault(p => p.Card.IsSameCardAs(Cards.FromId(SoulFragment)));
             stack.Flag = fragment != null;
             if (fragment != null) Generic.RemoveFromZone(controller, fragment);
         });

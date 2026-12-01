@@ -40,7 +40,7 @@ namespace SabberStoneCore.CardSets.Standard
 
         private static Minion SummonEarthen(Game game, Controller controller, IEntity source)
         {
-            int earlier = game.HistoryFacts.Query.Summons().Count(f => f.ControllerId == controller.Id && f.DbfId == Cards.FromId("TTN_900t").AssetId);
+            int earlier = game.HistoryFacts.Query.Summons().Count(f => f.ControllerId == controller.Id && Cards.FromAssetId(f.DbfId)?.IsSameCardAs(Cards.FromId("TTN_900t")) == true);
             var golem = Summon(game, controller, source, "TTN_900t");
             if (golem != null && earlier > 0) Enchant(game, "TTN_900e2", source, golem, 2 * earlier, 2 * earlier);
             return golem;

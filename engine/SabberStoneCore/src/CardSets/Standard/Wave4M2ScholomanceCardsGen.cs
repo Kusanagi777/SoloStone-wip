@@ -29,11 +29,11 @@ namespace SabberStoneCore.CardSets.Standard
         private static ISimpleTask DeathrattleAddToHand(string id) => new AddCardTo(id, EntityType.HAND);
 
         // Fragments in the deck, counted as a number on the stack
-        private static readonly ISimpleTask CountFragments = new FuncNumberTask(p => p.Controller.DeckZone.Count(c => c.Card.Id == SoulFragment));
+        private static readonly ISimpleTask CountFragments = new FuncNumberTask(p => p.Controller.DeckZone.Count(c => c.Card.IsSameCardAs(Cards.FromId(SoulFragment))));
 
         // A card that destroys a Soul Fragment of the deck for its effect asks for its target only while there is one
         private static readonly Action<Card> NeedsFragment = card => card.TargetingAvailabilityPredicate =
-            (controller, _) => controller.DeckZone.Any(c => c.Card.Id == SoulFragment);
+            (controller, _) => controller.DeckZone.Any(c => c.Card.IsSameCardAs(Cards.FromId(SoulFragment)));
 
         // SCH_354 Ancient Void Hound's steal of one point (SCH_354ea/eb, SCH_354e2a/b), per enemy minion
         private static ISimpleTask Steal() => new CustomTask((game, controller, source, target, stack) =>

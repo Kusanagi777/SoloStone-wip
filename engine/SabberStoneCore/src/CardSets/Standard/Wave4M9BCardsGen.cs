@@ -284,9 +284,9 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var minions = game.Player1.BoardZone.Concat(game.Player2.BoardZone).ToList();
-                    var ids = new HashSet<string>(minions.Select(m => m.Card.Id));
+                    var ids = new HashSet<int>(minions.Select(m => m.Card.Identity));
                     foreach (var p in new[] { game.Player1, game.Player2 })
-                        foreach (var card in p.HandZone.Concat(p.DeckZone).Where(c => ids.Contains(c.Card.Id)).ToList())
+                        foreach (var card in p.HandZone.Concat(p.DeckZone).Where(c => ids.Contains(c.Card.Identity)).ToList())
                         {
                             var zone = card.Zone;
                             if (!DrawReplacementRules.DestroyOffboard(card)) p.GraveyardZone.Add(zone.Remove(card));

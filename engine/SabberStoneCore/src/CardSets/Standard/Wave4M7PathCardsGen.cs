@@ -372,7 +372,7 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     if (SpellsCastWhileHolding(source as IPlayable) < 3) return;
-                    var pick = PickOne(game, controller.DeckZone.Where(p => p is Minion m && m.IsRace(Race.DEMON) && p.Card.Id != source.Card.Id).ToList());
+                    var pick = PickOne(game, controller.DeckZone.Where(p => p is Minion m && m.IsRace(Race.DEMON) && !p.Card.IsSameCardAs(source.Card)).ToList());
                     SummonFromDeck(game, controller, source, pick);
                 })
             }) { Configure = card => { card.ConsumesHistory = true; card.PoweredUpWhen(ThreeSpellsHeld); } });

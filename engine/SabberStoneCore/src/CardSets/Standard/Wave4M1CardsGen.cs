@@ -877,7 +877,7 @@ namespace SabberStoneCore.CardSets.Standard
                         if (lackeys.Length > 0) offers.Add(lackeys.Choose(game.Random));
                         foreach (var race in new[] { Race.MECHANICAL, Race.DRAGON })
                         {
-                            var pool = RandomCardTask.GetCardList(source, CardType.MINION, race: race).Where(c => !IsLackeyCard(c) && c.Id != source.Card.Id).ToArray();
+                            var pool = RandomCardTask.GetCardList(source, CardType.MINION, race: race).Where(c => !IsLackeyCard(c) && !c.IsSameCardAs(source.Card)).ToArray();
                             if (pool.Length > 0) offers.Add(pool.Choose(game.Random));
                         }
                         game.OnRandomHappened(true);

@@ -155,6 +155,14 @@ internal static class ReprintIdentitySourceCheck
         ("Actions/CostRules.cs", "FlooredCostAuras.Contains(source.Card.Id)", "the one printing whose text floors at (1): CORE_UNG_034, not UNG_034"),
         ("Actions/HealingRules.cs", "m.Card.Id == SpellLifesteal", "literal id of one card with no reprint (WON_336)"),
         ("CardSets/Standard/Wave3Chunk4CardsGen.cs", "e.Card.Id == MalorneSlumber", "enchantment id"),
+        // Cards wave 4.
+        ("CardSets/Standard/Wave4M2CardsGen.cs", "m.Card.Id == cardId", "the minion just summoned for the opponent, by the exact id summoned"),
+        ("CardSets/Standard/Wave4M5CardsGen.cs", "e.Card.Id == enchantmentId", "enchantment id"),
+        ("CardSets/Standard/Wave4M6AlteracACardsGen.cs", "m.Card.Id == pick.Card.Id", "transform result: the entity that became the exact picked card"),
+        ("CardSets/Standard/Wave4M6AlteracBCardsGen.cs", "m.Card.Id == card.Id", "transform result: the entity that became the exact played card"),
+        ("CardSets/Standard/Wave4M8RevACardsGen.cs", "Wildseeds.Contains(m.Card.Id)", "the three Wildseed tokens by exact id (no reprint)"),
+        ("CardSets/Standard/Wave4M9CardsGen.cs", "h.Card.Id == c.Id", "the hand entity of the exact card definition being targeted with"),
+        ("CardSets/Standard/Wave4M17ACardsGen.cs", "keep.Contains(card)", "entities, not cards"),
     };
 
     internal static void Run()

@@ -184,7 +184,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var dead = controller.GraveyardZone.OfType<Minion>().Where(m => m.Card.Deathrattle).GroupBy(m => m.Card.Id).Select(g => g.Last()).ToList();
+                    var dead = controller.GraveyardZone.OfType<Minion>().Where(m => m.Card.Deathrattle).GroupBy(m => m.Card.Identity).Select(g => g.Last()).ToList();
                     var offers = new List<IPlayable>();
                     while (dead.Count > 0 && offers.Count < 3)
                     {
