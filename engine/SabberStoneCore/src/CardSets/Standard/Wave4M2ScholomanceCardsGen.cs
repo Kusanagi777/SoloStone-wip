@@ -394,7 +394,7 @@ namespace SabberStoneCore.CardSets.Standard
         private static ISimpleTask FireheartDiscover() => new DiscoverTask(CardType.SPELL, CardClass.INVALID, (GameTag.COST, RelaSign.GEQ, 1),
             afterDiscoverTask: ComplexTask.Create(
                 new FuncNumberTask(p => p.Game.Turn),
-                new AddEnchantmentTask("SCH_507e", EntityType.STACK, true)));
+                new AddEnchantmentTask("SCH_507e", EntityType.TARGET, true)));
 
         private static void Paladin(Dictionary<string, CardDef> cards)
         {

@@ -1059,7 +1059,7 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             // BT_922 WEAPON 2/1/2: two 1/1 Felwings (BT_922t)
-            cards.Add("BT_922", new CardDef(new Power { PowerTask = new SummonTask("BT_922t", 2, SummonSide.RIGHT) }));
+            cards.Add("BT_922", new CardDef(new Power { PowerTask = new SummonTask("BT_922t", 2, SummonSide.DEFAULT) }));
             cards.Add("BT_922t", new CardDef());
             // BT_937 MINION 4/4/4: after you play the left- or right-most card in your hand, 1 damage to all enemies (the play history
             // keeps the card's hand position and the hand size at its play)
