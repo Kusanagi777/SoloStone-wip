@@ -265,7 +265,7 @@ namespace SabberStoneCore.Actions
 				bool targetDamaged = targetRealDamage > 0;
 
 				// freeze target if attacker is freezer
-				if (targetDamaged && minion != null && minion.Freeze)
+				if (targetDamaged && (minion != null && minion.Freeze || source is Hero weaponHero && weaponHero.Weapon != null && weaponHero.Weapon.Card.Freeze && weaponHero.Weapon[GameTag.SILENCED] == 0))
 				{
 					game.Log(LogLevel.VERBOSE, BlockType.ATTACK, "AttackPhase", !game.Logging? "":$"freezer attacker has frozen target.");
 					game.Facts.Freeze(target,(IEntity)source);

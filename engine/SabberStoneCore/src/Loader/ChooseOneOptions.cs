@@ -60,6 +60,8 @@ namespace SabberStoneCore.Loader
                 case "REV_311": case "CORE_REV_311": return new[] { Cards.FromId("REV_311t2"), Cards.FromId("REV_311t") };
                 // Cards wave 4, batch M10: the Core copy of Attorney-at-Maw offers its original's options
                 case "CORE_MAW_025": return new[] { Cards.FromId("MAW_025a"), Cards.FromId("MAW_025b") };
+                // Cards wave 4, batch M13: Dragon Tales names its options t1 and t2
+                case "WW_821": return new[] { Cards.FromId("WW_821t1"), Cards.FromId("WW_821t2") };
                 case "CORE_NEW1_008": return new[] { Cards.FromId("NEW1_008a"), Cards.FromId("NEW1_008b") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }
