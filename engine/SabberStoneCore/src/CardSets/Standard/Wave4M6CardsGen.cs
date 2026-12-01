@@ -22,8 +22,7 @@ namespace SabberStoneCore.CardSets.Standard
     /// <summary>
     /// Cards wave 4, batch M6: Fractured in Alterac Valley and Onyxia's Lair (Wave4M6AlteracACardsGen, Wave4M6AlteracBCardsGen,
     /// Wave4M6HeroesCardsGen, Wave4M6OnyxiaCardsGen; this file holds their shared pieces). Written as batches M1 to M5 wrote theirs.
-    /// Honorable Kill (the hero powers of the Alterac heroes) is read where the hero power deals its damage: the target dies with
-    /// exactly the damage dealt (Health before the hit equals the damage), see <see cref="HonorableKill"/>.
+    /// Honorable Kill (the hero powers of the Alterac heroes) is the general rule of Actions/HonorableKillRules (cards wave 5).
     /// </summary>
     public static class Wave4M6CardsGen
     {
@@ -34,14 +33,6 @@ namespace SabberStoneCore.CardSets.Standard
 
         /// <summary>Spell school numbers of the data (Arcane 1, Fire 2, Frost 3, Nature 4, Holy 5, Shadow 6, Fel 7).</summary>
         internal static bool IsSchool(Card c, int school) => c[GameTag.SPELL_SCHOOL] == school;
-
-        /// <summary>Damage to the target by the source that reports an Honorable Kill: the target dies with exactly the damage dealt.</summary>
-        internal static bool HonorableKill(IPlayable source, ICharacter victim, int amount, bool spell = false)
-        {
-            int before = victim.Health;
-            int dealt = Generic.DamageCharFunc(source, victim, amount, spell);
-            return dealt > 0 && before == dealt && victim is Minion && victim.IsDead;
-        }
 
         /// <summary>Moves a minion of the deck to the board, to the right of the source.</summary>
         internal static Minion SummonFromDeck(Game game, Controller controller, IEntity source, IPlayable minion, SummonSide side = SummonSide.RIGHT)

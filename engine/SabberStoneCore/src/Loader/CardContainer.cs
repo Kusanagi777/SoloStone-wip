@@ -66,6 +66,8 @@ namespace SabberStoneCore.Loader
 									cardDef.Power.ComboTask != null ||
 									cardDef.Power.TopdeckTask != null ||
 									cardDef.Power.OverkillTask != null ||
+									cardDef.Power.HonorableKillTask != null ||
+									cardDef.Power.FrenzyTask != null ||
 									cardDef.Power.Aura != null ||
 									cardDef.Power.Trigger != null ||
 									cardDef.Power.Enchant != null;

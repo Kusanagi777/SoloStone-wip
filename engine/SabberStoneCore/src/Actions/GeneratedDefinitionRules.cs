@@ -70,6 +70,8 @@ namespace SabberStoneCore.Actions
                 TopdeckTask = Chain(first.TopdeckTask, second.TopdeckTask),
                 HandEntryTask = Chain(first.HandEntryTask, second.HandEntryTask),
                 OverkillTask = Chain(first.OverkillTask, second.OverkillTask),
+                HonorableKillTask = Chain(first.HonorableKillTask, second.HonorableKillTask),
+                FrenzyTask = Chain(first.FrenzyTask, second.FrenzyTask),
                 Trigger = triggers.Length == 0 ? null : new MultiTrigger(triggers),
                 Aura = auras.Length == 0 ? null : auras.Length == 1 ? auras[0] : new MultiAura(auras),
                 RetainInHeldForm = first.RetainInHeldForm || second.RetainInHeldForm

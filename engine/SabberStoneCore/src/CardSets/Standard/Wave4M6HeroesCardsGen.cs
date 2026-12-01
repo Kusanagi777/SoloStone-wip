@@ -45,10 +45,10 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    if (!(target is ICharacter victim)) return;
-                    int amount = Math.Max(2, source[GameTag.TAG_SCRIPT_DATA_NUM_1]);
-                    if (HonorableKill((IPlayable)source, victim, amount, true)) source[GameTag.TAG_SCRIPT_DATA_NUM_1] = amount + 2;
-                })
+                    if (target is ICharacter victim) Generic.DamageCharFunc((IPlayable)source, victim, Math.Max(2, source[GameTag.TAG_SCRIPT_DATA_NUM_1]), true);
+                }),
+                // Honorable Kill (Actions/HonorableKillRules): the damage grows by 2 for the rest of the game
+                HonorableKillTask = Cust((game, controller, source, victim) => source[GameTag.TAG_SCRIPT_DATA_NUM_1] = Math.Max(2, source[GameTag.TAG_SCRIPT_DATA_NUM_1]) + 2)
             }));
             // AV_203 HERO 8 (Rogue, Legendary): Battlecry: return all minions to their owner's hands; summon two 4/2 Shadows with Stealth (AV_203t)
             cards.Add("AV_203", new CardDef(new Power

@@ -366,6 +366,10 @@ namespace SabberStoneCore.Model.Entities
 			if (hero != null && damage > 0 && !IsImmune && CardSets.DungeonRun.DungeonRunShrines.HungerRedirect(hero) is Hero enemy)
 				return CardSets.DungeonRun.DungeonRunShrines.Redirect(enemy, source, damage);
 
+			// VAC_501 Aranna (cards wave 5): damage her owner's hero takes on that turn goes to a random enemy (TouristRules).
+			if (hero != null && damage > 0 && !IsImmune && Actions.TouristRules.AranaRedirect(hero) is ICharacter aranaTarget)
+				return Actions.TouristRules.Redirect(aranaTarget, source, damage);
+
 			// ULDA_714 In the Face (phase 8 family 06): "Heroes take double damage" (EncounterRules.HeroDamageDouble), before the cap below.
 			if (hero != null && damage > 0) damage = Actions.EncounterRules.HeroDamageTaken(hero, Actions.EncounterRules.VoidtouchedExtra(hero, damage));
 
@@ -530,6 +534,13 @@ namespace SabberStoneCore.Model.Entities
 				}
 				foreach (ISimpleTask granted in Actions.OverkillRules.Granted(source))
 					game.TaskQueue.Enqueue(granted, source.Controller, source, null);
+			}
+
+			// Honorable Kill (exactly lethal damage to a minion) and Frenzy (the minion survived): cards wave 5
+			if (minion != null && !healthReplaced)
+			{
+				Actions.HonorableKillRules.OnDamage(game, source, minion, healthBefore, amount, combat);
+				Actions.FrenzyRules.OnDamage(game, minion, amount);
 			}
 
 			game.ProcessTasks();
