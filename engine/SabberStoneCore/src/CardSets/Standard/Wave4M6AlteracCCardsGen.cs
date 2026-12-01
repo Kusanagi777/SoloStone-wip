@@ -95,6 +95,33 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("AV_664", EndOfTurnObjective(Cust((game, controller, source, target) => EnchantAll(game, "AV_664e2", source, controller.BoardZone.ToList()))));
             cards.Add("AV_664e2", new CardDef(new Power { Enchant = new Enchant(Effects.Health_N(2)) }));
 
+            // AV_284 MINION 5/?/6 (Mage, Legendary): Battlecry: draw 2 spells; swap their Costs with this minion's stats: the first spell's Cost and this
+            // minion's Attack, the second's and its Health (AV_284e on the spell, AV_284e2 and AV_284e3 on the minion)
+            cards.Add("AV_284", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    if (!(source is Minion me)) return;
+                    int attack = me.AttackDamage, health = me.Health;
+                    var first = DrawWhere(game, controller, p => p is Spell);
+                    var second = DrawWhere(game, controller, p => p is Spell);
+                    if (first != null)
+                    {
+                        int cost = first.Cost;
+                        Enchant(game, "AV_284e", source, first, attack);
+                        Enchant(game, "AV_284e2", source, me, cost);
+                    }
+                    if (second != null)
+                    {
+                        int cost = second.Cost;
+                        Enchant(game, "AV_284e", source, second, health);
+                        Enchant(game, "AV_284e3", source, me, cost);
+                    }
+                })
+            }));
+            cards.Add("AV_284e", new CardDef(new Power { Enchant = new Enchant(Effects.SetCost(0)) { UseScriptTag = true } }));
+            cards.Add("AV_284e2", new CardDef(new Power { Enchant = new Enchant(Effects.SetAttack(0)) { UseScriptTag = true } }));
+            cards.Add("AV_284e3", new CardDef(new Power { Enchant = new Enchant(Effects.SetMaxHealth(0)) { UseScriptTag = true } }));
             // AV_345 MINION 2/2/3 (Paladin, Legendary, Rush): whenever this minion gains Attack or Health, double that amount, wherever it is
             // (StatGainRules; the extra gain is AV_139e's stat row, ignored on its own gain)
             cards.Add("AV_345", new CardDef(new Power())
