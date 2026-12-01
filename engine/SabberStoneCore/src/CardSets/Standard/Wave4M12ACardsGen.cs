@@ -30,6 +30,7 @@ namespace SabberStoneCore.CardSets.Standard
             Neutral(cards);
             ClassMinions(cards);
             MoreMinions(cards);
+            MoreMinions2(cards);
         }
 
         private static void Soloists(Dictionary<string, CardDef> cards)
@@ -476,6 +477,42 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             cards.Add("ETC_840e", Stats);
+        }
+
+        private static void MoreMinions2(Dictionary<string, CardDef> cards)
+        {
+            // ETC_349 MINION 5/6/5 (class 12, Naga): Deathrattle: summon a random 5-Cost minion from the past (a minion of the Wild sets)
+            cards.Add("ETC_349", new CardDef(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                {
+                    var pick = PickOne(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 5 && !Cards.IsFormatLegal(c, FormatType.FT_STANDARD)));
+                    if (pick != null && !controller.BoardZone.IsFull) Summon(game, controller, source, pick.Id, SummonSide.DEATHRATTLE);
+                })
+            }));
+            // ETC_395 MINION 8/9/9 (Mage, Legendary): set the Cost of the spells in your hand to (0) (ETC_395e); after you cast one of the discounted spells, the others cost (1) more (ETC_395e2)
+            cards.Add("ETC_395", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    foreach (var spell in controller.HandZone.Where(p => p is Spell).ToArray()) Enchant(game, "ETC_395e", source, spell);
+                })
+            }));
+            cards.Add("ETC_395e", new CardDef(new Power
+            {
+                Enchant = new Enchant(Effects.SetCost(0)),
+                Trigger = new Trigger(TriggerType.PLAY_CARD)
+                {
+                    TriggerSource = TriggerSource.FRIENDLY,
+                    Condition = new SelfCondition(sender => sender is Spell && sender.AppliedEnchantments != null && sender.AppliedEnchantments.Any(e => e.Card.Id == "ETC_395e")),
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (source is Enchantment e && e.Target is IPlayable held && target != null && held.Id != target.Id && held.Zone == controller.HandZone)
+                            Enchant(game, "ETC_395e2", source, held);
+                    })
+                }
+            }));
+            cards.Add("ETC_395e2", new CardDef(new Power { Enchant = new Enchant(Effects.AddCost(1)) }));
         }
 
         private static void ClassMinions(Dictionary<string, CardDef> cards)

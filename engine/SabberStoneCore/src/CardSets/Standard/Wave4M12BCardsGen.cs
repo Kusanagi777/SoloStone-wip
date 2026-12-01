@@ -153,6 +153,52 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = new TransformTask("ETC_320t", EntityType.TARGET)
             }) { Configure = card => card.SourceTargetingPredicate = (_, target) => target is Minion m && m.HasDivineShield });
             cards.Add("ETC_320t", new CardDef());
+            // ETC_330 SPELL 3 (Paladin, Legendary): give your hero Divine Shield; for the rest of the game, casting a Holy spell refreshes it (ETC_330e1)
+            cards.Add("ETC_330", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    controller.Hero.HasDivineShield = true;
+                    Enchant(game, "ETC_330e1", source, controller);
+                })
+            }));
+            cards.Add("ETC_330e1", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.AFTER_CAST)
+                {
+                    TriggerSource = TriggerSource.FRIENDLY,
+                    Condition = new SelfCondition(sender => IsHoly(sender)),
+                    SingleTask = Cust((game, controller, source, target) => controller.Hero.HasDivineShield = true)
+                }
+            }));
+            // ETC_335 SPELL 3 (Priest, Legendary): your first spell each turn costs (2) less (ETC_335e); lasts until you don't play a spell on your turn
+            cards.Add("ETC_335", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) => Enchant(game, "ETC_335e", source, controller))
+            }));
+            cards.Add("ETC_335e", new CardDef(new Power
+            {
+                Aura = new Aura(AuraType.HAND, Effects.ReduceCost(2))
+                {
+                    Restless = true,
+                    Condition = new SelfCondition(me => me is Spell && !me.Controller.CardsPlayedThisTurn.Any(c => c.Type == CardType.SPELL))
+                },
+                Trigger = new Trigger(TriggerType.TURN_END)
+                {
+                    Condition = new SelfCondition(me => !me.Controller.CardsPlayedThisTurn.Any(c => c.Type == CardType.SPELL)),
+                    SingleTask = Cust((game, controller, source, target) => { if (source is Enchantment e) e.Remove(); })
+                }
+            }));
+            // ETC_411 SPELL 2 (Demon Hunter): summon two 1/1 Illidari with Rush (BT_036t); Outcast: summon one more
+            cards.Add("ETC_411", new CardDef(new Power
+            {
+                PowerTask = ComplexTask.Create(
+                    Cust((game, controller, source, target) =>
+                    {
+                        for (int i = 0; i < 2; i++) Summon(game, controller, source, "BT_036t", SummonSide.SPELL);
+                    }),
+                    Outcast(Cust((game, controller, source, target) => Summon(game, controller, source, "BT_036t", SummonSide.SPELL))))
+            }));
             // ETC_356 SPELL 5 (Shaman, Lifesteal): deal 6 damage to a minion; costs (3) less while you're Overloaded
             cards.Add("ETC_356", new CardDef(MinionTarget, new Power
             {
