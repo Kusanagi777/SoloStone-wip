@@ -93,7 +93,7 @@ internal static class CardsWave1Proof
             Check(Leak(DungeonRunValidator.BossSecretPool(cls)) == "", "Dungeon Run boss Secret pool of " + cls + " holds no wave card");
         foreach (bool catalog in new[] { false, true })
             Check(!DungeonRunAdmission.GeneratedRejects(catalog).Concat(DungeonRunAdmission.GeneratedRejectsBoss(catalog)).Any(ids.Contains),
-                "Dungeon Run generation lists name no wave card");
+                "Dungeon Run generation lists name no wave card: " + string.Join(",", DungeonRunAdmission.GeneratedRejects(catalog).Concat(DungeonRunAdmission.GeneratedRejectsBoss(catalog)).Where(ids.Contains).Take(10)));
         Console.WriteLine("PASS " + label + " pools: frozen lists, class and cost lists, offline catalog, Standard registry, Dungeon Run lists");
     }
 

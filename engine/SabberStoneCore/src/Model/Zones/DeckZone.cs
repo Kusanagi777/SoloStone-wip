@@ -147,6 +147,13 @@ namespace SabberStoneCore.Model.Zones
             Array.Sort(_entities,0,_count,Comparer<IPlayable>.Create((left,right)=>left.Id.CompareTo(right.Id)));
         }
 
+		/// <summary>Reorders the deck from the highest Cost (the top, drawn first) to the lowest; equal Costs keep their order (Lorekeeper Polkelt).</summary>
+		public void ReorderByCostDescending()
+		{
+			var ordered = _entities.Take(_count).Select((e, i) => (e, i)).OrderBy(p => p.e.Cost).ThenBy(p => p.i).Select(p => p.e).ToArray();
+			for (int i = 0; i < ordered.Length; i++) _entities[i] = ordered[i];
+		}
+
 		public void Shuffle()
 		{
 			int n = _count;

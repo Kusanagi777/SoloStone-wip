@@ -307,6 +307,9 @@ namespace SabberStoneCore.Model.Entities
 			_cardsPlayedPreviousTurn = CardsPlayedThisTurn.ToArray();
 		}
 
+		/// <summary>True when this player cast a spell during their previous turn (cards wave 4: Torrent, Shattered Rumbler, Marshspawn).</summary>
+		public bool SpellCastLastTurn => _cardsPlayedPreviousTurn.Any(previous => previous.Type == CardType.SPELL);
+
 		internal bool HasKindredMatch(Card card)
 		{
 			return _cardsPlayedPreviousTurn.Any(previous => Actions.KindredRules.SharesKindredType(card, previous));

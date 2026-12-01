@@ -1091,10 +1091,10 @@ internal static partial class DungeonRunAdmission
     {
         var all = new SortedSet<string>(StringComparer.Ordinal);
         var boss = new SortedSet<string>(StringComparer.Ordinal);
-        // A card a wave added (AddedCards) is in no pool a run generates from (the frozen legacy lists, the pinned Demon Hunter and
+        // A card or support row a wave added (AddedCards.WaveOf) is in no pool a run generates from (the frozen legacy lists, the pinned Demon Hunter and
         // Death Knight lists): it needs no verdict, and the run's exclusion lists stay what they were before the wave. A card the
         // wave gate holds (WaveGate: a frozen list holds it, as the stub it was) keeps its verdict from before its wave.
-        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (!SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id)
+        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0
             || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
             .Select(c => c.Id), StringComparer.Ordinal);
         ids.UnionWith(ById.Keys);
