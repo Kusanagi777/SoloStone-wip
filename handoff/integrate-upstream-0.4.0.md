@@ -1255,6 +1255,100 @@ snapshot taken while one is pending is refused, and a closure that captured an e
 clone. Nothing reaches them in play today (the wave's cards are in no player pool, deck list or generation pool); convert them
 to decision recipes, as NX2_008 and TOY_822, before the cards enter pools.
 
+## 9d. Cards wave 5 (440 cards)
+
+Branch `wip/cards-w5` (base `cc2be1e`), seven batches (H1 to H7) of the hard tier: cards that need a mechanic the engine lacked,
+each batch building one family of mechanics generically (its own `Actions/<Name>Rules.cs`, hooked at the narrowest point) and then
+the cards (owner approval 2026-12-01; `waves` entry 5, the seventh exception of `facts/README.md`). The batches took the 427 cards
+of their lists and 18 cards wave 4 had left for these mechanics (Kronx, the five Galakrond heroes, the 12 Titans) and made 440
+playable: 405 new overlay rows (28 of them reprint rows through `reprintOf`, the hidden Core copies of the Castle Nathria cards and
+of Crimson Clergy) and 35 rows the file already had (`AddedCards.Wave5PriorRows`: 31 Descent of Dragons, 3 Goblins vs Gnomes,
+1 The Grand Tournament, all in the frozen legacy lists and behind the wave gate), plus 436 support rows (`Wave5Support`: Infused,
+Corrupted, Forged, Mini and Gigantic forms, Starship forms and Protocols, Treasures, Questline stages, Titan abilities, tokens and
+enchantments). By batch: H1 85, H2 74, H3 38, H4 63, H5 63, H6 65, H7 52. Scripts are in `CardSets/Standard/Wave5*CardsGen.cs`;
+the proof is `CardsWave5Proof` (`--cards-wave5-only`, one mechanics check per batch).
+
+Mechanics added (one line each):
+- Infuse (`InfuseRules`): friendly minion deaths count on the hand card (the row's number), race-bound and endless variants; the
+  card upgrades in place (buffs kept); Afterlife Attendant counts deck cards.
+- Counter of a minion (`CounterRules`): the minion played is set aside after its "when played" triggers (Objection!, Okani).
+- Cast When Drawn given by an effect (`CastWhenDrawnRules`): controller grants (one use, three uses) and the effect-given tag.
+- Spellburst (`SpellburstRules`): a one-time AFTER_CAST trigger armed when the card is played; the excepted-school variant stays armed.
+- Corrupt (`CorruptRules`): after a play, every hand card with a lower current Cost becomes its Corrupted row (buffs kept); Corrupt
+  again and endless forms.
+- Starships (`StarshipRules`): a dying Piece builds a Dormant-like Starship that gains each Piece's stats and effects; launch is
+  the Old Gods' action (5 Mana, discounts pooled per player).
+- Honorable Kill (`HonorableKillRules`): exactly lethal damage to a minion on the source owner's turn runs the holder's task in the
+  damage's own event.
+- Frenzy (`FrenzyRules`): the first time the minion survives damage, once.
+- Forgetful (`ForgetfulRules`): 50% to attack another random enemy (Ogre-Gang Rider and Ace reuse the coin).
+- Tourist (`TouristRules`): only Aranna's redirect; the deck rule is the owner's (below).
+- Finale (`FinaleRules`): played with exactly all the remaining Mana (state set at payment; a cast by another card reads 0 Mana).
+- Quickdraw (`QuickdrawRules`): played the turn it entered the hand (only Quickdraw cards remember the turn; no tag on other cards).
+- Excavate (`ExcavateRules`): a per-player counter picks the Treasure tier (Common, Rare, Epic, the class Legendary; mod 3 for the
+  four classes without one).
+- Forge (`ForgeRules`, `ForgeCardTask`): a new player action (`PlayerTaskType.FORGE_CARD`, PowerOption keyword 2785): 2 Mana, the
+  card becomes its Forged row in place; not a card play.
+- Dredge (`DredgeRules.Dredge`): the bottom three cards as a real-entity choice (a registered `ChoiceFollowTask`), the chosen one on top.
+- Miniaturize and Gigantify (`MiniaturizeRules`, `GigantifyRules`): playing the card from the hand adds its Mini / Gigantic row at
+  its hand position, before Battlecries (per the wiki Gigantify is no hand action).
+- Invoke (`InvokeRules`): the controller's INVOKE_COUNTER; the Galakrond card in the hand and deck upgrades at the second and fourth
+  Invoke; the effect is the main Galakrond's Hero Power.
+- Sidequests and Questlines (`QuestlineRules` on the modern quest zone): a completed stage puts the next stage into play; the last
+  gives its reward card.
+- Titans (`TitanRules` on the Old Gods' ability action): three abilities, each once and each the Titan's action of the turn; the
+  Titan attacks normally once all three are used.
+- Random generation (end of wave): Titans are never randomly summoned, transformed into, Discovered or generated (match pool and
+  the wave pools; the Azerite Hawk names one), and Invoke cards and Galakronds are generated only for a player who started with one
+  (hearthstone.wiki.gg, patch 31.0). Neither rule moves an existing result: no pool held such a card.
+
+Left out (5): Elite Tauren Champion `JAM_037` (Rock Duel, the hidden-cost Molten Pick passed with all Mana, is not specified
+well enough to script exactly); Ignis, the Eternal Flame `TTN_751` (crafting a custom weapon: no rows in the data); Shudderblock
+`TOY_501` (a one-use battlecry multiplier with a damage block during the battlecry; so Botface's Mini pool lacks its Mini); Defend
+the Dwarven District `SW_322` (stage 1's "your Hero Power can target minions" needs hero-power retargeting the engine lacks);
+Treasure Hunter Eudora `VAC_464` (its reward is 27 uncollectible loot cards, each a script of its own).
+
+Open reading notes (retail details the batches could not confirm, followed literally or by the wiki):
+- **Infuse and Counter**: Death Beetle's row says Manathirst (11), which a 10-crystal cap never reaches (never powers up); partial
+  Infuse progress made in the deck is kept on draw, not for a card bounced from the board; Okani's secret choice is an ordinary
+  choice its owner sees; heal Overheal fires at the heal's intent.
+- **Spellburst and Corrupt**: Ring Toss and Keywarden Ivory's discovers mark no "Discovered this turn" fact; Kel'Thuzad summons
+  the destroyed minions, enemy ones included, on his owner's side; Ring Toss pool = Mage Secrets; Y'Shaarj adds one copy per
+  Corrupted play.
+- **Starships**: a Piece adds its Attack and base Health at death and its enchantment row's keywords (GDB_100e also gives Taunt);
+  a Piece dying with a full board adds nothing; "another class" excludes Neutral Pieces; Hellion, Siege Tank and Thor transform at
+  launch and when entering the hand later, not when shuffled in later.
+- **Honorable Kill and Tourists**: any minion victim (friendly too), hero kills not modelled; Direwolf Commander's 2/2 Stealth Wolf
+  has no row (LOOT_077t set to 2/2 with Stealth); Spring the Trap casts 2 Secrets; Vol'jin's first minion is the battlecry target,
+  the second a choice; Maestra offers Hero cards from the past of another class.
+- **Finale, Quickdraw, Excavate**: a Finale or Quickdraw effect with a target always offers it and uses it only when active (the
+  paid Cost is unknown when targets are offered); mulligan replacements never count for Quickdraw; Misfire picks three chained
+  targets with repeats; Azerite Scorpion sets Cost max(1, cost - times).
+- **Forge, Dredge, Whizbang**: Scalding Geyser and Molten Rune hit any character; Tyr's Tears' base row is `TTN_855t`; Disciple of
+  Sargeras' 3/2 Imp is `BAR_914t3` (no row of its own); Mini cost reductions reuse TTN_076e, TTN_865e and WW_358e (no rows);
+  Weight of the World Forged draws to the opponent's hand size, then 2.
+- **Invoke, Quests, Titans**: stage rewards are the effects each stage's text names (Final Showdown stage 2 reduces by 2; "Upgrade
+  your Hero Power" = costs (1) less); Sanctuary checks no damage on the opponent's last turn; Norgannon x1, x2, x4; Golganneth's
+  discount follows the printed text; Titan ability damage is the Titan's own (no Spell Damage); Leper Gnome `DRG_255t2` (a stub
+  row until this wave) is the data's 1/1.
+- A cost enchantment row that also carries a Trigger applies its cost twice (H7 uses an OP_HAND aura per point instead); a later
+  wave should know it.
+
+Owner steps:
+- **Tourist deck rule**: one Tourist per deck and a card of the Tourist's other class; the engine validates no deck contents against
+  a class (DeckbuildingRules is sideboards only), so the deck builder or the launcher has to enforce it.
+- **Forge anvil**: the plugin maps PowerOption keyword 2785 to `ForgeCardTask` (NativeMatch, like Prepare), but the native tag
+  list it publishes to the client does not carry tag 2785, so the client shows no anvil on a Forge card; add it after checking the
+  client's presentation.
+- **Titans in the client**: a Titan's abilities and a Starship launch are the Old Gods' ability action, so the native client shows
+  them as Old God abilities (no Titan tooltips); a presentation change if wanted.
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 4).
+
+End of wave: NPC-AI tables regenerated (23 death rows and 66 trigger rows added, Galakrond's Hero Power `DRG_238p` on the
+Attack-arming list; all wave-5 cards, their support rows and `DRG_255t2`; no row moved); the catalog report's card-file hash line.
+`catalog-v1.json`, `encounters-v1.json` and the restoration ledger come out byte-identical, and the facts and locale files
+regenerate unchanged.
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
