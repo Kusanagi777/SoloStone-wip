@@ -99,7 +99,14 @@ namespace SabberStoneCore.Actions
         {
             var definition = card?.Card.HandProgress;
             if (definition == null || !InHand(card) || card[GameTag.TAG_SCRIPT_DATA_NUM_1] != 0) return card;
-            var old = card.Card; var target = Cards.FromId(definition.TargetId); var c = card.Controller;
+            return UpgradeTo(card, Cards.FromId(definition.TargetId));
+        }
+
+        /// <summary>The card in the hand becomes the target card, keeping its enchantments (Infuse, Corrupt).</summary>
+        internal static IPlayable UpgradeTo(IPlayable card, Card target)
+        {
+            if (card == null || target == null || !InHand(card)) return card;
+            var old = card.Card; var c = card.Controller;
             // Enrollment belongs to the entity, including attachments granted by its new definition.
             card[PrivateAttachmentTarget] = card.Id;
             // Detach hand auras before resetting local costs; their current conditions reapply to the target.

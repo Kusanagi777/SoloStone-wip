@@ -97,6 +97,7 @@ namespace SabberStoneCore.Actions
 
                 if (playedFromHand) RepeatRules.Capture(source, playedCost, repeatOrigin);
                 DarkGifts.PreparePlayTriggers(source, playedFromHand);
+                CorruptRules.OnPlay(c, source, playedCost);
 
                 // The spell/minion phases open nested queues; settle committed hand facts before them.
                 QuestRules.SettleHandCountChanges(c);

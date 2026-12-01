@@ -241,7 +241,7 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) => { foreach (var e in LivingEnemies(controller)) Dmg(source, e, 2, true); })
             }));
             // GDB_430 SPELL 1: Asteroid, Casts When Drawn: deal $2 damage to a random enemy
-            cards.Add("GDB_430", new CardDef(new Power { PowerTask = Cust((game, controller, source, target) => DamageRandomEnemy(game, controller, source, 2, true)) }));
+            cards.Add("GDB_430", new CardDef(new Power { PowerTask = Cust((game, controller, source, target) => DamageRandomEnemy(game, controller, source, 2 + Wave5H2SpellburstCardsGen.AsteroidBonus(controller), true)) }));
             // GDB_445 SPELL 6 (Shaman, Rare): deal $5 damage to all minions; shuffle 5 Asteroids into your deck
             cards.Add("GDB_445", new CardDef(new Power
             {
