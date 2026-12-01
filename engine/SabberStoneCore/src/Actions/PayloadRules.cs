@@ -256,6 +256,9 @@ namespace SabberStoneCore.Actions
             foreach(var actor in donor.AppliedEnchantments?.ToArray() ?? Array.Empty<Enchantment>())
                 if(actor.Power?.DeathrattleTask != null) CaptureEffect(recipient,donor,actor,helper);
         }
+        /// <summary>The recipient gains the Deathrattle of a card that died (cards wave 6, Boneshredder): the frozen definition and the dead entity's id.</summary>
+        public static void GainDeathrattleOfDead(IPlayable recipient, Card definition, int deadEntityId, string helper) =>
+            CaptureEffect(recipient, null, null, helper, definition, deadEntityId);
         private static void CaptureEffect(IPlayable recipient,IPlayable donor,Enchantment original,string helper,Card frozenDefinition = null,int deadDonor = 0)
         {
             // Client text "Copied Deathrattle from {0}" names the donor minion: a board minion (or one that died there), public to

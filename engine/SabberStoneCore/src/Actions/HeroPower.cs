@@ -75,6 +75,8 @@ namespace SabberStoneCore.Actions
 				game.TaskQueue.StartEvent();
 				heroPower.ActivateTask(PowerActivation.POWER, target, chooseOne);
 				game.ProcessTasks();
+				Wave6Rules.AfterHeroPowerEffect(c, heroPower);
+				game.ProcessTasks();
 				game.TaskQueue.EndEvent();
 
 				game.DeathProcessingAndAuraUpdate();

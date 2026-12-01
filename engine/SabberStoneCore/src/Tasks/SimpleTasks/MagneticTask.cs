@@ -56,7 +56,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			else
 				return TaskState.STOP;
 
-			if (t == null || !t.IsRace(Race.MECHANICAL))
+			// TTN_087 Absorbent Parasite (cards wave 6): the row's tag 2859 names a second race the card Magnetizes to (Beasts)
+			int extraRace = s.Card[(GameTag)2859];
+			if (t == null || !t.IsRace(Race.MECHANICAL) && !(extraRace != 0 && t.IsRace((Race)extraRace)))
 				return TaskState.STOP;
 
 			if (game.History)
@@ -80,6 +82,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					s.Power.Trigger.Activate(t);
 				}
 			}
+
+			Wave6Rules.AfterMagnetized(controller, t);
 
 			// Tag 871 ??
 			// Tag 1037 ??

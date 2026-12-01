@@ -500,6 +500,7 @@ namespace SabberStoneCore.Model
             CapsDamageTakenAtOne = original.CapsDamageTakenAtOne;
             OctupleDamageToMinions = original.OctupleDamageToMinions;
             AfterLocationUsed = original.AfterLocationUsed;
+            AfterMagnetized = original.AfterMagnetized;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
 			MustHaveTargetToPlay = original.MustHaveTargetToPlay;
 			TargetingType = original.TargetingType;
@@ -1147,6 +1148,8 @@ namespace SabberStoneCore.Model
         internal bool OctupleDamageToMinions { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller uses a Location (VAC_956 XB-931).</summary>
         internal Action<Minion, BoardObject> AfterLocationUsed { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Magnetized a minion to a host (TTN_732 Invent-o-matic).</summary>
+        internal Action<Minion, Minion> AfterMagnetized { get; set; }
         public bool CopyHandTrigger { get; set; }
         public bool ExpiresOnHandExit { get; set; }
 

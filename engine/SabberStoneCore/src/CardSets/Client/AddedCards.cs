@@ -832,6 +832,13 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave6 { get; } = Array.AsReadOnly(new string[]
         {
             // W6 BEGIN
+            "ETC_080", "ETC_085", "ETC_107", "ETC_108", "ETC_109", "ETC_113", "ETC_329", "ETC_382",
+            "ETC_385", "ETC_400", "ETC_409", "ETC_424", "ETC_428", "JAM_000", "JAM_010", "JAM_012",
+            "JAM_015", "JAM_018", "JAM_033", "TTN_071", "TTN_079", "TTN_083", "TTN_087", "TTN_088",
+            "TTN_090", "TTN_317", "TTN_401", "TTN_462", "TTN_469", "TTN_470", "TTN_478", "TTN_482",
+            "TTN_485", "TTN_503", "TTN_712", "TTN_717", "TTN_722", "TTN_726", "TTN_727", "TTN_732",
+            "TTN_733", "TTN_741", "TTN_742", "TTN_744", "TTN_811", "TTN_830", "TTN_840", "TTN_842",
+            "TTN_844", "TTN_857", "TTN_906", "TTN_923", "TTN_927", "TTN_930", "TTN_950", "TTN_955",
             "VAC_321", "VAC_333", "VAC_337", "VAC_338", "VAC_341", "VAC_406", "VAC_407", "VAC_415",
             "VAC_418", "VAC_426", "VAC_427", "VAC_431", "VAC_439", "VAC_440", "VAC_442", "VAC_444",
             "VAC_447", "VAC_449", "VAC_506", "VAC_508", "VAC_511", "VAC_524", "VAC_525", "VAC_527",
@@ -839,7 +846,7 @@ namespace SabberStoneCore.CardSets.Client
             "VAC_932", "VAC_935", "VAC_936", "VAC_941", "VAC_945", "VAC_949", "VAC_955", "VAC_956",
             "VAC_959", "VAC_961", "WORK_001", "WORK_006", "WORK_007", "WORK_014", "WORK_017", "WORK_022",
             "WORK_024", "WORK_025", "WORK_026", "WORK_030", "WORK_031", "WORK_042", "WORK_043", "WORK_050",
-            "WORK_070",
+            "WORK_070", "YOG_300", "YOG_401", "YOG_410", "YOG_503", "YOG_505", "YOG_522",
             // W6 END
         });
 
@@ -847,19 +854,29 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave6Support { get; } = Array.AsReadOnly(new string[]
         {
             // W6SUPPORT BEGIN
-            "VAC_321t", "VAC_338e", "VAC_338t", "VAC_338t2", "VAC_406e", "VAC_426e", "VAC_426e2", "VAC_427e",
-            "VAC_449e1", "VAC_449t", "VAC_449t1", "VAC_449t10", "VAC_449t11", "VAC_449t12", "VAC_449t13", "VAC_449t14",
-            "VAC_449t15", "VAC_449t16", "VAC_449t17", "VAC_449t18", "VAC_449t19", "VAC_449t2", "VAC_449t20", "VAC_449t3",
-            "VAC_449t4", "VAC_449t5", "VAC_449t6", "VAC_449t7", "VAC_449t8", "VAC_449t9", "VAC_511e", "VAC_511e2",
-            "VAC_511t", "VAC_524e", "VAC_524e2", "VAC_525e", "VAC_525t1", "VAC_525t2", "VAC_558t", "VAC_702t",
-            "VAC_702t2", "VAC_702t3", "VAC_702t4", "VAC_907t1", "VAC_907t2", "VAC_907t3", "VAC_916t2", "VAC_916t3",
-            "VAC_919e", "VAC_919e2", "VAC_920e", "VAC_926e", "VAC_932e", "VAC_935e", "VAC_935t", "VAC_935t2",
-            "VAC_941e", "VAC_945e", "VAC_945t", "VAC_955t", "VAC_959t01", "VAC_959t01e", "VAC_959t01e2", "VAC_959t01t",
-            "VAC_959t05", "VAC_959t05t", "VAC_959t06", "VAC_959t06e", "VAC_959t06t", "VAC_959t07", "VAC_959t07t", "VAC_959t08",
-            "VAC_959t08t", "VAC_959t09", "VAC_959t09t", "VAC_959t10", "VAC_959t10t", "WORK_001e", "WORK_001e2", "WORK_017e",
-            "WORK_017e2", "WORK_017t", "WORK_017te", "WORK_022e", "WORK_024t", "WORK_024te", "WORK_025a", "WORK_025ae",
-            "WORK_025b", "WORK_025be", "WORK_026e", "WORK_026e2", "WORK_026e3", "WORK_030t", "WORK_042e", "WORK_050e",
-            "WORK_050t", "WORK_070e",
+            "ETC_085e", "ETC_085e2", "ETC_085t", "ETC_085t2", "ETC_085t3", "ETC_085t4", "ETC_085t6", "ETC_085t7",
+            "ETC_085t8", "ETC_107e", "ETC_107e2", "ETC_108e", "ETC_109e", "ETC_113e", "ETC_113t", "ETC_409e",
+            "ETC_424e", "ETC_428e", "ETC_t8t", "JAM_000t", "JAM_000t2", "JAM_000t3", "JAM_000t4", "JAM_012t",
+            "JAM_012t2", "JAM_012t3", "JAM_012t4", "JAM_015e", "JAM_015t", "JAM_015t2", "JAM_015t3", "JAM_015t4",
+            "JAM_018t", "JAM_018t2", "JAM_018t3", "JAM_018t3e", "JAM_018t4", "JAM_018t5", "JAM_033t", "JAM_033t2",
+            "JAM_033t3", "JAM_033t4", "TTN_079e", "TTN_079e1", "TTN_083t", "TTN_087e", "TTN_317e", "TTN_401e",
+            "TTN_470e", "TTN_470t", "TTN_485e1", "TTN_503e", "TTN_717t", "TTN_717t1", "TTN_717t2", "TTN_717t3",
+            "TTN_726e", "TTN_727t", "TTN_732e", "TTN_741e", "TTN_742e", "TTN_744e1", "TTN_811e", "TTN_811e1",
+            "TTN_830e", "TTN_830e2", "TTN_833t", "TTN_840e1", "TTN_842t1", "TTN_844e", "TTN_923e", "TTN_930t",
+            "TTN_950t", "TTN_950t3", "TTN_955A", "TTN_955B", "TTN_955Be", "VAC_321t", "VAC_338e", "VAC_338t",
+            "VAC_338t2", "VAC_406e", "VAC_426e", "VAC_426e2", "VAC_427e", "VAC_449e1", "VAC_449t", "VAC_449t1",
+            "VAC_449t10", "VAC_449t11", "VAC_449t12", "VAC_449t13", "VAC_449t14", "VAC_449t15", "VAC_449t16", "VAC_449t17",
+            "VAC_449t18", "VAC_449t19", "VAC_449t2", "VAC_449t20", "VAC_449t3", "VAC_449t4", "VAC_449t5", "VAC_449t6",
+            "VAC_449t7", "VAC_449t8", "VAC_449t9", "VAC_511e", "VAC_511e2", "VAC_511t", "VAC_524e", "VAC_524e2",
+            "VAC_525e", "VAC_525t1", "VAC_525t2", "VAC_558t", "VAC_702t", "VAC_702t2", "VAC_702t3", "VAC_702t4",
+            "VAC_907t1", "VAC_907t2", "VAC_907t3", "VAC_916t2", "VAC_916t3", "VAC_919e", "VAC_919e2", "VAC_920e",
+            "VAC_926e", "VAC_932e", "VAC_935e", "VAC_935t", "VAC_935t2", "VAC_941e", "VAC_945e", "VAC_945t",
+            "VAC_955t", "VAC_959t01", "VAC_959t01e", "VAC_959t01e2", "VAC_959t01t", "VAC_959t05", "VAC_959t05t", "VAC_959t06",
+            "VAC_959t06e", "VAC_959t06t", "VAC_959t07", "VAC_959t07t", "VAC_959t08", "VAC_959t08t", "VAC_959t09", "VAC_959t09t",
+            "VAC_959t10", "VAC_959t10t", "WORK_001e", "WORK_001e2", "WORK_017e", "WORK_017e2", "WORK_017t", "WORK_017te",
+            "WORK_022e", "WORK_024t", "WORK_024te", "WORK_025a", "WORK_025ae", "WORK_025b", "WORK_025be", "WORK_026e",
+            "WORK_026e2", "WORK_026e3", "WORK_030t", "WORK_042e", "WORK_050e", "WORK_050t", "WORK_070e", "YOG_300e",
+            "YOG_503e1", "YOG_505e", "YOG_522e",
             // W6SUPPORT END
         });
 

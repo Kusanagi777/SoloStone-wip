@@ -12,10 +12,15 @@ namespace SabberStoneCore.Actions
     public static class DeckbuildingRules
     {
         public const string Beatrix = "JAIL_397", Underbelly = "JAIL_831";
-        public static bool HasSideboard(string source) => source == Beatrix || source == Underbelly;
-        public static int SlotCount(string source) => source == Beatrix ? 1 : source == Underbelly ? 3 : 0;
+        /// <summary>ETC_080 E.T.C., Band Manager (cards wave 6): "While building your deck, assemble a band of 3 cards" (any collectible cards).</summary>
+        public const string Band = "ETC_080";
+        public static bool HasSideboard(string source) => source == Beatrix || source == Underbelly || source == Band;
+        public static int SlotCount(string source) => source == Beatrix ? 1 : source == Underbelly || source == Band ? 3 : 0;
         public static bool Eligible(string source, Card card, FormatType format)
         {
+            if (source == Band)
+                return card != null && card.Collectible && card.Implemented && card.Type != CardType.HERO_POWER && card.Type != CardType.ENCHANTMENT
+                    && (format == FormatType.FT_WILD || format == FormatType.FT_STANDARD && StandardSets.CollectibleIds.Contains(card.Id));
             if (card == null || !card.Collectible || !card.Implemented || card.Type != CardType.MINION) return false;
             if (format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;
             if (source == Beatrix) return card.Cost == 2 && CardClassRules.IsAllowedInDeck(card, CardClass.PALADIN);

@@ -1,4 +1,5 @@
 using System.Linq;
+using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 
@@ -14,9 +15,40 @@ namespace SabberStoneCore.Actions
         internal static bool CapsDamage(Minion minion) => minion.Card.CapsDamageTakenAtOne && !minion.IsSilenced;
 
         /// <summary>The damage a source deals to a target: octuple to minions when the source is a minion with the flag (Octo-masseuse).</summary>
-        internal static int Outgoing(IPlayable source, ICharacter target, int damage) =>
-            damage > 0 && target is Minion && source is Minion m && m.Card.OctupleDamageToMinions && !m.IsSilenced
-                ? (int)System.Math.Min(int.MaxValue, (long)damage * 8) : damage;
+        internal static int Outgoing(IPlayable source, ICharacter target, int damage)
+        {
+            if (damage > 0 && target is Minion && source is Minion m && m.Card.OctupleDamageToMinions && !m.IsSilenced)
+                damage = (int)System.Math.Min(int.MaxValue, (long)damage * 8);
+            // TTN_726 Tar Slick: minions take double damage this turn (an enchantment on a player until the end of the turn)
+            if (damage > 0 && target is Minion && DoubleMinionDamage(target.Game))
+                damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
+            return damage;
+        }
+
+        private static bool DoubleMinionDamage(Game game) =>
+            game.Player1.AppliedEnchantments?.Any(e => e.Card.Id == "TTN_726e") == true
+            || game.Player2.AppliedEnchantments?.Any(e => e.Card.Id == "TTN_726e") == true;
+
+        /// <summary>
+        /// ETC_382 Free Spirit / ETC_385 Groovy Cat: the Hero Power gains more Armor / Attack for the rest of the game (kept in the hero power's
+        /// SCORE_VALUE_1 / SCORE_VALUE_2): after its effect the hero gains that much Armor, and that much Attack this turn.
+        /// </summary>
+        internal static void AfterHeroPowerEffect(Controller controller, HeroPower power)
+        {
+            int armor = power[GameTag.SCORE_VALUE_1], attack = power[GameTag.SCORE_VALUE_2];
+            if (armor > 0) new SabberStoneCore.Tasks.SimpleTasks.ArmorTask(armor).Process(controller.Game, controller, power, null, new SabberStoneCore.Model.TaskStack());
+            if (attack > 0) Generic.AddEnchantmentBlock(controller.Game, Cards.FromId("TTN_811e1"), power, controller.Hero, attack, 0, 0);
+        }
+
+        /// <summary>After a minion was Magnetized to a host: each friendly minion that reacts to it (Invent-o-matic).</summary>
+        internal static void AfterMagnetized(Controller controller, Minion host)
+        {
+            foreach (var minion in controller.BoardZone.ToArray())
+            {
+                if (minion.IsSilenced || minion.IsDormant || minion.ToBeDestroyed) continue;
+                minion.Card.AfterMagnetized?.Invoke(minion, host);
+            }
+        }
 
         /// <summary>After a Location of the controller was used: each of their minions that reacts to it.</summary>
         internal static void AfterLocationUsed(Controller controller, BoardObject location)
