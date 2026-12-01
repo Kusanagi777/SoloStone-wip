@@ -56,6 +56,8 @@ namespace SabberStoneCore.Loader
                 case "CORE_ICC_051": return new[] { Cards.FromId("ICC_051a"), Cards.FromId("ICC_051b") };
                 // Cards wave 4: Rising Winds and its Twinspell copy
                 case "YOD_001": case "YOD_001ts": return new[] { Cards.FromId("YOD_001b"), Cards.FromId("YOD_001c") };
+                // Cards wave 4, batch M8: Nightshade Bud offers the minion option first
+                case "REV_311": return new[] { Cards.FromId("REV_311t2"), Cards.FromId("REV_311t") };
                 case "CORE_NEW1_008": return new[] { Cards.FromId("NEW1_008a"), Cards.FromId("NEW1_008b") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }
