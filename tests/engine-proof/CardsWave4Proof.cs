@@ -169,6 +169,7 @@ internal static class CardsWave4Proof
         Core2026Proof.Add(player, "EX1_043");
         var source = Core2026Proof.Add(player, id);
         player.BaseMana = 10; player.UsedMana = 0;
+        player.TemporaryMana = Math.Max(0, Cards.FromId(id).Cost - 10); // a card above 10 Mana (Ur'zul Giant)
         var task = player.Options().Where(t => t.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD
             && t.Source?.Id == source.Id && (option == 0 || t.ChooseOne == option)).OrderBy(t => t.Target?.Id == foe.Id ? 0 : 1).FirstOrDefault();
         Check(task != null && game.Process(task), "legal play of " + id);

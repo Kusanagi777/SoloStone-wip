@@ -16,7 +16,7 @@ namespace SabberStoneCore.Actions
         // The base ids of the families: id (Rank 1), id + "t" (Rank 2), id + "t2" (Rank 3)
         private static readonly string[] Families =
         {
-            "BAR_034", "BAR_044", "BAR_305", "BAR_314", "BAR_319", "BAR_536", "BAR_842", "BAR_880", "BAR_891", "BAR_914"
+            "ONY_016", "BAR_034", "BAR_044", "BAR_305", "BAR_314", "BAR_319", "BAR_536", "BAR_842", "BAR_880", "BAR_891", "BAR_914"
         };
 
         private static readonly Dictionary<string, (string Next, int Mana)> Table = BuildTable();

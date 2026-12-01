@@ -108,6 +108,8 @@ namespace SabberStoneCore.src.Loader
 			Wave4M4CardsGen.AddAll(_cardDefsDic);
 			// Cards wave 4, batch M5: United in Stormwind.
 			Wave4M5CardsGen.AddAll(_cardDefsDic);
+			// Cards wave 4, batch M6: Fractured in Alterac Valley and Onyxia's Lair.
+			Wave4M6CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).
