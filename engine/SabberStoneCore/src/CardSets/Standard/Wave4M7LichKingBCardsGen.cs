@@ -35,6 +35,63 @@ namespace SabberStoneCore.CardSets.Standard
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            // RLK_533 SPELL 3 (Warlock): draw 3 cards; choose one to discard
+            cards.Add("RLK_533", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var drawn = new List<IPlayable>();
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var d = Generic.Draw(controller);
+                        if (d != null && d.Zone == controller.HandZone) drawn.Add(d);
+                    }
+                    if (drawn.Count == 0) return;
+                    if (drawn.Count == 1) { Generic.DiscardBlock.Invoke(controller, drawn[0]); return; }
+                    Generic.CreateChoice.Invoke(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, drawn.Select(p => p.Id).ToList());
+                    controller.Choice.AfterChooseTask = new CustomTask((g, c, s, chosen, st) =>
+                    {
+                        if (chosen != null && chosen.Zone == c.HandZone) Generic.DiscardBlock.Invoke(c, chosen);
+                    });
+                })
+            }));
+            // RLK_541 MINION 3/?/5 (Mage, Elemental, Legendary): your Arcane spells cast twice (RepeatRules.ArcaneSpells)
+            cards.Add("RLK_541", new CardDef(new Power()) { Configure = card => { card.Implemented = true; RepeatRules.Declare(card, RepeatRules.ArcaneSpells); } });
+            // RLK_677 MINION 3/?/5 (Neutral): whenever your opponent targets another minion with a spell, redirect it to this
+            cards.Add("RLK_677", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.TARGET)
+                {
+                    SingleTask = Cust((game, controller, source, spell) =>
+                    {
+                        if (spell == null || !(spell is Spell) || spell.Controller.Id == controller.Id || !(source is Minion me) || Dead(me)) return;
+                        if (!game.IdEntityDic.TryGetValue(spell.CardTarget, out var current) || !(current is Minion) || current.Id == me.Id) return;
+                        spell.CardTarget = me.Id;
+                    })
+                }
+            }));
+            // RLK_803 MINION 5/?/5 (Mage, Legendary): Battlecry: recast each spell you've cast this game that didn't start in your deck (once per game)
+            cards.Add("RLK_803", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    if (controller.PlayHistory.Any(e => e.SourceController == controller.PlayerId && e.SourceCard.Id == "RLK_803" && e.SourceId != source.Id)) return;
+                    var casts = game.HistoryFacts.Query.Casts().Where(f => f.ControllerId == controller.Id && f.DefinitionKnown && f.CasterKind == HistoryCastKind.Player
+                        && f.Outcome == HistoryCastOutcome.Completed && f.OriginKnown && !f.StartedInDeck).ToList();
+                    foreach (var cast in casts) Recast(game, controller, cast.Definition.ReadDefinition(), 0, null, true);
+                })
+            }));
+            // RLK_816 MINION 6/?/6 (Priest, Legendary): Battlecry: permanently add a Vision of Darkness (RLK_816t3) to your hand
+            cards.Add("RLK_816", new CardDef(new Power { PowerTask = new AddCardTo("RLK_816t3", EntityType.HAND) }));
+            // RLK_816t3 SPELL 3 (Priest, Legendary): Discover a Shadow spell; this stays in your hand (a copy returns to it)
+            cards.Add("RLK_816t3", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    CopyToHand(controller, source.Card);
+                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.SPELL, CardClass.INVALID, c => c[GameTag.SPELL_SCHOOL] == 6)));
+                })
+            }));
             // RLK_593 MINION 7/?/7 (Neutral, Legendary): Battlecry: double the stats of all minions in your deck (RLK_593e)
             cards.Add("RLK_593", new CardDef(new Power
             {
@@ -260,6 +317,29 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             cards.Add("RLK_826e", new CardDef(new Power { Enchant = new Enchant(new Effect(GameTag.SPELLPOWER, EffectOperator.ADD, 1)) }));
+            // RLK_822 MINION 4/?/3 (Priest, Undead): Deathrattle: Haunt a card in your hand; when you play it, summon a 4/3 Soldier (RLK_822t); RLK_822e2 on you holds the card's id
+            cards.Add("RLK_822", new CardDef(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                {
+                    var pick = PickOne(game, controller.HandZone.ToList());
+                    if (pick != null) Enchant(game, "RLK_822e2", source, controller, pick.Id);
+                })
+            }));
+            cards.Add("RLK_822e2", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.PLAY_CARD)
+                {
+                    TriggerSource = TriggerSource.FRIENDLY,
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (!(source is Enchantment e) || target == null || target.Id != e[GameTag.TAG_SCRIPT_DATA_NUM_1]) return;
+                        e.Remove();
+                        Summon(game, controller, e, "RLK_822t", SummonSide.SPELL);
+                    })
+                }
+            }));
+            cards.Add("RLK_822t", new CardDef());
             // RLK_823 SPELL 1 (Priest): after you play an Undead this turn, give it Reborn (RLK_823e on you)
             cards.Add("RLK_823", new CardDef(new Power
             {

@@ -61,6 +61,13 @@ namespace SabberStoneCore.CardSets.Standard
             }
         });
 
+        /// <summary>Training Session: Discover a Taunt minion; playing it this turn repeats the Discover (NX2_029e on you holds the card's id).</summary>
+        internal static void TrainingDiscover(Game game, Controller controller, IEntity source)
+        {
+            var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c[GameTag.TAUNT] == 1);
+            DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) => TurnEffect(g, s, c, "NX2_029e", chosen.Id));
+        }
+
         internal static bool ThreeSpellsHeld(IPlayable p) => SpellsCastWhileHolding(p) >= 3;
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
@@ -375,6 +382,38 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = ComplexTask.Conditional(new SelfCondition(me => me.Controller.Hero.Armor >= 5), Cust((game, controller, source, target) =>
                     Summon(game, controller, source, source.Card.Id)))
             }));
+            // NX2_029 SPELL 1 (Paladin): Discover a Taunt minion; if you play it this turn, repeat this
+            cards.Add("NX2_029", new CardDef(new Power { PowerTask = Cust((game, controller, source, target) => TrainingDiscover(game, controller, source)) }));
+            cards.Add("NX2_029e", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.PLAY_CARD)
+                {
+                    TriggerSource = TriggerSource.FRIENDLY,
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (!(source is Enchantment e) || target == null || target.Id != e[GameTag.TAG_SCRIPT_DATA_NUM_1]) return;
+                        e.Remove();
+                        TrainingDiscover(game, controller, e);
+                    })
+                }
+            }));
+            // NX2_036 LOCATION 3 (Death Knight): destroy a friendly minion to summon a 5/5 Shambling Horror with Rush (NX2_036t)
+            cards.Add("NX2_036", new CardDef(new Power
+            {
+                LocationActivation = new LocationActivation
+                {
+                    Target = LocationTargetKind.Minion,
+                    TargetCondition = (c, p) => p.Controller.Id == c.Id,
+                    Task = Cust((game, controller, source, target) =>
+                    {
+                        source[GameTag.LOCATION_ACTION_COOLDOWN] = 1;
+                        if (!(target is Minion victim)) return;
+                        victim.Destroy();
+                        Summon(game, controller, source, "NX2_036t", SummonSide.SPELL);
+                    })
+                }
+            }) { Configure = card => card.Implemented = true });
+            cards.Add("NX2_036t", new CardDef());
             // NX2_032 MINION 5/?/4 (Death Knight): Deathrattle: spend all your Mana; summon that many 2/2 Ghouls with Rush (NX2_032t)
             cards.Add("NX2_032", new CardDef(new Power
             {
