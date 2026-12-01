@@ -1137,6 +1137,40 @@ Left for later:
 What wave 2 changes in the verify outputs (rerun on the final tree, section 7): the engine md5 and randplay's `cards=`,
 fingerprint and `regkeys` lines; no game, digest or Dungeon Run walk (section 7.2 shows the reruns).
 
+## 9b. Cards wave 3 (257 cards)
+
+Branch `wip/cards-w3` (base `61921a8`), four chunks: the remaining trivial and easy cards, wave 2's medium cards and its
+B10 gated stubs (owner approval 2026-11-30; `waves` entry 3, the fifth exception of `facts/README.md`). 201 new overlay rows
+and 56 rows the file already had (`AddedCards.Wave3PriorRows`), 121 of the cards reprint rows through `reprintOf`, plus 21
+support rows (`Wave3Support`: Choose One options, tokens, enchantments, Dormant conditions). Chunk 1 (`f4b659f`, `eb5556b`):
+67 cards, among them the 52 stubs in the frozen legacy lists. Chunk 2 (`bf65b1c`): 93 Core, Classic-format, Caverns of Time
+and Wild copies whose originals play an older text (own scripts), or that play as their originals. Chunk 3 (`507bceb`): the
+83 Classic-format copies wave 1 left out for their spell school or race; each keeps its own row's tags (a reprint takes the
+original's behaviour, never its tags). Chunk 4 (`1d686a1`): the 8 medium cards and chunk 2's 6 left-outs.
+
+Mechanics added: the wave gate (`WaveGate.Implemented`: every `Implemented` filter of random generation and the Dungeon Run
+reads the 55 wave cards a frozen list holds as the stubs they were, so no draw moves; the catalog, encounters and
+restoration-ledger tools read it too since the end-of-wave pass); objectives with an aura; Discover a minion from your deck;
+Nature Spell Damage (`SpellDamageRules.SchoolBonus`); a cost reduction that stops at (1) (`CostRules.FloorsAtOne`); "your
+spells have Lifesteal"; Malorne's Dormant revive (a condition counting friendly Beast deaths); Overheal (a `HEAL_INTENT`
+trigger); Harmonic spells.
+
+Left out: nothing (257 of 257). End of wave: NPC-AI tables regenerated (15 death rows and 7 trigger rows added, all wave-3
+ids; no row moved); the catalog report's card-file hash line; the ledger's two Evolvomancy texts (`61921a8`'s text change).
+Fixed in the end-of-wave run: the floored cost reduction had widened the cost manager's aura tuple to four fields, which the
+snapshot schema refuses (every snapshot save threw; the floor is now the negated source id); Blowtorch Saboteur (DRG_403)
+plays retail's text, so it joins `retailText` (its translations are hsdata's); three exact-id sites of chunk 4 are on the
+reprint-identity allow list. c-sched-9 P8 attributes Thrud's Heroic fill (UNG_856 in, DAL_716 out, moved at `60c24d5`) to
+the 37.0 card data: UNG_856 is named "Spore Hallucination" now, the name the wiki's Heroic list uses, so the row resolves.
+
+Open notes:
+- **Harmonic swap timing**: the card swaps form at the start of its owner's turns (wave 2's precedent); the wiki does not say
+  exactly when retail swaps.
+- **Malorne with doubled Deathrattles**: under Snowfall Graveyard or Baron Rivendare its Deathrattle runs twice and summons
+  two Dormant copies; retail's behaviour is unknown.
+- **VAN_CS2_231 is not counted by Divination**: Divination's Wisp list holds CS2_231 only ("lookalikes do not qualify").
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (owner step, as for waves 1-2).
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
