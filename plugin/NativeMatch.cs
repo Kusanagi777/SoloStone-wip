@@ -426,7 +426,7 @@ public sealed class NativeMatch
     internal readonly ProofBot HumanProofBot = new ProofBot();
     internal int ProofOptionIndex(BotAction action)
     {
-        int keyword = action.Type == PlayerTaskType.TRADE_CARD ? 1720 : action.Type == PlayerTaskType.PREPARE_CARD ? 4354 : 0;
+        int keyword = action.Type == PlayerTaskType.TRADE_CARD ? 1720 : action.Type == PlayerTaskType.PREPARE_CARD ? 4354 : action.Type == PlayerTaskType.FORGE_CARD ? 2785 : 0;
         int index = humanOptions?.PowerOptionList.FindIndex(option => option.MainOption?.EntityId == action.Source
             && option.MainOption.PowerKeyword == keyword) ?? -1;
         if (index < 0) throw new InvalidOperationException("Advice option/keyword is not synchronized.");
@@ -2070,6 +2070,12 @@ public sealed class NativeMatch
                 throw new ArgumentException("Prepare option has unexpected parameters.");
             return options.PlayerTaskList.Single(task => task.PlayerTaskType == PlayerTaskType.PREPARE_CARD && SourceId(task) == source);
         }
+        if (option.MainOption.PowerKeyword == 2785)
+        {
+            if (target != 0 || sub != -1 || position != 0 || option.SubOptions.Count != 0 || option.MainOption.Targets.Count != 0)
+                throw new ArgumentException("Forge option has unexpected parameters.");
+            return options.PlayerTaskList.Single(task => task.PlayerTaskType == PlayerTaskType.FORGE_CARD && SourceId(task) == source);
+        }
         if (option.MainOption.PowerKeyword == 1720)
         {
             if (target != 0 || sub != -1 || position != 0 || option.SubOptions.Count != 0 || option.MainOption.Targets.Count != 0)
@@ -2116,7 +2122,7 @@ public sealed class NativeMatch
         var matches = options.PlayerTaskList.Where(task =>
             task.PlayerTaskType != PlayerTaskType.END_TURN &&
 #if STANDARD_PROOF || ENGINE_SOURCE
-            task.PlayerTaskType != PlayerTaskType.TRADE_CARD && task.PlayerTaskType != PlayerTaskType.PREPARE_CARD &&
+            task.PlayerTaskType != PlayerTaskType.TRADE_CARD && task.PlayerTaskType != PlayerTaskType.PREPARE_CARD && task.PlayerTaskType != PlayerTaskType.FORGE_CARD &&
 #endif
             SourceId(task) == source &&
 #if ENGINE_SOURCE
@@ -3152,7 +3158,7 @@ public sealed class NativeMatch
 #endif
 #if STANDARD_PROOF || ENGINE_SOURCE
                     && (option.MainOption.PowerKeyword == 0 || option.MainOption.PowerKeyword == 4089)
-                    && t.PlayerTaskType != PlayerTaskType.TRADE_CARD && t.PlayerTaskType != PlayerTaskType.PREPARE_CARD
+                    && t.PlayerTaskType != PlayerTaskType.TRADE_CARD && t.PlayerTaskType != PlayerTaskType.PREPARE_CARD && t.PlayerTaskType != PlayerTaskType.FORGE_CARD
 #endif
                 )
 #if ENGINE_SOURCE

@@ -66,6 +66,8 @@ namespace SabberStoneCore.Loader
                 // Cards wave 4, batch M17: Invigorate and Astral Phaser.
                 case "WON_014": return new[] { Cards.FromId("WON_014s"), Cards.FromId("WON_014s2") };
                 case "GDB_851": return new[] { Cards.FromId("GDB_851a"), Cards.FromId("GDB_851b") };
+                // Cards wave 5, batch H6: Chia Drake (and its Mini) lists Spell Damage first, as its text does
+                case "TOY_801": case "TOY_801t": return new[] { Cards.FromId("TOY_801b"), Cards.FromId("TOY_801a") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }
         }

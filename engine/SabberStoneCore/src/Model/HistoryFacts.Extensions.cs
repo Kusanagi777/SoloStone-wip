@@ -12,7 +12,7 @@ namespace SabberStoneCore.Model
     public enum HistoryBurnReason { FullHand }
     public enum HistoryKeyword { Frozen }
     public enum HistoryBoardLeaveReason { Other }
-    public enum HistoryPlayerActionKind { PlayCard, MinionAttack, HeroAttack, HeroPower, TradeCard, PrepareCard, ActivateLocation, ActivateOldGod }
+    public enum HistoryPlayerActionKind { PlayCard, MinionAttack, HeroAttack, HeroPower, TradeCard, PrepareCard, ActivateLocation, ActivateOldGod, ForgeCard }
 
     public sealed class CardDiscardedFact : HistoryCardFact
     {
@@ -437,7 +437,7 @@ namespace SabberStoneCore.Model
                 PlayCardTask=>HistoryPlayerActionKind.PlayCard,MinionAttackTask=>HistoryPlayerActionKind.MinionAttack,
                 HeroAttackTask=>HistoryPlayerActionKind.HeroAttack,HeroPowerTask=>HistoryPlayerActionKind.HeroPower,
                 TradeCardTask=>HistoryPlayerActionKind.TradeCard,PrepareCardTask=>HistoryPlayerActionKind.PrepareCard,
-                ActivateLocationTask=>HistoryPlayerActionKind.ActivateLocation,ActivateOldGodTask=>HistoryPlayerActionKind.ActivateOldGod,_=>null } : null;
+                ActivateLocationTask=>HistoryPlayerActionKind.ActivateLocation,ActivateOldGodTask=>HistoryPlayerActionKind.ActivateOldGod,ForgeCardTask=>HistoryPlayerActionKind.ForgeCard,_=>null } : null;
                 _controller=task.Controller.Id;
                 _source=(task switch { HeroAttackTask=>task.Controller.Hero,HeroPowerTask=>task.Source??task.Controller.Hero.HeroPower,_=>task.Source })?.Id??0;
                 _target=task.ActionTarget?.Id??0;

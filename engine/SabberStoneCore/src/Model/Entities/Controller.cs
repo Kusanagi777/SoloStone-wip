@@ -435,6 +435,8 @@ namespace SabberStoneCore.Model.Entities
 			{
                 if (PrepareCardTask.IsValid(this, handSpan[i]))
                     allOptions.Add(PrepareCardTask.Any(this, handSpan[i]));
+                if (ForgeCardTask.IsValid(this, handSpan[i]))
+                    allOptions.Add(ForgeCardTask.Any(this, handSpan[i]));
 				if (TradeCardTask.IsValid(this, handSpan[i]))
 					allOptions.Add(TradeCardTask.Any(this, handSpan[i]));
 				if (!handSpan[i].ChooseOne || Actions.Generic.UsesChooseBoth(handSpan[i]))

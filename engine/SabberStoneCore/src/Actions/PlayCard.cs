@@ -91,6 +91,7 @@ namespace SabberStoneCore.Actions
                 OutcastRules.Capture(source);
                 CardSets.Client.Sets.DragonSoulShattered.Capture(source);
 				if (source.Zone == c.HandZone && CardSets.Standard.Wave4M17CardsGen.IsCrew(source)) c[CardSets.Standard.Wave4M17CardsGen.CrewmatePosition] = source.ZonePosition;
+                int handPosition = playedFromHand ? source.ZonePosition : -1;
 				if (!RemoveFromZone.Invoke(c, source))
                 {
                     OutcastRules.Clear(source);
@@ -100,6 +101,7 @@ namespace SabberStoneCore.Actions
                 if (playedFromHand) RepeatRules.Capture(source, playedCost, repeatOrigin);
                 DarkGifts.PreparePlayTriggers(source, playedFromHand);
                 CorruptRules.OnPlay(c, source, playedCost);
+                if (playedFromHand) MiniaturizeRules.OnPlay(c, source, handPosition);
 
                 // The spell/minion phases open nested queues; settle committed hand facts before them.
                 QuestRules.SettleHandCountChanges(c);
