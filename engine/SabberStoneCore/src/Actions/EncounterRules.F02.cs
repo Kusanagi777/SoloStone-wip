@@ -150,6 +150,8 @@ namespace SabberStoneCore.Actions
 				for (int i = 0; i < _effect.Length; i++)
 					if (_effect[i].Process(in game, in controller, in source, in target, in current) != TaskState.COMPLETE)
 						break;
+			// Cards wave 4 (DMF_109 Sayge): the friendly Secrets that triggered this game
+			controller[CardSets.Standard.Wave4M3CardsGen.SecretsTriggered]++;
 			if (_reveal.Process(in game, in controller, in source, in target, in current) == TaskState.COMPLETE)
 				_retire.Process(in game, in controller, in source, in target, in current);
 			return TaskState.COMPLETE;

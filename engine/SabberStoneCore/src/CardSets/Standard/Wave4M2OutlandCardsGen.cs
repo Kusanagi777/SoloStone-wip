@@ -177,6 +177,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Aura = new Aura(AuraType.HAND, Effects.SetCost(1))
                 {
+                    Restless = true,
                     Condition = new SelfCondition(me => me is Spell && me.Controller.CardsPlayedThisTurn.Count(c => c.Type == CardType.SPELL) % 3 == 2)
                 }
             }));

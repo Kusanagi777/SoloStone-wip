@@ -371,6 +371,8 @@ namespace SabberStoneCore.Model.Entities
 
 			// LOE_119 Animated Armor (phase 8 family 02): "Your hero can only take 1 damage at a time" (EncounterRules.HeroDamageCap).
 			if (hero != null && damage > 1) damage = Actions.EncounterRules.CapHeroDamage(hero, damage);
+			// YOP_035 Moonfang (cards wave 4): "Can only take 1 damage at a time."
+			if (minion != null && damage > 1 && minion.Card.Id == "YOP_035" && !minion.IsSilenced) damage = 1;
 
 			using var damageHistory = _history ? game.PowerHistory.EffectSource(source, this) : null;
             using var visual = _history && !combat ? game.PowerHistory.Visual(game,

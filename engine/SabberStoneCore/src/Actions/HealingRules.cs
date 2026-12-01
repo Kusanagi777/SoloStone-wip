@@ -123,6 +123,9 @@ namespace SabberStoneCore.Actions
                 if (SpellDamageRules.PreventsHealing(target)) continue;
                 RecordHealing(source,target,Math.Min(target.Damage,heal));
                 ((Character)target).ApplyHeal(source, heal);
+                // YOP_012 -> YOP_008 Lightsteed (cards wave 4): "Your healing effects also give affected minions +2 Health."
+                if (heal > 0 && target is Minion healed && healed.Zone?.Type == Zone.PLAY && owner.BoardZone.Any(m => m.Card.Id == "YOP_008" && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed))
+                    Generic.AddEnchantmentBlock(source.Game, Cards.FromId("YOP_008e"), source, healed);
             }
         }
 
@@ -177,6 +180,14 @@ namespace SabberStoneCore.Actions
             if (amount <= 0 || IsConvertedHeal(source)) return;
             if (source[LifestealDepth] > 0) { source[LifestealTotal] = DamageArithmetic.Add(source[LifestealTotal], amount); return; }
             var game = source.Game;
+            // Cards wave 4 (DMF_230 Il'gynoth): "Your Lifesteal damages the enemy hero instead of healing you."
+            if (source.Controller.BoardZone.Any(m => m.Card.Id == "DMF_230" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed && !m.IsDormant))
+            {
+                source[ConvertedHeal] = 1;
+                try { source.Controller.Opponent.Hero.TakeDamage(source, amount); }
+                finally { source.NativeTags.Remove(ConvertedHeal); }
+                return;
+            }
             // Retail: EffectIndex -1 and no effect card. Left unset, EffectIndex went out as 0, so the client played the card's
             // first trigger effect: Obsidian Statue shot its Deathrattle Shadow Bolt at its own hero on every Lifesteal heal.
             if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER,

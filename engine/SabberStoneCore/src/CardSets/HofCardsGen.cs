@@ -535,9 +535,11 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("PRO_001", new CardDef(new[] {"PRO_001a","PRO_001b","PRO_001c"}, new Power
 			{
-				// TODO [PRO_001] Elite Tauren Chieftain && Test: Elite Tauren Chieftain_PRO_001
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = ComplexTask.Create(
+					new RandomEntourageTask(),
+					new AddStackTo(EntityType.HAND),
+					new RandomEntourageTask(),
+					new AddStackTo(EntityType.OP_HAND))
 			}));
 
 		}
@@ -685,9 +687,13 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("PRO_001a", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_NUM_MINION_SLOTS,1}}, new Power
 			{
-				// TODO [PRO_001a] I Am Murloc && Test: I Am Murloc_PRO_001a
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = new CustomTask((game, controller, source, target, stack) =>
+				{
+					game.OnRandomHappened(true);
+					int count = 3 + game.Random.Next(3);
+					for (int i = 0; i < count && !controller.BoardZone.IsFull; i++)
+						new SummonTask("PRO_001at", SummonSide.SPELL).Process(game, controller, source, null, stack);
+				})
 			}));
 
 			// ---------------------------------------- SPELL - NEUTRAL
@@ -701,9 +707,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("PRO_001b", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				// TODO [PRO_001b] Rogues Do It... && Test: Rogues Do It..._PRO_001b
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = ComplexTask.Create(new DamageTask(4, EntityType.TARGET, true), new DrawTask())
 			}));
 
 			// ---------------------------------------- SPELL - NEUTRAL
@@ -719,9 +723,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("PRO_001c", new CardDef(new[] {"CS2_121","EX1_021","EX1_023","EX1_110","EX1_390","CS2_179"}, new Dictionary<PlayReq, int>() {{PlayReq.REQ_NUM_MINION_SLOTS,1}}, new Power
 			{
-				// TODO [PRO_001c] Power of the Horde && Test: Power of the Horde_PRO_001c
-				//PowerTask = null,
-				//Trigger = null,
+				PowerTask = ComplexTask.Create(new RandomEntourageTask(), new SummonTask(SummonSide.SPELL))
 			}));
 
 		}

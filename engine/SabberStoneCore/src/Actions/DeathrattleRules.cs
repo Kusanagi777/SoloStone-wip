@@ -19,7 +19,10 @@ namespace SabberStoneCore.Actions
             int value = owner.Game.Auras?.OfType<Aura>().Sum(a => a.DeathrattleValue(owner,tag)) ?? 0;
             return tag == GameTag.EXTRA_DEATHRATTLES_ADDITIONAL || tag == GameTag.EXTRA_BATTLECRIES_ADDITIONAL ? value : Math.Min(1,Math.Max(0,value));
         }
-        public static int Repeats(Controller owner, IEntity source) => 1
+        /// <summary>YOP_012 Deathwarden (cards wave 4): "Deathrattles can't trigger" while an unsilenced one is on either board.</summary>
+        public static bool Suppressed(Model.Game game) => game.Player1.BoardZone.Concat(game.Player2.BoardZone)
+            .Any(m => m.Card.Id == "YOP_012" && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed && !m.Untouchable);
+        public static int Repeats(Controller owner, IEntity source) => Suppressed(owner.Game) ? 0 : 1
             + (owner[GameTag.EXTRA_DEATHRATTLES_BASE] > 0
                 || source is Minion && owner[GameTag.EXTRA_MINION_DEATHRATTLES_BASE] > 0 ? 1 : 0)
             + Math.Max(0, owner[GameTag.EXTRA_DEATHRATTLES_ADDITIONAL]);

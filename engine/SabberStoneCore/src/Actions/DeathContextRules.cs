@@ -170,7 +170,7 @@ namespace SabberStoneCore.Actions
             return cancelled;
         }
         internal static int AllocateExcess(ICharacter source, ICharacter target, int attack) =>
-            source[ExcessCombat] != 0 && target is Minion ? Math.Max(0, attack - target.Health) : 0;
+            source[ExcessCombat] != 0 && target is Minion minion && !minion.HasDivineShield && !minion.IsImmune ? Math.Max(0, attack - target.Health) : 0;
         internal static void ApplyExcess(ICharacter source, int excess)
         {
             if (excess > 0) source.Controller.Opponent.Hero.TakeDamage(source, excess);

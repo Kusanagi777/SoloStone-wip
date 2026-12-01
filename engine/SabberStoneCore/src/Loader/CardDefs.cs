@@ -102,6 +102,8 @@ namespace SabberStoneCore.src.Loader
 			Wave4M1CardsGen.AddAll(_cardDefsDic);
 			// Cards wave 4, batch M2: Ashes of Outland, Demon Hunter Initiate and Scholomance Academy cards.
 			Wave4M2CardsGen.AddAll(_cardDefsDic);
+			// Cards wave 4, batch M3: Darkmoon Faire, Legacy and Classic-format copies, gift and event cards.
+			Wave4M3CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).
