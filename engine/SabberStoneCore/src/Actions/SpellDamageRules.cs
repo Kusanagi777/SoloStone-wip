@@ -17,9 +17,12 @@ namespace SabberStoneCore.Actions
         // carries the text's number) adds to the controller's Nature spells only, as SPELLPOWER does to every spell (an awake minion
         // on the board; Silence clears it). Nature is spell school 4.
         public const GameTag SpellPowerNature = (GameTag)1948;
-        private const int NatureSchool = 4;
+        private const int NatureSchool = 4, FireSchool = 2;
         public static int SchoolBonus(Spell spell)
         {
+            // TSC_635 Radiance of Azshara: Fire Spell Damage +2 while it is awake on the board (the card's own rule)
+            if (spell[GameTag.SPELL_SCHOOL] == FireSchool)
+                return spell.Controller.BoardZone.Any(m => m.Card.Id == "TSC_635" && !m.IsSilenced && !m.Untouchable) ? 2 : 0;
             if (spell[GameTag.SPELL_SCHOOL] != NatureSchool) return 0;
             int bonus = 0;
             foreach (var minion in spell.Controller.BoardZone)

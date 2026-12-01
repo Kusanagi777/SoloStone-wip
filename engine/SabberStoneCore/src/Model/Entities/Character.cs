@@ -552,7 +552,8 @@ namespace SabberStoneCore.Model.Entities
         {
             if (combat && source is Hero hero && hero.Weapon?.Poisonous == true) return hero.Weapon;
             // Professor Slate (SCH_539): a controller aura of POISONOUS makes the spells of its controller Poisonous
-            if (source is Spell && source.Controller.ControllerAuraEffects[GameTag.POISONOUS] > 0) return source;
+            if (source is Spell && (source.Controller.ControllerAuraEffects[GameTag.POISONOUS] > 0
+                || source.Controller.AppliedEnchantments?.Any(e => e.Card.Id == "TSC_946e") == true)) return source;
             return (source is Minion minion ? minion.Poisonous : source[GameTag.POISONOUS] == 1) ? source : null;
         }
 

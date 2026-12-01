@@ -113,6 +113,8 @@ namespace SabberStoneCore.src.Loader
 			// Cards wave 4, batch M7: March of the Lich King and Path of Arthas.
 			Wave4M7CardsGen.AddAll(_cardDefsDic);
 			Wave4M8CardsGen.AddAll(_cardDefsDic);
+			// Cards wave 4, batch M9: Voyage to the Sunken City.
+			Wave4M9CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).
