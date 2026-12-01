@@ -173,6 +173,7 @@ internal static class CardsWave5Proof
         Wave2Play.Summon(player, "GVG_085"); // a Divine Shield Mech: Spotlight (ETC_320), Wreck'em and Deck'em (TOY_603)
         player.BoardZone[0].Damage = 1; // a damaged minion: Shield of Honor (SCH_524)
         var foe = Wave2Play.Summon(game.Player2, "CS2_182");
+        foe.Damage = 1; // a damaged enemy minion: Blast Charge (WW_380)
         if (extraFoe) Wave2Play.Summon(game.Player2, "CS2_182");
         Core2026Proof.Add(player, "EX1_043");
         var source = Core2026Proof.Add(player, id);
@@ -208,7 +209,8 @@ internal static class CardsWave5Proof
         "TTN_845", "TSC_032", "REV_937", // a follow-up that shuffles copies, Okani's secret choice, a Discover that casts
         "TTN_745", "NX2_015",            // Discover of the Overhealed cost and from the deck (both skipped when nothing is asked)
         "DMF_105", "YOP_018",            // Ring Toss (Discover a Secret and cast it), Keywarden Ivory (Discover a Dual Class spell)
-        "VAC_336", "VAC_957"             // Maestra (Discover a Hero card from the past), Chillin' Vol'jin (the second minion is a choice; skipped without three minions)
+        "VAC_336", "VAC_957",            // Maestra (Discover a Hero card from the past), Chillin' Vol'jin (the second minion is a choice; skipped without three minions)
+        "ETC_083", "WW_348"              // Demonic Dynamics (two Discovers, the second from a follow-up), Misfire's Quickdraw (three chained target choices)
     };
     private static readonly HashSet<string> NeedsSetup = new HashSet<string>(StringComparer.Ordinal) { "TTN_745", "NX2_015", "VAC_957" };
 
@@ -313,7 +315,8 @@ internal static class CardsWave5Proof
         H2Mechanics();
         H3Mechanics();
         H4Mechanics();
-        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect");
+        H5Mechanics();
+        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect, Finale, Quickdraw, Excavate (tiers, class Legendary, clone and snapshot)");
     }
 
     // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;
@@ -394,6 +397,76 @@ internal static class CardsWave5Proof
             "Starship: the discounted launch costs 3");
         Kill(game, next);
         Check(player2.Hero.Armor >= 4, "Starship: a Piece's Deathrattle is the launched Starship's Deathrattle");
+    }
+
+    // The mechanics batch H5 built: Finale (played with exactly all the Mana), Quickdraw (played the turn it entered the hand) and Excavate
+    // (the player's counter picks the Treasure tier; the counter lives through a clone and a snapshot).
+    private static void H5Mechanics()
+    {
+        static IPlayable PlayWith(Game game, Controller player, string id, int mana, ICharacter target = null, IPlayable held = null)
+        {
+            var source = held ?? Core2026Proof.Add(player, id);
+            player.BaseMana = mana; player.UsedMana = 0; player.TemporaryMana = 0;
+            var task = player.Options().FirstOrDefault(t => t.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD
+                && t.Source?.Id == source.Id && t.Target?.Id == target?.Id);
+            Check(task != null && game.Process(task), "legal play of " + id + " with " + mana + " Mana");
+            return source;
+        }
+        // Finale: Audio Medic (2 Mana) gains Lifesteal only when the 2 Mana was all the player had.
+        var game = Wave2Play.New();
+        PlayWith(game, game.Player1, "ETC_325", 2);
+        Check(game.Player1.BoardZone[0].HasLifeSteal, "Finale: played with exactly all the Mana");
+        game = Wave2Play.New();
+        PlayWith(game, game.Player1, "ETC_325", 3);
+        Check(!game.Player1.BoardZone[0].HasLifeSteal, "Finale: not with Mana to spare");
+        // Quickdraw: Horseshoe Slinger hits a second minion only in the turn it entered the hand.
+        game = Wave2Play.New();
+        for (int i = 0; i < 3; i++) Wave2Play.Summon(game.Player2, "CS2_182");
+        PlayWith(game, game.Player1, "WW_900", 10);
+        Check(game.Player2.BoardZone.Count(m => m.Damage == 2) == 2, "Quickdraw: played the turn it was drawn: two minions are hit");
+        game = Wave2Play.New();
+        for (int i = 0; i < 3; i++) Wave2Play.Summon(game.Player2, "CS2_182");
+        var late = Core2026Proof.Add(game.Player1, "WW_900");
+        Wave2Play.End(game); Wave2Play.End(game);
+        PlayWith(game, game.Player1, "WW_900", 10, null, late);
+        Check(game.Player2.BoardZone.Count(m => m.Damage == 2) == 1, "Quickdraw: held over a turn: one minion is hit");
+        // Excavate: Common, Rare, Epic, then the class Legendary (a class without one loops after Epic); the counter is the player's.
+        game = Wave2Play.New(CardClass.WARRIOR);
+        var costs = new List<int>();
+        for (int i = 0; i < 4; i++)
+        {
+            PlayWith(game, game.Player1, "WW_001", 10);
+            costs.Add(game.Player1.HandZone.Last().Cost);
+        }
+        Check(costs.SequenceEqual(new[] { 1, 2, 3, 4 }) && game.Player1.HandZone.Last().Card.Id == "WW_001t27"
+            && SabberStoneCore.Actions.ExcavateRules.Times(game.Player1) == 4, "Excavate: Common, Rare, Epic, class Legendary: " + string.Join(",", costs));
+        game = Wave2Play.New(CardClass.DRUID);
+        for (int i = 0; i < 4; i++) PlayWith(game, game.Player1, "WW_001", 10);
+        Check(game.Player1.HandZone.Last().Cost == 1, "Excavate: a class without a Legendary Treasure starts over after Epic");
+        // The counter goes through a clone and a snapshot: the third Excavation is Epic in each.
+        game = Wave2Play.New(CardClass.WARRIOR);
+        for (int i = 0; i < 2; i++) PlayWith(game, game.Player1, "WW_001", 10);
+        var loaded = Game.LoadSnapshot(game.SaveSnapshot());
+        var clone = game.CloneExact();
+        foreach (var copy in new[] { game, loaded, clone })
+        {
+            PlayWith(copy, copy.Player1, "WW_001", 10);
+            Check(copy.Player1.HandZone.Last().Cost == 3 && SabberStoneCore.Actions.ExcavateRules.Times(copy.Player1) == 3,
+                "Excavate: the counter lives in the game, a snapshot and a clone: the third Excavation is Epic");
+        }
+        // Excavate wakes Slagmaw 2 turns sooner and brings Pile of Bones back.
+        game = Wave2Play.New(CardClass.WARRIOR);
+        var slag = PlayWith(game, game.Player1, "WW_375", 10);
+        var dormant = game.Player1.BoardZone[0];
+        Check(dormant.IsDormant && SabberStoneCore.Actions.DormantRules.TurnsRemaining(dormant) == 6, "Slagmaw is Dormant for 6 turns");
+        PlayWith(game, game.Player1, "WW_001", 10);
+        Check(SabberStoneCore.Actions.DormantRules.TurnsRemaining(dormant) == 4, "Excavate: Slagmaw awakens 2 turns sooner");
+        game = Wave2Play.New(CardClass.DEATHKNIGHT);
+        var pile = Wave2Play.Summon(game.Player1, "WW_324");
+        Kill(game, pile);
+        Check(game.Player1.BoardZone.Count == 0, "Pile of Bones dies");
+        PlayWith(game, game.Player1, "WW_001", 10);
+        Check(game.Player1.BoardZone.Count(m => m.Card.Id == "WW_324") == 1, "Excavate: Pile of Bones is resummoned after the next Excavation");
     }
 
     private static void Hit(Game game, Controller player, Minion attacker, ICharacter target)
