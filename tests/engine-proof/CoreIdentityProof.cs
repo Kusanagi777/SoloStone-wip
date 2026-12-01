@@ -40,7 +40,8 @@ internal static class CoreIdentityProof
         var game = HeroDivineShieldProof.NewGame(true); var owner = game.Player1;
         var optionData = typeof(Card).Assembly.GetType("SabberStoneCore.Loader.ChooseOneOptions")
             .GetMethod("OptionData", BindingFlags.Static | BindingFlags.NonPublic);
-        foreach (var parent in Cards.All.Where(c => c.ChooseOne && Options.All(row => row.Parent != c.Id)))
+        // Wave cards are not "existing": wave 3's ONY_018, TSC_650, EX1_154 and EX1_160 offer their options privately, as their Core cards do.
+        foreach (var parent in Cards.All.Where(c => c.ChooseOne && Options.All(row => row.Parent != c.Id) && !SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id)))
         {
             var tags = (IDictionary<SabberStoneCore.Enums.GameTag, int>)optionData.Invoke(null, new object[] { owner, 123, parent });
             Core2026Proof.Check(tags.Count == 2 && tags[SabberStoneCore.Enums.GameTag.CREATOR] == 123

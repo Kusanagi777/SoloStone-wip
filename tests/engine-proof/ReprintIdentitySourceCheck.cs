@@ -151,6 +151,10 @@ internal static class ReprintIdentitySourceCheck
         ("CardSets/DungeonRun/DungeonRunShrines.cs", "", "Dungeon Run shrines: upgrade enchantment ids"),
         ("CardSets/DungeonRun/DungeonRunTombsActives.cs", "", "Dungeon Run treasures: Twinspell copy dbf lookup, Secret check on the frozen lists"),
         ("CardSets/DungeonRun/DungeonRunTombsPassives.cs", "", "Dungeon Run passives: catalog of enchantment dbfs"),
+        // Cards wave 3, chunk 4.
+        ("Actions/CostRules.cs", "FlooredCostAuras.Contains(source.Card.Id)", "the one printing whose text floors at (1): CORE_UNG_034, not UNG_034"),
+        ("Actions/HealingRules.cs", "m.Card.Id == SpellLifesteal", "literal id of one card with no reprint (WON_336)"),
+        ("CardSets/Standard/Wave3Chunk4CardsGen.cs", "e.Card.Id == MalorneSlumber", "enchantment id"),
     };
 
     internal static void Run()
