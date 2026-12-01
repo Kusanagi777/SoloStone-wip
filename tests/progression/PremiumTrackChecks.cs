@@ -184,7 +184,8 @@ internal static class PremiumTrackChecks
             Check(view.All.Select(row => row.NativeId).Distinct().Count() == view.All.Count, "all-card ids collide " + meta);
             Check(view.All.All(row => LocalAchievementFeats.IsNativeAchievementId(row.NativeId)), "all-card ids outside ranges " + meta);
             var missing = view.All.Where(row => row.Generated).SelectMany(row => row.Cards).Where(row => row.DbfId <= 0).Select(row => row.CardId).ToArray();
-            Check(missing.SequenceEqual(meta == "black-empire" ? new[] { "BE_EVENT_103" } : Array.Empty<string>()),
+            // Cards wave 4 (batch M4) added Treasure Fiend (BE_EVENT_103), the one card that had no row, so no preview is missing.
+            Check(missing.Length == 0,
                 "unexpected missing native card preview " + meta + ": " + string.Join(",", missing));
         }
         LocalClassRewards.ActiveMetaOverride = "violet-hold";
