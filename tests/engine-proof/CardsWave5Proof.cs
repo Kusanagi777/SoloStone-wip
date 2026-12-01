@@ -439,7 +439,94 @@ internal static class CardsWave5Proof
         H4Mechanics();
         H5Mechanics();
         H6Mechanics();
-        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect, Finale, Quickdraw, Excavate (tiers, class Legendary, clone and snapshot), Forge, Dredge (incl. a pending choice in a clone and a snapshot), Miniaturize, Gigantify");
+        H7Mechanics();
+        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect, Finale, Quickdraw, Excavate (tiers, class Legendary, clone and snapshot), Forge, Dredge (incl. a pending choice in a clone and a snapshot), Miniaturize, Gigantify, Invoke (counter, upgrade at two and four, clone), Sidequests, Questlines (stages, final reward), Titans (abilities, half-used clone and snapshot, Azerite Hawk)");
+    }
+
+    // The mechanics batch H7 built: Invoke (the player's counter, the upgrade of the Galakrond card at two and four Invokes, Galakrond's
+    // Hero Power as the effect), Sidequests and Questlines (modern quests with a custom reward; a Questline puts its next stage into play,
+    // the last stage gives its reward card) and the Titans (the Old Gods' ability action: three abilities once each, then attacks).
+    private static void H7Mechanics()
+    {
+        static void Answer(Game game, int index = 0)
+        {
+            var pending = game.GetPendingDecisions().FirstOrDefault(d => d.Kind != SabberStoneCore.Model.Decisions.DecisionKind.Options);
+            Check(pending != null && game.TryAnswer(new SabberStoneCore.Model.Decisions.DecisionAnswer(pending.Id, pending.ControllerId,
+                new[] { pending.Options.ElementAt(Math.Min(index, pending.Options.Count - 1)).OptionId }), out _), "a pending decision is answered");
+        }
+        static void UseTitan(Game game, Minion titan, int ability = 0)
+        {
+            var task = game.CurrentPlayer.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().FirstOrDefault(t => t.Source.Id == titan.Id);
+            Check(task != null && game.Process(task), "Titan: the ability action is offered and accepted");
+            Answer(game, ability);
+            while (game.GetPendingDecisions().Any(d => d.Kind != SabberStoneCore.Model.Decisions.DecisionKind.Options)) Answer(game);
+        }
+        // Invoke: each Invoke counts; at the second and fourth the Galakrond card in the hand becomes its next row; the Hero Power effect runs.
+        var game = Wave2Play.New(CardClass.WARLOCK);
+        var player = game.Player1;
+        Core2026Proof.Add(player, "DRG_600");
+        Wave2Play.Play(game, player, "DRG_303");
+        Check(player[GameTag.INVOKE_COUNTER] == 1 && player.BoardZone.Count(m => m.Card.Id == "DRG_238t12t2") == 2
+            && player.HandZone.Any(c => c.Card.Id == "DRG_600"), "Invoke: counted, Galakrond's Malice summons two Imps, Galakrond not upgraded yet");
+        var clone = game.CloneExact();
+        Wave2Play.Play(game, player, "DRG_250");
+        Check(player[GameTag.INVOKE_COUNTER] == 2 && player.HandZone.Any(c => c.Card.Id == "DRG_600t2"), "Invoke: the second Invoke upgrades Galakrond");
+        Check(clone.Player1[GameTag.INVOKE_COUNTER] == 1 && clone.Player1.HandZone.Any(c => c.Card.Id == "DRG_600"), "Invoke: the clone keeps the counter of its moment");
+        Wave2Play.Play(clone, clone.Player1, "DRG_250");
+        Check(clone.Player1.HandZone.Any(c => c.Card.Id == "DRG_600t2"), "Invoke: the clone upgrades Galakrond as well");
+        Wave2Play.Play(game, player, "DRG_218");
+        Check(player[GameTag.INVOKE_COUNTER] == 4 && player.HandZone.Any(c => c.Card.Id == "DRG_600t3"), "Invoke: Invoke twice reaches four, Galakrond is fully upgraded");
+        var upgraded = player.HandZone.First(c => c.Card.Id == "DRG_600t3");
+        Wave2Play.PlayHeld(game, player, upgraded);
+        Check(player.Hero.Card.Id == "DRG_600t3" && player.Hero.Armor == 5 && player.Hero.HeroPower.Card.Id == "DRG_238p3" && player.Hero.Weapon?.Card.Id == "DRG_238ht",
+            "Galakrond: the upgraded hero card gives Armor, Galakrond's Malice and the 5/2 Claw");
+        game = Wave2Play.New(CardClass.PRIEST);
+        Wave2Play.Play(game, game.Player1, "DRG_303");
+        Check(game.Player1[GameTag.INVOKE_COUNTER] == 1 && game.Player1.BoardZone.Count == 1, "Invoke: without a Galakrond the Invoke counts and does nothing");
+
+        // Sidequest: five summoned minions complete it, the reward buffs the minions; it is a Secret slot, gone afterwards.
+        game = Wave2Play.New(CardClass.PALADIN); player = game.Player1;
+        Wave2Play.Play(game, player, "DRG_008");
+        Check(player.SecretZone.ModernQuests.Count == 1, "Sidequest: in play");
+        for (int i = 0; i < 5; i++) Wave2Play.Summon(player, "CS2_182");
+        Check(player.SecretZone.ModernQuests.Count == 0 && player.BoardZone.All(m => m.AttackDamage == 5 && m.Health == 6), "Sidequest: five summons complete it, +1/+1 to the minions");
+
+        // Questline: a stage is replaced by the next one at once, progress is not carried over; the last stage gives its card.
+        game = Wave2Play.New(CardClass.WARRIOR); player = game.Player1;
+        Wave2Play.Play(game, player, "SW_028");
+        Check(player.SecretZone.ModernQuests.Single().Card.Id == "SW_028", "Questline: the first stage is in play");
+        for (int i = 0; i < 3; i++) { Wave2Play.Play(game, player, "CS2_146"); foreach (var m in player.BoardZone.ToArray()) { player.BoardZone.Remove(m); player.SetasideZone.Add(m); } }
+        Check(player.SecretZone.ModernQuests.Single().Card.Id == "SW_028t" && player.SecretZone.ModernQuests.Single().QuestProgress == 0, "Questline: three Pirates, the second stage is in play at 0");
+        for (int i = 0; i < 3; i++) { Wave2Play.Play(game, player, "CS2_146"); foreach (var m in player.BoardZone.ToArray()) { player.BoardZone.Remove(m); player.SetasideZone.Add(m); } }
+        Check(player.SecretZone.ModernQuests.Single().Card.Id == "SW_028t2" && game.Player2.Hero.Health == 26, "Questline: the second stage hit the enemy twice for 2");
+        var cloneQ = game.CloneExact();
+        for (int i = 0; i < 3; i++) { Wave2Play.Play(game, player, "CS2_146"); foreach (var m in player.BoardZone.ToArray()) { player.BoardZone.Remove(m); player.SetasideZone.Add(m); } }
+        Check(player.SecretZone.ModernQuests.Count == 0 && player.HandZone.Any(c => c.Card.Id == "SW_028t5"), "Questline: the last stage gives Cap'n Rokara and is gone");
+        Check(cloneQ.Player1.SecretZone.ModernQuests.Single().Card.Id == "SW_028t2", "Questline: the clone keeps the stage");
+
+        // Titans: three abilities once each (one a turn without Windfury), then an attack; a half-used Titan is kept by a clone and a snapshot.
+        game = Wave2Play.New(CardClass.MAGE); player = game.Player1;
+        Wave2Play.Summon(game.Player2, "CS2_182");
+        var titan = Wave2Play.Summon(player, "TTN_903");
+        Check(!titan.CanAttack && player.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().Any(), "Titan: an action on the turn it arrives, no attack before the abilities are used");
+        UseTitan(game, titan, 0);
+        Check(titan[(GameTag)32700] == 1 && player.BoardZone.Count(m => m.Card.Id == "TTN_903t4") == 1, "Titan: the ability is used, Eonar's after-effect summons an Ancient");
+        Check(!player.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().Any(), "Titan: no second action the same turn");
+        var cloneT = game.CloneExact();
+        var loadedT = Game.LoadSnapshot(game.SaveSnapshot());
+        foreach (var g in new[] { game, cloneT, loadedT })
+        {
+            Wave2Play.End(g); Wave2Play.End(g);
+            var t = g.Player1.BoardZone.First(m => m.Card.Id == "TTN_903");
+            Check(t[(GameTag)32700] == 1 && g.Player1.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().Any(x => x.Source.Id == t.Id), "Titan: the half-used state survives a clone and a snapshot");
+            UseTitan(g, t, 0); Wave2Play.End(g); Wave2Play.End(g);
+            UseTitan(g, t, 0); Wave2Play.End(g); Wave2Play.End(g);
+            Check(t[(GameTag)32700] == 7 && t.CanAttack && !g.Player1.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateOldGodTask>().Any(), "Titan: all three abilities used, the Titan attacks like any minion");
+        }
+        // Azerite Hawk (Excavate, wave 5 H5): the random Titan is one of the 12.
+        game = Wave2Play.New(CardClass.MAGE); player = game.Player1;
+        Wave2Play.Play(game, player, "WW_001t24");
+        Check(player.HandZone.Count == 1 && TitanRules.IsTitanCard(player.HandZone[0].Card), "Azerite Hawk: gets a random Titan");
     }
 
     // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;
