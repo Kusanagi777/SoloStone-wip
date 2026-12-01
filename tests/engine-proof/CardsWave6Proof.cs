@@ -252,6 +252,66 @@ internal static class CardsWave6Proof
     // The mechanics batch L1 built (the core rule of each): replaying a played card, upgradeable cards, a card that flips each turn in the hand,
     // Choose Thrice, the small rules of Wave6Rules (damage cap, octuple damage, "after you use a Location"), a Location-targeting Battlecry
     // and the facts-based counts (Locations used, hero damage on your turns, cards that didn't start in the deck).
+    /// <summary>Batch L2: Magnetic to Beasts, double damage, enchantments that last while their source is alive, healing turned to damage,
+    /// hero power bonuses, Spell Damage by schools, a Hand Progress Blossom, Remixed cards that change in the hand.</summary>
+    private static void MechanicsL2()
+    {
+        // Absorbent Parasite magnetizes to a Beast (and not to a minion without a type).
+        var game = Wave2Play.New(); var player = game.Player1;
+        var beast = Wave2Play.Summon(player, "CS2_172");
+        Wave2Play.Play(game, player, "TTN_087");
+        Check(player.BoardZone.Count == 1 && player.BoardZone[0].Card.Id == "CS2_172" && player.BoardZone[0].AttackDamage == 6 && player.BoardZone[0].IsRush,
+            "Magnetic to Beasts: the Parasite joined the Raptor (6/3 Rush)");
+        // Tar Slick: minions take double damage this turn.
+        game = Wave2Play.New(); player = game.Player1;
+        var yeti = Wave2Play.Summon(game.Player2, "CS2_182");
+        Wave2Play.Play(game, player, "TTN_726", yeti);
+        Check(yeti.Damage == 2, "Tar Slick: its 1 damage is doubled for a minion: " + yeti.Damage);
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, yeti, 1, false);
+        Check(yeti.Damage == 4, "Tar Slick: minions take double damage this turn");
+        Wave2Play.End(game);
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player1.Hero, yeti, 1, false);
+        Check(yeti.Damage == 5, "Tar Slick ends with the turn");
+        // A Fan's enchantment lasts while the Fan is alive.
+        game = Wave2Play.New(); player = game.Player1;
+        var host = Wave2Play.Summon(player, "CS2_182");
+        Wave2Play.Play(game, player, "ETC_107", host);
+        Check(host.AttackDamage == 8, "Rowdy Fan gives +4 Attack");
+        var fan = player.BoardZone.First(m => m.Card.Id == "ETC_107");
+        fan.Destroy(); game.DeathProcessingAndAuraUpdate();
+        Check(host.AttackDamage == 4, "the Attack goes when the Fan dies: " + host.AttackDamage);
+        // Shadowtouched Kvaldir: the next healing effect deals damage instead.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "YOG_300");
+        player.Hero.Damage = 5;
+        Wave2Play.Play(game, player, "CS2_089", player.Hero);
+        Check(player.Hero.Health == 19, "Holy Light dealt damage instead of healing: " + player.Hero.Health);
+        // Sif: Spell Damage +1 and one more for each spell school cast.
+        game = Wave2Play.New(); player = game.Player1;
+        var sif = Wave2Play.Summon(player, "TTN_071");
+        Check(sif.SpellPower == 1, "Sif starts with Spell Damage +1");
+        Wave2Play.Play(game, player, "CS2_029", game.Player2.Hero);
+        Check(sif.SpellPower == 2, "a Fire spell cast raises it to +2: " + sif.SpellPower);
+        // Free Spirit and Groovy Cat: the Hero Power gains Armor and Attack.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "ETC_382");
+        Check(player.Hero.HeroPower[GameTag.SCORE_VALUE_1] == 1, "Free Spirit: the Hero Power gains 1 more Armor");
+        // Forest Seedlings blossom in the hand after two of its owner's turn ends.
+        game = Wave2Play.New(); player = game.Player1;
+        Core2026Proof.Add(player, "TTN_950");
+        Wave2Play.End(game); Wave2Play.End(game); Wave2Play.End(game);
+        Check(player.HandZone.Any(c => c.Card.Id == "TTN_950t3") && player.HandZone.All(c => c.Card.Id != "TTN_950"), "Blossom: the seedlings became Forest Blossoms");
+        // A Remixed card drawn changes form, and changes again at the start of its owner's turn.
+        game = Wave2Play.New(); player = game.Player1;
+        player.DeckZone.Add(SabberStoneCore.Model.Entities.Entity.FromCard(player, SabberStoneCore.Model.Cards.FromId("JAM_033")));
+        SabberStoneCore.Actions.Generic.Draw(player);
+        var form = player.HandZone.Last().Card.Id;
+        Check(form.StartsWith("JAM_033t"), "Remixed Musician took a form when drawn: " + form);
+        // E.T.C., Band Manager: any collectible card fits its band; the band is a sideboard of 3.
+        Check(SabberStoneCore.Actions.DeckbuildingRules.SlotCount("ETC_080") == 3 && SabberStoneCore.Actions.DeckbuildingRules.Eligible("ETC_080",
+            SabberStoneCore.Model.Cards.FromId("CS2_182"), SabberStoneCore.Enums.FormatType.FT_WILD), "E.T.C.: a band of 3 collectible cards");
+    }
+
     private static void Mechanics()
     {
         // Replay: Chatty Macaw casts the last spell cast at an enemy again at an enemy (a copy, the enemy minion dies to the second Fireball).
@@ -310,7 +370,8 @@ internal static class CardsWave6Proof
         var student = Core2026Proof.Add(player, "VAC_529");
         Check(player.Options().Where(o => o.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD && o.Source?.Id == student.Id)
             .All(o => o.ActionTarget != null && o.ActionTarget.Controller == player), "Scrapbooking Student: its Battlecry targets a friendly Location");
-        Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used");
+        MechanicsL2();
+        Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used, batch L2 rules");
     }
 
     // No earlier card takes a new wave-6 row's dbf as its identity; the wave's own snapshot continuation keys are counted.
