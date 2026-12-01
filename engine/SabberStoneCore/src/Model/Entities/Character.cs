@@ -349,7 +349,7 @@ namespace SabberStoneCore.Model.Entities
             bool lightcaller = combat && source is Hero attackingHero && attackingHero.Weapon?.Card.Id == "BE_000"
                 || source is Weapon weaponSource && weaponSource.Card.Id == "BE_000";
 			var minion = this as Minion;
-            if (!outgoingApplied) damage = Actions.CombatRules.Outgoing(source, damage);
+            if (!outgoingApplied) damage = Actions.Wave6Rules.Outgoing(source, this, Actions.CombatRules.Outgoing(source, damage));
             if (Actions.CombatRules.PreventsFire(source.Card.Type, source.Card[GameTag.SPELL_SCHOOL], this)) return 0;
 
 			if (minion != null && (minion.Zone.Type != Enums.Zone.PLAY || minion.Untouchable))
@@ -383,6 +383,8 @@ namespace SabberStoneCore.Model.Entities
 			if (minion != null && damage > 1 && minion.Card.Id == "YOP_035" && !minion.IsSilenced) damage = 1;
 			// TTN_858 Amitus, the Peacekeeper (cards wave 5): "Your minions can't take more than 2 damage at a time."
 			if (minion != null && damage > 2 && Actions.TitanRules.CapsDamage(minion)) damage = 2;
+			// VAC_527 Draconic Delicacy (cards wave 6): "Can only take 1 damage at a time."
+			if (minion != null && damage > 1 && Actions.Wave6Rules.CapsDamage(minion)) damage = 1;
 
 			using var damageHistory = _history ? game.PowerHistory.EffectSource(source, this) : null;
             using var visual = _history && !combat ? game.PowerHistory.Visual(game,

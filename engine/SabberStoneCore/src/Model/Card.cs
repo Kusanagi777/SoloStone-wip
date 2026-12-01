@@ -497,6 +497,9 @@ namespace SabberStoneCore.Model
 			TargetingPredicate = original.TargetingPredicate;
 			TargetingAvailabilityPredicate = original.TargetingAvailabilityPredicate;
             SourceTargetingPredicate = original.SourceTargetingPredicate;
+            CapsDamageTakenAtOne = original.CapsDamageTakenAtOne;
+            OctupleDamageToMinions = original.OctupleDamageToMinions;
+            AfterLocationUsed = original.AfterLocationUsed;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
 			MustHaveTargetToPlay = original.MustHaveTargetToPlay;
 			TargetingType = original.TargetingType;
@@ -1138,6 +1141,12 @@ namespace SabberStoneCore.Model
 
         public Func<IPlayable,bool> HealthCostCondition { get; internal set; }
         public bool ConsumesHistory { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): "Can only take 1 damage at a time" (VAC_527 Draconic Delicacy).</summary>
+        internal bool CapsDamageTakenAtOne { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): the minion deals octuple damage to minions (VAC_936 Octo-masseuse).</summary>
+        internal bool OctupleDamageToMinions { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller uses a Location (VAC_956 XB-931).</summary>
+        internal Action<Minion, BoardObject> AfterLocationUsed { get; set; }
         public bool CopyHandTrigger { get; set; }
         public bool ExpiresOnHandExit { get; set; }
 

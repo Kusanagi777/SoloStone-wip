@@ -1,0 +1,31 @@
+using System.Linq;
+using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
+
+namespace SabberStoneCore.Actions
+{
+    /// <summary>
+    /// Small rules of cards wave 6, each keyed on a flag of the card (set in its script's Configure), never on a card id, so no existing
+    /// card is touched: damage taken capped at 1, octuple damage to minions, and "after you use a Location".
+    /// </summary>
+    internal static class Wave6Rules
+    {
+        /// <summary>The minion can only take 1 damage at a time (Draconic Delicacy), unless silenced.</summary>
+        internal static bool CapsDamage(Minion minion) => minion.Card.CapsDamageTakenAtOne && !minion.IsSilenced;
+
+        /// <summary>The damage a source deals to a target: octuple to minions when the source is a minion with the flag (Octo-masseuse).</summary>
+        internal static int Outgoing(IPlayable source, ICharacter target, int damage) =>
+            damage > 0 && target is Minion && source is Minion m && m.Card.OctupleDamageToMinions && !m.IsSilenced
+                ? (int)System.Math.Min(int.MaxValue, (long)damage * 8) : damage;
+
+        /// <summary>After a Location of the controller was used: each of their minions that reacts to it.</summary>
+        internal static void AfterLocationUsed(Controller controller, BoardObject location)
+        {
+            foreach (var minion in controller.BoardZone.ToArray())
+            {
+                if (minion.IsSilenced || minion.IsDormant || minion.ToBeDestroyed) continue;
+                minion.Card.AfterLocationUsed?.Invoke(minion, location);
+            }
+        }
+    }
+}

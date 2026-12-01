@@ -38,6 +38,8 @@ namespace SabberStoneCore.CardSets.Standard
             Wave6L1ACardsGen.AddAll(cards);
             Wave6L1BCardsGen.AddAll(cards);
             Wave6L1CCardsGen.AddAll(cards);
+            Wave6L1DCardsGen.AddAll(cards);
+            Wave6L1ECardsGen.AddAll(cards);
         }
 
         internal static void Run(ISimpleTask task, Game game, Controller controller, IEntity source, IPlayable target = null) =>
