@@ -681,7 +681,7 @@ Guard("Rows", () =>
     var subs = rows.Where(r => r.kind == "substituted").ToDictionary(r => r.id, r => string.Join(",", data.Boss(r.id).Source.Substitutions.Select(x => x.Listed + ">" + x.Used).Distinct().OrderBy(x => x, StringComparer.Ordinal)));
     Check("P7 the four substituted decks: only cards the engine does not script are replaced, each recorded (Wrath, Power of the Wild, Mogor's Champion, Fel Reaver)",
         subs["loot_36_ixlid"] == "EX1_154>LOOT_051,EX1_160>CFM_614" && subs["loot_41_whompwhisker"] == "AT_088>CS2_200" && subs["loot_42_jari"] == "EX1_154>NEW1_007"
-        && subs["loot_43_jeeru"] == "EX1_154>LOOT_051,GVG_016>UNG_087" && rows.Where(r => r.kind == "substituted").All(r => data.Boss(r.id).Source.Substitutions.All(x => x.Reason == "unscripted" && !C(x.Listed).Implemented)),
+        && subs["loot_43_jeeru"] == "EX1_154>LOOT_051,GVG_016>UNG_087" && rows.Where(r => r.kind == "substituted").All(r => data.Boss(r.id).Source.Substitutions.All(x => x.Reason == "unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed)))),
         string.Join(" | ", subs.Select(p => p.Key + ": " + p.Value)));
     var gk = data.Boss("loot_15_george_karl");
     Check("P8 the tag team's row: one script form (Karl and George, The Silver Hand, 30 Health), 4 Tag Teams; both Gutmooks share the wiki's one list (2 Gluttonous Troggs)", gk.Forms.Count == 1 && gk.Forms[0].Script

@@ -456,7 +456,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("WON_323", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 } }, new Power
             {
                 PowerTask = ComplexTask.Create(
-                    new DamageTask(3, EntityType.TARGET),
+                    new DamageTask(3, EntityType.TARGET, true),
                     new ConditionTask(EntityType.TARGET, SelfCondition.IsDead),
                     new FlagTask(true, ComplexTask.SummonRandomMinion(GameTag.CARDRACE, (int)Race.DEMON)))
             }));
@@ -464,7 +464,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("VAN_EX1_320", new CardDef(new Dictionary<PlayReq, int>() { { PlayReq.REQ_TARGET_TO_PLAY, 0 } }, new Power
             {
                 PowerTask = ComplexTask.Create(
-                    new DamageTask(3, EntityType.TARGET),
+                    new DamageTask(3, EntityType.TARGET, true),
                     new ConditionTask(EntityType.TARGET, SelfCondition.IsDead),
                     new FlagTask(true, ComplexTask.SummonRandomMinion(GameTag.CARDRACE, (int)Race.DEMON)))
             }));

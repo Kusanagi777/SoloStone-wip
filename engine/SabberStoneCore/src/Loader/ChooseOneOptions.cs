@@ -18,7 +18,7 @@ namespace SabberStoneCore.Loader
                 case "CORE_AT_037": case "CORE_EX1_154": case "CORE_EX1_160": case "CORE_OG_047":
                 case "CORE_ONY_018": case "CORE_TSC_650": case "Core_LOE_115":
                 // Cards wave 3: the Wild copies of these Core cards (and the prior rows that play as them) offer them the same way.
-                case "ONY_018": case "TSC_650": case "EX1_154": case "EX1_160":
+                case "ONY_018": case "TSC_650": case "EX1_154": case "EX1_160": case "VAN_EX1_154": case "VAN_EX1_160":
                     data[Generic.PrivateDecisionOfferTag] = controller.PlayerId;
                     break;
             }
