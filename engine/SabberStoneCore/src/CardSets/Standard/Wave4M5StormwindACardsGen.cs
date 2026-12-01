@@ -251,12 +251,12 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             // SW_045 MINION 2/2/? (Neutral, Legendary): whenever you Trade, Discover a card from your deck to draw instead (TradeRules.ReplaceDraw)
             cards.Add("SW_045", new CardDef());
+            var jaxonDiscover = DiscoverFromDeck(p => true, (game, player, source, chosen) => Generic.Draw(player, chosen));
             TradeRules.ReplaceDraw = (controller, traded) =>
             {
                 var jaxon = controller.BoardZone.FirstOrDefault(m => m.Card.Id == "SW_045" && !m.IsSilenced);
                 if (jaxon == null) return false;
-                DiscoverFromDeck(p => true, (game, player, source, chosen) => Generic.Draw(player, chosen))
-                    .Process(controller.Game, controller, jaxon, null, new TaskStack { Playables = new List<IPlayable>() });
+                jaxonDiscover.Process(controller.Game, controller, jaxon, null, new TaskStack { Playables = new List<IPlayable>() });
                 return controller.Choice != null;
             };
             // SW_048 WEAPON 1 (Paladin): after a friendly minion loses Divine Shield, the minions in your hand get +1/+1 (SW_048e); lose 1 Durability

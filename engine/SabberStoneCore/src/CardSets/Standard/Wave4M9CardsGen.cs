@@ -108,7 +108,9 @@ namespace SabberStoneCore.CardSets.Standard
 
         /// <summary>The Colossal minions (the generated pools leave them out): collectible bodies that are not Herald Colossals.</summary>
         internal static Card[] ColossalPool(IEntity source) => Cards.All.Where(c => c.Type == CardType.MINION && c.Collectible && c.Implemented
-            && c.ColossalAppendageIds != null && c[(GameTag)2247] > 0 && c[(GameTag)4538] == 0 && !source.Game.BlocksGenerated(c)).ToArray();
+            && c.ColossalAppendageIds != null && c[(GameTag)2247] > 0 && c[(GameTag)4538] == 0
+            && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c))
+            .GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
 
         internal static List<ICharacter> FriendlyCharacters(Controller controller) =>
             controller.BoardZone.Cast<ICharacter>().Concat(new ICharacter[] { controller.Hero }).ToList();

@@ -97,17 +97,18 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("DEEP_036e", ScriptStats);
             // DEEP_037 MINION 5/? (class 12, Legendary): if your deck started with no duplicates, discover an Elemental to summon; add the others to your hand
+            var deep037 = Follow("DEEP_037", (g, c, s, chosen, d) =>
+            {
+                Generic.RemoveFromZone(c, chosen);
+                Summon(g, c, s, chosen.Card.Id);
+                foreach (var other in CardsOf(d).Where(o => !o.IsSameCardAs(chosen.Card))) AddCardToHand(c, other);
+            });
             cards.Add("DEEP_037", new CardDef(new Power
             {
                 PowerTask = ComplexTask.Conditional(SelfCondition.IsNoDupeInDeck, Cust((game, controller, source, target) =>
                 {
                     var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, IsElementalCard));
-                    DiscoverToHand(game, controller, source, offers, (g, c, s, chosen) =>
-                    {
-                        Generic.RemoveFromZone(c, chosen);
-                        Summon(g, c, s, chosen.Card.Id);
-                        foreach (var other in offers.Where(o => !o.IsSameCardAs(chosen.Card))) AddCardToHand(c, other);
-                    });
+                    DiscoverToHand(game, controller, source, offers, deep037, AssetIds(offers));
                 }))
             }));
         }

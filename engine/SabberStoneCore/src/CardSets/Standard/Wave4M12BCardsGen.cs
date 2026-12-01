@@ -388,13 +388,16 @@ namespace SabberStoneCore.CardSets.Standard
             }
         });
 
-        private static ISimpleTask DiscoverSummon(int cost, string enchantmentId) => Cust((game, controller, source, target) =>
+        private static ISimpleTask DiscoverSummon(int cost, string enchantmentId)
         {
-            var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == cost));
-            if (offers.Length == 0) return;
-            Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers,
-                new CustomTask((g, c, s, chosen, st) => { if (chosen != null) Enchant(g, enchantmentId, s, chosen); }));
-        });
+            var follow = Follow("discover-summon/" + enchantmentId, (g, c, s, chosen, d) => Enchant(g, enchantmentId, s, chosen));
+            return Cust((game, controller, source, target) =>
+            {
+                var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == cost));
+                if (offers.Length == 0) return;
+                Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers, FollowUp(follow));
+            });
+        }
 
         private static void Weapons(Dictionary<string, CardDef> cards)
         {

@@ -65,13 +65,16 @@ namespace SabberStoneCore.CardSets.Standard
         internal static void TrainingDiscover(Game game, Controller controller, IEntity source)
         {
             var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c[GameTag.TAUNT] == 1);
-            DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) => TurnEffect(g, s, c, "NX2_029e", chosen.Id));
+            DiscoverToHand(game, controller, source, Offer(game, pool), TrainingFollow);
         }
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> TrainingFollow;
 
         internal static bool ThreeSpellsHeld(IPlayable p) => SpellsCastWhileHolding(p) >= 3;
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            TrainingFollow = Follow("NX2_029", (g, c, s, chosen, d) => TurnEffect(g, s, c, "NX2_029e", chosen.Id));
             // RLK_015 SPELL 3 (Death Knight): 3 damage to an enemy and Freeze it; 1 damage to all other enemies
             cards.Add("RLK_015", new CardDef(EnemyTarget, new Power
             {

@@ -294,17 +294,17 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             // WON_066 MINION 7 (Priest, Dragon, Legendary): Battlecry: if your deck has no duplicates, Discover a Dragon; deal damage equal to its Cost to all other minions
+            var won066 = Follow("WON_066", (g, c, s, chosen, d) =>
+            {
+                int cost = chosen.Card.Cost;
+                foreach (var m in g.Minions.Where(x => x != s).ToList()) Dmg(s, m, cost, false);
+            });
             cards.Add("WON_066", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     if (!NoDuplicates(controller.DeckZone)) return;
-                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.IsRace(Race.DRAGON))),
-                        (g, c, s, chosen) =>
-                        {
-                            int cost = chosen.Card.Cost;
-                            foreach (var m in g.Minions.Where(x => x != s).ToList()) Dmg(s, m, cost, false);
-                        });
+                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.IsRace(Race.DRAGON))), won066);
                 })
             }));
             // WON_079 MINION 4 (Rogue, Legendary): Battlecry: summon a 0/1 Gong for your opponent; Combo: gain Rush
@@ -353,11 +353,12 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // WON_116 MINION 4 (Warrior): Taunt; Battlecry: Discover a Taunt minion; gain Armor equal to its Cost
+            var won116 = Follow("WON_116", (g, c, s, chosen, d) => c.Hero.GainArmor((IPlayable)s, chosen.Card.Cost));
             cards.Add("WON_116", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                     DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c[GameTag.TAUNT] == 1)),
-                        (g, c, s, chosen) => c.Hero.GainArmor((IPlayable)s, chosen.Card.Cost)))
+                        won116))
             }));
             // WON_138 MINION 2 (class 12, Pirate): Deathrattle: give a random friendly Pirate +2/+2 (WON_138e)
             cards.Add("WON_138", new CardDef(new Power

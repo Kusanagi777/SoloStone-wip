@@ -81,17 +81,17 @@ namespace SabberStoneCore.CardSets.Standard
             });
             cards.Add("MAW_019e2", new CardDef());
             // MAW_002 SPELL 3 (Warlock): Discover a friendly minion that died to resurrect; it has Rush and dies at the end of turn (MAW_002e)
+            var maw002 = Follow("MAW_002", (g, c, s, chosen, d) =>
+            {
+                if (chosen is Minion m && m.Zone == c.BoardZone) { m[GameTag.RUSH] = 1; TurnEnd(g, s, m, "MAW_002e"); }
+            });
             cards.Add("MAW_002", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var offers = Offer(game, DiedThisGame(game, controller).Where(c => c.Type == CardType.MINION));
                     if (offers.Length == 0 || controller.BoardZone.IsFull) return;
-                    Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers,
-                        new CustomTask((g, c, s, chosen, st) =>
-                        {
-                            if (chosen is Minion m && m.Zone == c.BoardZone) { m[GameTag.RUSH] = 1; TurnEnd(g, s, m, "MAW_002e"); }
-                        }));
+                    Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers, FollowUp(maw002));
                 })
             }));
             cards.Add("MAW_002e", new CardDef(new Power
@@ -127,25 +127,25 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("MAW_010", Motion(6));
             cards.Add("MAW_010t", Motion(9));
             // MAW_011 MINION 4/?/6 (Hunter, Legendary): Battlecry: Discover a friendly Deathrattle minion that died this game; gain its Deathrattle and trigger it (MAW_011e)
+            var maw011 = Follow("MAW_011", (g, c, s, chosen, d) =>
+            {
+                if (chosen == null || !(s is Minion me) || me.Zone != c.BoardZone) return;
+                Generic.AddEnchantmentBlock(g, Cards.FromId("MAW_011e"), me, me, chosen.Id, 0, chosen.Id);
+                var task = chosen.Card.Power?.DeathrattleTask;
+                if (task == null) return;
+                g.TaskQueue.StartEvent();
+                g.TaskQueue.Enqueue(task, c, me, null);
+                g.ProcessTasks();
+                g.TaskQueue.EndEvent();
+                g.DeathProcessingAndAuraUpdate();
+            });
             cards.Add("MAW_011", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var offers = Offer(game, DiedThisGame(game, controller).Where(c => c.Type == CardType.MINION && c.Deathrattle));
                     if (offers.Length == 0) return;
-                    Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK, offers,
-                        new CustomTask((g, c, s, chosen, st) =>
-                        {
-                            if (chosen == null || !(s is Minion me) || me.Zone != c.BoardZone) return;
-                            Generic.AddEnchantmentBlock(g, Cards.FromId("MAW_011e"), me, me, chosen.Id, 0, chosen.Id);
-                            var task = chosen.Card.Power?.DeathrattleTask;
-                            if (task == null) return;
-                            g.TaskQueue.StartEvent();
-                            g.TaskQueue.Enqueue(task, c, me, null);
-                            g.ProcessTasks();
-                            g.TaskQueue.EndEvent();
-                            g.DeathProcessingAndAuraUpdate();
-                        }));
+                    Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK, offers, FollowUp(maw011));
                 })
             }));
             cards.Add("MAW_011e", new CardDef(new Power { DeathrattleTask = ActivateCapturedDeathrattleTask.Task }));
@@ -277,7 +277,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    foreach (var p in controller.DeckZone.ToList()) p.Destroy();
+                    foreach (var p in controller.DeckZone.ToList()) Wave4M13CardsGen.DestroyCard(game, p);
                     Enchant(game, "MAW_034e", source, source);
                 })
             }));

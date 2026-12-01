@@ -47,11 +47,14 @@ namespace SabberStoneCore.CardSets.Standard
             var offers = Offer(game, pool);
             if (offers.Length == 0) return;
             Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers,
-                remaining > 1 ? new CustomTask((g, c, s, chosen, st) => DrakefireDiscover(g, c, s, remaining - 1)) : null);
+                remaining > 1 ? FollowUp(DrakefireFollow, new[] { remaining - 1 }, false) : null);
         }
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> DrakefireFollow;
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            DrakefireFollow = Follow("drakefire", (g, c, s, chosen, d) => DrakefireDiscover(g, c, s, d[0]));
             // ONY_001 MINION 3/?/5 (Neutral, Dragon): Battlecry: if you're holding a Dragon, summon two 2/1 Whelps with Rush (ONY_001t)
             cards.Add("ONY_001", new CardDef(new Power
             {

@@ -173,7 +173,7 @@ namespace SabberStoneCore.Actions
         // ExcessCombat 2 (cards wave 4, Trampling Rhino DMF_087): only after it kills the minion, so a Divine Shield or Immune
         // defender, which does not die, spills nothing.
         internal static int AllocateExcess(ICharacter source, ICharacter target, int attack) =>
-            source[ExcessCombat] != 0 && target is Minion minion && (source[ExcessCombat] != 2 || !minion.HasDivineShield && !minion.IsImmune)
+            source[ExcessCombat] != 0 && source[GameTag.SILENCED] == 0 && target is Minion minion && (source[ExcessCombat] != 2 || !minion.HasDivineShield && !minion.IsImmune)
                 ? Math.Max(0, attack - target.Health) : 0;
         internal static void ApplyExcess(ICharacter source, int excess)
         {

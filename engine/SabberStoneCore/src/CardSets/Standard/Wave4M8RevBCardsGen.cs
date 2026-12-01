@@ -257,7 +257,7 @@ namespace SabberStoneCore.CardSets.Standard
                 for (int i = 0; i < 2; i++)
                 {
                     var pick = PickOne(game, controller.Opponent.BoardZone.Where(Alive).ToList());
-                    if (pick != null) Dmg(source, pick, 2 + level);
+                    if (pick != null) Dmg(source, pick, 1 + level);
                 }
             }));
             // REV_839 MINION 0/?/? (Shaman): at the end of your turn, gain +1 Health (REV_839e)
@@ -312,12 +312,13 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // REV_901 MINION 4/?/4 (Neutral, Naga): Battlecry: if you control a location, Discover a copy of a card in your deck
+            var rev901 = DiscoverFromDeck(p => true, (g, c, s, chosen) => AddCopyToHand(g, c, chosen.Card));
             cards.Add("REV_901", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     if (!controller.BoardZone.HasLocations) return;
-                    DiscoverFromDeck(p => true, (g, c, s, chosen) => AddCopyToHand(g, c, chosen.Card)).Process(game, controller, source, null, new TaskStack());
+                    rev901.Process(game, controller, source, null, new TaskStack());
                 })
             }));
             // REV_916 MINION 0/?/? (Neutral): after another minion dies, become a copy of it
@@ -424,7 +425,7 @@ namespace SabberStoneCore.CardSets.Standard
                 for (int i = 0; i < 2 && !controller.BoardZone.IsFull; i++)
                 {
                     var spirit = Summon(game, controller, source, "REV_943t", SummonSide.SPELL);
-                    if (spirit != null) Enchant(game, "RLK_537e", source, spirit, 1 + level, 1 + level);
+                    if (spirit != null && level > 0) Enchant(game, "RLK_537e", source, spirit, level, level);
                 }
             }));
             cards.Add("REV_943t", new CardDef());
@@ -470,12 +471,13 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = ComplexTask.Conditional(NoNeutralInDeck, new AddCardTo("REV_951t", EntityType.HAND, 3))
             }));
+            var rev951 = Follow("REV_951t", (g, c, s, chosen, d) => Enchant(g, "REV_951e", s, chosen));
             cards.Add("REV_951t", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Rarity == Rarity.LEGENDARY && c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL);
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) => Enchant(g, "REV_951e", s, chosen));
+                    DiscoverToHand(game, controller, source, Offer(game, pool), rev951);
                 })
             }));
             cards.Add("REV_951e", new CardDef(new Power { Enchant = new Enchant(Effects.SetCost(0)) }));

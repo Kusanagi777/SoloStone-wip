@@ -180,6 +180,12 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             // AV_317 SPELL 4 (Warlock, Legendary): Discover a friendly Deathrattle minion that died this game; give your minions its Deathrattle (AV_317e)
+            var av317 = Follow("AV_317", (g, c, s, chosen, d) =>
+            {
+                if (chosen == null) return;
+                foreach (var minion in c.BoardZone.ToList())
+                    Generic.AddEnchantmentBlock(g, Cards.FromId("AV_317e"), (IPlayable)s, minion, chosen.Id, 0, chosen.Id);
+            });
             cards.Add("AV_317", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
@@ -194,12 +200,7 @@ namespace SabberStoneCore.CardSets.Standard
                     }
                     if (offers.Count == 0) return;
                     Generic.CreateChoice.Invoke(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, offers.Select(m => m.Id).ToList());
-                    controller.Choice.AfterChooseTask = new CustomTask((g, c, s, chosen, st) =>
-                    {
-                        if (chosen == null) return;
-                        foreach (var minion in c.BoardZone.ToList())
-                            Generic.AddEnchantmentBlock(g, Cards.FromId("AV_317e"), (IPlayable)s, minion, chosen.Id, 0, chosen.Id);
-                    });
+                    controller.Choice.AfterChooseTask = FollowUp(av317);
                 })
             }));
             cards.Add("AV_317e", new CardDef(new Power { DeathrattleTask = ActivateCapturedDeathrattleTask.Task }));

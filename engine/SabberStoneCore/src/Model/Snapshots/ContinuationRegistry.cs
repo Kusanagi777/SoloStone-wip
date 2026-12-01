@@ -39,6 +39,14 @@ namespace SabberStoneCore.Model.Snapshots
             // which saved snapshots hold.
             foreach (Card card in Cards.All.OrderBy(c => CardSets.Client.AddedCards.WaveOf(c.Id)).ThenBy(c => c.Id, StringComparer.Ordinal))
                 Visit(card, "card/" + card.Id + "/v1", seen);
+            // Choice follow-ups registered while the definitions were built (ChoiceFollowTask callbacks).
+            foreach (var follow in CardSets.Standard.ChoiceFollows.All())
+            {
+                string path = "choice-follow/" + follow.Key + "/v1";
+                if (_keys.ContainsKey(follow.Value) || _definitions.ContainsKey(path)) continue;
+                _keys.Add(follow.Value, path);
+                _definitions.Add(path, follow.Value);
+            }
             foreach (var recipe in Actions.AssembleRules.SummonRecipes)
             {
                 _keys.Add(recipe.Run, recipe.Key);

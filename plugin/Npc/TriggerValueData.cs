@@ -324,6 +324,7 @@ TSC_073|OwnSpell|Priced|0.875|0,0,0,0,0,0,0,0,0,-1.714,0,0,0,0,0,0,0,0,0,0
 TSC_085|HeroAttack|NoEffect|0|
 TSC_218|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0
 TSC_620|OwnCard|NoEffect|0|
+TSC_635|OwnSpell|Partial|0.125|0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0
 TSC_638|OwnMinion|NoEffect|0|
 TSC_638t|OwnMinion|NoEffect|0|
 TSC_638t2|OwnMinion|NoEffect|0|

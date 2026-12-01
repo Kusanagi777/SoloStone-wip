@@ -15,6 +15,7 @@ using SabberStoneCore.Triggers;
 using SabberStoneCore.src.Loader;
 using static SabberStoneCore.CardSets.Standard.Wave4M2CardsGen;
 using static SabberStoneCore.CardSets.Standard.Wave4M3CardsGen;
+using static SabberStoneCore.CardSets.Standard.Wave4M4CardsGen;
 
 namespace SabberStoneCore.CardSets.Standard
 {
@@ -31,9 +32,10 @@ namespace SabberStoneCore.CardSets.Standard
         {
             PowerTask = new CustomTask((game, controller, source, target, stack) =>
                 Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HAND,
-                    ids.Select(Cards.FromId).ToArray(),
-                    new CustomTask((g, c, s, chosen, st) => { if (chosen != null) TemporaryRules.Make(chosen); })))
+                    ids.Select(Cards.FromId).ToArray(), FollowUp(MakeTemporary)))
         });
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> MakeTemporary;
 
         // Up to three different cards of the deck, as Card rows
         private static Card[] DeckOffers(Game game, Controller controller, Func<IPlayable, bool> filter)
@@ -54,6 +56,7 @@ namespace SabberStoneCore.CardSets.Standard
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            MakeTemporary = Follow("gift/temporary", (g, c, s, chosen, d) => TemporaryRules.Make(chosen));
             Classic(cards);
             Gifts(cards);
             LegacyCards(cards);
@@ -66,6 +69,7 @@ namespace SabberStoneCore.CardSets.Standard
             // BT_036 SPELL 3 (Demon Hunter): three 1/1 Illidari Initiates (BT_036t) with Rush
             cards.Add("BT_036", new CardDef(new Power { PowerTask = new SummonTask("BT_036t", 3, SummonSide.SPELL) }));
             // BT_323 MINION 3/2/2 (Demon Hunter, Demon): look at 3 cards of the deck and put one on top (Tracking's choice of deck entities)
+            var bt323 = Follow("BT_323", (g, c, s, chosen, d) => c.DeckZone.PutOnTop(chosen));
             cards.Add("BT_323", new CardDef(new Power
             {
                 PowerTask = new CustomTask((game, controller, source, target, stack) =>
@@ -81,7 +85,7 @@ namespace SabberStoneCore.CardSets.Standard
                     if (picks.Count == 0) return;
                     game.OnRandomHappened(true);
                     Generic.CreateChoice(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, picks);
-                    controller.Choice.AfterChooseTask = new CustomTask((g, c, s, chosen, st) => { if (chosen != null) c.DeckZone.PutOnTop(chosen); });
+                    controller.Choice.AfterChooseTask = FollowUp(bt323);
                 })
             }));
             // BT_352 MINION 4/2/3 (Demon Hunter, Demon): after your hero attacks, a 2/2 Satyr (BT_352t)

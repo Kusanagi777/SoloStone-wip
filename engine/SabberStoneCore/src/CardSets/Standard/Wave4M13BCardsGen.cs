@@ -108,7 +108,7 @@ namespace SabberStoneCore.CardSets.Standard
             // WW_044t SPELL 3 (Barrel of Sludge): when played, discarded or destroyed, deal 4 damage to the lowest Health enemy (the destroyed case: DestroyCard)
             cards.Add("WW_044t", new CardDef(new Power
             {
-                PowerTask = Cust((game, controller, source, target) => BarrelBlast(game, controller, source)),
+                PowerTask = Cust((game, controller, source, target) => BarrelBlast(game, controller, source, true)),
                 Trigger = new Trigger(TriggerType.DISCARD)
                 {
                     TriggerActivation = TriggerActivation.HAND,

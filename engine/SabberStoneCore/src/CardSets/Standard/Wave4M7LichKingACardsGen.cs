@@ -100,7 +100,7 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     var pick = PickOne(game, controller.DeckZone.Where(p => p is Minion).ToList());
                     if (pick == null) return;
-                    pick.Destroy();
+                    Wave4M13CardsGen.DestroyCard(game, pick);
                     CorpseRules.Gain(controller, 4);
                 })
             }));

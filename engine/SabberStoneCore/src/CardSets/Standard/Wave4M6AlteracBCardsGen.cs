@@ -365,12 +365,13 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("AV_601e", new CardDef(new Power { Enchant = new Enchant(Effects.SetAttackHealth(2)) }));
             // AV_710 SPELL 2 (Rogue): Discover a Deathrattle minion from another class; it costs (2) less (AV_710e)
+            var av710 = Follow("AV_710", (g, c, s, chosen, d) => Enchant(g, "AV_710e", s, chosen));
             cards.Add("AV_710", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Deathrattle && c.Class != CardClass.NEUTRAL && c.Class != controller.HeroClass);
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) => Enchant(g, "AV_710e", s, chosen));
+                    DiscoverToHand(game, controller, source, Offer(game, pool), av710);
                 })
             }));
             cards.Add("AV_710e", CostsLess(2));

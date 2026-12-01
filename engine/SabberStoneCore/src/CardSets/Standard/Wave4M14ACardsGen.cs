@@ -125,7 +125,8 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var pool = Cards.All.Where(c => c.Type == CardType.MINION && c.Collectible && c.Implemented && c.Modular && c.IsRace(Race.MECHANICAL)
-                        && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && Cards.IsFormatLegal(c, game.FormatType) && !game.BlocksGenerated(c)).ToArray();
+                        && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && Cards.IsFormatLegal(c, game.FormatType) && !game.BlocksGenerated(c))
+                        .GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
                     for (int i = 0; i < 2; i++)
                     {
                         var got = AddRandomToHand(game, controller, source, pool);

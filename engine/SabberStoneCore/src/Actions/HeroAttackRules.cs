@@ -29,7 +29,7 @@ namespace SabberStoneCore.Actions
         /// <summary>An enchantment row was put on the target: a gain when it adds Attack to the hero or its equipped weapon.</summary>
         internal static void Enchanted(Card enchantment, IEntity target, int num1)
         {
-            Controller owner = target is Hero hero ? hero.Controller : target is Weapon weapon && weapon.Zone?.Type == Zone.PLAY ? weapon.Controller : null;
+            Controller owner = target is Hero hero ? hero.Controller : target is Weapon weapon && weapon.Controller?.Hero?.Weapon == weapon ? weapon.Controller : null;
             if (owner == null || owner.Game.CurrentPlayer != owner || enchantment.Power?.Enchant == null) return;
             var enchant = enchantment.Power.Enchant;
             if (enchant.Effects.Any(e => e.Tag == GameTag.ATK && e.Operator == EffectOperator.ADD && (enchant.UseScriptTag ? num1 > 0 : e.Value > 0))) Gained(owner);

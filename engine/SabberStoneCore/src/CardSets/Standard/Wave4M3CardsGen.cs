@@ -47,20 +47,25 @@ namespace SabberStoneCore.CardSets.Standard
         }
 
         /// <summary>Discover among up to three different cards of the deck; the chosen one goes through <paramref name="after"/>.</summary>
-        internal static ISimpleTask DiscoverFromDeck(Func<IPlayable, bool> filter, Action<Game, Controller, IEntity, IPlayable> after) => new CustomTask((g, c, s, t, stack) =>
+        /// <remarks>Call it while the definitions are built (a script that runs keeps the task it was given); the follow-up is registered for the snapshot.</remarks>
+        internal static ISimpleTask DiscoverFromDeck(Func<IPlayable, bool> filter, Action<Game, Controller, IEntity, IPlayable> after)
         {
-            var remaining = c.DeckZone.Where(p => filter(p)).ToList();
-            var picks = new List<int>();
-            while (remaining.Count > 0 && picks.Count < 3)
+            var follow = ChoiceFollows.Register(ChoiceFollows.NextDeckKey(), (g, c, s, chosen, data) => after(g, c, s, chosen));
+            return new CustomTask((g, c, s, t, stack) =>
             {
-                var pick = remaining.Choose(g.Random);
-                picks.Add(pick.Id);
-                remaining.RemoveAll(p => p.Card.IsSameCardAs(pick.Card));
-            }
-            if (picks.Count == 0) return;
-            Generic.CreateChoice(c, s, ChoiceType.GENERAL, ChoiceAction.STACK, picks);
-            c.Choice.AfterChooseTask = new CustomTask((game, player, source, chosen, _) => after(game, player, source, chosen));
-        });
+                var remaining = c.DeckZone.Where(p => filter(p)).ToList();
+                var picks = new List<int>();
+                while (remaining.Count > 0 && picks.Count < 3)
+                {
+                    var pick = remaining.Choose(g.Random);
+                    picks.Add(pick.Id);
+                    remaining.RemoveAll(p => p.Card.IsSameCardAs(pick.Card));
+                }
+                if (picks.Count == 0) return;
+                Generic.CreateChoice(c, s, ChoiceType.GENERAL, ChoiceAction.STACK, picks);
+                c.Choice.AfterChooseTask = Wave4M4CardsGen.FollowUp(follow);
+            });
+        }
 
         /// <summary>Casts a random spell of the filter as the caster, its targets chosen at random (Yogg-Saron's way).</summary>
         internal static void CastRandom(Game game, Controller caster, IEntity source, Func<Card, bool> filter, bool preferEnemies = false)

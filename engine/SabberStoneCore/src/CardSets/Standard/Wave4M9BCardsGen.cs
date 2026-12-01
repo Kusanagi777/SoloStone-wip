@@ -84,6 +84,13 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("TSC_039te", Stats(1, 1));
             // TSC_052 MINION 5/?/4 (Neutral, Naga): Battlecry: add a Nagaling to your hand; Discover a spell that costs (3) or less to teach it
+            var tsc052 = Follow("TSC_052", (g, c, s, chosen, d) =>
+            {
+                // The Nagaling comes back by its id: a cloned game teaches its own.
+                if (!g.IdEntityDic.TryGetValue(d[0], out var nagaling)) return;
+                nagaling[GameTag.TAG_SCRIPT_DATA_NUM_1] = chosen.Card.AssetId;
+                new MoveToSetaside(EntityType.TARGET).Process(g, c, s, chosen, new TaskStack());
+            });
             cards.Add("TSC_052", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
@@ -92,11 +99,7 @@ namespace SabberStoneCore.CardSets.Standard
                     var nagaling = Entity.FromCard(controller, Cards.FromId("TSC_052t"));
                     Generic.AddHandPhase.Invoke(controller, nagaling);
                     var offers = Offer(game, HeroPool(source, controller, CardType.SPELL, c => c.Cost <= 3));
-                    DiscoverToHand(game, controller, source, offers, (g, c, s, chosen) =>
-                    {
-                        nagaling[GameTag.TAG_SCRIPT_DATA_NUM_1] = chosen.Card.AssetId;
-                        new MoveToSetaside(EntityType.TARGET).Process(g, c, s, chosen, new TaskStack());
-                    });
+                    DiscoverToHand(game, controller, source, offers, tsc052, new[] { nagaling.Id });
                 })
             }));
             // TSC_052t MINION 1/?/1 (Neutral, Naga): Battlecry: cast the spell it was taught
@@ -446,10 +449,16 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = new AddCardTo("TSC_638", EntityType.HAND) }
             }));
-            // TSC_635 MINION 3/?/3 (Shaman, Elemental, Legendary): Fire Spell Damage +2 (SpellDamageRules.SchoolBonus); your Nature spells cost (1) less
+            // TSC_635 MINION 3/?/3 (Shaman, Elemental, Legendary): Fire Spell Damage +2 (SpellDamageRules.SchoolBonus); your Nature spells cost (1) less; after you cast a Frost spell, gain 3 Armor
             cards.Add("TSC_635", new CardDef(new Power
             {
-                Aura = new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = new SelfCondition(p => p is Spell && IsNatureCard(p.Card)) }
+                Aura = new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = new SelfCondition(p => p is Spell && IsNatureCard(p.Card)) },
+                Trigger = new Trigger(TriggerType.AFTER_CAST)
+                {
+                    TriggerSource = TriggerSource.FRIENDLY,
+                    Condition = new SelfCondition(IsFrostSpell),
+                    SingleTask = new ArmorTask(3)
+                }
             }));
             cards.Add("TSC_635e", new CardDef());
             // TSC_638 MINION 1/?/1 (Neutral, Beast): Rush. After you summon a Piranha Swarmer, gain +1 Attack (TSC_638e); the t-rows are the same

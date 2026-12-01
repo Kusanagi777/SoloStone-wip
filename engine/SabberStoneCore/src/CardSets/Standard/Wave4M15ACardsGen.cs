@@ -105,12 +105,13 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             // TOY_054 MINION 2/? (class 12, Undead): Battlecry: if you've cast a spell while holding this, discover a card from your deck
+            var toy054 = DiscoverFromDeck(p => true, (g, c, s, chosen) => DrawChosen(c, chosen));
             cards.Add("TOY_054", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     if (!AnyCast((IPlayable)source)) return;
-                    DiscoverFromDeck(p => true, (g, c, s, chosen) => DrawChosen(c, chosen)).Process(game, controller, source, null, new TaskStack());
+                    toy054.Process(game, controller, source, null, new TaskStack());
                 })
             }) { Configure = UsesHistory });
             // TOY_350 MINION 3/? (Hunter, Beast): Battlecry: give each other friendly Beast a random Bonus Effect

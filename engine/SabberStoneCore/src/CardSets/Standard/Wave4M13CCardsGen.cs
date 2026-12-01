@@ -239,18 +239,21 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("WW_806", new CardDef(new Power { PowerTask = new SummonTask("WW_806t", 2, SummonSide.SPELL) }));
             cards.Add("WW_806t", new CardDef());
             // WW_357 MINION 2/? (Death Knight, Naga, Legendary): at the end of your turn, gain 5 Corpses; spend 5 Corpses to give your hero +5 Health (WW_357e).
-            // The spending is read at the end of the opponent's turn, right before yours starts
+            // The spending is a start-of-turn trigger (the text: "at the start of your turn")
             cards.Add("WW_357", new CardDef(new Power
             {
-                Trigger = new Trigger(TriggerType.TURN_END)
-                {
-                    EitherTurn = true,
-                    SingleTask = Cust((game, controller, source, target) =>
+                Trigger = new MultiTrigger(
+                    new Trigger(TriggerType.TURN_END)
                     {
-                        if (game.CurrentPlayer == controller) CorpseRules.Gain(controller, 5);
-                        else if (CorpseRules.TrySpend(controller, 5, source)) Enchant(game, "WW_357e", source, controller.Hero);
+                        SingleTask = Cust((game, controller, source, target) => CorpseRules.Gain(controller, 5))
+                    },
+                    new Trigger(TriggerType.TURN_START)
+                    {
+                        SingleTask = Cust((game, controller, source, target) =>
+                        {
+                            if (CorpseRules.TrySpend(controller, 5, source)) Enchant(game, "WW_357e", source, controller.Hero);
+                        })
                     })
-                }
             }));
             cards.Add("WW_357e", new CardDef(new Power { Enchant = new Enchant(Effects.Health_N(5)) }));
             // WW_372 MINION 7/? (Warrior, Legendary): Battlecry: shuffle 3 T.N.T. (WW_372t) into your opponent's deck
@@ -362,6 +365,16 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("WW_027e", Stats(2, 3));
             // WW_092 SPELL 1 (Warlock): look at the bottom 3 cards of your deck; draw one and destroy the others
+            var ww092 = Follow("WW_092", (g, c, s, chosen, d) =>
+            {
+                // The bottom cards come back by their ids: a cloned game destroys its own, never the original's.
+                foreach (int id in d)
+                {
+                    if (chosen != null && id == chosen.Id) continue;
+                    if (g.IdEntityDic.TryGetValue(id, out var other) && other is IPlayable o) DestroyCard(g, o);
+                }
+                if (chosen != null) Generic.Draw(c, chosen);
+            });
             cards.Add("WW_092", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
@@ -369,11 +382,7 @@ namespace SabberStoneCore.CardSets.Standard
                     var bottom = BottomCards(controller, 3);
                     if (bottom.Count == 0) return;
                     Generic.CreateChoice(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, bottom.Select(p => p.Id).ToList());
-                    controller.Choice.AfterChooseTask = new CustomTask((g, c, s, chosen, _) =>
-                    {
-                        foreach (var other in bottom.Where(p => chosen == null || p.Id != chosen.Id)) DestroyCard(g, other);
-                        if (chosen != null) Generic.Draw(c, chosen);
-                    });
+                    controller.Choice.AfterChooseTask = FollowUp(ww092, bottom.Select(p => p.Id).ToArray(), false);
                 })
             }));
             // WW_404 SPELL 1 (Demon Hunter): discover a Naga; if you've played a Naga while holding this, reduce its Cost by (1)

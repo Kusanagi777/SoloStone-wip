@@ -67,7 +67,7 @@ namespace SabberStoneCore.CardSets.Standard
         /// <summary>The first few different cards of the list, picked at random (a Discover's offer).</summary>
         internal static Card[] Offer(Game game, IEnumerable<Card> pool, int count = 3)
         {
-            var remaining = pool.GroupBy(c => c.Id).Select(g => g.First()).ToList();
+            var remaining = pool.GroupBy(c => c.Identity).Select(g => g.First()).ToList();
             var offers = new List<Card>();
             while (remaining.Count > 0 && offers.Count < count)
             {
@@ -80,12 +80,28 @@ namespace SabberStoneCore.CardSets.Standard
         }
 
         /// <summary>A Discover of the cards: the one chosen goes to the hand and then through <paramref name="after"/>.</summary>
-        internal static void DiscoverToHand(Game game, Controller controller, IEntity source, Card[] offers, Action<Game, Controller, IEntity, IPlayable> after = null)
+        internal static void DiscoverToHand(Game game, Controller controller, IEntity source, Card[] offers, Action<Game, Controller, IEntity, IPlayable, int[]> after = null, int[] data = null)
         {
             if (offers.Length == 0) return;
-            Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HAND, offers,
-                after == null ? null : new CustomTask((g, c, s, chosen, st) => { if (chosen != null) after(g, c, s, chosen); }));
+            Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HAND, offers, FollowUp(after, data));
         }
+
+        /// <summary>
+        /// The follow-up of a choice, registered under its key while the definitions are built (call it from AddAll, never from a
+        /// running script): the snapshot names it, so a game can be saved while the choice is pending. What the follow-up needs of the
+        /// moment (entity ids, asset ids, counters) travels as numbers in <c>data</c>, never as a captured entity.
+        /// </summary>
+        internal static Action<Game, Controller, IEntity, IPlayable, int[]> Follow(string key, Action<Game, Controller, IEntity, IPlayable, int[]> after) => ChoiceFollows.Register(key, after);
+
+        /// <summary>The task that runs the registered follow-up with the numbers (null without a follow-up).</summary>
+        internal static ISimpleTask FollowUp(Action<Game, Controller, IEntity, IPlayable, int[]> after, int[] data = null, bool requireChosen = true) =>
+            after == null ? null : new ChoiceFollowTask(after, data, requireChosen);
+
+        /// <summary>The asset ids of the cards (they go through <see cref="FollowUp"/> as numbers).</summary>
+        internal static int[] AssetIds(IEnumerable<Card> cards) => cards.Select(c => c.AssetId).ToArray();
+
+        /// <summary>The cards of the asset ids.</summary>
+        internal static IEnumerable<Card> CardsOf(IEnumerable<int> assetIds) => assetIds.Select(Cards.FromAssetId);
 
         /// <summary>A random card of the match's pool of the class (INVALID: any) and type.</summary>
         internal static Card[] PoolOf(IEntity source, CardType type, CardClass cardClass, Func<Card, bool> where) =>

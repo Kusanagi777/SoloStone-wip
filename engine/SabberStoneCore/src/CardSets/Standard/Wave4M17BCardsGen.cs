@@ -34,6 +34,11 @@ namespace SabberStoneCore.CardSets.Standard
     {
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            DiscoverTwoFollow = Follow("GDB_479", (g, c, s, chosen, d) =>
+            {
+                if (chosen is Minion m) { m[GameTag.TAUNT] = 1; m[BonusEffects.Elusive] = 1; }
+                DiscoverTwo(g, c, s, d[0]);
+            });
             Spells1(cards);
             Spells2(cards);
         }
@@ -161,16 +166,17 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("GDB_139t", new CardDef());
             // GDB_227 SPELL 2 (Warrior, Rare): Discover a spell; spend 2 Armor to Discover another
+            var gdb227 = Follow("GDB_227", (g, c, s, chosen, d) =>
+            {
+                if (c.Hero.Armor < 2) return;
+                c.Hero.Armor -= 2;
+                DiscoverToHand(g, c, s, Offer(g, PoolOf(s, CardType.SPELL, c.HeroClass, x => true)));
+            });
             cards.Add("GDB_227", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.SPELL, controller.HeroClass, c => true)), (g, c, s, chosen) =>
-                    {
-                        if (c.Hero.Armor < 2) return;
-                        c.Hero.Armor -= 2;
-                        DiscoverToHand(g, c, s, Offer(g, PoolOf(s, CardType.SPELL, c.HeroClass, x => true)));
-                    });
+                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.SPELL, controller.HeroClass, c => true)), gdb227);
                 })
             }));
             // GDB_228 SPELL 4 (Warrior): draw 2 cards; costs (1) less for each Draenei you control
@@ -313,14 +319,14 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // GDB_478 SPELL 3 (Death Knight): Discover a 3-Cost Deathrattle minion; summon it with Reborn
+            var gdb478 = Follow("GDB_478", (g, c, s, chosen, d) => { if (chosen is Minion m) m[GameTag.REBORN] = 1; });
             cards.Add("GDB_478", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 3 && c[GameTag.DEATHRATTLE] == 1));
                     if (offers.Length == 0) return;
-                    Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers,
-                        new CustomTask((g, c, s, chosen, st) => { if (chosen is Minion m) m[GameTag.REBORN] = 1; }));
+                    Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers, FollowUp(gdb478));
                 })
             }));
             // GDB_479 SPELL 9 (Shaman, Epic): Discover two 8-Cost minions to summon with Taunt and Elusive
@@ -328,16 +334,16 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 8);
-                    DiscoverTwo(game, controller, source, pool, 2);
+                    DiscoverTwo(game, controller, source, 2);
                 })
             }));
             // GDB_844 SPELL 2 (Hunter): Discover a Beast that costs (5) or more; reduce its Cost by (2)
+            var gdb844 = Follow("GDB_844", (g, c, s, chosen, d) => Enchant(g, Less2, s, chosen));
             cards.Add("GDB_844", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                     DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.IsRace(Race.BEAST) && c.Cost >= 5)),
-                        (g, c, s, chosen) => Enchant(g, Less2, s, chosen)))
+                        gdb844))
             }));
             // GDB_851 SPELL 2 (Druid, Rare): Choose One - deal $2 damage to two random enemy minions (GDB_851a); or make an enemy minion Dormant for 2 turns (GDB_851b)
             cards.Add("GDB_851", new CardDef());
@@ -369,12 +375,13 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // GDB_857 SPELL 7 (Druid, Epic): Discover a 10-Cost minion from the past; set its Cost to (1)
+            var gdb857 = Follow("GDB_857", (g, c, s, chosen, d) => Enchant(g, Set1, s, chosen));
             cards.Add("GDB_857", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                     DiscoverToHand(game, controller, source,
                         Offer(game, PastPool(source, CardType.MINION, c => c.Cost == 10)),
-                        (g, c, s, chosen) => Enchant(g, Set1, s, chosen)))
+                        gdb857))
             }));
             // GDB_881 SPELL 3 (Rogue, Rare): deal $3 damage to a minion; reduce the Cost of Combo cards in your hand by (1)
             cards.Add("GDB_881", new CardDef(MinionTarget, new Power
@@ -399,17 +406,15 @@ namespace SabberStoneCore.CardSets.Standard
         }
 
         /// <summary>Discovers <paramref name="rounds"/> minions of the pool one after the other, each summoned with Taunt and Elusive.</summary>
-        private static void DiscoverTwo(Game game, Controller controller, IEntity source, Card[] pool, int rounds)
+        private static void DiscoverTwo(Game game, Controller controller, IEntity source, int rounds)
         {
             if (rounds <= 0) return;
-            var offers = Offer(game, pool);
+            var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 8));
             if (offers.Length == 0) return;
             Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers,
-                new CustomTask((g, c, s, chosen, st) =>
-                {
-                    if (chosen is Minion m) { m[GameTag.TAUNT] = 1; m[BonusEffects.Elusive] = 1; }
-                    DiscoverTwo(g, c, s, pool, rounds - 1);
-                }));
+                FollowUp(DiscoverTwoFollow, new[] { rounds - 1 }, false));
         }
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> DiscoverTwoFollow;
     }
 }

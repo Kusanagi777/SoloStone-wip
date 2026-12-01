@@ -46,16 +46,17 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // ETC_028 MINION 3/4/3 (Hunter): with no other minions, discover a Secret of your class and put it into play (Secrets already in play are not offered)
+            var etc028 = Follow("ETC_028", (g, c, s, chosen, d) =>
+            {
+                Generic.RemoveFromZone(c, chosen);
+                PutSecret(g, c, chosen.Card);
+            });
             cards.Add("ETC_028", new CardDef(new Power
             {
                 PowerTask = WhenAlone((game, controller, source, target) =>
                 {
                     var pool = PoolOf(source, CardType.SPELL, controller.HeroClass, c => c.IsSecret && !controller.SecretZone.HasSameCard(c));
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) =>
-                    {
-                        Generic.RemoveFromZone(c, chosen);
-                        PutSecret(g, c, chosen.Card);
-                    });
+                    DiscoverToHand(game, controller, source, Offer(game, pool), etc028);
                 })
             }));
             // ETC_029 MINION 4/2/4 (Mage): with no other minions, summon two 1/2 Amps with Spell Damage +1 (ETC_029t)
@@ -563,12 +564,13 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }));
             // ETC_359 MINION 2/1/1 (Shaman, Undead): if you're Overloaded, discover a spell from your deck
+            var etc359 = DiscoverFromDeck(p => p is Spell, (g, c, s, chosen) => Generic.Draw(c, chosen));
             cards.Add("ETC_359", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     if (controller.OverloadLocked <= 0) return;
-                    DiscoverFromDeck(p => p is Spell, (g, c, s, chosen) => Generic.Draw(c, chosen)).Process(game, controller, source, null, new TaskStack { Playables = new List<IPlayable>() });
+                    etc359.Process(game, controller, source, null, new TaskStack { Playables = new List<IPlayable>() });
                 })
             }));
         }

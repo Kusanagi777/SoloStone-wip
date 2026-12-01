@@ -31,6 +31,7 @@ namespace SabberStoneCore.CardSets.Standard
     {
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            SpotFollow = Follow("spot-the-difference", (g, c, s, chosen, d) => SpotTheDifference(g, c, s, d[0]));
             Spells1(cards);
             Spells2(cards);
             Spells3(cards);
@@ -105,12 +106,13 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // MIS_700 SPELL 1 (Paladin): discover a Paladin weapon from the past; give it +1/+1 (MIS_700e)
+            var mis700 = Follow("MIS_700", (g, c, s, chosen, d) => Enchant(g, "MIS_700e", s, chosen));
             cards.Add("MIS_700", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var pool = PoolOf(source, CardType.WEAPON, CardClass.PALADIN, c => !Cards.IsFormatLegal(c, FormatType.FT_STANDARD));
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) => Enchant(g, "MIS_700e", s, chosen));
+                    DiscoverToHand(game, controller, source, Offer(game, pool), mis700);
                 })
             }));
             cards.Add("MIS_700e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(1), new Effect(GameTag.DURABILITY, EffectOperator.ADD, 1)) }));
@@ -157,7 +159,13 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     if (target is Minion m) Generic.DamageCharFunc((IPlayable)source, m, 4, true);
                 }),
-                Aura = new AdaptiveCostEffect(p => p.Controller.CardsPlayedThisTurn.Any(c => c.Type == CardType.SPELL && IsHolyCard9(c)) ? Math.Max(0, p.Card.Cost - 1) : 0)
+                // "costs (1)": a set-cost effect, so other cost changes do not move it
+                Aura = new Aura(AuraType.HAND, Effects.SetCost(1))
+                {
+                    Restless = true,
+                    Condition = new SelfCondition(me => me is Spell && me.Card.Id == "MIS_709"
+                        && me.Controller.CardsPlayedThisTurn.Any(c => c.Type == CardType.SPELL && IsHolyCard9(c)))
+                }
             }));
             // MIS_714 SPELL 3 (Priest): summon a copy of an enemy minion; it attacks the original
             cards.Add("MIS_714", new CardDef(EnemyMinionTarget, new Power
@@ -170,17 +178,19 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // TOY_037 SPELL 2 (Mage): discover a Secret; set its Cost to (1) (TOY_037e)
+            var toy037 = Follow("TOY_037", (g, c, s, chosen, d) => Enchant(g, "TOY_037e", s, chosen));
             cards.Add("TOY_037", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
-                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.SPELL, CardClass.MAGE, c => c.IsSecret)), (g, c, s, chosen) => Enchant(g, "TOY_037e", s, chosen)))
+                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.SPELL, CardClass.MAGE, c => c.IsSecret)), toy037))
             }));
             cards.Add("TOY_037e", new CardDef(new Power { Enchant = new Enchant(Effects.SetCost(1)) }));
             // TOY_046 SPELL 3 (Shaman): discover a 4-Cost minion; set its Attack and Health to 7 (TOY_046e)
+            var toy046 = Follow("TOY_046", (g, c, s, chosen, d) => Enchant(g, "TOY_046e", s, chosen));
             cards.Add("TOY_046", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
-                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 4)), (g, c, s, chosen) => Enchant(g, "TOY_046e", s, chosen)))
+                    DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 4)), toy046))
             }));
             cards.Add("TOY_046e", new CardDef(new Power { Enchant = new Enchant(Effects.SetAttackHealth(7)) }));
             // TOY_352 SPELL 1 (Hunter): draw a minion; if it's a Beast, draw a spell
@@ -336,8 +346,10 @@ namespace SabberStoneCore.CardSets.Standard
             var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 3));
             if (offers.Length == 0) return;
             Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.SUMMON, offers,
-                new CustomTask((g, c, s, chosen, st) => SpotTheDifference(g, c, s, rounds - 1)));
+                FollowUp(SpotFollow, new[] { rounds - 1 }, false));
         }
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> SpotFollow;
 
         private static void Spells2(Dictionary<string, CardDef> cards)
         {

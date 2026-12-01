@@ -21,8 +21,9 @@ namespace SabberStoneCore.Actions
         public static int SchoolBonus(Spell spell)
         {
             // TSC_635 Radiance of Azshara: Fire Spell Damage +2 while it is awake on the board (the card's own rule)
-            if (spell[GameTag.SPELL_SCHOOL] == FireSchool)
-                return spell.Controller.BoardZone.Any(m => m.Card.Id == "TSC_635" && !m.IsSilenced && !m.Untouchable) ? 2 : 0;
+            // (the legacy Fire spells of the Fire list count as Fire, a Dormant Radiance does not)
+            if (spell[GameTag.SPELL_SCHOOL] == FireSchool || SabberStoneCore.CardSets.Client.Sets.ScorchingWinds.IsFireSpell(spell))
+                return spell.Controller.BoardZone.Any(m => m.Card.Id == "TSC_635" && !m.IsSilenced && !m.Untouchable && !m.IsDormant) ? 2 : 0;
             if (spell[GameTag.SPELL_SCHOOL] != NatureSchool) return 0;
             int bonus = 0;
             foreach (var minion in spell.Controller.BoardZone)

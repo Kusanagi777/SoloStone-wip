@@ -5,6 +5,7 @@ using SabberStoneCore.CardSets.Client;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Loader;
 using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
 using SabberStoneCore.src.Loader;
 
 // Cards wave 4 (facts/README.md, sixth exception; CardSets/Client/AddedCards.cs), added in batches: rows the card file gained, and
@@ -64,6 +65,7 @@ internal static class CardsWave4Proof
         Client(wave.Concat(support).ToArray());
         Reprints(wave, rows, overrides);
         Play(wave);
+        Pending();
         Keys(wave.Concat(support).ToArray());
         Console.WriteLine($"PASS cards wave 4: {wave.Count} cards ({prior.Count} prior rows, {WaveGate.Ids.Count} behind the wave gate) and "
             + $"{support.Count} support rows");
@@ -157,7 +159,7 @@ internal static class CardsWave4Proof
         Console.WriteLine($"PASS cards wave 4 play: {AddedCards.Wave4.Count} cards play ({chosen} plays answer a choice)");
     }
 
-    private static void Choices(string id, int option)
+    private static void Choices(string id, int option, Action<Game, Controller> atChoice = null, bool extraFoe = false)
     {
         var game = Wave2Play.New();
         var player = game.Player1;
@@ -169,6 +171,7 @@ internal static class CardsWave4Proof
         Wave2Play.Summon(player, "GVG_085"); // a Divine Shield Mech: Spotlight (ETC_320), Wreck'em and Deck'em (TOY_603)
         player.BoardZone[0].Damage = 1; // a damaged minion: Shield of Honor (SCH_524)
         var foe = Wave2Play.Summon(game.Player2, "CS2_182");
+        if (extraFoe) Wave2Play.Summon(game.Player2, "CS2_182");
         Core2026Proof.Add(player, "EX1_043");
         var source = Core2026Proof.Add(player, id);
         player.BaseMana = 10; player.UsedMana = 0;
@@ -176,8 +179,10 @@ internal static class CardsWave4Proof
         var task = player.Options().Where(t => t.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD
             && t.Source?.Id == source.Id && (option == 0 || t.ChooseOne == option)).OrderBy(t => t.Target?.Id == foe.Id ? 0 : 1).FirstOrDefault();
         Check(task != null && game.Process(task), "legal play of " + id);
+        bool snapshotted = false;
         for (int i = 0; i < 4; i++)
         {
+            if (atChoice != null && !snapshotted && player.Choice != null) { snapshotted = true; atChoice(game, player); }
             // A decision battlecry (a suspended effect) is answered through the decision interface, a classic choice by ChooseTask;
             // the turn's own options are always pending.
             var pending = game.GetPendingDecisions().FirstOrDefault(d => d.Kind != SabberStoneCore.Model.Decisions.DecisionKind.Options);
@@ -191,6 +196,55 @@ internal static class CardsWave4Proof
         Check(player.Choice == null && game.GetPendingDecisions().All(d => d.Kind == SabberStoneCore.Model.Decisions.DecisionKind.Options), "no choice left: " + player.Choice?.ChoiceType + " "
             + string.Join(",", game.GetPendingDecisions().Select(d => d.Kind + "/" + d.ControllerId + "/" + d.Options.Count)));
         Wave2Play.End(game);
+    }
+
+    // A game can be saved while a wave-4 choice is pending, and the saved game, a clone and the game itself resolve it the same way:
+    // the two shared Discover helpers (DiscoverToHand, DiscoverFromDeck) and the follow-ups that carry entity ids (School Teacher
+    // TSC_052, Fracking WW_092, Rockets DED_525's chain, the two-round Discover GDB_479).
+    private static readonly string[] PendingCards =
+    {
+        "TOY_037", "TOY_046", "WON_116", // DiscoverToHand with a follow-up
+        "DED_002", "WC_803", "REV_901",  // DiscoverFromDeck (the last two need a Location / healing: skipped when nothing is asked)
+        "TSC_052", "WW_092", "DED_525", "GDB_479", "RLK_533", "MAW_002"
+    };
+    private static readonly HashSet<string> NeedsSetup = new HashSet<string>(StringComparer.Ordinal) { "WC_803", "REV_901", "MAW_002" };
+
+    private static void Pending()
+    {
+        int seen = 0;
+        foreach (string id in PendingCards)
+        {
+            bool pending = false;
+            try
+            {
+                Choices(id, 0, (game, player) => { pending = true; SnapshotWhilePending(id, game, player); }, extraFoe: true);
+            }
+            catch (Exception error) { Check(false, id + " pending-choice snapshot: " + error.GetBaseException().Message); }
+            Check(pending || NeedsSetup.Contains(id), id + " asks a choice in the proof's setup");
+            if (pending) seen++;
+        }
+        Console.WriteLine($"PASS cards wave 4 pending choices: {seen} cards saved, loaded and cloned while a choice was pending");
+    }
+
+    private static string Outcome(Controller p) => $"{p.HandZone.Count}/{p.BoardZone.Count}/{p.DeckZone.Count}/{p.Opponent.BoardZone.Count}/{p.Opponent.DeckZone.Count}/"
+        + $"{p.Hero.Armor}/{p.Opponent.Hero.Health}/{p.Choice?.Choices.Count}/{string.Join(",", p.HandZone.Select(c => c.Card.Id))}";
+
+    private static void SnapshotWhilePending(string id, Game game, Controller player)
+    {
+        byte[] before = game.SaveSnapshot(); // refused for a follow-up the snapshot cannot name
+        var loaded = Game.LoadSnapshot(before);
+        var clone = game.CloneExact();
+        Check(loaded.Player1.Choice != null && clone.Player1.Choice != null && loaded.Player1.Choice.Choices.SequenceEqual(player.Choice.Choices),
+            id + ": the choice is pending in the loaded game and the clone");
+        string loadedOutcome = null, cloneOutcome = null;
+        foreach (var copy in new[] { loaded, clone })
+        {
+            var p = copy.Player1;
+            Check(copy.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(p, p.Choice.Choices[0])), id + ": the choice is answered");
+            if (copy == loaded) loadedOutcome = Outcome(p); else cloneOutcome = Outcome(p);
+        }
+        Check(loadedOutcome == cloneOutcome, id + ": the loaded game and the clone resolve the choice alike: " + loadedOutcome + " vs " + cloneOutcome);
+        Check(before.SequenceEqual(game.SaveSnapshot()), id + ": answering a copy leaves the original game untouched");
     }
 
     // No earlier card takes a new wave-4 row's dbf as its identity; the wave's own snapshot continuation keys are counted.

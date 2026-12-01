@@ -36,6 +36,10 @@ namespace SabberStoneCore.CardSets.Standard
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
             // RLK_533 SPELL 3 (Warlock): draw 3 cards; choose one to discard
+            var rlk533 = Follow("RLK_533", (g, c, s, chosen, d) =>
+            {
+                if (chosen != null && chosen.Zone == c.HandZone) Generic.DiscardBlock.Invoke(c, chosen);
+            });
             cards.Add("RLK_533", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
@@ -49,10 +53,7 @@ namespace SabberStoneCore.CardSets.Standard
                     if (drawn.Count == 0) return;
                     if (drawn.Count == 1) { Generic.DiscardBlock.Invoke(controller, drawn[0]); return; }
                     Generic.CreateChoice.Invoke(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, drawn.Select(p => p.Id).ToList());
-                    controller.Choice.AfterChooseTask = new CustomTask((g, c, s, chosen, st) =>
-                    {
-                        if (chosen != null && chosen.Zone == c.HandZone) Generic.DiscardBlock.Invoke(c, chosen);
-                    });
+                    controller.Choice.AfterChooseTask = FollowUp(rlk533);
                 })
             }));
             // RLK_541 MINION 3/?/5 (Mage, Elemental, Legendary): your Arcane spells cast twice (RepeatRules.ArcaneSpells)
@@ -427,13 +428,14 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("RLK_833", new CardDef(new Power { DeathrattleTask = new SummonTask("RLK_833t", SummonSide.DEATHRATTLE) }));
             cards.Add("RLK_833t", new CardDef());
             // RLK_834 MINION 2/?/3 (Neutral, Undead): Battlecry: Discover a spell; if a friendly Undead died after your last turn, it costs (2) less (RLK_834e)
+            var rlk834 = Follow("RLK_834", (g, c, s, chosen, d) => { if (d[0] == 1) Enchant(g, "RLK_834e", s, chosen); });
             cards.Add("RLK_834", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     bool cheaper = UndeadDiedSinceLastTurn(game, controller);
                     DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.SPELL, CardClass.INVALID, c => true)),
-                        (g, c, s, chosen) => { if (cheaper) Enchant(g, "RLK_834e", s, chosen); });
+                        rlk834, new[] { cheaper ? 1 : 0 });
                 })
             }));
             cards.Add("RLK_834e", CostsLess(2));

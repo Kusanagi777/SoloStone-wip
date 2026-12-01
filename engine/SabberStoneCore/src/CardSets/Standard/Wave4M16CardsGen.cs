@@ -104,7 +104,8 @@ namespace SabberStoneCore.CardSets.Standard
 
         /// <summary>The Locations a card may create: collectible, implemented, legal in the match's format (the random pool leaves Locations out).</summary>
         internal static Card[] LocationPool(IEntity source) => Cards.All.Where(c => c.Type == CardType.LOCATION && c.Collectible && c.Implemented
-            && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c)).ToArray();
+            && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c))
+            .GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
 
         internal static bool IsBattlecryMinion(IPlayable p) => p is Minion && p.Card[GameTag.BATTLECRY] == 1;
 

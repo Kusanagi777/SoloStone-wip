@@ -32,6 +32,8 @@ namespace SabberStoneCore.CardSets.Standard
 
         // Goliath: each rocket is a pick among the enemy minions (a Choice of their entities, the next rocket's Choice chained as its NextChoice);
         // with one target left the rockets all go to it without asking
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> RocketsFollow;
+
         private static void Rockets(Game game, Controller controller, IEntity source, int left, Choice parent)
         {
             while (left > 0)
@@ -45,11 +47,7 @@ namespace SabberStoneCore.CardSets.Standard
                     continue;
                 }
                 int remaining = left - 1;
-                var after = new CustomTask((g, player, src, chosen, _) =>
-                {
-                    if (chosen is Minion hit && hit.Zone == player.Opponent.BoardZone) Generic.DamageCharFunc((IPlayable)src, hit, 2, false);
-                    Rockets(g, player, src, remaining, player.Choice);
-                });
+                var after = FollowUp(RocketsFollow, new[] { remaining }, false);
                 if (parent == null)
                 {
                     if (!Generic.CreateChoice.Invoke(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, targets.Select(m => m.Id).ToList())) return;
@@ -79,6 +77,11 @@ namespace SabberStoneCore.CardSets.Standard
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
+            RocketsFollow = Follow("DED_525", (g, player, src, chosen, d) =>
+            {
+                if (chosen is Minion hit && hit.Zone == player.Opponent.BoardZone) Generic.DamageCharFunc((IPlayable)src, hit, 2, false);
+                Rockets(g, player, src, d[0], player.Choice);
+            });
             // DED_001 MINION 1/1/1 (Druid, Choose One): EX1_165's pattern, DED_001at Shark (3/1 Rush) or DED_001bt Turtle (1/3 Taunt); Choose Both DED_001c
             cards.Add("DED_001", new CardDef(new Power { PowerTask = new TransformTask("DED_001c", EntityType.SOURCE) }));
             cards.Add("DED_001a", new CardDef(new Power { PowerTask = new TransformTask("DED_001at", EntityType.SOURCE) }));

@@ -219,15 +219,15 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // BAR_081 MINION 4/5/4 (Neutral, Pirate): Discover a card of the opponent's deck; they draw theirs as well
+            var bar081 = Follow("BAR_081", (g, c, s, chosen, d) =>
+            {
+                var theirs = c.Opponent.DeckZone.FirstOrDefault(p => p.Card.IsSameCardAs(chosen.Card));
+                if (theirs != null) Generic.Draw(c.Opponent, theirs);
+            });
             cards.Add("BAR_081", new CardDef(new Power
             {
                 PowerTask = new CustomTask((game, controller, source, target, stack) =>
-                    DiscoverToHand(game, controller, source, Offer(game, controller.Opponent.DeckZone.Select(p => p.Card)),
-                        (g, c, s, chosen) =>
-                        {
-                            var theirs = c.Opponent.DeckZone.FirstOrDefault(p => p.Card.IsSameCardAs(chosen.Card));
-                            if (theirs != null) Generic.Draw(c.Opponent, theirs);
-                        }))
+                    DiscoverToHand(game, controller, source, Offer(game, controller.Opponent.DeckZone.Select(p => p.Card)), bar081))
             }));
             // BAR_305 SPELL 0 (Mage, Frost): Rank 1, freeze a random enemy minion; Rank 2 two, Rank 3 three
             cards.Add("BAR_305", Rank(null, FreezeRandom(1)));

@@ -55,13 +55,13 @@ namespace SabberStoneCore.CardSets.Standard
         }
 
         /// <summary>Deal 4 damage to the lowest Health enemy (Barrel of Sludge).</summary>
-        internal static void BarrelBlast(Game game, Controller controller, IEntity source)
+        internal static void BarrelBlast(Game game, Controller controller, IEntity source, bool spell = false)
         {
             var targets = LivingEnemies(controller);
             if (targets.Count == 0) return;
             int low = targets.Min(t => t.Health);
             var pick = PickOne(game, targets.Where(t => t.Health == low).ToList());
-            if (pick != null) Generic.DamageCharFunc((IPlayable)source, pick, 4, false);
+            if (pick != null) Generic.DamageCharFunc((IPlayable)source, pick, 4, spell);
         }
 
         internal static void FuelDraw(Controller controller)

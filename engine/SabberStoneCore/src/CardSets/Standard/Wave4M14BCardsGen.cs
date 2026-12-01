@@ -276,15 +276,16 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             // YOG_507 SPELL 2 (Mage, Rare): discover a spell; if you have enough Mana to play it, cast a copy of it at a random enemy
+            var yog507 = Follow("YOG_507", (g, c, s, chosen, d) =>
+            {
+                if (chosen.Cost <= c.RemainingMana) Recast(g, c, chosen.Card, 0, null, true);
+            });
             cards.Add("YOG_507", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var pool = PoolOf(source, CardType.SPELL, CardClass.INVALID, c => true);
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) =>
-                    {
-                        if (chosen.Cost <= c.RemainingMana) Recast(g, c, chosen.Card, 0, null, true);
-                    });
+                    DiscoverToHand(game, controller, source, Offer(game, pool), yog507);
                 })
             }));
             // YOG_508 SPELL 2 (Priest): choose a character; if it's friendly, restore 6 Health; if it's an enemy, deal 3 damage
@@ -311,15 +312,16 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             cards.Add("YOG_509e", PlusPlus(2));
             // YOG_511 SPELL 1 (Death Knight): discover a weapon; spend 3 Corpses to give it +1/+1 (YOG_511e)
+            var yog511 = Follow("YOG_511", (g, c, s, chosen, d) =>
+            {
+                if (CorpseRules.TrySpend(c, 3, s)) Enchant(g, "YOG_511e", s, chosen);
+            });
             cards.Add("YOG_511", new CardDef(new Power
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     var pool = PoolOf(source, CardType.WEAPON, CardClass.INVALID, c => true);
-                    DiscoverToHand(game, controller, source, Offer(game, pool), (g, c, s, chosen) =>
-                    {
-                        if (CorpseRules.TrySpend(c, 3, s)) Enchant(g, "YOG_511e", s, chosen);
-                    });
+                    DiscoverToHand(game, controller, source, Offer(game, pool), yog511);
                 })
             }));
             cards.Add("YOG_511e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(1), new Effect(GameTag.DURABILITY, EffectOperator.ADD, 1)) }));
