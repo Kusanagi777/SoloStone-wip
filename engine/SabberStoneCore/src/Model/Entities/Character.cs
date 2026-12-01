@@ -367,7 +367,7 @@ namespace SabberStoneCore.Model.Entities
 				return CardSets.DungeonRun.DungeonRunShrines.Redirect(enemy, source, damage);
 
 			// ULDA_714 In the Face (phase 8 family 06): "Heroes take double damage" (EncounterRules.HeroDamageDouble), before the cap below.
-			if (hero != null && damage > 0) damage = Actions.EncounterRules.HeroDamageTaken(hero, damage);
+			if (hero != null && damage > 0) damage = Actions.EncounterRules.HeroDamageTaken(hero, Actions.EncounterRules.VoidtouchedExtra(hero, damage));
 
 			// LOE_119 Animated Armor (phase 8 family 02): "Your hero can only take 1 damage at a time" (EncounterRules.HeroDamageCap).
 			if (hero != null && damage > 1) damage = Actions.EncounterRules.CapHeroDamage(hero, damage);

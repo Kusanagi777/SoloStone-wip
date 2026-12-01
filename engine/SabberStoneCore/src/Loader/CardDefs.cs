@@ -106,6 +106,8 @@ namespace SabberStoneCore.src.Loader
 			Wave4M3CardsGen.AddAll(_cardDefsDic);
 			// Cards wave 4, batch M4: Forged in the Barrens, its mini-set and an event card.
 			Wave4M4CardsGen.AddAll(_cardDefsDic);
+			// Cards wave 4, batch M5: United in Stormwind.
+			Wave4M5CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).

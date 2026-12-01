@@ -160,6 +160,7 @@ namespace SabberStoneCore.Model.Entities
 			}
 
 			Game.TriggerManager.OnEquipWeaponTrigger(weapon);
+			Actions.HeroAttackRules.Equipped(this, weapon);
 		}
 
 		/// <summary>

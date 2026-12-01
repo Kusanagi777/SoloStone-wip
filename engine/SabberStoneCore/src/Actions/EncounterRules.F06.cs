@@ -108,6 +108,17 @@ namespace SabberStoneCore.Actions
 		internal static int HeroDamageTaken(Hero hero, int damage) =>
 			damage > 0 && hero != null && (hero.Controller[HeroDamageDouble] != 0 || CursedBlade(hero)) ? DamageArithmetic.Add(damage, damage) : damage;
 
+		/// <summary>SW_446 Voidtouched Attendant (cards wave 4): "Both heroes take one extra damage from all sources", one for each awake Attendant on either board.</summary>
+		internal static int VoidtouchedExtra(Hero hero, int damage)
+		{
+			if (damage <= 0 || hero == null) return damage;
+			int extra = 0;
+			foreach (var controller in new[] { hero.Game.Player1, hero.Game.Player2 })
+				foreach (var minion in controller.BoardZone)
+					if (minion.Card.Id == "SW_446" && !minion.IsSilenced && !minion.IsDormant) extra++;
+			return extra == 0 ? damage : DamageArithmetic.Add(damage, extra);
+		}
+
 		/// <summary>LOE_118 Cursed Blade (cards wave 4): "Double all damage dealt to your hero" while the weapon is equipped and not silenced.</summary>
 		private static bool CursedBlade(Hero hero) => hero.Weapon != null && hero.Weapon.Card.Id == "LOE_118" && hero.Weapon[GameTag.SILENCED] == 0;
 
