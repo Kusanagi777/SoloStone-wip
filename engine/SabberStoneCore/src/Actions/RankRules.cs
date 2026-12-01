@@ -14,18 +14,26 @@ namespace SabberStoneCore.Actions
     public static class RankRules
     {
         // The base ids of the families: id (Rank 1), id + "t" (Rank 2), id + "t2" (Rank 3)
-        private static readonly HashSet<string> Families = new HashSet<string>
+        private static readonly string[] Families =
         {
             "BAR_034", "BAR_044", "BAR_305", "BAR_314", "BAR_319", "BAR_536", "BAR_842", "BAR_880", "BAR_891", "BAR_914"
         };
 
-        /// <summary>The next rank's card id and the Mana Crystals it needs, or null for a card that is no rank below Rank 3.</summary>
-        internal static (string Next, int Mana)? NextRank(string cardId)
+        private static readonly Dictionary<string, (string Next, int Mana)> Table = BuildTable();
+
+        private static Dictionary<string, (string Next, int Mana)> BuildTable()
         {
-            if (Families.Contains(cardId)) return (cardId + "t", 5);
-            if (cardId.EndsWith("t") && Families.Contains(cardId.Substring(0, cardId.Length - 1))) return (cardId + "2", 10);
-            return null;
+            var table = new Dictionary<string, (string Next, int Mana)>(System.StringComparer.Ordinal);
+            foreach (string id in Families)
+            {
+                table[id] = (id + "t", 5);
+                table[id + "t"] = (id + "t2", 10);
+            }
+            return table;
         }
+
+        /// <summary>The next rank's card id and the Mana Crystals it needs, or null for a card that is no rank below Rank 3.</summary>
+        internal static (string Next, int Mana)? NextRank(string cardId) => Table.TryGetValue(cardId, out var next) ? next : ((string, int)?)null;
 
         [System.ThreadStatic] private static bool _running;
 

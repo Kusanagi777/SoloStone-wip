@@ -276,7 +276,24 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("BAR_314", Rank(null, new DamageTask(1, EntityType.OP_MINIONS, true)));
             cards.Add("BAR_314t", Rank(null, new DamageTask(2, EntityType.OP_MINIONS, true)));
             cards.Add("BAR_314t2", Rank(null, new DamageTask(3, EntityType.OP_MINIONS, true)));
-            // BAR_315 Serena Bloodfeather is left out (the steal of Attack and Health until it has more)
+            // BAR_315 MINION 2/1/1 (Priest, Legendary): choose an enemy minion; Attack and Health are stolen from it until this has more of each
+            // (the least amount that leaves this above it: BAR_315e1 and BAR_315e2 give it, BAR_315e3 and BAR_315e4 take it: the amount, negative for the taking ones, is in script data)
+            cards.Add("BAR_315", new CardDef(Req(PlayReq.REQ_TARGET_IF_AVAILABLE, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET), new Power
+            {
+                PowerTask = new CustomTask((game, controller, source, target, stack) =>
+                {
+                    if (!(source is Minion me) || !(target is Minion foe) || foe.Zone != foe.Controller.BoardZone) return;
+                    // the least n with mine + n > theirs - n
+                    int Steal(int mine, int theirs, int floor) => Math.Min(theirs < mine ? 0 : (theirs - mine) / 2 + 1, Math.Max(0, theirs - floor));
+                    int attack = Steal(me.AttackDamage, foe.AttackDamage, 0), health = Steal(me.Health, foe.Health, 1);
+                    if (attack > 0) { Enchant(game, "BAR_315e1", source, me, attack); Enchant(game, "BAR_315e3", source, foe, -attack); }
+                    if (health > 0) { Enchant(game, "BAR_315e2", source, me, health); Enchant(game, "BAR_315e4", source, foe, -health); }
+                })
+            }));
+            cards.Add("BAR_315e1", new CardDef(new Power { Enchant = Enchants.Enchants.AddAttackScriptTag }));
+            cards.Add("BAR_315e2", new CardDef(new Power { Enchant = Enchants.Enchants.AddHealthScriptTag }));
+            cards.Add("BAR_315e3", new CardDef(new Power { Enchant = Enchants.Enchants.AddAttackScriptTag }));
+            cards.Add("BAR_315e4", new CardDef(new Power { Enchant = Enchants.Enchants.AddHealthScriptTag }));
             // BAR_316 MINION 4/4/4 (Rogue): 2 damage to a character, 4 if this entered your hand this turn (the hand-entry history)
             cards.Add("BAR_316", new CardDef(OptionalTarget, new Power
             {
