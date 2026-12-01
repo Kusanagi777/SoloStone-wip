@@ -21,7 +21,9 @@ namespace SabberStoneCore.Actions
         internal static void OnHandEntry(IPlayable entity)
         {
             if (!HasQuickdraw(entity.Card)) return;
-            entity[Entered] = entity.Game.Turn;
+            // Cards the first player holds before turn 1 (the opening hand and mulligan replacements) count as entering on turn 1.
+            var game = entity.Game;
+            entity[Entered] = game.Turn == 0 && entity.Controller == game.FirstPlayer ? 1 : game.Turn;
             entity[State] = 0;
         }
 

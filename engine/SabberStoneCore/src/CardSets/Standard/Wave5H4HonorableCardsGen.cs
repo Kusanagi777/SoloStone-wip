@@ -43,15 +43,8 @@ namespace SabberStoneCore.CardSets.Standard
             if (pick != null) Summon(game, controller, source, pick.Id);
         });
 
-        /// <summary>The 2/2 Wolf with Stealth of Direwolf Commander: the data has no row for it, so it is the Wolf token (LOOT_077t) with its stats set.</summary>
-        private static void SummonWolf(Game game, Controller controller, IEntity source)
-        {
-            var wolf = Summon(game, controller, source, "LOOT_077t");
-            if (wolf == null) return;
-            wolf.AttackDamage = 2;
-            wolf.Health = 2;
-            wolf.HasStealth = true;
-        }
+        /// <summary>The 2/2 Frostwolf Cub with Stealth of Direwolf Commander (AV_124 names it by tag 1452).</summary>
+        private static void SummonWolf(Game game, Controller controller, IEntity source) => Summon(game, controller, source, "AV_211t");
 
         private static void SpellHonorable(Game game, Controller controller, IEntity source, ICharacter target, int amount)
         {

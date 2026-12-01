@@ -348,7 +348,11 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    if (target is Minion m && !m.ToBeDestroyed && !m.IsDead) m.Destroy();
+                    if (target is Minion m && !m.ToBeDestroyed && !m.IsDead)
+                    {
+                        if (StarshipRules.IsShipCard(m.Card) && m.IsDormant) StarshipRules.Destroy(m);
+                        else m.Destroy();
+                    }
                 })
             }) { Configure = card => card.SourceTargetingPredicate = (_, t) => t is Minion m && (StarshipRules.IsPiece(m.Card) || StarshipRules.IsShipCard(m.Card)) });
 

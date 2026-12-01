@@ -38,7 +38,8 @@ namespace SabberStoneCore.Actions
             if (source.Controller != game.CurrentPlayer) return;
             if (Readers.Contains(victim.Card.Id)) victim[Killed] = 1;
             IPlayable holder = source is Hero hero ? (combat ? hero.Weapon : null) : source;
-            if (holder?.Card.Power?.HonorableKillTask != null)
+            // A silenced minion loses its own Honorable Kill (auras that grant one still apply).
+            if (holder?.Card.Power?.HonorableKillTask != null && !(holder is Minion silenced && silenced.IsSilenced))
                 game.TaskQueue.Enqueue(holder.Card.Power.HonorableKillTask, source.Controller, holder, victim);
             if (source is Minion m && m.Zone?.Type == Zone.PLAY)
                 foreach (ISimpleTask granted in Granted(m))

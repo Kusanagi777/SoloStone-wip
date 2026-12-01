@@ -102,7 +102,7 @@ namespace SabberStoneCore.CardSets.Standard
             // YOP_010 MINION 3/4/4 (Paladin, Beast): Divine Shield, Dormant for 2 turns. Spellburst: give your minions Divine Shield
             cards.Add("YOP_010", new CardDef(SbPower((game, controller, source, spell) =>
             {
-                foreach (var m in controller.BoardZone.ToArray()) m[GameTag.DIVINE_SHIELD] = 1;
+                foreach (var m in controller.BoardZone.ToArray()) if (!m.Untouchable) m[GameTag.DIVINE_SHIELD] = 1;
             })) { Configure = card => card.Dormant = Dormant2() });
             // YOP_018 MINION 5/4/? (Neutral, Legendary): Battlecry: Discover a Dual Class spell from any class. Spellburst: get another copy of it
             cards.Add("YOP_018", new CardDef(new Power

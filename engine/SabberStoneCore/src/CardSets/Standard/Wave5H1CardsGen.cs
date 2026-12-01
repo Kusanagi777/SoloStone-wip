@@ -272,7 +272,7 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     AddCardToHand(controller, Cards.FromId("RLK_222t2"));
-                    if (Thirsty(source)) controller.Hero.Armor += 5;
+                    if (Thirsty(source)) Do(new ArmorTask(5), game, controller, source);
                 })
             }) { Configure = ManaPowered });
             // RLK_222t2 MINION 8/8/8 (Neutral, Legendary): Battlecry: deal 7 damage randomly split between all enemies. Manathirst: 14 instead

@@ -19,7 +19,7 @@ namespace SabberStoneCore.Actions
     /// effects (each piece's enchantment row), and the pieces' "when this is launched" effects (and the Battlecries that "also trigger on
     /// launch") happen. After a launch the next Piece death builds a new Starship that carries nothing of the old one.
     /// Retail details the wiki does not give, and the reading taken:
-    ///  - the stats a piece adds are its Attack and its Health (BaseHealth) when it died; a piece that dies with a full board adds nothing
+    ///  - the stats a piece adds are the base Attack and Health of its card (buffs do not carry over), and a silenced piece adds nothing; a piece that dies with a full board adds nothing
     ///    (no Starship can be summoned) and one that dies while the Starship is being built always adds;
     ///  - a Starship needs at least one piece, so a Starship destroyed while being built takes its pieces with it;
     ///  - the launch is recorded as the same action as the Old Gods' ability (ActivateOldGodTask on the Starship), with no new task type;
@@ -40,6 +40,18 @@ namespace SabberStoneCore.Actions
         internal const GameTag PieceCount = (GameTag)31460, Discount = (GameTag)31461, Launches = (GameTag)31462, LastShip = (GameTag)31463, Busy = (GameTag)31464;
         private const int PieceBase = 50000, RecordBase = 51000, RecordStride = 512, MaxPieces = 500, LaunchCost = 5, Header = 3;
         public const string TrackerId = "GDB_100e1", AssemblyId = "GDB_100e3";
+
+        [ThreadStatic] private static bool _removing;
+        /// <summary>True while Star Vulpera removes a Starship that is being built (the Dormant guard otherwise makes Destroy a no-op).</summary>
+        internal static bool Removing => _removing;
+
+        /// <summary>Destroys a Starship that is being built (Star Vulpera); every other destroy effect leaves it alone, as with Dormant minions.</summary>
+        public static void Destroy(Minion ship)
+        {
+            _removing = true;
+            try { ship.Destroy(); }
+            finally { _removing = false; }
+        }
 
         public static bool IsInternalTag(GameTag tag)
         {
@@ -134,7 +146,9 @@ namespace SabberStoneCore.Actions
             if (!IsPiece(dead.Card)) return;
             var owner = dead.Controller;
             var card = dead.Card;
-            int attack = Math.Max(0, dead.AttackDamage), health = Math.Max(0, dead.BaseHealth);
+            // A silenced piece contributes nothing; a piece adds the base stats of its card (buffs are not carried over).
+            if (dead.IsSilenced) return;
+            int attack = Math.Max(0, card.ATK), health = Math.Max(0, card.Health);
             dead.Game.TaskQueue.Enqueue(new CustomTask((g, c, s, t, stack) => AddPiece(c, card, attack, health)), owner, dead, null,
                 deathId: dead.Id, deathOrder: dead.OrderOfPlay);
         }

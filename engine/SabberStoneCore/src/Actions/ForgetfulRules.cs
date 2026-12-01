@@ -34,9 +34,9 @@ namespace SabberStoneCore.Actions
             if (!(source is Minion attacker) || !(game.CurrentEventData?.EventTarget is ICharacter original)) return;
             var others = new List<ICharacter>();
             foreach (var m in attacker.Controller.Opponent.BoardZone)
-                if (m != original && !m.ToBeDestroyed && !m.IsDead && !m.Untouchable && !m.HasStealth && !m.IsImmune) others.Add(m);
+                if (m != original && !m.ToBeDestroyed && !m.IsDead && !m.Untouchable) others.Add(m);
             var hero = attacker.Controller.Opponent.Hero;
-            if (hero != original && !hero.IsImmune) others.Add(hero);
+            if (hero != original) others.Add(hero);
             if (others.Count == 0 || !Coin(game)) return;
             ICharacter pick = others.Count == 1 ? others[0] : others[game.Random.Next(others.Count)];
             game.ProposedDefender = pick.Id;

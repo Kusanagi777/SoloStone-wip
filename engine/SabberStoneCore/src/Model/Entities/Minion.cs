@@ -685,7 +685,7 @@ namespace SabberStoneCore.Model.Entities
 
 			set
 			{
-				if (value && IsDormant && !Actions.StarshipRules.IsShipCard(Card)) return;
+				if (value && IsDormant && !Actions.StarshipRules.Removing) return;
 				// Destroying it explicitly, or resetting it, ends the damage-only wound.
 				NativeTags.Remove(Actions.HealingRules.DamageWound);
 				if (value == base.ToBeDestroyed)

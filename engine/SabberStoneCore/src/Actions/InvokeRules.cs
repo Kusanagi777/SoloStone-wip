@@ -12,8 +12,8 @@ namespace SabberStoneCore.Actions
     /// controller), upgrades the player's Galakrond hero card in the hand and the deck at the second and fourth Invoke (the card
     /// becomes its next row, DRG_6x0 -> DRG_6x0t2 -> DRG_6x0t3) and triggers the effect of Galakrond's Hero Power (a recipe per
     /// Galakrond, declared by the cards). With no Galakrond in the hand, the deck or in play (the hero) the Invoke only counts and
-    /// has no effect. The main Galakrond is the hero when the player is Galakrond, otherwise the Galakrond of the player's class if
-    /// there is one, else the first in the hand, then the deck. "If you've Invoked twice" reads the counter (two or more).
+    /// has no effect. The main Galakrond is the first one the player gains (the Galakrond of the player's class among several in the starting
+    /// deck, else the first in the hand, then the deck) and stays so even when that card is gone; playing a Galakrond hero card replaces it. "If you've Invoked twice" reads the counter (two or more).
     /// </summary>
     public static class InvokeRules
     {
@@ -54,16 +54,37 @@ namespace SabberStoneCore.Actions
         public static string MainLine(Controller controller)
         {
             var hero = controller.Hero?.Card;
-            if (IsGalakrond(hero)) return Line(hero);
+            // Playing a Galakrond hero card makes that version the main one.
+            if (IsGalakrond(hero)) return Remember(controller, Line(hero));
+            // The first Galakrond gained stays the main one for the rest of the game, even when the card is gone.
+            var stored = controller[MainTag] != 0 ? Cards.FromAssetId(controller[MainTag]) : null;
+            if (stored != null) return stored.Id;
             Card pick = null;
             foreach (var card in controller.HandZone.Concat(controller.DeckZone))
             {
                 if (!IsGalakrond(card.Card)) continue;
-                if (card.Card.Class == controller.HeroClass) return Line(card.Card);
+                if (card.Card.Class == controller.HeroClass) { pick = card.Card; break; }
                 pick ??= card.Card;
             }
-            return pick == null ? null : Line(pick);
+            return pick == null ? null : Remember(controller, Line(pick));
         }
+
+        private static string Remember(Controller controller, string line)
+        {
+            var row = Cards.FromId(line);
+            if (row != null) controller[MainTag] = row.AssetId;
+            return line;
+        }
+
+        /// <summary>A card entered the hand: the first Galakrond gained becomes the main one.</summary>
+        internal static void OnHandEntered(Controller controller, IPlayable card)
+        {
+            if (card != null && controller[MainTag] == 0 && IsGalakrond(card.Card)) MainLine(controller);
+        }
+
+        /// <summary>The main Galakrond of the player (asset id of its base row); private, set at the first Galakrond gained.</summary>
+        internal const GameTag MainTag = (GameTag)31475;
+        public static bool IsInternalTag(GameTag tag) => tag == MainTag;
 
         /// <summary>One Invoke: count it, upgrade the Galakrond cards at the second and fourth, trigger the Invoke effect.</summary>
         public static void Invoke(Game game, Controller controller, IEntity source)
