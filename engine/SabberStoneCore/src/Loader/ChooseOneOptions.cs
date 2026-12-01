@@ -54,6 +54,8 @@ namespace SabberStoneCore.Loader
                 case "CORE_EX1_165": return new[] { Cards.FromId("EX1_165a"), Cards.FromId("EX1_165b") };
                 case "CORE_ICC_047": return new[] { Cards.FromId("ICC_047a"), Cards.FromId("ICC_047b") };
                 case "CORE_ICC_051": return new[] { Cards.FromId("ICC_051a"), Cards.FromId("ICC_051b") };
+                // Cards wave 4: Rising Winds and its Twinspell copy
+                case "YOD_001": case "YOD_001ts": return new[] { Cards.FromId("YOD_001b"), Cards.FromId("YOD_001c") };
                 case "CORE_NEW1_008": return new[] { Cards.FromId("NEW1_008a"), Cards.FromId("NEW1_008b") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }

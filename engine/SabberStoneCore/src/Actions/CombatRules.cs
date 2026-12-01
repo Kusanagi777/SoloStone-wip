@@ -39,8 +39,16 @@ namespace SabberStoneCore.Actions
         }
 
         // A hero's Mega-Windfury may come from its weapon (LOOTA_821 Vorpal Dagger), as its Windfury does (Hero.HasWindfury).
+        // DAL_742 Whirlwind Tempest (cards wave 4): its controller's minions with Windfury have Mega-Windfury while it is unsilenced.
         public static int AttackLimit(ICharacter source) => source[GameTag.MEGA_WINDFURY] > 0 || source is Hero hero && hero.WeaponHasMegaWindfury
-            ? 4 : source.HasWindfury ? 2 : 1;
+            || source is Minion windfury && windfury.HasWindfury && WhirlwindTempest(windfury.Controller) ? 4 : source.HasWindfury ? 2 : 1;
+
+        private static bool WhirlwindTempest(Controller controller)
+        {
+            foreach (var minion in controller.BoardZone)
+                if (minion.Card.Id == "DAL_742" && !minion.IsSilenced) return true;
+            return false;
+        }
 
         // A character a triggered or forced attack may involve: in play, not mortally wounded (0 or less Health), not pending
         // destroy, and not a permanent or a dormant minion. Retail skips such an attack: nothing is proposed and no attack trigger

@@ -24,6 +24,8 @@ namespace SabberStoneCore.CardSets.Client
     /// remaining trivial and easy cards, among them unscripted stubs the frozen lists hold (rows the file already had,
     /// <see cref="Wave3PriorRows"/>); those are behind the wave gate (<see cref="WaveGate"/>): every Implemented filter of
     /// random generation and of the Dungeon Run reads them as the stubs they were, so no draw moves.
+    /// Wave 4 (2026-11-30, in batches): the medium cards, existing mechanics under new effect wording, scripted from the engine's tasks
+    /// (Wave4*CardsGen; its stubs the frozen lists hold are behind the gate as wave 3's are).
     /// Every rule that keeps a wave out asks <see cref="Contains"/>, which covers every wave.
     /// </summary>
     public static class AddedCards
@@ -271,15 +273,73 @@ namespace SabberStoneCore.CardSets.Client
             "ULD_190", "ULD_191", "ULD_193", "ULD_271", "ULD_272", "ULD_280", "ULD_450", "ULD_723",
         });
 
+        /// <summary>
+        /// Wave 4 (2026-11-30, in batches), ordinal: Descent of Dragons, Saviors of Uldum and Year of the Dragon cards and a few older
+        /// ones with effect wording the engine had no card for, scripted from the engine's tasks (Wave4M1CardsGen; later batches add
+        /// their own lists). Same ids as overrides `waves` entry 4. Collectible cards only.
+        /// </summary>
+        public static IReadOnlyList<string> Wave4 { get; } = Array.AsReadOnly(new string[]
+        {
+            // M1 BEGIN
+            "AT_067", "DAL_742", "DRG_006", "DRG_007", "DRG_022", "DRG_025", "DRG_033", "DRG_034",
+            "DRG_035", "DRG_036", "DRG_049", "DRG_055", "DRG_056", "DRG_057", "DRG_058", "DRG_059",
+            "DRG_060", "DRG_062", "DRG_063", "DRG_064", "DRG_071", "DRG_072", "DRG_074", "DRG_075",
+            "DRG_076", "DRG_077", "DRG_078", "DRG_088", "DRG_089", "DRG_091", "DRG_092", "DRG_095",
+            "DRG_096", "DRG_104", "DRG_109", "DRG_201", "DRG_204", "DRG_207", "DRG_209", "DRG_223",
+            "DRG_224", "DRG_231", "DRG_232", "DRG_233", "DRG_235", "DRG_254", "DRG_257", "DRG_304",
+            "DRG_307", "DRG_311", "DRG_314", "DRG_315", "DRG_318", "DRG_320", "DRG_322", "DRG_402",
+            "GVG_016", "GVG_077", "GVG_092", "LOE_073", "LOE_118", "ULD_137", "ULD_139", "ULD_156",
+            "ULD_157", "ULD_160", "ULD_161", "ULD_162", "ULD_163", "ULD_167", "ULD_170", "ULD_182",
+            "ULD_189", "ULD_197", "ULD_198", "ULD_214", "ULD_238", "ULD_276", "ULD_289", "ULD_324",
+            "ULD_413", "ULD_702", "ULD_703", "ULD_706", "ULD_708", "ULD_712", "ULD_715", "ULD_717",
+            "ULD_719", "YOD_001", "YOD_004", "YOD_005", "YOD_006", "YOD_007", "YOD_009", "YOD_012",
+            "YOD_013", "YOD_014", "YOD_015", "YOD_017", "YOD_022", "YOD_023", "YOD_024", "YOD_025",
+            "YOD_028", "YOD_029", "YOD_030", "YOD_032", "YOD_033", "YOD_035", "YOD_036", "YOD_038",
+            "YOD_040", "YOD_041", "YOD_042",
+            // M1 END
+        });
+
+        /// <summary>The rows wave 4 added for its cards' tokens, Choose One options and enchantments, ordinal (as <see cref="Wave2Support"/>).</summary>
+        public static IReadOnlyList<string> Wave4Support { get; } = Array.AsReadOnly(new string[]
+        {
+            // SUPPORT BEGIN
+            "YOD_001b", "YOD_001c", "YOD_001t", "YOD_001ts", "YOD_005e", "YOD_005ts", "YOD_009h", "YOD_012ts",
+            "YOD_015e", "YOD_029t", "YOD_033e", "YOD_038t", "YOD_041t",
+            // SUPPORT END
+        });
+
+        /// <summary>
+        /// The wave-4 cards whose rows the file already had (unscripted stubs until their wave), ordinal, as <see cref="Wave3PriorRows"/>:
+        /// rows, identity keys and continuation keys stay what they were; one the frozen legacy lists hold is behind the wave gate.
+        /// </summary>
+        public static IReadOnlyList<string> Wave4PriorRows { get; } = Array.AsReadOnly(new string[]
+        {
+            // PRIOR BEGIN
+            "AT_067", "DAL_742", "DRG_006", "DRG_007", "DRG_022", "DRG_025", "DRG_033", "DRG_034",
+            "DRG_035", "DRG_036", "DRG_049", "DRG_055", "DRG_056", "DRG_057", "DRG_058", "DRG_059",
+            "DRG_060", "DRG_062", "DRG_063", "DRG_064", "DRG_071", "DRG_072", "DRG_074", "DRG_075",
+            "DRG_076", "DRG_077", "DRG_078", "DRG_088", "DRG_089", "DRG_091", "DRG_092", "DRG_095",
+            "DRG_096", "DRG_104", "DRG_109", "DRG_201", "DRG_204", "DRG_207", "DRG_209", "DRG_223",
+            "DRG_224", "DRG_231", "DRG_232", "DRG_233", "DRG_235", "DRG_254", "DRG_257", "DRG_304",
+            "DRG_307", "DRG_311", "DRG_314", "DRG_315", "DRG_318", "DRG_320", "DRG_322", "DRG_402",
+            "GVG_016", "GVG_077", "GVG_092", "LOE_073", "LOE_118", "ULD_137", "ULD_139", "ULD_156",
+            "ULD_157", "ULD_160", "ULD_161", "ULD_162", "ULD_163", "ULD_167", "ULD_170", "ULD_182",
+            "ULD_189", "ULD_197", "ULD_198", "ULD_214", "ULD_238", "ULD_276", "ULD_289", "ULD_324",
+            "ULD_413", "ULD_702", "ULD_703", "ULD_706", "ULD_708", "ULD_712", "ULD_715", "ULD_717",
+            "ULD_719",
+            // PRIOR END
+        });
+
         /// <summary>Every wave card, wave by wave.</summary>
-        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).ToArray());
+        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).ToArray());
 
         private static readonly HashSet<string> CardIds = new HashSet<string>(Ids, StringComparer.Ordinal);
 
         // Wave of each listed id; 0 marks an id listed twice (Validate refuses it).
         private static readonly Dictionary<string, int> Waves = Wave1.Select(id => (id, wave: 1)).Concat(Wave2.Select(id => (id, wave: 2)))
             .Concat(Wave2Support.Select(id => (id, wave: 2))).Concat(Wave3.Select(id => (id, wave: 3)))
-            .Concat(Wave3Support.Select(id => (id, wave: 3))).GroupBy(p => p.id, StringComparer.Ordinal)
+            .Concat(Wave3Support.Select(id => (id, wave: 3))).Concat(Wave4.Select(id => (id, wave: 4)))
+            .Concat(Wave4Support.Select(id => (id, wave: 4))).GroupBy(p => p.id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().wave : 0, StringComparer.Ordinal);
 
         /// <summary>True for a card some wave added, of any wave (a support row is not a card of the wave).</summary>
@@ -315,7 +375,7 @@ namespace SabberStoneCore.CardSets.Client
         /// <see cref="Wave3PriorRows"/>. Their rows, identity keys and (having had no definition) continuation keys stay what they were.
         /// </summary>
         public static IReadOnlyList<string> PriorRows { get; } = Array.AsReadOnly(new[] { "CORE_CS2_231", "VAN_EX1_572" }
-            .Concat(Wave3PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
+            .Concat(Wave3PriorRows).Concat(Wave4PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
 
         private static readonly HashSet<string> PriorRowIds = new HashSet<string>(PriorRows, StringComparer.Ordinal);
 
@@ -338,7 +398,7 @@ namespace SabberStoneCore.CardSets.Client
             foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
-            foreach (string id in Wave2Support.Concat(Wave3Support))
+            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support))
                 if (!cards.TryGetValue(id, out Card card) || card.Collectible)
                     throw new InvalidDataException("Added support row missing or collectible: " + id);
             foreach (string id in WaveGate.Ids)

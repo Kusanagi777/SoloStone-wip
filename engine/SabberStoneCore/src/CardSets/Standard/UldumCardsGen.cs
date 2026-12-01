@@ -236,12 +236,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_137", new CardDef(new Power
-			{
-				// TODO [ULD_137] Garden Gnome && Test: Garden Gnome_ULD_137
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_137 is scripted in Wave4M1CardsGen.
 
 			// ----------------------------------------- MINION - DRUID
 			// [ULD_138] Anubisath Defender - COST:5 [ATK:3/HP:5]
@@ -268,12 +263,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_139", new CardDef(new Power
-			{
-				// TODO [ULD_139] Elise the Enlightened && Test: Elise the Enlightened_ULD_139
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_139 is scripted in Wave4M1CardsGen.
 
 			// ----------------------------------------- MINION - DRUID
 			// [ULD_292] Oasis Surger - COST:5 [ATK:3/HP:3]
@@ -571,12 +561,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_156", new CardDef(new Power
-			{
-				// TODO [ULD_156] Dinotamer Brann && Test: Dinotamer Brann_ULD_156
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_156 is scripted in Wave4M1CardsGen.
 
 			// ---------------------------------------- MINION - HUNTER
 			// [ULD_212] Wild Bloodstinger - COST:6 [ATK:6/HP:9]
@@ -827,12 +812,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_238", new CardDef(new Power
-			{
-				// TODO [ULD_238] Reno the Relicologist && Test: Reno the Relicologist_ULD_238
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_238 is scripted in Wave4M1CardsGen.
 
 			// ------------------------------------------ MINION - MAGE
 			// [ULD_240] Arcane Flakmage - COST:2 [ATK:3/HP:2]
@@ -1688,12 +1668,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - POISONOUS = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_715", new CardDef(new Power
-			{
-				// TODO [ULD_715] Plague of Madness && Test: Plague of Madness_ULD_715
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_715 is scripted in Wave4M1CardsGen.
 
 			// ----------------------------------------- WEAPON - ROGUE
 			// [ULD_285] Hooked Scimitar - COST:3 [ATK:2/HP:0]
@@ -1838,12 +1813,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - MARK_OF_EVIL = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_170", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ88,0}}, new Power
-			{
-				// TODO [ULD_170] Weaponized Wasp && Test: Weaponized Wasp_ULD_170
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_170 is scripted in Wave4M1CardsGen.
 
 			// ---------------------------------------- MINION - SHAMAN
 			// [ULD_173] Vessina - COST:4 [ATK:2/HP:6]
@@ -1878,12 +1848,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - MARK_OF_EVIL = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_276", new CardDef(new Power
-			{
-				// TODO [ULD_276] EVIL Totem && Test: EVIL Totem_ULD_276
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_276 is scripted in Wave4M1CardsGen.
 
 			// ----------------------------------------- SPELL - SHAMAN
 			// [ULD_171] Totemic Surge - COST:0
@@ -1970,12 +1935,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DURABILITY = 2
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_413", new CardDef(new Power
-			{
-				// TODO [ULD_413] Splitting Axe && Test: Splitting Axe_ULD_413
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_413 is scripted in Wave4M1CardsGen.
 
 		}
 
@@ -2028,12 +1988,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Whenever this attacks, deal 3 damage to your_hero.
 			// --------------------------------------------------------
-			cards.Add("ULD_161", new CardDef(new Power
-			{
-				// TODO [ULD_161] Neferset Thrasher && Test: Neferset Thrasher_ULD_161
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_161 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARLOCK
 			// [ULD_162] EVIL Recruiter - COST:3 [ATK:3/HP:3]
@@ -2054,12 +2009,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - MARK_OF_EVIL = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_162", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_IF_AVAILABLE,0},{PlayReq.REQ_FRIENDLY_TARGET,0},{PlayReq.REQ_MINION_TARGET,0},{PlayReq.REQ87,0}}, new Power
-			{
-				// TODO [ULD_162] EVIL Recruiter && Test: EVIL Recruiter_ULD_162
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_162 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARLOCK
 			// [ULD_163] Expired Merchant - COST:2 [ATK:2/HP:1]
@@ -2074,13 +2024,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DEATHRATTLE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_163", new CardDef(new Power
-			{
-				// TODO [ULD_163] Expired Merchant && Test: Expired Merchant_ULD_163
-				InfoCardId = "ULD_163e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_163 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARLOCK
 			// [ULD_165] Riftcleaver - COST:6 [ATK:7/HP:5]
@@ -2109,12 +2053,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// Text: After your hero takes damage on your turn, summon a random
 			//       3-Cost minion.
 			// --------------------------------------------------------
-			cards.Add("ULD_167", new CardDef(new Power
-			{
-				// TODO [ULD_167] Diseased Vulture && Test: Diseased Vulture_ULD_167
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_167 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARLOCK
 			// [ULD_168] Dark Pharaoh Tekahn - COST:5 [ATK:4/HP:4]
@@ -2173,12 +2112,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - MARK_OF_EVIL = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_160", new CardDef(new Power
-			{
-				// TODO [ULD_160] Sinister Deal && Test: Sinister Deal_ULD_160
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_160 is scripted in Wave4M1CardsGen.
 
 			// ---------------------------------------- SPELL - WARLOCK
 			// [ULD_324] Impbalming - COST:4
@@ -2190,12 +2124,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - REQ_TARGET_TO_PLAY = 0
 			// - REQ_MINION_TARGET = 0
 			// --------------------------------------------------------
-			cards.Add("ULD_324", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
-			{
-				// TODO [ULD_324] Impbalming && Test: Impbalming_ULD_324
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_324 is scripted in Wave4M1CardsGen.
 
 			// ---------------------------------------- SPELL - WARLOCK
 			// [ULD_717] Plague of Flames - COST:1
@@ -2205,12 +2134,7 @@ namespace SabberStoneCore.CardSets.Standard
 			//       For each one, destroy a
 			//       random enemy minion.
 			// --------------------------------------------------------
-			cards.Add("ULD_717", new CardDef(new Power
-			{
-				// TODO [ULD_717] Plague of Flames && Test: Plague of Flames_ULD_717
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_717 is scripted in Wave4M1CardsGen.
 
 		}
 
@@ -2494,12 +2418,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - MARK_OF_EVIL = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_708", new CardDef(new Power
-			{
-				// TODO [ULD_708] Livewire Lance && Test: Livewire Lance_ULD_708
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_708 is scripted in Wave4M1CardsGen.
 
 		}
 
@@ -2544,12 +2463,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - QUEST = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_157", new CardDef(new Power
-			{
-				// TODO [ULD_157] Questing Explorer && Test: Questing Explorer_ULD_157
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_157 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_174] Serpent Egg - COST:2 [ATK:0/HP:3]
@@ -2655,12 +2569,7 @@ namespace SabberStoneCore.CardSets.Standard
 			//       __deal 1 damage to another__
 			//       random friendly minion.
 			// --------------------------------------------------------
-			cards.Add("ULD_182", new CardDef(new Power
-			{
-				// TODO [ULD_182] Spitting Camel && Test: Spitting Camel_ULD_182
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_182 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_183] Anubisath Warbringer - COST:9 [ATK:9/HP:6]
@@ -2741,13 +2650,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - TAUNT = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_189", new CardDef(new Power
-			{
-				// TODO [ULD_189] Faceless Lurker && Test: Faceless Lurker_ULD_189
-				InfoCardId = "ULD_189e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_189 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_190] Pit Crocolisk - COST:8 [ATK:5/HP:6]
@@ -2840,13 +2743,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_197", new CardDef(new Power
-			{
-				// TODO [ULD_197] Quicksand Elemental && Test: Quicksand Elemental_ULD_197
-				InfoCardId = "ULD_197e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_197 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_198] Conjured Mirage - COST:4 [ATK:3/HP:10]
@@ -2858,12 +2755,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - TAUNT = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_198", new CardDef(new Power
-			{
-				// TODO [ULD_198] Conjured Mirage && Test: Conjured Mirage_ULD_198
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_198 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_205] Candletaker - COST:3 [ATK:3/HP:2]
@@ -2922,13 +2814,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - AURA = 1
 			// - REBORN = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_214", new CardDef(new Power
-			{
-				// TODO [ULD_214] Generous Mummy && Test: Generous Mummy_ULD_214
-				InfoCardId = "ULD_214e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_214 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_215] Wrapped Golem - COST:7 [ATK:7/HP:5]
@@ -3056,12 +2942,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_289", new CardDef(new Power
-			{
-				// TODO [ULD_289] Fishflinger && Test: Fishflinger_ULD_289
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_289 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_290] History Buff - COST:3 [ATK:3/HP:4]
@@ -3130,12 +3011,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - REBORN = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_702", new CardDef(new Power
-			{
-				// TODO [ULD_702] Mortuary Machine && Test: Mortuary Machine_ULD_702
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_702 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_703] Desert Obelisk - COST:5 [ATK:0/HP:5]
@@ -3146,12 +3022,7 @@ namespace SabberStoneCore.CardSets.Standard
 			//       deal 5 damage to a
 			//       random enemy.
 			// --------------------------------------------------------
-			cards.Add("ULD_703", new CardDef(new Power
-			{
-				// TODO [ULD_703] Desert Obelisk && Test: Desert Obelisk_ULD_703
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_703 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_705] Mogu Cultist - COST:1 [ATK:1/HP:1]
@@ -3180,12 +3051,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - DEATHRATTLE = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_706", new CardDef(new Power
-			{
-				// TODO [ULD_706] Blatant Decoy && Test: Blatant Decoy_ULD_706
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_706 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_712] Bug Collector - COST:2 [ATK:2/HP:1]
@@ -3199,12 +3065,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - RUSH = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_712", new CardDef(new Power
-			{
-				// TODO [ULD_712] Bug Collector && Test: Bug Collector_ULD_712
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_712 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_719] Desert Hare - COST:3 [ATK:1/HP:1]
@@ -3215,12 +3076,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_719", new CardDef(new Power
-			{
-				// TODO [ULD_719] Desert Hare && Test: Desert Hare_ULD_719
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): ULD_719 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_721] Colossus of the Moon - COST:10 [ATK:10/HP:10]
@@ -3313,11 +3169,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Doubled Health.
 			// --------------------------------------------------------
-			cards.Add("ULD_189e", new CardDef(new Power
-			{
-				// TODO [ULD_189e] Bravery && Test: Bravery_ULD_189e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_189e")
-			}));
+			// Cards wave 4 (M1): ULD_189e is scripted in Wave4M1CardsGen.
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [ULD_191e] Assisting! (*) - COST:0
@@ -3340,11 +3192,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - TAG_ONE_TURN_EFFECT = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_197e", new CardDef(new Power
-			{
-				// TODO [ULD_197e] Stuck! && Test: Stuck!_ULD_197e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_197e")
-			}));
+			// Cards wave 4 (M1): ULD_197e is scripted in Wave4M1CardsGen.
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [ULD_214e] Charity (*) - COST:0

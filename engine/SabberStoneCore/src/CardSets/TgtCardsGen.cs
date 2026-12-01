@@ -1932,12 +1932,7 @@ namespace SabberStoneCore.CardSets
 			// Text: Also damages the minions next to whomever
 			//       he attacks.
 			// --------------------------------------------------------
-			cards.Add("AT_067", new CardDef(new Power
-			{
-				// TODO [AT_067] Magnataur Alpha && Test: Magnataur Alpha_AT_067
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): AT_067 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARRIOR
 			// [AT_069] Sparring Partner - COST:2 [ATK:3/HP:2]

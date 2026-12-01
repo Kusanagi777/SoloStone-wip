@@ -106,7 +106,10 @@ namespace SabberStoneCore.Actions
 		/// the damage (Armor absorbs the doubled amount). One controller-tag read per hero hit.
 		/// </summary>
 		internal static int HeroDamageTaken(Hero hero, int damage) =>
-			damage > 0 && hero != null && hero.Controller[HeroDamageDouble] != 0 ? DamageArithmetic.Add(damage, damage) : damage;
+			damage > 0 && hero != null && (hero.Controller[HeroDamageDouble] != 0 || CursedBlade(hero)) ? DamageArithmetic.Add(damage, damage) : damage;
+
+		/// <summary>LOE_118 Cursed Blade (cards wave 4): "Double all damage dealt to your hero" while the weapon is equipped and not silenced.</summary>
+		private static bool CursedBlade(Hero hero) => hero.Weapon != null && hero.Weapon.Card.Id == "LOE_118" && hero.Weapon[GameTag.SILENCED] == 0;
 
 		// ------------------------------------------------------------------ Attack is always equal to Health
 

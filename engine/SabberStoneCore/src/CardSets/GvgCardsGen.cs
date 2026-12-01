@@ -1315,12 +1315,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: At the end of each turn, destroy this minion if it's your only one.
 			// --------------------------------------------------------
-			cards.Add("GVG_077", new CardDef(new Power
-			{
-				// TODO [GVG_077] Anima Golem && Test: Anima Golem_GVG_077
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): GVG_077 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARLOCK
 			// [GVG_100] Floating Watcher - COST:5 [ATK:4/HP:4]
@@ -1675,12 +1670,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: Whenever your opponent plays a card, remove the top 3 cards of your deck.
 			// --------------------------------------------------------
-			cards.Add("GVG_016", new CardDef(new Power
-			{
-				// TODO [GVG_016] Fel Reaver && Test: Fel Reaver_GVG_016
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): GVG_016 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_044] Spider Tank - COST:3 [ATK:3/HP:4]
@@ -1960,12 +1950,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_092", new CardDef(new Power
-			{
-				// TODO [GVG_092] Gnomish Experimenter && Test: Gnomish Experimenter_GVG_092
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): GVG_092 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_093] Target Dummy - COST:0 [ATK:0/HP:2]

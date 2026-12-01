@@ -2775,13 +2775,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - WINDFURY = 1
 			// - MEGA_WINDFURY = 1
 			// --------------------------------------------------------
-			cards.Add("DAL_742", new CardDef(new Power
-			{
-				// TODO [DAL_742] Whirlwind Tempest && Test: Whirlwind Tempest_DAL_742
-				InfoCardId = "DAL_742e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): DAL_742 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DAL_743] Hench-Clan Hogsteed - COST:2 [ATK:2/HP:1]
