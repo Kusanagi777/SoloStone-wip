@@ -166,6 +166,7 @@ internal static class CardsWave4Proof
         Wave2Play.Summon(player, "EX1_306"); // a Demon: Soul Split (BT_488) needs one to target
         Wave2Play.Summon(player, "RLK_070t"); // an Undead: Dark Transformation (RLK_057) needs one to target
         Wave2Play.Summon(player, "CS2_101t"); // a Silver Hand Recruit: Promotion (REV_842) needs one to target
+        Wave2Play.Summon(player, "EX1_008"); // a Divine Shield minion: Spotlight (ETC_320)
         player.BoardZone[0].Damage = 1; // a damaged minion: Shield of Honor (SCH_524)
         var foe = Wave2Play.Summon(game.Player2, "CS2_182");
         Core2026Proof.Add(player, "EX1_043");
