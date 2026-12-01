@@ -48,6 +48,7 @@ namespace SabberStoneCore.Model
                 minion.Controller.GraveyardZone.Add(minion);
                 minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
                 Actions.InfuseRules.OnMinionDied(minion);
+                Actions.StarshipRules.OnMinionDied(minion);
                 CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
                 NumMinionsKilledThisTurn++;
                 if (reborn) _rebornMinions.Add(minion);

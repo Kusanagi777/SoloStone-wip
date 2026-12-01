@@ -617,6 +617,7 @@ namespace SabberStoneCore.Model.Entities
                         return;
                     }
 					Character[] targets = GetTargets(card);
+					if (targets != null && card.Id == "GDB_340") targets = Actions.StarshipRules.WithShips(this, targets);
                     if (playable.ChooseOne && playable[GameTag.CHOOSE_BOTH] > 0)
                         targets = playable.ValidPlayTargets.Cast<Character>().ToArray();
                     if (targets != null && card.SourceTargetingPredicate != null)

@@ -157,6 +157,7 @@ namespace SabberStoneCore.Actions
 
 				c.Game.Log(LogLevel.INFO, BlockType.PLAY, "AddHandPhase", !c.Game.Logging ? "" : $"adding to hand {playable}.");
 				c.HandZone.Add(playable);
+				StarshipRules.OnHandEntered(c, playable);
 
 				return true;
 			};

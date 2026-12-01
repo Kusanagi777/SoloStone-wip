@@ -935,7 +935,7 @@ namespace SabberStoneCore.Model
 		/// <returns><c>true</c> if the proposed target is valid, <c>false</c> otherwise.</returns>
 		public bool TargetingRequirements(in Controller c, in ICharacter target)
 		{
-			if (target is Minion dormant && dormant.Untouchable)
+			if (target is Minion dormant && dormant.Untouchable && !Actions.StarshipRules.MayTarget(this, dormant))
 				return false;
 
 			if (target.Controller != c && Actions.CombatRules.PreventsFire(Type, this[GameTag.SPELL_SCHOOL], target))

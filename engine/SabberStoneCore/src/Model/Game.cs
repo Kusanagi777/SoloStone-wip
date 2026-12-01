@@ -1660,6 +1660,7 @@ namespace SabberStoneCore.Model
 					if (shrineSlot >= 0) Actions.ShrineRules.ReplaceWithDormant(minion, shrineSlot);
 					minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
 					Actions.InfuseRules.OnMinionDied(minion);
+					Actions.StarshipRules.OnMinionDied(minion);
 					CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
 					NumMinionsKilledThisTurn++;
 					if (reborn)

@@ -37,7 +37,7 @@ namespace SabberStoneCore.Actions
         public static int UsedAbilities(Minion source) => source[Used];
         public static bool HasAbilities(Minion source) => !source.IsSilenced && Catalog(source.Card.Id).Length != 0;
         public static bool BlocksAttack(Minion source) => HasAbilities(source) && source[Used] != 15;
-        public static bool CanActivate(Controller owner, Minion source) => owner != null && source != null
+        public static bool CanActivate(Controller owner, Minion source) => source != null && StarshipRules.IsShipCard(source.Card) ? StarshipRules.CanLaunch(owner, source) : owner != null && source != null
             && source.Game == owner.Game && owner.Game.CurrentPlayer == owner && owner.Game.State == State.RUNNING
             && owner.Game.Step == Step.MAIN_ACTION && owner.Game.Player1.Choice == null && owner.Game.Player2.Choice == null
             && !owner.Game.Resolution.HasSuspendedEffect && source.Controller == owner && source.Zone == owner.BoardZone
@@ -47,6 +47,7 @@ namespace SabberStoneCore.Actions
 
         public static bool Activate(Controller owner, Minion source)
         {
+            if (source != null && StarshipRules.IsShipCard(source.Card)) return StarshipRules.Activate(owner, source);
             if (!CanActivate(owner,source)) return false;
             owner.Game.Facts.AcceptPlayerAction(source);
             owner.NumOptionsPlayedThisTurn++;
