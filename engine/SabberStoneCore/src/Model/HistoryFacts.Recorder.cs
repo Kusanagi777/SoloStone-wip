@@ -149,6 +149,7 @@ namespace SabberStoneCore.Model
 			var definitions=Store.IsProjected && _game.IdEntityDic[selected] is Unknown ? null : new[]{Store.Definition(_game.IdEntityDic[selected].Card)};
 			Store.Append(new DiscoverCompletedFact(Seq,Turn,choice.Controller.Id,Active,choice.HistoryDiscoverId,new[]{selected},definitions));
 			choice.HistoryDiscoverId=0;
+            Actions.Wave6Rules.AfterDiscovered(choice.Controller, _game.IdEntityDic[selected].Card);
             if (_game.History) _game.PowerHistory.Add(Kettle.PowerHistoryBuilder.TagChange(choice.Controller.Id, Actions.DiscoverRealRules.CompletionEvent, 1));
 		}
 		internal void DiscoverAll(int controllerId,Card[] selected)

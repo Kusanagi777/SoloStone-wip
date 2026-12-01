@@ -108,14 +108,18 @@ namespace SabberStoneCore.Actions
 
         private const string ShellfighterId = "TRL_535";
 
-        internal static Minion[] CleaveTargets(ICharacter source, ICharacter target)
+        internal static ICharacter[] CleaveTargets(ICharacter source, ICharacter target)
         {
             // A hero cleaves while its weapon has Cleave (phase 6 F3: GILA_500t3 Blunderbuss, "Also damages the minions next to
             // whomever your hero attacks").
             bool weaponCleave = source is Hero hero && hero.Weapon != null && hero.Weapon.Card[Cleave] != 0 && hero.Weapon[GameTag.SILENCED] == 0;
             if (!(target is Minion defender) || (source[Cleave] == 0 || source[GameTag.SILENCED] > 0) && !weaponCleave)
                 return Array.Empty<Minion>();
-            return defender.GetAdjacentMinions();
+            var neighbours = defender.GetAdjacentMinions();
+            // SC_022 Mutalisk: the enemy hero is hit too when the attacked minion lacks a neighbour
+            if (source is Minion mutalisk && mutalisk.Card.CleavesToHero && neighbours.Length < 2)
+                return neighbours.Cast<ICharacter>().Append(defender.Controller.Hero).ToArray();
+            return neighbours;
         }
     }
 }

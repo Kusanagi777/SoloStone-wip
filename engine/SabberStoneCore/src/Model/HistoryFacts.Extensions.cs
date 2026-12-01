@@ -277,6 +277,7 @@ namespace SabberStoneCore.Model
             if(sourceIdentity==null || returnedIdentity==null) Store.InvalidateEvidence("Missing returned Reborn incarnation.");
             Store.Append(new MinionRebornFact(Seq,Turn,entity.Controller.Id,Active,source.Id,
                 Store.Definition(source.Card),source.Card,Store.Origin(source.Id,entity.Controller.Id),sourceIdentity?.Incarnation??0,entity.Id,returnedIdentity?.Incarnation??0));
+            Actions.Wave6Rules.AfterReborn(entity);
         }
         internal void PlayCompleted(IPlayable source)
         {

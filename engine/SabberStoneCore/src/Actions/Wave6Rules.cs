@@ -19,6 +19,12 @@ namespace SabberStoneCore.Actions
         {
             if (damage > 0 && target is Minion && source is Minion m && m.Card.OctupleDamageToMinions && !m.IsSilenced)
                 damage = (int)System.Math.Min(int.MaxValue, (long)damage * 8);
+            // GDB_472 Talgath: undamaged enemy minions take double damage while an opposing Talgath is in play
+            if (damage > 0 && target is Minion undamaged && undamaged.Damage == 0 && undamaged.Controller.Opponent.BoardZone.Any(m => m.Card.DoubleDamageToUndamaged && !m.IsSilenced && !m.IsDormant))
+                damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
+            // SC_757 Hallucination: the copy takes double damage
+            if (damage > 0 && target is Minion halluc && halluc.AppliedEnchantments?.Any(e => e.Card.Id == "SC_757e") == true)
+                damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
             // TTN_726 Tar Slick: minions take double damage this turn (an enchantment on a player until the end of the turn)
             if (damage > 0 && target is Minion && DoubleMinionDamage(target.Game))
                 damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
@@ -49,6 +55,30 @@ namespace SabberStoneCore.Actions
                 minion.Card.AfterMagnetized?.Invoke(minion, host);
             }
         }
+
+        /// <summary>After a friendly minion was Reborn: each other friendly minion that reacts to it (Auchenai Death-Speaker).</summary>
+        internal static void AfterReborn(Minion reborn)
+        {
+            var controller = reborn.Controller;
+            foreach (var minion in controller.BoardZone.ToArray())
+            {
+                if (minion == reborn || minion.IsSilenced || minion.IsDormant || minion.ToBeDestroyed) continue;
+                minion.Card.AfterReborn?.Invoke(minion, reborn);
+            }
+        }
+
+        /// <summary>After the controller Discovered a card: each friendly minion that reacts to it (Rangari Scout).</summary>
+        internal static void AfterDiscovered(Controller controller, Card discovered)
+        {
+            foreach (var minion in controller.BoardZone.ToArray())
+            {
+                if (minion.IsSilenced || minion.IsDormant || minion.ToBeDestroyed) continue;
+                minion.Card.AfterDiscovered?.Invoke(minion, discovered);
+            }
+        }
+
+        /// <summary>GDB_873 Lucky Comet: the next Combo minion triggers its Combo twice (a controller enchantment that goes after that minion is played).</summary>
+        internal static bool NextComboTwice(Controller controller) => controller.AppliedEnchantments?.Any(e => e.Card.Id == "GDB_873e") == true;
 
         /// <summary>After a Location of the controller was used: each of their minions that reacts to it.</summary>
         internal static void AfterLocationUsed(Controller controller, BoardObject location)

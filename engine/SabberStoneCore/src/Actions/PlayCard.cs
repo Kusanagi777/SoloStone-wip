@@ -481,6 +481,7 @@ namespace SabberStoneCore.Actions
                             minion.ActivateTask(PowerActivation.COMBO, target);
                             if (c.ControllerAuraEffects[GameTag.EXTRA_MINION_BATTLECRIES_BASE] == 1)
                                 minion.ActivateTask(PowerActivation.COMBO, target);
+                            if (Wave6Rules.NextComboTwice(c)) minion.ActivateTask(PowerActivation.COMBO, target);
                         }
                     }
                     else if (DarkGifts.DoublesBattlecry(minion))
@@ -503,6 +504,7 @@ namespace SabberStoneCore.Actions
                             minion.ActivateTask(PowerActivation.COMBO, target);
                             if (c.ControllerAuraEffects[GameTag.EXTRA_MINION_BATTLECRIES_BASE] == 1)
                                 minion.ActivateTask(PowerActivation.COMBO, target);
+                            if (Wave6Rules.NextComboTwice(c)) minion.ActivateTask(PowerActivation.COMBO, target);
                         }
                         else
                             minion.ActivateTask(PowerActivation.POWER, target, chooseOne);

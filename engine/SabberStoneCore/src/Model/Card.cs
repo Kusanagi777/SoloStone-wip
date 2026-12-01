@@ -501,6 +501,11 @@ namespace SabberStoneCore.Model
             OctupleDamageToMinions = original.OctupleDamageToMinions;
             AfterLocationUsed = original.AfterLocationUsed;
             AfterMagnetized = original.AfterMagnetized;
+            AfterReborn = original.AfterReborn;
+            AfterDiscovered = original.AfterDiscovered;
+            DoubleDamageToUndamaged = original.DoubleDamageToUndamaged;
+            CleavesToHero = original.CleavesToHero;
+            HeroPowerBuffsWeapon = original.HeroPowerBuffsWeapon;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
 			MustHaveTargetToPlay = original.MustHaveTargetToPlay;
 			TargetingType = original.TargetingType;
@@ -1150,6 +1155,16 @@ namespace SabberStoneCore.Model
         internal Action<Minion, BoardObject> AfterLocationUsed { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Magnetized a minion to a host (TTN_732 Invent-o-matic).</summary>
         internal Action<Minion, Minion> AfterMagnetized { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each other friendly minion with it after a friendly minion is Reborn (GDB_469 Auchenai Death-Speaker).</summary>
+        internal Action<Minion, Minion> AfterReborn { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Discovered a card (GDB_841 Rangari Scout).</summary>
+        internal Action<Minion, Card> AfterDiscovered { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): undamaged enemy minions take double damage while the minion is in play (GDB_472 Talgath).</summary>
+        internal bool DoubleDamageToUndamaged { get; set; }
+        /// <summary>Cards wave 6 (CombatRules): also damages the enemy hero when an attacked minion lacks a neighbour (SC_022 Mutalisk).</summary>
+        internal bool CleavesToHero { get; set; }
+        /// <summary>Cards wave 6 (WeaponTask): a Hero Power that equips a weapon gives this weapon +1 Attack instead of replacing it (WON_318 Poisoned Blade).</summary>
+        internal bool HeroPowerBuffsWeapon { get; set; }
         public bool CopyHandTrigger { get; set; }
         public bool ExpiresOnHandExit { get; set; }
 

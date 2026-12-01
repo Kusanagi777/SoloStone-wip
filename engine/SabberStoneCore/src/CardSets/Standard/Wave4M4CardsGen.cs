@@ -84,6 +84,8 @@ namespace SabberStoneCore.CardSets.Standard
         {
             if (offers.Length == 0) return;
             Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HAND, offers, FollowUp(after, data));
+            // Cards wave 6: a Discover is recorded in the history (cards that count or react to Discovers: Alien Encounters, Rangari Scout)
+            if (controller.Choice != null) game.Facts.MarkDiscover(controller);
         }
 
         /// <summary>

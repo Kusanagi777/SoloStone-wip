@@ -802,6 +802,10 @@ namespace SabberStoneCore.Actions
 			if (source is Spell s && s.IsCountered)
 				return;
 
+			// WON_090 Pebbly Page: you can't be Overloaded this turn
+			if (controller.Hero?.AppliedEnchantments != null && System.Linq.Enumerable.Any(controller.Hero.AppliedEnchantments, e => e.Card.Id == "WON_090e"))
+				return;
+
 			if (history)
 				controller.Game.PowerHistory.Add(
 					PowerHistoryBuilder.BlockStart(BlockType.POWER, source.Id, "", 1, 0));
