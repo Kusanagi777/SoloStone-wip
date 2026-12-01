@@ -373,7 +373,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                     DiscoverToHand(game, controller, source,
-                        Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == 10 && !Cards.IsFormatLegal(c, FormatType.FT_STANDARD))),
+                        Offer(game, PastPool(source, CardType.MINION, c => c.Cost == 10)),
                         (g, c, s, chosen) => Enchant(g, Set1, s, chosen)))
             }));
             // GDB_881 SPELL 3 (Rogue, Rare): deal $3 damage to a minion; reduce the Cost of Combo cards in your hand by (1)

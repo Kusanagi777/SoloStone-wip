@@ -117,6 +117,13 @@ namespace SabberStoneCore.CardSets.Standard
         internal static Card[] FamilyPool(IEntity source, CardType type, Func<Card, bool> where) => Cards.All.Where(c => c.Type == type && c.Collectible && c.Implemented
             && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c)).ToArray();
 
+        /// <summary>The CARD_SET value of The Great Dark Beyond (the current expansion, never "from the past").</summary>
+        internal const int GreatDarkBeyondSet = 1935;
+
+        /// <summary>Cards "from the past" / "from an older timeline": collectible, implemented cards that are not legal in Standard (whatever the match's format), wave gated.</summary>
+        internal static Card[] PastPool(IEntity source, CardType type, Func<Card, bool> where) => Cards.All.Where(c => c.Type == type && c.Collectible && c.Implemented
+            && c[GameTag.CARD_SET] != GreatDarkBeyondSet && !Cards.IsFormatLegal(c, FormatType.FT_STANDARD) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c)).ToArray();
+
         internal static IPlayable GetFromFamily(Game game, Controller controller, IEntity source, CardType type, Func<Card, bool> where)
             => AddRandomToHand(game, controller, source, FamilyPool(source, type, where));
 

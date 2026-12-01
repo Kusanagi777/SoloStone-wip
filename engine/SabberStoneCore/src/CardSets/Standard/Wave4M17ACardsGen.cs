@@ -300,6 +300,15 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             cards.Add("GDB_878e", new CardDef(new Power { DeathrattleTask = new DrawTask() }));
+            // GDB_141 MINION 3 (Paladin, Draenei, Legendary): Rush; Deathrattle: get three different Librams from an older timeline (Librams that are not Standard legal)
+            cards.Add("GDB_141", new CardDef(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                {
+                    var pool = PastPool(source, CardType.SPELL, c => c[Wave4M2CardsGen.Libram] == 1);
+                    foreach (var c in Offer(game, pool, 3)) AddCardToHand(controller, c);
+                })
+            }));
             // GDB_846 MINION 3 (Hunter, Draenei, Legendary): Battlecry: replace your Hero Power with Tracking (GDB_846hp: Discover a card from your deck)
             cards.Add("GDB_846", new CardDef(new Power
             {
