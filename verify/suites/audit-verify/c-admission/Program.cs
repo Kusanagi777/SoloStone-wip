@@ -631,10 +631,11 @@ Check("GeneratedRejects() and GeneratedRejectsBoss() are sorted ordinal, distinc
 // The whole generatable pool: no card that Classify rejects in the Generated scope is missing from the lists.
 var rejectSet = new HashSet<string>(rejects, StringComparer.Ordinal); var bossSet = new HashSet<string>(bossRejects, StringComparer.Ordinal);
 var missing = new List<string>(); var wrongSide = new List<string>(); var extra = new List<string>();
-// The pool BuildGeneratedLists classifies: a card a wave added (AddedCards) is in no pool a run generates from, so it is left
-// out unless the admission table lists it (the lists union the table's ids back in), and the lists stay what they were. A card
-// the wave gate holds (a frozen list holds it) stays in, read through the gate as the stub it was.
-foreach (var card in Cards.All.Where(c => c?.Id != null && (!SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id) || DungeonRunAdmission.RuleFor(c.Id) != null
+// The pool BuildGeneratedLists classifies: a card or support row a wave added (AddedCards.WaveOf; wave 4 has support rows that
+// Classify rejects, such as Improved Secrets) is in no pool a run generates from, so it is left out unless the admission table
+// lists it (the lists union the table's ids back in), and the lists stay what they were. A card the wave gate holds (a frozen
+// list holds it) stays in, read through the gate as the stub it was.
+foreach (var card in Cards.All.Where(c => c?.Id != null && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0 || DungeonRunAdmission.RuleFor(c.Id) != null
     || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
     .GroupBy(c => c.Id).Select(g => g.First()))
 {

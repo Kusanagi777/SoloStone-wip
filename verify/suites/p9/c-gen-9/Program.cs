@@ -728,7 +728,9 @@ Guard("W", () =>
     // The cards that stay in hand: minions with a draw effect and neither Casts When Drawn nor Summoned When Drawn.
     // Cards wave 3 adds the Wild copy of Flame Leviathan (WON_038, Casts When Drawn, 37.0 text: no damage to Mechs); a wave card, in no pool.
     const string WildLeviathan = "WON_038";
-    var staysInHand = new[] { Leviathan, Reaver, WildLeviathan };
+    // Cards wave 4 adds two more 'When you draw this' minions that stay in hand: Roach (SC_012) and Time-Lost Protodrake (TTN_715).
+    const string Roach = "SC_012", Protodrake = "TTN_715";
+    var staysInHand = new[] { Leviathan, Reaver, WildLeviathan, Roach, Protodrake };
     var withTask = Cards.All.Where(x => x.Power?.TopdeckTask != null).OrderBy(x => x.Id, StringComparer.Ordinal).ToList();
     bool Casts(Card x) => x[GameTag.CASTSWHENDRAWN] != 0 || x.RefTags.TryGetValue(GameTag.CASTSWHENDRAWN, out int v) && v != 0;
     foreach (var x in withTask)
@@ -738,7 +740,7 @@ Guard("W", () =>
     Check("W0a every card with a TopdeckTask is a spell or a minion (no weapon, hero or location has one)", withTask.All(x => x.Type == CardType.SPELL || x.Type == CardType.MINION),
         Few(withTask.Where(x => x.Type != CardType.SPELL && x.Type != CardType.MINION).Select(x => x.Id + ":" + x.Type)));
     Check("W0b the minions with a TopdeckTask are the two 'When you draw this' minions and the three Summoned When Drawn minions",
-        nonSpells.Select(x => x.Id).SequenceEqual(new[] { Illusion, Imp, Leviathan, Reaver, Ninja, WildLeviathan }.OrderBy(x => x, StringComparer.Ordinal)), Few(nonSpells.Select(x => x.Id)));
+        nonSpells.Select(x => x.Id).SequenceEqual(new[] { Illusion, Imp, Leviathan, Reaver, Ninja, WildLeviathan, Roach, Protodrake }.OrderBy(x => x, StringComparer.Ordinal)), Few(nonSpells.Select(x => x.Id)));
     // The 37.0 card data gives Sea Reaver CASTSWHENDRAWN (1077) where it had TOPDECK (377). The engine keys on the TopdeckTask,
     // not on the tag, so it still stays in hand (W1b, W9); the check pins the new tag and the Summoned When Drawn split.
     Check("W0c the 'When you draw this' minions carry no Summoned When Drawn (37.0: Sea Reaver carries Casts When Drawn, Flame Leviathan neither); the other three carry Summoned When Drawn",

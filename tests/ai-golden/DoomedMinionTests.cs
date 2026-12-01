@@ -81,9 +81,10 @@ public static class DoomedMinionTests
         Check(wrong.Length == 0, "a detected enchantment that does not destroy its minion: " + string.Join(",", wrong));
         // Private tree: the tenth is the Dungeon Run's Accelerated (GILA_BOSS_48e, Infinite Toki's Chronoacceleration:
         // Mega-Windfury, destroyed at the end of the turn), a real delayed self-destroy the structural detection finds.
-        foreach (var id in new[] { "EX1_316e", "UNG_831e", "DREAM_05e", "BOT_566e", "BOT_437e", "CS2_063e", "BE_553e", "DAL_607e", "DINO_417e", "GILA_BOSS_48e" })
+        // Cards wave 4 adds the eleventh, Habeas Corpses' (MAW_002) resurrected minion, destroyed at the end of the turn (MAW_002e).
+        foreach (var id in new[] { "EX1_316e", "UNG_831e", "DREAM_05e", "BOT_566e", "BOT_437e", "CS2_063e", "BE_553e", "DAL_607e", "DINO_417e", "GILA_BOSS_48e", "MAW_002e" })
             Check(detected.Contains(id), "known delayed destroy not detected: " + id);
-        Check(detected.Count == 10, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
+        Check(detected.Count == 11, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
         // Printed own-trigger minions: only a bare end-of-turn self-destroy qualifies (Frail Ghoul, and since cards wave 2 B2 the
         // Classic Force of Nature's Treant VAN_EX1_tk9b, destroyed at the end of either turn); Doomsayer, Gurubashi Offering and
         // Alarm-o-Matic carry other payloads and stay out.

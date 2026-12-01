@@ -36,7 +36,8 @@ internal static class CardsWave1MagneticProof
         var reprints = magnetic.Where(id => Reprints.ByDbfId.ContainsKey(Cards.FromId(id).AssetId)).ToArray();
         Check(reprints.SequenceEqual(Pairs.Select(p => p.Reprint).OrderBy(id => id, StringComparer.Ordinal)),
             "MagneticTask reprints: " + string.Join(",", reprints));
-        Check(magnetic.Length == 18, "18 MagneticTask cards (12 Boomsday, TTN_700, five reprints): " + magnetic.Length + " " + string.Join(",", magnetic));
+        // Cards wave 4 adds five TITANS Magnetic Mechs (TTN_077, TTN_471, TTN_734, TTN_852, TTN_921); its Sparkbots magnetize through a script.
+        Check(magnetic.Length == 23, "23 MagneticTask cards (12 Boomsday, TTN_700, five reprints, five of cards wave 4): " + magnetic.Length + " " + string.Join(",", magnetic));
         foreach (var (reprint, original) in Pairs) Pair(reprint, original);
         foreach (string id in magnetic) Sweep(id);
         Console.WriteLine($"PASS cards wave 1 magnetic: {Pairs.Length} reprints magnetize as their originals; {magnetic.Length} MagneticTask cards magnetize");
