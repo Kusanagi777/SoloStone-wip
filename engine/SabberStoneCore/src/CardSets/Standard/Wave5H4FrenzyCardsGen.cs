@@ -62,7 +62,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("BAR_022", new CardDef(new Power
             {
                 FrenzyTask = Frenzy((game, controller, source) =>
-                    AddRandomToHand(game, controller, source, PoolOf(source, CardType.SPELL, controller.HeroClass, c => !c.IsQuest)))
+                    AddRandomToHand(game, controller, source, PoolOf(source, CardType.SPELL, controller.HeroClass, c => !c.IsUngeneratedQuest)))
             }));
             // BAR_024 MINION 2 (Neutral, Beast): Frenzy: deal 3 damage to the enemy hero
             cards.Add("BAR_024", new CardDef(new Power { FrenzyTask = Frenzy((game, controller, source) => Dmg(source, controller.Opponent.Hero, 3, false)) }));

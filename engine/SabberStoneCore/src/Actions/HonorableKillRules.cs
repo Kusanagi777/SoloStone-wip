@@ -23,12 +23,20 @@ namespace SabberStoneCore.Actions
 
         public static bool WasHonorablyKilled(IEntity entity) => entity[Killed] == 1;
 
+        private static readonly HashSet<string> Readers = new HashSet<string>(System.StringComparer.Ordinal);
+
+        /// <summary>
+        /// Declares a card that reads whether it was Honorably Killed (Korrak). Only such a minion gets <see cref="Killed"/>: a tag
+        /// on every exactly-killed minion would change the final state of games with no wave-5 card (the goldens).
+        /// </summary>
+        public static void DeclareReader(string cardId) => Readers.Add(cardId);
+
         /// <summary>Character.TakeDamage, after the damage settled and before the queued tasks run.</summary>
         internal static void OnDamage(Game game, IPlayable source, Minion victim, int healthBefore, int amount, bool combat)
         {
             if (amount <= 0 || healthBefore != amount || victim.Health > 0) return;
             if (source.Controller != game.CurrentPlayer) return;
-            victim[Killed] = 1;
+            if (Readers.Contains(victim.Card.Id)) victim[Killed] = 1;
             IPlayable holder = source is Hero hero ? (combat ? hero.Weapon : null) : source;
             if (holder?.Card.Power?.HonorableKillTask != null)
                 game.TaskQueue.Enqueue(holder.Card.Power.HonorableKillTask, source.Controller, holder, victim);

@@ -381,7 +381,7 @@ namespace SabberStoneCore.CardSets.Standard
             // SCH_537 MINION 2/2/2 (Totem): at the end of your turn, cast a random spell that costs (3) or less
             cards.Add("SCH_537", new CardDef(new Power
             {
-                Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = new CastRandomSpellTask(c => c.Cost <= 3 && !c.IsQuest) }
+                Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = new CastRandomSpellTask(c => c.Cost <= 3 && !c.IsUngeneratedQuest) }
             }));
             // SCH_539 MINION 3/3/3: Poisonous from the row; your spells are Poisonous (the controller aura PoisonousDamageSource reads)
             cards.Add("SCH_539", new CardDef(new Power

@@ -42,7 +42,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			Game self = game; // run games never cast a generated Secret for a side that excludes them (Game.BlocksGenerated)
 			var pool = Cards.RandomPool(game, PoolDestination.Other, source);
 			Card[] cards = (Card[])pool.WithoutSource(pool.All
-				.Where(card => card.Type == CardType.SPELL && (_condition != null ? _condition(card) : !card.IsQuest)
+				.Where(card => card.Type == CardType.SPELL && (_condition != null ? _condition(card) : !card.IsUngeneratedQuest)
 					&& !self.BlocksGenerated(card))
 				.ToArray(), source);
 			if ((!pool.Legacy || game.FiltersGenerated) && cards.Length == 0) return TaskState.STOP;

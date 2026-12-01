@@ -78,6 +78,15 @@ namespace SabberStoneCore.Model
 		public bool Combo { get; private set; }
 		public bool IsSecret { get; private set; }
 		public bool IsQuest { get; private set; }
+		/// <summary>
+		/// A quest random generation never yields: Quests and Questlines ("Questlines cannot be randomly generated"), not Sidequests
+		/// ("Unlike Quests, Sidequests can be generated or Discovered", hearthstone.wiki.gg). Every pool filter reads this, not
+		/// <see cref="IsQuest"/>, which wave 5 widened to the Sidequests for the quest zone: the frozen lists hold the Descent of Dragons
+		/// Sidequests, and a filter that dropped them would move every draw from those lists. Computed, not stored: a stored member
+		/// would enter the serialized definitions of runtime cards (history facts, goldens).
+		/// </summary>
+		public bool IsUngeneratedQuest => Tags.ContainsKey(GameTag.QUEST) || Tags.ContainsKey((GameTag)1725)
+			|| Id == "TLC_EVENT_400" && Tags.ContainsKey((GameTag)1192);
 		public bool Deathrattle { get; private set; }
 		public bool Untouchable { get; private set; }
 		public bool HideStat { get; private set; }
@@ -180,6 +189,7 @@ namespace SabberStoneCore.Model
 							break;
 						// 1192 is the Sidequest tag.
 						// Cards wave 5 (H7): Sidequests (1192) and Questline stages (1725) are quests of the modern quest zone.
+						// Random generation leaves out Quests and Questlines only (IsUngeneratedQuest; TLC_EVENT_400 as before).
 						case (GameTag)1192:
 						case (GameTag)1725:
 						case GameTag.QUEST:

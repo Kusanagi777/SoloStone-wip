@@ -30,6 +30,10 @@ namespace SabberStoneCore.CardSets.Standard
     /// </summary>
     public static class Wave5H2CorruptCardsGen
     {
+        // An explicit static constructor: the static Follow fields below must register before AddAll runs (without it the type is
+        // beforefieldinit and the fields initialise at their first use in play, after the snapshot registry was built).
+        static Wave5H2CorruptCardsGen() { }
+
         private static void Corrupts(Dictionary<string, CardDef> cards, string id, string corrupted, CardDef original, CardDef corruptedDef)
         {
             CorruptRules.Declare(id, corrupted);

@@ -30,6 +30,10 @@ namespace SabberStoneCore.CardSets.Standard
     /// </summary>
     public static class Wave5H2SpellburstCardsGen
     {
+        // An explicit static constructor: the static Follow fields below must register before AddAll runs (without it the type is
+        // beforefieldinit and the fields initialise at their first use in play, after the snapshot registry was built).
+        static Wave5H2SpellburstCardsGen() { }
+
         private const int Holy = 2;
         private const int Shadow = 6;
 
@@ -151,7 +155,7 @@ namespace SabberStoneCore.CardSets.Standard
             // SCH_230 MINION 6/4/? (Neutral, Dragon): Spellburst: add 2 random spells from your class to your hand
             cards.Add("SCH_230", Sb((game, controller, source, spell) =>
             {
-                for (int i = 0; i < 2; i++) AddRandomToHand(game, controller, source, PoolOf(source, CardType.SPELL, controller.HeroClass, c => !c.IsQuest));
+                for (int i = 0; i < 2; i++) AddRandomToHand(game, controller, source, PoolOf(source, CardType.SPELL, controller.HeroClass, c => !c.IsUngeneratedQuest));
             }));
             // SCH_231 MINION 1/1/2: Spellburst: gain +2 Attack
             cards.Add("SCH_231", Sb((game, controller, source, spell) => Gain(game, "SCH_231e", source)));

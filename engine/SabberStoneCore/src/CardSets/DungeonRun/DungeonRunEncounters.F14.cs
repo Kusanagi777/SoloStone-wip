@@ -71,7 +71,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			Game g = c.Game;
 			bool SecretFits(Card card) => !c.SecretZone.IsFull && !c.SecretZone.Any(p => p.Card.AssetId == card.AssetId);
-			bool Castable(Card card) => card != null && card.Type == CardType.SPELL && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !card.IsQuest;
+			bool Castable(Card card) => card != null && card.Type == CardType.SPELL && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !card.IsUngeneratedQuest;
 			var own = c.PlayHistory.Select(h => h.SourceCard).Where(Castable).ToList();
 			var theirs = c.Opponent.PlayHistory.Select(h => h.SourceCard).Where(card => Castable(card) && !card.IsSecret).ToList();
 			if (own.Count + theirs.Count == 0) return own;

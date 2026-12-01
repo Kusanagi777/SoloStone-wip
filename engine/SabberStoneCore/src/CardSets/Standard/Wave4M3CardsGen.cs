@@ -71,7 +71,7 @@ namespace SabberStoneCore.CardSets.Standard
         internal static void CastRandom(Game game, Controller caster, IEntity source, Func<Card, bool> filter, bool preferEnemies = false)
         {
             var pool = Cards.RandomPool(game, PoolDestination.Other, source);
-            var cards = pool.WithoutSource(pool.All.Where(card => card.Type == CardType.SPELL && filter(card) && !card.IsQuest
+            var cards = pool.WithoutSource(pool.All.Where(card => card.Type == CardType.SPELL && filter(card) && !card.IsUngeneratedQuest
                 && !game.BlocksGenerated(card) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !card.HideStat).ToArray(), source);
             if (cards.Count == 0) return;
             var rnd = game.Random;

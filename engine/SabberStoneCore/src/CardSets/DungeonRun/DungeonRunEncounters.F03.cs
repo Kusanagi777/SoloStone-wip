@@ -270,7 +270,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		internal static List<Card> PuzzleBoxPool(Game g, Controller c, IEntity s)
 		{
 			List<Card> pool = Scripted(g, c, s, CardType.SPELL);
-			pool.RemoveAll(card => card.Id == PuzzleBox || card.HideStat || card.IsQuest);
+			pool.RemoveAll(card => card.Id == PuzzleBox || card.HideStat || card.IsUngeneratedQuest);
 			return pool;
 		}
 

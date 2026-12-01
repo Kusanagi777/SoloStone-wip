@@ -1200,7 +1200,7 @@ namespace SabberStoneCore.Tasks
 				Game self = game; // run games never generate a Secret for a side that excludes them (Game.BlocksGenerated)
 				var renouncePool = Cards.RandomPool(game, PoolDestination.Hand, source);
 				var cards = (renouncePool.Legacy ? Cards.FormatTypeClassCards(game.FormatType)[randClass].Where(p => p.Class == randClass)
-					: renouncePool.ClassOnly(randClass)).Where(p => !p.IsQuest && !self.BlocksGenerated(p)).ToArray();
+					: renouncePool.ClassOnly(randClass)).Where(p => !p.IsUngeneratedQuest && !self.BlocksGenerated(p)).ToArray();
 
 				// replace cards in hand
 				for (int i = 0; i < controller.HandZone.Count; i++)

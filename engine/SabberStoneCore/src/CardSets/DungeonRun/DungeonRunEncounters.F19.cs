@@ -131,7 +131,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			/// <summary>ULDA_BOSS_10p Well Equipped: the Rogue spells and weapons it may give <paramref name="c"/> (no Quest, no Secret).</summary>
 			public static IReadOnlyList<Card> WellEquippedPool(Game g, Controller c, IEntity source) =>
-				ScriptedPool(g, c, source, card => card.Class == CardClass.ROGUE && (card.Type == CardType.SPELL && !card.IsQuest && !card.IsSecret
+				ScriptedPool(g, c, source, card => card.Class == CardClass.ROGUE && (card.Type == CardType.SPELL && !card.IsUngeneratedQuest && !card.IsSecret
 					|| card.Type == CardType.WEAPON), anyClass: true);
 
 			/// <summary>ULDA_BOSS_12p Brick by Brick: the Elementals it may offer <paramref name="c"/> (its class and neutral).</summary>

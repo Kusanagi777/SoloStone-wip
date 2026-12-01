@@ -69,7 +69,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			/// <summary>ULDA_BOSS_50p Desert Warfare: the Hunter cards it may add for <paramref name="c"/> (no Quest, no Secret).</summary>
 			public static IReadOnlyList<Card> WarfarePool(Game g, Controller c, IEntity source) =>
-				ScriptedPool(g, c, source, card => card.Class == CardClass.HUNTER && !card.IsQuest && !card.IsSecret, anyClass: true);
+				ScriptedPool(g, c, source, card => card.Class == CardClass.HUNTER && !card.IsUngeneratedQuest && !card.IsSecret, anyClass: true);
 
 			/// <summary>
 			/// ULDA_BOSS_46p Maw of the Desert: the minions of either board with the lowest Health (in play, not dying, not a dormant

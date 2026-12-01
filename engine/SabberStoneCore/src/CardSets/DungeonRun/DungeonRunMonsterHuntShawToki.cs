@@ -195,7 +195,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			foreach (var cls in EnhanceAMaticClasses)
 			{
-				var pool = RandomCardTask.GetCardList(s, CardType.SPELL, cls).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsQuest).ToList();
+				var pool = RandomCardTask.GetCardList(s, CardType.SPELL, cls).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsUngeneratedQuest).ToList();
 				if (pool.Count == 0) continue;
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
 				g.OnRandomHappened(true);

@@ -94,7 +94,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			using (g.GenerateFor(c))
 				return RandomCardTask.GetCardList(source, CardType.SPELL)
-					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsSecret && !card.IsQuest
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsSecret && !card.IsUngeneratedQuest
 						&& card.Text != null && card.Text.IndexOf("Restore", StringComparison.Ordinal) >= 0)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}

@@ -149,7 +149,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					(race == Race.INVALID || p.IsRace(race)) &&
 					(rarity == Rarity.INVALID || p.Rarity == rarity) &&
 					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
-					!p.IsQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))
+					!p.IsUngeneratedQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))
 					// Cards wave 5: Invoke cards only for a player who started with one or a Galakrond (Titans: the pool has none).
 					&& InvokeRules.Generatable(p, startedWithInvoke)).ToArray();
 				return pool.WithoutSource(matches, source);
@@ -165,7 +165,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					(p.Class == cardClass || cardClass == CardClass.DEATHKNIGHT && p[GameTag.MULTIPLE_CLASSES] != 0) && (cardType == CardType.INVALID || p.Type == cardType) &&
 					(cardSet == CardSet.INVALID || p.Set == cardSet) &&
 					(race == Race.INVALID || p.IsRace(race)) && (rarity == Rarity.INVALID || p.Rarity == rarity) &&
-					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, tag => p.Tags.ContainsKey(tag))) && !p.IsQuest && !(filtered && game.BlocksGenerated(p))).ToArray();
+					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, tag => p.Tags.ContainsKey(tag))) && !p.IsUngeneratedQuest && !(filtered && game.BlocksGenerated(p))).ToArray();
 
 			// Uncached: a source-keyed process cache leaked the first game's format and filters.
 			return cards.Where(p =>

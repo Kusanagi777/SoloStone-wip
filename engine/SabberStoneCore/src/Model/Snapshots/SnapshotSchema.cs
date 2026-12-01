@@ -20,7 +20,8 @@ namespace SabberStoneCore.Model.Snapshots
         private static readonly Type[] Extensions = new[] { typeof(Rewind.RewindTransaction), typeof(Rewind.RewindStage),
             typeof(Kettle.PowerHistoryResetGame) }
             // Published Kettle options retain their executable task cache, including abstract list element types.
-            .Concat(typeof(Game).Assembly.GetTypes().Where(t => t.Namespace == "SabberStoneCore.Tasks.PlayerTasks" && t != typeof(Tasks.PlayerTasks.ActivateOldGodTask))
+            .Concat(typeof(Game).Assembly.GetTypes().Where(t => t.Namespace == "SabberStoneCore.Tasks.PlayerTasks" && t != typeof(Tasks.PlayerTasks.ActivateOldGodTask)
+                && t != typeof(Tasks.PlayerTasks.ForgeCardTask))
                 .OrderBy(t => t.FullName, StringComparer.Ordinal))
             .Concat(new[] { typeof(Tasks.SimpleTasks.LeylineRepeatTask) })
             // Card-state extensions also stay outside the historical sorted type IDs.
@@ -68,7 +69,9 @@ namespace SabberStoneCore.Model.Snapshots
             typeof(CardSets.DungeonRun.RestlessOthersAura),
             typeof(Game.GenerationReceiverScope),
             typeof(Tasks.SimpleTasks.RandomRaceMinionOfCostTask),
-            typeof(Tasks.SimpleTasks.ChoiceFollowTask)
+            typeof(Tasks.SimpleTasks.ChoiceFollowTask),
+            // Cards wave 5: the Forge action (a player task the schema discovers like ActivateOldGodTask).
+            typeof(Tasks.PlayerTasks.ForgeCardTask)
         };
         private static readonly Type[] AppendedTypes = Extensions.Concat(ForkExtensions).ToArray();
         private static readonly string[] Namespaces = {

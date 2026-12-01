@@ -47,7 +47,7 @@ namespace SabberStoneCore.CardSets.Standard
         private static ISimpleTask CastRandomSpellPreferEnemies(Func<Card, bool> filter) => new CustomTask((game, controller, source, target, stack) =>
         {
             var pool = Cards.RandomPool(game, PoolDestination.Other, source);
-            var cards = pool.WithoutSource(pool.All.Where(card => card.Type == CardType.SPELL && filter(card) && !card.IsQuest
+            var cards = pool.WithoutSource(pool.All.Where(card => card.Type == CardType.SPELL && filter(card) && !card.IsUngeneratedQuest
                 && !game.BlocksGenerated(card) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !card.HideStat).ToArray(), source);
             if (cards.Count == 0) return;
             var rnd = game.Random;
@@ -132,7 +132,7 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     while (!controller.HandZone.IsFull)
                     {
-                        var pool = RandomCardTask.GetCardList(source, CardType.SPELL, CardClass.MAGE).Where(c => !c.IsQuest).ToArray();
+                        var pool = RandomCardTask.GetCardList(source, CardType.SPELL, CardClass.MAGE).Where(c => !c.IsUngeneratedQuest).ToArray();
                         if (pool.Length == 0) return;
                         var spell = Entity.FromCard(controller, pool.Choose(game.Random));
                         game.OnRandomHappened(true);

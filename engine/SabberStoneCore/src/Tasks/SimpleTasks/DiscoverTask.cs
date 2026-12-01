@@ -648,12 +648,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 		// The class side of a class pool. Legacy replays keep the frozen predicate verbatim.
 		private static IEnumerable<Card> ClassPart(MatchRandomPool pool, CardClass heroClass) => pool.Legacy
-			? Cards.FormatTypeClassCards(pool.LegacyFormat)[heroClass].Where(p => (p.Class == heroClass || heroClass == CardClass.DEATHKNIGHT && p[GameTag.MULTIPLE_CLASSES] != 0) && !p.IsQuest)
-			: pool.ClassOnly(heroClass).Where(p => !p.IsQuest);
+			? Cards.FormatTypeClassCards(pool.LegacyFormat)[heroClass].Where(p => (p.Class == heroClass || heroClass == CardClass.DEATHKNIGHT && p[GameTag.MULTIPLE_CLASSES] != 0) && !p.IsUngeneratedQuest)
+			: pool.ClassOnly(heroClass).Where(p => !p.IsUngeneratedQuest);
 
 		private static IEnumerable<Card> TriClassPart(MatchRandomPool pool, CardClass cls) => pool.Legacy
-			? Cards.FormatTypeClassCards(pool.LegacyFormat)[cls].Where(p => (p.Class == cls || p.MultiClassGroup != 0) && !p.IsQuest)
-			: pool.ClassOnly(cls).Where(p => !p.IsQuest);
+			? Cards.FormatTypeClassCards(pool.LegacyFormat)[cls].Where(p => (p.Class == cls || p.MultiClassGroup != 0) && !p.IsUngeneratedQuest)
+			: pool.ClassOnly(cls).Where(p => !p.IsUngeneratedQuest);
 
 		private Card[][] GetTriClass(MatchRandomPool pool, CardClass class1, CardClass class2, CardClass class3)
 		{

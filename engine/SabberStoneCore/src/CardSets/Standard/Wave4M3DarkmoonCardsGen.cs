@@ -62,7 +62,7 @@ namespace SabberStoneCore.CardSets.Standard
                 case 1: // Hand of Fate: the hand is filled with random spells that cost (0) this turn
                     while (!controller.HandZone.IsFull)
                     {
-                        var pool = RandomCardTask.GetCardList(source, CardType.SPELL, CardClass.INVALID).Where(c => !c.IsQuest && !c.HideStat).ToArray();
+                        var pool = RandomCardTask.GetCardList(source, CardType.SPELL, CardClass.INVALID).Where(c => !c.IsUngeneratedQuest && !c.HideStat).ToArray();
                         if (pool.Length == 0) break;
                         var spell = Entity.FromCard(controller, pool.Choose(game.Random));
                         game.OnRandomHappened(true);

@@ -97,6 +97,7 @@ namespace SabberStoneCore.CardSets.Standard
             // AV_132 MINION 8 (Neutral): Rush. Honorable Kill: deal 8 damage to the enemy hero
             cards.Add("AV_132", new CardDef(new Power { HonorableKillTask = Cust((game, controller, source, victim) => Dmg(source, controller.Opponent.Hero, 8, false)) }));
             // AV_143 MINION 4 (Neutral, Legendary): Deathrattle: if this wasn't Honorably Killed, resummon Korrak
+            HonorableKillRules.DeclareReader("AV_143");
             cards.Add("AV_143", new CardDef(new Power
             {
                 DeathrattleTask = Cust((game, controller, source, target) =>

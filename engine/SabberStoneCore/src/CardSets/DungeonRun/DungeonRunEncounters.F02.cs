@@ -196,7 +196,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>The scripted Shaman spells a run match may generate for <paramref name="c"/> (no Quest), ordinal by id.</summary>
 		internal static IReadOnlyList<Card> ShamanSpells(Game g, Controller c, IEntity source) =>
-			ScriptedPool(g, c, source, card => card.Type == CardType.SPELL && card.Class == CardClass.SHAMAN && !card.IsQuest && !card.IsSecret, anyClass: true);
+			ScriptedPool(g, c, source, card => card.Type == CardType.SPELL && card.Class == CardClass.SHAMAN && !card.IsUngeneratedQuest && !card.IsSecret, anyClass: true);
 
 		/// <summary>
 		/// The Drustvar Horror that knows <paramref name="first"/> and <paramref name="second"/> (null: one spell): the client's
