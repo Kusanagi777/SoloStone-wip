@@ -309,6 +309,15 @@ internal static class CardsWave6Proof
         var hp = player.Hero.HeroPower; hp.IsExhausted = false;
         game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(player));
         Check(player.Hero.Weapon.Card.Id == "WON_318" && player.Hero.Weapon.AttackDamage == 2, "Poisoned Blade: the Hero Power gave it +1 Attack instead of equipping a Dagger");
+        // Saruun: Elementals of the deck gain Fire Spell Damage +1 (Fire spells only).
+        game = Wave2Play.New(); player = game.Player1;
+        var elemental = SabberStoneCore.Model.Entities.Entity.FromCard(player, SabberStoneCore.Model.Cards.FromId("CS2_042"));
+        player.DeckZone.Add(elemental);
+        Wave2Play.Play(game, player, "GDB_304");
+        player.DeckZone.Remove((IPlayable)elemental);
+        SabberStoneCore.Actions.Generic.SummonBlock(game, (Minion)elemental, -1, null); game.DeathProcessingAndAuraUpdate();
+        Wave2Play.Play(game, player, "CS2_029", game.Player2.Hero);
+        Check(game.Player2.Hero.Damage == 7, "Saruun: a Fire spell dealt 6+1: " + game.Player2.Hero.Damage);
     }
 
     private static void MechanicsL2()
