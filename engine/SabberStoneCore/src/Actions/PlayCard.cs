@@ -57,6 +57,7 @@ namespace SabberStoneCore.Actions
 				bool history = game.History;
 
                 int playedCost = source.Cost;
+                CardSets.Standard.Wave4M17CardsGen.CapturePlayedCost(source, playedCost);
                 int repeatOrigin = RepeatRules.QualifiedSource(source, playedCost);
                 var payment = CostRules.Quote(c, source);
                 // Forced non-hand plays (skipPrePhase fixtures, Dark Gift PreparePlayTriggers) stay legal;
@@ -87,6 +88,7 @@ namespace SabberStoneCore.Actions
 				PayloadRules.CapturePlay(source);
                 OutcastRules.Capture(source);
                 CardSets.Client.Sets.DragonSoulShattered.Capture(source);
+				if (source.Zone == c.HandZone && CardSets.Standard.Wave4M17CardsGen.IsCrew(source)) c[CardSets.Standard.Wave4M17CardsGen.CrewmatePosition] = source.ZonePosition;
 				if (!RemoveFromZone.Invoke(c, source))
                 {
                     OutcastRules.Clear(source);

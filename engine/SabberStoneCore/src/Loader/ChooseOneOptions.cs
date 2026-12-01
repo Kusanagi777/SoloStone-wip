@@ -63,6 +63,9 @@ namespace SabberStoneCore.Loader
                 // Cards wave 4, batch M13: Dragon Tales names its options t1 and t2
                 case "WW_821": return new[] { Cards.FromId("WW_821t1"), Cards.FromId("WW_821t2") };
                 case "CORE_NEW1_008": return new[] { Cards.FromId("NEW1_008a"), Cards.FromId("NEW1_008b") };
+                // Cards wave 4, batch M17: Invigorate and Astral Phaser.
+                case "WON_014": return new[] { Cards.FromId("WON_014s"), Cards.FromId("WON_014s2") };
+                case "GDB_851": return new[] { Cards.FromId("GDB_851a"), Cards.FromId("GDB_851b") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }
         }
