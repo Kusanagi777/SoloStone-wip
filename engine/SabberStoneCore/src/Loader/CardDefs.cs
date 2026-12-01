@@ -123,6 +123,8 @@ namespace SabberStoneCore.src.Loader
 			Wave4M15CardsGen.AddAll(_cardDefsDic);
 			Wave4M16CardsGen.AddAll(_cardDefsDic);
 			Wave4M17CardsGen.AddAll(_cardDefsDic);
+			// Cards wave 5, batch H1: Infuse, Overheal, Manathirst, Counter and Cast When Drawn cards.
+			Wave5H1CardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).

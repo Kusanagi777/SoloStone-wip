@@ -422,6 +422,13 @@ namespace SabberStoneCore.Actions
 					OnPlayTrigger.Invoke(game, minion);
 				}
 
+				// Cards wave 5: a minion countered by a "when played" effect never gets summoned (CounterRules).
+				if (CounterRules.IsCountered(minion))
+				{
+					CounterRules.Retire(c, minion);
+					return true;
+				}
+
 				// - Summon Resolution Step (Work in Process)
 				using (game.Resolution.Enter(ResolutionKind.SummonOn))
 				{

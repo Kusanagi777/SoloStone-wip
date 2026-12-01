@@ -106,6 +106,20 @@ namespace SabberStoneCore.Actions
                 if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
             }
 
+            // Cards wave 5: a spell drawn while an effect gave the next spell(s) you draw "Cast When Drawn" (CastWhenDrawnRules).
+            if (entered && playable.Zone == controller.HandZone && playable is Spell claimed && CastWhenDrawnRules.Claim(controller, claimed))
+            {
+                if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, claimed.Id, "", 0, 0));
+                using (var cast = game.Facts.Cast(claimed, HistoryCastKind.Drawn))
+                {
+                    cast.AllowBodyClaim = true;
+                    new PlayTask(PlayType.SPELL, randTarget: true).Process(game, controller, claimed, null,
+                        new TaskStack { Playables = new System.Collections.Generic.List<IPlayable> { claimed } });
+                    cast.Complete();
+                }
+                if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
+            }
+
             // A "When you draw this" minion (it stays in hand: not a spell, not Summoned When Drawn) dealt into the opening hand
             // does not fire, as in Hearthstone and as a mulligan replacement (Choose.cs, AddHandPhase) already does not.
             bool openingDeal = game.Step == Step.BEGIN_DRAW && !(playable is Spell) && playable.Card[SummonedWhenDrawn] == 0;

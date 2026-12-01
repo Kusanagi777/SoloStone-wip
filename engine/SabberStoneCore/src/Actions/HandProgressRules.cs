@@ -7,7 +7,7 @@ using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Model
 {
-    public enum HandProgressMode { OwnerSpells, OwnerTurnEnds }
+    public enum HandProgressMode { OwnerSpells, OwnerTurnEnds, FriendlyMinionDeaths }
 }
 
 namespace SabberStoneCore.Actions
@@ -44,7 +44,8 @@ namespace SabberStoneCore.Actions
             card[Residence] = checked(card[Residence] + 1);
             card[PrivateAttachmentTarget] = card.Id;
             card[LastEnd] = 0;
-            card[GameTag.TAG_SCRIPT_DATA_NUM_1] = definition.Initial;
+            // An Infuse card that counted deaths in the deck (Afterlife Attendant) keeps that progress when it is drawn.
+            if (!InfuseRules.KeepDeckProgress(card)) card[GameTag.TAG_SCRIPT_DATA_NUM_1] = definition.Initial;
         }
 
         public static (int EntityId, int ResidenceGeneration)[] CaptureCast(Spell spell)

@@ -95,6 +95,8 @@ namespace SabberStoneCore.CardSets.Client
 			reprint.ConsumesHistory = original.ConsumesHistory;
 			reprint.HealthCostCondition = original.HealthCostCondition;
 			PoweredUp.Inherit(reprint, original);
+			// Infuse (cards wave 5): a reprint Infuses into its original's Infused form.
+			if (original.HandProgress != null && original.HandProgress.Mode == SabberStoneCore.Model.HandProgressMode.FriendlyMinionDeaths) reprint.HandProgress = original.HandProgress;
 		}
 	}
 }

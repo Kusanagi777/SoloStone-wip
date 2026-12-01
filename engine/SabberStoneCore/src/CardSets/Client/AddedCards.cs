@@ -196,7 +196,7 @@ namespace SabberStoneCore.CardSets.Client
             "DMF_531e", "DMF_702e", "ETC_105e", "ETC_379e", "ETC_379e2", "ETC_379t", "ETC_410e", "EX1_194e",
             "EX1_195e", "GDB_457e1", "GDB_875e", "GDB_877e", "JAM_006e", "JAM_013e", "JAM_027a", "JAM_027ae",
             "JAM_027b", "JAM_027be", "JAM_034e", "MAW_028e2", "MIS_100e", "MIS_100e1", "NX2_012e", "ONY_019e",
-            "ONY_025e", "REV_313e", "REV_319e", "REV_336t2", "REV_338e", "REV_930e", "RLK_025o", "RLK_207e",
+            "ONY_025e", "REV_313e", "REV_319e", "REV_338e", "REV_930e", "RLK_025o", "RLK_207e",
             "RLK_547e", "RLK_550e", "RLK_550e2", "RLK_705t", "RLK_910e", "RLK_916e", "RLK_918e", "RLK_918e2",
             "RLK_922e", "SCH_138e", "SCH_138e2", "SCH_158e", "SCH_233e", "SCH_237e", "SCH_270e", "SCH_300e",
             "SCH_301e", "SCH_312e", "SCH_333e", "SCH_526e", "SCH_705t", "SW_054e", "SW_059e", "SW_063e",
@@ -583,7 +583,7 @@ namespace SabberStoneCore.CardSets.Client
             "ONY_012t", "ONY_013e", "ONY_016t", "ONY_016t2", "ONY_020e", "ONY_023e", "ONY_027e", "ONY_028t",
             "ONY_034t", "REV_012t", "REV_015t", "REV_240e", "REV_247e", "REV_248e", "REV_248t", "REV_250e1",
             "REV_290e", "REV_310e", "REV_311t", "REV_311t2", "REV_314e", "REV_314t", "REV_316t", "REV_318e",
-            "REV_318e2", "REV_332e", "REV_334e", "REV_334t", "REV_350t", "REV_351e", "REV_360t", "REV_360t1",
+            "REV_318e2", "REV_332e", "REV_334e", "REV_334t", "REV_351e", "REV_360t", "REV_360t1",
             "REV_360t1e", "REV_360t2", "REV_360t2e", "REV_360t4", "REV_360te", "REV_362e", "REV_372t", "REV_373e",
             "REV_373t", "REV_374e", "REV_375t", "REV_378e", "REV_378e2", "REV_504e", "REV_506e", "REV_506e2",
             "REV_508e", "REV_515e", "REV_750t2", "REV_827t", "REV_828e", "REV_828t", "REV_839e", "REV_841e",
@@ -682,8 +682,54 @@ namespace SabberStoneCore.CardSets.Client
             // PRIOR END
         });
 
+        /// <summary>
+        /// Wave 5 (2026-12-01, in batches), ordinal: the hard cards, each batch building one family of new mechanics (batch H1: Infuse,
+        /// Overheal, Manathirst, Counter and "Cast When Drawn" by an effect) and the cards that need it, in Wave5H1CardsGen and the
+        /// later batches' files. Same ids as overrides `waves` entry 5. Collectible cards only.
+        /// </summary>
+        public static IReadOnlyList<string> Wave5 { get; } = Array.AsReadOnly(new string[]
+        {
+            // W5 BEGIN
+            "CORE_CS3_014", "CORE_MAW_003", "CORE_MAW_006", "CORE_MAW_009", "CORE_MAW_012", "CORE_MAW_031", "CORE_MAW_033", "CORE_REV_013",
+            "CORE_REV_017", "CORE_REV_019", "CORE_REV_244", "CORE_REV_252", "CORE_REV_336", "CORE_REV_350", "CORE_REV_352", "CORE_REV_353",
+            "CORE_REV_601", "CORE_REV_835", "CORE_REV_843", "CORE_REV_906", "CORE_REV_920", "CORE_REV_933", "CORE_REV_935", "CORE_REV_937",
+            "CORE_REV_938", "CORE_REV_956", "CORE_REV_957", "CORE_REV_958", "CS3_014", "ETC_332", "ETC_334", "ETC_339",
+            "GDB_441", "JAM_025", "MAW_003", "MAW_006", "MAW_009", "MAW_012", "MAW_031", "MAW_033",
+            "NX2_005", "NX2_010", "NX2_011", "NX2_015", "NX2_021", "NX2_051", "REV_013", "REV_017",
+            "REV_019", "REV_244", "REV_252", "REV_336", "REV_350", "REV_352", "REV_353", "REV_601",
+            "REV_835", "REV_843", "REV_906", "REV_920", "REV_933", "REV_935", "REV_937", "REV_938",
+            "REV_956", "REV_957", "REV_958", "RLK_209", "RLK_219", "RLK_221", "RLK_222", "RLK_518",
+            "RLK_601", "RLK_804", "RLK_917", "RLK_923", "RLK_951", "RLK_955", "RLK_960", "SW_447",
+            "TSC_032", "TTN_745", "TTN_845", "VAC_443", "WW_381",
+            // W5 END
+        });
+
+        /// <summary>The rows wave 5 added for its cards' tokens, infused forms and enchantments, ordinal (as <see cref="Wave4Support"/>).</summary>
+        public static IReadOnlyList<string> Wave5Support { get; } = Array.AsReadOnly(new string[]
+        {
+            // W5SUPPORT BEGIN
+            "ETC_332e", "GDB_441e", "MAW_003t", "MAW_009e", "MAW_009t", "MAW_012t", "MAW_033t", "NX2_005e",
+            "NX2_005e2", "NX2_005t", "NX2_010e", "NX2_011t", "REV_013t", "REV_017e", "REV_017t", "REV_019t",
+            "REV_244t", "REV_252t", "REV_336t3", "REV_336t4", "REV_350e", "REV_350t2",
+            "REV_352t", "REV_353t", "REV_353t2", "REV_353t3", "REV_353t4", "REV_353t4e", "REV_353t5", "REV_601t",
+            "REV_835e", "REV_835t", "REV_843e", "REV_843t", "REV_906t", "REV_920t", "REV_933e", "REV_933e2",
+            "REV_933t", "REV_935t", "REV_937t", "REV_938t", "REV_956t", "REV_957t", "REV_958e", "REV_958t",
+            "RLK_222t1", "RLK_222t2", "RLK_518e", "RLK_601e", "RLK_917t", "RLK_923e1", "RLK_923e3", "RLK_955e",
+            "RLK_960e", "RLK_960t", "SW_447e", "TSC_032e3", "TSC_032t", "TSC_032t2", "TTN_845e", "VAC_443e",
+            // W5SUPPORT END
+        });
+
+        /// <summary>
+        /// The wave-5 cards whose rows the file already had (unscripted stubs until their wave), ordinal, as <see cref="Wave4PriorRows"/>.
+        /// </summary>
+        public static IReadOnlyList<string> Wave5PriorRows { get; } = Array.AsReadOnly(new string[]
+        {
+            // W5PRIOR BEGIN
+            // W5PRIOR END
+        });
+
         /// <summary>Every wave card, wave by wave.</summary>
-        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).ToArray());
+        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).Concat(Wave5).ToArray());
 
         private static readonly HashSet<string> CardIds = new HashSet<string>(Ids, StringComparer.Ordinal);
 
@@ -691,7 +737,8 @@ namespace SabberStoneCore.CardSets.Client
         private static readonly Dictionary<string, int> Waves = Wave1.Select(id => (id, wave: 1)).Concat(Wave2.Select(id => (id, wave: 2)))
             .Concat(Wave2Support.Select(id => (id, wave: 2))).Concat(Wave3.Select(id => (id, wave: 3)))
             .Concat(Wave3Support.Select(id => (id, wave: 3))).Concat(Wave4.Select(id => (id, wave: 4)))
-            .Concat(Wave4Support.Select(id => (id, wave: 4))).GroupBy(p => p.id, StringComparer.Ordinal)
+            .Concat(Wave4Support.Select(id => (id, wave: 4))).Concat(Wave5.Select(id => (id, wave: 5)))
+            .Concat(Wave5Support.Select(id => (id, wave: 5))).GroupBy(p => p.id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().wave : 0, StringComparer.Ordinal);
 
         /// <summary>True for a card some wave added, of any wave (a support row is not a card of the wave).</summary>
@@ -727,7 +774,7 @@ namespace SabberStoneCore.CardSets.Client
         /// <see cref="Wave3PriorRows"/>. Their rows, identity keys and (having had no definition) continuation keys stay what they were.
         /// </summary>
         public static IReadOnlyList<string> PriorRows { get; } = Array.AsReadOnly(new[] { "CORE_CS2_231", "VAN_EX1_572" }
-            .Concat(Wave3PriorRows).Concat(Wave4PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
+            .Concat(Wave3PriorRows).Concat(Wave4PriorRows).Concat(Wave5PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
 
         private static readonly HashSet<string> PriorRowIds = new HashSet<string>(PriorRows, StringComparer.Ordinal);
 
@@ -750,7 +797,7 @@ namespace SabberStoneCore.CardSets.Client
             foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
-            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support))
+            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support).Concat(Wave5Support))
                 if (!cards.TryGetValue(id, out Card card) || card.Collectible)
                     throw new InvalidDataException("Added support row missing or collectible: " + id);
             foreach (string id in WaveGate.Ids)

@@ -47,6 +47,7 @@ namespace SabberStoneCore.Model
                 if (minion.HasDeathrattle) minion.ActivateTask(PowerActivation.DEATHRATTLE);
                 minion.Controller.GraveyardZone.Add(minion);
                 minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
+                Actions.InfuseRules.OnMinionDied(minion);
                 CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
                 NumMinionsKilledThisTurn++;
                 if (reborn) _rebornMinions.Add(minion);
