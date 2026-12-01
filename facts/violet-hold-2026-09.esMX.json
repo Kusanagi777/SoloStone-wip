@@ -9852,6 +9852,7 @@
 "GDB_138e2":["3458df80","Al final de tu turno, obtienes un Tratado sobre_divinidad."],
 "GDB_139":["73ef87ac","Invoca tres Draenei 3/3 con <b>Escudo divino</b>. Si esta carta cuesta (0), les otorga <b>Acometida</b>."],
 "GDB_139t":["98632868","<b>Escudo divino</b>"],
+"GDB_141":["a244e629","<b>Acometida</b>, <b>Estertor:</b> ¡obtienes_tres Tratados diferentes de una línea temporal antigua!"],
 "GDB_227":["aa27f467","<b>Devela</b> un hechizo. Gasta 2 de Armadura para <b>Develar</b> otro."],
 "GDB_228":["dee59aa7","Roba 2 cartas. Cuesta (1) menos por cada Draenei que controles."],
 "GDB_229":["1e04d55a","<b>Grito de batalla:</b> el siguiente Draenei que juegues ataca inmediatamente a un enemigo aleatorio."],

@@ -9852,6 +9852,7 @@
 "GDB_138e2":["3458df80","Erhaltet am Ende Eures Zuges einen Buchband der Offenbarung."],
 "GDB_139":["73ef87ac","Ruft drei Draenei (3/3) mit <b>Gottesschild</b> herbei. Verleiht ihnen <b>Eifer</b>, wenn diese Karte (0)_kostet."],
 "GDB_139t":["98632868","<b>Gottesschild</b>."],
+"GDB_141":["a244e629","<b>Eifer</b>. <b>Todesröcheln:</b> Erhaltet drei verschiedene Buchbände aus einer früheren Zeitlinie!"],
 "GDB_227":["aa27f467","<b>Entdeckt</b> einen Zauber. Verbraucht 2_Rüstung, um einen weiteren zu <b>entdecken</b>."],
 "GDB_228":["dee59aa7","Zieht 2_Karten. Kostet für jeden Draenei, den Ihr kontrolliert, (1)_weniger."],
 "GDB_229":["1e04d55a","<b>Kampfschrei:</b> Der nächste Draenei, den Ihr ausspielt, greift sofort einen zufälligen Feind an."],

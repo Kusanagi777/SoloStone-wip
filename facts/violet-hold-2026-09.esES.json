@@ -9852,6 +9852,7 @@
 "GDB_138e2":["3458df80","Al final de tu turno, obtienes un Tratado de la Divinidad."],
 "GDB_139":["73ef87ac","[x]Invoca a tres draeneis 3/3\ncon <b>Escudo divino</b>. Si esta\ncarta cuesta (0) cristales,\nles otorga <b>Embestir</b>."],
 "GDB_139t":["98632868","<b>Escudo divino</b>"],
+"GDB_141":["a244e629","[x]<b>Embestir</b>\n<b>Último aliento:</b>\n¡Obtienes tres tratados distintos\nde tiempos más antiguos!"],
 "GDB_227":["aa27f467","<b>Descubre</b> un hechizo. Gasta 2 p. de armadura y <b>Descubre</b> otro."],
 "GDB_228":["dee59aa7","[x]Roba 2 cartas. Cuesta\n(1) cristal menos por cada\ndraenei que controles."],
 "GDB_229":["1e04d55a","<b>Grito de batalla:</b> El siguiente draenei que juegues ataca inmediatamente a un enemigo aleatorio."],

@@ -9853,6 +9853,7 @@
 "GDB_138e2":["3458df80","Alla fine del tuo turno, ottieni un Libram\ndella Divinità."],
 "GDB_139":["73ef87ac","Evoca tre Draenei 3/3 con <b>Scudo Divino</b>. Se questa Magia costa (0), gli fornisce <b>Assalto</b>."],
 "GDB_139t":["98632868","<b>Scudo Divino</b>"],
+"GDB_141":["a244e629","<b>Assalto</b>. <b>Rantolo di Morte:</b> ottieni tre Libram diversi da una linea temporale precedente!"],
 "GDB_227":["aa27f467","<b>Rinvieni</b> una Magia. Consuma 2 Armatura per <b>Rinvenirne</b> un'altra."],
 "GDB_228":["dee59aa7","Pesca 2 carte. Costa (1) in meno per ogni Draenei che controlli."],
 "GDB_229":["1e04d55a","<b>Grido di Battaglia:</b> il prossimo Draenei che giochi attacca immediatamente un nemico casuale."],

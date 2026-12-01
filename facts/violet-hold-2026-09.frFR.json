@@ -9854,6 +9854,7 @@
 "GDB_138e2":["3458df80","Vous obtenez un libram de divinité à la fin de votre tour."],
 "GDB_139":["73ef87ac","Vous invoquez trois_Draeneï_3/3 avec <b>Bouclier divin</b>. Si ce sort coûte (0)_|4(cristal,cristaux), leur confère <b>Ruée</b>."],
 "GDB_139t":["98632868","<b>Bouclier divin</b>"],
+"GDB_141":["a244e629","<b>Ruée</b>\n<b>Râle d’agonie_:</b> vous obtenez trois librams différents d’une ligne_temporelle plus ancienne_!"],
 "GDB_227":["aa27f467","<b>Découvre</b> un sort. Dépensez 2_points d’armure pour en <b>découvrir</b> un autre."],
 "GDB_228":["dee59aa7","Vous piochez 2_cartes. Coûte (1)_|4(cristal,cristaux) de moins pour chaque Draeneï que vous contrôlez."],
 "GDB_229":["1e04d55a","<b>Cri de guerre_:</b> le prochain Draeneï que vous jouez attaque immédiatement un personnage adverse aléatoire."],
