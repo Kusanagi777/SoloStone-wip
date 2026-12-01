@@ -206,7 +206,8 @@ internal static class CardsWave5Proof
     private static readonly string[] PendingCards =
     {
         "TTN_845", "TSC_032", "REV_937", // a follow-up that shuffles copies, Okani's secret choice, a Discover that casts
-        "TTN_745", "NX2_015"             // Discover of the Overhealed cost and from the deck (both skipped when nothing is asked)
+        "TTN_745", "NX2_015",            // Discover of the Overhealed cost and from the deck (both skipped when nothing is asked)
+        "DMF_105", "YOP_018"             // Ring Toss (Discover a Secret and cast it), Keywarden Ivory (Discover a Dual Class spell)
     };
     private static readonly HashSet<string> NeedsSetup = new HashSet<string>(StringComparer.Ordinal) { "TTN_745", "NX2_015" };
 
@@ -308,7 +309,42 @@ internal static class CardsWave5Proof
         Check(player.HandZone.Count == 0, "Cast When Drawn: the first spell drawn is cast");
         Generic.Draw(player); game.DeathProcessingAndAuraUpdate();
         Check(player.HandZone.Count == 1 && player.HandZone[0].Card.Id == "CS2_029", "Cast When Drawn: only the next spell is");
-        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn");
+        H2Mechanics();
+        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt");
+    }
+
+    // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;
+    // an excepted school keeps it) and Corrupt (a card in the hand that costs less than a card played is upgraded, buffs kept).
+    private static void H2Mechanics()
+    {
+        var game = Wave2Play.New();
+        var player = game.Player1;
+        var student = Wave2Play.Summon(player, "SCH_231"); // Intrepid Initiate 1/2: Spellburst: +2 Attack
+        var foeStudent = Wave2Play.Summon(game.Player2, "SCH_231");
+        Wave2Play.Play(game, player, "CS2_023");
+        Check(student.AttackDamage == 3 && foeStudent.AttackDamage == 1, "Spellburst: it fires after the owner's spell, not the opponent's minion");
+        Wave2Play.Play(game, player, "CS2_023");
+        Check(student.AttackDamage == 3, "Spellburst: it fires once");
+        Wave2Play.Play(game, player, "SCH_248", foeStudent);
+        Wave2Play.Play(game, player, "CS2_023");
+        Check(player.HandZone.Any(c => c.Card.Id == "SCH_248") && player.BoardZone.All(m => m.Card.Id != "SCH_248"), "Spellburst: Pen Flinger returns to the hand");
+        var kara = Wave2Play.Summon(player, "GDB_127"); // Spellburst, Shadow spells do not remove it
+        int health = kara.Health;
+        Wave2Play.Play(game, player, "CS2_057", Wave2Play.Summon(game.Player2, "CS2_182"));
+        Wave2Play.Play(game, player, "CS2_023");
+        Wave2Play.Play(game, player, "CS2_023");
+        Check(kara.Health == health + 4, "Spellburst: a Shadow spell fires the Spellburst but keeps it, the next spell fires it a second time and ends it: " + health + " -> " + kara.Health);
+        game = Wave2Play.New(); player = game.Player1;
+        var cobra = (Minion)Core2026Proof.Add(player, "DMF_083"); // Dancing Cobra 2: Corrupt: Poisonous
+        Enchant(game, cobra);
+        var gryphon = Core2026Proof.Add(player, "DMF_064"); // Carousel Gryphon 5
+        Wave2Play.Play(game, player, "CS2_186"); // a 7-Cost minion corrupts both
+        var cobraAfter = (Minion)game.IdEntityDic[cobra.Id];
+        Check(cobraAfter.Card.Id == "DMF_083t" && cobraAfter.Poisonous && cobraAfter.AttackDamage == cobra.Card.ATK + 2 && game.IdEntityDic[gryphon.Id].Card.Id == "DMF_064t",
+            "Corrupt: a card costing less than the played card is upgraded in the hand and keeps its buffs: " + cobraAfter.Card.Id + " " + cobraAfter.AttackDamage);
+        var before = Core2026Proof.Add(player, "DMF_064");
+        Wave2Play.Play(game, player, "CS2_182"); // 4 is not more than 5
+        Check(game.IdEntityDic[before.Id].Card.Id == "DMF_064", "Corrupt: a card that costs no more than the Corrupt card does not upgrade it");
     }
 
     private static void Enchant(Game game, IPlayable card) =>
