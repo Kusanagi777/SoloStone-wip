@@ -18,7 +18,7 @@ namespace SabberStoneCore.Actions
             new Dictionary<int, Func<IPlayable, DamageResolvedFact, ISimpleTask>>();
 
         public static void RegisterDamageListener(int dbfId, Func<IPlayable, DamageResolvedFact, ISimpleTask> recipe) =>
-            DamageListeners.Add(dbfId, recipe);
+            DamageListeners[dbfId] = recipe;
 
         public static bool HasDamageListener(Controller controller)
         {
@@ -292,6 +292,8 @@ namespace SabberStoneCore.Actions
                     spell[GameTag.REVEALED] = 1;
                     spell.Controller.SecretZone.Remove(spell);
                     spell.Controller.GraveyardZone.Add(spell);
+                    // Cards wave 5 (H7): the next stage of a Questline goes into play right after the reward.
+                    if (definition.RewardKind == QuestRewardKind.Custom) QuestlineRules.Completed(spell);
                 }
                 return true;
             }
@@ -387,6 +389,9 @@ namespace SabberStoneCore.Actions
                     break;
                 case QuestRewardKind.PlayerEffect:
                     AddPlayerEffect(controller, spell, card.Id);
+                    break;
+                case QuestRewardKind.Custom:
+                    QuestlineRules.Reward(spell);
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }

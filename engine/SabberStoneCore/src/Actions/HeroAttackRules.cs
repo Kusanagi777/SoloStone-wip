@@ -33,6 +33,12 @@ namespace SabberStoneCore.Actions
             if (owner == null || owner.Game.CurrentPlayer != owner || enchantment.Power?.Enchant == null) return;
             var enchant = enchantment.Power.Enchant;
             if (enchant.Effects.Any(e => e.Tag == GameTag.ATK && e.Operator == EffectOperator.ADD && (enchant.UseScriptTag ? num1 > 0 : e.Value > 0))) Gained(owner);
+            // Cards wave 5 (H7): "Gain Attack with your hero" (Lost in the Park) counts the Attack the hero's enchantments add.
+            if (target is Hero self)
+            {
+                int amount = enchant.Effects.Where(e => e.Tag == GameTag.ATK && e.Operator == EffectOperator.ADD).Sum(e => enchant.UseScriptTag ? num1 : e.Value);
+                if (amount > 0) QuestlineRules.HeroAttackGained(self, amount);
+            }
         }
     }
 }

@@ -179,7 +179,9 @@ namespace SabberStoneCore.Model
 							IsSecret = true;
 							break;
 						// 1192 is the Sidequest tag.
-						case (GameTag)1192 when id == "TLC_EVENT_400":
+						// Cards wave 5 (H7): Sidequests (1192) and Questline stages (1725) are quests of the modern quest zone.
+						case (GameTag)1192:
+						case (GameTag)1725:
 						case GameTag.QUEST:
 							IsQuest = true;
 							break;

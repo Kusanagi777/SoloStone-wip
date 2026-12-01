@@ -107,6 +107,16 @@ namespace SabberStoneCore.Actions
             entry[Charge] = 1;
         }
 
+        /// <summary>Cards wave 5 (SW_031t7 Stormcaller Bru'kan): "For the rest of the game, your spells cast twice" - every spell, never used up.</summary>
+        public static void GrantPermanent(Controller controller, IPlayable source, string enchantment)
+        {
+            var entry = Enchantment.GetInstance(controller, source, controller, Cards.FromId(enchantment), 1);
+            entry[Charge] = 1;
+            entry[Permanent] = 1;
+        }
+
+        internal const GameTag Permanent = (GameTag)32123;
+
         public static void Mark(IPlayable spell, IPlayable source, string enchantment)
         {
             var entry = Enchantment.GetInstance(spell.Controller, source, spell, Cards.FromId(enchantment));
@@ -150,7 +160,7 @@ namespace SabberStoneCore.Actions
                         entry[SchoolMask] = schools & ~(1 << school);
                         if (entry[SchoolMask] == 0) entry.Remove();
                     }
-                    else if (--entry[GameTag.TAG_SCRIPT_DATA_NUM_1] <= 0) entry.Remove();
+                    else if (entry[Permanent] == 0 && --entry[GameTag.TAG_SCRIPT_DATA_NUM_1] <= 0) entry.Remove();
                 }
                 else if (entry[Payload] != 0 && school == 6)
                 {

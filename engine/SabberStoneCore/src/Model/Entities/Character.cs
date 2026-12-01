@@ -370,6 +370,10 @@ namespace SabberStoneCore.Model.Entities
 			if (hero != null && damage > 0 && !IsImmune && Actions.TouristRules.AranaRedirect(hero) is ICharacter aranaTarget)
 				return Actions.TouristRules.Redirect(aranaTarget, source, damage);
 
+			// SW_091t4 Blightborn Tamsin (cards wave 5): damage her owner's hero takes on its owner's turn damages the enemy hero instead.
+			if (hero != null && damage > 0 && !IsImmune && Actions.QuestlineRules.BlightbornRedirect(hero) is Hero blightborn)
+				return Actions.TouristRules.Redirect(blightborn, source, damage);
+
 			// ULDA_714 In the Face (phase 8 family 06): "Heroes take double damage" (EncounterRules.HeroDamageDouble), before the cap below.
 			if (hero != null && damage > 0) damage = Actions.EncounterRules.HeroDamageTaken(hero, Actions.EncounterRules.VoidtouchedExtra(hero, damage));
 
@@ -377,6 +381,8 @@ namespace SabberStoneCore.Model.Entities
 			if (hero != null && damage > 1) damage = Actions.EncounterRules.CapHeroDamage(hero, damage);
 			// YOP_035 Moonfang (cards wave 4): "Can only take 1 damage at a time."
 			if (minion != null && damage > 1 && minion.Card.Id == "YOP_035" && !minion.IsSilenced) damage = 1;
+			// TTN_858 Amitus, the Peacekeeper (cards wave 5): "Your minions can't take more than 2 damage at a time."
+			if (minion != null && damage > 2 && Actions.TitanRules.CapsDamage(minion)) damage = 2;
 
 			using var damageHistory = _history ? game.PowerHistory.EffectSource(source, this) : null;
             using var visual = _history && !combat ? game.PowerHistory.Visual(game,

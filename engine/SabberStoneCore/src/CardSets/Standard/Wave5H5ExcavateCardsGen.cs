@@ -241,7 +241,8 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var titan = AddRandomToHand(game, controller, source, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c[(GameTag)2772] == 1));
+                    // a Titan can't be generated at random, but this effect gives one: the pool is the Titan cards themselves (TitanRules.Pool, wave 5 H7)
+                    var titan = AddRandomToHand(game, controller, source, TitanRules.Pool(source));
                     if (titan != null) Enchant(game, "AV_147e", source, titan);
                 })
             }));
