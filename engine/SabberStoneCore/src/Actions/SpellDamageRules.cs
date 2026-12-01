@@ -17,13 +17,21 @@ namespace SabberStoneCore.Actions
         // carries the text's number) adds to the controller's Nature spells only, as SPELLPOWER does to every spell (an awake minion
         // on the board; Silence clears it). Nature is spell school 4.
         public const GameTag SpellPowerNature = (GameTag)1948;
+        /// <summary>Cards wave 6 (GDB_304e Heat of Saruun): Fire Spell Damage on a minion, as SPELLPOWER_NATURE is for Nature.</summary>
+        public const GameTag SpellPowerFire = (GameTag)35211;
         private const int NatureSchool = 4, FireSchool = 2;
         public static int SchoolBonus(Spell spell)
         {
             // TSC_635 Radiance of Azshara: Fire Spell Damage +2 while it is awake on the board (the card's own rule)
             // (the legacy Fire spells of the Fire list count as Fire, a Dormant Radiance does not)
             if (spell[GameTag.SPELL_SCHOOL] == FireSchool || SabberStoneCore.CardSets.Client.Sets.ScorchingWinds.IsFireSpell(spell))
-                return spell.Controller.BoardZone.Any(m => m.Card.Id == "TSC_635" && !m.IsSilenced && !m.Untouchable && !m.IsDormant) ? 2 : 0;
+            {
+                int fire = spell.Controller.BoardZone.Any(m => m.Card.Id == "TSC_635" && !m.IsSilenced && !m.Untouchable && !m.IsDormant) ? 2 : 0;
+                // GDB_304 Saruun: "Fire Spell Damage +1" given to Elementals (cards wave 6)
+                foreach (var minion in spell.Controller.BoardZone)
+                    if (!minion.Untouchable && minion.NativeTags.ContainsKey(SpellPowerFire)) fire = DamageArithmetic.Add(fire, minion[SpellPowerFire]);
+                return fire;
+            }
             if (spell[GameTag.SPELL_SCHOOL] != NatureSchool) return 0;
             int bonus = 0;
             foreach (var minion in spell.Controller.BoardZone)

@@ -229,6 +229,16 @@ namespace SabberStoneCore.CardSets.Standard
             }) { Configure = UsesHistory });
             cards.Add("GDB_237t", new CardDef());
 
+            // GDB_304 MINION 6 7/? (Mage, Elemental, Legendary): Battlecry: give all Elementals in your deck Fire Spell Damage +1 (GDB_304e)
+            cards.Add("GDB_304", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    foreach (var p in controller.DeckZone.Where(p => p is Minion && p.Card.IsRace(Race.ELEMENTAL)).ToArray()) Enchant(game, "GDB_304e", source, p);
+                })
+            }));
+            cards.Add("GDB_304e", new CardDef(new Power { Enchant = new Enchant(new Effect(SpellDamageRules.SpellPowerFire, EffectOperator.ADD, 1)) }));
+
             // GDB_341 MINION 8 8/8 (Elemental): costs (1) less for each adjacent card played while in your hand
             cards.Add("GDB_341", new CardDef(new Power
             {
