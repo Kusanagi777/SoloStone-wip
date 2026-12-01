@@ -166,11 +166,13 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }) { Configure = card => card.ConsumesHistory = true });
             // DED_009 SPELL 2 (Hunter, Tradeable): +2/+3 to a minion (DED_009e); after you Trade this, a random friendly minion gets Rush
-            TradeRules.Declare("DED_009", (controller, traded) =>
+            Action<Controller, IPlayable> biscuit = (controller, traded) =>
             {
                 var minion = PickOne(controller.Game, controller.BoardZone.ToList());
                 if (minion != null) minion[GameTag.RUSH] = 1;
-            });
+            };
+            TradeRules.Declare("DED_009", biscuit);
+            TradeRules.Declare("CORE_DED_009", biscuit);
             cards.Add("DED_009", new CardDef(MinionTarget, new Power { PowerTask = new AddEnchantmentTask("DED_009e", EntityType.TARGET) }));
             cards.Add("DED_009e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(2), Effects.Health_N(3)) }));
             // DED_500 MINION 2/5/2 (Neutral, Pirate, Taunt): swap the Attack of the highest and lowest Attack minion (DED_500e sets it)

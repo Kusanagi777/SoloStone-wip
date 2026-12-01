@@ -64,7 +64,7 @@ namespace SabberStoneCore.CardSets.Standard
 
         /// <summary>MAW_032 Tight-Lipped Witness: a Secret does nothing (stays hidden) while an awake Witness is on either board.</summary>
         internal static bool SecretsBlocked(Game game) =>
-            game.Player1.BoardZone.Concat(game.Player2.BoardZone).Any(m => m.Card.Id == "MAW_032" && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
+            game.Player1.BoardZone.Concat(game.Player2.BoardZone).Any(m => (m.Card.Id == "MAW_032" || m.Card.Id == "CORE_MAW_032") && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
 
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {

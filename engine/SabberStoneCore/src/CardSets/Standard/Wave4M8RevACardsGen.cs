@@ -65,7 +65,7 @@ namespace SabberStoneCore.CardSets.Standard
             // REV_014 MINION 3/?/7 (Rogue, Beast): Taunt. Your non-Red Herring minions have Stealth
             cards.Add("REV_014", new CardDef(new Power
             {
-                Aura = new Aura(AuraType.BOARD, Effects.StealthEff) { Condition = new SelfCondition(me => me.Card.Id != "REV_014") }
+                Aura = new Aura(AuraType.BOARD, Effects.StealthEff) { Condition = new SelfCondition(me => me.Card.Id != "REV_014" && me.Card.Id != "CORE_REV_014") }
             }));
             // REV_015 MINION 4/?/6 (Rogue): Rush. Deathrattle: summon a 2/2 copy of another minion in your deck (REV_015t)
             cards.Add("REV_015", new CardDef(new Power
