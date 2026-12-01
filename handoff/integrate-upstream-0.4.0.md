@@ -1171,6 +1171,68 @@ Open notes:
 - **VAN_CS2_231 is not counted by Divination**: Divination's Wisp list holds CS2_231 only ("lookalikes do not qualify").
 - The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (owner step, as for waves 1-2).
 
+## 9c. Cards wave 4 (1,875 cards)
+
+Branch `wip/cards-w4` (base `b7588ac`), seventeen batches (M1 to M17) of the medium tier: cards whose mechanics the engine has,
+under new effect wording (owner approval 2026-11-30; `waves` entry 4, the sixth exception of `facts/README.md`). Of 2,298
+medium cards, 1,874 are playable, plus Arcane Bolt (`RLK_843`, added by M7 for the cards that generate it): 1,783 new overlay
+rows (194 of them reprint rows through `reprintOf`: hidden Core copies, Caverns of Time and other copies that play as their
+originals) and 92 rows the file already had (`AddedCards.Wave4PriorRows`, 90 of them in the frozen legacy lists and behind the
+wave gate), plus 1,074 support rows (`Wave4Support`: Twinspell copies, tokens, enchantments, Choose One options, Harmonic and
+Dissonant forms, Drink stages, Crewmates, Dormant conditions). By batch: M1 115 (Galakrond's Awakening, Descent of Dragons,
+Saviors of Uldum and older), M2 185 (Ashes of Outland, Demon Hunter Initiate, Scholomance Academy), M3 141 (Darkmoon Faire,
+Legacy), M4 118 (Forged in the Barrens), M5 123 (United in Stormwind), M6 106 (Alterac Valley, Onyxia's Lair), M7 121 (March of
+the Lich King, Path of Arthas), M8 101 (Castle Nathria), M9 111 (Sunken City), M10 and M11 196 (hidden Core copies), M12 108
+(Festival of Legends), M13 78 (Badlands), M14 78 (TITANS), M15 96 (Whizbang's Workshop), M16 93 (Perils in Paradise), M17 104
+(The Great Dark Beyond, Caverns of Time). Scripts are in `CardSets/Standard/Wave4*CardsGen.cs`; the proof is `CardsWave4Proof`.
+
+Mechanics added (small, keyed on the cards): Rank spells (`RankRules`: a Rank 1 spell in the hand becomes Rank 2 at 5 Mana
+Crystals and Rank 3 at 10); Tradeable "after you Trade this" and Jaxon's draw replacement (`TradeRules`); "after your hero gains
+Attack" (`HeroAttackRules`); Alterac Valley objectives and Honorable Kill read in the hero power's script; Manathirst; Arcane
+spells cast twice (Vexallus); "while holding this" counts from the history facts (Heralds, Nagas, three-spell cards); Sunken
+cards at the bottom of the deck; Fire Spell Damage (`SpellDamageRules.SchoolBonus`); Relics, Wildseeds, Accusations and Witness
+(Secrets that do nothing); "while equipped" weapon counters; Elemental streaks; bottles; Freeze and Cleave on Magnetic
+enchantments; Earthen; Bombs; Drinks; reopening Locations; "another class"; "next Draenei you play"; Crewmates (the hand
+position a card was played from, Controller tag 35172); the played cost kept on the entity (tag 35173); Zerg and Protoss tags;
+pools read from `Cards.All` behind the wave gate where the match's random pool holds no such card (Colossal bodies, Magnetic
+Mechs, Locations, Protoss, "from the past" = not Standard-legal).
+
+Left out: 424 medium cards, by reason (each batch report, `w4/m1-report.md` .. `w4/m17-report.md` in the wave's scratchpad, lists
+them with a one-line reason; they go to the hard tier):
+- A mechanic the engine lacks and that is not small: the Galakrond family and Invoke, Quests that reward a Hero Power, Titans'
+  three abilities, Plagues, Concoctions, the Abyssal Curse, Kazakus' Golem builder, Remixed and flipping cards, Choose Thrice,
+  Spellstones and Tradeable upgrades, hero cards with swapping hero powers, Dormant on a fixed card id, merges (Archon, C'Thun).
+- Hand position, adjacency and hand-held state: Orbital cards, Xor'toth, Red Giant, Bartend-O-Bot, hand-card damage or targeting,
+  cards in the hand that transform each turn, a hand of 12.
+- Game-long or per-turn counters the history does not keep: cards that did not start in the deck, the starting deck or hand,
+  hero Health changes, cards drawn or Discovered this game, Secrets triggered, Magnetize and Discover events.
+- Opponent interaction without a UI or a rule: guessing and clue cards, looking at or stealing from the opponent's hand, "copied
+  from your opponent", play locks, two or three targets picked in a row.
+- Damage rules: double damage, damage caps and floors, excess damage to the hero, "can't go below 1 Health".
+- Rows or numbers missing from 37.0's data or unspecified by the text: tokens without a row (Monkey, Frail Ghoul, Unholy
+  Plague's Undead, Immovable Object, Westfall Adventurers), the Champion and iconic-card lists, base numbers and tie rules.
+- Copies of those (M10 and M11's hidden Core copies left out for their originals' reasons).
+
+Open reading notes (retail details the batches could not confirm, followed literally or by the wiki):
+- **Discover pools**: "Discover a spell" uses the hero's class pool (M17); Teacher and the other Sunken City Discovers use class
+  and Neutral (M9); Pack Kodo the hero's class (M4); SW_065 and SW_049 any class (M5); "from the past" = not Standard-legal, only
+  reachable through `Cards.All` in games whose pool allows it.
+- **Repeats with random targets**: Brilliant Macaw, Bolner, Grey Sage Parrot and Jace repeat with a random legal target
+  (Shudderwock's way); Snowball Fight's repeat picks a random other minion on either side.
+- **Relics**: base values (Extinction 2 twice, Phantasms two 2/2, Dimensions 1) improve by 1 per Relic played before; Kidnap
+  returns a fresh copy; TSC_641 offers all four Ancient Relics.
+- **Numbers read from the rows**: Balinda swaps Cost with Attack then Health; Naz'jar's three forms; the Bottomfeeder's +2/+2 is
+  not cumulative; Asteroids deal 2; Ramming Speed hits a random neighbour; Goboglide Tech is not a Mech in this data.
+- **Event gaps**: Jitterbug's Divine Shield loss is not raised by combat damage (an engine-wide gap, ICC_858 the same); Barrel of
+  Sludge and Furnace Fuel trigger on "destroyed" only for this wave's own destruction effects.
+- **Cosmetic**: Maestra of the Masquerade's disguise is not modelled (a vanilla 3/2).
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (owner step, as for waves 1-3).
+
+End of wave: 15 raw card comparisons of the batches use the identity helper (8) or are on the reprint-identity allow list with
+a reason (7); NPC-AI tables regenerated (256 death rows and 132 trigger rows added, all wave-4 cards
+and their support rows; no row moved); the catalog report's card-file hash line. `catalog-v1.json`, `encounters-v1.json` and the
+restoration ledger come out byte-identical, and the facts and locale files regenerate unchanged.
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
