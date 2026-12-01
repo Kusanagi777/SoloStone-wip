@@ -274,8 +274,8 @@ namespace SabberStoneCore.Actions
         }
 
         // Cost auras whose reduction stops at (1) where it applies in the aura order: CORE_UNG_034 Radiant Elemental, "Your spells
-        // cost (1) less (but not less than 1)". A card already costing (1) or less keeps its cost; later effects apply as usual.
-        private static readonly HashSet<string> FlooredCostAuras = new HashSet<string>(StringComparer.Ordinal) { "CORE_UNG_034" };
+        // cost (1) less (but not less than 1)", and BAR_545 Arcane Luminary. A card already costing (1) or less keeps its cost; later effects apply as usual.
+        private static readonly HashSet<string> FlooredCostAuras = new HashSet<string>(StringComparer.Ordinal) { "CORE_UNG_034", "BAR_545" };
         internal static bool FloorsAtOne(Game game, int sourceId) => sourceId != 0 && game != null
             && game.IdEntityDic.TryGetValue(sourceId, out var source) && FlooredCostAuras.Contains(source.Card.Id);
 

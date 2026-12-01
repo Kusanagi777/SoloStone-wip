@@ -165,6 +165,7 @@ namespace SabberStoneCore.Model.Zones
                 if (entity.Card.Shatter != null) QueueCardStateEntry(entity);
             }
             DrainCardState();
+            if (entity is Spell && entity.Zone == this) RankRules.Refresh(Controller);
 		}
 
 		public override IPlayable Remove(IPlayable entity)

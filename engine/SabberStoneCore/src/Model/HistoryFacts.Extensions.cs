@@ -376,6 +376,7 @@ namespace SabberStoneCore.Model
         internal void BaseManaChanged(Controller controller,int oldMaximum,IEntity source=null)
         {
             if(oldMaximum==controller.BaseMana) return;
+            Actions.RankRules.Refresh(controller);
             var actual=HistorySource(source);Store.Append(new MaxManaChangedFact(Seq,Turn,controller.Id,Active,oldMaximum,controller.BaseMana,false,
                 actual?.Id??0,actual?.Controller?.Id??0,_game.Resolution.Current.SequenceId));
         }
