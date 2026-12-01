@@ -234,6 +234,128 @@ internal static class CardsWave5Proof
     private static string Outcome(Controller p) => $"{p.HandZone.Count}/{p.BoardZone.Count}/{p.DeckZone.Count}/{p.Opponent.BoardZone.Count}/{p.Opponent.DeckZone.Count}/"
         + $"{p.Hero.Armor}/{p.Opponent.Hero.Health}/{p.Choice?.Choices.Count}/{string.Join(",", p.HandZone.Select(c => c.Card.Id))}";
 
+    // The mechanics batch H6 built: Forge (a hand action), Dredge, Miniaturize and Gigantify (the core rule of each).
+    private static void H6Mechanics()
+    {
+        static void SetDeck(Controller p, params string[] bottomToTop)
+        {
+            foreach (var e in p.DeckZone.ToArray()) p.DeckZone.Remove(e);
+            foreach (string id in bottomToTop) p.DeckZone.Add(Entity.FromCard(p, Cards.FromId(id)));
+        }
+        static IPlayable Play(Game game, Controller player, string id, int mana = 10, IPlayable held = null)
+        {
+            var source = held ?? Core2026Proof.Add(player, id);
+            player.BaseMana = mana; player.UsedMana = 0; player.TemporaryMana = 0;
+            var task = player.Options().FirstOrDefault(t => t.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD && t.Source?.Id == source.Id);
+            Check(task != null && game.Process(task), "legal play of " + id);
+            return source;
+        }
+        static SabberStoneCore.Tasks.PlayerTasks.PlayerTask ForgeOf(Controller p, IPlayable card) =>
+            p.Options().FirstOrDefault(t => t.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.FORGE_CARD && t.Source?.Id == card.Id);
+
+        // Forge: a hand action for 2 Mana (not a play); the card keeps its place and becomes its Forged row; no Mana, no option.
+        var game = Wave2Play.New();
+        var player = game.Player1;
+        var first = Core2026Proof.Add(player, "CS2_182");
+        var crusher = Core2026Proof.Add(player, "TTN_042");
+        Core2026Proof.Add(player, "CS2_182");
+        player.BaseMana = 1; player.UsedMana = 0;
+        Check(ForgeOf(player, crusher) == null, "Forge: with 1 Mana the card cannot be Forged");
+        player.BaseMana = 10; player.UsedMana = 0;
+        int position = crusher.ZonePosition, cards = player.HandZone.Count;
+        var forge = ForgeOf(player, crusher);
+        Check(forge != null && ForgeOf(player, first) == null, "Forge: offered for a card with Forge only");
+        var clone = game.CloneExact();
+        Check(game.Process(forge), "Forge: the action is accepted");
+        var forged = player.HandZone[position];
+        Check(forged.Card.Id == "TTN_042t" && player.HandZone.Count == cards && player.UsedMana == 2 && ((Minion)forged).AttackDamage == 6
+            && ForgeOf(player, forged) == null && player.NumCardsPlayedThisTurn == 0, "Forge: 2 Mana, the same position, the Forged row (6 Attack), never forged again, no card played");
+        var cloneCard = clone.Player1.HandZone[position];
+        Check(clone.Process(ForgeOf(clone.Player1, cloneCard)) && clone.Player1.HandZone[position].Card.Id == "TTN_042t", "Forge: the action works in a clone");
+        // Storm Giant is Forged endlessly: 8, 6, 4 Mana; Melted Maker gets a copy of every Forged card.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "TTN_729");
+        var giant = Core2026Proof.Add(player, "TTN_724");
+        player.BaseMana = 10; player.UsedMana = 0;
+        var costs = new List<int>();
+        for (int i = 0; i < 3; i++)
+        {
+            var task = ForgeOf(player, giant = player.HandZone.First(c => c.Card.Id.StartsWith("TTN_724", StringComparison.Ordinal)));
+            Check(task != null && game.Process(task), "Forge: Storm Giant is Forged again");
+            costs.Add(player.HandZone.First(c => c.Card.Id.StartsWith("TTN_724", StringComparison.Ordinal)).Cost);
+        }
+        Check(costs.SequenceEqual(new[] { 6, 4, 2 }) && player.HandZone.Count == 4, "Forge: endlessly, 2 Mana less each time (" + string.Join(",", costs) + "), and Melted Maker's copies");
+        // Forged Eulogizer gains the Corpses instead of spending them.
+        game = new Game(new SabberStoneCore.Config.GameConfig { RandomSeed = 1, StartPlayer = 1, Shuffle = false, SkipMulligan = true, History = true, Logging = false,
+            FormatType = FormatType.FT_WILD, EnableCorpses = true, Player1HeroClass = CardClass.DEATHKNIGHT, Player2HeroClass = CardClass.MAGE,
+            Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(), Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList() });
+        game.StartGame();
+        player = game.Player1;
+        foreach (var card in player.HandZone.ToArray()) { player.HandZone.Remove(card); player.SetasideZone.Add(card); }
+        var eulogizer = Core2026Proof.Add(player, "TTN_457");
+        player.BaseMana = 10; player.UsedMana = 0;
+        Check(game.Process(ForgeOf(player, eulogizer)), "Forge: Eulogizer");
+        int corpses = CorpseRules.Available(player);
+        Play(game, player, null, 10, player.HandZone.First(c => c.Card.Id == "TTN_457t"));
+        Check(CorpseRules.Available(player) == corpses + 3, "Forge: the Forged Eulogizer gains 3 Corpses");
+
+        // Dredge: the bottom three cards of the deck are offered; the chosen goes on top (no shuffle); with fewer cards there are fewer
+        // offers and none at all with an empty deck; the choice survives a clone and a snapshot.
+        game = Wave2Play.New(); player = game.Player1;
+        SetDeck(player, "CS2_182", "CS2_172", "EX1_306", "CS2_189", "CS2_168");
+        var ids = player.DeckZone.Take(3).Select(c => c.Id).ToList();
+        Play(game, player, "TSC_909");
+        Check(player.Choice != null && player.Choice.Choices.SequenceEqual(ids), "Dredge: the bottom three cards are offered, bottom first");
+        var loaded = Game.LoadSnapshot(game.SaveSnapshot());
+        clone = game.CloneExact();
+        Check(loaded.Player1.Choice != null && clone.Player1.Choice != null, "Dredge: the choice is pending in a loaded snapshot and a clone");
+        foreach (var copy in new[] { game, loaded, clone })
+        {
+            var p = copy.Player1;
+            Check(copy.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(p, ids[1])), "Dredge: the choice is answered");
+            Check(p.DeckZone.TopCard.Id == ids[1] && p.DeckZone.Count == 5 && p.Choice == null, "Dredge: the chosen card is on top of the deck (no shuffle)");
+        }
+        game = Wave2Play.New(); player = game.Player1;
+        SetDeck(player, "GVG_085");
+        Play(game, player, "TSC_642");
+        Check(player.Choice == null && player.HandZone.Any(c => c.Card.Id == "GVG_085") && player.DeckZone.Count == 0, "Dredge: a one-card deck needs no choice (Trench Surveyor draws a Mech)");
+        game = Wave2Play.New(); player = game.Player1;
+        SetDeck(player);
+        Play(game, player, "TSC_909");
+        Check(player.Choice == null, "Dredge: an empty deck does nothing");
+        // Disarming Elemental: the opponent Dredges and the card gets a Cost of 6.
+        game = Wave2Play.New(); player = game.Player1;
+        SetDeck(game.Player2, "CS2_182", "CS2_172", "EX1_306", "CS2_189");
+        Play(game, player, "TID_700");
+        var foeChoice = game.Player2.Choice;
+        Check(foeChoice != null && foeChoice.Choices.Count == 3 && player.Choice == null, "Dredge: Disarming Elemental has the opponent choose");
+        Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(game.Player2, foeChoice.Choices[0])) && game.Player2.DeckZone.TopCard.Cost == 6,
+            "Dredge: the opponent's card is on top and costs 6");
+
+        // Miniaturize and Gigantify: when played from the hand the Mini (1 Mana, 1/1) / Gigantic (8 Mana, 8/8) row is added at the played
+        // card's position; a card put on the board by an effect gives nothing; both for Replicator-inator.
+        game = Wave2Play.New(); player = game.Player1;
+        Core2026Proof.Add(player, "CS2_182");
+        var snowman = Core2026Proof.Add(player, "TOY_340");
+        Core2026Proof.Add(player, "CS2_182");
+        position = snowman.ZonePosition;
+        Play(game, player, null, 10, snowman);
+        var mini = player.HandZone[position];
+        Check(mini.Card.Id == "TOY_340t1" && mini.Cost == 1 && ((Minion)mini).AttackDamage == 1 && player.HandZone.Count == 3, "Miniaturize: the Mini is added where the played card was, 1 Mana, 1/1");
+        Play(game, player, null, 10, mini);
+        Check(player.HandZone.All(c => !c.Card.Id.StartsWith("TOY_340", StringComparison.Ordinal)), "Miniaturize: a Mini does not Miniaturize again");
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "TOY_340");
+        Check(player.HandZone.Count == 0, "Miniaturize: a summoned card gives no Mini");
+        game = Wave2Play.New(); player = game.Player1;
+        Play(game, player, "MIS_300");
+        var giantCard = player.HandZone.Single();
+        Check(giantCard.Card.Id == "MIS_300t" && giantCard.Cost == 8 && ((Minion)giantCard).AttackDamage == 8, "Gigantify: the Gigantic 8/8 is added to the hand");
+        game = Wave2Play.New(); player = game.Player1;
+        Play(game, player, "MIS_025");
+        Check(player.HandZone.Select(c => c.Card.Id).OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(new[] { "MIS_025t", "MIS_025t1" }), "Miniaturize and Gigantify: both versions");
+    }
+
     private static void SnapshotWhilePending(string id, Game game, Controller player)
     {
         byte[] before = game.SaveSnapshot(); // refused for a follow-up the snapshot cannot name
@@ -316,7 +438,8 @@ internal static class CardsWave5Proof
         H3Mechanics();
         H4Mechanics();
         H5Mechanics();
-        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect, Finale, Quickdraw, Excavate (tiers, class Legendary, clone and snapshot)");
+        H6Mechanics();
+        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect, Finale, Quickdraw, Excavate (tiers, class Legendary, clone and snapshot), Forge, Dredge (incl. a pending choice in a clone and a snapshot), Miniaturize, Gigantify");
     }
 
     // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;
