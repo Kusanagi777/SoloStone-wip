@@ -163,6 +163,15 @@ internal static class ReprintIdentitySourceCheck
         ("CardSets/Standard/Wave4M8RevACardsGen.cs", "Wildseeds.Contains(m.Card.Id)", "the three Wildseed tokens by exact id (no reprint)"),
         ("CardSets/Standard/Wave4M9CardsGen.cs", "h.Card.Id == c.Id", "the hand entity of the exact card definition being targeted with"),
         ("CardSets/Standard/Wave4M17ACardsGen.cs", "keep.Contains(card)", "entities, not cards"),
+        ("Actions/CorruptRules.cs", "form == card.Card.Id", "endless Corrupt: the Corrupted row is the card's own exact row"),
+        ("Actions/ForgeRules.cs", "form == card.Card.Id", "endless Forge: the Forged row is the card's own exact row"),
+        ("Actions/ForgeRules.cs", "m.Card.Id == MeltedMaker", "Melted Maker (TTN_729), one printing, no reprint in the data"),
+        ("Actions/ExcavateRules.cs", "m.Card.Id == SlagmawId", "Slagmaw (WW_375), one printing, no reprint in the data"),
+        ("Actions/ExcavateRules.cs", "e.Card.Id == PileEnchantmentId", "enchantment id (WW_324e)"),
+        ("Actions/HonorableKillRules.cs", "Readers.Contains(victim.Card.Id)", "the declared reader Korrak (AV_143), one printing, no reprint in the data"),
+        ("Actions/InvokeRules.cs", "target.Id == card.Card.Id", "Galakrond upgrade: the entity is already the exact row of the level"),
+        ("Actions/QuestlineRules.cs", "AttackGainStages.Contains(quest.Card.AssetId)", "Questline stage rows by dbf (stages have no reprints)"),
+        ("CardSets/Standard/Wave5H5ExcavateCardsGen.cs", "card.AssetId != chosen.Card.AssetId", "the offered Treasure rows by exact dbf (the chosen option, not a reprint)"),
     };
 
     internal static void Run()

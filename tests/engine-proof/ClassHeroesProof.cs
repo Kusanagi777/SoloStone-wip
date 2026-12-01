@@ -154,10 +154,10 @@ internal static class ClassHeroesProof
                 CheckDiscover(game, p, new DiscoverTask(type, CardClass.DEMONHUNTER),
                     expectedClass.Where(c => c.Type == type).ToArray(), "explicit typed DH Discover");
             CheckDiscover(game, p, new DiscoverTask(DiscoverType.MINION),
-                pool.Where(c => c.Type == CardType.MINION && !c.IsQuest).ToArray(),
+                pool.Where(c => c.Type == CardType.MINION && !c.IsUngeneratedQuest).ToArray(),
                 "typed Discover ignores warmed legacy caches and uses DH/neutral pool");
             CheckDiscover(game, p.Opponent, new DiscoverTask(DiscoverType.OP_HERO),
-                expectedClass.Where(c => !c.IsQuest).ToArray(), "opponent DH Discover");
+                expectedClass.Where(c => !c.IsUngeneratedQuest).ToArray(), "opponent DH Discover");
             var opponent = Offer(game, p.Opponent, new DiscoverTask(cardClass: CardClass.OP_CLASS));
             Check(opponent.Length == 3 && opponent.All(c => c.Class == CardClass.DEMONHUNTER || c.Class == CardClass.NEUTRAL),
                 "opponent class criterion resolves DH");
@@ -165,7 +165,7 @@ internal static class ClassHeroesProof
             Check(another.Length == 3 && another.All(c => Cards.HeroClasses.Contains(c.Class) && c.Implemented),
                 "DH another class uses legacy nine");
             var stack = new TaskStack();
-            var expectedRandom = expectedClass.Where(c => !c.IsQuest).ToArray();
+            var expectedRandom = expectedClass.Where(c => !c.IsUngeneratedQuest).ToArray();
             foreach (var owner in new[] { p, p.Opponent })
             {
                 var type = owner == p ? EntityType.HERO : EntityType.OP_HERO;
@@ -289,10 +289,10 @@ internal static class ClassHeroesProof
                 CheckDiscover(game, p, new DiscoverTask(type, CardClass.DEATHKNIGHT),
                     expectedClass.Where(c => c.Type == type).ToArray(), "explicit typed DK Discover");
             CheckDiscover(game, p, new DiscoverTask(DiscoverType.MINION),
-                pool.Where(c => c.Type == CardType.MINION && !c.IsQuest).ToArray(),
+                pool.Where(c => c.Type == CardType.MINION && !c.IsUngeneratedQuest).ToArray(),
                 "typed Discover ignores warmed legacy caches and uses DK/neutral pool");
             CheckDiscover(game, p.Opponent, new DiscoverTask(DiscoverType.OP_HERO),
-                expectedClass.Where(c => !c.IsQuest).ToArray(), "opponent DK Discover");
+                expectedClass.Where(c => !c.IsUngeneratedQuest).ToArray(), "opponent DK Discover");
             var opponent = Offer(game, p.Opponent, new DiscoverTask(cardClass: CardClass.OP_CLASS));
             Check(opponent.Length == 3 && opponent.All(c => CardClassRules.IsAllowedInDeck(c, CardClass.DEATHKNIGHT)),
                 "opponent class criterion resolves DK");
@@ -300,7 +300,7 @@ internal static class ClassHeroesProof
             Check(another.Length == 3 && another.All(c => Cards.HeroClasses.Contains(c.Class) && c.Implemented),
                 "DK another class uses legacy nine");
             var stack = new TaskStack();
-            var expectedRandom = expectedClass.Where(c => !c.IsQuest).ToArray();
+            var expectedRandom = expectedClass.Where(c => !c.IsUngeneratedQuest).ToArray();
             foreach (var owner in new[] { p, p.Opponent })
             {
                 var type = owner == p ? EntityType.HERO : EntityType.OP_HERO;

@@ -130,12 +130,12 @@ internal static class PoolCacheIsolationProof
             var cards = pool.ClassAndNeutral(cls);
             return new[] {
                 cards.Where(p => p.Class != cls && filter(p)).ToArray(),
-                cards.Where(p => p.Class == cls && !p.IsQuest && filter(p)).ToArray()
+                cards.Where(p => p.Class == cls && !p.IsUngeneratedQuest && filter(p)).ToArray()
             };
         }
         return new[] {
             pool.NonClass(cls).Where(filter).ToArray(),
-            pool.ClassOnly(cls).Where(p => !p.IsQuest && filter(p)).ToArray()
+            pool.ClassOnly(cls).Where(p => !p.IsUngeneratedQuest && filter(p)).ToArray()
         };
     }
 
@@ -164,9 +164,9 @@ internal static class PoolCacheIsolationProof
         if (pool.Legacy)
         {
             var cards = pool.ClassAndNeutral(cls);
-            return new[] { cards.Where(p => p.Class != cls && filter(p)).ToArray(), cards.Where(p => p.Class == cls && !p.IsQuest && filter(p)).ToArray() };
+            return new[] { cards.Where(p => p.Class != cls && filter(p)).ToArray(), cards.Where(p => p.Class == cls && !p.IsUngeneratedQuest && filter(p)).ToArray() };
         }
-        return new[] { pool.NonClass(cls).Where(filter).ToArray(), pool.ClassOnly(cls).Where(p => !p.IsQuest && filter(p)).ToArray() };
+        return new[] { pool.NonClass(cls).Where(filter).ToArray(), pool.ClassOnly(cls).Where(p => !p.IsUngeneratedQuest && filter(p)).ToArray() };
     }
 
     private static Card[][] Split(Setting setting, Func<Card, bool> filter)
@@ -304,7 +304,7 @@ internal static class PoolCacheIsolationProof
         {
             var pool = PoolOf(s);
             return (s.Legacy ? pool.All.Where(p => p.Class == CardClass.MAGE) : pool.ClassOnly(CardClass.MAGE))
-                .Where(p => p.Type == type && p[GameTag.QUEST] == 0 && (s.Legacy || !p.IsQuest)).ToArray();
+                .Where(p => p.Type == type && p[GameTag.QUEST] == 0 && (s.Legacy || !p.IsUngeneratedQuest)).ToArray();
         }
         // The old key was (source, class): one source with two filters reused the first filter's pool.
         var source = Cards.FromId("CS2_179");
@@ -362,7 +362,7 @@ internal static class PoolCacheIsolationProof
                 {
                     var cursor = rng.Clone();
                     Card pick;
-                    do pick = sets[0][cursor.Next(sets[0].Length)]; while (!pick.Implemented || pick.HideStat);
+                    do pick = sets[0][cursor.Next(sets[0].Length)]; while (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(pick) || pick.HideStat);
                     cast.Add(pick);
                     rng = new Util.DeepCloneableRandom(rng.Next());
                 }

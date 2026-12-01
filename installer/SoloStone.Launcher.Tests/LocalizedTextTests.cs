@@ -94,7 +94,8 @@ static partial class Program
                 Check(ours!=null && ours.Count==expected.Count && expected.All(p=>ours.TryGetValue(p.Key,out var v) && v.Text==p.Value.Text && v.Key==p.Value.Key),"the plugin's reader agrees with System.Text.Json on every entry: "+locale);
             }
             // Cards wave 4 adds four overlay rows whose ruRU translation has other numbers: AV_281, TOY_382t, WORK_008, YOP_023.
-            Check(JsonList(JsonDocument.Parse(File.ReadAllBytes(FactsFile("violet-hold-2026-09.ruRU.json"))).RootElement.GetProperty("tokenMismatch")).SequenceEqual(new[]{"DALA_BOSS_45h","AV_281","BE_854","JAIL_515","TOY_382t","WORK_008","YOP_023"}),"ruRU placeholder mismatches, as pinned: DALA_BOSS_45h AV_281 BE_854 JAIL_515 TOY_382t WORK_008 YOP_023");
+            // Cards wave 5 adds two more (Honorable Kill cards of Onyxia's Lair): ONY_010, ONY_014.
+            Check(JsonList(JsonDocument.Parse(File.ReadAllBytes(FactsFile("violet-hold-2026-09.ruRU.json"))).RootElement.GetProperty("tokenMismatch")).SequenceEqual(new[]{"DALA_BOSS_45h","AV_281","BE_854","JAIL_515","ONY_010","ONY_014","TOY_382t","WORK_008","YOP_023"}),"ruRU placeholder mismatches, as pinned: DALA_BOSS_45h AV_281 BE_854 JAIL_515 ONY_010 ONY_014 TOY_382t WORK_008 YOP_023");
 
             // The real engine: a translation is only good while the engine plays the English it was made from.
             var rewritten=new SortedSet<string>(StringComparer.Ordinal); int compared=0;
