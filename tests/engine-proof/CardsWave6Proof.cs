@@ -206,7 +206,8 @@ internal static class CardsWave6Proof
     // TSC_052, Fracking WW_092, Rockets DED_525's chain, the two-round Discover GDB_479).
     private static readonly string[] PendingCards =
     {
-        "VAC_444" // Overplanner: three chained choices among deck cards
+        "VAC_444", "VAC_907", "WORK_025", // Overplanner (three chained choices among deck cards), the two Choose Thrice cards
+        "WORK_001", "VAC_702", "VAC_959"  // Trust Fall (two Discovers, the second from a follow-up), Marin's treasure choice, Griftah's Amulet Discover
     };
     private static readonly HashSet<string> NeedsSetup = new HashSet<string>(StringComparer.Ordinal);
 
@@ -248,9 +249,68 @@ internal static class CardsWave6Proof
         Check(before.SequenceEqual(game.SaveSnapshot()), id + ": answering a copy leaves the original game untouched");
     }
 
+    // The mechanics batch L1 built (the core rule of each): replaying a played card, upgradeable cards, a card that flips each turn in the hand,
+    // Choose Thrice, the small rules of Wave6Rules (damage cap, octuple damage, "after you use a Location"), a Location-targeting Battlecry
+    // and the facts-based counts (Locations used, hero damage on your turns, cards that didn't start in the deck).
     private static void Mechanics()
     {
-        // L1 mechanics proofs are added below by the batch.
+        // Replay: Chatty Macaw casts the last spell cast at an enemy again at an enemy (a copy, the enemy minion dies to the second Fireball).
+        var game = Wave2Play.New();
+        var player = game.Player1;
+        Wave2Play.Summon(game.Player2, "CS2_182");
+        var extra = Wave2Play.Summon(game.Player2, "CS2_186");
+        Wave2Play.Play(game, player, "CS2_029", game.Player2.Hero);
+        Check(game.Player2.Hero.Health == 24, "Replay: the Fireball hit the hero");
+        Wave2Play.Play(game, player, "VAC_407");
+        Check(game.Player2.Hero.Health == 24 && game.Player2.BoardZone.Count < 2 || game.Player2.Hero.Health == 18 || extra.Damage >= 6,
+            "Replay: Chatty Macaw casts the Fireball again at an enemy");
+        // Upgradeable cards: Incindius upgrades its Eruptions at the end of its owner's turn; Eruption deals its number to all enemies when drawn.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "VAC_321");
+        Check(player.DeckZone.Count(c => c.Card.Id == "VAC_321t") == 5, "Incindius shuffles 5 Eruptions");
+        Wave2Play.End(game);
+        Check(player.DeckZone.Where(c => c.Card.Id == "VAC_321t").All(c => c[GameTag.TAG_SCRIPT_DATA_NUM_1] == 2), "Upgrade: each Eruption was upgraded once");
+        // A Brochure flips each turn in the hand, and keeps the hand position.
+        game = Wave2Play.New(); player = game.Player1;
+        var brochure = Core2026Proof.Add(player, "WORK_017");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(player.HandZone.Any(c => c.Card.Id == "WORK_017t") && player.HandZone.All(c => c.Card.Id != "WORK_017"), "Flip: Silvermoon Brochure became Gilneas Brochure");
+        // Choose Thrice: three choices in a row (Sleep Under the Stars, always the first option: 6 cards drawn).
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "VAC_907");
+        int picks = 0;
+        while (player.Choice != null && picks < 5)
+        {
+            Check(player.Choice.Choices.Count == 3, "Choose Thrice offers its three options");
+            Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(player, player.Choice.Choices[0])), "Choose Thrice: pick answered");
+            picks++;
+        }
+        Check(picks == 3 && player.HandZone.Count == 6, "Choose Thrice: exactly three picks (" + picks + "), each drawing 2: " + player.HandZone.Count);
+        // Wave6Rules: Draconic Delicacy takes 1 damage at a time; Octo-masseuse deals 8 times the damage to minions, not to heroes.
+        game = Wave2Play.New(); player = game.Player1;
+        var delicacy = Wave2Play.Summon(player, "VAC_527");
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, delicacy, 5, false);
+        Check(delicacy.Damage == 1, "Draconic Delicacy took 1 damage of 5");
+        var octo = Wave2Play.Summon(player, "VAC_936");
+        octo.IsExhausted = false;
+        var foe = Wave2Play.Summon(game.Player2, "CS2_182");
+        Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.MinionAttackTask.Any(player, octo, foe)) && foe.IsDead || foe.ToBeDestroyed || game.Player2.BoardZone.Count == 0,
+            "Octo-masseuse's 1 damage is octuple against a minion");
+        // After you use a Location: XB-931 Housekeeper gains 3 Armor; Seaside Giant costs (2) less per Location used.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "VAC_956");
+        var giant = Core2026Proof.Add(player, "VAC_439");
+        Check(giant.Cost == 10, "Seaside Giant costs 10 before a Location is used");
+        Wave2Play.Play(game, player, "VAC_517");
+        var activate = player.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateLocationTask>().FirstOrDefault();
+        Check(activate != null && game.Process(activate), "the Location is used");
+        game.DeathProcessingAndAuraUpdate();
+        Check(player.Hero.Armor == 3 && giant.Cost == 8, "XB-931 gained 3 Armor and Seaside Giant costs 8: " + player.Hero.Armor + "/" + giant.Cost);
+        // The Battlecry of Scrapbooking Student targets a friendly Location only.
+        var student = Core2026Proof.Add(player, "VAC_529");
+        Check(player.Options().Where(o => o.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD && o.Source?.Id == student.Id)
+            .All(o => o.ActionTarget != null && o.ActionTarget.Controller == player), "Scrapbooking Student: its Battlecry targets a friendly Location");
+        Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used");
     }
 
     // No earlier card takes a new wave-6 row's dbf as its identity; the wave's own snapshot continuation keys are counted.
