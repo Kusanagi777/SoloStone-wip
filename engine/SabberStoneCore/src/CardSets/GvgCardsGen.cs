@@ -1012,12 +1012,7 @@ namespace SabberStoneCore.CardSets
 			// - STEALTH = 1
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_088", new CardDef(new Power
-			{
-				// TODO [GVG_088] Ogre Ninja && Test: Ogre Ninja_GVG_088
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): GVG_088 is scripted in Wave5H4FrenzyCardsGen.
 
 			// ------------------------------------------ SPELL - ROGUE
 			// [GVG_022] Tinker's Sharpsword Oil - COST:4
@@ -1173,12 +1168,7 @@ namespace SabberStoneCore.CardSets
 			// - OVERLOAD_OWED = 1
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_066", new CardDef(new Power
-			{
-				// TODO [GVG_066] Dunemaul Shaman && Test: Dunemaul Shaman_GVG_066
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): GVG_066 is scripted in Wave5H4FrenzyCardsGen.
 
 			// ----------------------------------------- SPELL - SHAMAN
 			// [GVG_029] Ancestor's Call - COST:4
@@ -1693,12 +1683,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_065", new CardDef(new Power
-			{
-				// TODO [GVG_065] Ogre Brute && Test: Ogre Brute_GVG_065
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): GVG_065 is scripted in Wave5H4FrenzyCardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_067] Stonesplinter Trogg - COST:2 [ATK:2/HP:3]

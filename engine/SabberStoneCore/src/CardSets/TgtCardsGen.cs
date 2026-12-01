@@ -2274,12 +2274,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("AT_088", new CardDef(new Power
-			{
-				// TODO [AT_088] Mogor's Champion && Test: Mogor's Champion_AT_088
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): AT_088 is scripted in Wave5H4FrenzyCardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [AT_089] Boneguard Lieutenant - COST:2 [ATK:3/HP:2]
