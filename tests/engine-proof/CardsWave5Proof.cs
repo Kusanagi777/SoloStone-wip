@@ -207,9 +207,10 @@ internal static class CardsWave5Proof
     {
         "TTN_845", "TSC_032", "REV_937", // a follow-up that shuffles copies, Okani's secret choice, a Discover that casts
         "TTN_745", "NX2_015",            // Discover of the Overhealed cost and from the deck (both skipped when nothing is asked)
-        "DMF_105", "YOP_018"             // Ring Toss (Discover a Secret and cast it), Keywarden Ivory (Discover a Dual Class spell)
+        "DMF_105", "YOP_018",            // Ring Toss (Discover a Secret and cast it), Keywarden Ivory (Discover a Dual Class spell)
+        "VAC_336", "VAC_957"             // Maestra (Discover a Hero card from the past), Chillin' Vol'jin (the second minion is a choice; skipped without three minions)
     };
-    private static readonly HashSet<string> NeedsSetup = new HashSet<string>(StringComparer.Ordinal) { "TTN_745", "NX2_015" };
+    private static readonly HashSet<string> NeedsSetup = new HashSet<string>(StringComparer.Ordinal) { "TTN_745", "NX2_015", "VAC_957" };
 
     private static void Pending()
     {
@@ -311,7 +312,8 @@ internal static class CardsWave5Proof
         Check(player.HandZone.Count == 1 && player.HandZone[0].Card.Id == "CS2_029", "Cast When Drawn: only the next spell is");
         H2Mechanics();
         H3Mechanics();
-        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot)");
+        H4Mechanics();
+        Console.WriteLine("PASS cards wave 5 mechanics: Infuse (hand, race, Core copy, deck with Afterlife Attendant, clone and snapshot), Counter of a minion, Cast When Drawn, Spellburst, Corrupt, Starships (build, accumulate, launch, clone and snapshot), Honorable Kill, Frenzy, Forgetful, Aranna's redirect");
     }
 
     // The mechanics batch H2 built: Spellburst (a one-time trigger after the controller's first spell cast; the returned card has it again;
@@ -392,6 +394,91 @@ internal static class CardsWave5Proof
             "Starship: the discounted launch costs 3");
         Kill(game, next);
         Check(player2.Hero.Armor >= 4, "Starship: a Piece's Deathrattle is the launched Starship's Deathrattle");
+    }
+
+    private static void Hit(Game game, Controller player, Minion attacker, ICharacter target)
+    {
+        attacker.IsExhausted = false;
+        Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.MinionAttackTask.Any(player, attacker, target)), "attack accepted");
+    }
+
+    // The mechanics batch H4 built: Honorable Kill (exactly lethal damage to a minion on the owner's turn, the effect at once), Frenzy (the first
+    // time a minion survives damage), Forgetful (a coin flip sends the attack to another enemy) and Aranna's redirect of hero damage.
+    private static void H4Mechanics()
+    {
+        var game = Wave2Play.New();
+        var player = game.Player1;
+        var private1 = Wave2Play.Summon(player, "AV_121"); // Gnome Private 1/3: Honorable Kill: +2 Attack
+        var wisp = Wave2Play.Summon(game.Player2, "CS2_231"); // 1/1
+        Hit(game, player, private1, wisp);
+        Check(private1.AttackDamage == 3, "Honorable Kill: the attack that deals exactly the minion's Health triggers it: " + private1.AttackDamage);
+        var big = Wave2Play.Summon(game.Player2, "CS2_182"); // 4/5
+        big.Damage = 4; // 1 Health left
+        var private2 = Wave2Play.Summon(player, "AV_121");
+        private2.AttackDamage = 3;
+        Hit(game, player, private2, big);
+        Check(private2.AttackDamage == 3, "Honorable Kill: overkill (3 damage on 1 Health) does not trigger it");
+        var small = Wave2Play.Summon(game.Player2, "CS2_182");
+        small.Damage = 2; // 3 Health: exactly the 3 Attack
+        var private3 = Wave2Play.Summon(player, "AV_121");
+        private3.AttackDamage = 3;
+        Hit(game, player, private3, small);
+        Check(private3.AttackDamage == 5, "Honorable Kill: 3 damage on 3 Health triggers it again: " + private3.AttackDamage);
+        // Korrak resummons itself unless it was Honorably Killed; the opponent's turn never counts.
+        game = Wave2Play.New(); player = game.Player1;
+        var korrak = Wave2Play.Summon(player, "AV_143"); // 3/5
+        korrak.Damage = 2;
+        Wave2Play.Play(game, player, "AV_259", korrak); // Frostbite: 3 damage on 3 Health, Honorable Kill
+        Check(player.BoardZone.Count == 0, "Honorable Kill: Korrak that was Honorably Killed is not resummoned");
+        korrak = Wave2Play.Summon(player, "AV_143");
+        korrak.Damage = 3;
+        Wave2Play.Play(game, player, "AV_259", korrak); // 3 damage on 2 Health: overkill
+        Check(player.BoardZone.Count == 1 && player.BoardZone[0].Card.Id == "AV_143", "Honorable Kill: Korrak that died to overkill is resummoned");
+        // Arcane Burst (the hero power) grows through the same rule.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "AV_200");
+        var target = Wave2Play.Summon(game.Player2, "CS2_182");
+        target.Damage = 3;
+        Check(game.Process(player.Options().First(o => o.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.HERO_POWER && o.Target?.Id == target.Id)),
+            "Arcane Burst on a 2 Health minion");
+        Check(player.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == 4, "Honorable Kill: Arcane Burst's damage grows by 2: " + player.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1]);
+        // Frenzy: once, only when the minion survives; a Divine Shield that absorbs the hit does not count.
+        game = Wave2Play.New(); player = game.Player1;
+        var initiate = Wave2Play.Summon(player, "BAR_025"); // Sunwell Initiate: Frenzy: gain Divine Shield
+        Check(!initiate.HasDivineShield, "Frenzy: no shield before the damage");
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, initiate, 1, false);
+        Check(initiate.HasDivineShield, "Frenzy: the first damage the minion survives triggers it");
+        initiate.HasDivineShield = false;
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, initiate, 1, false);
+        Check(!initiate.HasDivineShield, "Frenzy: it triggers only once");
+        var peon = Wave2Play.Summon(player, "BAR_022");
+        peon.HasDivineShield = true;
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, peon, 1, false);
+        Check(peon.HasDivineShield == false && peon.Damage == 0 && peon[SabberStoneCore.Actions.FrenzyRules.Spent] == 0, "Frenzy: damage a Divine Shield absorbs does not trigger it");
+        int hand = player.HandZone.Count;
+        SabberStoneCore.Actions.Generic.DamageCharFunc(game.Player2.Hero, peon, peon.Health, false);
+        game.DeathProcessingAndAuraUpdate();
+        Check(player.HandZone.Count == hand, "Frenzy: damage that kills the minion does not trigger it");
+        // Forgetful: about half the attacks hit another enemy; alone the hero is always hit.
+        int wrong = 0;
+        for (int seed = 1; seed <= 60; seed++)
+        {
+            game = Wave2Play.New(seed: seed); player = game.Player1;
+            var ogre = Wave2Play.Summon(player, "GVG_065");
+            Wave2Play.Summon(game.Player2, "CS2_186");
+            Hit(game, player, ogre, game.Player2.Hero);
+            if (game.Player2.Hero.Health == 30) wrong++;
+        }
+        Check(wrong > 15 && wrong < 45, "Forgetful: the Ogre attacks the wrong enemy about half of the time: " + wrong + " of 60");
+        game = Wave2Play.New(); player = game.Player1;
+        var lone = Wave2Play.Summon(player, "GVG_065");
+        Hit(game, player, lone, game.Player2.Hero);
+        Check(game.Player2.Hero.Health == 26, "Forgetful: with no other enemy the attack goes where it was aimed");
+        // Aranna: damage her owner's hero takes on its owner's turn goes to a random enemy.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "VAC_501");
+        SabberStoneCore.Actions.Generic.DamageCharFunc(player.Hero, player.Hero, 5, false);
+        Check(player.Hero.Health == 30 && game.Player2.Hero.Health == 25, "Aranna: the damage her owner's hero takes on their turn is redirected to the enemy");
     }
 
     private static void Enchant(Game game, IPlayable card) =>
