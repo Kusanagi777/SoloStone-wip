@@ -82,6 +82,8 @@ namespace SabberStoneCore.Actions
                 if (source.Power?.PowerTask is DecisionBattlecryTask or DecisionSpellTask) c[DecisionEcho] = echo ? 1 : 0;
 
 				bool playedFromHand = source.Zone == c.HandZone;
+                if (playedFromHand) FinaleRules.OnPlay(c, source);
+                QuickdrawRules.OnPlay(source, playedFromHand);
                 bool playedTemporary = TemporaryRules.IsTemporary(source);
 
 				// remove from hand zone

@@ -130,6 +130,7 @@ namespace SabberStoneCore.Model.Zones
 			int before = _count;
 			base.Add(entity, zonePosition);
             PayloadRules.ReplaceCoin(entity);
+            QuickdrawRules.OnHandEntry(entity);
             LifecycleRules.AdmitRecruit(entity);
             bool restoring = TemporaryRules.IsReturningSavedHand(entity);
             if (!restoring) entity.Power?.HandEntryTask?.Process(Game, Controller, entity, null);

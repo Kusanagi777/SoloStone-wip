@@ -131,6 +131,9 @@ namespace SabberStoneCore.src.Loader
 			Wave5H4HonorableCardsGen.AddAll(_cardDefsDic);
 			Wave5H4FrenzyCardsGen.AddAll(_cardDefsDic);
 			Wave5H4TouristCardsGen.AddAll(_cardDefsDic);
+			Wave5H5FinaleCardsGen.AddAll(_cardDefsDic);
+			Wave5H5ExcavateCardsGen.AddAll(_cardDefsDic);
+			Wave5H5QuickdrawCardsGen.AddAll(_cardDefsDic);
 			DormantCardsGen.AddAll(_cardDefsDic);
 
 			// Dungeon Run mode: boss powers, boss passives, treasure enchantments (docs/design/dungeon-run.md).

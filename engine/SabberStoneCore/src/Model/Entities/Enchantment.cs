@@ -378,7 +378,7 @@ namespace SabberStoneCore.Model.Entities
             if (!redacted) return;
             _capturedCard = null;
             foreach (var tag in _tags.Keys.Where(t => Actions.RepeatRules.IsInternalTag(t) || Actions.DormantRules.IsPrivateTag(t) || Actions.TemporaryRules.IsPrivateTag(t)
-                || Actions.ShatterRules.IsInternalTag(t) || Actions.HandProgressRules.IsInternalTag(t) || Actions.InfuseRules.IsInternalTag(t) || Actions.SpellburstRules.IsInternalTag(t) || Actions.HonorableKillRules.IsInternalTag(t) || Actions.TouristRules.IsInternalTag(t) || Actions.FrenzyRules.IsInternalTag(t) || Actions.StarshipRules.IsInternalTag(t) || Actions.PlayLockRules.IsPrivateTag(t)).ToArray()) _tags.Remove(tag);
+                || Actions.ShatterRules.IsInternalTag(t) || Actions.HandProgressRules.IsInternalTag(t) || Actions.InfuseRules.IsInternalTag(t) || Actions.SpellburstRules.IsInternalTag(t) || Actions.HonorableKillRules.IsInternalTag(t) || Actions.TouristRules.IsInternalTag(t) || Actions.FrenzyRules.IsInternalTag(t) || Actions.StarshipRules.IsInternalTag(t) || Actions.FinaleRules.IsInternalTag(t) || Actions.QuickdrawRules.IsInternalTag(t) || Actions.ExcavateRules.IsInternalTag(t) || Actions.PlayLockRules.IsPrivateTag(t)).ToArray()) _tags.Remove(tag);
         }
 
 		public Enchantment Clone(in Controller controller)

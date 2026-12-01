@@ -81,7 +81,7 @@ namespace SabberStoneCore.CardSets.Standard
         private static readonly SelfCondition OverhealedOther = new SelfCondition(me => me.Game.CurrentEventData?.EventTarget is Minion healed
             && me.Game.CurrentEventData.EventNumber > healed.Damage);
 
-        private static Trigger OverhealTrigger(Action<Game, Controller, IEntity, IPlayable> body) => new Trigger(TriggerType.HEAL_INTENT)
+        internal static Trigger OverhealTrigger(Action<Game, Controller, IEntity, IPlayable> body) => new Trigger(TriggerType.HEAL_INTENT)
         {
             TriggerSource = TriggerSource.SELF,
             Condition = OverhealedSelf,
