@@ -147,7 +147,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					(race == Race.INVALID || p.IsRace(race)) &&
 					(rarity == Rarity.INVALID || p.Rarity == rarity) &&
 					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
-					!p.IsQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))).ToArray();
+					!p.IsQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))
+					// Cards wave 5 (H7): Titans and Invoke cards are never generated at random (retail bans both; Galakrond decks are left aside).
+					&& p[(GameTag)2772] == 0 && p[(GameTag)3623] == 0).ToArray();
 				return pool.WithoutSource(matches, source);
 			}
 
