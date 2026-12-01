@@ -19,7 +19,8 @@ using SabberStoneCore.Tasks.SimpleTasks;
 internal static class ZentimoPendingCopiesProof
 {
     private const string Zentimo = "TRL_085", Dragonhawk = "TRL_319";
-    private static readonly string[] DecisionSpells = { "BAR_541", "BE_302", "CATA_554", "CORE_BAR_541", "DINO_414", "FIR_939" };
+    // Cards wave 4 adds two targeted Discover spells written as decision recipes: NX2_008 and TOY_822 (the sweep covers them).
+    private static readonly string[] DecisionSpells = { "BAR_541", "BE_302", "CATA_554", "CORE_BAR_541", "DINO_414", "FIR_939", "NX2_008", "TOY_822" };
 
     [GroupProof("zentimo-pending-copies")]
     internal static void Run()

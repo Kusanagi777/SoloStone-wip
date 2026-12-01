@@ -193,7 +193,9 @@ internal static class SnapshotProof
         Check(recipes.Count > 0, "catalogue continuation inventory nonempty");
         foreach (var recipe in recipes)
         {
-            var game = Fixture(recipe.card);
+            // Cards wave 4 has enchantments whose power holds a Discover follow-up; an enchantment cannot be a hand entity, so a
+            // Wisp stands in as the choice's source (the round trip is of the follow-up task).
+            var game = Fixture(Cards.FromId(recipe.card).Type == CardType.ENCHANTMENT ? "CS2_231" : recipe.card);
             var source = game.Player1.HandZone.Last();
             game.Player1.Choice = new Choice(game.Player1) { SourceId = source.Id, ChoiceType = ChoiceType.GENERAL,
                 ChoiceAction = ChoiceAction.STACK, Choices = new List<int> { source.Id }, AfterChooseTask = recipe.task };

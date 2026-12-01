@@ -309,6 +309,9 @@ internal static class SummonTimingProof
                     if (direct > 0) { match = candidate; perSummon = direct; break; }
                 }
                 if (match == null) { skipped++; Console.WriteLine($"SUMMON-SWEEP {label} SKIP no candidate triggers it"); continue; }
+                // Cards wave 4: Bayfin Bodybuilder (VAC_531) on its owner's turn Silences and destroys the enemy carriers this sweep
+                // summons to set up the death modes, so they never die with their Deathrattle or Reborn; only the direct summon applies.
+                if (card.Id == "VAC_531" && seat == 1 && enemy) { skipped++; Console.WriteLine($"SUMMON-SWEEP {label} via {match} SKIP its own effect destroys the setup carriers"); continue; }
                 var modes = new[] { (Mode.Deathrattle, 1), (Mode.Reborn, 1), (Mode.MassDeath, 2) };
                 var results = modes.Select(m => (m.Item1, Expected: perSummon * m.Item2, Got: Measure(card, seat, enemy, match, m.Item1))).ToArray();
                 var bad = results.Where(r => r.Got.Same != r.Expected || r.Got.Later != r.Expected).ToArray();
