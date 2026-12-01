@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"koKR","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","TLC_901"],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"koKR","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","TLC_901"],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","하수인에게 피해를 $8 줍니다."],
 "AT_002":["c9f5cde4","<b>비밀:</b>\n아군 하수인이 죽으면, 같은 비용의 무작위 하수인을 소환합니다."],
 "AT_003":["50797490","[x]내 영웅 능력의\n피해량이 1 증가합니다."],
@@ -2181,7 +2181,7 @@
 "DRG_401d":["4e6bacde","Dummy Hook Up for DRG 401e"],
 "DRG_401e":["c8644d56","내 다음 턴까지 상대편과 영웅 능력을 바꿈"],
 "DRG_402":["d31ca502","[x]<b>전투의 함성:</b> 아군 하수인을\n선택합니다. 그 하수인을\n복사하여 전장에 소환하고\n내 손으로 가져오고\n내 덱에 섞어 넣습니다."],
-"DRG_403":["659e4ab2","<b>전투의 함성:</b> 상대편의 다음 영웅 능력의 비용이 (3)이 됩니다."],
+"DRG_403":["3654999c","<b>전투의 함성:</b> 상대편의 다음 영웅 능력의 비용이 (2) 증가합니다."],
 "DRG_403e":["addac79d","비용 (2) 증가"],
 "DRG_500":["b02cb5a5","하수인에게 피해를 $5 줍니다.\n내 손에 용족이 있으면, 방어도도 +5 얻습니다."],
 "DRG_600":["969fb904","<b>전투의 함성:</b> 무작위 악마를 소환합니다.\n[x]<i>(@)</i>"],

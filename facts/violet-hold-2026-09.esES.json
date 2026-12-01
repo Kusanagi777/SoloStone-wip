@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"esES","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["CS1h_001","CATA_725"],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"esES","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["CS1h_001","CATA_725"],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","Inflige $8 p. de daño a un esbirro."],
 "AT_002":["c9f5cde4","<b>Secreto:</b> Cuando un esbirro amistoso muere, invoca a un esbirro aleatorio del mismo coste."],
 "AT_003":["50797490","Tu poder de héroe inflige\n1 p. de daño extra."],
@@ -2181,7 +2181,7 @@
 "DRG_401d":["4e6bacde","Dummy Hook Up for DRG 401e"],
 "DRG_401e":["c8644d56","Intercambia poderes de héroe con tu oponente el próximo turno."],
 "DRG_402":["d31ca502","[x]<b>Grito de batalla:</b> Elige a un\nesbirro amistoso. Añade una\ncopia a tu mano, a tu mazo y\nen el campo de batalla."],
-"DRG_403":["659e4ab2","[x]<b>Grito de batalla:</b>\nEl siguiente poder de\nhéroe de tu oponente\ncuesta (3) cristales."],
+"DRG_403":["3654999c","[x]<b>Grito de batalla:</b>\nEl siguiente poder de héroe\nde tu oponente cuesta\n(2) cristales más."],
 "DRG_403e":["addac79d","Cuesta (2) cristales más."],
 "DRG_500":["b02cb5a5","Inflige $5 p. de daño a un esbirro. Si hay un dragón en tu mano, obtienes 5 p. de armadura."],
 "DRG_600":["969fb904","<b>Grito de batalla:</b> Invoca a un demonio aleatorio.\n<i>(@)</i>"],

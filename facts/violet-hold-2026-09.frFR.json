@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"frFR","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":[],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"frFR","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":[],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","Inflige $8 |4(point,points) de dégâts à un serviteur."],
 "AT_002":["c9f5cde4","<b>Secret :</b> quand un serviteur allié meurt, invoque un serviteur aléatoire de même coût."],
 "AT_003":["50797490","Votre pouvoir héroïque inflige 1 point de dégâts supplémentaire."],
@@ -2182,7 +2182,7 @@
 "DRG_401d":["4e6bacde","Association pour DRG 401e."],
 "DRG_401e":["c8644d56","Échange de pouvoir héroïque avec votre adversaire au prochain tour."],
 "DRG_402":["d31ca502","<b>Cri de guerre :</b> vous choisissez\nun serviteur allié. En ajoute une copie dans votre main, votre deck et sur le plateau."],
-"DRG_403":["659e4ab2","<b>Cri de guerre :</b> le prochain pouvoir héroïque de votre adversaire coûte (3)_cristaux."],
+"DRG_403":["3654999c","<b>Cri de guerre_:</b> le prochain pouvoir héroïque de votre_adversaire coûte (2)_cristaux de plus."],
 "DRG_403e":["addac79d","Coûte (2)_|4(cristal,cristaux) de plus."],
 "DRG_500":["b02cb5a5","Inflige $5 points de dégâts à un serviteur. Si vous avez un Dragon en main, vous gagnez 5 points d’armure."],
 "DRG_600":["969fb904","<b>Cri de guerre :</b> invoque 1_Démon aléatoire. <i>(@)</i>"],

@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"zhCN","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","TU4e_005"],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"zhCN","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","TU4e_005"],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","对一个随从造成$8点伤害。"],
 "AT_002":["c9f5cde4","<b>奥秘：</b>当一个友方随从死亡时，随机召唤一个法力值消耗相同的随从。"],
 "AT_003":["50797490","你的英雄技能会额外造成1点伤害。"],
@@ -2181,7 +2181,7 @@
 "DRG_401d":["4e6bacde","占位关联DRG401e"],
 "DRG_401e":["c8644d56","下个回合与你的对手交换英雄技能。"],
 "DRG_402":["d31ca502","<b>战吼：</b>选择一个友方随从。将它的一个复制置入你的手牌，牌库以及战场。"],
-"DRG_403":["659e4ab2","<b>战吼：</b>你对手的下一个英雄技能的法力值消耗为（3）点。"],
+"DRG_403":["3654999c","<b>战吼：</b>你对手的下一个英雄技能的法力值消耗增加（2）点。"],
 "DRG_403e":["addac79d","法力值消耗增加（2）点。"],
 "DRG_500":["b02cb5a5","对一个随从造成$5点伤害。如果你的手牌中有龙牌，便获得5点护甲值。"],
 "DRG_600":["969fb904","<b>战吼：</b>随机召唤一个恶魔。<i>（@）</i>"],

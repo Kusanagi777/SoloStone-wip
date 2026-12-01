@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"zhTW","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["BOTA_518","BOTA_519","CORE_ICC_078","CORE_ICC_085"],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"zhTW","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["BOTA_518","BOTA_519","CORE_ICC_078","CORE_ICC_085"],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","對一個手下造成$8點傷害"],
 "AT_002":["c9f5cde4","<b>秘密：</b>當一個友方手下死亡時，隨機召喚一個相同消耗的手下"],
 "AT_003":["50797490","你的英雄能力所造成的傷害提高1點"],
@@ -2180,7 +2180,7 @@
 "DRG_401d":["4e6bacde","Dummy Hook Up for DRG 401e"],
 "DRG_401e":["c8644d56","下回合和對手交換英雄能力"],
 "DRG_402":["d31ca502","[x]<b>戰吼：</b>選擇一個友方\n手下。放一個它的分身到\n你的手中、牌堆和戰場"],
-"DRG_403":["659e4ab2","<b>戰吼：</b>對手的下一個英雄能力消耗為(3)"],
+"DRG_403":["3654999c","<b>戰吼：</b>對手的下一個英雄能力消耗增加(2)"],
 "DRG_403e":["addac79d","消耗增加(2)"],
 "DRG_500":["b02cb5a5","對一個手下\n造成$5點傷害。若你\n手中有龍類，獲得\n5點護甲值"],
 "DRG_600":["969fb904","<b>戰吼：</b>召喚1個隨機惡魔<i>(@)</i>"],

@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"itIT","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":[],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"itIT","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":[],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","Infligge $8 danni a un servitore."],
 "AT_002":["c9f5cde4","<b>Segreto:</b> quando un tuo servitore muore, evoca un servitore casuale con lo stesso costo."],
 "AT_003":["50797490","Il tuo Potere Eroe infligge 1 danno aggiuntivo."],
@@ -2182,7 +2182,7 @@
 "DRG_401d":["4e6bacde","Dummy Hook Up for DRG 401e"],
 "DRG_401e":["c8644d56","Scambia il tuo Potere Eroe con quello dell'avversario il turno successivo."],
 "DRG_402":["d31ca502","[x]<b>Grido di Battaglia:</b> seleziona\nun tuo servitore. Ne mette\nuna copia nella tua mano, nel\ntuo mazzo e sul campo."],
-"DRG_403":["659e4ab2","[x]<b>Grido di Battaglia:</b>\nil prossimo Potere Eroe\n_dell'avversario costa (3)."],
+"DRG_403":["3654999c","[x]<b>Grido di Battaglia:</b>\nil prossimo Potere Eroe\ndell'avversario costa\n(2) in più."],
 "DRG_403e":["addac79d","Costa (2) in più."],
 "DRG_500":["b02cb5a5","[x]Infligge $5 danni a un\nservitore. Fornisce 5\nArmatura se hai un\nDrago in mano."],
 "DRG_600":["969fb904","<b>Grido di Battaglia:</b> evoca un Demone casuale. <i>(@)</i>"],

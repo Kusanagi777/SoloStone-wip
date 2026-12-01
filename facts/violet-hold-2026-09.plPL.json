@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"plPL","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","DALA_BOSS_59t2","EX1_097","ULD_239","VAN_EX1_097"],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"plPL","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","DALA_BOSS_59t2","EX1_097","ULD_239","VAN_EX1_097"],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","Zadaj $8 pkt. obrażeń stronnikowi."],
 "AT_002":["c9f5cde4","<b>Sekret:</b> Gdy zginie przyjazny stronnik, przyzwij losowego stronnika o takim samym koszcie."],
 "AT_003":["50797490","Twoja moc specjalna zadaje 1 pkt. dodatkowych obrażeń."],
@@ -2180,7 +2180,7 @@
 "DRG_401d":["4e6bacde","Dummy Hook Up for DRG 401e"],
 "DRG_401e":["c8644d56","Do twojej następnej tury zamień się mocami specjalnymi z przeciwnikiem."],
 "DRG_402":["d31ca502","<b>Okrzyk bojowy:</b> Wybierz przyjaznego stronnika. Dodaj jego kopię do twojej ręki, talii i na pole bitwy."],
-"DRG_403":["659e4ab2","[x]<b>Okrzyk bojowy:</b> Następna moc\nspecjalna twojego\nprzeciwnika kosztuje (3)."],
+"DRG_403":["3654999c","<b>Okrzyk bojowy:</b> Następna_moc specjalna twojego przeciwnika kosztuje (2) więcej."],
 "DRG_403e":["addac79d","Kosztuje (2)_więcej."],
 "DRG_500":["b02cb5a5","Zadaj $5 pkt. obrażeń stronnikowi. Jeśli masz w_ręce Smoka, otrzymujesz 5_pkt. pancerza."],
 "DRG_600":["969fb904","<b>Okrzyk bojowy:</b> Przyzwij jednego losowego Demona. <i>(@)</i>"],

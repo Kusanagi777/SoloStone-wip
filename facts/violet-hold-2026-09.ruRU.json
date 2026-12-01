@@ -1,4 +1,4 @@
-{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"ruRU","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","BE_854","JAIL_515"],"retailText":["AT_051","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
+{"schemaVersion":2,"meta":"violet-hold-2026-09","locale":"ruRU","baseSourceBuild":"38377","overlaySourceBuild":"37.0.0.254477","overlayLocaleSource":"hsdata 254477","overlayLocaleSha256":"de717fc210614be2033152cffae6052fb1cd6b85812dc598218ce75263ca9df3","excluded":[],"missing":["TB_BaconUps_101e","BE_008e","BE_221e2","CAP_002e","CAP_101e","CAP_402e","CAP_405t1","CAP_407e","CAP_800e","CAP_802e1","CATA_487e1","EDR_979e2","END_036e","GBL_999e","TIME_063e2","TLC_253e1","TSC_639e2"],"tokenMismatch":["DALA_BOSS_45h","BE_854","JAIL_515"],"retailText":["AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t","UNG_067t1","UNG_067t1e","UNG_067t1e2","UNG_817","UNG_920t1","UNG_999t5","UNG_999t5e"],"text":{
 "AT_001":["96100494","Наносит $8 ед. урона выбранному существу."],
 "AT_002":["c9f5cde4","<b>Секрет:</b> когда погибает ваше существо, призывает случайное существо за ту же ману."],
 "AT_003":["50797490","Сила вашего героя наносит на 1 ед. урона больше."],
@@ -2181,7 +2181,7 @@
 "DRG_401d":["4e6bacde","Dummy Hook Up for DRG 401e"],
 "DRG_401e":["c8644d56","Вы меняетесь силами героя с противником на следующем ходу."],
 "DRG_402":["d31ca502","<b>Боевой клич:</b> выберите ваше существо. Вы кладете его копию в руку, в колоду и на поле боя."],
-"DRG_403":["659e4ab2","<b>Боевой клич:</b>\nследующая сила героя [x]__противника стоит (3)."],
+"DRG_403":["3654999c","<b>Боевой клич:</b> следующая сила героя противника стоит на (2) больше."],
 "DRG_403e":["addac79d","Стоит на (2) больше."],
 "DRG_500":["b02cb5a5","Наносит $5 ед. урона выбранному существу. Если у вас в руке есть дракон, вы получаете +5 к броне."],
 "DRG_600":["969fb904","<b>Боевой клич:</b> призывает случайного демона. <i>(@)</i>"],
