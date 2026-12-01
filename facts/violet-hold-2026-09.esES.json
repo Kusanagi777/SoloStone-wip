@@ -10171,6 +10171,8 @@
 "GDB_301":["96e33e9f","Llena tu mano con\nhechizos de Fuego aleatorios. Cuestan (1)_cristal."],
 "GDB_302":["596b554f","<b>Grito de batalla:</b> Destruye las 3 primeras cartas de tu mazo. Si son hechizos de Fuego o elementales, en lugar de ello las roba."],
 "GDB_303":["2a5839e7","<b>Grito de batalla:</b>\nMete 5 hechizos de Fuego aleatorios en tu mazo. Cuestan (2) cristales menos."],
+"GDB_304":["489f6127","<b>Grito de batalla:</b> Otorga\n<b>+1 p. de daño con hechizos de Fuego</b> a todos los elementales de tu mazo."],
+"GDB_304e":["28f4fecb","<b>+1 p. de daño con hechizos de Fuego</b>."],
 "GDB_305":["cdaa77e2","Inflige $2 p. de daño a todos los enemigos. Cuesta (1) cristal menos por cada elemental que controles."],
 "GDB_310":["7aba335e","[x]<b>+1 p. de daño con hechizos</b>\n<b><b>Magia súbita:</b></b> Roba 2 hechizos."],
 "GDB_311":["c9fa4ea1","<b><b>Magia súbita:</b></b> Obtienes un esbirro aleatorio del mismo coste que el hechizo. Establece su coste en (0) cristales."],

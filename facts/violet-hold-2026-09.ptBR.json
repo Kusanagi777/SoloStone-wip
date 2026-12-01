@@ -10168,6 +10168,8 @@
 "GDB_301":["96e33e9f","Encha sua mão de feitiços de Fogo aleatórios. Eles custam_(1)."],
 "GDB_302":["596b554f","<b>Grito de Guerra:</b> Destrua os 3 cards do topo do seu deck. Todos os feitiços de Fogo ou Elementais são comprados em vez_disso."],
 "GDB_303":["2a5839e7","<b>Grito de Guerra:</b> Coloque 5 feitiços de Fogo aleatórios no seu deck. Eles custam (2) a menos."],
+"GDB_304":["489f6127","<b>Grito de Guerra:</b> Conceda <b>+1 de Dano Mágico de Fogo</b> a todos os Elementais do seu deck."],
+"GDB_304e":["28f4fecb","<b>+1 de Dano Mágico de Fogo</b>."],
 "GDB_305":["cdaa77e2","Cause $2 de dano a todos os inimigos. Custa (1) a menos para cada Elemental que você controlar."],
 "GDB_310":["7aba335e","<b>+1 de Dano Mágico</b>\n<b><b>Sortilégio</b>:</b> Compre 2_feitiços."],
 "GDB_311":["c9fa4ea1","<b><b>Sortilégio</b>:</b> Receba um lacaio aleatório do Custo do feitiço. Defina o Custo dele para (0)."],

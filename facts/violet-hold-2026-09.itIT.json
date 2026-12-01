@@ -10172,6 +10172,8 @@
 "GDB_301":["96e33e9f","Riempie la tua mano con Magie di Fuoco casuali. Costano (1)."],
 "GDB_302":["596b554f","<b>Grido di Battaglia:</b> distrugge\nle prime 3 carte in cima al tuo mazzo. Le Magie di Fuoco\ne gli Elementali vengono invece pescati."],
 "GDB_303":["2a5839e7","<b>Grido di Battaglia:</b> mette\n5 Magie di Fuoco casuali\nnel tuo mazzo. Costano\n(2) in meno."],
+"GDB_304":["489f6127","<b>Grido di Battaglia:</b> fornisce <b>+1 Danni Magici da Fuoco</b> a tutti gli Elementali nel tuo mazzo."],
+"GDB_304e":["28f4fecb","<b>+1 Danni Magici\nda Fuoco</b>."],
 "GDB_305":["cdaa77e2","Infligge $2 danni ai nemici. Costa (1) in meno per ogni Elementale che controlli."],
 "GDB_310":["7aba335e","<b>+1 Danni Magici</b>. <b>Impulso Magico:</b> pesca 2 Magie."],
 "GDB_311":["c9fa4ea1","<b>Impulso Magico:</b> ottieni un servitore casuale di costo pari a quello della Magia. Il costo viene impostato a (0)."],

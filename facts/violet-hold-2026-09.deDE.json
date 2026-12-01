@@ -10171,6 +10171,8 @@
 "GDB_301":["96e33e9f","Füllt Eure Hand mit zufälligen Feuerzaubern. Sie kosten (1)."],
 "GDB_302":["596b554f","<b>Kampfschrei:</b> Vernichtet die 3_obersten Karten in Eurem Deck. Stattdessen werden Feuerzauber und Elementare gezogen."],
 "GDB_303":["2a5839e7","<b>Kampfschrei:</b> Mischt 5_zufällige Feuerzauber in Euer Deck. Sie kosten (2)_weniger."],
+"GDB_304":["489f6127","<b>Kampfschrei:</b> Verleiht allen Elementaren in Eurem Deck <b>Feuerzauberschaden_+1</b>."],
+"GDB_304e":["28f4fecb","<b>Feuerzauberschaden +1</b>"],
 "GDB_305":["cdaa77e2","Fügt allen Feinden $2_Schaden zu. Kostet (1) weniger für jeden Elementar, den Ihr kontrolliert."],
 "GDB_310":["7aba335e","<b>Zauberschaden +1</b>. <b><b>Zauberschub</b>:</b> Zieht 2_Zauber."],
 "GDB_311":["c9fa4ea1","<b><b>Zauberschub</b>:</b> Erhaltet einen zufälligen Diener mit denselben Kosten wie der Zauber. Setzt seine Kosten auf (0)."],

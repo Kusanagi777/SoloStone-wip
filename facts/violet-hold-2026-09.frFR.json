@@ -10173,6 +10173,8 @@
 "GDB_301":["96e33e9f","Remplit votre main de sorts de feu aléatoires. Ils coûtent (1)_|4(cristal,cristaux)."],
 "GDB_302":["596b554f","<b>Cri de guerre_:</b> détruit les 3_cartes du dessus de votre deck. S’il s’agit d’un sort de feu ou d’un élémentaire, vous le piochez à la place."],
 "GDB_303":["2a5839e7","<b>Cri de guerre_:</b> vous placez 5_sorts de feu aléatoires dans votre deck. Ils coûtent (2)_|4(cristal,cristaux) de moins."],
+"GDB_304":["489f6127","<b>Cri de guerre_:</b> donne à tous les Élémentaires de votre deck <b>+1 aux dégâts des sorts de feu</b>."],
+"GDB_304e":["28f4fecb","<b>Dégâts des sorts de feu_:_+1</b>"],
 "GDB_305":["cdaa77e2","Inflige $2_|4(point,points) de dégâts à chaque adversaire. Coûte (1)_|4(cristal,cristaux) de moins pour chaque Élémentaire que vous contrôlez."],
 "GDB_310":["7aba335e","<b>Dégâts des sorts_:_+1</b>\n<b>Salve_:</b> vous piochez 2_sorts."],
 "GDB_311":["c9fa4ea1","<b>Salve_:</b> vous obtenez un serviteur aléatoire du même coût que ce sort. Porte son coût à (0)_|4(cristal,cristaux)."],

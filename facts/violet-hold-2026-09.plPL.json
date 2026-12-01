@@ -10167,6 +10167,8 @@
 "GDB_301":["96e33e9f","Zapełnij rękę losowymi zaklęciami Ognia. Kosztują_(1)."],
 "GDB_302":["596b554f","<b>Okrzyk bojowy:</b> Zniszcz górne 3_karty z_twojej talii. Zaklęcia_Ognia lub Żywiołaki zamiast_tego_są_dobierane."],
 "GDB_303":["2a5839e7","<b>Okrzyk bojowy:</b> Wtasuj 5_losowych zaklęć Ognia do twojej talii. Kosztują (2)_mniej."],
+"GDB_304":["489f6127","<b>Okrzyk bojowy:</b> Daj wszystkim Żywiołakom w_twojej talii <b>Obrażenia zaklęć Ognia +1</b>."],
+"GDB_304e":["28f4fecb","<b>Obrażenia_zaklęć_Ognia_+1</b>"],
 "GDB_305":["cdaa77e2","Zadaj $2_pkt. obrażeń wszystkim wrogom. Kosztuje_(1) mniej za_każdego Żywiołaka,_jakiego_kontrolujesz."],
 "GDB_310":["7aba335e","<b>Obrażenia zaklęć +1</b>\n<b><b>Erupcja magii</b>:</b> Dobierz 2_zaklęcia."],
 "GDB_311":["c9fa4ea1","<b><b>Erupcja magii</b>:</b> Otrzymujesz losowego stronnika o_koszcie rzuconego zaklęcia. Ustaw_jego_koszt_na_(0)."],
