@@ -8632,6 +8632,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Ruée</b>\n<b>Râle d’agonie_:</b> invoque deux assistants_1/1 avec <b>Provocation</b>."],
 "DMF_223t":["a04c09fc","<b>Provocation</b>"],
+"DMF_224":["91c4b8a8","Invoque sept Illidari_1/1 avec <b>Ruée</b>. S’ils meurent tous pendant ce tour, en invoque sept de plus."],
+"DMF_224e":["9e6b85b9","Quand il n’y a plus d’Illidari présent, en invoque sept de plus."],
 "DMF_225":["002b1239","Inflige $2_|4(point,points) de dégâts à un serviteur. S’il meurt, en ajoute une copie <b>temporaire</b> dans votre main."],
 "DMF_226":["303c7cdc","<b>Ruée</b>\nCoûte (1)_|4(cristal,cristaux) si votre héros_a_6_ATQ_ou_plus."],
 "DMF_227":["9e2bf561","<b>Marginal_:</b> inflige 1_point_de_dégâts_à_tous les_adversaires."],

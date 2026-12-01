@@ -8627,6 +8627,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Zryw</b>\n<b>Agonia:</b> Przyzwij\ndwóch Asystentów 1/1 z <b>Prowokacją</b>."],
 "DMF_223t":["a04c09fc","<b>Prowokacja</b>"],
+"DMF_224":["91c4b8a8","Przyzwij siedmiu Illidarów 1/1 ze <b>Zrywem</b>. Jeśli wszyscy zginą w tej turze, przyzwij kolejnych siedmiu."],
+"DMF_224e":["9e6b85b9","Gdy nie ma już Illidarów, przyzwij jeszcze siedmiu."],
 "DMF_225":["002b1239","Zadaj $2_pkt. obrażeń stronnikowi. Jeśli zginie, dodaj do twojej ręki <b>Tymczasową</b> kopię tego zaklęcia."],
 "DMF_226":["303c7cdc","<b>Zryw</b>\nKosztuje (1), jeśli twój bohater ma 6 lub więcej ataku."],
 "DMF_227":["9e2bf561","<b>Wyrzutek:</b>\nZadaj 1 pkt. obrażeń wszystkim wrogom."],

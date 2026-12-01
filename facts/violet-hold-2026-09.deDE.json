@@ -8630,6 +8630,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Eifer</b>. <b>Todesröcheln:</b> Ruft 2_Assistenten (1/1) mit <b>Spott</b> herbei."],
 "DMF_223t":["a04c09fc","<b>Spott</b>"],
+"DMF_224":["91c4b8a8","Ruft 7 Illidari (1/1) mit <b>Eifer</b> herbei. Wenn sie alle in diesem Zug sterben, ruft weitere 7 herbei."],
+"DMF_224e":["9e6b85b9","Ruft 7 neue Illidari herbei, wenn alle vernichtet wurden."],
 "DMF_225":["002b1239","Fügt einem Diener $2_Schaden zu. Wenn er stirbt, erhaltet Ihr eine <b>temporäre</b> Kopie dieses Zaubers auf die Hand."],
 "DMF_226":["303c7cdc","<b>Eifer</b>. Kostet (1),\nwenn Euer Held\nmind. 6 Angriff hat."],
 "DMF_227":["9e2bf561","<b>Außenseiter:</b> Fügt allen Feinden 1 Schaden zu."],

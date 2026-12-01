@@ -39,6 +39,12 @@ namespace SabberStoneCore.CardSets.Standard
             return pool.Choose(game.Random);
         }
 
+        // The mark of the Illidari of Expendable Performers: the id of the DMF_224e enchantment that watches them
+        private const GameTag IllidariMark = (GameTag)35101;
+
+        // A row that only holds a name and text (an enchantment whose rule is read elsewhere, or a spell the Wheel names): an empty Power, as Wave2's DMF_056e
+        private static CardDef Held() => new CardDef() { Configure = card => card.Power = new Power() };
+
         private static IEnumerable<Controller> Both(Controller c) => new[] { c, c.Opponent };
 
         private static readonly string[] Wheel = { "DMF_004t1", "DMF_004t2", "DMF_004t3", "DMF_004t4", "DMF_004t5", "DMF_004t6" };
@@ -158,7 +164,7 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = ComplexTask.Conditional(new SelfCondition(me => me.Controller.NumSpellsPlayedThisGame >= 10),
                     new CustomTask((game, controller, source, target, stack) => SpinWheel(game, controller, source)))
             }));
-            foreach (string id in new[] { "DMF_004t1", "DMF_004t2", "DMF_004t3", "DMF_004t4", "DMF_004t5", "DMF_004t6" }) cards.Add(id, new CardDef());
+            foreach (string id in new[] { "DMF_004t1", "DMF_004t2", "DMF_004t3", "DMF_004t4", "DMF_004t5", "DMF_004t6" }) cards.Add(id, Held());
             cards.Add("DMF_004t1e", new CardDef(new Power { Enchant = new Enchant(Effects.SetCost(0)) { IsOneTurnEffect = true } }));
             cards.Add("DMF_004t5e", new CardDef(new Power { Enchant = new Enchant(Effects.AttackHealth_N(0)) }));
             // DMF_065 MINION 3/2/3: two Bananas (DMF_065t) for each player
@@ -305,8 +311,8 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = new CustomTask((game, controller, source, target, stack) => RepeatRules.Grant(controller, (IPlayable)source, "DMF_058e"))
             }));
-            cards.Add("DMF_058e", new CardDef(new Power()));
-            cards.Add("DMF_058o", new CardDef(new Power()));
+            cards.Add("DMF_058e", Held());
+            cards.Add("DMF_058o", Held());
             // DMF_733 MINION 3/2/3 (Druid): Solar Eclipse and Lunar Eclipse (DMF_057) to the hand
             cards.Add("DMF_733", new CardDef(new Power
             {
@@ -722,7 +728,7 @@ namespace SabberStoneCore.CardSets.Standard
                         }))
                 }
             }));
-            cards.Add("DMF_236t", new CardDef());
+            cards.Add("DMF_236t", Held());
             // DMF_237 MINION 3/3/2 (Paladin): whenever you summon a 1-Health minion, +1/+2 (DMF_237e)
             cards.Add("DMF_237", new CardDef(new Power
             {
@@ -788,6 +794,40 @@ namespace SabberStoneCore.CardSets.Standard
             // DMF_223 MINION 3/4/3 (Demon Hunter): Rush; the Deathrattle summons two 1/1 Assistants with Taunt
             cards.Add("DMF_223", new CardDef(new Power { DeathrattleTask = new SummonTask("DMF_223t", 2) }));
             cards.Add("DMF_223t", new CardDef());
+            // DMF_224 SPELL 7 (Demon Hunter): seven 1/1 Illidari (BT_036t) with Rush; if they all die this turn, seven more (DMF_224e on you,
+            // each Illidari is marked with the id of the enchantment; the last death of the marked ones summons the second seven once)
+            cards.Add("DMF_224", new CardDef(new Power
+            {
+                PowerTask = new CustomTask((game, controller, source, target, stack) =>
+                {
+                    Enchant(game, "DMF_224e", source, controller, game.Turn);
+                    var enchantment = controller.AppliedEnchantments?.LastOrDefault(e => e.Card.Id == "DMF_224e");
+                    if (enchantment == null) return;
+                    for (int i = 0; i < 7 && !controller.BoardZone.IsFull; i++)
+                    {
+                        var minion = Summon(game, controller, source, "BT_036t", SummonSide.SPELL);
+                        if (minion != null) minion[IllidariMark] = enchantment.Id;
+                    }
+                })
+            }));
+            cards.Add("DMF_224e", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.DEATH)
+                {
+                    TriggerSource = TriggerSource.MINIONS,
+                    SingleTask = new CustomTask((game, controller, source, target, stack) =>
+                    {
+                        if (!(source is Enchantment e) || e.ScriptTag1 != game.Turn) return;
+                        bool marked = false;
+                        foreach (var m in controller.GraveyardZone) if (m[IllidariMark] == e.Id) { marked = true; break; }
+                        if (!marked) foreach (var m in controller.BoardZone) if (m[IllidariMark] == e.Id) { marked = true; break; }
+                        if (!marked) return;
+                        if (controller.BoardZone.Any(m => m[IllidariMark] == e.Id && !m.ToBeDestroyed && m.Health > 0)) return;
+                        e.Remove();
+                        for (int i = 0; i < 7 && !controller.BoardZone.IsFull; i++) Summon(game, controller, source, "BT_036t", SummonSide.SPELL);
+                    })
+                }
+            }));
             // DMF_225 SPELL 1 (Demon Hunter): 2 damage to a minion; if it dies, a Temporary copy of this goes to the hand
             cards.Add("DMF_225", new CardDef(MinionTarget, new Power
             {
@@ -808,7 +848,7 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             // DMF_230 MINION 2/4/2 (Demon Hunter): Lifesteal; your Lifesteal hurts the enemy hero instead of healing you (HealingRules.Lifesteal reads it)
             cards.Add("DMF_230", new CardDef());
-            cards.Add("DMF_230e", new CardDef());
+            cards.Add("DMF_230e", Held());
             // DMF_231 MINION 6/5/4 (Demon Hunter): copies of the left- and right-most cards of the hand
             cards.Add("DMF_231", new CardDef(new Power
             {
@@ -927,7 +967,7 @@ namespace SabberStoneCore.CardSets.Standard
             }));
             // YOP_012 MINION 3/2/3 (Naga): Deathrattles can't trigger (DeathrattleRules.Suppressed)
             cards.Add("YOP_012", new CardDef());
-            cards.Add("YOP_012e", new CardDef());
+            cards.Add("YOP_012e", Held());
             // YOP_013 WEAPON 1/1/2 (Warrior): +3 Attack while your hero has Armor
             cards.Add("YOP_013", new CardDef(new Power
             {

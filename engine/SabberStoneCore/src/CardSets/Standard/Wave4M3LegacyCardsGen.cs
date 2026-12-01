@@ -461,10 +461,30 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Aura = new Aura(AuraType.ADJACENT, new Effect(GameTag.IMMUNE_WHILE_ATTACKING, EffectOperator.ADD, 1))
             }));
-            cards.Add("TOY_102e", new CardDef());
+            cards.Add("TOY_102e", new CardDef() { Configure = card => card.Power = new Power() });
             // VAN_PRO_001 MINION 5/5/5 (Classic format): PRO_001's battlecry with its own Power of the Horde (VAN_PRO_001c, PRO_001c's definition)
-            cards.Add("VAN_PRO_001", new CardDef(new[] { "PRO_001a", "PRO_001b", "VAN_PRO_001c" }, cards["PRO_001"].Power));
-            cards.Add("VAN_PRO_001c", Wave2ClassicACardsGen.Legacy(cards, "PRO_001c"));
+            // (the entourage lists of RandomEntourageTask are frozen inputs of the original ids, so the copies pick from their own arrays)
+            cards.Add("VAN_PRO_001", new CardDef(new[] { "PRO_001a", "PRO_001b", "VAN_PRO_001c" }, new Power
+            {
+                PowerTask = new CustomTask((game, controller, source, target, stack) =>
+                {
+                    string[] chords = { "PRO_001a", "PRO_001b", "VAN_PRO_001c" };
+                    foreach (var owner in new[] { controller, controller.Opponent })
+                    {
+                        game.OnRandomHappened(true);
+                        if (!owner.HandZone.IsFull) Generic.AddHandPhase.Invoke(owner, Entity.FromCard(owner, Cards.FromId(chords[game.Random.Next(chords.Length)])));
+                    }
+                })
+            }));
+            cards.Add("VAN_PRO_001c", new CardDef(Req(PlayReq.REQ_NUM_MINION_SLOTS), new Power
+            {
+                PowerTask = new CustomTask((game, controller, source, target, stack) =>
+                {
+                    string[] horde = { "CS2_121", "EX1_021", "EX1_023", "EX1_110", "EX1_390", "CS2_179" };
+                    game.OnRandomHappened(true);
+                    Summon(game, controller, source, horde[game.Random.Next(horde.Length)], SummonSide.SPELL);
+                })
+            }));
         }
     }
 }

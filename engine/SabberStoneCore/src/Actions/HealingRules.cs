@@ -120,6 +120,8 @@ namespace SabberStoneCore.Actions
                     if (game.State == State.COMPLETE || target is Hero h && h.ToBeDestroyed
                         || target is Minion m && m.Zone.Type != Zone.PLAY) continue;
                 }
+                // LEG_RLK_115 Repulsive Gargantuan (cards wave 4): "Enemy characters can't be healed."
+                if (target.Controller.Opponent.BoardZone.Any(m => m.Card.Id == "LEG_RLK_115" && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed && !m.Untouchable)) continue;
                 if (SpellDamageRules.PreventsHealing(target)) continue;
                 RecordHealing(source,target,Math.Min(target.Damage,heal));
                 ((Character)target).ApplyHeal(source, heal);

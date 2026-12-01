@@ -8631,6 +8631,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Assalto</b>. <b>Rantolo di Morte:</b> evoca due Assistenti 1/1 con <b>Provocazione</b>."],
 "DMF_223t":["a04c09fc","<b>Provocazione</b>"],
+"DMF_224":["91c4b8a8","[x]Evoca sette Illidari 1/1\ncon <b>Assalto</b>. Se muoiono\ntutti in questo turno,\nne evoca altri sette."],
+"DMF_224e":["9e6b85b9","Quando non ci sono più Illidari, ne evoca altri sette."],
 "DMF_225":["002b1239","[x]Infligge $2 danni a un servitore.\nSe muore, mette nella tua mano una\ncopia <b>Temporanea</b> di questa carta."],
 "DMF_226":["303c7cdc","[x]<b>Assalto</b>. Costa (1) se\nil tuo eroe ha Attacco\npari a 6 o superiore."],
 "DMF_227":["9e2bf561","<b>Ripudio:</b> infligge 1 danno ai nemici."],

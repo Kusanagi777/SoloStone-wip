@@ -538,7 +538,7 @@ namespace SabberStoneCore.CardSets
 				PowerTask = ComplexTask.Create(
 					new RandomEntourageTask(),
 					new AddStackTo(EntityType.HAND),
-					new RandomEntourageTask(),
+					new RandomEntourageTask(1, true),
 					new AddStackTo(EntityType.OP_HAND))
 			}));
 

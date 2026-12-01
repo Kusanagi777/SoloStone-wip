@@ -8628,6 +8628,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Rapidez</b>\n<b>Último Suspiro:</b>\nEvoque dois Assistentes 1/1 com <b>Provocar</b>."],
 "DMF_223t":["a04c09fc","<b>Provocar</b>"],
+"DMF_224":["91c4b8a8","Evoque sete Illidari 1/1 com <b>Rapidez</b>. Se todos morrerem neste turno, evoque mais sete."],
+"DMF_224e":["9e6b85b9","Quando não houver mais nenhum Illidari, evoque mais sete."],
 "DMF_225":["002b1239","Cause $2 de dano a um lacaio. Se ele morrer, adicione uma cópia <b>temporária</b> deste feitiço à sua mão."],
 "DMF_226":["303c7cdc","<b>Rapidez</b>\nCusta (1) se seu herói tiver 6 ou mais de Ataque."],
 "DMF_227":["9e2bf561","<b>Exilar:</b> Cause 1 de dano a todos os inimigos."],

@@ -23,8 +23,8 @@ internal static class CardsWave4Proof
     /// <summary>Wave 4 has no reprint rows so far (its cards play scripts of their own).</summary>
     internal const int ReprintCount = 0;
 
-    /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed: none in wave 4.</summary>
-    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal);
+    /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed: LEG_CS3_033 (batch M3).</summary>
+    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "LEG_CS3_033" };
 
     internal static void Run()
     {

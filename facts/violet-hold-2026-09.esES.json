@@ -8630,6 +8630,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Embestir</b>\n<b>Último aliento:</b>\nInvoca a dos ayudantes 1/1 con <b>Provocar</b>."],
 "DMF_223t":["a04c09fc","<b>Provocar</b>"],
+"DMF_224":["91c4b8a8","Invoca a siete Illidari 1/1 con <b>Embestir</b>.\nSi todos mueren este turno,\ninvoca a siete más."],
+"DMF_224e":["9e6b85b9","Cuando ya no quede ningún Illidari, invoca a siete más."],
 "DMF_225":["002b1239","Inflige $2 p. de daño a un esbirro. Si muere, añade una copia <b>Temporal</b> de este hechizo a tu_mano."],
 "DMF_226":["303c7cdc","<b>Embestir</b>\nCuesta (1) cristal si tu\nhéroe tiene 6 p. de\nataque o más."],
 "DMF_227":["9e2bf561","<b>Proscrito:</b> Inflige\n1 p. de daño a todos los enemigos."],

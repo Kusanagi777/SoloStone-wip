@@ -8630,6 +8630,8 @@
 "DMF_222e":["2668cab8","+1/+1."],
 "DMF_223":["2525d7d9","<b>Acometida</b>\n<b>Estertor:</b> invoca dos Asistentes 1/1 con <b>Provocación</b>."],
 "DMF_223t":["a04c09fc","<b>Provocación</b>"],
+"DMF_224":["91c4b8a8","Invoca siete Illidari 1/1 con <b>Acometida</b>. Si_todos mueren en este turno, invoca siete más."],
+"DMF_224e":["9e6b85b9","Cuando no hay más Illidari presentes, invoca siete más."],
 "DMF_225":["002b1239","Inflige $2 de daño a un esbirro. Si muere, agrega una copia <b>temporal</b> de esta carta a tu mano."],
 "DMF_226":["303c7cdc","<b>Acometida</b>\nCuesta (1) si tu héroe tiene 6 o más de Ataque."],
 "DMF_227":["9e2bf561","<b>Marginado:</b> inflige 1 de daño a todos los enemigos."],
