@@ -77,6 +77,7 @@ namespace SabberStoneCore.CardSets.Standard
         {
             Wave4M6AlteracACardsGen.AddAll(cards);
             Wave4M6AlteracBCardsGen.AddAll(cards);
+            Wave4M6AlteracCCardsGen.AddAll(cards);
             Wave4M6HeroesCardsGen.AddAll(cards);
             Wave4M6OnyxiaCardsGen.AddAll(cards);
         }

@@ -202,6 +202,43 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             cards.Add("AV_316t", new CardDef());
+            // ONY_006 SPELL 5 (Mage): deal 1 damage to a minion and its neighbors, plus 1 for each other spell in your hand (script data 1 is the base)
+            cards.Add("ONY_006", new CardDef(MinionTarget, new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    if (!(target is Minion victim)) return;
+                    int amount = 1 + controller.HandZone.Count(p => p is Spell && p.Id != source.Id);
+                    var zone = victim.Controller.BoardZone;
+                    int pos = victim.ZonePosition;
+                    var hit = new List<Minion> { victim };
+                    if (pos > 0) hit.Add(zone[pos - 1]);
+                    if (pos + 1 < zone.Count) hit.Add(zone[pos + 1]);
+                    foreach (var m in hit) Generic.DamageCharFunc((IPlayable)source, m, amount, true);
+                })
+            }));
+            // ONY_030 MINION 1/?/3 (Rogue): Battlecry: summon a random 1-Cost minion, plus 1 Cost for each other SI:7 card you've played this game
+            cards.Add("ONY_030", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    int cost = 1 + controller.PlayHistory.Count(e => e.SourceCard[(GameTag)1678] == 1 && e.SourceId != source.Id && e.SourceController == controller.PlayerId);
+                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Cost == cost);
+                    if (pool.Length == 0 || controller.BoardZone.IsFull) return;
+                    Summon(game, controller, source, PickOne(game, pool).Id, SummonSide.RIGHT);
+                })
+            }));
+            // ONY_034 SPELL 1 (Warlock): shuffle three Agonies (ONY_034t) into the opponent's deck; an Agony deals Fatigue damage when drawn
+            // (the draw from an empty deck: the next Fatigue number)
+            cards.Add("ONY_034", new CardDef(new Power { PowerTask = new AddCardTo("ONY_034t", EntityType.OP_DECK, 3) }));
+            var agony = Cust((game, controller, source, target) =>
+            {
+                int damage = controller.Hero.Fatigue == 0 ? 1 : controller.Hero.Fatigue + 1;
+                controller.Hero.Fatigue = damage;
+                using (game.Facts.Fatigue())
+                    Generic.DamageCharFunc(controller.Hero, controller.Hero, damage, false);
+            });
+            cards.Add("ONY_034t", new CardDef(new Power { TopdeckTask = agony, PowerTask = agony }));
             // ONY_036 MINION 5/?/4 (Demon Hunter): after you play the left- or right-most card in your hand, draw a card (BT_937's play history)
             cards.Add("ONY_036", new CardDef(new Power
             {
