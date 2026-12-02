@@ -200,6 +200,8 @@ internal static class ReprintIdentitySourceCheck
         ("Actions/Wave9Rules.cs", "e.Card.Id == Unending", "Helya's player enchantment row TTN_850e1 by exact id (an enchantment has no reprint)"),
         ("Actions/Wave9Rules.cs", "s.Card.Id == Lens", "the Galaxy's Lens token GDB_136t by exact id (a token Location has no reprint)"),
         ("CardSets/Standard/Wave9CardsGen.cs", "Wave9Rules.Plagues.Contains(p.Card.Id)", "the three Plague tokens by exact id (tokens have no reprint)"),
+        ("CardSets/Standard/Wave9Whizbang.cs", "e.Card.Id == WhizbangId", "Whizbang the Wonderful BOT_914 in a starting deck by exact id (it has no reprint; Zayle's rule likewise)"),
+        ("CardSets/Standard/Wave9Whizbang.cs", "owner.Hero.Card.Id != hero.Id", "the class's standard hero card by its exact id (a hero row has no reprint)"),
         ("CardSets/Standard/Wave9CardsGen.cs", "e.Card.Id == Wave9Rules.Unending", "Helya's player enchantment row TTN_850e1 by exact id (an enchantment has no reprint)"),
     };
 

@@ -711,11 +711,79 @@ internal static class CardsWave9Proof
         Check(!DeckbuildingRules.Eligible(DeckbuildingRules.Band, Cards.FromId("TOY_330"), FormatType.FT_WILD), "Zilliax is not in E.T.C.'s band");
     }
 
+    /// <summary>Game Master Nemsy: the drawn Demon, still in the hand when she dies, takes her place; a played one does not.</summary>
+    private static void Nemsy()
+    {
+        var game = Wave2Play.New(CardClass.WARLOCK);
+        var p1 = game.Player1;
+        var imp = Entity.FromCard(p1, Cards.FromId("EX1_306"));
+        Generic.ShuffleIntoDeck(p1, null, imp);
+        var left = Wave2Play.Summon(p1, "CS2_231");
+        var nemsy = (Minion)Wave2Play.Play(game, p1, "TOY_524");
+        Wave2Play.Summon(p1, "CS2_231");
+        Check(imp.Zone == p1.HandZone && nemsy[Wave9Rules.NemsyLink] == imp.Id, "Nemsy draws the Demon and is connected to it");
+        int position = p1.BoardZone.ToList().IndexOf(nemsy);
+        Wave2Play.RoundTrip(game, "Game Master Nemsy", g =>
+        {
+            var p = g.Player1;
+            Core2026Proof.Kill(g, (Minion)g.IdEntityDic[nemsy.Id]);
+            var moved = g.IdEntityDic[imp.Id];
+            Check(moved.Zone == p.BoardZone && p.BoardZone.ToList().IndexOf((Minion)moved) == position && p.HandZone.Count == 0,
+                "the Demon leaves the hand and takes her place on the board");
+        });
+        var other = Wave2Play.New(CardClass.WARLOCK);
+        var o1 = other.Player1;
+        var imp2 = Entity.FromCard(o1, Cards.FromId("EX1_306"));
+        Generic.ShuffleIntoDeck(o1, null, imp2);
+        var nemsy2 = (Minion)Wave2Play.Play(other, o1, "TOY_524");
+        Wave2Play.PlayHeld(other, o1, imp2);
+        Core2026Proof.Kill(other, nemsy2);
+        Check(o1.BoardZone.Count == 1 && imp2.Zone == o1.BoardZone, "the Demon was played: nothing more happens");
+    }
+
+    /// <summary>Whizbang the Wonderful: a recipe of the deck's class replaces the deck (no Whizbang in it), with the standard hero;
+    /// golden makes it golden; in a Solo Adventure nothing changes.</summary>
+    private static void Wonderful()
+    {
+        foreach (var recipe in Wave9Whizbang.Wonderful)
+        {
+            Check(recipe.Ids.Length == 30 && recipe.Ids.All(id => Cards.FromId(id) != null), recipe.Name + ": 30 cards of the card file");
+            var unplayable = recipe.Ids.Where(id => !Cards.FromId(id).Implemented && !AddedCards.Wave9UnscriptedRows.Contains(id)).Distinct().ToArray();
+            Check(unplayable.Length == 0, recipe.Name + ": every card is playable: " + string.Join(",", unplayable));
+        }
+        Check(Wave9Whizbang.Wonderful.GroupBy(r => r.Class).All(g => g.Count() == 3 || g.Key == CardClass.WARLOCK && g.Count() == 2)
+            && Wave9Whizbang.Wonderful.Length == 32, "three recipes per class, two for Warlock");
+        var eudora = Cards.FromId("VAC_464");
+        Check(eudora != null && eudora.Collectible && !eudora.Implemented && AddedCards.WaveOf("VAC_464") == 0, "Treasure Hunter Eudora: an unscripted collectible row");
+        foreach (bool golden in new[] { false, true })
+        {
+            var deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 29).Append(Cards.FromId("BOT_914")).ToList();
+            var config = new SabberStoneCore.Config.GameConfig
+            {
+                RandomSeed = 7, StartPlayer = 1, Shuffle = true, SkipMulligan = true, History = true, Logging = false, FormatType = FormatType.FT_WILD,
+                Player1HeroClass = CardClass.WARRIOR, Player2HeroClass = CardClass.MAGE, Player1Deck = deck,
+                Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList()
+            };
+            var game = new Game(config);
+            if (golden) game.Player1.DeckZone.First(c => c.Card.Id == "BOT_914")[GameTag.PREMIUM] = 1;
+            game.StartGame();
+            var p1 = game.Player1;
+            var cards = p1.DeckZone.Concat(p1.HandZone).Where(c => c.Card.Id != "GAME_005").ToArray();
+            var ids = cards.Select(c => c.Card.Id).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            var match = Wave9Whizbang.Wonderful.Where(r => r.Class == CardClass.WARRIOR)
+                .FirstOrDefault(r => r.Ids.Select(id => id == "TOY_330" ? null : id).Where(x => x != null).All(id => ids.Contains(id)));
+            Check(cards.Length == 30 && !ids.Contains("BOT_914") && match != null && p1.Hero.Card.Id == Cards.HeroCard(CardClass.WARRIOR).Id,
+                "a Warrior recipe replaces the deck: " + match?.Name);
+            Check(cards.All(c => c[GameTag.PREMIUM] == (golden ? 1 : 0)) && p1.Hero[GameTag.PREMIUM] == (golden ? 1 : 0), "golden " + golden + ": the deck and hero follow");
+        }
+    }
+
     private static void Mechanics()
     {
+        Nemsy(); Wonderful();
         Ignis(); Zok(); Ceaseless(); Zephrys(); EliteTauren(); Nobundo(); Raptor(); Pipsi(); SummoningWard(); Khadgar(); Hollidae(); Skarr(); Reno();
         RhythmAndRoots(); Explosion(); Barrel(); Plagues(); Zilliax();
-        Console.WriteLine("PASS cards wave 9 mechanics: 23 cards");
+        Console.WriteLine("PASS cards wave 9 mechanics: 25 cards");
     }
 
     private static void Keys(IReadOnlyCollection<string> all)
