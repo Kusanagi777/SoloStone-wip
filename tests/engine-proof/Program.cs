@@ -21,6 +21,7 @@ if (args.Contains("--cards-wave5-only")) { CardsWave5Proof.Run(); return; }
 if (args.Contains("--cards-wave6-only")) { CardsWave6Proof.Run(); return; }
 if (args.Contains("--cards-wave7-only")) { CardsWave7Proof.Run(); return; }
 if (args.Contains("--cards-wave8-only")) { CardsWave8Proof.Run(); return; }
+if (args.Contains("--cards-wave9-only")) { CardsWave9Proof.Run(); return; }
 if (args.Contains("--attack-trigger-cards-only")) { AttackTriggerSweepProof.PositiveControls(); return; }
 if (args.Contains("--attack-trigger-inventory-only")) { AttackTriggerSweepProof.Inventory(); return; }
 if (args.Contains("--core-card-proofs-only")) { Core2026Proof.CardProofs(); return; }
@@ -653,6 +654,7 @@ CardsWave5Proof.Run();
 CardsWave6Proof.Run();
 CardsWave7Proof.Run();
 CardsWave8Proof.Run();
+CardsWave9Proof.Run();
 Core2026Proof.Run();
 ForcedAttackBudgetProof.Run();
 BonusEffectsProof.Run();

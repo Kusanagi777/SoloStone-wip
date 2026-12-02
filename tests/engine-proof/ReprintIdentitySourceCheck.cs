@@ -197,6 +197,10 @@ internal static class ReprintIdentitySourceCheck
         ("Actions/GeneratedDefinitionRules.cs", "!ComposedWave8.Contains(source.Card.Id)", "the composed template rows (Mixologist's Special, the three Golems) by exact id; they have no reprint"),
         ("Actions/Wave8Rules.cs", "e.Card.Id == Celestial", "Celestial Aura's own enchantment row GDB_140e by exact id (an enchantment has no reprint)"),
         ("Actions/Wave8Rules.cs", "e.Card.Id == PortalBuff", "Kil'jaeden's portal buff row GDB_145e2 by exact id (an enchantment has no reprint)"),
+        ("Actions/Wave9Rules.cs", "e.Card.Id == Unending", "Helya's player enchantment row TTN_850e1 by exact id (an enchantment has no reprint)"),
+        ("Actions/Wave9Rules.cs", "s.Card.Id == Lens", "the Galaxy's Lens token GDB_136t by exact id (a token Location has no reprint)"),
+        ("CardSets/Standard/Wave9CardsGen.cs", "Wave9Rules.Plagues.Contains(p.Card.Id)", "the three Plague tokens by exact id (tokens have no reprint)"),
+        ("CardSets/Standard/Wave9CardsGen.cs", "e.Card.Id == Wave9Rules.Unending", "Helya's player enchantment row TTN_850e1 by exact id (an enchantment has no reprint)"),
     };
 
     internal static void Run()

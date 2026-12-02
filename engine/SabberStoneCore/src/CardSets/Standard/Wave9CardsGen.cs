@@ -583,8 +583,8 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("TOY_330t95", new CardDef(new Power { Aura = new Aura(AuraType.BOARD_EXCEPT_SOURCE, "TOY_330t95e1") }));
             cards.Add("TOY_330t95e1", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(1)) }));
             // Virus Module 4 2/5: Elusive, Poisonous (row tags); Perfect Module 5 3/2: Divine Shield, Taunt, Lifesteal, Rush (row tags)
-            cards.Add("TOY_330t96", new CardDef(new Power()));
-            cards.Add("TOY_330t99", new CardDef(new Power()));
+            cards.Add("TOY_330t96", new CardDef(new Power()) { Configure = card => card.Implemented = true });
+            cards.Add("TOY_330t99", new CardDef(new Power()) { Configure = card => card.Implemented = true });
             // Twin Module 4 3/3: Battlecry: summon a copy of this
             cards.Add("TOY_330t97", new CardDef(new Power { PowerTask = new SummonCopyTask(EntityType.SOURCE, side: SummonSide.RIGHT) }));
             // Ticking Module 4 1/3: costs (1) less for each friendly minion

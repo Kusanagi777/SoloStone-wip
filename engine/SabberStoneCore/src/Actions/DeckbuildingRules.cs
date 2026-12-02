@@ -52,7 +52,8 @@ namespace SabberStoneCore.Actions
                 if (row.Key == Beatrix && row.Value.Any(ids.Contains))
                     throw new InvalidOperationException("Beatrix selection cannot also appear in the main deck.");
                 if (row.Key == Zilliax && (complete || row.Value.Length == SlotCount(Zilliax))
-                    && (row.Value.Count(GeneratedDefinitionRules.ZilliaxModules.Contains) != 2 || row.Value.Count(GeneratedDefinitionRules.ZilliaxArt.Contains) != 1))
+                    && (row.Value.Count(GeneratedDefinitionRules.ZilliaxModules.Contains) != 2
+                        || row.Value.Where(GeneratedDefinitionRules.ZilliaxModules.Contains).Distinct().Count() != 2 || row.Value.Count(GeneratedDefinitionRules.ZilliaxArt.Contains) != 1))
                     throw new InvalidOperationException("A Zilliax needs two different Modules and one art piece.");
             }
             if (complete)
@@ -66,19 +67,22 @@ namespace SabberStoneCore.Actions
             if (sideboards == null) return;
             foreach (var row in sideboards.OrderBy(row => row.Key, StringComparer.Ordinal))
             {
-                if (row.Key == Zilliax) { Customize(owner, row.Value); continue; }
+                if (row.Key == Zilliax) continue; // the deck cards were made combined (DeckCard)
                 foreach (string id in row.Value)
                     PayloadRules.StoreCard(owner, Cards.FromId(row.Key).AssetId, Cards.FromId(id), 0);
             }
         }
-        /// <summary>Each Zilliax of the deck becomes the combined card of the art piece and the two Modules, in the sideboard's order.</summary>
-        private static void Customize(Controller owner, string[] selection)
+        /// <summary>
+        /// The card a starting deck's entry is made of: a Zilliax becomes the combined card of the art piece and the two Modules of its
+        /// sideboard, in the sideboard's order (an invalid or missing selection leaves it as it is: Bind's validation refuses the deck).
+        /// </summary>
+        internal static Card DeckCard(Card card, IReadOnlyDictionary<string, string[]> sideboards)
         {
-            var modules = selection.Where(GeneratedDefinitionRules.ZilliaxModules.Contains).Select(Cards.FromId).ToArray();
-            var art = Cards.FromId(selection.Single(GeneratedDefinitionRules.ZilliaxArt.Contains));
-            var combined = GeneratedDefinitionRules.Zilliax(art, modules[0], modules[1]);
-            foreach (var card in owner.DeckZone.Where(p => p.Card.Id == Zilliax).ToArray())
-                card.Card = combined;
+            if (card?.Id != Zilliax || sideboards == null || !sideboards.TryGetValue(Zilliax, out var selection) || selection == null) return card;
+            var modules = selection.Where(GeneratedDefinitionRules.ZilliaxModules.Contains).Distinct().Select(Cards.FromId).ToArray();
+            var art = selection.Where(GeneratedDefinitionRules.ZilliaxArt.Contains).Select(Cards.FromId).ToArray();
+            if (modules.Length != 2 || art.Length != 1 || selection.Length != SlotCount(Zilliax)) return card;
+            return GeneratedDefinitionRules.Zilliax(art[0], modules[0], modules[1]);
         }
         public static IPlayable[] Remaining(Controller owner, string source) => PayloadRules.Entries(owner, Cards.FromId(source).AssetId);
         internal static void Prepare(Game game)

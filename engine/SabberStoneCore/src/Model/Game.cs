@@ -501,7 +501,7 @@ namespace SabberStoneCore.Model
 			gameConfig.Player1Deck?.ForEach(p =>
 			{
 				Player1.DeckCards.Add(p);
-				IPlayable created = FromCard(Player1, p, null, Player1.DeckZone);
+				IPlayable created = FromCard(Player1, DeckbuildingRules.DeckCard(p, gameConfig.Player1Sideboards), null, Player1.DeckZone);
 				// The slot is the card's index in the list as given: an unshuffled deck was just reversed.
 				_player1DeckSlotIds[reversedDecks ? player1DeckCount - 1 - player1Created : player1Created] = created.Id;
 				player1Created++;
@@ -509,7 +509,7 @@ namespace SabberStoneCore.Model
 			gameConfig.Player2Deck?.ForEach(p =>
 			{
 				Player2.DeckCards.Add(p);
-				FromCard(Player2, p, null, Player2.DeckZone);
+				FromCard(Player2, DeckbuildingRules.DeckCard(p, gameConfig.Player2Sideboards), null, Player2.DeckZone);
 			});
             DeckbuildingRules.Bind(Player1, gameConfig.Player1Sideboards, gameConfig.FormatType);
             DeckbuildingRules.Bind(Player2, gameConfig.Player2Sideboards, gameConfig.FormatType);
