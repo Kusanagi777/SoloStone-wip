@@ -105,7 +105,7 @@ namespace SabberStoneCore.Actions
                 if (source.Card[tag] != 0 && !tags.ContainsKey(tag)) tags[tag] = source[tag];
             bool watfin = source.Game.IdEntityDic.TryGetValue(source[GameTag.CREATOR],out var creator) && creator.Card.Id == "JAIL_EVENT_100";
             if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t"
-                && !ComposedWave8.Contains(source.Card.Id) && !ComposedWave9.Contains(source.Card.Id)) return;
+                && !ComposedWave8.Contains(source.Card.Id) && !ComposedWave9.Contains(source.Card.Id) && !ZilliaxArt.Contains(source.Card.Id)) return;
             if (!watfin && source.Card[GameTag.MODULAR_ENTITY_PART_1] == 0) return;
             // Historical snapshots cannot consult the later live object or the uncomposed registry token.
             foreach (var tag in source.Card.Tags.Keys)
@@ -114,7 +114,8 @@ namespace SabberStoneCore.Actions
 
         private static IEnumerable<IAura> AuraParts(IAura aura) => aura is MultiAura multi
             ? multi.SelectMany(AuraParts) : new[] { aura };
-        private static bool CompositeMinion(Card card) => card != null && (card.Id == "CATA_470t1" || card.Id == "ICC_828t" && card[GameTag.MODULAR_ENTITY_PART_2] != 0);
+        private static bool CompositeMinion(Card card) => card != null && (card.Id == "CATA_470t1" || card.Id == "ICC_828t" && card[GameTag.MODULAR_ENTITY_PART_2] != 0
+            || ZilliaxArt.Contains(card.Id) && card[GameTag.MODULAR_ENTITY_PART_2] != 0);
         internal static void ActivateHandAuras(IPlayable source)
         {
             if (CompositeMinion(source.Card) && source.Power?.Aura is MultiAura multi
@@ -289,6 +290,52 @@ namespace SabberStoneCore.Actions
                 PowerTask = power.PowerTask,
                 DeathrattleTask = power.DeathrattleTask,
                 Trigger = triggers.Length == 0 ? null : triggers.Length == 1 ? triggers[0] : new MultiTrigger(triggers)
+            };
+            return result;
+        }
+
+        /// <summary>Cards wave 9: the art pieces of Zilliax Deluxe 3000 (the collectible TOY_330 and the uncollectible TOY_330t5..t12).</summary>
+        public static readonly string[] ZilliaxArt =
+            { "TOY_330", "TOY_330t5", "TOY_330t6", "TOY_330t7", "TOY_330t8", "TOY_330t9", "TOY_330t10", "TOY_330t11", "TOY_330t12" };
+
+        /// <summary>Cards wave 9: Zilliax Deluxe 3000's eight Modules.</summary>
+        public static readonly string[] ZilliaxModules =
+            { "TOY_330t92", "TOY_330t93", "TOY_330t94", "TOY_330t95", "TOY_330t96", "TOY_330t97", "TOY_330t98", "TOY_330t99" };
+
+        private static readonly GameTag[] ZilliaxKeywords = {
+            GameTag.TAUNT, GameTag.RUSH, GameTag.DIVINE_SHIELD, GameTag.LIFESTEAL, GameTag.POISONOUS, BonusEffects.Elusive,
+            GameTag.BATTLECRY, GameTag.DEATHRATTLE, GameTag.AURA, (GameTag)32
+        };
+
+        /// <summary>
+        /// Cards wave 9: a customized Zilliax Deluxe 3000 (the owner's rules): the chosen art piece (cosmetic: the card's id) with the two
+        /// Modules combined, Cost, Attack and Health summed, every keyword and both texts and effects (triggers, auras, Battlecry,
+        /// Deathrattle). The Modules are its parts (MODULAR_ENTITY_PART_1/2), as a Kazakus potion's ingredients.
+        /// </summary>
+        public static Card Zilliax(Card art, Card first, Card second)
+        {
+            if (art == null || first == null || second == null || !ZilliaxArt.Contains(art.Id)
+                || !ZilliaxModules.Contains(first.Id) || !ZilliaxModules.Contains(second.Id) || first.Id == second.Id)
+                throw new ArgumentException("A Zilliax requires an art piece and two different Modules.");
+            var tags = new Dictionary<GameTag, int>(art.Tags);
+            tags.Remove(GameTag.HIDE_COST);
+            tags[GameTag.COST] = checked(first.Cost + second.Cost);
+            tags[GameTag.ATK] = checked(first.ATK + second.ATK);
+            tags[GameTag.HEALTH] = checked(first.Health + second.Health);
+            foreach (var tag in ZilliaxKeywords)
+                if (Math.Max(first[tag], second[tag]) is int value && value != 0) tags[tag] = value;
+            tags[GameTag.MODULAR_ENTITY_PART_1] = first.AssetId;
+            tags[GameTag.MODULAR_ENTITY_PART_2] = second.AssetId;
+            var result = Build(art, tags, first.Text + "\n" + second.Text, new Dictionary<PlayReq, int>());
+            var one = first.Power ?? new Power(); var two = second.Power ?? new Power();
+            var triggers = new[] { one.Trigger, two.Trigger }.Where(x => x != null).ToArray();
+            var auras = new[] { one.Aura, two.Aura }.Where(a => a != null).ToArray();
+            result.Power = new Power
+            {
+                PowerTask = Chain(one.PowerTask, two.PowerTask),
+                DeathrattleTask = Chain(one.DeathrattleTask, two.DeathrattleTask),
+                Trigger = triggers.Length == 0 ? null : triggers.Length == 1 ? triggers[0] : new MultiTrigger(triggers),
+                Aura = auras.Length == 0 ? null : auras.Length == 1 ? auras[0] : new MultiAura(auras)
             };
             return result;
         }

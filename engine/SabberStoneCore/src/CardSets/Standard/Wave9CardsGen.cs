@@ -535,6 +535,7 @@ namespace SabberStoneCore.CardSets.Standard
                 if ((controller.AppliedEnchantments?.Count(e => e.Card.Id == "TTN_450e") ?? 0) < 10) Enchant(game, "TTN_450e", source, controller);
                 Wave9Rules.PlagueEnds(game, controller, source);
             })));
+            AddZilliax(cards);
             cards.Add("TTN_450e", new CardDef(new Power
             {
                 Aura = new Aura(AuraType.HAND, Effects.AddCost(1))
@@ -544,6 +545,50 @@ namespace SabberStoneCore.CardSets.Standard
                     RemoveTrigger = (TriggerType.PLAY_CARD, new SelfCondition(AnyCard))
                 }
             }));
+        }
+
+        /// <summary>
+        /// TOY_330 Zilliax Deluxe 3000 (the owner's rules): the deck card is customized while building the deck (DeckbuildingRules.Zilliax:
+        /// two different Modules and an art piece); in the game it is the combined card (GeneratedDefinitionRules.Zilliax). The Modules'
+        /// effects below are its parts' (Recursive Module shuffles the combined card).
+        /// </summary>
+        private static void AddZilliax(Dictionary<string, CardDef> cards)
+        {
+            foreach (string id in GeneratedDefinitionRules.ZilliaxArt)
+                cards.Add(id, new CardDef(new Power()) { Configure = card => { card.Implemented = true; card.ExcludeFromLegacyRandomPools = true; } });
+            // Recursive Module 1 1/1: Deathrattle: shuffle this into your deck
+            cards.Add("TOY_330t92", new CardDef(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                    Generic.ShuffleIntoDeck(controller, source, Entity.FromCard(controller, source.Card, new EntityData
+                    {
+                        [GameTag.CREATOR] = source.Id, [GameTag.DISPLAYED_CREATOR] = source.Id
+                    })))
+            }));
+            // Haywire Module 2 4/4: at the end of your turn, deal 3 damage to your hero
+            cards.Add("TOY_330t93", new CardDef(new Power { Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = new DamageTask(3, EntityType.HERO) } }));
+            // Power Module 2 1/3: at the start of your turn, double this minion's Attack (TOY_330t94e, +its Attack)
+            cards.Add("TOY_330t94", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.TURN_START)
+                {
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (source is Minion me && me.AttackDamage > 0) Enchant(game, "TOY_330t94e", source, me, me.AttackDamage);
+                    })
+                }
+            }));
+            cards.Add("TOY_330t94e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) { UseScriptTag = true } }));
+            // Pylon Module 3 2/2: your other minions have +1 Attack (TOY_330t95e1)
+            cards.Add("TOY_330t95", new CardDef(new Power { Aura = new Aura(AuraType.BOARD_EXCEPT_SOURCE, "TOY_330t95e1") }));
+            cards.Add("TOY_330t95e1", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(1)) }));
+            // Virus Module 4 2/5: Elusive, Poisonous (row tags); Perfect Module 5 3/2: Divine Shield, Taunt, Lifesteal, Rush (row tags)
+            cards.Add("TOY_330t96", new CardDef(new Power()));
+            cards.Add("TOY_330t99", new CardDef(new Power()));
+            // Twin Module 4 3/3: Battlecry: summon a copy of this
+            cards.Add("TOY_330t97", new CardDef(new Power { PowerTask = new SummonCopyTask(EntityType.SOURCE, side: SummonSide.RIGHT) }));
+            // Ticking Module 4 1/3: costs (1) less for each friendly minion
+            cards.Add("TOY_330t98", new CardDef(new Power { Aura = new AdaptiveCostEffect(p => p.Controller.BoardZone.Count) }));
         }
 
         private static CardDef Plague(ISimpleTask effect) => new CardDef(new Power { PowerTask = effect, TopdeckTask = effect });

@@ -1025,8 +1025,8 @@ namespace SabberStoneCore.CardSets.Client
         {
             // W9 BEGIN
             "DEEP_000", "ETC_207", "ETC_210", "ETC_386", "ETC_387", "GDB_142", "GDB_447", "JAM_037",
-            "TOY_373", "TOY_812", "TTN_450", "TTN_454", "TTN_455", "TTN_459", "TTN_736", "TTN_751",
-            "TTN_850", "WON_027", "WORK_027", "WW_010", "WW_026", "WW_0700",
+            "TOY_330", "TOY_373", "TOY_812", "TTN_450", "TTN_454", "TTN_455", "TTN_459", "TTN_736",
+            "TTN_751", "TTN_850", "WON_027", "WORK_027", "WW_010", "WW_026", "WW_0700",
             // W9 END
         });
 
@@ -1035,12 +1035,14 @@ namespace SabberStoneCore.CardSets.Client
         {
             // W9SUPPORT BEGIN
             "ETC_207t", "ETC_207t2", "ETC_386t", "ETC_387b", "ETC_387c", "ETC_387ct", "ETC_387t", "GDB_136t",
-            "JAM_037t", "TOY_373t", "TTN_060t", "TTN_060t1", "TTN_060t10", "TTN_060t10t", "TTN_060t10t1", "TTN_060t12",
-            "TTN_060t12t", "TTN_060t12t1", "TTN_060t13", "TTN_060t13t", "TTN_060t13t1", "TTN_060t2", "TTN_060t3", "TTN_060t4",
-            "TTN_060t5", "TTN_060t6", "TTN_060t7", "TTN_060t7t", "TTN_060t7t1", "TTN_060t8", "TTN_060t8t", "TTN_060t8t1",
-            "TTN_060t9", "TTN_450e", "TTN_450t", "TTN_450t2", "TTN_450t3", "TTN_850e1", "TU5_CS2_127", "WORK_027t1",
-            "WORK_027t2", "WORK_027t3", "WW_010hexfrog", "WW_010t", "WW_0700p", "WW_0700p1", "WW_0700p2", "WW_0700p3",
-            "WW_0700p4", "WW_0700p4e1", "WW_0700p5", "WW_0700p6", "WW_0700p7",
+            "JAM_037t", "TOY_330t10", "TOY_330t11", "TOY_330t12", "TOY_330t5", "TOY_330t6", "TOY_330t7", "TOY_330t8",
+            "TOY_330t9", "TOY_330t92", "TOY_330t93", "TOY_330t94", "TOY_330t94e", "TOY_330t95", "TOY_330t95e1", "TOY_330t96",
+            "TOY_330t97", "TOY_330t98", "TOY_330t99", "TOY_373t", "TTN_060t", "TTN_060t1", "TTN_060t10", "TTN_060t10t",
+            "TTN_060t10t1", "TTN_060t12", "TTN_060t12t", "TTN_060t12t1", "TTN_060t13", "TTN_060t13t", "TTN_060t13t1", "TTN_060t2",
+            "TTN_060t3", "TTN_060t4", "TTN_060t5", "TTN_060t6", "TTN_060t7", "TTN_060t7t", "TTN_060t7t1", "TTN_060t8",
+            "TTN_060t8t", "TTN_060t8t1", "TTN_060t9", "TTN_450e", "TTN_450t", "TTN_450t2", "TTN_450t3", "TTN_850e1",
+            "TU5_CS2_127", "WORK_027t1", "WORK_027t2", "WORK_027t3", "WW_010hexfrog", "WW_010t", "WW_0700p", "WW_0700p1",
+            "WW_0700p2", "WW_0700p3", "WW_0700p4", "WW_0700p4e1", "WW_0700p5", "WW_0700p6", "WW_0700p7",
             // W9SUPPORT END
         });
 
