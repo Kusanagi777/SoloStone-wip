@@ -512,6 +512,7 @@ namespace SabberStoneCore.Model
             ImmovableObject = original.ImmovableObject;
             RotatesEachTurn = original.RotatesEachTurn;
             PreventsFreezing = original.PreventsFreezing;
+            AfterTurnStartDraw = original.AfterTurnStartDraw;
             HeroPowerTargetsMinions = original.HeroPowerTargetsMinions;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
 			MustHaveTargetToPlay = original.MustHaveTargetToPlay;
@@ -1188,6 +1189,8 @@ namespace SabberStoneCore.Model
         internal bool RotatesEachTurn { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules.CannotBeFrozen): the minions of its controller cannot be Frozen while it is in play (DRG_068 Living Dragonbreath).</summary>
         internal bool PreventsFreezing { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.AfterTurnStartDraw): an equipped weapon that reacts to the draw at the start of its owner's turn (SCH_259 Sphere of Sapience).</summary>
+        internal System.Action<IPlayable> AfterTurnStartDraw { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules.ShotTargets): the Hunter Hero Power of its controller can target minions (DRG_253, GVG_087).</summary>
         internal bool HeroPowerTargetsMinions { get; set; }
         public bool CopyHandTrigger { get; set; }

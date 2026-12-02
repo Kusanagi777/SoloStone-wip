@@ -127,6 +127,32 @@ namespace SabberStoneCore.Actions
             return true;
         }
 
+        /// <summary>TSC_006 Multi-Strike: the hero may attack one additional time this turn, but the second attack can only be at an enemy minion.</summary>
+        internal static bool MultiStrike(ICharacter c) => c is Hero h && h.AppliedEnchantments?.Any(e => e.Card.Id == "TSC_006e2") == true;
+        internal static bool SecondStrikeAtMinionsOnly(Character c) => c is Hero h && MultiStrike(h) && h.NumAttacksThisTurn >= 1;
+
+        internal const GameTag YoinkUses = (GameTag)35974, YoinkOriginal = (GameTag)35975;
+
+        /// <summary>BAR_323 Yoink!: the Discovered Hero Power swaps back after 2 uses.</summary>
+        internal static void AfterHeroPowerUsed(Controller controller, HeroPower power)
+        {
+            if (power[YoinkUses] <= 0) return;
+            int left = power[YoinkUses] - 1;
+            power[YoinkUses] = left;
+            if (left > 0) return;
+            var original = Cards.FromAssetId(power[YoinkOriginal]);
+            if (original == null) return;
+            new SabberStoneCore.Tasks.SimpleTasks.ReplaceHeroPower(original).Process(controller.Game, controller, controller.Hero, null, new TaskStack { Playables = new System.Collections.Generic.List<IPlayable>() });
+            controller.Hero.HeroPower.IsExhausted = true;
+        }
+
+        /// <summary>SCH_259 Sphere of Sapience: after the draw at the start of its owner's turn the equipped weapon reacts.</summary>
+        internal static void AfterTurnStartDraw(Game game)
+        {
+            var weapon = game.CurrentPlayer.Hero.Weapon;
+            if (weapon?.Card.AfterTurnStartDraw != null && !weapon.ToBeDestroyed) weapon.Card.AfterTurnStartDraw(weapon);
+        }
+
         private static bool DoubleMinionDamage(Game game) =>
             game.Player1.AppliedEnchantments?.Any(e => e.Card.Id == "TTN_726e") == true
             || game.Player2.AppliedEnchantments?.Any(e => e.Card.Id == "TTN_726e") == true;

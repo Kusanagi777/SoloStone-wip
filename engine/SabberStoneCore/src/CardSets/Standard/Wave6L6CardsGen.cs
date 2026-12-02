@@ -10,6 +10,7 @@ namespace SabberStoneCore.CardSets.Standard
         {
             Wave6L6ACardsGen.AddAll(cards);
             Wave6L6BCardsGen.AddAll(cards);
+            Wave6L6CCardsGen.AddAll(cards);
         }
     }
 }

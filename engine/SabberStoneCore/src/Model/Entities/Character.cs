@@ -943,7 +943,7 @@ namespace SabberStoneCore.Model.Entities
 			get
 			{
 				_data.TryGetValue(GameTag.CANNOT_ATTACK_HEROES, out int value);
-				return value > 0;
+				return value > 0 || Actions.Wave6Rules.SecondStrikeAtMinionsOnly(this);
 			}
 			set => this[GameTag.CANNOT_ATTACK_HEROES] = value ? 1 : 0;
 		}
