@@ -1371,6 +1371,94 @@ After the fixes all 18 suites pass, `progression` passes except its one root-onl
 that check skipped locally, all else passes), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission 4,118,
 c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the NPC-AI tables match the card set.
 
+## 9e. Cards wave 6 (352 cards)
+
+Branch `wip/cards-w6` (base `0a8ef12`), six batches (L1 to L6) of the cards that waves 3 to 5 had left out, each card's earlier
+reason re-decided from its hearthstone.wiki.gg page (owner approval 2026-12-01; `waves` entry 6, the eighth exception of
+`facts/README.md`). The batches took the 411 cards of their lists and made 352 playable: 729 new overlay rows (325 card rows, 23 of
+them reprint rows through `reprintOf`, the hidden Core copies of the Castle Nathria cards, and 404 support rows in `Wave6Support`:
+tokens, forms, options, Amulets, Concoctions, Secrets and enchantments) and 27 rows the file already had (`AddedCards.Wave6PriorRows`:
+18 Descent of Dragons, 5 Saviors of Uldum, 2 Goblins vs Gnomes, 1 The Grand Tournament, all in the frozen legacy lists and behind the
+wave gate, and Baroness Vashj `REV_925`, already an overlay row). Base rows the batches scripted (stub tokens such as `DRG_068e`,
+Malygos' spell tokens `DRG_270t*`, `ULD_140p`) are not listed as support rows, as wave 4 did for `DRG_096e2`; their old unscripted
+stubs left the set files (`DragonsCardsGen`, `UldumCardsGen`, `GvgCardsGen`, `TgtCardsGen`: the dictionary refuses a second key).
+By batch: L1 57 (Perils in Paradise), L2 62 (TITANS, Festival of Legends), L3 49 (The Great Dark Beyond, StarCraft, Caverns of
+Time), L4 54 (Whizbang's Workshop, Showdown in the Badlands), L5 71 (Castle Nathria and March of the Lich King with their Core
+copies), L6 59 (Alterac Valley, Descent of Dragons, Uldum, Scholomance, Darkmoon Faire, Sunken City and single cards). Wave 5's
+Shudderblock `TOY_501` and Defend the Dwarven District `SW_322` are among them. Scripts are in `CardSets/Standard/Wave6*CardsGen.cs`
+and `Actions/Wave6Rules.cs`, `Actions/AutoPlayRules.cs`; the proof is `CardsWave6Proof` (`--cards-wave6-only`, one mechanics check
+per batch, the cards that end on a pending choice saved, loaded and cloned).
+
+Mechanics added (one line each; flags on the Card set in Configure, so no existing card or game gains a tag):
+- Replays of played cards (`AutoPlayRules.Play` with a fresh copy, history facts): Conman, Sasquawk, Pet Parrot, Murozond, Velen.
+- Upgradeable cards, cards that flip or change form each turn in the hand (Brochures, Imposters, Remixed cards, Mirage), Blossom.
+- Choose Thrice and chained choices among entities (`ChooseAmong`); guess and clue screens as an ordinary choice of the guesser.
+- `Wave6Rules` flag rules: damage capped at 1, octuple and double damage to minions, double damage to undamaged minions, after you
+  use a Location, after you Magnetize, after a Discover, after a Reborn, hero power bonuses for the game, spells that cannot target
+  heroes, a Health floor, Deathrattles given twice, a hand lock, a Hero Power that rotates each turn, a Hero Power that swaps back.
+- A Battlecry that targets a friendly Location; Locations with a Deathrattle; Magnetic to a second race (the row's tag 2859).
+- Enchantments that last while their source minion lives; healing turned to damage; Fel spells with Lifesteal.
+- Hand adjacency (the played card's old hand slot against the holder's); a hand-size trigger (Howdyfin); discard in hand.
+- Discovers are recorded in the history by the shared `DiscoverToHand` (Alien Encounters counts them, Rangari Scout reacts);
+  Queen Azshara's relic choice ("choose", no DISCOVER tag) passes `discover: false`.
+- A Cleave that reaches the enemy hero (Mutalisk); a Hero Power that buffs the equipped weapon (Poisoned Blade).
+- Next-card discounts known at run time (`CostRules.AddNextReductionRule`); one-use cost rules narrowed by their row (`RuleFits`).
+- Dormant with a history awakening condition; Dormant revival on a Fire spell (Thori'belore); time travel (Anachronos).
+- Tradeable Wind-Up counters; hero-attack and Corpse Spellstones; "your deck started with" checks (`InitialDeckEntities`).
+- Shudderblock's battlecry multiplier with its damage block; Aura spells (`AuraSpellRules`).
+- Copies tracked to their original (`PayloadRules.CopyOriginal`); Start of Game with priority (Souleater's Scythe); Concoctions.
+- Hero cards with a Battlecry and a Hero Power of their own (Tavish, Rokara, Kurtrus, Guff, Cariel, Bru'kan); Hunter shots at
+  minions (`HeroPower.IsValidPlayTarget`, `Wave6Rules.ShootAt`); immunity to Freeze; a hero that attacks twice (Multi-Strike);
+  the Abyssal Curses; the Uldum quests and the Stormwind Questline on the existing quest rules; a weapon that reacts after the
+  turn-start draw (Sphere of Sapience).
+
+Left out (59, with the batch reports' reasons):
+- Deck construction or starting decks: Zilliax Deluxe 3000 `TOY_330`, Splendiferous Whizbang `TOY_700`, Whizbang the Wonderful
+  `BOT_914`, Zayle `DAL_800` (deck lists not in the data); Kazakusan `ONY_005` (the Treasure deck is unspecified); Harth
+  Stonebrew `GIFT_01` and `CORE_GIFT_01` (13 fixed hands whose card versions the data does not fix).
+- Rows the data lacks: the six Plague cards `TTN_450`, `TTN_454`, `TTN_455`, `TTN_459`, `TTN_736`, `TTN_850` (no Unholy Plague
+  token), Barrel of Monkeys `ETC_207`, Mimiron `TTN_920`, Ignis `TTN_751` (custom weapon), Rhythm and Roots `ETC_387`, Climactic
+  Necrotic Explosion `ETC_210`, Lifesaving Aura `VAC_922`, Fel Fissure `DEEP_013`, Barrelbrim `WW_359`, Flightmaster Dungar
+  `SW_079`, Champions of Azeroth `WON_113`, Cho'gall `YOG_530` (the 19 anomalies are not described).
+- Behaviour unspecified (the wiki is silent): Resort Valet `VAC_432`, Dreamplanner Zephrys `WORK_027`, Elite Tauren Champion
+  `JAM_037`, Zok Fogsnout `ETC_386`, The Ceaseless Expanse `GDB_142`, Farseer Nobundo `GDB_447`, Time-Lost Raptor `WON_027`,
+  Puzzlemaster Khadgar `TOY_373`, Nemsy `TOY_524`, Pipsi `TOY_812`, Headless Horseman `TOY_829`, Dr. Stitchensew `TOY_830`,
+  Summoning Ward `DEEP_000`, Holli'dae `WW_010`, Skarr `WW_026`, Reno `WW_0700`.
+- A mechanic too large for one batch: Narain Soothfancy `VAC_420` (re-transform when the deck's top card changes), Treasure Hunter
+  Eudora `VAC_464` (27 loot cards), Mixologist `VAC_523` and Kazakus, Golem Shaper `BAR_079` (custom crafting), Sanc'Azel
+  `VAC_923` (minion to Location and back), two chosen targets (Fight Over Me `ETC_316`, Chaotic Consumption `TTN_932`), Kologarn
+  `TTN_330`, Starlight Whelp `TTN_718` (the post-mulligan hand is not recorded), Razorscale `TTN_924` (a global cost floor), Celestial
+  Aura `GDB_140` (a SET aura's removal), Kil'jaeden `GDB_145` (a growing portal deck), Uluu `GDB_854` (dynamic Choose One options),
+  Grunty `SC_013` (multi-step targeting), Eyestalk of C'Thun `WON_144`, Repackage `TOY_879`, Pro Gamer `MIS_916` (a hidden choice
+  and a guess), Fool's Gold `DEEP_022` (no Golden cards), Transfer Student `SCH_199` (38 board variants).
+
+Unverified readings (wiki silent; the simplest reading consistent with the text, listed in full in the batch reports):
+- Replays play a fresh copy with random targets and the Battlecry; Macaw prefers enemies; Parrot uses the cost paid.
+- Brochures flip, Delicious Cheese upgrades and Robocaller dials at each own turn start; Burndown counts its owner's turn ends.
+- Sif / Inquisitive Creation count 1 + spell schools; Symphony of Sins Discovers 3 of the 7 Movements; the E.T.C. band takes any
+  collectible card; Algalon's Vision offers its two option rows as a choice.
+- Adjacent card = played from the neighbouring hand slot; Pocket Dimension offers hero-class spells; Disco casts Secrets of any
+  class from the past (never a reprint of an active Secret); Totally Totems' five totems.
+- Wind-Up cards add 1 per Trade; Opal Spellstone 2 hero attacks per stage, Spinel 5 Corpses per stage; Luekk Spell Damage +2 and
+  Owlonius +1 from the text (the rows differ).
+- Concoctions mix by their texts (a cast adds a Mixed Concoction of its kind and a random kind); Thaddius' polarity by own turns
+  taken; Anachronos returns the same entities at the caster's next turn start; Murloc Holmes' starting hand.
+- Rokara's smash, Kurtrus' Demons, Bru'kan's rotation, Rune of the Archmage, Contraband Stash, Dragon's Hoard, Tavish's second offer,
+  Cariel's weapon `AV_146`, Malygos' 9 upgraded spells, Envoy of Lazul, Za'qul, Sphere of Sapience (the engine draws before the
+  choice), Secret Passage, Silas Darkmoon's "This Way" (the second rotation under Brann is not modelled), SW_322 progress once per cast.
+
+Owner steps:
+- **Renathal's 40-card deck**: Prince Renathal's 40 Health is done (Start of Game); the deck size 40 (DECK_RULE_MOD_DECK_SIZE) is
+  a deck-building rule the deck builder or the launcher has to allow.
+- **Guess and clue screens** (Suspicious cards, Peddler, Murloc Holmes, Envoy of Lazul, Stelina, Coilfang Constrictor, Jandice):
+  the engine offers an ordinary choice (the real card and decoys); the client presentation is the owner's.
+- **Algalon's Vision**: the two option rows are an ordinary choice; the client does not show the top card.
+- **Tourist deck rule** (from wave 5, still open): one Tourist per deck and a card of its other class; no deck validation by class.
+- **Deck-construction cards** (left out above: Zilliax Deluxe 3000, Splendiferous Whizbang, Whizbang the Wonderful, Zayle, Kazakusan,
+  Harth Stonebrew): they need the deck builder (modules, starting-deck lists, Treasure decks), not the engine.
+- C'Thun the Shattered's pieces count in controller tag 35972 (no "@/4" display on the pieces); the client-tier `CardFactsProof`
+  count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 5).
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
