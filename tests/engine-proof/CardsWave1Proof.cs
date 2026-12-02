@@ -37,7 +37,7 @@ internal static class CardsWave1Proof
         // reprintOf also names the later waves' reprints (CardsWave2Proof/CardsWave3Proof.ReprintCount, checked there); wave 1's are
         // exactly its own.
         var reprintOfWave1 = reprintOf.Where(p => AddedCards.WaveOf(p.Key) == 1).ToArray();
-        Check(reprintOf.Count == ReprintCount - 1 + CardsWave2Proof.ReprintCount + CardsWave3Proof.ReprintCount + CardsWave4Proof.ReprintCount + CardsWave5Proof.ReprintCount + CardsWave6Proof.ReprintCount + CardsWave7Proof.ReprintCount + CardsWave8Proof.ReprintCount + CardsWave9Proof.ReprintCount && reprintOfWave1.Length == ReprintCount - 1
+        Check(reprintOf.Count == ReprintCount - 1 + CardsWave2Proof.ReprintCount + CardsWave3Proof.ReprintCount + CardsWave4Proof.ReprintCount + CardsWave5Proof.ReprintCount + CardsWave6Proof.ReprintCount + CardsWave7Proof.ReprintCount + CardsWave8Proof.ReprintCount + CardsWave9Proof.ReprintCount + CardsWave10Proof.ReprintCount && reprintOfWave1.Length == ReprintCount - 1
             && reprintOfWave1.All(p => originals.GetValueOrDefault(p.Key) == p.Value), "every overlay reprint carries the original reprintOf names");
         var keywordOnly = originals.Where(p => p.Value == null).Select(p => p.Key).ToArray();
         Check(keywordOnly.Length == KeywordOnlyCount && keywordOnly.All(id => CardDefs.Instance.Get.TryGetValue(id, out var def) && def.Power == null),
@@ -102,7 +102,7 @@ internal static class CardsWave1Proof
     {
         // The registry also holds the later waves' reprints (CardsWave2Proof/CardsWave3Proof.ReprintCount, checked there).
         Check(SabberStoneCore.CardSets.Client.Reprints.ByDbfId.Count == CoreReprintCount + ReprintCount + CardsWave2Proof.ReprintCount
-            + CardsWave3Proof.ReprintCount + CardsWave4Proof.ReprintCount + CardsWave5Proof.ReprintCount + CardsWave6Proof.ReprintCount + CardsWave7Proof.ReprintCount + CardsWave8Proof.ReprintCount + CardsWave9Proof.ReprintCount, "reprint registry: 57 Core reprints, the wave's 635 and the later waves'");
+            + CardsWave3Proof.ReprintCount + CardsWave4Proof.ReprintCount + CardsWave5Proof.ReprintCount + CardsWave6Proof.ReprintCount + CardsWave7Proof.ReprintCount + CardsWave8Proof.ReprintCount + CardsWave9Proof.ReprintCount + CardsWave10Proof.ReprintCount, "reprint registry: 57 Core reprints, the wave's 635 and the later waves'");
         int core = 0;
         foreach (var (dbf, originalDbf) in SabberStoneCore.CardSets.Client.Reprints.ByDbfId)
         {

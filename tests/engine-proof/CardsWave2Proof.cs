@@ -76,10 +76,10 @@ internal static class CardsWave2Proof
                 id + " (support row) is an implemented card that is not collectible");
             Check(all.Any(other => other != id && Mentions(other, id)), id + " is named by a wave-2 definition");
         }
-        Check(!AddedCards.Contains(null) && AddedCards.Ids.Count == AddedCards.Wave1.Count + wave.Count + AddedCards.Wave3.Count + AddedCards.Wave4.Count + AddedCards.Wave5.Count + AddedCards.Wave6.Count + AddedCards.Wave7.Count + AddedCards.Wave8.Count + AddedCards.Wave9.Count
+        Check(!AddedCards.Contains(null) && AddedCards.Ids.Count == AddedCards.Wave1.Count + wave.Count + AddedCards.Wave3.Count + AddedCards.Wave4.Count + AddedCards.Wave5.Count + AddedCards.Wave6.Count + AddedCards.Wave7.Count + AddedCards.Wave8.Count + AddedCards.Wave9.Count + AddedCards.Wave10.Count
             && AddedCards.Ids.All(AddedCards.Contains) && !support.Any(AddedCards.Contains), "AddedCards.Contains covers every wave's cards");
 
-        CardsWave1Proof.Pools(AddedCards.Ids.Concat(support).Concat(AddedCards.Wave3Support).Concat(AddedCards.Wave4Support).Concat(AddedCards.Wave5Support).Concat(AddedCards.Wave6Support).Concat(AddedCards.Wave7Support).Concat(AddedCards.Wave8Support).Concat(AddedCards.Wave9Support).ToArray(), "cards waves 1 to 5");
+        CardsWave1Proof.Pools(AddedCards.Ids.Concat(support).Concat(AddedCards.Wave3Support).Concat(AddedCards.Wave4Support).Concat(AddedCards.Wave5Support).Concat(AddedCards.Wave6Support).Concat(AddedCards.Wave7Support).Concat(AddedCards.Wave8Support).Concat(AddedCards.Wave9Support).Concat(AddedCards.Wave10Support).ToArray(), "cards waves 1 to 5");
         Client(all);
         Live();
         Modules(wave);

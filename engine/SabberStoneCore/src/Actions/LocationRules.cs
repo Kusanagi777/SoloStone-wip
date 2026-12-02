@@ -105,6 +105,8 @@ namespace SabberStoneCore.Actions
                 }
             }
             source.Location.UsesCompleted++;
+            // Cards wave 10: Sanc'Azel's Location turns back into the minion once its charge is spent.
+            if (source.Card.Id == Wave10Rules.SancLocation) Wave10Rules.SancToMinion(source);
             // Deathrattles can summon; finish their deferred summon events before the next decision.
             do { game.DeathProcessingAndAuraUpdate(); }
             while (game.SummonedMinions.Count != 0 || game.DeadMinions.Count != 0 || game.DeadBoardObjects.Count != 0);

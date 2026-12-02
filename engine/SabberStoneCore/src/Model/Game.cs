@@ -1761,6 +1761,7 @@ namespace SabberStoneCore.Model
             Actions.Wave8Rules.PublishCostFloor(this);
             Actions.EncounterRules.RefreshCosts(this);
             Actions.CombatRules.RefreshIgnoreTaunt(this);
+            Actions.Wave10Rules.RefreshFortunes(this);
             RefreshHistoryDisplays();
         }
 

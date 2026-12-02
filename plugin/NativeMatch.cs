@@ -7710,7 +7710,8 @@ public sealed class NativeMatch
             || SabberStoneCore.Actions.CthunRules.IsInternalTag(tag) || SabberStoneCore.Actions.OldGodRules.IsInternalTag(tag) || SabberStoneCore.Actions.StarshipRules.IsInternalTag(tag)
             || SabberStoneCore.Actions.AutonomousTurnRules.IsInternalTag(tag)
             || SabberStoneCore.Actions.DiscoverRealRules.IsInternalTag(tag)
-            || SabberStoneCore.Actions.Wave9Rules.IsInternalTag(tag);
+            || SabberStoneCore.Actions.Wave9Rules.IsInternalTag(tag)
+            || SabberStoneCore.Actions.Wave10Rules.IsInternalTag(tag);
 #else
         return false;
 #endif
