@@ -104,7 +104,8 @@ namespace SabberStoneCore.Actions
                 AssembleRules.FirstHalf, AssembleRules.SecondHalf })
                 if (source.Card[tag] != 0 && !tags.ContainsKey(tag)) tags[tag] = source[tag];
             bool watfin = source.Game.IdEntityDic.TryGetValue(source[GameTag.CREATOR],out var creator) && creator.Card.Id == "JAIL_EVENT_100";
-            if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t") return;
+            if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t"
+                && !ComposedWave8.Contains(source.Card.Id)) return;
             if (!watfin && source.Card[GameTag.MODULAR_ENTITY_PART_1] == 0) return;
             // Historical snapshots cannot consult the later live object or the uncomposed registry token.
             foreach (var tag in source.Card.Tags.Keys)
@@ -184,13 +185,23 @@ namespace SabberStoneCore.Actions
                 option.Power?.PowerTask?.Process(g, c, s, ComponentTarget(option, (IPlayable)s, t), new TaskStack());
         }
 
-        public static Card Potion(Card first, Card second)
+        /// <summary>Cards wave 8: Mixologist's Special (VAC_523t) and Kazakus, Golem Shaper's three Golems, composed like the potions above.</summary>
+        private static readonly string[] ComposedWave8 = { "VAC_523t", "BAR_079_m1", "BAR_079_m2", "BAR_079_m3" };
+
+        public static Card Potion(Card first, Card second) => Potion(first, second, "JAIL_504t3p");
+
+        /// <summary>
+        /// A 1-Cost potion of two distinct Kazakus ingredients on the template (Aya's lesser potion JAIL_504t3p, Mixologist's Special
+        /// VAC_523t): their texts and effects in the given order; a Heart of Fire part makes it need a target.
+        /// </summary>
+        public static Card Potion(Card first, Card second, string templateId)
         {
             if (first == null || second == null || first.Id == second.Id ||
                 !CardSets.Client.Sets.AyaLotusKingpin.Ingredients.Contains(first.Id) ||
                 !CardSets.Client.Sets.AyaLotusKingpin.Ingredients.Contains(second.Id))
                 throw new ArgumentException("A lesser potion requires two distinct audited ingredients.");
-            var template = Cards.FromId("JAIL_504t3p");
+            if (templateId != "JAIL_504t3p" && templateId != "VAC_523t") throw new ArgumentException("Unknown potion template.");
+            var template = Cards.FromId(templateId);
             var tags = new Dictionary<GameTag, int>(template.Tags) {
                 [GameTag.MODULAR_ENTITY_PART_1] = first.AssetId,
                 [GameTag.MODULAR_ENTITY_PART_2] = second.AssetId,
@@ -201,6 +212,39 @@ namespace SabberStoneCore.Actions
             if (first.Id == "CFM_621t2" || second.Id == "CFM_621t2") requirements[PlayReq.REQ_TARGET_TO_PLAY] = 0;
             var result = Build(template, tags, first.Text + "\n" + second.Text, requirements);
             result.Power = new Power { PowerTask = Chain(first.Power.PowerTask, second.Power.PowerTask) };
+            return result;
+        }
+
+        /// <summary>The keyword each of Kazakus, Golem Shaper's second choices gives its Golem.</summary>
+        private static readonly (string Id, GameTag Keyword)[] GolemKeywords =
+        {
+            ("BAR_079t4", GameTag.RUSH), ("BAR_079t5", GameTag.TAUNT), ("BAR_079t6", GameTag.DIVINE_SHIELD),
+            ("BAR_079t7", GameTag.LIFESTEAL), ("BAR_079t8", GameTag.STEALTH), ("BAR_079t9", GameTag.POISONOUS)
+        };
+        /// <summary>The Spell Damage of the three Mageroyal tiers (the other third choices are Battlecries).</summary>
+        private static readonly (string Id, int SpellDamage)[] GolemSpellDamage = { ("BAR_079t14", 1), ("BAR_079t14b", 2), ("BAR_079t14c", 4) };
+        internal static bool IsGolemKeyword(string id) => GolemKeywords.Any(k => k.Id == id);
+
+        /// <summary>
+        /// Cards wave 8: the custom Golem of Kazakus, Golem Shaper (BAR_079): the chosen Golem (its Cost and stats) with the keyword of the
+        /// second choice and the effect of the third (a Battlecry, or Mageroyal's Spell Damage). Text "{keyword} {effect}".
+        /// </summary>
+        public static Card Golem(Card body, Card keyword, Card effect)
+        {
+            if (body == null || keyword == null || effect == null || body.Id != "BAR_079_m1" && body.Id != "BAR_079_m2" && body.Id != "BAR_079_m3"
+                || !IsGolemKeyword(keyword.Id))
+                throw new ArgumentException("A Golem requires a Golem body, a keyword and an effect of Kazakus, Golem Shaper.");
+            var tags = new Dictionary<GameTag, int>(body.Tags)
+            {
+                [GameTag.MODULAR_ENTITY_PART_1] = keyword.AssetId,
+                [GameTag.MODULAR_ENTITY_PART_2] = effect.AssetId,
+                [GolemKeywords.Single(k => k.Id == keyword.Id).Keyword] = 1
+            };
+            int spellDamage = GolemSpellDamage.Where(s => s.Id == effect.Id).Select(s => s.SpellDamage).FirstOrDefault();
+            if (spellDamage > 0) tags[GameTag.SPELLPOWER] = spellDamage;
+            else tags[GameTag.BATTLECRY] = 1;
+            var result = Build(body, tags, keyword.Text + " " + effect.Text, new Dictionary<PlayReq, int>());
+            result.Power = spellDamage > 0 ? null : new Power { PowerTask = effect.Power.PowerTask };
             return result;
         }
 

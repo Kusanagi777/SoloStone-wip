@@ -315,8 +315,10 @@ namespace SabberStoneCore.Model.Entities
             bool combined = Card.Shatter != null && this[Actions.ShatterRules.AlreadyCombined] != 0;
             bool attachmentPrivacy = this[Actions.HandProgressRules.PrivateAttachmentTarget] != 0;
             int pendingSummon = this[Actions.SwapRules.PendingSummon];
+            int stolenBy = Actions.Wave8Rules.KeepsStolenMark(this) ? this[Actions.Wave8Rules.StolenBy] : 0;
 			_data.Reset();
             if (pendingSummon != 0) _data[Actions.SwapRules.PendingSummon] = pendingSummon;
+            if (stolenBy != 0) _data[Actions.Wave8Rules.StolenBy] = stolenBy;
             if (copySource != 0) _data[Actions.PayloadRules.CopySourceController] = copySource;
             if (attachmentPrivacy) _data[Actions.HandProgressRules.PrivateAttachmentTarget] = Id;
             if (heldForm) _data[Actions.HandProgressRules.HeldForm] = 1;

@@ -278,7 +278,8 @@ namespace SabberStoneCore.Actions
                     if (rule.OnlyTemporary || rule.Reduction > 0) amount = Math.Max(0, amount - rule.Reduction);
                 }
             // An Echo copy never costs less than (1) (the client's Echo rule; phase 8 family 12, in every game since wave 4).
-            return EncounterRules.EchoCopyFloor(source, amount);
+            // Cards wave 8: Razorscale's floor of (2) comes after every other change (Wave8Rules.CostFloor).
+            return Wave8Rules.CostFloor(source, EncounterRules.EchoCopyFloor(source, amount));
         }
 
         // Cost auras whose reduction stops at (1) where it applies in the aura order: CORE_UNG_034 Radiant Elemental, "Your spells
