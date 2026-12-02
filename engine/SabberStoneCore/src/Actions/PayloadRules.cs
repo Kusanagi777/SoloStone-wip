@@ -75,7 +75,13 @@ namespace SabberStoneCore.Actions
         public static bool CopiedFromOpponent(IPlayable card) => card[CopySourceController] == card.Controller.Opponent.PlayerId;
         private const int PlayEligibilityTagBase = 0x60000000;
         public static bool HeldOpponentCopy(IPlayable card) => card[HeldCopyPlayed] != 0;
-        public static void MarkCopy(IPlayable source, IPlayable copy) => MarkCopy(source.Controller, copy);
+        /// <summary>Cards wave 6 (batch L5): the entity a card copied from the opponent was copied from (The Harvester of Envy steals it).</summary>
+        public const GameTag CopyOriginal = (GameTag)35951;
+        public static void MarkCopy(IPlayable source, IPlayable copy)
+        {
+            MarkCopy(source.Controller, copy);
+            if ((copy.Game[Tracking] & 2) != 0 && source.Controller != copy.Controller) copy[CopyOriginal] = source.Id;
+        }
         public static void MarkCopy(Controller sourceController, IPlayable copy)
         {
             if ((copy.Game[Tracking] & 2) != 0) copy[CopySourceController] = sourceController.PlayerId;
@@ -91,7 +97,7 @@ namespace SabberStoneCore.Actions
                 var card = pending.Pop();
                 if (!seen.Add(card.Id)) continue;
                 if (card.Id == "EDR_491") tracking |= 1;
-                if (card.Id == "JAIL_430" || card.Id == "JAIL_432" || card.Id == "JAIL_433" || card.Id == "JAIL_434") tracking |= 2;
+                if (card.Id == "JAIL_430" || card.Id == "JAIL_432" || card.Id == "JAIL_433" || card.Id == "JAIL_434" || Wave6Rules.TracksOpponentCopies(card.Id)) tracking |= 2;
                 if (tracking == 3) break;
                 foreach (string id in card.Entourage) pending.Push(Cards.FromId(id));
                 if (game.LegacyPoolReplay) continue;

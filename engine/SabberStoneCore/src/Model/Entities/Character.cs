@@ -385,6 +385,8 @@ namespace SabberStoneCore.Model.Entities
 			if (minion != null && damage > 2 && Actions.TitanRules.CapsDamage(minion)) damage = 2;
 			// VAC_527 Draconic Delicacy (cards wave 6): "Can only take 1 damage at a time."
 			if (minion != null && damage > 1 && Actions.Wave6Rules.CapsDamage(minion)) damage = 1;
+			// REV_337 Riot! (cards wave 6): the minions of its controller cannot be reduced below 1 Health this turn.
+			if (minion != null && damage > 0 && Actions.Wave6Rules.FloorsHealth(minion)) damage = System.Math.Min(damage, System.Math.Max(0, minion.Health - 1));
 
 			using var damageHistory = _history ? game.PowerHistory.EffectSource(source, this) : null;
             using var visual = _history && !combat ? game.PowerHistory.Visual(game,

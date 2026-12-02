@@ -17,7 +17,8 @@ namespace SabberStoneCore.Actions
         private static bool Has(IEntity target, GameTag tag) => target.AppliedEnchantments?.Any(e => e[Restriction] == (int)tag) == true;
         public static bool BlocksPlay(IPlayable target) => target.Zone == target.Controller.HandZone
             && (Has(target, GameTag.CANT_PLAY) || CardSets.Client.Sets.ArrivalRules.BlocksPlay(target)
-                || CardSets.DungeonRun.RunPlayerRules.BlocksPlay(target) || EncounterRules.PlaysNoCards(target.Controller));
+                || CardSets.DungeonRun.RunPlayerRules.BlocksPlay(target) || EncounterRules.PlaysNoCards(target.Controller)
+                || Wave6Rules.BlocksInnerHandCard(target));
         public static bool IsSleeping(IEntity target) => target.Zone == target.Controller.BoardZone && Has(target, GameTag.CANT_ATTACK);
 
         public static Enchantment LockHand(IPlayable target, IPlayable source, string enchantmentId, int ownerEnds = 1)

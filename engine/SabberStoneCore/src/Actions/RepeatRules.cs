@@ -116,6 +116,8 @@ namespace SabberStoneCore.Actions
         }
 
         internal const GameTag Permanent = (GameTag)32123;
+        /// <summary>Cards wave 6 (REV_942 Relic Vault): the granted repeat is for the next Relic only.</summary>
+        internal const GameTag RelicOnly = (GameTag)32124;
 
         public static void Mark(IPlayable spell, IPlayable source, string enchantment)
         {
@@ -151,6 +153,8 @@ namespace SabberStoneCore.Actions
             {
                 if (entry[Charge] != 0)
                 {
+                    // REV_942 Relic Vault: only a Relic uses it up
+                    if (entry[RelicOnly] != 0 && spell.Card[(GameTag)2431] == 0) continue;
                     int schools = entry[SchoolMask];
                     if (schools != 0 && (school <= 0 || (schools & (1 << school)) == 0)) continue;
                     spell[Remaining] = 1;

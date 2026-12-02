@@ -505,6 +505,8 @@ namespace SabberStoneCore.Model
             AfterReborn = original.AfterReborn;
             AfterDiscovered = original.AfterDiscovered;
             DoubleDamageToUndamaged = original.DoubleDamageToUndamaged;
+            DoublesGivenDeathrattles = original.DoublesGivenDeathrattles;
+            DoublesEnemyMinionDamageOnOwnTurn = original.DoublesEnemyMinionDamageOnOwnTurn;
             CleavesToHero = original.CleavesToHero;
             HeroPowerBuffsWeapon = original.HeroPowerBuffsWeapon;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
@@ -966,6 +968,10 @@ namespace SabberStoneCore.Model
 			if ((target.HasStealth || target.IsImmune) && target.Controller != c)
 				return false;
 
+			// RLK_218 Silvermoon Arcanist (cards wave 6): the spells of its controller cannot target heroes this turn.
+			if (target is Hero && Type == CardType.SPELL && Actions.Wave6Rules.SpellsCannotTargetHeroes(c))
+				return false;
+
 			if (!TargetingPredicate?.Invoke(target) ?? false)
 				return false;
 
@@ -1164,6 +1170,10 @@ namespace SabberStoneCore.Model
         internal Action<Minion, Card> AfterDiscovered { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): undamaged enemy minions take double damage while the minion is in play (GDB_472 Talgath).</summary>
         internal bool DoubleDamageToUndamaged { get; set; }
+        /// <summary>Cards wave 6 (DeathrattleRules): the Deathrattles of this minion trigger twice (RLK_912 Scourge Troll).</summary>
+        internal bool DoublesGivenDeathrattles { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): enemy minions take double damage during its controller's turn (RLK_952 Enchanter).</summary>
+        internal bool DoublesEnemyMinionDamageOnOwnTurn { get; set; }
         /// <summary>Cards wave 6 (CombatRules): also damages the enemy hero when an attacked minion lacks a neighbour (SC_022 Mutalisk).</summary>
         internal bool CleavesToHero { get; set; }
         /// <summary>Cards wave 6 (WeaponTask): a Hero Power that equips a weapon gives this weapon +1 Attack instead of replacing it (WON_318 Poisoned Blade).</summary>

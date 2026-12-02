@@ -25,6 +25,11 @@ namespace SabberStoneCore.Actions
         public static int Repeats(Controller owner, IEntity source) => Suppressed(owner.Game) ? 0 : 1
             + (owner[GameTag.EXTRA_DEATHRATTLES_BASE] > 0
                 || source is Minion && owner[GameTag.EXTRA_MINION_DEATHRATTLES_BASE] > 0 ? 1 : 0)
-            + Math.Max(0, owner[GameTag.EXTRA_DEATHRATTLES_ADDITIONAL]);
+            + Math.Max(0, owner[GameTag.EXTRA_DEATHRATTLES_ADDITIONAL])
+            + (DoublesOwn(source) ? 1 : 0);
+
+        /// <summary>RLK_912 Scourge Troll (cards wave 6): the Deathrattles it was given (it has none of its own) trigger twice.</summary>
+        private static bool DoublesOwn(IEntity source) =>
+            (source is Minion m ? m : source is Enchantment e ? e.Target as Minion : null) is Minion host && host.Card.DoublesGivenDeathrattles && !host.IsSilenced;
     }
 }

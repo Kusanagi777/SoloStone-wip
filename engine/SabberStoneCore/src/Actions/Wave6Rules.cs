@@ -13,6 +13,26 @@ namespace SabberStoneCore.Actions
     /// </summary>
     internal static class Wave6Rules
     {
+        /// <summary>REV_011 / MAW_023 / REV_246 (and the Core copies): decks holding one of them track the cards copied from the opponent.</summary>
+        internal static bool TracksOpponentCopies(string id) => id == "REV_011" || id == "CORE_REV_011" || id == "MAW_023" || id == "CORE_MAW_023"
+            || id == "REV_246" || id == "CORE_REV_246";
+
+        /// <summary>MAW_014 Prosecutor Mel'tranix: while its enchantment is on the controller, only the left-most and right-most cards of the hand can be played.</summary>
+        internal static bool BlocksInnerHandCard(IPlayable card)
+        {
+            var controller = card.Controller;
+            if (controller.AppliedEnchantments == null || card.Zone != controller.HandZone) return false;
+            if (!controller.AppliedEnchantments.Any(e => e.Card.Id == "MAW_014e2")) return false;
+            int at = card.ZonePosition;
+            return at > 0 && at < controller.HandZone.Count - 1;
+        }
+
+        /// <summary>RLK_218 Silvermoon Arcanist: while its enchantment is on the controller, the controller's spells cannot target heroes.</summary>
+        internal static bool SpellsCannotTargetHeroes(Controller controller) => controller.AppliedEnchantments?.Any(e => e.Card.Id == "RLK_218e3") == true;
+
+        /// <summary>REV_337 Riot!: the minions of a controller with its enchantment cannot be reduced below 1 Health.</summary>
+        internal static bool FloorsHealth(Minion minion) => minion.Controller.AppliedEnchantments?.Any(e => e.Card.Id == "REV_337e2") == true;
+
         /// <summary>The minion can only take 1 damage at a time (Draconic Delicacy), unless silenced.</summary>
         internal static bool CapsDamage(Minion minion) => minion.Card.CapsDamageTakenAtOne && !minion.IsSilenced;
 
@@ -23,6 +43,10 @@ namespace SabberStoneCore.Actions
                 damage = (int)System.Math.Min(int.MaxValue, (long)damage * 8);
             // GDB_472 Talgath: undamaged enemy minions take double damage while an opposing Talgath is in play
             if (damage > 0 && target is Minion undamaged && undamaged.Damage == 0 && undamaged.Controller.Opponent.BoardZone.Any(m => m.Card.DoubleDamageToUndamaged && !m.IsSilenced && !m.IsDormant))
+                damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
+            // RLK_952 Enchanter: enemy minions take double damage during its controller's turn
+            if (damage > 0 && target is Minion enemyOf && target.Game.CurrentPlayer == enemyOf.Controller.Opponent
+                && enemyOf.Controller.Opponent.BoardZone.Any(m => m.Card.DoublesEnemyMinionDamageOnOwnTurn && !m.IsSilenced && !m.IsDormant))
                 damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
             // SC_757 Hallucination: the copy takes double damage
             if (damage > 0 && target is Minion halluc && halluc.AppliedEnchantments?.Any(e => e.Card.Id == "SC_757e") == true)
