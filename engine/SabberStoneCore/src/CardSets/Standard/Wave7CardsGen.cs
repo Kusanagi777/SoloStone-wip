@@ -179,12 +179,12 @@ namespace SabberStoneCore.CardSets.Standard
             return ids;
         }
 
-        private static ISimpleTask AtTurnStart(Action<Game, Controller, IEntity> body) => Cust((game, controller, source, target) => body(game, controller, source));
+        private static ISimpleTask PlayerRule(Action<Game, Controller, IEntity> body) => Cust((game, controller, source, target) => body(game, controller, source));
 
         // ------------------------------------------------------------------------------------------------ the scripts
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
-            // DAL_800 MINION 2 3/2 (Priest-class Legendary, Zayle, Shadow Cloak): You start the game with one of Zayle's EVIL Decks (Wave7Rules.PrepareStartingDecks)
+            // DAL_800 MINION 2 3/2 (Neutral, Legendary, Zayle, Shadow Cloak): You start the game with one of Zayle's EVIL Decks (Wave7Rules.PrepareStartingDecks)
             cards.Add("DAL_800", new CardDef());
 
             // GIFT_01 MINION 6 5/5 (Neutral, Legendary): Battlecry: replace your hand with an iconic one from Hearthstone's past (once per game)
@@ -289,14 +289,14 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Trigger = new Trigger(TriggerType.TURN_END)
                 {
-                    SingleTask = AtTurnStart((game, controller, source) => { if (controller.RemainingMana > 0) Generic.Draw(controller); })
+                    SingleTask = PlayerRule((game, controller, source) => { if (controller.RemainingMana > 0) Generic.Draw(controller); })
                 }
             }));
             cards.Add("TTN_002t20e", new CardDef(new Power
             {
                 Trigger = new Trigger(TriggerType.TURN_END)
                 {
-                    SingleTask = AtTurnStart((game, controller, source) => { if (controller.RemainingMana > 0) AddCardToHand(controller, Cards.FromId("GAME_005")); })
+                    SingleTask = PlayerRule((game, controller, source) => { if (controller.RemainingMana > 0) AddCardToHand(controller, Cards.FromId("GAME_005")); })
                 }
             }));
             // TTN_002t21e: the first time you play a card on your turn, shuffle a copy of it into your deck
@@ -318,7 +318,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Trigger = new Trigger(TriggerType.TURN_END)
                 {
-                    SingleTask = AtTurnStart((game, controller, source) =>
+                    SingleTask = PlayerRule((game, controller, source) =>
                     {
                         var pick = PickOne(game, controller.BoardZone.Where(m => !m.ToBeDestroyed && !m.IsDormant).ToList());
                         if (pick != null) Enchant(game, "WON_065e", controller.Hero, pick);
@@ -330,7 +330,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Trigger = new Trigger(TriggerType.TURN_START)
                 {
-                    SingleTask = AtTurnStart((game, controller, source) => Enchant(game, "TTN_002t41e1", controller.Hero, controller.Hero))
+                    SingleTask = PlayerRule((game, controller, source) => Enchant(game, "TTN_002t41e1", controller.Hero, controller.Hero))
                 }
             }));
             cards.Add("TTN_002t41e1", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(1)) { IsOneTurnEffect = true } }));
@@ -339,14 +339,14 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Trigger = new Trigger(TriggerType.TURN_START)
                 {
-                    SingleTask = AtTurnStart((game, controller, source) => NextCostsMuchLess(game, controller, controller.Hero, "TTN_002t43e1", 1, CardType.MINION, null, true))
+                    SingleTask = PlayerRule((game, controller, source) => NextCostsMuchLess(game, controller, controller.Hero, "TTN_002t43e1", 1, CardType.MINION, null, true))
                 }
             }));
             cards.Add("TTN_002t45e1", new CardDef(new Power
             {
                 Trigger = new Trigger(TriggerType.TURN_START)
                 {
-                    SingleTask = AtTurnStart((game, controller, source) => NextCostsMuchLess(game, controller, controller.Hero, "TTN_002t43e1", 1, CardType.SPELL, null, true))
+                    SingleTask = PlayerRule((game, controller, source) => NextCostsMuchLess(game, controller, controller.Hero, "TTN_002t43e1", 1, CardType.SPELL, null, true))
                 }
             }));
             cards.Add("TTN_002t43e1", RuleRow(true));
