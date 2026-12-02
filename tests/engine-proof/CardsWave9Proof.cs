@@ -515,6 +515,8 @@ internal static class CardsWave9Proof
         Check(!Wave9Rules.HasValidTarget(p1, Cards.FromId("CS2_022")) && !Wave9Rules.HasValidTarget(p1, Cards.FromId("CS2_032"))
             && Wave9Rules.HasValidTarget(p1, Cards.FromId("CS2_029")) && Wave9Rules.HasValidTarget(p1, Cards.FromId("EX1_287")),
             "no enemy minion: no Polymorph, no Flamestrike; Fireball and Counterspell can be cast");
+        Check(Wave9Rules.WisdomballSpells.Contains("CS2_024") && !Wave9Rules.WisdomballSpells.Contains("AV_259"),
+            "the list's Frostbite is Frostbolt, CS2_024 (the owner's correction)");
         Wave2Play.Play(game, p1, "TOY_373");
         Check(p1.Hero.Weapon?.Card.Id == "TOY_373t" && p1.Hero.Weapon.AttackDamage == 0 && p1.Hero.Weapon.Durability == 6, "the 0/6 Wisdomball");
         Wave2Play.RoundTrip(game, "Magic Wisdomball", g =>

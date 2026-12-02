@@ -1783,10 +1783,8 @@ Extravagant `CORE_EX1_144`, `EX1_295`*, `VAN_EX1_250`, `CORE_EX1_164`, `CS2_077`
 `CORE_EX1_622`, `CORE_CS2_093`, `CS2_026`*, `CORE_EX1_246`, `CORE_CS1_112`, `CORE_EX1_259`, `EX1_334`*, `CORE_CS2_012`, `EX1_626`*,
 `CS2_022`*, `CORE_EX1_197`, `EX1_303`*, `CORE_EX1_309`, `CORE_EX1_407`, `NEW1_007`*, `CORE_CS2_028`, `VAN_NEW1_004`, `CORE_CS2_032`,
 `CORE_EX1_312` (* unmarked). The data has one `CORE_` row per name, so Core Set 2021, 2023 and 2024 all name that row. The Wisdomball's
-ten spells (unmarked, the original rows): `EX1_277`, `CS2_027`, `AV_259`, `CS2_023`, `EX1_287`, `EX1_289`, `CS2_029`, `CS2_022`,
-`CS2_028`, `CS2_032`. The owner's list names "Frostbite": the data's only collectible Frostbite is `AV_259`, a Shaman spell (3 damage;
-Honorable Kill: the opponent's next spell costs (2) more). If "Frostbolt" (`CS2_024`) was meant, it is a one-id change in
-`Wave9Rules.WisdomballSpells` (owner to confirm).
+ten spells (unmarked, the original rows): `EX1_277`, `CS2_027`, `CS2_024`, `CS2_023`, `EX1_287`, `EX1_289`, `CS2_029`, `CS2_022`,
+`CS2_028`, `CS2_032`. The owner's list named "Frostbite"; the owner's correction (2026-12-02): it is Frostbolt, the original `CS2_024`.
 
 Left out (1): Splendiferous Whizbang `TOY_700` (added by the owner during the wave; his rules, decks and answers are in hand):
 - Quest Accepted! (`TOY_700t14`) begins Unite the Murlocs `UNG_942`, Corrupt the Waters `ULD_291` and Command the Elements `SW_031`

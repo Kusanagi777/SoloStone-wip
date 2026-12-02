@@ -185,11 +185,11 @@ namespace SabberStoneCore.Actions
         }
 
         /// <summary>
-        /// TOY_373t Magic Wisdomball's ten helpful Mage spells (the owner's list; the unmarked versions are the original rows). "Frostbite"
-        /// is the data's only collectible Frostbite, AV_259.
+        /// TOY_373t Magic Wisdomball's ten helpful Mage spells (the owner's list; the unmarked versions are the original rows). The list's
+        /// "Frostbite" is Frostbolt (the owner's correction of 2026-12-02), the original CS2_024.
         /// </summary>
         internal static readonly string[] WisdomballSpells =
-            { "EX1_277", "CS2_027", "AV_259", "CS2_023", "EX1_287", "EX1_289", "CS2_029", "CS2_022", "CS2_028", "CS2_032" };
+            { "EX1_277", "CS2_027", "CS2_024", "CS2_023", "EX1_287", "EX1_289", "CS2_029", "CS2_022", "CS2_028", "CS2_032" };
 
         private static bool Enemy(Controller caster, ICharacter t) => t.Controller != caster;
 
