@@ -1426,13 +1426,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - DURABILITY = 3
 			// --------------------------------------------------------
-			cards.Add("AT_034", new CardDef(new Power
-			{
-				// TODO [AT_034] Poisoned Blade && Test: Poisoned Blade_AT_034
-				InfoCardId = "AT_034e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// AT_034 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 		}
 

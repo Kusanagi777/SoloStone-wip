@@ -1260,6 +1260,7 @@ namespace SabberStoneCore.Model
 			foreach (var power in CurrentPlayer.HeroPowers) power.IsExhausted = false;
 			CurrentPlayer.BoardZone.ForEach(m => m.IsExhausted = false);
             LocationRules.RefreshAtTurnStart(this);
+            Actions.Wave6Rules.RotateHeroPower(CurrentPlayer);
 
 			// De-activate combo buff
 			CurrentPlayer.IsComboActive = false;

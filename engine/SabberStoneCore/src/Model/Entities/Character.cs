@@ -383,6 +383,8 @@ namespace SabberStoneCore.Model.Entities
 			if (minion != null && damage > 1 && minion.Card.Id == "YOP_035" && !minion.IsSilenced) damage = 1;
 			// TTN_858 Amitus, the Peacekeeper (cards wave 5): "Your minions can't take more than 2 damage at a time."
 			if (minion != null && damage > 2 && Actions.TitanRules.CapsDamage(minion)) damage = 2;
+			// AV_146 The Immovable Object (cards wave 6): the hero takes half damage, rounded up.
+			if (hero != null && damage > 0 && Actions.Wave6Rules.HalvesHeroDamage(hero)) damage = (damage + 1) / 2;
 			// VAC_527 Draconic Delicacy (cards wave 6): "Can only take 1 damage at a time."
 			if (minion != null && damage > 1 && Actions.Wave6Rules.CapsDamage(minion)) damage = 1;
 			// REV_337 Riot! (cards wave 6): the minions of its controller cannot be reduced below 1 Health this turn.
@@ -1027,6 +1029,7 @@ namespace SabberStoneCore.Model.Entities
 			}
 			set
 			{
+				if (value && Actions.Wave6Rules.CannotBeFrozen(this)) return;
 				if (value)
 				{
 					Game.TriggerManager.OnFreezeTrigger(this);

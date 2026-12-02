@@ -84,6 +84,49 @@ namespace SabberStoneCore.Actions
                     minion.Card.OnHandBelowThree.Process(controller.Game, controller, minion, null, new TaskStack());
         }
 
+        /// <summary>AV_146 The Immovable Object: the hero holds it, so the damage it takes is halved.</summary>
+        internal static bool HalvesHeroDamage(Hero hero) => hero.Weapon != null && hero.Weapon.Card.ImmovableObject && !hero.Weapon.ToBeDestroyed;
+
+        /// <summary>AV_258 Bru'kan: at the start of its owner's turn the Invocation power swaps for a random other one of the four.</summary>
+        internal static void RotateHeroPower(Controller controller)
+        {
+            var power = controller.Hero.HeroPower;
+            if (power == null || !power.Card.RotatesEachTurn) return;
+            string[] family = { "AV_258pt", "AV_258p2", "AV_258pt3", "AV_258pt4" };
+            var others = family.Where(id => id != power.Card.Id).ToList();
+            controller.Game.OnRandomHappened(true);
+            string next = others[controller.Game.Random.Next(others.Count)];
+            new SabberStoneCore.Tasks.SimpleTasks.ReplaceHeroPower(Cards.FromId(next)).Process(controller.Game, controller, controller.Hero, null, new TaskStack { Playables = new System.Collections.Generic.List<IPlayable>() });
+        }
+
+        /// <summary>DRG_068 Living Dragonbreath: the minions of its controller cannot be Frozen.</summary>
+        internal static bool CannotBeFrozen(Character c) =>
+            c is Minion m && m.Controller?.BoardZone != null && m.Controller.BoardZone.Any(d => d.Card.PreventsFreezing && !d.IsSilenced && !d.IsDormant && !d.ToBeDestroyed);
+
+        private static readonly string[] ShotPowers = { "DS1h_292", "DS1h_292_H1", "DS1h_292_H2", "DS1h_292_H3", "AT_132_HUNTER", "AT_132_HUNTER_H1", "DS1h_292_H1_AT_132", "DS1h_292_H3_AT_132" };
+
+        /// <summary>DRG_253 / GVG_087 / SW_322e3: the Hunter's Steady Shot and Ballista Shot may also target any minion (not the own hero).</summary>
+        internal static bool ShotCanTarget(HeroPower power, ICharacter target)
+        {
+            if (!(target is Minion) || System.Array.IndexOf(ShotPowers, power.Card.Id) < 0) return false;
+            var c = power.Controller;
+            bool active = c.BoardZone.Any(m => m.Card.HeroPowerTargetsMinions && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed)
+                || c.AppliedEnchantments?.Any(e => e.Card.Id == "SW_322e3") == true;
+            return active && power.TargetingRequirements(target);
+        }
+
+        /// <summary>The minions a Hunter shot may be aimed at in addition to the enemy hero (empty without the rule).</summary>
+        internal static System.Collections.Generic.IEnumerable<Character> ShotTargets(Controller c, HeroPower power) =>
+            c.BoardZone.Concat(c.Opponent.BoardZone).Cast<Character>().Where(m => ShotCanTarget(power, m));
+
+        /// <summary>The damage of the shot at a minion (Ballista Shot 3, Steady Shot 2).</summary>
+        internal static bool ShootAt(HeroPower power, ICharacter target)
+        {
+            if (!ShotCanTarget(power, target)) return false;
+            Generic.DamageCharFunc(power, target, power.Card.Id.Contains("AT_132") ? 3 : 2, false);
+            return true;
+        }
+
         private static bool DoubleMinionDamage(Game game) =>
             game.Player1.AppliedEnchantments?.Any(e => e.Card.Id == "TTN_726e") == true
             || game.Player2.AppliedEnchantments?.Any(e => e.Card.Id == "TTN_726e") == true;
@@ -92,8 +135,10 @@ namespace SabberStoneCore.Actions
         /// ETC_382 Free Spirit / ETC_385 Groovy Cat: the Hero Power gains more Armor / Attack for the rest of the game (kept in the hero power's
         /// SCORE_VALUE_1 / SCORE_VALUE_2): after its effect the hero gains that much Armor, and that much Attack this turn.
         /// </summary>
-        internal static void AfterHeroPowerEffect(Controller controller, HeroPower power)
+        internal static void AfterHeroPowerEffect(Controller controller, HeroPower power, ICharacter target = null)
         {
+            // AV_115 Amplified Snowflurry: the next Hero Power also Freezes its target
+            if (target != null && controller.AppliedEnchantments?.Any(e => e.Card.Id == "AV_115e5") == true) target.IsFrozen = true;
             int armor = power[GameTag.SCORE_VALUE_1], attack = power[GameTag.SCORE_VALUE_2];
             if (armor > 0) new SabberStoneCore.Tasks.SimpleTasks.ArmorTask(armor).Process(controller.Game, controller, power, null, new SabberStoneCore.Model.TaskStack());
             if (attack > 0) Generic.AddEnchantmentBlock(controller.Game, Cards.FromId("TTN_811e1"), power, controller.Hero, attack, 0, 0);

@@ -68,6 +68,8 @@ namespace SabberStoneCore.Loader
                 case "GDB_851": return new[] { Cards.FromId("GDB_851a"), Cards.FromId("GDB_851b") };
                 // Cards wave 5, batch H6: Chia Drake (and its Mini) lists Spell Damage first, as its text does
                 case "TOY_801": case "TOY_801t": return new[] { Cards.FromId("TOY_801b"), Cards.FromId("TOY_801a") };
+                // Cards wave 6, batch L6: Nurture (Wildheart Guff's Hero Power) offers Valley Root (draw) first, Ice Blossom (Mana Crystal) second
+                case "AV_205p": return new[] { Cards.FromId("AV_205pb"), Cards.FromId("AV_205a") };
                 // Cards wave 6, batch L2: Lifebinder's Gift names its options A and B
                 case "TTN_955": return new[] { Cards.FromId("TTN_955A"), Cards.FromId("TTN_955B") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };

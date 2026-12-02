@@ -40,6 +40,9 @@ namespace SabberStoneCore.Model.Entities
 		/// <param name="heroPower">The source <see cref="T:SabberStoneCore.Model.Entities.HeroPower" />.</param>
 		private HeroPower(in Controller controller, in Playable heroPower) : base(in controller, in heroPower) { }
 
+		/// <summary>DRG_253 / GVG_087: a Hunter shot can be aimed at a minion.</summary>
+		public override bool IsValidPlayTarget(ICharacter target) => Actions.Wave6Rules.ShotCanTarget(this, target) || base.IsValidPlayTarget(target);
+
 		/// <summary>Targetings the requirements.</summary>
 		/// <param name="target">The target.</param>
 		/// <returns></returns>

@@ -299,7 +299,7 @@ namespace SabberStoneCore.Actions
 				}
 
 				// remove durability from weapon if hero attack
-				if (hero?.Weapon != null && !hero.Weapon.IsImmune)
+				if (hero?.Weapon != null && !hero.Weapon.IsImmune && !hero.Weapon.Card.ImmovableObject)
 				{
 					//hero.Weapon.Durability -= hero.Weapon.Durability > 0 ? 1 : 0;
 					hero.Weapon.Damage += 1;

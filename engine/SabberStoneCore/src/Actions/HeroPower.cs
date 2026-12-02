@@ -73,9 +73,10 @@ namespace SabberStoneCore.Actions
                 }
 
 				game.TaskQueue.StartEvent();
-				heroPower.ActivateTask(PowerActivation.POWER, target, chooseOne);
+				if (!(target is Minion shotTarget && Wave6Rules.ShootAt(heroPower, shotTarget)))
+					heroPower.ActivateTask(PowerActivation.POWER, target, chooseOne);
 				game.ProcessTasks();
-				Wave6Rules.AfterHeroPowerEffect(c, heroPower);
+				Wave6Rules.AfterHeroPowerEffect(c, heroPower, target);
 				game.ProcessTasks();
 				game.TaskQueue.EndEvent();
 

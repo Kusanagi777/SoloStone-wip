@@ -344,12 +344,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: Your Hero Power can target minions.
 			// --------------------------------------------------------
-			cards.Add("GVG_087", new CardDef(new Power
-			{
-				// TODO [GVG_087] Steamwheedle Sniper && Test: Steamwheedle Sniper_GVG_087
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// GVG_087 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- SPELL - HUNTER
 			// [GVG_017] Call Pet - COST:2
@@ -1753,12 +1748,7 @@ namespace SabberStoneCore.CardSets
 			// RefTag:
 			// - SECRET = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_074", new CardDef(new Power
-			{
-				// TODO [GVG_074] Kezan Mystic && Test: Kezan Mystic_GVG_074
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// GVG_074 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_075] Ship's Cannon - COST:2 [ATK:2/HP:3]

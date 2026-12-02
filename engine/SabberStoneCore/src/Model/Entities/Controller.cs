@@ -473,6 +473,9 @@ namespace SabberStoneCore.Model.Entities
 					if (heroPowerCard.IsPlayableByCardReq(this))
 					{
 						Character[] targets = GetTargets(heroPowerCard);
+						// DRG_253 / GVG_087 (cards wave 6): a Hunter shot is aimed at the enemy hero or a minion.
+						if (targets == null && heroPowerCard.Class == CardClass.HUNTER && Actions.Wave6Rules.ShotTargets(this, power).Any())
+							targets = Actions.Wave6Rules.ShotTargets(this, power).Concat(Opponent.Hero.HasStealth || Opponent.Hero.IsImmune ? Array.Empty<Character>() : new Character[] { Opponent.Hero }).ToArray();
 						// A hero power's own target rule (its card's SourceTargetingPredicate), as a hand card's below and as Playable.TargetingRequirements.
 						if (targets != null && heroPowerCard.SourceTargetingPredicate != null)
 						{

@@ -68,12 +68,7 @@ namespace SabberStoneCore.CardSets.Standard
 			//       Draw a card.
 			//       It costs (0).
 			// --------------------------------------------------------
-			cards.Add("ULD_140p", new CardDef(new Power
-			{
-				// TODO [ULD_140p] Tome of Origination && Test: Tome of Origination_ULD_140p
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_140p scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------ HERO_POWER - HUNTER
 			// [ULD_155p] Ramkahen Roar (*) - COST:2
@@ -82,12 +77,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// Text: <b>Hero Power</b>
 			//       Give your minions +2_Attack.
 			// --------------------------------------------------------
-			cards.Add("ULD_155p", new CardDef(new Power
-			{
-				// TODO [ULD_155p] Ramkahen Roar && Test: Ramkahen Roar_ULD_155p
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_155p scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------ HERO_POWER - SHAMAN
 			// [ULD_291p] Heart of Vir'naal (*) - COST:2
@@ -633,13 +623,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - 839 = 1
 			// - QUEST_REWARD_DATABASE_ID = 53925
 			// --------------------------------------------------------
-			cards.Add("ULD_155", new CardDef(new Power
-			{
-				// TODO [ULD_155] Unseal the Vault && Test: Unseal the Vault_ULD_155
-				InfoCardId = "ULD_155e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_155 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- SPELL - HUNTER
 			// [ULD_429] Hunter's Pack - COST:3
@@ -707,11 +691,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: +2 Attack.
 			// --------------------------------------------------------
-			cards.Add("ULD_155e", new CardDef(new Power
-			{
-				// TODO [ULD_155e] Roar! && Test: Roar!_ULD_155e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_155e")
-			}));
+// ULD_155e scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------- ENCHANTMENT - HUNTER
 			// [ULD_410e] Weaved (*) - COST:0
@@ -1096,12 +1076,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DISCOVER = 1
 			// - USE_DISCOVER_VISUALS = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_500", new CardDef(new[] {"AT_132_DRUID","AT_132_HUNTER","AT_132_MAGE","AT_132_PALADIN","AT_132_PRIEST","AT_132_SHAMAN","AT_132_ROGUE","AT_132_WARLOCK","AT_132_WARRIOR"}, new Power
-			{
-				// TODO [ULD_500] Sir Finley of the Sands && Test: Sir Finley of the Sands_ULD_500
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_500 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- SPELL - PALADIN
 			// [ULD_143] Pharaoh's Blessing - COST:6
@@ -2090,13 +2065,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - 839 = 1
 			// - QUEST_REWARD_DATABASE_ID = 53740
 			// --------------------------------------------------------
-			cards.Add("ULD_140", new CardDef(new Power
-			{
-				// TODO [ULD_140] Supreme Archaeology && Test: Supreme Archaeology_ULD_140
-				InfoCardId = "ULD_140e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_140 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- SPELL - WARLOCK
 			// [ULD_160] Sinister Deal - COST:1
@@ -2146,11 +2115,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Costs (0).
 			// --------------------------------------------------------
-			cards.Add("ULD_140e", new CardDef(new Power
-			{
-				// TODO [ULD_140e] Origination && Test: Origination_ULD_140e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("ULD_140e")
-			}));
+// ULD_140e scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------- ENCHANTMENT - WARLOCK
 			// [ULD_163e] Expired Goods (*) - COST:0
@@ -2554,12 +2519,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: At the start of your turn, this has a 50% chance to_fall asleep.
 			// --------------------------------------------------------
-			cards.Add("ULD_180", new CardDef(new Power
-			{
-				// TODO [ULD_180] Sunstruck Henchman && Test: Sunstruck Henchman_ULD_180
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_180 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_182] Spitting Camel - COST:2 [ATK:2/HP:4]
@@ -2848,12 +2808,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("ULD_229", new CardDef(new Power
-			{
-				// TODO [ULD_229] Mischief Maker && Test: Mischief Maker_ULD_229
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// ULD_229 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [ULD_250] Infested Goblin - COST:3 [ATK:2/HP:3]

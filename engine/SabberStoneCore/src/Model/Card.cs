@@ -509,6 +509,10 @@ namespace SabberStoneCore.Model
             DoublesEnemyMinionDamageOnOwnTurn = original.DoublesEnemyMinionDamageOnOwnTurn;
             CleavesToHero = original.CleavesToHero;
             HeroPowerBuffsWeapon = original.HeroPowerBuffsWeapon;
+            ImmovableObject = original.ImmovableObject;
+            RotatesEachTurn = original.RotatesEachTurn;
+            PreventsFreezing = original.PreventsFreezing;
+            HeroPowerTargetsMinions = original.HeroPowerTargetsMinions;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
 			MustHaveTargetToPlay = original.MustHaveTargetToPlay;
 			TargetingType = original.TargetingType;
@@ -1178,6 +1182,14 @@ namespace SabberStoneCore.Model
         internal bool CleavesToHero { get; set; }
         /// <summary>Cards wave 6 (WeaponTask): a Hero Power that equips a weapon gives this weapon +1 Attack instead of replacing it (WON_318 Poisoned Blade).</summary>
         internal bool HeroPowerBuffsWeapon { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): a weapon that loses no Durability and halves the damage its hero takes, rounded up (AV_146 The Immovable Object).</summary>
+        internal bool ImmovableObject { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.RotateHeroPower): a Hero Power that swaps for another one of its family at the start of its owner's turn (AV_258 Bru'kan).</summary>
+        internal bool RotatesEachTurn { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.CannotBeFrozen): the minions of its controller cannot be Frozen while it is in play (DRG_068 Living Dragonbreath).</summary>
+        internal bool PreventsFreezing { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.ShotTargets): the Hunter Hero Power of its controller can target minions (DRG_253, GVG_087).</summary>
+        internal bool HeroPowerTargetsMinions { get; set; }
         public bool CopyHandTrigger { get; set; }
         public bool ExpiresOnHandExit { get; set; }
 

@@ -404,13 +404,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - TAUNT = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_319", new CardDef(new Power
-			{
-				// TODO [DRG_319] Goru the Mightree && Test: Goru the Mightree_DRG_319
-				InfoCardId = "DRG_319e4",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_319 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- MINION - DRUID
 			// [DRG_320] Ysera, Unleashed - COST:9 [ATK:4/HP:12]
@@ -603,12 +597,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - SECRET = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_252", new CardDef(new Power
-			{
-				// TODO [DRG_252] Phase Stalker && Test: Phase Stalker_DRG_252
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_252 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- MINION - HUNTER
 			// [DRG_253] Dwarven Sharpshooter - COST:1 [ATK:1/HP:3]
@@ -616,12 +605,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Your Hero Power can target_minions.
 			// --------------------------------------------------------
-			cards.Add("DRG_253", new CardDef(new Power
-			{
-				// TODO [DRG_253] Dwarven Sharpshooter && Test: Dwarven Sharpshooter_DRG_253
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_253 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- MINION - HUNTER
 			// [DRG_254] Primordial Explorer - COST:3 [ATK:2/HP:3]
@@ -808,12 +792,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DISCOVER = 1
 			// - USE_DISCOVER_VISUALS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270", new CardDef(new Power
-			{
-				// TODO [DRG_270] Malygos, Aspect of Magic && Test: Malygos, Aspect of Magic_DRG_270
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------ MINION - MAGE
 			// [DRG_322] Dragoncaster - COST:6 [ATK:4/HP:4]
@@ -855,12 +834,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ImmuneToSpellpower = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_321", new CardDef(new Power
-			{
-				// TODO [DRG_321] Rolling Fireball && Test: Rolling Fireball_DRG_321
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_321 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_323] Learn Draconic - COST:1
@@ -927,12 +901,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t6t", new CardDef(new Power
-			{
-				// TODO [DRG_270t6t] Malygos's Sheep && Test: Malygos's Sheep_DRG_270t6t
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t6t scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------ MINION - MAGE
 			// [DRG_323t] Draconic Emissary (*) - COST:6 [ATK:6/HP:6]
@@ -949,12 +918,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t1", new CardDef(new Power
-			{
-				// TODO [DRG_270t1] Malygos's Intellect && Test: Malygos's Intellect_DRG_270t1
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t1 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t11] Malygos's Missiles (*) - COST:1
@@ -966,12 +930,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - ImmuneToSpellpower = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t11", new CardDef(new Power
-			{
-				// TODO [DRG_270t11] Malygos's Missiles && Test: Malygos's Missiles_DRG_270t11
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t11 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t2] Malygos's Tome (*) - COST:1
@@ -982,12 +941,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t2", new CardDef(new Power
-			{
-				// TODO [DRG_270t2] Malygos's Tome && Test: Malygos's Tome_DRG_270t2
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t2 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t4] Malygos's Explosion (*) - COST:2
@@ -998,12 +952,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t4", new CardDef(new Power
-			{
-				// TODO [DRG_270t4] Malygos's Explosion && Test: Malygos's Explosion_DRG_270t4
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t4 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t5] Malygos's Nova (*) - COST:1
@@ -1014,12 +963,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t5", new CardDef(new Power
-			{
-				// TODO [DRG_270t5] Malygos's Nova && Test: Malygos's Nova_DRG_270t5
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t5 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t6] Malygos's Polymorph (*) - COST:1
@@ -1031,12 +975,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t6", new CardDef(new Power
-			{
-				// TODO [DRG_270t6] Malygos's Polymorph && Test: Malygos's Polymorph_DRG_270t6
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t6 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t7] Malygos's Flamestrike (*) - COST:7
@@ -1047,12 +986,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t7", new CardDef(new Power
-			{
-				// TODO [DRG_270t7] Malygos's Flamestrike && Test: Malygos's Flamestrike_DRG_270t7
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t7 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t8] Malygos's Frostbolt (*) - COST:0
@@ -1063,12 +997,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t8", new CardDef(new Power
-			{
-				// TODO [DRG_270t8] Malygos's Frostbolt && Test: Malygos's Frostbolt_DRG_270t8
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t8 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------- SPELL - MAGE
 			// [DRG_270t9] Malygos's Fireball (*) - COST:4
@@ -1079,12 +1008,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - ELITE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_270t9", new CardDef(new Power
-			{
-				// TODO [DRG_270t9] Malygos's Fireball && Test: Malygos's Fireball_DRG_270t9
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_270t9 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 		}
 
@@ -1286,12 +1210,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_090", new CardDef(new Power
-			{
-				// TODO [DRG_090] Murozond the Infinite && Test: Murozond the Infinite_DRG_090
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_090 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- MINION - PRIEST
 			// [DRG_300] Fate Weaver - COST:4 [ATK:3/HP:6]
@@ -1348,12 +1267,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_306", new CardDef(new Power
-			{
-				// TODO [DRG_306] Envoy of Lazul && Test: Envoy of Lazul_DRG_306
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_306 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- MINION - PRIEST
 			// [DRG_308] Mindflayer Kaahrj - COST:3 [ATK:3/HP:3]
@@ -1368,13 +1282,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DEATHRATTLE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_308", new CardDef(new Power
-			{
-				// TODO [DRG_308] Mindflayer Kaahrj && Test: Mindflayer Kaahrj_DRG_308
-				InfoCardId = "DRG_308e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_308 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- SPELL - PRIEST
 			// [DRG_246] Time Rip - COST:5
@@ -1413,13 +1321,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - DEATHRATTLE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_302", new CardDef(new Power
-			{
-				// TODO [DRG_302] Grave Rune && Test: Grave Rune_DRG_302
-				InfoCardId = "DRG_302e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_302 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- SPELL - PRIEST
 			// [DRG_307] Breath of the Infinite - COST:3
@@ -1474,13 +1376,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - DEATHRATTLE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_031", new CardDef(new Power
-			{
-				// TODO [DRG_031] Necrium Apothecary && Test: Necrium Apothecary_DRG_031
-				InfoCardId = "DRG_031e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_031 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- MINION - ROGUE
 			// [DRG_034] Stowaway - COST:5 [ATK:4/HP:4]
@@ -1533,12 +1429,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_037", new CardDef(new Power
-			{
-				// TODO [DRG_037] Flik Skyshiv && Test: Flik Skyshiv_DRG_037
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_037 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------ SPELL - ROGUE
 			// [DRG_028] Dragon's Hoard - COST:1
@@ -1550,12 +1441,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DISCOVER = 1
 			// - USE_DISCOVER_VISUALS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_028", new CardDef(new Power
-			{
-				// TODO [DRG_028] Dragon's Hoard && Test: Dragon's Hoard_DRG_028
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_028 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ------------------------------------------ SPELL - ROGUE
 			// [DRG_030] Praise Galakrond! - COST:1
@@ -1820,11 +1706,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Can't be <b>Frozen</b>.
 			// --------------------------------------------------------
-			cards.Add("DRG_068e", new CardDef(new Power
-			{
-				// TODO [DRG_068e] Toasty && Test: Toasty_DRG_068e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("DRG_068e")
-			}));
+// DRG_068e scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------- ENCHANTMENT - SHAMAN
 			// [DRG_096e2] Smoshing (*) - COST:0
@@ -2001,12 +1883,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_208", new CardDef(new Power
-			{
-				// TODO [DRG_208] Valdris Felgorge && Test: Valdris Felgorge_DRG_208
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_208 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - WARLOCK
 			// [DRG_209] Zzeraku the Warped - COST:8 [ATK:4/HP:12]
@@ -2041,12 +1918,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - LIFESTEAL = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_205", new CardDef(new Power
-			{
-				// TODO [DRG_205] Nether Breath && Test: Nether Breath_DRG_205
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_205 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------------- SPELL - WARLOCK
 			// [DRG_206] Rain of Fire - COST:1
@@ -2520,13 +2392,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// RefTag:
 			// - FREEZE = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_068", new CardDef(new Power
-			{
-				// TODO [DRG_068] Living Dragonbreath && Test: Living Dragonbreath_DRG_068
-				InfoCardId = "DRG_068e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_068 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_069] Platebreaker - COST:5 [ATK:5/HP:5]
@@ -2693,12 +2559,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_082", new CardDef(new Power
-			{
-				// TODO [DRG_082] Kobold Stickyfinger && Test: Kobold Stickyfinger_DRG_082
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_082 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_084] Tentacled Menace - COST:5 [ATK:6/HP:5]
@@ -2739,13 +2600,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - DISCOVER = 1
 			// - USE_DISCOVER_VISUALS = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_086", new CardDef(new Power
-			{
-				// TODO [DRG_086] Chromatic Egg && Test: Chromatic Egg_DRG_086
-				InfoCardId = "DRG_086e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_086 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_088] Dread Raven - COST:3 [ATK:3/HP:4]
@@ -2878,13 +2733,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_401", new CardDef(new Power
-			{
-				// TODO [DRG_401] Grizzled Wizard && Test: Grizzled Wizard_DRG_401
-				InfoCardId = "DRG_401e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_401 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [DRG_402] Sathrovarr - COST:9 [ATK:5/HP:5]
@@ -2991,11 +2840,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: It's a mystery...@{0} is inside! <i>(Only you can see this.)</i>
 			// --------------------------------------------------------
-			cards.Add("DRG_086e", new CardDef(new Power
-			{
-				// TODO [DRG_086e] What's in the Egg? && Test: What's in the Egg?_DRG_086e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("DRG_086e")
-			}));
+// DRG_086e scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [DRG_088e] Conspiracy of Ravens (*) - COST:0
@@ -3106,11 +2951,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: <b>Deathrattle:</b> Summon {0}.
 			// --------------------------------------------------------
-			cards.Add("DRG_308e", new CardDef(new Power
-			{
-				// TODO [DRG_308e] Shadowborn && Test: Shadowborn_DRG_308e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("DRG_308e")
-			}));
+// DRG_308e scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [DRG_311e] Spore Hardened (*) - COST:0
@@ -3126,11 +2967,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Your Treants have +1/+1.
 			// --------------------------------------------------------
-			cards.Add("DRG_319e4", new CardDef(new Power
-			{
-				// TODO [DRG_319e4] Treant Powerup && Test: Treant Powerup_DRG_319e4
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("DRG_319e4")
-			}));
+// DRG_319e4 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [DRG_401e] Grizzled Power (*) - COST:0
@@ -3138,11 +2975,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			// Text: Swap Hero Powers with your opponent next turn.
 			// --------------------------------------------------------
-			cards.Add("DRG_401e", new CardDef(new Power
-			{
-				// TODO [DRG_401e] Grizzled Power && Test: Grizzled Power_DRG_401e
-				//Enchant = Enchants.Enchants.GetAutoEnchantFromText("DRG_401e")
-			}));
+// DRG_401e scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [DRG_403e] Hot Hot Hot! (*) - COST:0
@@ -3310,12 +3143,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - HIDE_WATERMARK = 1
 			// - 1200 = 1
 			// --------------------------------------------------------
-			cards.Add("DRG_401d", new CardDef(new Power
-			{
-				// TODO [DRG_401d] Grizzled Power Dummy && Test: Grizzled Power Dummy_DRG_401d
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// DRG_401d scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 		}
 
