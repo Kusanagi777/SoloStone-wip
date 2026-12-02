@@ -76,6 +76,7 @@ namespace SabberStoneCore.Model.Zones
                 {
                     if (--owner._cardStateMutationDepth == 0)
                     {
+                        Wave6Rules.HandShrank(owner.Controller, owner._cardStateBefore, owner.Count);
                         if (owner.Controller.SecretZone.ModernQuests.Count != 0)
                             QuestRules.HandCountChanged(owner.Controller, owner._cardStateBefore, owner.Count);
                         QuestRules.DeliverPendingRewards(owner.Controller);
@@ -186,6 +187,7 @@ namespace SabberStoneCore.Model.Zones
 			entity.AppliedEnchantments?.ForEach(p => { if (!FollowRules.IsGrant(p)) p.ActivatedTrigger?.Remove(); });
 			int before = _count;
 			var removed = base.Remove(entity);
+			if (!CardStateMutationActive) Wave6Rules.HandShrank(Controller, before, _count);
 			if (!CardStateMutationActive && Controller.SecretZone.ModernQuests.Count != 0)
 				QuestRules.HandCountChanged(Controller, before, _count);
 			QuestRules.DeliverPendingRewards(Controller);
@@ -215,6 +217,7 @@ namespace SabberStoneCore.Model.Zones
             if (TemporaryRules.IsTemporary(entity)) TemporaryRules.OnHandExit(entity);
 			int before = _count;
 			var removed = base.Remove(entity);
+			if (!CardStateMutationActive) Wave6Rules.HandShrank(Controller, before, _count);
 			if (!CardStateMutationActive && Controller.SecretZone.ModernQuests.Count != 0)
 				QuestRules.HandCountChanged(Controller, before, _count);
 			QuestRules.DeliverPendingRewards(Controller);

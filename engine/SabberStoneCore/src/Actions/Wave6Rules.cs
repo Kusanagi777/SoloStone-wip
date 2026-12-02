@@ -1,6 +1,8 @@
 using System.Linq;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
+using SabberStoneCore.Tasks;
+using SabberStoneCore.Model.Events;
 using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Actions
@@ -28,7 +30,22 @@ namespace SabberStoneCore.Actions
             // TTN_726 Tar Slick: minions take double damage this turn (an enchantment on a player until the end of the turn)
             if (damage > 0 && target is Minion && DoubleMinionDamage(target.Game))
                 damage = (int)System.Math.Min(int.MaxValue, (long)damage * 2);
+            // TOY_501 Shudderblock: the Battlecry that the enchantment triples cannot damage the enemy hero
+            if (damage > 0 && target is Hero enemyHero && source is Minion bc && bc.Controller != enemyHero.Controller
+                && (bc.Game.Resolution.Current.Kind == ResolutionKind.Battlecry || bc.Game.Resolution.Current.Kind == ResolutionKind.TaskResolution)
+                && bc.Game.Resolution.Current.SourceId == bc.Id
+                && bc.Controller.AppliedEnchantments?.Any(e => e.Card.Id == "TOY_501e") == true)
+                damage = 0;
             return damage;
+        }
+
+        /// <summary>WW_333 Howdyfin: whenever the hand drops below 3 cards, each awake minion that reacts to it runs its effect at once (the hand has already changed).</summary>
+        internal static void HandShrank(Controller controller, int before, int after)
+        {
+            if (after >= before || after >= 3) return;
+            foreach (var minion in controller.BoardZone.ToArray())
+                if (minion.Card.OnHandBelowThree != null && !minion.IsSilenced && !minion.IsDormant && !minion.ToBeDestroyed)
+                    minion.Card.OnHandBelowThree.Process(controller.Game, controller, minion, null, new TaskStack());
         }
 
         private static bool DoubleMinionDamage(Game game) =>

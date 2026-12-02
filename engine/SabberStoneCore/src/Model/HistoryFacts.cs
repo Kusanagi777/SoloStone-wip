@@ -258,6 +258,8 @@ namespace SabberStoneCore.Model
 		public IEnumerable<ShuffleOperationFact> Shuffles(HistoryWindow? window=null) => Events<ShuffleOperationFact>(window).Where(f=>f.IsFirst);
 		public IEnumerable<DiscoverCompletedFact> Discoveries(HistoryWindow? window=null) => Events<DiscoverCompletedFact>(window);
 		public bool StartedInDeck(int entityId,int ownerId) => _store.StartedInDeck(entityId,ownerId);
+		/// <summary>Cards wave 6 (batch L4): the entities of the owner's starting deck (recorded at the start of the game).</summary>
+		public IEnumerable<int> InitialDeckEntities(int ownerId) => _store.InitialDeck(ownerId);
 		/// <summary>Non-throwing origin read: null where a fair view erased the entity's origin.</summary>
 		public bool? KnownOrigin(int entityId,int ownerId) => _store.Origin(entityId,ownerId);
 		public HistoryQuery BeforeThisPlay(long playId) => new HistoryQuery(_store,Math.Min(_before,_store.Query.Plays().Single(f=>f.PlayId==playId).Sequence));
@@ -410,6 +412,7 @@ namespace SabberStoneCore.Model
 		}
 		internal void RequirePrivateIdentity() { if(_projected) throw new NotSupportedException("Private historical identity is unavailable in a fair view."); }
 		internal bool WasInitial(int entity)=>_initial.ContainsKey(entity);
+		internal IEnumerable<int> InitialDeck(int owner)=>_initial.Where(p=>p.Value==owner).Select(p=>p.Key).ToArray();
 		/// <summary>The starting decks are recorded (<see cref="FreezeInitial"/>, turn 1).</summary>
 		internal bool InitialFrozen=>_initialFrozen;
 		internal bool StartedInDeck(int entity,int owner)

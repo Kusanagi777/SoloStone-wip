@@ -23,7 +23,11 @@ namespace SabberStoneCore.Actions
             if (controller.BoardZone.Any(m => m.Card.Id == "CORE_EDR_003" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed))
                 amount = checked(amount * 2);
             controller[GameTag.CORPSES] = checked(controller[GameTag.CORPSES] + amount);
+            AfterGain?.Invoke(controller, amount);
         }
+
+        /// <summary>Cards wave 6 (batch L4): the hook of the Spinel Spellstones (Corpses gained).</summary>
+        internal static Action<Controller, int> AfterGain;
 
         public static bool TrySpend(Controller controller, int amount,IEntity source=null)
         {

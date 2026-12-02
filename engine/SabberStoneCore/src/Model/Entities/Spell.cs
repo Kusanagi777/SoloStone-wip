@@ -111,7 +111,7 @@ namespace SabberStoneCore.Model.Entities
         /// <summary>A spell has Lifesteal of its own, or while its controller has "Your spells have Lifesteal" (HealingRules).</summary>
         public override bool HasLifeSteal
         {
-            get => base.HasLifeSteal || Actions.HealingRules.SpellsHaveLifesteal(Controller);
+            get => base.HasLifeSteal || Actions.HealingRules.SpellsHaveLifesteal(Controller) || Actions.HealingRules.FelSpellsHaveLifesteal(this);
             set => base.HasLifeSteal = value;
         }
 

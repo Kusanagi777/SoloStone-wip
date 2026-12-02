@@ -25,7 +25,7 @@ namespace SabberStoneCore.Actions
             PowerTarget = (GameTag)32114, PowerTargetDefinition = (GameTag)32115, PowerChoice = (GameTag)32116,
             PowerChooseBoth = (GameTag)32117, PowerTargetWitness = (GameTag)32118;
 
-        public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.Any(m => m.Card.Id == "TIME_064"
+        public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.Any(m => (m.Card.Id == "TIME_064" || m.Card.Id == "TOY_528")
             && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
 
         public static bool DoublesEndEffect(IPlayable source) => DoublesHeroPower(source.Controller)

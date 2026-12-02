@@ -47,6 +47,15 @@ namespace SabberStoneCore.Actions
                 if (m.Card.Id == SpellLifesteal && !m.IsSilenced && !m.Untouchable) return true;
             return false;
         }
+        /// <summary>WW_091 Pop'gar the Putrid: "Your Fel spells have Lifesteal" while it is on its owner's board, awake and not silenced.</summary>
+        public static bool FelSpellsHaveLifesteal(Spell spell)
+        {
+            var owner = spell?.Controller;
+            if (owner == null || !SabberStoneCore.CardSets.Client.Sets.FelfireBlaze.IsFelCard(spell.Card)) return false;
+            foreach (var m in owner.BoardZone)
+                if (m.Card.Id == "WW_091" && !m.IsSilenced && !m.Untouchable) return true;
+            return false;
+        }
         public static bool ReplacesHealthLoss(Controller owner) => owner.Game.CurrentPlayer == owner
             && owner.BoardZone.Any(m => m.Card.Id == "CATA_155" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed);
 

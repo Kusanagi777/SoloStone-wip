@@ -60,7 +60,7 @@ namespace SabberStoneCore.Model
 
 		public int ATK { get; private set; }
 		public int Health { get; private set; }
-		public int SpellPower { get; private set; }
+		public int SpellPower { get; internal set; }
 		public bool Taunt { get; private set; }
 		public bool Charge { get; private set; }
 		public bool Stealth { get; internal set; }
@@ -499,6 +499,7 @@ namespace SabberStoneCore.Model
             SourceTargetingPredicate = original.SourceTargetingPredicate;
             CapsDamageTakenAtOne = original.CapsDamageTakenAtOne;
             OctupleDamageToMinions = original.OctupleDamageToMinions;
+            OnHandBelowThree = original.OnHandBelowThree;
             AfterLocationUsed = original.AfterLocationUsed;
             AfterMagnetized = original.AfterMagnetized;
             AfterReborn = original.AfterReborn;
@@ -1151,6 +1152,8 @@ namespace SabberStoneCore.Model
         internal bool CapsDamageTakenAtOne { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): the minion deals octuple damage to minions (VAC_936 Octo-masseuse).</summary>
         internal bool OctupleDamageToMinions { get; set; }
+        /// <summary>Cards wave 6 (WW_333 Howdyfin): the effect that runs for this minion on the board whenever its owner's hand drops below 3 cards.</summary>
+        internal SabberStoneCore.Tasks.ISimpleTask OnHandBelowThree { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller uses a Location (VAC_956 XB-931).</summary>
         internal Action<Minion, BoardObject> AfterLocationUsed { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Magnetized a minion to a host (TTN_732 Invent-o-matic).</summary>

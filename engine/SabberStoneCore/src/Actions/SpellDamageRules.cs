@@ -10,8 +10,12 @@ namespace SabberStoneCore.Actions
 
         public static int Bonus(IPlayable source) => source is Spell spell
             ? DamageArithmetic.Double(DamageArithmetic.Add(DamageArithmetic.Add(source.Controller.CurrentSpellPower, source[GameTag.SPELLPOWER]),
-                SchoolBonus(spell)), spell.ReceveivesDoubleSpellDamage ? 1 : 0)
+                SchoolBonus(spell)), spell.ReceveivesDoubleSpellDamage || DoublesBonus(spell.Controller) ? 1 : 0)
             : source.Controller.CurrentSpellPower;
+
+        /// <summary>Cards wave 6 (TOY_807 Owlonius): "Your spells get double bonus from Spell Damage".</summary>
+        private static bool DoublesBonus(Model.Entities.Controller controller) =>
+            controller.BoardZone.Any(m => m.Card.Id == "TOY_807" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed);
 
         // School-specific Spell Damage ("Nature Spell Damage +3", BAR_048 Bru'kan): the minion's SPELLPOWER_NATURE value (its row
         // carries the text's number) adds to the controller's Nature spells only, as SPELLPOWER does to every spell (an awake minion
