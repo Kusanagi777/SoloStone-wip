@@ -24,8 +24,9 @@ namespace SabberStoneCore.Model.Snapshots
         private readonly List<object> _read = new List<object>();
         private readonly ContinuationRegistry _continuations = ContinuationRegistry.Instance.Value;
         // 0: historical; 1: batch-13; 2: Health cost; 3: displays; 4: held forms/pools; 5: targeting; 6: listener trigger predicates; 7: Discover fallback;
-        // 8: cards wave 5 (Power's Honorable Kill and Frenzy tasks, SelectorSpec's filter).
-        private byte _definitionVersion = 8;
+        // 8: cards wave 5 (Power's Honorable Kill and Frenzy tasks, SelectorSpec's filter); 9: cards wave 6 (Card's Wave6Rules flags and hooks).
+        private byte _definitionVersion = 9;
+        private bool _definitionNeedsWave6Upgrade;
         private bool _definitionNeedsUpgrade;
         private bool _definitionNeedsTargetingUpgrade;
         private bool _definitionNeedsTriggerUpgrade;
@@ -68,6 +69,7 @@ namespace SabberStoneCore.Model.Snapshots
                 if (codec._definitionVersion > 1) { codec._writer.Write((byte)255); codec._writer.Write(codec._definitionVersion); }
                 codec.Write(card, 0);
                 // Detect extensions throughout nested recipes; retain old bytes when all new fields are default.
+                if (codec._definitionNeedsWave6Upgrade) return EncodeDefinition(card, (byte)9);
                 if (codec._definitionNeedsWave5Upgrade) return EncodeDefinition(card, (byte)8);
                 if (codec._definitionNeedsDiscoverUpgrade) return EncodeDefinition(card, (byte)7);
                 if (codec._definitionNeedsTriggerUpgrade) return EncodeDefinition(card, (byte)6);
@@ -90,7 +92,7 @@ namespace SabberStoneCore.Model.Snapshots
                     if (bytes.Length > 1 && bytes[1] == 255)
                     {
                         codec._reader.ReadByte();
-                        if (bytes.Length < 3 || (codec._definitionVersion = codec._reader.ReadByte()) < 2 || codec._definitionVersion > 8)
+                        if (bytes.Length < 3 || (codec._definitionVersion = codec._reader.ReadByte()) < 2 || codec._definitionVersion > 9)
                             throw new SerializationException("Unsupported history definition version.");
                     }
                 }
@@ -256,6 +258,8 @@ namespace SabberStoneCore.Model.Snapshots
             }
             else
             {
+                if (_definitionVersion < 9 && SnapshotSchema.Fields(type).Where(Wave6DefinitionField)
+                    .Any(field => { object v = field.GetValue(value); return v != null && !Equals(v, false); })) _definitionNeedsWave6Upgrade = true;
                 if (_definitionVersion < 8 && SnapshotSchema.Fields(type).Where(Wave5DefinitionField)
                     .Any(field => field.GetValue(value) != null)) _definitionNeedsWave5Upgrade = true;
                 if (_definitionVersion < 7 && SnapshotSchema.Fields(type).Where(DiscoverDefinitionField)
@@ -295,10 +299,22 @@ namespace SabberStoneCore.Model.Snapshots
                 (field.Name == "<HonorableKillTask>k__BackingField" || field.Name == "<FrenzyTask>k__BackingField") ||
             field.DeclaringType == typeof(SabberStoneCore.Model.Effects.SelectorSpec) && field.Name == "<Filter>k__BackingField";
 
+        private static readonly HashSet<string> Wave6CardFields = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "CapsDamageTakenAtOne", "OctupleDamageToMinions", "OnHandBelowThree", "AfterLocationUsed", "AfterMagnetized", "AfterReborn",
+            "AfterDiscovered", "DoubleDamageToUndamaged", "DoublesGivenDeathrattles", "DoublesEnemyMinionDamageOnOwnTurn", "CleavesToHero",
+            "HeroPowerBuffsWeapon", "ImmovableObject", "RotatesEachTurn", "PreventsFreezing", "AfterTurnStartDraw", "HeroPowerTargetsMinions"
+        };
+
+        private static bool Wave6DefinitionField(FieldInfo field) =>
+            field.DeclaringType == typeof(Card) && field.Name.StartsWith("<", StringComparison.Ordinal)
+            && Wave6CardFields.Contains(field.Name.Substring(1, field.Name.IndexOf('>') - 1));
+
         private static bool DiscoverDefinitionField(FieldInfo field) =>
             field.DeclaringType == typeof(OfflinePoolFilter) && field.Name == "<DiscoverFallback>k__BackingField";
 
         private IEnumerable<FieldInfo> Fields(Type type) => SnapshotSchema.Fields(type).Where(field =>
+            !(_definitionVersion < 9 && Wave6DefinitionField(field)) &&
             !(_definitionVersion < 8 && Wave5DefinitionField(field)) &&
             !(_definitionVersion < 7 && DiscoverDefinitionField(field)) &&
             !(_definitionVersion < 6 && TriggerDefinitionField(field)) &&
