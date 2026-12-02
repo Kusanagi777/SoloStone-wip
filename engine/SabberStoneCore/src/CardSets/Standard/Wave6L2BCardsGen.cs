@@ -80,6 +80,7 @@ namespace SabberStoneCore.CardSets.Standard
                     var left = DeckbuildingRules.Remaining(controller, DeckbuildingRules.Band).Select(p => p.Card).GroupBy(c => c.Id).Select(g => g.First()).ToArray();
                     if (left.Length == 0) return;
                     Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HAND, left, new ChoiceFollowTask(band, new[] { 0 }, true));
+                    if (controller.Choice != null) game.Facts.MarkDiscover(controller);
                 })
             }));
 

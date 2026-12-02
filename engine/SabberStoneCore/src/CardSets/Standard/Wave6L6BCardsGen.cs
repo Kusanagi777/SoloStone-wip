@@ -132,6 +132,7 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     var offers = Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.IsRace(Race.DRAGON)));
                     if (offers.Length > 0) Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK, offers, FollowUp(EggPick));
+                    if (offers.Length > 0) if (controller.Choice != null) game.Facts.MarkDiscover(controller);
                 }),
                 DeathrattleTask = Cust((game, controller, source, target) =>
                 {
@@ -375,8 +376,8 @@ namespace SabberStoneCore.CardSets.Standard
                     var a = mine.Card; var b = theirs.Card;
                     controller.DeckZone.Remove(mine);
                     controller.Opponent.DeckZone.Remove(theirs);
-                    controller.GraveyardZone.Add(mine);
-                    controller.Opponent.GraveyardZone.Add(theirs);
+                    controller.SetasideZone.Add(mine);
+                    controller.Opponent.SetasideZone.Add(theirs);
                     Wave6L1CardsGen.AddOnTop(controller, source, b);
                     Wave6L1CardsGen.AddOnTop(controller.Opponent, source, a);
                 })
@@ -405,6 +406,7 @@ namespace SabberStoneCore.CardSets.Standard
                     if (controller.DeckZone.GroupBy(p => p.Card.Identity).Any(g => g.Count() > 1)) return;
                     var offers = Offer(game, FinleyPowers.Select(Cards.FromId));
                     if (offers.Length > 0) Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HEROPOWER, offers, null);
+                    if (offers.Length > 0) if (controller.Choice != null) game.Facts.MarkDiscover(controller);
                 })
             }));
 

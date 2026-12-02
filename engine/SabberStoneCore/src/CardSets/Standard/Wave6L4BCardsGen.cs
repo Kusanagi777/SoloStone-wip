@@ -341,8 +341,7 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     var drawn = DrawWhere(game, controller, p => IsOutcast(p));
                     if (drawn == null || drawn.Zone != controller.HandZone || drawn.ZonePosition == 0) return;
-                    controller.HandZone.Remove(drawn);
-                    controller.HandZone.Add(drawn, 0);
+                    Wave6Rules.SlideInHand(controller, drawn, 0);
                 })
             }));
 

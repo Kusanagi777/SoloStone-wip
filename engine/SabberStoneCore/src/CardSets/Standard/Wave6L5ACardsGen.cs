@@ -75,7 +75,7 @@ namespace SabberStoneCore.CardSets.Standard
                         var real = Cards.FromAssetId(asset);
                         e.Remove();
                         if (real == null) return;
-                        var decoys = Offer(game, GuessPool(controller.Opponent.Hero, code % 10, (CardClass)(code / 10)).Where(c => c.Id != real.Id), 2).ToList();
+                        var decoys = Offer(game, GuessPool(controller.Opponent.Hero, code % 10, (CardClass)(code / 10)).Where(c => !c.IsSameCardAs(real)), 2).ToList();
                         decoys.Insert(decoys.Count == 0 ? 0 : game.Random.Next(decoys.Count + 1), real);
                         Generic.CreateChoiceCards(controller, e, null, ChoiceType.GENERAL, ChoiceAction.STACK, decoys.ToArray(), FollowUp(GuessFollow, new[] { asset }));
                     })
@@ -422,7 +422,7 @@ namespace SabberStoneCore.CardSets.Standard
         /// <summary>A Clue prompt: the real card among two other cards (at random), the guess goes through the follow-up.</summary>
         private static void AskClue(Game game, Controller controller, IEntity source, Card real, Action<Game, Controller, IEntity, IPlayable, int[]> follow, int[] data)
         {
-            var decoys = Offer(game, PoolOf(source, CardType.INVALID, CardClass.INVALID, c => c.Id != real.Id && c.Type != CardType.HERO && c.Type != CardType.HERO_POWER), 2).ToList();
+            var decoys = Offer(game, PoolOf(source, CardType.INVALID, CardClass.INVALID, c => !c.IsSameCardAs(real) && c.Type != CardType.HERO && c.Type != CardType.HERO_POWER), 2).ToList();
             decoys.Insert(game.Random.Next(decoys.Count + 1), real);
             Generic.CreateChoiceCards(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK, decoys.ToArray(), FollowUp(follow, data));
         }
@@ -437,7 +437,12 @@ namespace SabberStoneCore.CardSets.Standard
             if (original.Zone == original.Controller.HandZone || original.Zone == original.Controller.DeckZone)
             {
                 if (controller.HandZone.IsFull) return;
-                var held = Generic.Copy(controller, source, original, Zone.SETASIDE);
+                var held = Generic.Copy(controller, source, original, Zone.SETASIDE, initialize: stolen =>
+                {
+                    // The stolen card is the original, not a copy: it keeps no copy provenance.
+                    stolen.NativeTags.Remove(PayloadRules.CopySourceController);
+                    stolen.NativeTags.Remove(PayloadRules.CopyOriginal);
+                });
                 if (original.Zone == original.Controller.HandZone) original.Controller.HandZone.Remove(original); else original.Controller.DeckZone.Remove(original);
                 original.Controller.SetasideZone.Add(original);
                 if (held != null) Generic.AddHandPhase.Invoke(controller, held);

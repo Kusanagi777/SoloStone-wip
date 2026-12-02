@@ -177,7 +177,7 @@ namespace SabberStoneCore.CardSets.Standard
                     var pool = OutcastPool(source);
                     if (pool.Length == 0) return;
                     var left = AddRandomToHand(game, controller, source, pool);
-                    if (left != null) { controller.HandZone.Remove(left); controller.HandZone.Add(left, 0); Enchant(game, "RLK_834e", source, left); }
+                    if (left != null) { Wave6Rules.SlideInHand(controller, left, 0); Enchant(game, "RLK_834e", source, left); }
                     var right = AddRandomToHand(game, controller, source, pool);
                     if (right != null) Enchant(game, "RLK_834e", source, right);
                 })

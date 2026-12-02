@@ -44,6 +44,7 @@ namespace SabberStoneCore.CardSets.Standard
             var offers = TavishOffer(game, controller);
             if (offers.Length == 0) return;
             Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.CAST, offers, left > 1 ? FollowUp(TavishPick, new[] { left - 1 }) : null);
+            if (controller.Choice != null) game.Facts.MarkDiscover(controller);
         }
 
         /// <summary>Applies the effect of an Invocation (the Elements of Bru'kan).</summary>

@@ -157,7 +157,7 @@ namespace SabberStoneCore.CardSets.Standard
                     var game = me.Game;
                     int turns = (game.Turn + (me.Controller == game.FirstPlayer ? 1 : 0)) / 2;
                     int parity = me.Card.Cost % 2;
-                    return turns % 2 == 0 ? parity == 1 : parity == 0;
+                    return turns % 2 == 1 ? parity == 1 : parity == 0;
                 }) }
             }));
 

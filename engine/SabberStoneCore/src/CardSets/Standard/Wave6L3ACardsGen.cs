@@ -330,7 +330,11 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("GDB_841", new CardDef(new Power()) { Configure = card =>
             {
                 card.Implemented = true;
-                card.AfterDiscovered = (self, discovered) => AddCardToHand(self.Controller, discovered);
+                card.AfterDiscovered = (self, discovered) =>
+                {
+                    // A copy of the chosen entity (it keeps the changes made to the offer); the choice is already in the hand or resolved.
+                    if (!self.Controller.HandZone.IsFull) Generic.Copy(self.Controller, self, discovered, Zone.HAND);
+                };
             } });
 
             // GDB_842 MINION 3 12/12 (Hunter, Beast, Legendary): Dormant for 5 turns. At the end of your turn, destroy the minion to the right of this to awaken 2 turns sooner

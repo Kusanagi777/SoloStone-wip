@@ -282,11 +282,12 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var pool = Cards.HeroCards().Where(p => !p.ExcludeFromLegacyRandomPools && p != controller.Hero.Card).Select(p => Cards.FromAssetId(p[GameTag.HERO_POWER])).Where(c => c != null);
+                    var pool = Cards.HeroCards().Where(p => !p.ExcludeFromLegacyRandomPools && p != controller.Hero.Card && p.Class != controller.HeroClass).Select(p => Cards.FromAssetId(p[GameTag.HERO_POWER])).Where(c => c != null);
                     var offers = Offer(game, pool);
                     if (offers.Length == 0) return;
                     Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HEROPOWER, offers,
                         FollowUp(YoinkApplied, new[] { controller.Hero.HeroPower.Card.AssetId }));
+                    if (controller.Choice != null) game.Facts.MarkDiscover(controller);
                 })
             }));
             cards.Add("BAR_323e", new CardDef(new Power { Enchant = new Enchant(Effects.SetCost(0)) }));
