@@ -276,6 +276,7 @@ OG_308|SelfAttack|NoEffect|0|
 OG_313|OwnMinion|Priced|1|0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 OG_318|SelfDamage|Priced|1|1,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 OG_321|SelfDamage|NoEffect|0|
+ONY_005ta9|SelfAttack|SelfRemoving|0.333|0,6,5,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ONY_007|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,0,-0.938,-0.359,-1.078,-3.063,0,0,0,0,0,0,0
 ONY_036|OwnCard|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 REV_011|OwnCard|NoEffect|0|
@@ -426,8 +427,10 @@ UNG_963|OwnSpell|Priced|1|0,0,0,0,0,0,1,0,0,0,0.016,0.047,-0.016,0,0,1,0,0,0,0
 VAC_424|OwnSpell|Priced|1|1,1.969,2.594,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAC_436|OwnMinion|NoEffect|0|
 VAC_441|OwnDraw|Priced|1|0,0,0,0,0,0,0.625,0,0,0,0,0,0,0,0,0,0,0,0,0
+VAC_464t27|SelfAttack|SelfRemoving|0.333|0,6,5,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAC_503|OwnMinion|Partial|0.111|-1,-2,-1,-2,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAC_512|SelfDamage|Priced|1|0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0
+VAC_923|SelfAttack|SelfRemoving|1|-1,-3,-5,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAC_930|SelfAttack|NoEffect|0|
 VAN_CS2_237|OwnMinion|Partial|0.111|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
 VAN_EX1_007|SelfDamage|Priced|1|0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0
