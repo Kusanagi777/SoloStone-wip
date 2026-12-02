@@ -990,8 +990,8 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave8 { get; } = Array.AsReadOnly(new string[]
         {
             // W8 BEGIN
-            "BAR_079", "DEEP_022", "ETC_316", "GDB_140", "MIS_916", "SC_013", "TOY_879", "TTN_330",
-            "TTN_718", "TTN_924", "TTN_932", "VAC_523",
+            "BAR_079", "DEEP_022", "ETC_316", "GDB_140", "GDB_145", "MIS_916", "SC_013", "TOY_879",
+            "TTN_330", "TTN_718", "TTN_924", "TTN_932", "VAC_523",
             // W8 END
         });
 
@@ -1002,8 +1002,8 @@ namespace SabberStoneCore.CardSets.Client
             "BAR_079_m1", "BAR_079_m2", "BAR_079_m3", "BAR_079t10", "BAR_079t10b", "BAR_079t10be", "BAR_079t10ce", "BAR_079t10e",
             "BAR_079t11", "BAR_079t12", "BAR_079t12b", "BAR_079t12c", "BAR_079t13", "BAR_079t13b", "BAR_079t13c", "BAR_079t14",
             "BAR_079t14b", "BAR_079t14c", "BAR_079t15", "BAR_079t15b", "BAR_079t15c", "BAR_079t4", "BAR_079t5", "BAR_079t6",
-            "BAR_079t7", "BAR_079t8", "BAR_079t9", "GDB_140e", "MIS_916a", "MIS_916b", "MIS_916c", "MIS_916e",
-            "TOY_879t", "TTN_924e", "VAC_523t", "bar_079t10c",
+            "BAR_079t7", "BAR_079t8", "BAR_079t9", "GDB_140e", "GDB_145e", "GDB_145e2", "MIS_916a", "MIS_916b",
+            "MIS_916c", "MIS_916e", "TOY_879t", "TTN_924e", "VAC_523t", "bar_079t10c",
             // W8SUPPORT END
         });
 

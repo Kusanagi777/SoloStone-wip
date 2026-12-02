@@ -626,6 +626,7 @@ namespace SabberStoneCore.Tasks
 				c.DeckZone.Controller = c;
 				op.DeckZone = temp;
 				temp.Controller = op;
+				Actions.Wave8Rules.SwapPortals(c, op);
 
 				return 0;
 			});

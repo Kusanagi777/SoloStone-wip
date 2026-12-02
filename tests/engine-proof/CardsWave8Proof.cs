@@ -578,12 +578,42 @@ internal static class CardsWave8Proof
             "Fool's Gold: a Golden Pirate and Elemental of other classes: " + string.Join(",", got.Select(c => c.Card.Id)));
     }
 
+    /// <summary>Kil'jaeden: the deck is removed (not destroyed) for 30 random Demons that refill after each phase (other cards
+    /// leave), gain +2/+2 at the end of each of the player's turns, and are not replaced by another Kil'jaeden.</summary>
+    private static void Kiljaeden()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1;
+        var yetis = p1.DeckZone.ToArray();
+        Wave2Play.Play(game, p1, "GDB_145");
+        bool Portal(Controller p) => p.DeckZone.Count == Wave8Rules.PortalSize
+            && p.DeckZone.All(c => c[Wave8Rules.PortalDemon] == 1 && c.Card.IsRace(Race.DEMON) && c.Card.Id != "GDB_145");
+        Check(Portal(p1) && yetis.All(y => y.Zone == p1.SetasideZone && y[GameTag.ZONE] == (int)Zone.REMOVEDFROMGAME) && p1[Wave8Rules.PortalBonus] == 1,
+            "Kil'jaeden: the Yetis leave the game, the deck is 30 Demons of the portal");
+        Generic.Draw(p1); Generic.Draw(p1);
+        Generic.ShuffleIntoDeck(p1, p1.Hero, Entity.FromCard(p1, Cards.FromId("CS2_182")));
+        Check(p1.DeckZone.Count == 29, "two draws and a shuffle: 29 cards until the phase ends");
+        game.DeathProcessingAndAuraUpdate();
+        Check(Portal(p1), "the phase ends: the portal is 30 Demons again, the shuffled Yeti gone");
+        var deck = p1.DeckZone.Select(c => c.Id).ToArray();
+        Wave2Play.Play(game, p1, "GDB_145");
+        Check(p1.DeckZone.Select(c => c.Id).SequenceEqual(deck) && p1[Wave8Rules.PortalBonus] == 1, "another Kil'jaeden changes nothing");
+        Wave2Play.End(game);
+        Check(p1[Wave8Rules.PortalBonus] == 3 && p1.DeckZone.All(c => ((Minion)c).AttackDamage == c.Card.ATK + 2 && ((Minion)c).BaseHealth == c.Card.Health + 2),
+            "the end of the player's turn: the portal's Demons gain +2/+2");
+        Wave2Play.End(game);
+        var drawn = p1.HandZone.Last();
+        Check(drawn[Wave8Rules.PortalDemon] == 1 && ((Minion)drawn).AttackDamage == drawn.Card.ATK + 2 && Portal(p1)
+            && p1.DeckZone.All(c => ((Minion)c).AttackDamage == c.Card.ATK + 2), "the turn's draw is a +2/+2 Demon; the new ones come with the gain");
+        Wave2Play.RoundTrip(game, "Kil'jaeden's portal", g => { Generic.Draw(g.Player1); g.DeathProcessingAndAuraUpdate(); Wave2Play.End(g); });
+    }
+
     private static void Mechanics()
     {
         Razorscale(); ChaoticConsumption(); FightOverMe(); StarlightWhelp(); Kologarn(); Mixologist(); GolemShaper();
         Console.WriteLine("PASS cards wave 8 mechanics (X1): Razorscale, Chaotic Consumption, Fight Over Me, Starlight Whelp, Kologarn, Mixologist, Kazakus Golem Shaper");
-        CelestialAura(); ProGamer(); Grunty(); Repackage(); FoolsGold();
-        Console.WriteLine("PASS cards wave 8 mechanics (X2): Celestial Aura, Pro Gamer, Grunty, Repackage, Fool's Gold");
+        CelestialAura(); ProGamer(); Grunty(); Repackage(); FoolsGold(); Kiljaeden();
+        Console.WriteLine("PASS cards wave 8 mechanics (X2): Celestial Aura, Pro Gamer, Grunty, Repackage, Fool's Gold, Kil'jaeden");
     }
 
     private static void Keys(IReadOnlyCollection<string> all)

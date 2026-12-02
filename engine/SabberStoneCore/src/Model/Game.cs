@@ -1804,6 +1804,8 @@ namespace SabberStoneCore.Model
 			if (_cleanupDepth++ == 0 && !CycleBudgetExhausted) _cleanupCycles = 0;
 			try { DeathProcessingSteps(); }
 			finally { _cleanupDepth--; }
+			// Cards wave 8: a Kil'jaeden portal refills itself after each phase (Wave8Rules.RefillPortals).
+			if (_cleanupDepth == 0) Actions.Wave8Rules.RefillPortals(this);
 		}
 
 		private void DeathProcessingSteps()

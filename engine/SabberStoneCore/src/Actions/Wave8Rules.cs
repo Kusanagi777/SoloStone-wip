@@ -221,6 +221,97 @@ namespace SabberStoneCore.Actions
             for (int i = 0; i < 2; i++) Generic.Draw(winner);
         }
 
+        /// <summary>Controller tag: 1 + the Attack and Health the Demons of the player's Kil'jaeden portal have gained (0: no portal).</summary>
+        public const GameTag PortalBonus = (GameTag)35997;
+
+        /// <summary>Entity tag: a Demon the portal made (1).</summary>
+        public const GameTag PortalDemon = (GameTag)35998;
+
+        /// <summary>The portal's Demons' stat enchantment (script data: the Attack and Health gained).</summary>
+        internal const string PortalBuff = "GDB_145e2";
+
+        /// <summary>The portal is a deck of this many random Demons (hearthstone.wiki.gg).</summary>
+        internal const int PortalSize = 30;
+
+        /// <summary>
+        /// GDB_145 Kil'jaeden: "Battlecry: Replace your deck with an endless portal of Demons. Each turn, they gain an additional
+        /// +2/+2." hearthstone.wiki.gg: the deck is removed (not destroyed); the portal is a deck of 30 random Demons (any class or
+        /// Neutral, never Kil'jaeden) that refills itself to 30 after each phase, every card not of the portal removed and the deck
+        /// reshuffled; at the end of each of the player's turns (GDB_145e on the player) the Demons still in it gain +2/+2, and the
+        /// ones it makes from then on come with all the gains. Another Kil'jaeden changes nothing.
+        /// </summary>
+        internal static void OpenPortal(Game game, Controller controller, IEntity source)
+        {
+            if (controller[PortalBonus] != 0) return;
+            foreach (var card in controller.DeckZone.ToArray()) RemoveFromDeck(controller, card);
+            controller[PortalBonus] = 1;
+            Generic.AddEnchantmentBlock(game, Cards.FromId("GDB_145e"), (IPlayable)source, controller);
+            RefillPortal(controller);
+        }
+
+        /// <summary>GDB_145e: at the end of the player's turn the Demons in the player's portal gain +2/+2.</summary>
+        internal static void GrowPortal(Controller controller)
+        {
+            if (controller[PortalBonus] == 0) return;
+            controller[PortalBonus] += 2;
+            foreach (var card in controller.DeckZone.Where(c => c[PortalDemon] != 0).ToArray()) SetPortalBuff(controller, card);
+        }
+
+        /// <summary>The refill after a phase (the outermost death and aura cleanup), for each player whose deck is a portal.</summary>
+        internal static void RefillPortals(Game game)
+        {
+            if (game.Player1[PortalBonus] != 0) RefillPortal(game.Player1);
+            if (game.Player2[PortalBonus] != 0) RefillPortal(game.Player2);
+        }
+
+        /// <summary>King Togwaggle's deck swap takes the portal along.</summary>
+        internal static void SwapPortals(Controller a, Controller b)
+        {
+            int bonus = a[PortalBonus];
+            a[PortalBonus] = b[PortalBonus];
+            b[PortalBonus] = bonus;
+        }
+
+        private static void RefillPortal(Controller controller)
+        {
+            var deck = controller.DeckZone;
+            bool changed = false;
+            foreach (var card in deck.Where(c => c[PortalDemon] == 0).ToArray()) { RemoveFromDeck(controller, card); changed = true; }
+            if (deck.Count < PortalSize)
+            {
+                var kiljaeden = Cards.FromId("GDB_145");
+                var pool = CardSets.Standard.Wave4M4CardsGen.PoolOf(controller.Hero, CardType.MINION, CardClass.INVALID,
+                    c => c.IsRace(Race.DEMON) && !c.IsSameCardAs(kiljaeden));
+                while (deck.Count < PortalSize && pool.Length > 0)
+                {
+                    var demon = Entity.FromCard(controller, CardSets.Standard.Wave4M4CardsGen.PickOne(controller.Game, pool),
+                        new EntityData { [PortalDemon] = 1 });
+                    if (!Generic.InsertIntoDeck(controller, demon, 0)) break;
+                    SetPortalBuff(controller, demon);
+                    changed = true;
+                }
+            }
+            if (changed) deck.Shuffle();
+        }
+
+        private static void SetPortalBuff(Controller controller, IPlayable demon)
+        {
+            if (demon.AppliedEnchantments != null)
+                foreach (var old in demon.AppliedEnchantments.Where(e => e.Card.Id == PortalBuff).ToArray()) old.Remove();
+            int gained = controller[PortalBonus] - 1;
+            if (gained > 0) Generic.AddEnchantmentBlock(controller.Game, Cards.FromId(PortalBuff), controller.Hero, demon, gained, gained);
+        }
+
+        /// <summary>A deck card leaves the game (not destroyed: nothing triggers), hidden: the client takes it out of the deck
+        /// unseen (HIDE_ENTITY to REMOVEDFROMGAME; the tag setter would show a deck card that leaves for that zone).</summary>
+        private static void RemoveFromDeck(Controller controller, IPlayable card)
+        {
+            controller.DeckZone.Remove(card);
+            controller.SetasideZone.AddWithoutZoneTag(card);
+            card.NativeTags[GameTag.ZONE] = (int)Zone.REMOVEDFROMGAME;
+            if (controller.Game.History) controller.Game.PowerHistory.Add(PowerHistoryBuilder.HideEntity(card.Id, Zone.REMOVEDFROMGAME));
+        }
+
         /// <summary>The card becomes the receiver's: controller, its enchantments and its Choose One options (as DarkBribe).</summary>
         private static void Transfer(IPlayable card, Controller receiver)
         {

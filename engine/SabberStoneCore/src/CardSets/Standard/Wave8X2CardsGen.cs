@@ -19,7 +19,7 @@ namespace SabberStoneCore.CardSets.Standard
     /// <summary>
     /// Cards wave 8, batch X2 (CardSets.Client.AddedCards.Wave8): more cards whose mechanic earlier waves found too large for a batch.
     /// Grunty's targets are picked one Murloc at a time (as the rockets of Goliath, Sneed's Masterpiece, DED_525); the engine rules
-    /// (Celestial Aura, Repackage, Pro Gamer) are in <see cref="Wave8Rules"/>.
+    /// (Celestial Aura, Repackage, Pro Gamer, Kil'jaeden's portal) are in <see cref="Wave8Rules"/>.
     /// </summary>
     public static class Wave8X2CardsGen
     {
@@ -143,6 +143,17 @@ namespace SabberStoneCore.CardSets.Standard
                     })
                 }
             }));
+
+            // GDB_145 MINION 7 7/7 (Neutral, Demon, Legendary): Battlecry: replace your deck with an endless portal of Demons; each turn
+            // they gain an additional +2/+2 (Wave8Rules.OpenPortal: 30 random Demons, refilled after each phase; GDB_145e on the player
+            // grows them at the end of the player's turns; GDB_145e2 carries the gains)
+            cards.Add("GDB_145", new CardDef(new Power { PowerTask = Cust((game, controller, source, target) => Wave8Rules.OpenPortal(game, controller, source)) }));
+            cards.Add("GDB_145e", new CardDef(new Power
+            {
+                Enchant = new Enchant(),
+                Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = Cust((game, controller, source, target) => Wave8Rules.GrowPortal(controller)) }
+            }));
+            cards.Add(Wave8Rules.PortalBuff, new CardDef(new Power { Enchant = Enchants.Enchants.AddAttackHealthScriptTag }));
 
             // DEEP_022 SPELL 1 (Rogue): get a random Golden Pirate and Elemental from other classes (Golden: PREMIUM 1)
             cards.Add("DEEP_022", new CardDef(new Power
