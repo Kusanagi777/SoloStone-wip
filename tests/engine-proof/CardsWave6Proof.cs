@@ -430,7 +430,11 @@ internal static class CardsWave6Proof
         game = Wave2Play.New(); player = game.Player1;
         foreach (var held in player.HandZone.ToArray()) player.HandZone.Remove(held);
         Wave2Play.Summon(player, "WW_333");
+        Check(player.HandZone.Count == 3 && player.HandZone.All(c => c.Card.IsRace(Race.MURLOC)), "Howdyfin: landing with an empty hand fills it to 3 at once");
+        game = Wave2Play.New(); player = game.Player1;
+        foreach (var held in player.HandZone.ToArray()) player.HandZone.Remove(held);
         for (int i = 0; i < 3; i++) Core2026Proof.Add(player, "CS2_231");
+        Wave2Play.Summon(player, "WW_333");
         SabberStoneCore.Actions.Generic.PlayCard(player, player.HandZone[0]);
         Check(player.HandZone.Count == 3 && player.HandZone.Any(c => c.Card.IsRace(Race.MURLOC)), "Howdyfin: the hand was filled back to 3 with a Murloc");
         game = Wave2Play.New(); player = game.Player1;
