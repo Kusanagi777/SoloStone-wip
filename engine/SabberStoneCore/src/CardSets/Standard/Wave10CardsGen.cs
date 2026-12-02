@@ -17,6 +17,7 @@ using static SabberStoneCore.CardSets.Standard.Wave4M3CardsGen;
 using static SabberStoneCore.CardSets.Standard.Wave4M4CardsGen;
 using static SabberStoneCore.CardSets.Standard.Wave4M5CardsGen;
 using static SabberStoneCore.CardSets.Standard.Wave4M7CardsGen;
+using static SabberStoneCore.CardSets.Standard.Wave4M9CardsGen;
 
 namespace SabberStoneCore.CardSets.Standard
 {
@@ -26,6 +27,142 @@ namespace SabberStoneCore.CardSets.Standard
     /// </summary>
     public static class Wave10CardsGen
     {
+        // ------------------------------------------------------------------------------------------------ Transfer Student
+        /// <summary>The owner's rotation (Wave10Rules.StudentRotates): every form turns at the start of its owner's turn in the hand.</summary>
+        private static Trigger Rotation() => new Trigger(TriggerType.TURN_START)
+        {
+            TriggerActivation = TriggerActivation.HAND,
+            SingleTask = Cust((game, controller, source, target) => Wave10Rules.StudentRotates(game, (IPlayable)source))
+        };
+
+        /// <summary>A Transfer Student form: its own power, with the rotation added to its trigger.</summary>
+        private static CardDef Student(Power power = null, Dictionary<PlayReq, int> reqs = null, Action<Card> configure = null)
+        {
+            power ??= new Power();
+            power.Trigger = power.Trigger == null ? Rotation() : new MultiTrigger(Rotation(), power.Trigger);
+            var def = reqs == null ? new CardDef(power) : new CardDef(reqs, power);
+            def.Configure = card => { card.Implemented = true; configure?.Invoke(card); };
+            return def;
+        }
+
+        private static CardDef GiveOne(Func<Game, Controller, IEntity, Card[]> pool) =>
+            Student(new Power { PowerTask = Cust((game, controller, source, target) => AddRandomToHand(game, controller, source, pool(game, controller, source))) });
+
+        private static CardDef DiscoverFrom(string formId) => Student(new Power
+        {
+            PowerTask = Cust((game, controller, source, target) =>
+            {
+                var sets = Wave10Rules.DiscoverSets(formId);
+                DiscoverToHand(game, controller, source, Offer(game, Wave10Rules.AllPool(source, c => sets.Contains(c[GameTag.CARD_SET])
+                    && (c.Class == controller.HeroClass || c.Class == CardClass.NEUTRAL))));
+            })
+        });
+
+        private static Card[] Ids(IEnumerable<string> ids, IEntity source) => ids.Select(Cards.FromId)
+            .Where(c => c != null && Cards.IsFormatLegal(c, source.Game.FormatType)).ToArray();
+
+        private static void AddStudents(Dictionary<string, CardDef> cards)
+        {
+            // SCH_199 MINION 2 2/2 (Neutral): "This has different effects based on which game board you're on." The owner's rule (not retail):
+            // entering a hand it takes its first form (SCH_199t, Wave10Rules.RefreshStudents); at the start of each of its owner's turns in the
+            // hand it turns into a random form not yet seen in its cycle (Wave10Rules.StudentRotates)
+            cards.Add(Wave10Rules.TransferBase, new CardDef(new Power
+            {
+                HandEntryTask = Cust((game, controller, source, target) => Wave10Rules.StudentEntered((IPlayable)source)),
+                Trigger = Rotation()
+            }));
+            var friendlyMinion = Req(PlayReq.REQ_TARGET_IF_AVAILABLE, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET);
+            cards.Add("SCH_199t", Student());                                     // Divine Shield (row tag)
+            cards.Add("SCH_199t2", Student(new Power { PowerTask = new DamageTask(2, EntityType.TARGET) }, Req(PlayReq.REQ_TARGET_IF_AVAILABLE)));
+            cards.Add("SCH_199t3", Student(new Power { PowerTask = new AddEnchantmentTask("SCH_199t3e", EntityType.TARGET) }, friendlyMinion));
+            cards.Add("SCH_199t3e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(1), Effects.Health_N(2)) }));
+            cards.Add("SCH_199t4", Student());                                    // Stealth, Poisonous (row tags)
+            cards.Add("SCH_199t5", Student(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                    AddRandomToHand(game, controller, source, PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Deathrattle)))
+            }));
+            var spareParts = new[] { "PART_001", "PART_002", "PART_003", "PART_004", "PART_005", "PART_006", "PART_007" };
+            var sparePart = Cust((game, controller, source, target) => AddRandomToHand(game, controller, source, spareParts.Select(Cards.FromId).ToArray()));
+            cards.Add("SCH_199t6", Student(new Power { PowerTask = sparePart, DeathrattleTask = sparePart }));
+            cards.Add("SCH_199t7", Student(new Power
+            {
+                Trigger = new Trigger(TriggerType.TURN_END)
+                {
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        var pick = PickOne(game, controller.HandZone.ToList());
+                        if (pick != null) Enchant(game, "SCH_199t7e", source, pick);
+                    })
+                }
+            }));
+            cards.Add("SCH_199t7e", CostsLess(2));
+            cards.Add("SCH_199t8", Student(new Power { Trigger = new Trigger(TriggerType.INSPIRE) { SingleTask = new DrawTask(1) } }));
+            cards.Add("SCH_199t9", Student(new Power { PowerTask = new DiscoverTask(DiscoverType.BASIC_HEROPOWERS) }));
+            cards.Add("SCH_199t10", Student(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    int mana = Math.Max(0, controller.RemainingMana);
+                    controller.UsedMana += mana;
+                    Wave4M13CardsGen.SummonRandomCost(game, controller, source, c => c.Cost == mana, SummonSide.RIGHT);
+                })
+            }));
+            cards.Add("SCH_199t11", GiveOne((game, controller, source) => Ids(Wave10Rules.KarazhanPortals, source)));
+            cards.Add("SCH_199t12", Student(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var pick = PickOne(game, controller.HandZone.Where(p => p is Minion && p != source).ToList());
+                    if (pick != null) Enchant(game, "SCH_199t12e", source, pick);
+                })
+            }));
+            cards.Add("SCH_199t12e", PlusPlus(2));
+            cards.Add("SCH_199t13", Student(new Power { PowerTask = new AdaptTask(EntityType.SOURCE) }));
+            var lichKing = new[] { "ICC_314t1", "ICC_314t2", "ICC_314t3", "ICC_314t4", "ICC_314t5", "ICC_314t6", "ICC_314t7", "ICC_314t8" };
+            cards.Add("SCH_199t14", Student(new Power
+            {
+                DeathrattleTask = Cust((game, controller, source, target) => AddRandomToHand(game, controller, source, lichKing.Select(Cards.FromId).ToArray()))
+            }));
+            cards.Add("SCH_199t15", Student(new Power { PowerTask = new RecruitTask(1, SelfCondition.IsMinion, new SelfCondition(p => p.Cost <= 2)) }));
+            cards.Add("SCH_199t16", Student());                                   // Echo, Rush (row tags)
+            cards.Add("SCH_199t17", Student(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) => { if (controller.BaseMana >= 10) Enchant(game, "SCH_199t17e", source, source); })
+            }));
+            cards.Add("SCH_199t17e", PlusPlus(5));
+            cards.Add("SCH_199t18", Student(new Power { OverkillTask = new DrawTask(1) }));
+            cards.Add("SCH_199t19", Student(new Power { PowerTask = new AddLackeyTask(1) }));
+            cards.Add("SCH_199t20", Student());                                   // Reborn (row tag)
+            cards.Add("SCH_199t21", Student(new Power { PowerTask = new DiscoverTask(DiscoverType.DRAGON) }));
+            cards.Add("SCH_199t22", Student(configure: card => card.Dormant = new DormantDefinition(2, "BT_737e",
+                onAwaken: Cust((game, controller, source, target) =>
+                {
+                    var foes = controller.Opponent.BoardZone.Where(m => !m.IsDead && !m.ToBeDestroyed && !m.Untouchable && !m.IsDormant).ToList();
+                    for (int i = 0; i < 2 && foes.Count > 0; i++)
+                    {
+                        var pick = PickOne(game, foes);
+                        foes.Remove(pick);
+                        Generic.DamageCharFunc((IPlayable)source, pick, 3, false);
+                    }
+                }))));
+            cards.Add("SCH_199t23", GiveOne((game, controller, source) => Wave10Rules.AllPool(source, Wave10Rules.IsDualClass)));
+            cards.Add("SCH_199t24", GiveOne((game, controller, source) => PoolOf(source, CardType.WEAPON, CardClass.INVALID, c => true)));
+            cards.Add("SCH_199t25", GiveOne((game, controller, source) => Ids(Wave10Rules.UldumPlagues, source)));
+            cards.Add("SCH_199t26", Student(configure: card => CorruptRules.Declare("SCH_199t26", "SCH_199t26t")));
+            cards.Add("SCH_199t26t", Student());                                  // Corrupted: +2/+2 (the row's stats)
+            cards.Add("SCH_199t27", GiveOne((game, controller, source) => Ids(Wave10Rules.RankedSpells, source)));
+            cards.Add("SCH_199t28", Student(new Power { PowerTask = new SetGameTagTask(GameTag.DIVINE_SHIELD, 1, EntityType.TARGET) }, friendlyMinion));
+            cards.Add("SCH_199t29", Student(new Power
+            {
+                PowerTask = new DamageTask(1, EntityType.TARGET),
+                HonorableKillTask = Cust((game, controller, source, target) => Enchant(game, "SCH_199t29e", source, source))
+            }, Req(PlayReq.REQ_TARGET_IF_AVAILABLE)));
+            cards.Add("SCH_199t29e", PlusPlus(1));
+            foreach (string id in new[] { "SCH_199t30", "SCH_199t31", "SCH_199t32", "SCH_199t33", "SCH_199t34", "SCH_199t35", "SCH_199t36", "SCH_199t37", "SCH_199t38" })
+                cards.Add(id, DiscoverFrom(id));
+        }
+
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
             // ---------------------------------------------------------------------------------------- VAC_420 Narain Soothfancy
@@ -65,6 +202,7 @@ namespace SabberStoneCore.CardSets.Standard
                     })
                 }
             }) { Configure = card => card.Implemented = true });
+            AddStudents(cards);
             cards.Add(Wave10Rules.SancBuff, new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0), Effects.Rush) { UseScriptTag = true } }));
 
             // ---------------------------------------------------------------------------------------- WON_144 Eyestalk of C'Thun

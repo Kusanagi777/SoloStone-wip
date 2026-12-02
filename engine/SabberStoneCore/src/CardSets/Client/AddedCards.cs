@@ -1068,7 +1068,7 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave10 { get; } = Array.AsReadOnly(new string[]
         {
             // W10 BEGIN
-            "GDB_854", "VAC_420", "VAC_923", "WON_144",
+            "GDB_854", "SCH_199", "VAC_420", "VAC_923", "WON_144",
             // W10 END
         });
 
@@ -1076,7 +1076,12 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave10Support { get; } = Array.AsReadOnly(new string[]
         {
             // W10SUPPORT BEGIN
-            "VAC_923e2", "VAC_923t",
+            "SCH_199t", "SCH_199t10", "SCH_199t11", "SCH_199t12", "SCH_199t12e", "SCH_199t13", "SCH_199t14", "SCH_199t15",
+            "SCH_199t16", "SCH_199t17", "SCH_199t17e", "SCH_199t18", "SCH_199t19", "SCH_199t2", "SCH_199t20", "SCH_199t21",
+            "SCH_199t22", "SCH_199t23", "SCH_199t24", "SCH_199t25", "SCH_199t26", "SCH_199t26t", "SCH_199t27", "SCH_199t28",
+            "SCH_199t29", "SCH_199t29e", "SCH_199t3", "SCH_199t30", "SCH_199t31", "SCH_199t32", "SCH_199t33", "SCH_199t34",
+            "SCH_199t35", "SCH_199t36", "SCH_199t37", "SCH_199t38", "SCH_199t3e", "SCH_199t4", "SCH_199t5", "SCH_199t6",
+            "SCH_199t7", "SCH_199t7e", "SCH_199t8", "SCH_199t9", "VAC_923e2", "VAC_923t",
             // W10SUPPORT END
         });
 

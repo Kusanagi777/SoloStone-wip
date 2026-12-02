@@ -59,6 +59,12 @@ namespace SabberStoneCore.Actions
         /// A fair view (a projected history) never refreshes them: its deck order is masked, and the Fortune keeps what the real game
         /// showed its owner.
         /// </summary>
+        internal static void AuraRefresh(Game game)
+        {
+            RefreshFortunes(game);
+            RefreshStudents(game);
+        }
+
         internal static void RefreshFortunes(Game game)
         {
             if (game[FortuneGame] == 0 || game.HistoryFacts.IsProjected) return;
@@ -227,6 +233,103 @@ namespace SabberStoneCore.Actions
             var controller = cthun.Controller;
             if (!Eyestalks(controller).Any()) return;
             EyestalksGain(game, controller, creator, cthun.AttackDamage - attackBefore, cthun.BaseHealth - healthBefore);
+        }
+
+        // ------------------------------------------------------------------------------------------------ Transfer Student
+        public const string TransferBase = "SCH_199";
+
+        /// <summary>Entity tags of a Transfer Student: the forms seen in its current cycle (bit i: TransferForms[i]; 0-30 and 31-37).
+        /// Game tag <see cref="TransferGame"/>: 1 once a Transfer Student entered a hand.</summary>
+        public const GameTag TransferSeenLo = (GameTag)36023, TransferSeenHi = (GameTag)36024, TransferGame = (GameTag)36025;
+
+        /// <summary>Transfer Student's board forms: the data's variant rows (SCH_199t*, not the Corrupted form or the enchantments), ordinal.</summary>
+        public static readonly IReadOnlyList<string> TransferForms = Array.AsReadOnly(new[]
+        {
+            "SCH_199t", "SCH_199t10", "SCH_199t11", "SCH_199t12", "SCH_199t13", "SCH_199t14", "SCH_199t15", "SCH_199t16", "SCH_199t17",
+            "SCH_199t18", "SCH_199t19", "SCH_199t2", "SCH_199t20", "SCH_199t21", "SCH_199t22", "SCH_199t23", "SCH_199t24", "SCH_199t25",
+            "SCH_199t26", "SCH_199t27", "SCH_199t28", "SCH_199t29", "SCH_199t3", "SCH_199t30", "SCH_199t31", "SCH_199t32", "SCH_199t33",
+            "SCH_199t34", "SCH_199t35", "SCH_199t36", "SCH_199t37", "SCH_199t38", "SCH_199t4", "SCH_199t5", "SCH_199t6", "SCH_199t7",
+            "SCH_199t8", "SCH_199t9"
+        });
+
+        private static bool Seen(IPlayable p, int i) => i < 31 ? (p[TransferSeenLo] >> i & 1) != 0 : (p[TransferSeenHi] >> (i - 31) & 1) != 0;
+
+        private static void MarkSeen(IPlayable p, int i)
+        {
+            if (i < 31) p[TransferSeenLo] = p[TransferSeenLo] | 1 << i;
+            else p[TransferSeenHi] = p[TransferSeenHi] | 1 << (i - 31);
+        }
+
+        /// <summary>SCH_199's hand entry: the game starts reading its Transfer Students (Game.AuraUpdate turns it into its first form).</summary>
+        internal static void StudentEntered(IPlayable student) => student.Game[TransferGame] = 1;
+
+        /// <summary>Game.AuraUpdate (only in a game that had a Transfer Student in a hand): a Transfer Student that entered a hand as its
+        /// printed card becomes its first form (the first variant row; the owner's rule's starting effect), seen in its first cycle.</summary>
+        private static void RefreshStudents(Game game)
+        {
+            if (game[TransferGame] == 0) return;
+            foreach (var player in new[] { game.Player1, game.Player2 })
+                foreach (var held in player.HandZone.ToArray())
+                    if (held.Card.Id == TransferBase && held.Zone == player.HandZone)
+                    {
+                        Generic.ChangeEntity(player, held, Cards.FromId(TransferForms[0]), removeEnchantments: false);
+                        MarkSeen(held, 0);
+                    }
+        }
+
+        /// <summary>
+        /// The owner's rule (not retail): at the start of each of its owner's turns in the hand, a Transfer Student turns into a random one
+        /// of its forms it has not been in this cycle (the game's seeded random); once every form has been seen a new cycle starts from the
+        /// current form. Each card keeps its own cycle (entity tags). Outside the hand it keeps its form.
+        /// </summary>
+        internal static void StudentRotates(Game game, IPlayable student)
+        {
+            var controller = student.Controller;
+            if (student.Zone != controller.HandZone) return;
+            int current = -1;
+            for (int i = 0; i < TransferForms.Count; i++) if (TransferForms[i] == student.Card.Id) current = i;
+            var unseen = Enumerable.Range(0, TransferForms.Count).Where(i => !Seen(student, i)).ToList();
+            if (unseen.Count == 0 || unseen.Count == 1 && unseen[0] == current)
+            {
+                student[TransferSeenLo] = 0;
+                student[TransferSeenHi] = 0;
+                if (current >= 0) MarkSeen(student, current);
+                unseen = Enumerable.Range(0, TransferForms.Count).Where(i => i != current).ToList();
+            }
+            int pick = unseen[game.Random.Next(unseen.Count)];
+            Generic.ChangeEntity(controller, student, Cards.FromId(TransferForms[pick]), removeEnchantments: false);
+            MarkSeen(student, pick);
+        }
+
+        /// <summary>The Ranked spells (Rank 1 of RankRules' families), the Karazhan Portals and the Uldum Plagues.</summary>
+        internal static readonly IReadOnlyList<string> RankedSpells = Array.AsReadOnly(new[]
+            { "ONY_016", "BAR_034", "BAR_044", "BAR_305", "BAR_314", "BAR_319", "BAR_536", "BAR_842", "BAR_880", "BAR_891", "BAR_914" });
+        internal static readonly IReadOnlyList<string> KarazhanPortals = Array.AsReadOnly(new[] { "KAR_073", "KAR_075", "KAR_076", "KAR_077", "KAR_091" });
+        internal static readonly IReadOnlyList<string> UldumPlagues = Array.AsReadOnly(new[] { "ULD_707", "ULD_715", "ULD_717", "ULD_718", "ULD_172" });
+
+        /// <summary>The card sets of a "Discover a ... card" form (CARD_SET values of the data): Voyage to the Sunken City 1658, Murder at
+        /// Castle Nathria 1691, March of the Lich King 1776, Festival of Legends 1809, TITANS 1858, Showdown in the Badlands 1892,
+        /// Whizbang's Workshop 1897, the Year of the Raptor (Into the Emerald Dream 1946, The Lost City of Un'Goro 1952, Across the
+        /// Timeways 1957) and the Year of the Scarab (the data's three sets after them: 1980, 1988, 1994).</summary>
+        internal static int[] DiscoverSets(string formId) => formId switch
+        {
+            "SCH_199t30" => new[] { 1658 }, "SCH_199t31" => new[] { 1691 }, "SCH_199t32" => new[] { 1776 }, "SCH_199t33" => new[] { 1809 },
+            "SCH_199t34" => new[] { 1858 }, "SCH_199t35" => new[] { 1892 }, "SCH_199t36" => new[] { 1897 },
+            "SCH_199t37" => new[] { 1946, 1952, 1957 }, "SCH_199t38" => new[] { 1980, 1988, 1994 }, _ => null
+        };
+
+        /// <summary>A generation pool from the whole card list: collectible cards the engine plays, legal in the game's format, with the
+        /// retail and owner generation bans (Wave4M17CardsGen.RetailGeneratable), one per identity.</summary>
+        internal static Card[] AllPool(IEntity source, Func<Card, bool> where) => Cards.All.Where(c => c.Collectible && c.Implemented
+            && Cards.IsFormatLegal(c, source.Game.FormatType) && CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c)
+            && CardSets.Standard.Wave4M17CardsGen.RetailGeneratable(source, c) && where(c)).GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
+
+        /// <summary>A Dual Class card: two classes in MULTIPLE_CLASSES.</summary>
+        internal static bool IsDualClass(Card card)
+        {
+            int classes = card[GameTag.MULTIPLE_CLASSES], count = 0;
+            for (; classes != 0; classes &= classes - 1) count++;
+            return count == 2;
         }
     }
 }

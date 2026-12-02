@@ -313,11 +313,11 @@ internal static class CardsWave10Proof
     }
 
     // ------------------------------------------------------------------------------------------------ the wave's cards
-    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144" };
+    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199" };
 
     private static void Mechanics()
     {
-        Narain(); SancAzel(); Uluu(); Eyestalk();
+        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
     }
 
@@ -409,6 +409,49 @@ internal static class CardsWave10Proof
         var cult = Started(5, Enumerable.Repeat("CS2_182", 29).Append("WON_144"), Yetis);
         Check(Wave10Rules.StartedWithCthun(cult.Player1) && Wave4M17CardsGen.PastPool(cult.Player1.Hero, CardType.MINION, c => true).Any(Wave10Rules.InCthunGroup),
             "a player whose deck started with Eyestalk can get the group");
+    }
+
+    /// <summary>Transfer Student (the owner's rule): it enters the hand as its first form; at each of its owner's turn starts in the hand it
+    /// turns into a form not yet seen in its cycle (all 38 seen in 38 turns, then a new cycle); each card has its own cycle; the clone and
+    /// the snapshot rotate alike; every form plays; Corrupt, the 10-Mana Battlecry and the Dormant form act.</summary>
+    private static void TransferStudent()
+    {
+        var game = Wave2Play.New();
+        var p = game.Player1;
+        var a = Core2026Proof.Add(p, "SCH_199");
+        var b = Core2026Proof.Add(p, "SCH_199");
+        game.AuraUpdate();
+        Check(a.Card.Id == "SCH_199t" && b.Card.Id == "SCH_199t" && ((Minion)a).HasDivineShield, "in the hand: the first form (Divine Shield)");
+        foreach (var hero in new[] { p.Hero, p.Opponent.Hero }) hero[GameTag.HEALTH] = 1000; // 40 turns of fatigue
+        var seenA = new List<string> { a.Card.Id };
+        var seenB = new List<string> { b.Card.Id };
+        for (int turn = 1; turn < Wave10Rules.TransferForms.Count; turn++)
+        {
+            Wave2Play.End(game); Wave2Play.End(game);
+            seenA.Add(a.Card.Id); seenB.Add(b.Card.Id);
+        }
+        Check(seenA.Distinct().Count() == Wave10Rules.TransferForms.Count && seenB.Distinct().Count() == Wave10Rules.TransferForms.Count,
+            "38 turns: every form once, no repeat: " + seenA.Distinct().Count() + "/" + seenB.Distinct().Count());
+        Check(!seenA.SequenceEqual(seenB), "each card has its own cycle");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(a.Card.Id != seenA.Last() && Wave10Rules.TransferForms.Contains(a.Card.Id), "a new cycle starts with another form");
+        Wave2Play.RoundTrip(game, "Transfer Student", g => { Wave2Play.End(g); Wave2Play.End(g); });
+        // every form plays (Battlecries, Discovers and targets answered)
+        var errors = new List<string>();
+        foreach (string form in Wave10Rules.TransferForms.Append("SCH_199t26t"))
+            try { Choices(form, 0, extraFoe: true); } catch (Exception error) { errors.Add(form + ": " + error.GetBaseException().Message); }
+        Check(errors.Count == 0, "every Transfer Student form plays:\n" + string.Join("\n", errors));
+        // the 10-Mana form, Corrupt, Dormant
+        var g2 = Wave2Play.New();
+        var q = g2.Player1;
+        var big = Wave2Play.Play(g2, q, "SCH_199t17");
+        Check(((Minion)big).AttackDamage == 7 && ((Minion)big).Health == 7, "10 Mana Crystals: +5/+5");
+        var corrupt = Core2026Proof.Add(q, "SCH_199t26");
+        Wave2Play.Play(g2, q, "CS2_182");
+        Check(corrupt.Card.Id == "SCH_199t26t", "Corrupt: playing a higher-Cost card makes it Corrupted");
+        var dormant = (Minion)Wave2Play.Play(g2, q, "SCH_199t22");
+        Check(dormant.IsDormant, "the Dormant form sleeps");
+        Console.WriteLine($"PASS cards wave 10 Transfer Student: {Wave10Rules.TransferForms.Count} forms rotate and play");
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();
