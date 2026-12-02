@@ -58,7 +58,7 @@ internal static class CardFactsProof
         // 2381 overlay cards, 665 more since cards wave 1 and the rows of cards waves 2 and 3 (their cards and support rows;
         // facts/README.md). The private ClientOverlay.xml must gain the same rows (regenerated on the owner's PC) before this
         // client-tier comparison passes again.
-        Check(expected.Length == 8333 + 2381 + CardsWave1Proof.NewRows + CardsWave2Proof.NewRows + CardsWave3Proof.NewRows + CardsWave4Proof.NewRows + CardsWave5Proof.NewRows + CardsWave6Proof.NewRows && actual.Length == expected.Length,
+        Check(expected.Length == 8333 + 2381 + CardsWave1Proof.NewRows + CardsWave2Proof.NewRows + CardsWave3Proof.NewRows + CardsWave4Proof.NewRows + CardsWave5Proof.NewRows + CardsWave6Proof.NewRows + CardsWave7Proof.NewRows && actual.Length == expected.Length,
             "card count " + actual.Length);
         var differences = new List<string>();
         for (int i = 0; i < expected.Length; i++) Compare(expected[i], actual[i], differences);
@@ -205,7 +205,7 @@ internal static class CardFactsProof
         }
         // 2389 overlay rows with text, the 665 rows of cards wave 1 and the rows of cards waves 2 and 3 (an overlay row always has
         // text, "" included).
-        Check(hashed == 6914 + 2389 + CardsWave1Proof.NewRows + CardsWave2Proof.NewRows + CardsWave3Proof.NewRows + CardsWave4Proof.NewRows + CardsWave5Proof.NewRows + CardsWave6Proof.NewRows, "text hash count " + hashed);
+        Check(hashed == 6914 + 2389 + CardsWave1Proof.NewRows + CardsWave2Proof.NewRows + CardsWave3Proof.NewRows + CardsWave4Proof.NewRows + CardsWave5Proof.NewRows + CardsWave6Proof.NewRows + CardsWave7Proof.NewRows, "text hash count " + hashed);
     }
 
     // Guard against a comparison that cannot fail: each mutation must be seen.

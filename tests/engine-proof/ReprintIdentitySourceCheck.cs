@@ -191,6 +191,9 @@ internal static class ReprintIdentitySourceCheck
         ("CardSets/Standard/Wave6L5BCardsGen.cs", "controller[tag] == chosen.Card.AssetId", "Souleater's Scythe: the Bound Soul offered from the stored exact dbf"),
         ("CardSets/Standard/Wave6L6ACardsGen.cs", "Invocations.Where(i => i != chosen.Card.Id)", "Bru'kan's Invocation option rows by exact id (the chosen option)"),
         ("CardSets/Standard/Wave6L6BCardsGen.cs", "chosen.Card.AssetId == data[0]", "Envoy of Lazul's guess: the offered real card by its exact dbf"),
+        ("Actions/Wave7Rules.cs", "e.Card.Id == Zayle", "literal id of one card with no reprint"),
+        ("Actions/Wave7Rules.cs", "owner.Hero.Card.Id != hero.Id", "the class's standard hero card by its exact id (a hero row has no reprint)"),
+        ("CardSets/Standard/Wave7CardsGen.cs", "f.Path == chosen.Card.Id", "Dungar's flightpath option rows by exact id (the chosen option)"),
     };
 
     internal static void Run()
