@@ -210,6 +210,7 @@ namespace SabberStoneCore.Model.Events
             frame.Choose(game, selected);
             if (repeat) frame.NextStep--;
             ContinueEffect(game);
+            game.Facts.FlushDiscovered();
             Actions.AutoPlayRules.DrainDiscover(game.ControllerById(frame.ControllerId));
             CardSets.DungeonRun.RunPlayerRules.DeliverDiscovered(game.ControllerById(frame.ControllerId));
             // Nested frames share the root's source; a parked Outcast play also owns the work it queued.

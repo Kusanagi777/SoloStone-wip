@@ -1172,7 +1172,7 @@ namespace SabberStoneCore.Model
         /// <summary>Cards wave 6 (Wave6Rules): runs for each other friendly minion with it after a friendly minion is Reborn (GDB_469 Auchenai Death-Speaker).</summary>
         internal Action<Minion, Minion> AfterReborn { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Discovered a card (GDB_841 Rangari Scout).</summary>
-        internal Action<Minion, Card> AfterDiscovered { get; set; }
+        internal Action<Minion, IPlayable> AfterDiscovered { get; set; }
         /// <summary>Cards wave 6 (Wave6Rules): undamaged enemy minions take double damage while the minion is in play (GDB_472 Talgath).</summary>
         internal bool DoubleDamageToUndamaged { get; set; }
         /// <summary>Cards wave 6 (DeathrattleRules): the Deathrattles of this minion trigger twice (RLK_912 Scourge Troll).</summary>

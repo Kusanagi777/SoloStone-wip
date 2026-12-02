@@ -279,6 +279,8 @@ namespace SabberStoneCore.Actions
 					}
 				}
 
+				g.Facts.FlushDiscovered();
+
 				// set displayed creator at least for discover
 				//playable[GameTag.DISPLAYED_CREATOR] = c.LastCardPlayed;
 

@@ -100,6 +100,7 @@ namespace SabberStoneCore.Actions
             AfterSummonTrigger(game, minion, summoner);
             foreach (var copy in copies)
                 if (copy.Zone == copy.Controller.BoardZone) AfterSummonTrigger(game, copy, providers[0]);
+            if (minion.Card.OnHandBelowThree != null && minion.Zone == minion.Controller.BoardZone) Wave6Rules.HandRecheck(minion.Controller);
         };
 
         private static void RestoreKhadgarReborn(IPlayable copy)
@@ -121,6 +122,8 @@ namespace SabberStoneCore.Actions
             SummonEntry(game, minion, position, summoner);
             AdvanceRetiredLocationSlot(minion, summoner, 1);
             AfterSummonTrigger(game, minion, summoner);
+            // WW_333 Howdyfin reacts to a hand that is already small when it lands.
+            if (minion.Card.OnHandBelowThree != null && minion.Zone == minion.Controller.BoardZone) Wave6Rules.HandRecheck(minion.Controller);
         }
 
         private static void AdvanceRetiredLocationSlot(Minion minion, IEntity summoner, int count)

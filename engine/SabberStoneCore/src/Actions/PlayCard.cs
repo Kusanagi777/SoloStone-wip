@@ -491,6 +491,7 @@ namespace SabberStoneCore.Actions
                         if(activation==PowerActivation.COMBO) game.Facts.ComboActivated(minion);
                         minion.ActivateTask(activation, target, chooseOne);
                         minion.ActivateTask(activation, target, chooseOne);
+                        if (activation == PowerActivation.COMBO && Wave6Rules.NextComboTwice(c)) minion.ActivateTask(activation, target, chooseOne);
                         // TRLA_154 Tribute from the Tides: additional Battlecry resolutions (BattlecryRules).
                         if (activation == PowerActivation.POWER && minion.HasBattleCry)
                             for (int extra = BattlecryRules.Additional(c); extra > 0; extra--)

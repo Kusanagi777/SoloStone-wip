@@ -63,8 +63,12 @@ namespace SabberStoneCore.Actions
                     foreach (var option in power.ChooseOnePlayables) option.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
                 else if (power.ChooseOne && owner[PowerChoice] > 0)
                     power.ChooseOnePlayables[owner[PowerChoice]-1].ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
-                else power.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice]);
+                else if (!(target is Minion shotTarget && Wave6Rules.ShootAt(power, shotTarget)))
+                    power.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice]);
                 game.ProcessTasks();
+                // The same wave 6 hook as the single-cast path, once per activation.
+                if (Wave6Rules.AfterHeroPowerEffect(owner, power, target))
+                    game.ProcessTasks();
                 game.TaskQueue.EndEvent();
                 game.DeathProcessingAndAuraUpdate();
                 if (Generic.SpellBodyPending(game)) return;
@@ -80,6 +84,7 @@ namespace SabberStoneCore.Actions
             game.ProcessTasks();
             game.TaskQueue.EndEvent();
             game.DeathProcessingAndAuraUpdate();
+            Wave6Rules.AfterHeroPowerUsed(owner, power);
             BasicHeroPowerRules.AfterUse(power);
             game.CurrentEventData = null;
         }

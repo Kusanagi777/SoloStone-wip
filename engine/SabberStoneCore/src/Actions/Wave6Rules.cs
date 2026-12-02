@@ -81,10 +81,25 @@ namespace SabberStoneCore.Actions
         /// <summary>WW_333 Howdyfin: whenever the hand drops below 3 cards, each awake minion that reacts to it runs its effect at once (the hand has already changed).</summary>
         internal static void HandShrank(Controller controller, int before, int after)
         {
-            if (after >= before || after >= 3) return;
+            if (after >= before || after >= 3 || controller.HandZone.ShrinkHold != 0) return;
+            HandRecheck(controller);
+        }
+
+        /// <summary>WW_333 Howdyfin: also checked when it lands on the board and when a hold on the hand ends.</summary>
+        internal static void HandRecheck(Controller controller)
+        {
+            if (controller.HandZone.Count >= 3) return;
             foreach (var minion in controller.BoardZone.ToArray())
                 if (minion.Card.OnHandBelowThree != null && !minion.IsSilenced && !minion.IsDormant && !minion.ToBeDestroyed)
                     minion.Card.OnHandBelowThree.Process(controller.Game, controller, minion, null, new TaskStack());
+        }
+
+        /// <summary>Moves a hand card to another slot without the hand counting as shrunk in between.</summary>
+        internal static void SlideInHand(Controller controller, IPlayable card, int position)
+        {
+            controller.HandZone.ShrinkHold++;
+            try { controller.HandZone.Remove(card); controller.HandZone.Add(card, position); }
+            finally { controller.HandZone.ShrinkHold--; }
         }
 
         /// <summary>AV_146 The Immovable Object: the hero holds it, so the damage it takes is halved.</summary>
@@ -132,7 +147,7 @@ namespace SabberStoneCore.Actions
 
         /// <summary>TSC_006 Multi-Strike: the hero may attack one additional time this turn, but the second attack can only be at an enemy minion.</summary>
         internal static bool MultiStrike(ICharacter c) => c is Hero h && h.AppliedEnchantments?.Any(e => e.Card.Id == "TSC_006e2") == true;
-        internal static bool SecondStrikeAtMinionsOnly(Character c) => c is Hero h && MultiStrike(h) && h.NumAttacksThisTurn >= 1;
+        internal static bool SecondStrikeAtMinionsOnly(Character c) => c is Hero h && MultiStrike(h) && h.AttackLimit != int.MaxValue && h.NumAttacksThisTurn >= h.AttackLimit - 1;
 
         internal const GameTag YoinkUses = (GameTag)35974, YoinkOriginal = (GameTag)35975;
 
@@ -198,7 +213,7 @@ namespace SabberStoneCore.Actions
         }
 
         /// <summary>After the controller Discovered a card: each friendly minion that reacts to it (Rangari Scout).</summary>
-        internal static void AfterDiscovered(Controller controller, Card discovered)
+        internal static void AfterDiscovered(Controller controller, IPlayable discovered)
         {
             foreach (var minion in controller.BoardZone.ToArray())
             {

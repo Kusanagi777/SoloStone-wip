@@ -55,6 +55,8 @@ namespace SabberStoneCore.Model.Zones
         private bool _holdZoneEvents;
         // Space >= 0 marks an entered splitting parent: its count before entry, and a ZONE event still to fire.
         private readonly List<(int Id, int Generation, int Space)> _cardStateEntries = new List<(int, int, int)>();
+        /// <summary>Cards that only move inside the hand (a slide to the left, a swap with the deck) must not count as the hand shrinking (WW_333 Howdyfin).</summary>
+        internal int ShrinkHold;
         internal bool CardStateMutationActive => _cardStateMutationDepth != 0;
         internal bool CardStateDeferred => CardStateMutationActive || _cardStateEntryDepth != 0;
 

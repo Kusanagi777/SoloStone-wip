@@ -41,7 +41,7 @@ namespace SabberStoneCore.Actions
         // A hero's Mega-Windfury may come from its weapon (LOOTA_821 Vorpal Dagger), as its Windfury does (Hero.HasWindfury).
         // DAL_742 Whirlwind Tempest (cards wave 4): its controller's minions with Windfury have Mega-Windfury while it is unsilenced.
         public static int AttackLimit(ICharacter source) => source[GameTag.MEGA_WINDFURY] > 0 || source is Hero hero && hero.WeaponHasMegaWindfury
-            || source is Minion windfury && windfury.HasWindfury && WhirlwindTempest(windfury.Controller) ? 4 : source.HasWindfury || Wave6Rules.MultiStrike(source) ? 2 : 1;
+            || source is Minion windfury && windfury.HasWindfury && WhirlwindTempest(windfury.Controller) ? 4 : (source.HasWindfury ? 2 : 1) + (Wave6Rules.MultiStrike(source) ? 1 : 0);
 
         private static bool WhirlwindTempest(Controller controller)
         {
