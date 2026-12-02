@@ -20,7 +20,10 @@ internal static class ZentimoPendingCopiesProof
 {
     private const string Zentimo = "TRL_085", Dragonhawk = "TRL_319";
     // Cards wave 4 adds two targeted Discover spells written as decision recipes: NX2_008 and TOY_822 (the sweep covers them).
-    private static readonly string[] DecisionSpells = { "BAR_541", "BE_302", "CATA_554", "CORE_BAR_541", "DINO_414", "FIR_939", "NX2_008", "TOY_822" };
+    // Cards wave 8 adds three spells whose second target is a board choice in a decision recipe: ETC_316, TTN_920t7 and TTN_932
+    // (the sweep covers them).
+    private static readonly string[] DecisionSpells = { "BAR_541", "BE_302", "CATA_554", "CORE_BAR_541", "DINO_414", "ETC_316", "FIR_939", "NX2_008",
+        "TOY_822", "TTN_920t7", "TTN_932" };
 
     [GroupProof("zentimo-pending-copies")]
     internal static void Run()
