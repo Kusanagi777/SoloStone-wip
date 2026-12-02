@@ -119,7 +119,8 @@ namespace SabberStoneCore.CardSets.Standard
     /// <summary>BT_429 Metamorphosis: the Hero Power is swapped for Demonic Blast (BT_429p, two uses, then BT_429p2 for the last) and back.</summary>
     internal static class Metamorphosis
     {
-        private static bool IsBlast(IEntity power) => power.Card.Id == "BT_429p" || power.Card.Id == "BT_429p2";
+        private static bool IsBlastId(string id) => id == "BT_429p" || id == "BT_429p2" || id == "TOY_400t6p" || id == "TOY_400t6p2"; // wave 7: Ci'Cigi's Metamorphosis (TOY_400t6)
+        private static bool IsBlast(IEntity power) => IsBlastId(power.Card.Id);
 
         /// <summary>The card of the Hero Power the Blast replaced (its asset id is kept in the Blast's script data).</summary>
         internal static string Original(IEntity power) => Cards.FromAssetId(power[GameTag.TAG_SCRIPT_DATA_NUM_1])?.Id;
@@ -133,7 +134,7 @@ namespace SabberStoneCore.CardSets.Standard
             // A Blast no Metamorphosis put in place (a copied or generated Demonic Blast) knows no original: it stays.
             if (newId == null) return;
             new ReplaceHeroPower(Cards.FromId(newId)).Process(game, controller, controller.Hero, null, new TaskStack { Playables = new List<IPlayable>() });
-            if ((newId == "BT_429p" || newId == "BT_429p2") && original != null)
+            if (IsBlastId(newId) && original != null)
                 controller.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] = Cards.FromId(original).AssetId;
         }
     }

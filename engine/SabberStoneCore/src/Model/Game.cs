@@ -958,10 +958,12 @@ namespace SabberStoneCore.Model
 			// first turn
 			Turn = 1;
 
-			HistoryFacts.FreezeInitial(this);
-            Actions.PayloadRules.CaptureTracking(this);
             // PowerHistory is null when History is off; opening is set only when it is on.
             int preparedFull = opening != null ? PowerHistory.Full.Count : 0, preparedLast = opening != null ? PowerHistory.Last.Count : 0;
+            // Zayle (cards wave 7): his starting deck replaces the submitted one before the starting decks are recorded.
+            Actions.Wave7Rules.PrepareStartingDecks(this);
+			HistoryFacts.FreezeInitial(this);
+            Actions.PayloadRules.CaptureTracking(this);
             CardSets.Client.Sets.AzalinaSoulsever.PrepareDecks(this);
             DeckbuildingRules.Prepare(this);
             // Deckbuilding cards (Azalina's copies, Beatrix's sideboard copies) are starting deck cards: the client must create

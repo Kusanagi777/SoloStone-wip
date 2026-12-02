@@ -49,7 +49,8 @@ namespace SabberStoneCore.Actions
             // Phase 8 family 09: a special-room boss that holds no cards (Tad, the Treasure Vault) never draws and never fatigues.
             if (EncounterRules.NeverDraws(controller)) return null;
             if (!PreDrawPhase(controller)) return null;
-            return CompleteDraw(controller, controller.DeckZone.Draw(selected));
+            // Cards wave 7: Opportunity Knocks (one of Cho'gall's anomalies) picks an affordable first card of the turn.
+            return CompleteDraw(controller, controller.DeckZone.Draw(selected ?? Wave7Rules.OpportunityPick(controller)));
         };
 
         /// <summary>Draw from a specified deck, using the recipient's counters, hand and reactions.</summary>
