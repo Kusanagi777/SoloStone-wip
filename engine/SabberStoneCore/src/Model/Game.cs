@@ -1754,6 +1754,7 @@ namespace SabberStoneCore.Model
             CardSets.Client.Sets.Isiset.Refresh(this);
             Actions.DormantRules.CheckConditions(this);
             Actions.Wave8Rules.CelestialRefresh(this);
+            Actions.Wave8Rules.PublishCostFloor(this);
             Actions.EncounterRules.RefreshCosts(this);
             Actions.CombatRules.RefreshIgnoreTaunt(this);
             RefreshHistoryDisplays();

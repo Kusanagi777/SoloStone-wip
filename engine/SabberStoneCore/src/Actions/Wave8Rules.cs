@@ -38,6 +38,39 @@ namespace SabberStoneCore.Actions
             return amount;
         }
 
+        /// <summary>Entity tag: 1 + the Cost Razorscale's floor last showed the client for this hand card (0: the floor does not raise it).</summary>
+        public const GameTag FloorShown = (GameTag)36000;
+
+        /// <summary>Game tag: some hand card shows a Cost Razorscale's floor raised (1), so the next aura update looks again.</summary>
+        public const GameTag FloorWatch = (GameTag)36001;
+
+        /// <summary>
+        /// The client reads COST tags, not the engine's Cost getter: at every aura update, while a Razorscale aura is active or a hand
+        /// card still shows a raised Cost, a hand card whose floored Cost differs from what was last shown gets a COST tag change (the
+        /// floor starts, ends, or meets a card that entered the hand). Nothing in a game without Razorscale.
+        /// </summary>
+        internal static void PublishCostFloor(Game game)
+        {
+            bool active = false;
+            foreach (var aura in game.Auras)
+                if (aura is Aura a && a.EnchantmentCard != null && a.EnchantmentCard.Id == RazorsEdge) { active = true; break; }
+            if (!active && game[FloorWatch] == 0) return;
+            bool watch = false;
+            foreach (var player in new[] { game.Player1, game.Player2 })
+                foreach (var card in player.HandZone)
+                {
+                    if (!(card is Playable playable)) continue;
+                    int cost = playable.Cost;
+                    bool raised = active && cost != CostRules.CostBeforeFloor(playable, playable.NumericCost);
+                    int shown = playable[FloorShown];
+                    if (raised) watch = true;
+                    if (raised ? shown == cost + 1 : shown == 0) continue;
+                    playable[FloorShown] = raised ? cost + 1 : 0;
+                    if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.TagChange(playable.Id, GameTag.COST, cost));
+                }
+            game[FloorWatch] = watch ? 1 : 0;
+        }
+
         /// <summary>TTN_718 Starlight Whelp reads the starting hand (TurnQueueRules.StartingHand): it is recorded when a starting deck holds one.</summary>
         internal static bool CapturesOpening(Game game)
         {

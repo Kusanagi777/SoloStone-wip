@@ -268,7 +268,11 @@ namespace SabberStoneCore.Actions
                 && (!rule.MaxCost.HasValue || numericCost <= rule.MaxCost)
                 && Wave6Rules.RuleFits(source, rule.EnchantmentId);
 
-        internal static int AdjustCost(Playable source, int numericCost)
+        // Cards wave 8: Razorscale's floor of (2) comes after every other change (Wave8Rules.CostFloor).
+        internal static int AdjustCost(Playable source, int numericCost) => Wave8Rules.CostFloor(source, CostBeforeFloor(source, numericCost));
+
+        /// <summary>The Cost before Razorscale's floor (Wave8Rules.PublishCostFloor compares the two).</summary>
+        internal static int CostBeforeFloor(Playable source, int numericCost)
         {
             int amount = Math.Max(0, numericCost - CthunRules.CostReduction(source));
             foreach (var rule in source.Game.CostState.Rules)
@@ -278,8 +282,7 @@ namespace SabberStoneCore.Actions
                     if (rule.OnlyTemporary || rule.Reduction > 0) amount = Math.Max(0, amount - rule.Reduction);
                 }
             // An Echo copy never costs less than (1) (the client's Echo rule; phase 8 family 12, in every game since wave 4).
-            // Cards wave 8: Razorscale's floor of (2) comes after every other change (Wave8Rules.CostFloor).
-            return Wave8Rules.CostFloor(source, EncounterRules.EchoCopyFloor(source, amount));
+            return EncounterRules.EchoCopyFloor(source, amount);
         }
 
         // Cost auras whose reduction stops at (1) where it applies in the aura order: CORE_UNG_034 Radiant Elemental, "Your spells
