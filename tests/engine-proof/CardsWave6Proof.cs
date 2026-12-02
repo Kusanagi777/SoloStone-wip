@@ -256,6 +256,62 @@ internal static class CardsWave6Proof
     /// hero power bonuses, Spell Damage by schools, a Hand Progress Blossom, Remixed cards that change in the hand.</summary>
     /// <summary>Batch L3: Imposters that change each turn in the hand, an adjacent card played, cards counted from Discover and the history,
     /// Locations with a Deathrattle, a Cleave that reaches the hero, double damage rules, timed Secrets, Pebbly Page and Poisoned Blade.</summary>
+    // Batch L5: the rule hooks (spell targets, health floor, one-use cost rule filters, time travel, Dormant revival, chained entity choices).
+    private static void MechanicsL5()
+    {
+        // Silvermoon Arcanist: the controller's spells cannot target heroes this turn (the options and the check).
+        var game = Wave2Play.New(); var player = game.Player1;
+        Wave2Play.Play(game, player, "RLK_218");
+        var fireball = Core2026Proof.Add(player, "CS2_029");
+        Check(!fireball.Card.TargetingRequirements(player, game.Player2.Hero) && !player.Options().Any(o => o.Source?.Id == fireball.Id && o.ActionTarget is Hero),
+            "Silvermoon Arcanist: no spell can target a hero this turn");
+        // Riot!: the minions of its controller cannot be reduced below 1 Health this turn.
+        game = Wave2Play.New(); player = game.Player1;
+        var yeti = Wave2Play.Summon(player, "CS2_182");
+        Wave2Play.Play(game, player, "REV_337");
+        yeti.TakeDamage(yeti, 50);
+        Check(yeti.Health == 1 && !yeti.ToBeDestroyed, "Riot!: the minion stays at 1 Health");
+        // Ghoulish Alchemist: only the next Concoction is free; Blood Crusader: only a Paladin minion costs Health.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "RLK_570");
+        var concoction = Core2026Proof.Add(player, "RLK_570t5"); var other = Core2026Proof.Add(player, "CS2_029");
+        Check(concoction.Cost == 0 && other.Cost == 4, "Ghoulish Alchemist: the next Concoction costs (0), other spells do not: " + concoction.Cost + "/" + other.Cost);
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "RLK_927");
+        var guardian = Core2026Proof.Add(player, "CS2_088"); var neutral = Core2026Proof.Add(player, "CS2_182");
+        Check(SabberStoneCore.Actions.CostRules.Quote(player, guardian).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Health
+            && SabberStoneCore.Actions.CostRules.Quote(player, neutral).Kind == SabberStoneCore.Model.Costs.CostPaymentKind.Mana, "Blood Crusader: the next Paladin minion costs Health, others Mana");
+        // A Concoction adds the mix of itself and another one; the mixed one adds nothing.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(game.Player2, "CS2_182");
+        Wave2Play.Play(game, player, "RLK_570t2");
+        Check(game.Player2.BoardZone.Count == 0 && player.HandZone.Count == 1 && player.HandZone[0].Card.Id.StartsWith("RLK_570", StringComparison.Ordinal) && player.HandZone[0].Card.Id != "RLK_570t2",
+            "Dreadful Concoction: destroyed a minion and added a Mixed Concoction");
+        // Anachronos: every other minion leaves and returns at the start of the next own turn, in its slot.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "CS2_182"); Wave2Play.Summon(player, "CS2_231"); Wave2Play.Summon(game.Player2, "CS2_182");
+        Wave2Play.Play(game, player, "RLK_919");
+        Check(player.BoardZone.Count == 1 && game.Player2.BoardZone.Count == 0, "Anachronos: the other minions are gone");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(player.BoardZone.Count == 3 && player.BoardZone.Where(m => m.Card.Id != "RLK_919").Select(m => m.Card.Id).SequenceEqual(new[] { "CS2_182", "CS2_231" }) && game.Player2.BoardZone.Count == 1,
+            "Anachronos: they returned to their slots two turns later");
+        // Thori'belore: Deathrattle: Dormant egg; a Fire spell revives it.
+        game = Wave2Play.New(); player = game.Player1;
+        var thori = Wave2Play.Summon(player, "RLK_604");
+        thori.Destroy(); game.DeathProcessingAndAuraUpdate();
+        Check(player.BoardZone.Count == 1 && player.BoardZone[0].IsDormant, "Thori'belore: it went Dormant");
+        Wave2Play.Play(game, player, "CS2_029", game.Player2.Hero);
+        Check(player.BoardZone.Count == 1 && !player.BoardZone[0].IsDormant && player.BoardZone[0].Card.Id == "RLK_604", "Thori'belore: a Fire spell revived it");
+        // A choice made while another resolves joins the chain (Night Elf Huntress: three targets in a row).
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(game.Player2, "CS2_182"); Wave2Play.Summon(game.Player2, "CS2_231");
+        var huntress = Core2026Proof.Add(player, "CORE_TOY_101");
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.PlayCardTask.Any(player, huntress));
+        int picks = 0;
+        while (player.Choice != null && picks < 5) { game.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(player, player.Choice.Choices[0])); picks++; }
+        Check(picks == 3 && game.Player2.Hero.Damage == 3, "Night Elf Huntress: three different enemies were chosen in turn: " + picks);
+    }
+
     private static void MechanicsL4()
     {
         // Part Scrapper: the Armor lost is the discount of the next Mech (the rule ends when it is played).
@@ -518,6 +574,7 @@ internal static class CardsWave6Proof
         MechanicsL2();
         MechanicsL3();
         MechanicsL4();
+        MechanicsL5();
         Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used, batch L2 rules");
     }
 

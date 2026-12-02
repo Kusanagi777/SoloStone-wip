@@ -236,7 +236,7 @@ namespace SabberStoneCore.CardSets.Standard
                         && CardSets.DungeonRun.UldumRules.IsOtherClass(p.Controller, p.Card)),
                     SingleTask = Cust((game, controller, source, target) =>
                     {
-                        var added = game.CurrentEventData?.EventSource as IPlayable;
+                        var added = target;
                         if (added == null || added.Zone != controller.HandZone || controller.HandZone.IsFull) return;
                         controller[CourierBusy] = 1;
                         try { Generic.Copy(controller, source, added, Zone.HAND); }
