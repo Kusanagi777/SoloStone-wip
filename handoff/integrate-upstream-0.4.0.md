@@ -1566,11 +1566,14 @@ scripts are `CardSets/Standard/Wave8X1CardsGen.cs`, `Wave8X2CardsGen.cs`, `Wave8
 `CardsWave8Proof` (`--cards-wave8-only`, a mechanics check per card with clone and snapshot round trips, and the pending choices of
 Stitchensew and Switch saved and loaded). No new Card field and no new snapshot type: definition version 9 is unchanged. Private
 controller/entity tags 35993 to 35999 (`Wave8Rules`: StolenBy, CelestialTarget, BoxedIn, BoxedOrder, PortalBonus, PortalDemon,
-StitchLast); `NativeMatch`'s wire allow list drops them.
+StitchLast) and the review's 36000 and 36001 (FloorShown on a hand card, FloorWatch on the game); `NativeMatch`'s wire allow list
+drops them.
 
 Engine hooks outside the card files (each acts only when a wave-8 card or tag is present): `CostRules.AdjustCost` (Razorscale's floor,
 `Wave8Rules.CostFloor`), `TurnQueueRules.CaptureOpening` (also for a starting deck that holds Starlight Whelp), `Entity.Reset` (keeps
-StolenBy unless the minion died), `Game.AuraUpdate` (`CelestialRefresh`), the outermost `DeathProcessingAndAuraUpdate`
+StolenBy unless the minion died), `Game.AuraUpdate` (`CelestialRefresh`; `PublishCostFloor`, which sends the client a COST tag
+change when Razorscale's floor starts, ends or meets a card new to a hand: the floor lives in the engine's Cost getter, which the
+client never reads), the outermost `DeathProcessingAndAuraUpdate`
 (`RefillPortals`), King Togwaggle's deck swap (`SwapPortals`), and `GeneratedDefinitionRules` (Mixologist's potion on its own template,
 `Golem`, the composed ids `ComposedWave8`).
 
@@ -1633,12 +1636,15 @@ Left out (33):
 Unverified readings (the wiki is silent; the simplest reading that fits):
 - Razorscale: both hands only (not decks, not Hero Powers). Chaotic Consumption needs an enemy minion, Fight Over Me two; in Fight Over
   Me the first chosen attacks the second; the copies are fresh cards.
-- Starlight Whelp: the recorded starting hand is after the mulligan and Start of Game, The Coin included.
+- Starlight Whelp: the recorded starting hand is after the mulligan and Start of Game, The Coin included. Known limit (review): the
+  hand is recorded only when a starting deck holds a Whelp, so a Whelp generated in another game gets nothing; recording it in every
+  game would put hidden-hand tags in every game (as the `TIME_706` gate, which follows only declared generators).
 - Kologarn: the steal happens on the attack declaration (no combat); a full hand burns the minion; the memory is per Kologarn.
 - Mixologist: the two effects run in the ingredients' script data order (as Aya's potion). Golem: its Battlecry runs with the Golem as
   source (Firebloom is not Spell Damage; Gromsblood summons the copy to its right); the deck check reads current Cost.
 - Celestial Aura: dormant or dead minions do not count; leaving 10/10 keeps later changes; it ends when the Aura expires; two copies share
-  one mark.
+  one mark. Known limit (review): a one-turn buff given before the 10/10 still expires against it (Rockbiter, then the Aura: 7/10 after
+  the turn, where retail's set would keep 10/10); the engine's stat model writes buffs into the stats, as for every set-stat card.
 - Kil'jaeden: the Demons are the format's collectible pool, Amalgams included; more than 30 portal cards are not trimmed; after a
   Togwaggle swap the portal moves but its growth stays with the holder of `GDB_145e`.
 - Grunty: each pick is followed by its attack; the same enemy minion may be picked again; a lone enemy minion is attacked without a
@@ -1677,6 +1683,12 @@ and passed, so the pin gains them as wave 4's did. After that all 18 suites pass
 `progression` passes except its one root-only check ("an unreadable profiles folder drops nothing", skipped locally for the rerun and
 never committed), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14
 316) and the plugin build (c-bosspilot-encounter) exits 0.
+
+Review (one pass after the wave): no Critical finding. Fixed: Razorscale's floor was only in the engine's Cost getter, so the client
+kept showing (0) for a card that cost (2) (`Wave8Rules.PublishCostFloor`, `ecc78aa`); Dr. Stitchensew's three picks were not recorded
+as Discovers (`DiscoverRealRules.PrepareDiscover`, `1f69147`); the proof pins both (`f71e42e`). Kept and flagged above: Celestial
+Aura over an earlier one-turn buff, and a generated Starlight Whelp. After the fixes engine-proof, cards, goldens (unchanged) and
+ai-golden pass, and the engine and plugin (c-bosspilot-encounter) builds exit 0.
 
 ## 10. The DAL_774 fix
 
