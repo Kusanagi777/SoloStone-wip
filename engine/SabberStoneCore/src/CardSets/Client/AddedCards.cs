@@ -638,7 +638,7 @@ namespace SabberStoneCore.CardSets.Client
             "TTN_954e", "VAC_305t", "VAC_323t", "VAC_323t2", "VAC_332e", "VAC_339t", "VAC_404t1", "VAC_404t2",
             "VAC_408e", "VAC_409e", "VAC_410t", "VAC_412t", "VAC_421t", "VAC_423e4", "VAC_428e", "VAC_445t",
             "VAC_446e", "VAC_509t", "VAC_514t", "VAC_518e", "VAC_520t", "VAC_520t2", "VAC_526e", "VAC_533t",
-            "VAC_701e", "VAC_917e", "VAC_917t", "VAC_927e", "VAC_930e", "VAC_931e", "VAC_931e1",
+            "VAC_701e", "VAC_917e", "VAC_917t", "VAC_926t", "VAC_927e", "VAC_930e", "VAC_931e", "VAC_931e1",
             "VAC_933t", "VAC_938e", "VAC_940t", "VAC_942e", "VAC_943t", "VAC_944e", "VAC_947e1", "VAC_947e2",
             "VAC_951t", "VAC_951t2", "VAC_952e", "VAC_954e1", "VAN_PRO_001c", "WC_003t", "WC_006e", "WC_007e",
             "WC_013e", "WC_016e", "WC_016e2", "WC_023e", "WC_024e", "WC_025e", "WC_030e", "WC_033e",
