@@ -227,6 +227,10 @@ namespace SabberStoneCore.Actions
         /// <summary>Entity tag: a Demon the portal made (1).</summary>
         public const GameTag PortalDemon = (GameTag)35998;
 
+        /// <summary>Enchantment tag (TOY_830e Stitched Toys): the asset id of the last minion of Dr. Stitchensew's chain, after the
+        /// ones in script data 1 and 2 (0: none).</summary>
+        public const GameTag StitchLast = (GameTag)35999;
+
         /// <summary>The portal's Demons' stat enchantment (script data: the Attack and Health gained).</summary>
         internal const string PortalBuff = "GDB_145e2";
 
