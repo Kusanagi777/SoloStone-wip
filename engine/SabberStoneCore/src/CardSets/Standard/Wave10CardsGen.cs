@@ -4,7 +4,9 @@ using System.Linq;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Conditions;
+using SabberStoneCore.EffectSystem;
 using SabberStoneCore.Enchants;
+using SabberStoneCore.Model.Effects;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -173,6 +175,43 @@ namespace SabberStoneCore.CardSets.Standard
         private static void EudoraReward(Spell quest) =>
             DiscoverToHand(quest.Game, quest.Controller, quest, Offer(quest.Game, EudoraLoot()), EudoraSecond);
 
+        // ------------------------------------------------------------------------------------------------ Kazakusan
+        /// <summary>Kazakusan's treasures: the 29 rows of its pool (ONY_005ta*, tb*, tc*; lookup's list, Quel'Delar included).</summary>
+        internal static Card[] KazakusanTreasures() => Wave10Treasures.Rows.Select(r => Cards.FromId(r.Kazakusan)).ToArray();
+
+        /// <summary>"If you played 4 other Dragons this game": the Dragons its owner played, this card not counted (the hand card shows it).</summary>
+        internal static int KazakusanDragons(IPlayable p) => p.Game.HistoryFacts.Query.Plays()
+            .Count(f => f.ControllerId == p.Controller.Id && f.EntityId != p.Id && f.Races.Contains(Race.DRAGON));
+
+        /// <summary>Each Discover offers three different treasures not already picked (the owner's simplest reading).</summary>
+        private static Card[] KazakusanOffer(Game game, Controller controller, IEntity source, TaskStack stack)
+        {
+            var picked = new HashSet<string>((stack.Playables ?? new List<IPlayable>()).Select(p => p.Card.Id), StringComparer.Ordinal);
+            return Offer(game, KazakusanTreasures().Where(c => !picked.Contains(c.Id)));
+        }
+
+        /// <summary>The deck is removed (set aside, out of the game) before the custom deck is crafted.</summary>
+        private static void RemoveDeck(Controller controller)
+        {
+            foreach (var card in controller.DeckZone.ToArray())
+            {
+                controller.DeckZone.Remove(card);
+                controller.SetasideZone.Add(card);
+                card[GameTag.ZONE] = (int)Zone.REMOVEDFROMGAME;
+            }
+        }
+
+        private static void ShuffleTwo(Game game, Controller controller, IEntity source, IPlayable target, TaskStack stack)
+        {
+            var pick = stack.Playables?.LastOrDefault()?.Card;
+            if (pick == null) return;
+            for (int i = 0; i < 2; i++)
+                Generic.ShuffleIntoDeck(controller, source, Entity.FromCard(controller, pick, new EntityData
+                {
+                    [GameTag.CREATOR] = source.Id, [GameTag.DISPLAYED_CREATOR] = source.Id
+                }));
+        }
+
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
             // ---------------------------------------------------------------------------------------- VAC_420 Narain Soothfancy
@@ -245,6 +284,26 @@ namespace SabberStoneCore.CardSets.Standard
             }) { Configure = card => { card.Implemented = true; QuestlineRules.Declare(EudoraReward)(card); } });
             Wave10Treasures.AddHelpers(cards);
             Wave10Treasures.Add(cards, kazakusan: false);
+
+            // ---------------------------------------------------------------------------------------- ONY_005 Kazakusan
+            // MINION 8 8/8 (Neutral, Dragon, Legendary): Battlecry: if you played 4 other Dragons this game, craft a custom deck of Treasures:
+            // the deck is removed, then five Discovers of its treasures, two copies of each pick shuffled in (a 10-card deck; the owner's notes)
+            var kazakusanSteps = new List<ISimpleTask>
+            {
+                EffectContext.Task(ctx =>
+                {
+                    bool ready = false;
+                    ctx.RunLegacy(new CustomTask((g, c, s, t, stack) => ready = KazakusanDragons((IPlayable)s) >= 4));
+                    return ready ? TaskState.COMPLETE : TaskState.STOP;
+                }),
+                new CustomTask((g, c, s, t, stack) => RemoveDeck(c))
+            };
+            for (int i = 0; i < 5; i++) { kazakusanSteps.Add(new DiscoverThenContinueTask(KazakusanOffer)); kazakusanSteps.Add(new CustomTask(ShuffleTwo)); }
+            cards.Add("ONY_005", new CardDef(new Power { PowerTask = new DecisionBattlecryTask("wave10/ONY_005/v1", kazakusanSteps.ToArray()) })
+            {
+                Configure = card => { card.ConsumesHistory = true; card.HistoryDisplay(GameTag.TAG_SCRIPT_DATA_NUM_1, KazakusanDragons); }
+            });
+            Wave10Treasures.Add(cards, kazakusan: true);
 
             // ---------------------------------------------------------------------------------------- WON_144 Eyestalk of C'Thun
             // MINION 4 1/4 (Neutral): Taunt, Lifesteal. Whenever your C'Thun gains Attack or Health, this does too (wherever it is): the

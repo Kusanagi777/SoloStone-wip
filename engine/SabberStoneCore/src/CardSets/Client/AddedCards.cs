@@ -1068,7 +1068,7 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave10 { get; } = Array.AsReadOnly(new string[]
         {
             // W10 BEGIN
-            "GDB_854", "SCH_199", "VAC_420", "VAC_464", "VAC_923", "WON_144",
+            "GDB_854", "ONY_005", "SCH_199", "VAC_420", "VAC_464", "VAC_923", "WON_144",
             // W10 END
         });
 
@@ -1076,17 +1076,21 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave10Support { get; } = Array.AsReadOnly(new string[]
         {
             // W10SUPPORT BEGIN
-            "ONY_005ta2e", "ONY_005ta5t", "ONY_005ta7e", "ONY_005tb1e", "ONY_005tb2e", "ONY_005tb5t", "ONY_005tb7e", "ONY_005tb8e",
-            "ONY_005tb9e", "ONY_005tc6e", "SCH_199t", "SCH_199t10", "SCH_199t11", "SCH_199t12", "SCH_199t12e", "SCH_199t13",
-            "SCH_199t14", "SCH_199t15", "SCH_199t16", "SCH_199t17", "SCH_199t17e", "SCH_199t18", "SCH_199t19", "SCH_199t2",
-            "SCH_199t20", "SCH_199t21", "SCH_199t22", "SCH_199t23", "SCH_199t24", "SCH_199t25", "SCH_199t26", "SCH_199t26t",
-            "SCH_199t27", "SCH_199t28", "SCH_199t29", "SCH_199t29e", "SCH_199t3", "SCH_199t30", "SCH_199t31", "SCH_199t32",
-            "SCH_199t33", "SCH_199t34", "SCH_199t35", "SCH_199t36", "SCH_199t37", "SCH_199t38", "SCH_199t3e", "SCH_199t4",
-            "SCH_199t5", "SCH_199t6", "SCH_199t7", "SCH_199t7e", "SCH_199t8", "SCH_199t9", "VAC_464t", "VAC_464t10",
-            "VAC_464t11", "VAC_464t12", "VAC_464t14", "VAC_464t15", "VAC_464t16", "VAC_464t17", "VAC_464t18", "VAC_464t19",
-            "VAC_464t2", "VAC_464t20", "VAC_464t21", "VAC_464t22", "VAC_464t23", "VAC_464t24", "VAC_464t25", "VAC_464t26",
-            "VAC_464t27", "VAC_464t27t", "VAC_464t28", "VAC_464t29", "VAC_464t3", "VAC_464t30", "VAC_464t31", "VAC_464t4",
-            "VAC_464t5", "VAC_464t6", "VAC_464t7", "VAC_464t8", "VAC_464t9", "VAC_923e2", "VAC_923t",
+            "ONY_005ta1", "ONY_005ta10", "ONY_005ta11", "ONY_005ta12", "ONY_005ta13", "ONY_005ta2", "ONY_005ta2e", "ONY_005ta3",
+            "ONY_005ta4", "ONY_005ta5", "ONY_005ta5t", "ONY_005ta6", "ONY_005ta7", "ONY_005ta7e", "ONY_005ta8", "ONY_005ta9",
+            "ONY_005ta9t", "ONY_005tb1", "ONY_005tb12", "ONY_005tb13", "ONY_005tb14", "ONY_005tb1e", "ONY_005tb2", "ONY_005tb2e",
+            "ONY_005tb4", "ONY_005tb5", "ONY_005tb5t", "ONY_005tb7", "ONY_005tb7e", "ONY_005tb8", "ONY_005tb8e", "ONY_005tb9",
+            "ONY_005tb9e", "ONY_005tc1", "ONY_005tc2", "ONY_005tc3", "ONY_005tc5", "ONY_005tc6", "ONY_005tc6e", "ONY_005tc7",
+            "SCH_199t", "SCH_199t10", "SCH_199t11", "SCH_199t12", "SCH_199t12e", "SCH_199t13", "SCH_199t14", "SCH_199t15",
+            "SCH_199t16", "SCH_199t17", "SCH_199t17e", "SCH_199t18", "SCH_199t19", "SCH_199t2", "SCH_199t20", "SCH_199t21",
+            "SCH_199t22", "SCH_199t23", "SCH_199t24", "SCH_199t25", "SCH_199t26", "SCH_199t26t", "SCH_199t27", "SCH_199t28",
+            "SCH_199t29", "SCH_199t29e", "SCH_199t3", "SCH_199t30", "SCH_199t31", "SCH_199t32", "SCH_199t33", "SCH_199t34",
+            "SCH_199t35", "SCH_199t36", "SCH_199t37", "SCH_199t38", "SCH_199t3e", "SCH_199t4", "SCH_199t5", "SCH_199t6",
+            "SCH_199t7", "SCH_199t7e", "SCH_199t8", "SCH_199t9", "VAC_464t", "VAC_464t10", "VAC_464t11", "VAC_464t12",
+            "VAC_464t14", "VAC_464t15", "VAC_464t16", "VAC_464t17", "VAC_464t18", "VAC_464t19", "VAC_464t2", "VAC_464t20",
+            "VAC_464t21", "VAC_464t22", "VAC_464t23", "VAC_464t24", "VAC_464t25", "VAC_464t26", "VAC_464t27", "VAC_464t27t",
+            "VAC_464t28", "VAC_464t29", "VAC_464t3", "VAC_464t30", "VAC_464t31", "VAC_464t4", "VAC_464t5", "VAC_464t6",
+            "VAC_464t7", "VAC_464t8", "VAC_464t9", "VAC_923e2", "VAC_923t",
             // W10SUPPORT END
         });
 

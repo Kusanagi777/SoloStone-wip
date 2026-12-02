@@ -313,11 +313,11 @@ internal static class CardsWave10Proof
     }
 
     // ------------------------------------------------------------------------------------------------ the wave's cards
-    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199", "VAC_464" };
+    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199", "VAC_464", "ONY_005" };
 
     private static void Mechanics()
     {
-        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora(); QuestsAtOnce();
+        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora(); QuestsAtOnce(); Kazakusan();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
     }
 
@@ -526,6 +526,48 @@ internal static class CardsWave10Proof
                 "Corrupt the Waters completed beside the slot: its Hero Power " + waters.QuestProgress + "/" + waters.QuestTotalProgress);
             Check(z.ModernQuests.Count == 1 && z.ModernQuests[0].Card.Id == "SW_031", "Command the Elements goes on");
         });
+    }
+
+    /// <summary>Kazakusan: nothing before 4 other Dragons (the hand card counts them); then the deck is removed and five Discovers of its
+    /// 29 treasures, never one already picked, make a 10-card deck of two copies each; the clone and the snapshot answer alike; every
+    /// treasure plays.</summary>
+    private static void Kazakusan()
+    {
+        var game = Wave2Play.New();
+        var p = game.Player1;
+        var early = Core2026Proof.Add(p, "ONY_005");
+        Wave2Play.PlayHeld(game, p, early);
+        Check(NoDecision(game) && p.DeckZone.Count > 20, "no Dragons played: no custom deck");
+        for (int i = 0; i < 4; i++) Wave2Play.Play(game, p, "EX1_284");
+        var held = Core2026Proof.Add(p, "ONY_005");
+        game.AuraUpdate();
+        Check(SabberStoneCore.CardSets.Standard.Wave10CardsGen.KazakusanDragons(held) == 5 && held[GameTag.TAG_SCRIPT_DATA_NUM_1] == 5, "five other Dragons (the first Kazakusan too), shown on the card");
+        Wave2Play.PlayHeld(game, p, held);
+        var pool = SabberStoneCore.CardSets.Standard.Wave10CardsGen.KazakusanTreasures().Select(c => c.Id).ToHashSet();
+        Check(pool.Count == 29 && p.DeckZone.Count == 0, "the deck is removed; 29 treasures");
+        var picked = new List<string>();
+        Wave2Play.RoundTrip(game, "Kazakusan", g =>
+        {
+            var me = g.Player1;
+            var mine = new List<string>();
+            for (int i = 0; i < 5; i++)
+            {
+                var offered = Offered(g);
+                Check(offered.Length == 3 && offered.Distinct().Count() == 3 && offered.All(pool.Contains) && !offered.Any(mine.Contains), "Discover " + (i + 1) + ": three new treasures");
+                mine.Add(offered[0]);
+                Answer(g, e => e.Card.Id == offered[0], "treasure " + (i + 1));
+            }
+            Check(NoDecision(g) && me.DeckZone.Count == 10 && me.DeckZone.GroupBy(c => c.Card.Id).All(x => x.Count() == 2 && mine.Contains(x.Key)),
+                "a 10-card deck, two copies of each pick");
+        });
+        var errors = new List<string>();
+        foreach (var row in SabberStoneCore.CardSets.Standard.Wave10Treasures.Rows)
+            try { Choices(row.Kazakusan, 0, extraFoe: true); } catch (Exception error) { errors.Add(row.Kazakusan + " " + row.Name + ": " + error.GetBaseException().Message); }
+        Check(errors.Count == 0, "every Kazakusan treasure plays:\n" + string.Join("\n", errors));
+        var forge = Wave2Play.New();
+        Core2026Proof.Add(forge.Player1, "ONY_005tc5");
+        Core2026Proof.Add(forge.Player1, "ONY_005tc6");
+        Check(forge.Player1.HandZone.Count == 1 && forge.Player1.HandZone[0].Card.Id == "ONY_005tc7", "Kazakusan's Blade and Hilt make Quel'Delar");
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();
