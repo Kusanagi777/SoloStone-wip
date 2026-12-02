@@ -163,6 +163,16 @@ namespace SabberStoneCore.CardSets.Standard
                 cards.Add(id, DiscoverFrom(id));
         }
 
+        // ------------------------------------------------------------------------------------------------ Treasure Hunter Eudora
+        /// <summary>Eudora's loot: her 28 treasure rows (Quel'Delar is assembled from its Blade and Hilt, not Discovered).</summary>
+        internal static Card[] EudoraLoot() => Wave10Treasures.Rows.Where(r => r.Name != "Quel'Delar").Select(r => Cards.FromId(r.Eudora)).ToArray();
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> EudoraSecond;
+
+        /// <summary>"Discover two amazing pieces of loot": two Discovers of her treasures, the second without the first's pick.</summary>
+        private static void EudoraReward(Spell quest) =>
+            DiscoverToHand(quest.Game, quest.Controller, quest, Offer(quest.Game, EudoraLoot()), EudoraSecond);
+
         internal static void AddAll(Dictionary<string, CardDef> cards)
         {
             // ---------------------------------------------------------------------------------------- VAC_420 Narain Soothfancy
@@ -204,6 +214,37 @@ namespace SabberStoneCore.CardSets.Standard
             }) { Configure = card => card.Implemented = true });
             AddStudents(cards);
             cards.Add(Wave10Rules.SancBuff, new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0), Effects.Rush) { UseScriptTag = true } }));
+
+            // ---------------------------------------------------------------------------------------- VAC_464 Treasure Hunter Eudora
+            // MINION 4 4/5 (Rogue, Pirate, Legendary): Battlecry: go on the Sidequest Eudora's Treasure Hunt (VAC_464t: play 3 cards from other
+            // classes; reward: Discover two amazing pieces of loot, her 28 treasures VAC_464t*, Wave10Treasures)
+            EudoraSecond = Follow("wave10/VAC_464t/second", (game, controller, source, chosen, data) =>
+                DiscoverToHand(game, controller, source, Offer(game, EudoraLoot().Where(c => chosen == null || c.Id != chosen.Card.Id))));
+            cards.Add("VAC_464", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var quest = (Spell)Entity.FromCard(controller, Cards.FromId("VAC_464t"), new EntityData
+                    {
+                        [GameTag.ZONE] = (int)Zone.SECRET, [GameTag.CREATOR] = source.Id, [GameTag.DISPLAYED_CREATOR] = source.Id
+                    });
+                    if (!QuestRules.Install(quest)) controller.SetasideZone.Add(quest);
+                })
+            }));
+            cards.Add("VAC_464t", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.AFTER_PLAY_CARD)
+                {
+                    TriggerSource = TriggerSource.FRIENDLY,
+                    SingleTask = new CustomTask((game, controller, source, target, stack) =>
+                    {
+                        if (source is Spell quest && target != null && target.Id != quest.Id && Wave10Rules.FromOtherClass(target.Card, controller))
+                            QuestRules.Advance(quest);
+                    })
+                }
+            }) { Configure = card => { card.Implemented = true; QuestlineRules.Declare(EudoraReward)(card); } });
+            Wave10Treasures.AddHelpers(cards);
+            Wave10Treasures.Add(cards, kazakusan: false);
 
             // ---------------------------------------------------------------------------------------- WON_144 Eyestalk of C'Thun
             // MINION 4 1/4 (Neutral): Taunt, Lifesteal. Whenever your C'Thun gains Attack or Health, this does too (wherever it is): the

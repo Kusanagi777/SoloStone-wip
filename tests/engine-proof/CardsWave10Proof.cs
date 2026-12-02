@@ -28,7 +28,7 @@ internal static class CardsWave10Proof
     internal const int ReprintCount = 0;
 
     /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed (none).</summary>
-    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal)  { };
+    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "VAC_464" };
 
     internal static void Run()
     {
@@ -313,11 +313,11 @@ internal static class CardsWave10Proof
     }
 
     // ------------------------------------------------------------------------------------------------ the wave's cards
-    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199" };
+    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199", "VAC_464" };
 
     private static void Mechanics()
     {
-        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent();
+        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
     }
 
@@ -452,6 +452,43 @@ internal static class CardsWave10Proof
         var dormant = (Minion)Wave2Play.Play(g2, q, "SCH_199t22");
         Check(dormant.IsDormant, "the Dormant form sleeps");
         Console.WriteLine($"PASS cards wave 10 Transfer Student: {Wave10Rules.TransferForms.Count} forms rotate and play");
+    }
+
+    /// <summary>Treasure Hunter Eudora: the Sidequest counts cards of other classes (not Neutral or the player's), then two Discovers of
+    /// her 28 treasures (the second without the first pick), saved and cloned while pending; the Blade and the Hilt make Quel'Delar in the
+    /// hand; every treasure plays.</summary>
+    private static void Eudora()
+    {
+        var game = Wave2Play.New(CardClass.MAGE);
+        var p = game.Player1;
+        Wave2Play.Play(game, p, "VAC_464");
+        var quest = p.SecretZone.ModernQuests.SingleOrDefault(q => q.Card.Id == "VAC_464t");
+        Check(quest != null && quest.QuestTotalProgress == 3, "Eudora's Treasure Hunt is active (0 of 3)");
+        Wave2Play.Play(game, p, "CS2_182");
+        Wave2Play.Play(game, p, "CS2_024", game.Player2.Hero); // a Mage card
+        Check(quest.QuestProgress == 0, "Neutral and own-class cards do not count");
+        Wave2Play.Play(game, p, "CS2_065");
+        Wave2Play.Play(game, p, "CS2_235");
+        Check(quest.QuestProgress == 2 && p.Choice == null, "two other-class cards: 2 of 3");
+        Wave2Play.Play(game, p, "CS2_013");
+        var loot = SabberStoneCore.CardSets.Standard.Wave10CardsGen.EudoraLoot().Select(c => c.Id).ToHashSet();
+        Check(loot.Count == 28 && p.Choice != null && p.Choice.Choices.Count == 3 && p.Choice.Choices.All(i => loot.Contains(game.IdEntityDic[i].Card.Id))
+            && !p.SecretZone.ModernQuests.Contains(quest), "completed: a Discover of three of her 28 treasures");
+        SnapshotWhilePending("VAC_464t", game, p);
+        string first = game.IdEntityDic[p.Choice.Choices[0]].Card.Id;
+        Check(game.Process(ChooseTask.Pick(p, p.Choice.Choices[0])), "first treasure chosen");
+        Check(p.Choice != null && p.Choice.Choices.All(i => game.IdEntityDic[i].Card.Id != first && loot.Contains(game.IdEntityDic[i].Card.Id)), "a second Discover without the first pick");
+        Check(game.Process(ChooseTask.Pick(p, p.Choice.Choices[0])) && p.Choice == null, "second treasure chosen");
+        Check(p.HandZone.Count(c => loot.Contains(c.Card.Id)) == 2 || p.HandZone.Any(c => c.Card.Id == "VAC_464t31"), "two treasures in the hand");
+        var forge = Wave2Play.New();
+        var f = forge.Player1;
+        Core2026Proof.Add(f, "VAC_464t29");
+        Core2026Proof.Add(f, "VAC_464t30");
+        Check(f.HandZone.Count == 1 && f.HandZone[0].Card.Id == "VAC_464t31", "the Blade and the Hilt make Quel'Delar: " + string.Join(",", f.HandZone.Select(c => c.Card.Id)));
+        var errors = new List<string>();
+        foreach (var row in SabberStoneCore.CardSets.Standard.Wave10Treasures.Rows)
+            try { Choices(row.Eudora, 0, extraFoe: true); } catch (Exception error) { errors.Add(row.Eudora + " " + row.Name + ": " + error.GetBaseException().Message); }
+        Check(errors.Count == 0, "every Eudora treasure plays:\n" + string.Join("\n", errors));
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();

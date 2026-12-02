@@ -762,7 +762,7 @@ internal static class CardsWave9Proof
         Check(Wave9Whizbang.Wonderful.GroupBy(r => r.Class).All(g => g.Count() == 3 || g.Key == CardClass.WARLOCK && g.Count() == 2)
             && Wave9Whizbang.Wonderful.Length == 32, "three recipes per class, two for Warlock");
         var eudora = Cards.FromId("VAC_464");
-        Check(eudora != null && eudora.Collectible && !eudora.Implemented && AddedCards.WaveOf("VAC_464") == 0, "Treasure Hunter Eudora: an unscripted collectible row");
+        Check(eudora != null && eudora.Collectible && eudora.Implemented && AddedCards.WaveOf("VAC_464") == 10, "Treasure Hunter Eudora: a collectible row wave 10 scripts");
         foreach (bool golden in new[] { false, true })
         {
             var deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 29).Append(Cards.FromId("BOT_914")).ToList();
