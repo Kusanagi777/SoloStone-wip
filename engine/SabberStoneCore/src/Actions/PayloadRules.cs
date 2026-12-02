@@ -80,7 +80,7 @@ namespace SabberStoneCore.Actions
         public static void MarkCopy(IPlayable source, IPlayable copy)
         {
             MarkCopy(source.Controller, copy);
-            if ((copy.Game[Tracking] & 2) != 0 && source.Controller != copy.Controller) copy[CopyOriginal] = source.Id;
+            if ((copy.Game[Tracking] & 4) != 0 && source.Controller != copy.Controller) copy[CopyOriginal] = source.Id;
         }
         public static void MarkCopy(Controller sourceController, IPlayable copy)
         {
@@ -98,7 +98,9 @@ namespace SabberStoneCore.Actions
                 if (!seen.Add(card.Id)) continue;
                 if (card.Id == "EDR_491") tracking |= 1;
                 if (card.Id == "JAIL_430" || card.Id == "JAIL_432" || card.Id == "JAIL_433" || card.Id == "JAIL_434" || Wave6Rules.TracksOpponentCopies(card.Id)) tracking |= 2;
-                if (tracking == 3) break;
+                // Cards wave 6: only matches that can hold The Harvester of Envy record which entity a copy came from (no new tag elsewhere).
+                if (Wave6Rules.StealsCopyOriginals(card.Id)) tracking |= 4;
+                if (tracking == 7) break;
                 foreach (string id in card.Entourage) pending.Push(Cards.FromId(id));
                 if (game.LegacyPoolReplay) continue;
                 var declaration = OfflinePoolDeclarations.Cards.FirstOrDefault(source => source.CardId == card.Id);

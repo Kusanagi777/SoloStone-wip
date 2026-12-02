@@ -17,6 +17,9 @@ namespace SabberStoneCore.Actions
         internal static bool TracksOpponentCopies(string id) => id == "REV_011" || id == "CORE_REV_011" || id == "MAW_023" || id == "CORE_MAW_023"
             || id == "REV_246" || id == "CORE_REV_246";
 
+        /// <summary>REV_011 The Harvester of Envy (and its Core copy): steals the original of a copied card, so copies record their original.</summary>
+        internal static bool StealsCopyOriginals(string id) => id == "REV_011" || id == "CORE_REV_011";
+
         /// <summary>MAW_014 Prosecutor Mel'tranix: while its enchantment is on the controller, only the left-most and right-most cards of the hand can be played.</summary>
         internal static bool BlocksInnerHandCard(IPlayable card)
         {
