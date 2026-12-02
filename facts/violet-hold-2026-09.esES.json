@@ -13742,6 +13742,7 @@
 "VAC_925":["0aa2f88c","Al comienzo de tu próximo turno, invoca a_dos piratas 1/1 con_<b>Cargar</b>."],
 "VAC_926":["137875ff","Invoca 2 esbirros de tu mazo y les otorga <b>Embestir</b>. Vuelven al mazo al final de tu turno."],
 "VAC_926e":["49b97230","Vuelve al mazo al final_del_turno."],
+"VAC_926t":["e4a5201a","<b>Cargar</b>"],
 "VAC_927":["ecdf741c","Después de que ataque un pirata amistoso, otorga +1_p. de ataque a_tu héroe_este turno."],
 "VAC_927e":["9b3d0108","Ataque aumentado\neste turno."],
 "VAC_928":["a9bac3c4","Ambos jugadores roban 3 cartas. <b>Proscrito:</b> Solo las robas tú."],

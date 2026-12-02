@@ -13741,6 +13741,7 @@
 "VAC_925":["0aa2f88c","Ruft zu Beginn Eures nächsten Zuges 2_Piraten_(1/1) mit <b>Ansturm</b>_herbei."],
 "VAC_926":["137875ff","Ruft_2_Diener_aus_Eurem Deck herbei und verleiht ihnen <b>Eifer</b>. Sie kehren am Ende Eures_Zuges_zurück_in_Euer_Deck."],
 "VAC_926e":["49b97230","Kehrt am Ende des Zuges ins Deck zurück."],
+"VAC_926t":["e4a5201a","<b>Ansturm</b>"],
 "VAC_927":["ecdf741c","Verleiht Eurem Helden\n+1 Angriff in diesem_Zug, nachdem ein befreundeter Pirat_angegriffen_hat."],
 "VAC_927e":["9b3d0108","Erhöhter Angriff in diesem Zug."],
 "VAC_928":["a9bac3c4","Beide Spieler ziehen 3_Karten. <b>Außenseiter:</b> Nur Ihr zieht Karten."],

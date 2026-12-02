@@ -15400,6 +15400,7 @@
 {"id":"VAC_925","dbf":106582,"name":"Sigil of Skydiving","text":"At the start of your\nnext turn, summon two 1/1 Pirates with <b>Charge</b>.","textHash":"cabbad4bdb658f6b","tags":[[48,2],[183,1905],[199,14],[202,5],[203,1],[321,1],[1635,7],[1749,1]],"refs":[[197,1]]},
 {"id":"VAC_926","dbf":106583,"name":"Cliff Dive","text":"[x]Summon 2 minions\nfrom your deck and give\nthem <b>Rush</b>. They go back\nat the end of your turn.","textHash":"754dff321e4d8607","tags":[[48,6],[183,1905],[199,14],[202,5],[203,4],[321,1]],"refs":[[791,1]]},
 {"id":"VAC_926e","dbf":111677,"name":"Bungee Jumping","text":"Returns to deck at end of turn.","textHash":"dcee0f54936bd0f1","tags":[[32,1],[183,1905],[199,12],[202,6],[321,0]]},
+{"id":"VAC_926t","dbf":107830,"name":"Falling Illidari","text":"<b>Charge</b>","textHash":"35d95c5984eb1353","tags":[[45,1],[47,1],[48,1],[183,1905],[197,1],[199,14],[200,23],[202,4],[321,0]]},
 {"id":"VAC_927","dbf":106584,"name":"Adrenaline Fiend","text":"After a friendly Pirate attacks, give your hero\n+1 Attack this turn.","textHash":"352479163a223098","tags":[[32,1],[45,2],[47,2],[48,2],[183,1905],[199,14],[200,15],[202,4],[203,1],[321,1],[2522,1]]},
 {"id":"VAC_927e","dbf":109441,"name":"Adrenaline","text":"Increased Attack this turn.","textHash":"478a1cfb49e29463","tags":[[183,1905],[199,14],[202,6],[321,0],[338,1]]},
 {"id":"VAC_928","dbf":106591,"name":"Paraglide","text":"[x]Both players\ndraw 3 cards.\n<b>Outcast:</b> Only you do.","textHash":"879cb9c80bd1cb8a","tags":[[48,3],[183,1905],[199,14],[202,5],[203,3],[321,1],[1333,1]]},

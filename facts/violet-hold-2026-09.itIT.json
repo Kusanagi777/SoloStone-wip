@@ -13742,6 +13742,7 @@
 "VAC_925":["0aa2f88c","All'inizio del tuo turno successivo, evoca due Pirati 1/1 con <b>Carica</b>."],
 "VAC_926":["137875ff","Evoca 2 servitori dal tuo mazzo e fornisce loro <b>Assalto</b>. Tornano nel mazzo alla fine del tuo turno."],
 "VAC_926e":["49b97230","Torna nel mazzo alla fine del turno."],
+"VAC_926t":["e4a5201a","<b>Carica</b>"],
 "VAC_927":["ecdf741c","Dopo che un tuo\nPirata ha attaccato,\n+1 Attacco al tuo eroe per questo turno."],
 "VAC_927e":["9b3d0108","Attacco aumentato per questo turno."],
 "VAC_928":["a9bac3c4","Ogni giocatore pesca\n3 carte._<b>Ripudio:</b>\npeschi solo tu."],

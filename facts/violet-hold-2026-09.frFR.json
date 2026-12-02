@@ -13744,6 +13744,7 @@
 "VAC_925":["0aa2f88c","Au début de votre prochain tour, invoque deux Pirates_1/1 avec <b>Charge</b>."],
 "VAC_926":["137875ff","Invoque 2_serviteurs de votre deck et leur donne <b>Ruée</b>. Ils retournent dans le deck à la fin de votre tour."],
 "VAC_926e":["49b97230","Retourne dans le deck à la fin du tour."],
+"VAC_926t":["e4a5201a","<b>Charge</b>"],
 "VAC_927":["ecdf741c","Une fois qu’un Pirate allié a attaqué, donne +1_ATQ à_votre héros ou_héroïne."],
 "VAC_927e":["9b3d0108","ATQ pendant ce tour."],
 "VAC_928":["a9bac3c4","Vous et votre adversaire\npiochez 3_cartes.\n<b>Marginal_:</b> votre adversaire ne_pioche_pas."],

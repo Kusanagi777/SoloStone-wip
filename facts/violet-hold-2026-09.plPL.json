@@ -13734,6 +13734,7 @@
 "VAC_925":["0aa2f88c","Na początku twojej następnej tury przyzwij dwóch Piratów 1/1 z_<b>Szarżą</b>."],
 "VAC_926":["137875ff","Przyzwij_dwóch_stronników z twojej talii i_daj im <b>Zryw</b>. Na koniec twojej tury wracają do talii."],
 "VAC_926e":["49b97230","Na koniec tury wraca do talii."],
+"VAC_926t":["e4a5201a","<b>Szarża</b>"],
 "VAC_927":["ecdf741c","Gdy przyjazny Pirat zaatakuje, daj twojemu bohaterowi +1 do ataku w tej turze."],
 "VAC_927e":["9b3d0108","Zwiększony atak w tej turze."],
 "VAC_928":["a9bac3c4","Obaj gracze dobierają 3 karty.\n<b>Wyrzutek:</b> Tylko ty je dobierasz."],
