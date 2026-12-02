@@ -12,7 +12,8 @@ namespace SabberStoneCore.Actions
     /// Cards wave 8 (facts/README.md, tenth exception): the engine rules its cards need, each acting only when one of those cards is
     /// in the game. Razorscale's Cost floor (TTN_924), the recorded starting hand of Starlight Whelp (TTN_718) and Kologarn's
     /// stolen cards (TTN_330); batch X2: Celestial Aura's 10/10 (GDB_140), Repackage's box (TOY_879) and Pro Gamer's game of
-    /// Rock-Paper-Scissors (MIS_916). The scripts are in <c>CardSets/Standard/Wave8X1CardsGen.cs</c> and <c>Wave8X2CardsGen.cs</c>.
+    /// Rock-Paper-Scissors (MIS_916); batch X3: Dr. Stitchensew's chain (<see cref="StitchLast"/>). The scripts are in
+    /// <c>CardSets/Standard/Wave8X1CardsGen.cs</c>, <c>Wave8X2CardsGen.cs</c> and <c>Wave8X3CardsGen.cs</c>.
     /// No state of its own: what a rule needs is in entity tags.
     /// </summary>
     public static class Wave8Rules

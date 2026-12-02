@@ -153,10 +153,13 @@ namespace SabberStoneCore.CardSets.Standard
                 Trigger = new Trigger(TriggerType.AFTER_PLAY_MINION)
                 {
                     TriggerSource = TriggerSource.FRIENDLY,
-                    Condition = new Conditions.SelfCondition(me => me.Game.CurrentEventData?.EventSource is Minion played && played != me
-                        && played.Card.IsRace(Race.MECHANICAL)),
+                    // The condition reads the played minion; the task skips Mimiron's own play.
+                    Condition = Conditions.SelfCondition.IsRace(Race.MECHANICAL),
                     SingleTask = Cust((game, controller, source, target) =>
-                        AddRandomToHand(game, controller, source, Gadgets.Select(Cards.FromId).ToArray()))
+                    {
+                        if (game.CurrentEventData?.EventSource is Minion played && played.Id != source.Id)
+                            AddRandomToHand(game, controller, source, Gadgets.Select(Cards.FromId).ToArray());
+                    })
                 }
             }));
             // TTN_920t5 SPELL 0: the next card you play this turn costs (2) less (TTN_920e2 on your hero for the turn)
