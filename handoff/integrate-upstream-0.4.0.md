@@ -1448,8 +1448,9 @@ Unverified readings (wiki silent; the simplest reading consistent with the text,
   choice), Secret Passage, Silas Darkmoon's "This Way" (the second rotation under Brann is not modelled), SW_322 progress once per cast.
 
 Owner steps:
-- **Renathal's 40-card deck**: Prince Renathal's 40 Health is done (Start of Game); the deck size 40 (DECK_RULE_MOD_DECK_SIZE) is
-  a deck-building rule the deck builder or the launcher has to allow.
+- **Renathal's 40-card deck**: Prince Renathal's 40 Health is done (Start of Game); the deck size 40 is read from tag 997 by
+  `FabledRules.DeckSize` (as for Azalina and Rafaam) and the plugin's vendor fallback lists REV_018 and CORE_REV_018; check the
+  client's deck builder accepts 40 cards.
 - **Guess and clue screens** (Suspicious cards, Peddler, Murloc Holmes, Envoy of Lazul, Stelina, Coilfang Constrictor, Jandice):
   the engine offers an ordinary choice (the real card and decoys); the client presentation is the owner's.
 - **Algalon's Vision**: the two option rows are an ordinary choice; the client does not show the top card.
@@ -1458,6 +1459,26 @@ Owner steps:
   Harth Stonebrew): they need the deck builder (modules, starting-deck lists, Treasure decks), not the engine.
 - C'Thun the Shattered's pieces count in controller tag 35972 (no "@/4" display on the pieces); the client-tier `CardFactsProof`
   count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 5).
+
+End of wave: the first full run (13 of 18: engine-proof, goldens, ai-golden, recipe-picker and launcher failing) found these,
+fixed in the end-of-wave commits:
+- An extra `ProcessTasks` after every Hero Power (L6's Wave6Rules hook) opened an empty resolution frame and moved the history's
+  resolution ids of every game that used a Hero Power: the second pass runs only when a wave-6 Hero Power rule acted.
+- The 17 new Card flags and hooks moved the bytes of every encoded history definition: definition version 9, written only when set.
+- L5's copy tracking tagged every copy (tag 35951) in matches with a JAIL_43x copy reader (two pinned private-return replays):
+  tracking bit 4, set only when The Harvester of Envy (REV_011, CORE_REV_011) is reachable.
+- `VAC_926t` had been dropped from `Wave4Support` (CardFactsProof's text-hash count): restored. A span `Reverse` did not build for
+  netstandard2.1 (recipe-picker). WW_053 (copies of the opponent's plays last turn) skips plays a fair view cannot see. RLK_527e2 without
+  an expiry turn no longer lapses at once (summon-timing sweep).
+- Pins explained by the wave: MagneticTask cards 24 -> 27, twenty exact-printing sites on the reprint-identity allow list, two
+  wave-6 enchantments that move but do not destroy their minion (DoomedMinionTests), ruRU placeholder mismatch + AV_258t2,
+  Renathal in the vendor deck-size fallback.
+- Checked, no change needed: Discover recording in `DiscoverToHand` moved no golden (kept: those choices are Discovers);
+  the "spells can't target heroes" filter acts only while RLK_218e3 is on the controller; the 46 stubs moved out of the
+  DRG/ULD/GVG/TGT set files each have their wave-6 script, and every non-token one is in the wave-6 lists behind the gate.
+After the fixes all 18 suites pass, `progression` passes except its one root-only check (run with that check skipped locally),
+the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the
+NPC-AI tables match the card set.
 
 ## 10. The DAL_774 fix
 
