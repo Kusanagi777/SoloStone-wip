@@ -150,9 +150,11 @@ namespace SabberStoneCore.Actions
 
         private static bool NeedsTarget(Card option) => option.RequiresTarget || option.RequiresTargetIfAvailable || option.MustHaveTargetToPlay;
 
-        /// <summary>The choices Uluu can gain in the game's format: the options of the collectible Choose One cards legal in it, each once.</summary>
+        /// <summary>The choices Uluu can gain in the game's format: the options of the collectible Choose One cards legal in it, each once
+        /// (one card per identity, so a Classic copy does not add its original's options a second time).</summary>
         internal static List<Card> UluuPool(Game game) => Cards.All
             .Where(c => c.Collectible && c.ChooseOne && c.Implemented && !UluuExcluded.Contains(c.Name) && Cards.IsFormatLegal(c, game.FormatType))
+            .OrderBy(c => c.Id, StringComparer.Ordinal).GroupBy(c => c.Identity).Select(g => g.First())
             .SelectMany(Loader.ChooseOneOptions.Resolve).Where(o => o != null && o.Implemented)
             .GroupBy(o => o.Id, StringComparer.Ordinal).Select(g => g.First()).OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
 
@@ -187,8 +189,14 @@ namespace SabberStoneCore.Actions
         /// <summary>The C'Thun group's generation tag (3633: the C'Thun cards and Eyestalk of C'Thun carry it).</summary>
         public const GameTag CthunGroupTag = (GameTag)3633;
 
-        /// <summary>The C'Thun group (the owner's notes): the cards that carry tag 3633, and C'Thun OG_280, whose base row predates the tag.</summary>
-        public static bool InCthunGroup(Card card) => card != null && (card[CthunGroupTag] != 0 || card.Id == "OG_280");
+        /// <summary>The Whispers of the Old Gods rows of the group whose base rows predate tag 3633 (the current data tags them all):
+        /// C'Thun, Klaxxi Amber-Weaver, C'Thun's Chosen, Twilight Geomancer, Dark Arakkoa, Usher of Souls, Crazed Worshipper, Hooded
+        /// Acolyte and Skeram Cultist.</summary>
+        private static readonly HashSet<string> CthunUntagged = new HashSet<string>(StringComparer.Ordinal)
+            { "OG_280", "OG_188", "OG_283", "OG_284", "OG_293", "OG_302", "OG_321", "OG_334", "OG_339" };
+
+        /// <summary>The C'Thun group (the owner's notes): the cards that carry tag 3633, and the OG rows of the group without it.</summary>
+        public static bool InCthunGroup(Card card) => card != null && (card[CthunGroupTag] != 0 || CthunUntagged.Contains(card.Id));
 
         /// <summary>True when one of the player's starting deck cards is of the C'Thun group.</summary>
         public static bool StartedWithCthun(Controller controller) => controller != null && controller.DeckCards.Exists(InCthunGroup);

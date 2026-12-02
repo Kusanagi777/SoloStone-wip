@@ -60,8 +60,9 @@ namespace SabberStoneCore.CardSets.Standard
             })
         });
 
+        /// <summary>A form's fixed list (Portals, Plagues, Ranked spells): a specific pool, generated in any format (as Lackeys).</summary>
         private static Card[] Ids(IEnumerable<string> ids, IEntity source) => ids.Select(Cards.FromId)
-            .Where(c => c != null && Cards.IsFormatLegal(c, source.Game.FormatType)).ToArray();
+            .Where(c => c != null && c.Implemented).ToArray();
 
         private static void AddStudents(Dictionary<string, CardDef> cards)
         {
@@ -307,12 +308,12 @@ namespace SabberStoneCore.CardSets.Standard
             Wave10Whizbang.AddAll(cards);
 
             // ---------------------------------------------------------------------------------------- WON_144 Eyestalk of C'Thun
-            // MINION 4 1/4 (Neutral): Taunt, Lifesteal. Whenever your C'Thun gains Attack or Health, this does too (wherever it is): the
+            // MINION 4 1/1 (Neutral): Taunt, Lifesteal. Whenever your C'Thun gains Attack or Health, this does too (wherever it is): the
             // rituals' buffs (RitualTask) and plain buffs on a C'Thun in play (Generic.AddEnchantmentBlock), Wave10Rules.EyestalksGain
             cards.Add(Wave10Rules.Eyestalk, new CardDef());
 
             // ---------------------------------------------------------------------------------------- GDB_854 Uluu, the Everdrifter
-            // MINION 4 5/? (Druid, Beast, Legendary): each turn this is in your hand, gain two random Choose One choices (at the start of its
+            // MINION 4 5/4 (Druid, Beast, Legendary): each turn this is in your hand, gain two random Choose One choices (at the start of its
             // owner's turn: Wave10Rules.UluuShift; the owner's notes); before its first choices it has no Choose One effect
             cards.Add("GDB_854", new CardDef(new Power
             {
