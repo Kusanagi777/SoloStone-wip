@@ -75,6 +75,10 @@ public static class DoomedMinionTests
         // of turn, a board-wide sweep; Curse of Flame's mark (ULDA_BOSS_67p2e) deals 5 damage to every character if the
         // marked minion lives, which kills this 4/5 host but destroys nothing that survives 5 damage.
         other.UnionWith(new[] { "DALA_724e", "ULDA_BOSS_67p2e" });
+        // Cards wave 6: Cliff Dive's VAC_926e puts its minion back into the deck at the end of the turn, and the Amulet of
+        // Passions' VAC_959t01e returns a stolen minion to its owner at the end of a turn (a control swap like Shadow Madness):
+        // the host leaves this board but is not destroyed.
+        other.UnionWith(new[] { "VAC_926e", "VAC_959t01e" });
         var missed = died.Except(detected).Except(other).ToArray();
         Check(missed.Length == 0, "an enchantment the engine destroys its minion with is not detected: " + string.Join(",", missed));
         var wrong = detected.Except(died).ToArray();

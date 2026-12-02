@@ -95,7 +95,8 @@ static partial class Program
             }
             // Cards wave 4 adds four overlay rows whose ruRU translation has other numbers: AV_281, TOY_382t, WORK_008, YOP_023.
             // Cards wave 5 adds two more (Honorable Kill cards of Onyxia's Lair): ONY_010, ONY_014.
-            Check(JsonList(JsonDocument.Parse(File.ReadAllBytes(FactsFile("violet-hold-2026-09.ruRU.json"))).RootElement.GetProperty("tokenMismatch")).SequenceEqual(new[]{"DALA_BOSS_45h","AV_281","BE_854","JAIL_515","ONY_010","ONY_014","TOY_382t","WORK_008","YOP_023"}),"ruRU placeholder mismatches, as pinned: DALA_BOSS_45h AV_281 BE_854 JAIL_515 ONY_010 ONY_014 TOY_382t WORK_008 YOP_023");
+            // Cards wave 6 adds one: Bru'kan's Water Invocation (AV_258t2), whose ruRU text has another number.
+            Check(JsonList(JsonDocument.Parse(File.ReadAllBytes(FactsFile("violet-hold-2026-09.ruRU.json"))).RootElement.GetProperty("tokenMismatch")).SequenceEqual(new[]{"DALA_BOSS_45h","AV_258t2","AV_281","BE_854","JAIL_515","ONY_010","ONY_014","TOY_382t","WORK_008","YOP_023"}),"ruRU placeholder mismatches, as pinned: DALA_BOSS_45h AV_258t2 AV_281 BE_854 JAIL_515 ONY_010 ONY_014 TOY_382t WORK_008 YOP_023");
 
             // The real engine: a translation is only good while the engine plays the English it was made from.
             var rewritten=new SortedSet<string>(StringComparer.Ordinal); int compared=0;
