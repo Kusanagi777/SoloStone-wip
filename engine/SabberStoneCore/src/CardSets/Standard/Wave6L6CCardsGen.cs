@@ -29,7 +29,7 @@ namespace SabberStoneCore.CardSets.Standard
     /// <summary>Cards wave 6, batch L6, part C: Darkmoon Faire, Scholomance, Stormwind, Barrens and Sunken City cards that earlier waves left out.</summary>
     public static class Wave6L6CCardsGen
     {
-        private static Action<Game, Controller, IEntity, IPlayable, int[]> SilasTurn, GuidancePick, SphereChoice, StelinaPick, NetsSecond, YoinkApplied;
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> SilasTurn, GuidancePick, SphereChoice, StelinaPick, NetsSecond, YoinkApplied, JandicePick;
         private const GameTag PassageSlot = (GameTag)35980;      // 35980..35989: the entity ids of the hand that was set aside
         private const GameTag CThunPieces = (GameTag)35972;      // bits of the C'Thun pieces cast (controller)
         private const GameTag CThunBroken = (GameTag)35973;      // 1 while the controller's C'Thun was broken at the start of the game
@@ -345,6 +345,42 @@ namespace SabberStoneCore.CardSets.Standard
                     SingleTask = Cust((game, controller, source, target) => { foreach (var power in controller.HeroPowers) power.IsExhausted = false; })
                 }
             }));
+
+            // ---- SCH_351 Jandice Barov ----
+            // SCH_351 MINION 5 2/2 (Priest/Rogue, Legendary): Battlecry: summon two random 5-Cost minions; secretly pick one that dies when it takes damage (SCH_351e)
+            JandicePick = Follow("SCH_351", (game, controller, source, chosen, data) =>
+            {
+                if (chosen is Minion m && m.Zone == m.Controller.BoardZone) Enchant(game, "SCH_351e", source, m);
+            });
+            cards.Add("SCH_351", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var ids = new List<int>();
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var m = SummonRandomCost(game, controller, source, c => c.Cost == 5, SummonSide.RIGHT);
+                        if (m != null) ids.Add(m.Id);
+                    }
+                    ChooseAmong(controller, source, ids, JandicePick);
+                })
+            }));
+            cards.Add("SCH_351a", new CardDef());
+            cards.Add("SCH_351b", new CardDef());
+            cards.Add("SCH_351e", new CardDef(new Power
+            {
+                Enchant = new Enchant(),
+                Trigger = new Trigger(TriggerType.TAKE_DAMAGE)
+                {
+                    TriggerSource = TriggerSource.ALL,
+                    Condition = new SelfCondition(me => me.AppliedEnchantments?.Any(e => e.Card.Id == "SCH_351e") == true),
+                    SingleTask = Cust((game, controller, source, target) =>
+                    {
+                        if (target is Minion m && !m.ToBeDestroyed) m.Destroy();
+                    })
+                }
+            }));
+            cards.Add("SCH_351e2", new CardDef());
 
             // ---- DMF_254 C'Thun, the Shattered ----
             // DMF_254 MINION 10 6/6 (Neutral, Legendary): Start of Game: break into pieces (four spells shuffled into your deck). Battlecry: deal 30 damage randomly split among all enemies

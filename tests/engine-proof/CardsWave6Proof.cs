@@ -257,6 +257,66 @@ internal static class CardsWave6Proof
     /// <summary>Batch L3: Imposters that change each turn in the hand, an adjacent card played, cards counted from Discover and the history,
     /// Locations with a Deathrattle, a Cleave that reaches the hero, double damage rules, timed Secrets, Pebbly Page and Poisoned Blade.</summary>
     // Batch L5: the rule hooks (spell targets, health floor, one-use cost rule filters, time travel, Dormant revival, chained entity choices).
+    // Batch L6: the rule hooks (smashing a minion into the hero, half damage, Hunter shots at minions, a frozen immunity, a second hero attack
+    // at minions only, Abyssal Curses that count up, a Hero Power that swaps back, the Invocations that swap each turn).
+    private static void MechanicsL6()
+    {
+        // The Unstoppable Force: after the hero attacks a minion that survives, the minion is smashed into the enemy hero for its Attack.
+        var game = Wave2Play.New(); var player = game.Player1;
+        Wave2Play.Play(game, player, "AV_202");
+        var golem = Wave2Play.Summon(game.Player2, "CS2_186");
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroAttackTask.Any(player, golem));
+        Check(game.Player2.Hero.Damage == 7, "The Unstoppable Force: the surviving minion hit the enemy hero for its Attack: " + game.Player2.Hero.Damage);
+        // The Immovable Object: the hero takes half damage rounded up, and the weapon keeps its Durability.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "AV_146");
+        player.Hero.Armor = 0;
+        player.Hero.TakeDamage(player.Hero, 5);
+        Check(player.Hero.Damage == 3, "The Immovable Object: 5 damage became 3: " + player.Hero.Damage);
+        // Living Dragonbreath: its controller's minions cannot be Frozen, the enemy's can.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "DRG_068");
+        var friend = Wave2Play.Summon(player, "CS2_182"); var foe = Wave2Play.Summon(game.Player2, "CS2_182");
+        friend.IsFrozen = true; foe.IsFrozen = true;
+        Check(!friend.IsFrozen && foe.IsFrozen, "Living Dragonbreath: friendly minions cannot be Frozen");
+        // Multi-Strike: the hero attacks a second time, at an enemy minion only.
+        game = Wave2Play.New(); player = game.Player1;
+        var a = Wave2Play.Summon(game.Player2, "CS2_186"); Wave2Play.Summon(game.Player2, "CS2_186");
+        Wave2Play.Play(game, player, "CS2_106");
+        Wave2Play.Play(game, player, "TSC_006");
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroAttackTask.Any(player, a));
+        Check(player.Hero.CanAttack && !player.Hero.ValidAttackTargets.Any(t => t is Hero), "Multi-Strike: a second attack, at minions only");
+        // Abyssal Curses: each one given to a player deals 1 more; they leave the hand after 2 turns.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "TSC_955"); Wave2Play.Play(game, player, "TSC_955");
+        Check(game.Player2.HandZone.Select(c => c[GameTag.TAG_SCRIPT_DATA_NUM_1]).OrderBy(n => n).SequenceEqual(new[] { 1, 2 }), "Abyssal Curse: 1 and 2 damage");
+        Wave2Play.End(game);
+        Check(game.Player2.Hero.Damage == 3, "Abyssal Curses dealt 1 + 2 at the start of the turn: " + game.Player2.Hero.Damage);
+        // Hero Power shots at minions with a Steamwheedle Sniper.
+        var hunter = new Game(new SabberStoneCore.Config.GameConfig { RandomSeed = 1, StartPlayer = 1, Shuffle = false, SkipMulligan = true, FormatType = FormatType.FT_WILD,
+            Player1HeroClass = CardClass.HUNTER, Player2HeroClass = CardClass.MAGE,
+            Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(), Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList() });
+        hunter.StartGame(); player = hunter.Player1; player.BaseMana = 10;
+        var target = Wave2Play.Summon(hunter.Player2, "CS2_186");
+        Wave2Play.Play(hunter, player, "GVG_087");
+        hunter.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(player, target));
+        Check(target.Damage == 2 && hunter.Player2.Hero.Damage == 0, "Steamwheedle Sniper: the Hero Power hit the chosen minion");
+        // Yoink!: the Discovered Hero Power costs (0) and swaps back after two uses.
+        game = Wave2Play.New(); player = game.Player1;
+        string original = player.Hero.HeroPower.Card.Id;
+        Wave2Play.Play(game, player, "BAR_323");
+        if (player.Choice != null) game.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(player, player.Choice.Choices[0]));
+        Check(player.Hero.HeroPower.Card.Id != original && player.Hero.HeroPower.Cost == 0, "Yoink!: a new Hero Power that costs (0)");
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(player)); player.Hero.HeroPower.IsExhausted = false;
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(player));
+        Check(player.Hero.HeroPower.Card.Id == original, "Yoink!: swapped back after two uses");
+        // Bru'kan: the Hero Power swaps to another Invocation at the start of its owner's turn.
+        game = Wave2Play.New(); player = game.Player1;
+        new SabberStoneCore.Tasks.SimpleTasks.ReplaceHeroPower(Cards.FromId("AV_258pt3")).Process(game, player, player.Hero, null, new SabberStoneCore.Model.TaskStack { Playables = new List<IPlayable>() });
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(player.Hero.HeroPower.Card.Id != "AV_258pt3" && player.Hero.HeroPower.Card.Id.StartsWith("AV_258", StringComparison.Ordinal), "Bru'kan: another Invocation at the next turn start");
+    }
+
     private static void MechanicsL5()
     {
         // Silvermoon Arcanist: the controller's spells cannot target heroes this turn (the options and the check).
@@ -575,6 +635,7 @@ internal static class CardsWave6Proof
         MechanicsL3();
         MechanicsL4();
         MechanicsL5();
+        MechanicsL6();
         Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used, batch L2 rules");
     }
 
