@@ -878,6 +878,8 @@ public sealed class FairBotState
                 actor.NativeTags.Remove(tag);
         // Cards wave 9: Rhythm and Roots' secret option and the Demon Nemsy drew are the opponent's alone.
         SabberStoneCore.Actions.Wave9Rules.RedactForViewer(copy, owner);
+        // Cards wave 10: whether the opponent drew a Transfer Student (a game tag) is theirs alone.
+        SabberStoneCore.Actions.Wave10Rules.RedactForViewer(copy);
         RedactHiddenTargetEnchantments(copy);
 #endif
 #if !ENGINE_SOURCE

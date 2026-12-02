@@ -271,6 +271,16 @@ namespace SabberStoneCore.Actions
         /// <summary>SCH_199's hand entry: the game starts reading its Transfer Students (Game.AuraUpdate turns it into its first form).</summary>
         internal static void StudentEntered(IPlayable student) => student.Game[TransferGame] = 1;
 
+        /// <summary>
+        /// A viewer's fair view (the bot's search): the game tag <see cref="TransferGame"/> would tell the viewer that the opponent drew a
+        /// Transfer Student. It is dropped: every Transfer Student already in a hand has its first form (Game.AuraUpdate), and one the
+        /// view's own simulation puts in a hand sets it again (StudentEntered).
+        /// </summary>
+        public static void RedactForViewer(Game view)
+        {
+            if (view[TransferGame] != 0) view[TransferGame] = 0;
+        }
+
         /// <summary>Game.AuraUpdate (only in a game that had a Transfer Student in a hand): a Transfer Student that entered a hand as its
         /// printed card becomes its first form (the first variant row; the owner's rule's starting effect), seen in its first cycle.</summary>
         private static void RefreshStudents(Game game)
