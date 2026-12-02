@@ -117,7 +117,7 @@ namespace SabberStoneCore.Actions
         private static void CelestialRefresh(Controller player)
         {
             int remembered = player[CelestialTarget];
-            Spell aura = player.SecretZone.Count == 0 ? null : player.SecretZone.Auras.FirstOrDefault(s => s.Card.Id == "GDB_140");
+            Spell aura = player.SecretZone.Auras.FirstOrDefault(s => s.Card.Id == "GDB_140");
             if (aura == null && remembered == 0) return;
             Minion single = null;
             if (aura != null && player.BoardZone.CountInteractable(m => !m.IsDead) == 1)

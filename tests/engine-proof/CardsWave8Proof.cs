@@ -446,10 +446,144 @@ internal static class CardsWave8Proof
         Check(mage.Card.SpellPower == 2 && mage.Card[GameTag.POISONOUS] == 1 && mage.Card[GameTag.BATTLECRY] == 0, "Mageroyal: Spell Damage +2, no Battlecry");
     }
 
+    // ------------------------------------------------------------------------------------------------ mechanics (batch X2)
+    /// <summary>Celestial Aura: the only minion is set to 10/10 once (damage kept), loses it with a second minion, gets it again
+    /// when alone again, and loses it when the Aura ends after three of its owner's turns.</summary>
+    private static void CelestialAura()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1;
+        var yeti = Wave2Play.Summon(p1, "CS2_182");
+        yeti.Damage = 2;
+        Wave2Play.Play(game, p1, "GDB_140");
+        bool Marked(Minion m) => m.AppliedEnchantments != null && m.AppliedEnchantments.Any(e => e.Card.Id == Wave8Rules.Celestial);
+        Check(yeti.AttackDamage == 10 && yeti.BaseHealth == 10 && yeti.Health == 8 && Marked(yeti), "Celestial Aura: the damaged Yeti is a 10/8 of 10 Health: "
+            + yeti.AttackDamage + "/" + yeti.Health);
+        var copies = new[] { game.CloneExact(history: true), Game.LoadSnapshot(game.SaveSnapshot()) };
+        var raptor = Wave2Play.Summon(p1, "CS2_172");
+        game.AuraUpdate();
+        Check(yeti.AttackDamage == 4 && yeti.BaseHealth == 5 && yeti.Health == 3 && !Marked(yeti), "a second minion: the Yeti is a damaged 4/5 again");
+        foreach (var g in copies)
+        {
+            var y = (Minion)g.IdEntityDic[yeti.Id];
+            Check(y.AttackDamage == 10 && y.Health == 8 && g.Player1[Wave8Rules.CelestialTarget] == yeti.Id, "the 10/10 survives a clone and a snapshot");
+            Wave2Play.Summon(g.Player1, "CS2_172"); g.AuraUpdate();
+            Check(y.AttackDamage == 4 && y.Health == 3, "a copy reverts the Yeti alike");
+        }
+        Core2026Proof.Kill(game, raptor);
+        Check(yeti.AttackDamage == 10 && yeti.Health == 8, "alone again: 10/10 again");
+        Generic.AddEnchantmentBlock(game, Cards.FromId("CS2_087e"), yeti, yeti); // Blessing of Might: +3 Attack
+        var wisp = Wave2Play.Summon(p1, "CS2_231"); game.AuraUpdate();
+        Check(yeti.AttackDamage == 7 && yeti.Health == 3, "a buff after the set stays when the 10/10 ends: " + yeti.AttackDamage);
+        Core2026Proof.Kill(game, wisp);
+        for (int i = 0; i < 4; i++) Wave2Play.End(game);
+        Check(yeti.AttackDamage == 10, "alone again, the Yeti is set to 10/10 again (over the buff); two turns later the Aura still holds: " + yeti.AttackDamage);
+        Wave2Play.End(game); // the third end of its owner's turn
+        game.AuraUpdate();
+        Check(yeti.AttackDamage == 7 && !Marked(yeti) && p1[Wave8Rules.CelestialTarget] == 0, "the Aura ends after three turns: the Yeti is no longer 10/10");
+    }
+
+    /// <summary>Pro Gamer: your pick stays on the Pro Gamer; at the start of the opponent's turn the opponent picks, the winner
+    /// draws two cards, a tie does nothing; a Pro Gamer that left play asks nothing.</summary>
+    private static void ProGamer()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1; var p2 = game.Player2;
+        var gamer = Wave2Play.Play(game, p1, "MIS_916");
+        Answer(game, e => e.Card.Id == "MIS_916a", "Pro Gamer: Rock");
+        var mark = gamer.AppliedEnchantments?.FirstOrDefault(e => e.Card.Id == Wave8Rules.RoshamboMark);
+        Check(mark != null && mark[GameTag.TAG_SCRIPT_DATA_NUM_1] == 1 && NoDecision(game), "Pro Gamer keeps Rock");
+        Wave2Play.End(game);
+        Check(p2.Choice != null && p2.Choice.Choices.Select(id => game.IdEntityDic[id].Card.Id).SequenceEqual(Wave8Rules.Roshambo), "the opponent chooses at the start of the turn");
+        var copies = new[] { game.CloneExact(history: true), Game.LoadSnapshot(game.SaveSnapshot()) };
+        void Choose(Game g, string id, string label)
+        {
+            var p = g.Player2;
+            int h1 = g.Player1.HandZone.Count, h2 = p.HandZone.Count;
+            Pick(g, p, id);
+            int win = id == "MIS_916c" ? 1 : id == "MIS_916b" ? 2 : 0;
+            Check(g.Player1.HandZone.Count == h1 + (win == 1 ? 2 : 0) && p.HandZone.Count == h2 + (win == 2 ? 2 : 0) && p.Choice == null
+                && !g.IdEntityDic[gamer.Id].AppliedEnchantments.Any(e => e.Card.Id == Wave8Rules.RoshamboMark), label);
+        }
+        Choose(game, "MIS_916c", "Rock beats Scissors: the Pro Gamer player draws two");
+        Choose(copies[0], "MIS_916b", "Paper beats Rock: the opponent draws two (a clone)");
+        Choose(copies[1], "MIS_916a", "Rock against Rock: nothing (a snapshot)");
+        var gone = Wave2Play.New();
+        var dead = Wave2Play.Play(gone, gone.Player1, "MIS_916");
+        Answer(gone, e => e.Card.Id == "MIS_916b", "Pro Gamer: Paper");
+        Core2026Proof.Kill(gone, (Minion)dead);
+        Wave2Play.End(gone);
+        Check(gone.Player2.Choice == null, "the Pro Gamer died before the opponent's turn: no game");
+    }
+
+    /// <summary>Grunty: four random Murlocs are summoned and each, left to right, attacks the enemy minion the player picks.</summary>
+    private static void Grunty()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1;
+        var ogres = Enumerable.Range(0, 3).Select(_ => Wave2Play.Summon(game.Player2, "CS2_200")).ToArray(); // 6/7
+        var grunty = Wave2Play.Play(game, p1, "SC_013");
+        var murlocs = p1.BoardZone.Where(m => m.Id != grunty.Id).ToArray();
+        Check(murlocs.Length == 4 && murlocs.All(m => m.Card.IsRace(Race.MURLOC)) && p1.Choice != null
+            && p1.Choice.Choices.OrderBy(i => i).SequenceEqual(ogres.Select(o => o.Id).OrderBy(i => i)), "Grunty summons four Murlocs and asks for an enemy minion");
+        Wave2Play.RoundTrip(game, "Grunty's picks", g =>
+        {
+            int picks = 0;
+            while (g.Player1.Choice != null && picks < 8)
+            {
+                Check(g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(g.Player1, g.Player1.Choice.Choices.Last())), "Grunty pick");
+                picks++;
+            }
+            Check(picks <= 4 && murlocs.All(m => g.IdEntityDic[m.Id] is Minion x && (x.Zone.Type == Zone.GRAVEYARD || x.NumAttacksThisTurn > 0)),
+                "each Murloc attacked a picked enemy minion: " + picks + " picks");
+        });
+    }
+
+    /// <summary>Repackage: all minions leave the game (no Deathrattle) into a box shuffled into the opponent's deck; playing the box
+    /// adds them to its player's hand, in order.</summary>
+    private static void Repackage()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1; var p2 = game.Player2;
+        var yeti = Wave2Play.Summon(p1, "CS2_182"); var raptor = Wave2Play.Summon(p1, "CS2_172"); var egg = Wave2Play.Summon(p2, "FP1_007");
+        Generic.AddEnchantmentBlock(game, Cards.FromId("CS2_087e"), yeti, yeti);
+        int deck = p2.DeckZone.Count;
+        Wave2Play.Play(game, p1, "TOY_879");
+        var box = p2.DeckZone.FirstOrDefault(c => c.Card.Id == "TOY_879t");
+        Check(p1.BoardZone.Count == 0 && p2.BoardZone.Count == 0 && p2.DeckZone.Count == deck + 1 && box != null && box[GameTag.TAG_SCRIPT_DATA_NUM_1] == 3
+            && egg[Wave8Rules.BoxedIn] == box.Id, "Repackage: three minions in the box, no Deathrattle, the box in the opponent's deck");
+        Wave2Play.End(game);
+        Wave2Play.RoundTrip(game, "Repackaged Box", g =>
+        {
+            var p = g.Player2;
+            var held = g.IdEntityDic[box.Id];
+            if (held.Zone != p.HandZone) held = Generic.Draw(p, held);
+            Wave2Play.PlayHeld(g, p, held);
+            var added = p.HandZone.Skip(p.HandZone.Count - 3).Select(c => c.Card.Id).ToArray();
+            Check(added.SequenceEqual(new[] { "CS2_182", "CS2_172", "FP1_007" }) && p.HandZone.All(c => c.Controller == p)
+                && ((Minion)g.IdEntityDic[yeti.Id]).AttackDamage == 4 && g.IdEntityDic[yeti.Id][Wave8Rules.BoxedIn] == 0,
+                "the box adds the three minions, reset, to its player's hand in order: " + string.Join(",", added));
+        });
+    }
+
+    /// <summary>Fool's Gold: a Golden Pirate and a Golden Elemental, each of a class other than the hero's.</summary>
+    private static void FoolsGold()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1;
+        Wave2Play.Play(game, p1, "DEEP_022");
+        var got = p1.HandZone.ToArray();
+        Check(got.Length == 2 && got[0].Card.IsRace(Race.PIRATE) && got[1].Card.IsRace(Race.ELEMENTAL)
+            && got.All(c => c[GameTag.PREMIUM] == 1 && c.Card.Class != CardClass.MAGE && c.Card.Class != CardClass.NEUTRAL),
+            "Fool's Gold: a Golden Pirate and Elemental of other classes: " + string.Join(",", got.Select(c => c.Card.Id)));
+    }
+
     private static void Mechanics()
     {
         Razorscale(); ChaoticConsumption(); FightOverMe(); StarlightWhelp(); Kologarn(); Mixologist(); GolemShaper();
         Console.WriteLine("PASS cards wave 8 mechanics (X1): Razorscale, Chaotic Consumption, Fight Over Me, Starlight Whelp, Kologarn, Mixologist, Kazakus Golem Shaper");
+        CelestialAura(); ProGamer(); Grunty(); Repackage(); FoolsGold();
+        Console.WriteLine("PASS cards wave 8 mechanics (X2): Celestial Aura, Pro Gamer, Grunty, Repackage, Fool's Gold");
     }
 
     private static void Keys(IReadOnlyCollection<string> all)
