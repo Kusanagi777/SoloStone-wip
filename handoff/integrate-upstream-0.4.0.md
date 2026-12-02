@@ -1861,6 +1861,133 @@ drops nothing", expected as root; one first run also tripped `ArenaChecks.Stored
 rerun with no change: the check edits a randomly drafted run), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission
 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the plugin build (c-bosspilot-encounter) exits 0.
 
+## 9i. Cards wave 10 (8 cards)
+
+Branch `wip/cards-w10` (base `03cfd2c`), the last cards earlier waves left out, whose behaviour the owner supplied in his notes of
+2026-12-02 (owner approval 2026-12-02; `waves` entry 10, the twelfth exception of `facts/README.md`). The notes are the spec; where they
+leave a detail open the wave takes the simplest reading consistent with them and the card text (listed below). One rule is the owner's
+own, not retail's: Transfer Student's rotation. Eight cards are playable: 141 new overlay rows (7 card rows, no reprint rows, 134 support
+rows in `Wave10Support`) and one prior row, Treasure Hunter Eudora `VAC_464` (`Wave10PriorRows`: the overlay row wave 9 added
+unscripted, `Wave9UnscriptedRows` keeps listing it as wave 9's addition). The scripts are `CardSets/Standard/Wave10CardsGen.cs`,
+`Wave10Treasures.cs` (one script per treasure for both Kazakusan's and Eudora's rows), `Wave10Whizbang.cs` (the Experimental Decks)
+and `Actions/Wave10Rules.cs`; the proof is `CardsWave10Proof` (`--cards-wave10-only`, a mechanics check per card with clone and
+snapshot round trips). No new Card field, so definition version 9 is unchanged; one new zone field, `SecretZone._extraQuests` (the
+snapshot schema's field fingerprint moves with it: a snapshot saved by an earlier build is refused, by design). Private tags 36020 to
+36025 (`Wave10Rules`: Fortune, FortuneGame, SancUsedTurn, TransferSeenLo/Hi, TransferGame); the engine drops 36020-36039 from the wire.
+
+Engine hooks outside the card files (each acts only when a wave-10 card is in the game, or reads nothing otherwise):
+`Game.AuraUpdate` (`Wave10Rules.AuraRefresh`: Narain's Fortunes and Transfer Student's first form, each behind a game tag),
+`LocationRules.Complete` (Sanc'Azel's Location turns back after its use, by card id), `Playable.ChooseOne` (a Uluu holding its two
+choices), `Generic.AddEnchantmentBlock` and `RitualTask` (Eyestalk of C'Thun follows a C'Thun's gains), `RandomCardTask` and
+`Wave4M17CardsGen.RetailGeneratable` (the C'Thun generation rule, beside the Invoke rule), `SecretZone`, its enumerator,
+`QuestProgressTask`, `UldumRules.Advance`, the Dungeon Run quest step, `QuestRules.CanInstall`/`Install` and `QuestlineRules.Completed`
+(several legacy Quests), `Game.StartGame` (`Wave10Whizbang.PrepareStartingDecks` after Whizbang the Wonderful's).
+
+Cards and what they do:
+- Narain Soothfancy `VAC_420`: two Fortunes, copies of the deck's top card (the card itself, marked by the private Fortune tag); at each
+  aura update (`Game.AuraUpdate`) a held Fortune becomes the current top card (a draw, a shuffle, a card put on top), a Wisp `CS2_231`
+  for an empty deck; a Fortune that leaves the hand is an ordinary card. The refresh runs only in a game that had a Fortune (a game
+  tag) and never in a fair view (a projected history): the bot's own Fortune keeps the card the real game showed it, and its masked
+  deck order never turns into a Fortune; the human's Fortunes are hidden hand cards in the bot's view.
+- Sanc'Azel `VAC_923`: after it attacks (and survives) it is removed and its Location `VAC_923t` takes its place: Durability = its
+  Health, "+@ Attack" (script data 1) = its Attack. The Location gives a friendly minion +@ Attack and Rush (`VAC_923e2`) and, its
+  charge spent, turns back into the minion (Attack = the buff, Health = the Durability left). A Location form made again the same turn
+  after a use is closed (exhausted) until the owner's next turn. The owner's Blessing of Kings example is the proof's case.
+- Uluu, the Everdrifter `GDB_854`: at the start of its owner's turn in the hand, two random different choices replace the last ones,
+  from the options of the collectible Choose One cards legal in the game's format (not Druid of the Claw, of the Saber, of the Flame,
+  of the Swarm, of the Reef, of the Scythe, Shellshifter, Shan'do Wildclaw, Wardruid Loti or Fatespinner), never two that both need
+  a target; the card shows them (MODULAR_ENTITY_PART_1/2 = the choices' dbfs) and plays as a Choose One card (Fandral: both).
+- Eyestalk of C'Thun `WON_144`: a ritual's "Give your C'Thun ... (wherever it is)" (+X/+X, Blade of C'Thun's stats) and a plain buff
+  that raises a C'Thun in play (`OG_280`, `WON_135`) give each Eyestalk in the hand, the deck and play as much (`OG_282e`, once per
+  gain). The C'Thun generation rule did not exist: it is added as the Invoke rule is (`Wave10Rules.CthunGeneratable`): a card of the
+  C'Thun group (tag 3633, which the data puts on Eyestalk too, and C'Thun `OG_280`, whose base row predates the tag) is generated in
+  constructed only for a player whose deck started with one. The frozen legacy lists (Dungeon Run, replays) are not filtered.
+- Transfer Student `SCH_199` (the owner's rule): entering a hand it becomes its first form `SCH_199t`; at the start of each of its
+  owner's turns in the hand it turns into a random form of its 38 variant rows not yet seen in its own cycle (two entity tags; the
+  game's seeded random); a new cycle starts once all were seen. Outside the hand it keeps its form. Each form plays its row's text
+  (Battlecry damage or buffs, Deathrattles, Recruit, Adapt, Dormant, Corrupt `SCH_199t26` -> `t26t`, Overkill, Honorable Kill, Inspire,
+  Echo, Tradeable, Discovers of a set or a Year).
+- Treasure Hunter Eudora `VAC_464`: her Battlecry starts the Sidequest Eudora's Treasure Hunt `VAC_464t` (play 3 cards from other
+  classes); the reward is two Discovers of her 28 treasures (`VAC_464t2`..`t30` less `t13`, which has no row), the second without the
+  first pick. Blade and Hilt of Quel'Delar in the hand make Quel'Delar `VAC_464t31` (QuestRules' hand pairs).
+- Kazakusan `ONY_005`: with 4 other Dragons played this game (the hand card counts them in script data 1 for the client's "(X left!)"),
+  the deck is removed, then five Discovers of its 29 treasures, never one already picked, each shuffling two copies in (10 cards).
+  Its Blade and Hilt make Quel'Delar `ONY_005tc7`.
+- The treasures (Kazakusan's `ONY_005ta*`/`tb*`/`tc*` and Eudora's `VAC_464t*`, `Wave10Treasures`) each play their row's text; the
+  Dungeon Run versions were templates only (its Crusty gains double, its Spyglass has Echo: ours follow our rows). Eudora's rows have no
+  enchantment or token rows: both sets use Kazakusan's (`ONY_005ta2e`, `ta5t` Bloodhound, `ta7e`, `tb1e`, `tb2e`, `tb5t` Snake, `tb7e`,
+  `tb8e`, `tb9e`, `tc6e`); Spyglass's discount is `GILA_503e` and Holy Book's 10/10 `GILA_804e` (rows the file had); Eudora's Beastly
+  Beauty becomes her own `VAC_464t27t`. Dr. Boom's Boombox summons 7 Boom Bots `GVG_110t`; Annoy-o Horn fills the board with Annoying
+  Fan `ETC_109`, Annoy-o-Tron `GVG_085`, Annoy-o-Module `BOT_911`, Psych-o-Tron `OG_145` or Annoy-o-Troupe `ETC_321` (each at random).
+- Several legacy Quests (Quest Accepted!): `SecretZone` keeps legacy Quests begun beside its Quest slot (`ExtraQuests`); every progress
+  path advances and retires the Quest it belongs to; `Wave10Rules.BeginQuest` begins a legacy Quest or a Questline ignoring the one-Quest
+  rule, and a Questline so begun goes on to its next stage; every Quest played still meets the one-Quest rule (CanInstall counts the
+  Quests beside the slot). With no Quest begun that way every path is as before.
+- Splendiferous Whizbang `TOY_700`: a starting deck holding him (not in a Solo Adventure) becomes one of the 11 Experimental Decks at
+  random (the owner's lists; `Wave10Whizbang.Decks`), with the standard hero of the deck's class; the Questing Deck's 40 Health comes
+  from its Prince Renathal; the Rogue deck adds 8 different random Kazakusan treasures, not Mutating Injection, Pure Cold or Clockwork
+  Assistant (26); a golden Whizbang makes the hero and every card golden; the deck's Deck card (`TOY_700t1`..`t12`, not the scrapped
+  Copycat `t5`) is put in the set-aside zone, revealed; the Deck of Villains puts `TOY_700t12e` on the player (Lackeys cost (0)).
+  Quest Accepted! `TOY_700t14` starts in the hand (a Start of Game draw, as the Dungeon Run's "Start of Game: Draw this.") and begins
+  Unite the Murlocs, Corrupt the Waters and Command the Elements, then draws a Murloc and an Overload card. Wish `TOY_700t9t2` wishes as
+  Zephrys the Great (no duplicate condition). Moment of Discovery `TOY_700t` offers an affordable Druid spell, Druid minion and Neutral
+  minion. The Morphing Card `TOY_700t13` turns at the start of its owner's turn in the hand into a random Mage or Neutral card that costs
+  (1) less (`TOY_700t13e`, as Shifting Scroll). Card versions: the wiki's Core marks use the Core rows, its Legacy marks and every
+  unmarked card the original row (Darkbomb `GVG_015`, Emperor Thaurissan `BRM_028`, Call in the Finishers `CFM_310`, Prince Renathal
+  `REV_018`, Madame Lazul `DAL_729`, Arch-Villain Rafaam `DAL_422`, Gunslinger Kurtrus `WW_401` and the rest: `Wave10Whizbang.Decks`).
+
+Unverified readings (the owner's notes leave the detail open):
+- Narain: a Fortune copies the top card's card, not its enchantments; a Fortune's own enchantments are cleared when it changes (the
+  shifting rule); it changes at the next aura update after the top card changes.
+- Sanc'Azel: the Location's last charge destroys it (no 0-Health minion comes back); a minion that dies attacking does not change; the
+  closed Location is only exhausted (it opens at the owner's next turn, as "this turn" says).
+- Uluu: the two choices are different option rows, from the format's Choose One cards' options (deduplicated); "needs a target" is any
+  targeting requirement of the option row; before its first choices it plays with no Choose One effect; each turn's pair replaces the
+  last (the owner's simplest reading).
+- Eyestalk: "C'Thun gains" counts the ritual buffs (once, through the proxy, even with C'Thun in play) and a plain enchantment that
+  raises the Attack or Health of a C'Thun in play; auras and Silence are not gains; the gain is given as `OG_282e` (+Attack/+Health).
+- Transfer Student: the starting form is the first variant row in id order (`SCH_199t`, Divine Shield) once the card is in a hand; a
+  Transfer Student summoned without ever being in a hand plays as its printed row (no board effect); a new cycle starts from the current
+  form (the next pick is another); a form change keeps the card's enchantments. "Ranked spell" is a Rank 1 spell of the engine's rank
+  families; the Year of the Raptor is the sets 1946, 1952 and 1957, the Year of the Scarab the data's three sets after them (1980, 1988,
+  1994; the data names no year: owner to confirm); "Discover a <set> card" offers cards of the player's class or Neutral; "Dual Class"
+  is a card with exactly two classes in MULTIPLE_CLASSES.
+- Eudora: "cards from other classes" are class cards of a class other than the hero's (Neutral and the hero's class do not count); the
+  second Discover leaves out the first pick; Quel'Delar is assembled whenever the Blade and the Hilt are both in the hand.
+- Kazakusan: its Discover pool is the lookup's 29 rows (Quel'Delar included, as the owner's pointer to that table reads); "other
+  Dragons" counts Dragon cards its owner played (any Kazakusan played before counts).
+- Several Quests: a Quest whose card is already active is not begun again; Quests begun beside the slot do not take secret slots
+  (as the legacy Quest slot does not), unless a Sidequest is active (the existing rule).
+- Splendiferous Whizbang: the Deck card has no gameplay effect and is only revealed in the set-aside zone; "playable" (the Morphing Card)
+  is a card whose Cost less 1 is within the player's Mana at the turn start; Moment of Discovery's "you can afford" applies to all three
+  options; Wish has no duplicate condition.
+
+For the owner's live check (client-facing):
+- Narain: the Fortune in the hand changing card when the deck's top card changes (CHANGE_ENTITY), the Wisp for an empty deck; the
+  retail "Fortune" enchantment `VAC_420e1` is not attached (a type change would orphan it).
+- Sanc'Azel: the minion leaving and the Location `VAC_923t` appearing in its slot, its "+@ Attack" (script data 1) and Durability, the
+  way back; the closed Location.
+- Uluu: the card text "Choose One - {0}; or {1}." from MODULAR_ENTITY_PART_1/2 (the choices' dbfs, as the wave-8 Golems), and the Choose
+  One offer of the two option entities.
+- Eyestalk: the `OG_282e` enchantment ("Devotion of the Blade") on Eyestalk.
+- Transfer Student: the hand card changing form each turn (CHANGE_ENTITY; the base row's text never shows once in a hand).
+- Eudora: the Sidequest in the secret area (progress 0 of 3), the two Discovers, Quel'Delar's assembly in the hand.
+- Kazakusan: the "(X left!)" / "(Ready!)" text from script data 1 and the threshold tags; the deck removed and rebuilt.
+- Splendiferous Whizbang: the deck replaced before the opening hand; the Deck card shown (set-aside, revealed: whether the client shows it
+  to both players at the start is unchecked); the collection-side rules (the hero replaced, the other cards removed, "Experimental Deck",
+  the card back) are client steps (owner step), and the native collection has no wave card.
+- Several Quests: three Quests in the secret area at once (two legacy, one Questline), each with its progress.
+
+End of wave: the NPC-AI tables gain death or resummon rows for Wax Rager (both sets), Staff of Scales' Snake, Canopic Jars' enchantment and
+four Transfer Student forms, and attack-trigger rows for Sanc'Azel and both Beastly Beauties; `catalog-v1.json` and `encounters-v1.json`
+regenerate byte-identical (only the catalog report's card-file hash line moves). The full run found one failure: engine-proof's
+`ReprintIdentitySourceCheck` flagged the wave's twelve exact-id sites (Sanc'Azel's Location, Eyestalk, Transfer Student's rows, Eudora's
+treasures, Splendiferous Whizbang and the class hero, Uluu's dbf; none has a reprint); they are on its allow list with reasons, and
+engine-proof then passes in full (770 s). The other 17 suites pass (goldens and ai-golden unchanged), `progression` fails only its
+root-only check ("an unreadable profiles folder drops nothing", expected as root), the six verify suites pass (c-gen-9 111, c-sched-9
+74, c-admission 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the plugin build (c-bosspilot-encounter) exits 0.
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 9).
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.

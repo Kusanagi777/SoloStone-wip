@@ -203,6 +203,15 @@ internal static class ReprintIdentitySourceCheck
         ("CardSets/Standard/Wave9Whizbang.cs", "e.Card.Id == WhizbangId", "Whizbang the Wonderful BOT_914 in a starting deck by exact id (it has no reprint; Zayle's rule likewise)"),
         ("CardSets/Standard/Wave9Whizbang.cs", "owner.Hero.Card.Id != hero.Id", "the class's standard hero card by its exact id (a hero row has no reprint)"),
         ("CardSets/Standard/Wave9CardsGen.cs", "e.Card.Id == Wave9Rules.Unending", "Helya's player enchantment row TTN_850e1 by exact id (an enchantment has no reprint)"),
+        ("Actions/LocationRules.cs", "source.Card.Id == Wave10Rules.SancLocation", "Sanc'Azel's Location form VAC_923t by exact id (a token Location has no reprint)"),
+        ("Actions/Wave10Rules.cs", "m.Card.Id == Eyestalk", "Eyestalk of C'Thun WON_144 by exact id (it has no reprint)"),
+        ("Actions/Wave10Rules.cs", "p.Card.Id == Eyestalk", "Eyestalk of C'Thun WON_144 by exact id (it has no reprint)"),
+        ("Actions/Wave10Rules.cs", "held.Card.Id == TransferBase", "Transfer Student's printed row SCH_199 by exact id (its forms are separate rows; no reprint)"),
+        ("Actions/Wave10Rules.cs", "TransferForms[i] == student.Card.Id", "Transfer Student's form rows SCH_199t* by exact id (tokens have no reprint)"),
+        ("CardSets/Standard/Wave10CardsGen.cs", "c.Id != chosen.Card.Id", "Eudora's treasure rows VAC_464t* by exact id (tokens have no reprint)"),
+        ("CardSets/Standard/Wave10Whizbang.cs", "e.Card.Id == WhizbangId", "Splendiferous Whizbang TOY_700 in a starting deck by exact id (it has no reprint; Whizbang the Wonderful's rule likewise)"),
+        ("CardSets/Standard/Wave10Whizbang.cs", "owner.Hero.Card.Id != hero.Id", "the class's standard hero card by its exact id (a hero row has no reprint)"),
+        ("Model/Entities/Playable.cs", "Card.AssetId == Actions.Wave10Rules.UluuDbf", "Uluu, the Everdrifter GDB_854 by its dbf (it has no reprint)"),
     };
 
     internal static void Run()
