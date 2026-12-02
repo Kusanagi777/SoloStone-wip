@@ -317,7 +317,7 @@ internal static class CardsWave10Proof
 
     private static void Mechanics()
     {
-        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora();
+        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora(); QuestsAtOnce();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
     }
 
@@ -489,6 +489,43 @@ internal static class CardsWave10Proof
         foreach (var row in SabberStoneCore.CardSets.Standard.Wave10Treasures.Rows)
             try { Choices(row.Eudora, 0, extraFoe: true); } catch (Exception error) { errors.Add(row.Eudora + " " + row.Name + ": " + error.GetBaseException().Message); }
         Check(errors.Count == 0, "every Eudora treasure plays:\n" + string.Join("\n", errors));
+    }
+
+    /// <summary>Several legacy Quests at once (cards wave 10, Quest Accepted!'s rule): Unite the Murlocs and Corrupt the Waters (both
+    /// legacy) and Command the Elements (a Questline) are begun together; a Quest played normally is still refused; each advances and
+    /// completes on its own (the second legacy Quest beside the slot's: UldumRules.Advance); the clone and the snapshot keep them.</summary>
+    private static void QuestsAtOnce()
+    {
+        var game = Wave2Play.New(CardClass.SHAMAN);
+        var p = game.Player1;
+        var source = p.Hero;
+        foreach (string id in new[] { "UNG_942", "ULD_291", "SW_031" }) Check(Wave10Rules.BeginQuest(p, source, id), id + " begun");
+        var zone = p.SecretZone;
+        Check(zone.Quest?.Card.Id == "UNG_942" && zone.ExtraQuests.Count == 1 && zone.ExtraQuests[0].Card.Id == "ULD_291"
+            && zone.ModernQuests.Count == 1 && zone.ModernQuests[0].Card.Id == "SW_031" && zone.Count(s => s.IsQuest) == 3, "three Quests active");
+        Check(!QuestRules.CanInstall(p, Cards.FromId("UNG_116")) && !QuestRules.CanInstall(p, Cards.FromId("ULD_131")), "a Quest played normally is refused (one-Quest rule)");
+        Check(!Wave10Rules.BeginQuest(p, source, "UNG_942"), "an active Quest is not begun again");
+        Wave2Play.RoundTrip(game, "three Quests", g =>
+        {
+            var me = g.Player1;
+            var z = me.SecretZone;
+            var murlocs = z.Quest; var waters = z.ExtraQuests[0]; var elements = z.ModernQuests[0];
+            Wave2Play.Play(g, me, "EX1_506");
+            Check(murlocs.QuestProgress == 2 && waters.QuestProgress == 1, "a Murloc Battlecry: Unite the Murlocs 2, Corrupt the Waters 1: "
+                + murlocs.QuestProgress + "/" + waters.QuestProgress);
+            Wave2Play.Play(g, me, "EX1_250");
+            Check(elements.QuestProgress == 1 && waters.QuestProgress == 1, "an Overload minion without Battlecry: Command the Elements 1");
+            for (int i = 0; i < 5; i++)
+            {
+                foreach (var m in me.BoardZone.ToArray()) m.ToBeDestroyed = true;
+                g.DeathProcessingAndAuraUpdate();
+                Wave2Play.Play(g, me, "EX1_506");
+            }
+            Check(murlocs.Zone == me.GraveyardZone && z.Quest == null && me.HandZone.Any(c => c.Card.Id == "UNG_942t"), "Unite the Murlocs completed: Megafin");
+            Check(waters.Zone == me.GraveyardZone && z.ExtraQuests.Count == 0 && me.Hero.HeroPower.Card.Id == "ULD_291p",
+                "Corrupt the Waters completed beside the slot: its Hero Power " + waters.QuestProgress + "/" + waters.QuestTotalProgress);
+            Check(z.ModernQuests.Count == 1 && z.ModernQuests[0].Card.Id == "SW_031", "Command the Elements goes on");
+        });
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();

@@ -50,7 +50,8 @@ namespace SabberStoneCore.Actions
             var controller = spell.Controller;
             var next = (Spell)Entity.FromCard(controller, Cards.FromId(stage.Next), new EntityData {
                 [GameTag.ZONE] = (int)Zone.SECRET, [GameTag.DISPLAYED_CREATOR] = spell.Id });
-            QuestRules.Install(next);
+            // Cards wave 10: a Questline begun beside a legacy Quest (Quest Accepted!) goes on beside it.
+            QuestRules.Install(next, force: controller.SecretZone.HasLegacyQuest);
         }
 
         /// <summary>The hero gained Attack (an enchantment): stages that count it advance by the amount.</summary>

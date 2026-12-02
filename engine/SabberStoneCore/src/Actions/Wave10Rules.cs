@@ -336,5 +336,32 @@ namespace SabberStoneCore.Actions
         /// <summary>"Cards from other classes": a class card of a class other than the player's (Neutral cards are of no class).</summary>
         internal static bool FromOtherClass(Card card, Controller controller) =>
             card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID && card.Class != controller.HeroClass;
+
+        // ------------------------------------------------------------------------------------------------ several Quests at once
+        /// <summary>
+        /// Begins a Quest ignoring the one-Quest rule (Quest Accepted! TOY_700t14, the owner's notes): a legacy Quest takes the Quest slot or a
+        /// place beside it (SecretZone.AddLegacyQuest), a modern quest or Questline its place among the modern quests (QuestRules.Install
+        /// with force). A Quest whose card is already active is not begun again; a full secret area begins nothing.
+        /// </summary>
+        internal static bool BeginQuest(Controller controller, IEntity source, string id)
+        {
+            var card = Cards.FromId(id);
+            var zone = controller.SecretZone;
+            if (card == null || zone.IsFull || ((IEnumerable<Spell>)zone).Any(s => s.Card.IsSameCardAs(card))) return false;
+            var quest = (Spell)Entity.FromCard(controller, card, new EntityData
+            {
+                [GameTag.ZONE] = (int)Zone.SECRET, [GameTag.CREATOR] = source.Id, [GameTag.DISPLAYED_CREATOR] = source.Id
+            });
+            if (QuestDefinition.TryGet(card.AssetId, out _))
+            {
+                if (QuestRules.Install(quest, force: true)) return true;
+                controller.SetasideZone.Add(quest);
+                return false;
+            }
+            quest.Power?.Trigger?.Activate(quest);
+            zone.AddLegacyQuest(quest);
+            if (controller == controller.Game.CurrentPlayer) quest.IsExhausted = true;
+            return true;
+        }
     }
 }

@@ -192,9 +192,12 @@ namespace SabberStoneCore.Actions
         public static bool CanInstall(Controller controller, Card card)
         {
             var zone = controller.SecretZone;
-            if (card[(GameTag)1192] != 0) return zone.OccupiedSecretSlots + (zone.Quest != null && !zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0) ? 1 : 0) < 5
-                && !zone.ModernQuests.Any(q => q.Card.IsSameCardAs(card)) && !(zone.Quest != null && zone.Quest.Card.IsSameCardAs(card));
-            if (zone.Quest != null) return false;
+            if (card[(GameTag)1192] != 0) return zone.OccupiedSecretSlots + (zone.HasLegacyQuest && !zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0)
+                    ? (zone.Quest != null ? 1 : 0) + zone.ExtraQuests.Count : 0) < 5
+                && !zone.ModernQuests.Any(q => q.Card.IsSameCardAs(card)) && !(zone.Quest != null && zone.Quest.Card.IsSameCardAs(card))
+                && !zone.ExtraQuests.Any(q => q.Card.IsSameCardAs(card));
+            // Cards wave 10: the legacy Quests begun beside the slot's (Quest Accepted!) count for the one-Quest rule too.
+            if (zone.HasLegacyQuest) return false;
             if (zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0) && zone.IsFull) return false;
             if (zone.ModernQuests.Any(q => q.Card[(GameTag)1192] == 0))
                 return ComponentGroups.TryGetValue(card.AssetId, out int group) && !zone.IsFull
@@ -205,7 +208,9 @@ namespace SabberStoneCore.Actions
             return !QuestDefinition.TryGet(card.AssetId, out _) || !zone.IsFull;
         }
 
-        public static bool Install(Spell spell)
+        /// <param name="force">Cards wave 10: an effect that begins a quest ignoring the one-Quest rule (Quest Accepted!, and the next stage of
+        /// a Questline it began while a legacy Quest is active): only a full secret area stops it.</param>
+        public static bool Install(Spell spell, bool force = false)
         {
             if (Groups.TryGetValue(spell.Card.AssetId, out var components))
             {
@@ -221,12 +226,13 @@ namespace SabberStoneCore.Actions
                 return true;
             }
             if (!QuestDefinition.TryGet(spell.Card.AssetId, out var definition)
-                || !CanInstall(spell.Controller, spell.Card)) return false;
+                || !(force ? !spell.Controller.SecretZone.IsFull : CanInstall(spell.Controller, spell.Card))) return false;
             spell.QuestState = new QuestState();
             if (DamageListeners.ContainsKey(spell.Card.AssetId)) spell.Controller.MayHaveModernDamageListeners = true;
             spell.QuestProgress = 0;
             spell[GameTag.QUEST_PROGRESS_TOTAL] = definition.RequiredProgress;
-            spell.Controller.SecretZone.Add(spell);
+            if (force) spell.Controller.SecretZone.AddModernQuestUnchecked(spell);
+            else spell.Controller.SecretZone.Add(spell);
             spell.Power.Trigger?.Activate(spell);
             spell.IsExhausted = true;
             return true;

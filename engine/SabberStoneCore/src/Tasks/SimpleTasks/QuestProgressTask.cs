@@ -51,7 +51,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				spell[GameTag.REVEALED] = 1;
 
 				// moving quest to graveyard
-				controller.SecretZone.Quest = null;
+				controller.SecretZone.RemoveLegacyQuest(spell);
 				controller.GraveyardZone.Add(spell);
 				//Controller.GraveyardZone.Add(source.Zone.Remove(source));
 

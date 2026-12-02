@@ -40,6 +40,49 @@ namespace SabberStoneCore.Model.Zones
 		/// </summary>
 		public Spell Quest { get; set; }
 
+        // Cards wave 10: the legacy Quests begun beside the one in Quest (Quest Accepted! begins several: AddLegacyQuest). The
+        // one-Quest rule still applies to every Quest played (Add, QuestRules.CanInstall).
+        private List<Spell> _extraQuests;
+
+        /// <summary>The legacy Quests active beside <see cref="Quest"/> (cards wave 10; empty for any other card).</summary>
+        public IReadOnlyList<Spell> ExtraQuests => (IReadOnlyList<Spell>)_extraQuests ?? Array.Empty<Spell>();
+
+        /// <summary>Whether a legacy Quest is active (the Quest slot or a Quest begun beside it).</summary>
+        public bool HasLegacyQuest => Quest != null || (_extraQuests?.Count ?? 0) != 0;
+
+        /// <summary>Whether <paramref name="quest"/> is one of the active legacy Quests.</summary>
+        public bool HoldsLegacyQuest(Spell quest) => quest != null && (Quest == quest || _extraQuests?.Contains(quest) == true);
+
+        /// <summary>A completed or removed legacy Quest leaves its slot.</summary>
+        public void RemoveLegacyQuest(Spell quest)
+        {
+            if (Quest == quest) Quest = null;
+            else _extraQuests?.Remove(quest);
+        }
+
+        /// <summary>Cards wave 10: a legacy Quest begun by an effect that ignores the one-Quest rule (Quest Accepted!): the Quest slot if it
+        /// is free, else beside it. The caller activates its trigger.</summary>
+        public void AddLegacyQuest(Spell entity)
+        {
+            if (Quest == null) Quest = entity;
+            else (_extraQuests ??= new List<Spell>()).Add(entity);
+            RevealQuest(entity);
+            entity[GameTag.ZONE] = (int)Type;
+            entity.Zone = this;
+            entity.OrderOfPlay = Game.NextOop;
+        }
+
+        /// <summary>Cards wave 10: a modern quest begun by an effect that ignores the one-Quest rule (QuestRules.Install with force).</summary>
+        internal void AddModernQuestUnchecked(Spell entity)
+        {
+            (_modernQuests ??= new List<Spell>()).Add(entity);
+            RevealQuest(entity);
+            entity[GameTag.ZONE] = (int)Type;
+            entity.Zone = this;
+            if (Game.History) entity[GameTag.ZONE_POSITION] = entity.ZonePosition + 1;
+            entity.OrderOfPlay = Game.NextOop;
+        }
+
         private List<Spell> _modernQuests;
         private List<Spell> _auras;
         public IReadOnlyList<Spell> Auras => _auras?.Where(s => s.IsAura).ToArray() ?? Array.Empty<Spell>();
@@ -49,7 +92,7 @@ namespace SabberStoneCore.Model.Zones
         // one, Quest keeps its own slot as before. Sidequests are also not part of the guaranteed Quest draw in the
         // opening hand (Game.BeginDraw).
         public int OccupiedSecretSlots => _count + (_modernQuests?.Count ?? 0)
-            + (Quest != null && _modernQuests?.Any(q => q.Card[(GameTag)1192] != 0) == true ? 1 : 0);
+            + (HasLegacyQuest && _modernQuests?.Any(q => q.Card[(GameTag)1192] != 0) == true ? (Quest != null ? 1 : 0) + (_extraQuests?.Count ?? 0) : 0);
 
 		public SecretZone(Controller controller) : base(Zone.SECRET, SecretZoneMaxSize)
 		{
@@ -60,6 +103,16 @@ namespace SabberStoneCore.Model.Zones
 		private SecretZone(Controller c, SecretZone zone) : base(c, zone)
 		{
 			Quest = (Spell) zone.Quest?.Clone(c);
+            if (zone._extraQuests != null)
+            {
+                _extraQuests = new List<Spell>(zone._extraQuests.Count);
+                foreach (var quest in zone._extraQuests)
+                {
+                    var copy = (Spell)quest.Clone(c);
+                    copy.Zone = this;
+                    _extraQuests.Add(copy);
+                }
+            }
             if (zone._auras != null)
             {
                 _auras = new List<Spell>(zone._auras.Count);
@@ -120,6 +173,12 @@ namespace SabberStoneCore.Model.Zones
                 }
                 return entity;
             }
+            if (_extraQuests != null && _extraQuests.Remove(entity))
+            {
+                entity.ActivatedTrigger?.Remove();
+                entity.Zone = null;
+                return entity;
+            }
             if (_modernQuests != null && _modernQuests.Remove(entity))
             {
                 entity.ActivatedTrigger?.Remove();
@@ -146,7 +205,7 @@ namespace SabberStoneCore.Model.Zones
             }
             if (entity.Card.IsQuest)
             {
-				if (Quest != null || _modernQuests?.Any(q => q.Card[(GameTag)1192] == 0) == true)
+				if (HasLegacyQuest || _modernQuests?.Any(q => q.Card[(GameTag)1192] == 0) == true)
 					throw new ZoneException($"Another quest is already in play");
 
 				Quest = entity;
@@ -194,6 +253,7 @@ namespace SabberStoneCore.Model.Zones
 		}
 
 		internal List<Spell> ModernQuestList => _modernQuests;
+		internal List<Spell> ExtraQuestList => _extraQuests;
 		internal List<Spell> AuraList => _auras;
 
 		public SecretZone Clone(Controller c)

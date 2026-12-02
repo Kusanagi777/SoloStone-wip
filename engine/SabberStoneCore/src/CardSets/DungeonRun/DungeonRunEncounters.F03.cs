@@ -92,12 +92,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			if (!(source is Spell quest)) return;
 			Controller owner = quest.Controller;
-			if (quest.Zone != owner.SecretZone || owner.SecretZone.Quest != quest) return;
+			if (quest.Zone != owner.SecretZone || !owner.SecretZone.HoldsLegacyQuest(quest)) return;
 			quest.QuestProgress++;
 			if (quest.QuestProgress < quest.QuestTotalProgress) return;
 			quest.ActivatedTrigger?.Remove();
 			quest[GameTag.REVEALED] = 1;
-			owner.SecretZone.Quest = null;
+			owner.SecretZone.RemoveLegacyQuest(quest);
 			owner.GraveyardZone.Add(quest);
 			HeroPower old = owner.Hero.HeroPower;
 			if (old != null && old[EncounterRules.PowerActive] != 0) EncounterRules.DeactivatePower(old);

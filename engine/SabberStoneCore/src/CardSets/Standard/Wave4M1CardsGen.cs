@@ -47,7 +47,7 @@ namespace SabberStoneCore.CardSets.Standard
 
         private static readonly SelfCondition NoNeutralInDeck = new SelfCondition(me => !me.Controller.DeckZone.Any(p => p.Card.Class == CardClass.NEUTRAL));
         private static readonly SelfCondition OpControlsDragon = new SelfCondition(me => me.Controller.Opponent.BoardZone.Any(m => m.IsRace(Race.DRAGON)));
-        private static readonly SelfCondition ControlsQuest = new SelfCondition(me => me.Controller.SecretZone.Quest != null);
+        private static readonly SelfCondition ControlsQuest = new SelfCondition(me => me.Controller.SecretZone.HasLegacyQuest);
 
         // After-play condition: the played minion has the Race
         private static SelfCondition PlayedMinionIs(Race race) => new SelfCondition(me => me.Game.CurrentEventData?.EventSource is ICharacter played && played.IsRace(race));
