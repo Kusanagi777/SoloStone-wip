@@ -37,7 +37,8 @@ internal static class CardsWave1MagneticProof
         Check(reprints.SequenceEqual(Pairs.Select(p => p.Reprint).OrderBy(id => id, StringComparer.Ordinal)),
             "MagneticTask reprints: " + string.Join(",", reprints));
         // Cards wave 4 adds five TITANS Magnetic Mechs (TTN_077, TTN_471, TTN_734, TTN_852, TTN_921); its Sparkbots magnetize through a script.
-        Check(magnetic.Length == 24, "24 MagneticTask cards (12 Boomsday, TTN_700, five reprints, five of cards wave 4, Lab Constructor's Forged form TTN_730t of cards wave 5): " + magnetic.Length + " " + string.Join(",", magnetic));
+        // Cards wave 6 adds three: TTN_087 Absorbent Parasite (also to Beasts), DEEP_015 (also to Undead), TTN_923.
+        Check(magnetic.Length == 27, "27 MagneticTask cards (12 Boomsday, TTN_700, five reprints, five of cards wave 4, Lab Constructor's Forged form TTN_730t of cards wave 5, three of cards wave 6): " + magnetic.Length + " " + string.Join(",", magnetic));
         foreach (var (reprint, original) in Pairs) Pair(reprint, original);
         foreach (string id in magnetic) Sweep(id);
         Console.WriteLine($"PASS cards wave 1 magnetic: {Pairs.Length} reprints magnetize as their originals; {magnetic.Length} MagneticTask cards magnetize");

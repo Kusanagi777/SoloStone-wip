@@ -217,7 +217,9 @@ namespace SabberStoneCore.CardSets.Standard
                     SingleTask = Cust((game, controller, source, target) =>
                     {
                         if (!(source is Enchantment e) || !(target is Minion dragon)) return;
-                        if (game.Turn > e[GameTag.TAG_SCRIPT_DATA_NUM_1]) { e.Remove(); return; }
+                        // The expiry turn (0: none, an enchantment made without the Battlecry's turn)
+                        int until = e[GameTag.TAG_SCRIPT_DATA_NUM_1];
+                        if (until != 0 && game.Turn > until) { e.Remove(); return; }
                         if (dragon.Controller != controller) return;
                         dragon[GameTag.TAUNT] = 1;
                         dragon[GameTag.DIVINE_SHIELD] = 1;
