@@ -536,6 +536,33 @@ namespace SabberStoneCore.CardSets.Standard
                 Wave9Rules.PlagueEnds(game, controller, source);
             })));
             AddZilliax(cards);
+
+            // ---------------------------------------------------------------------------------------- TOY_524 Game Master Nemsy
+            // MINION 5 3/6 (Warlock, Legendary): Battlecry: draw a Demon (she stays connected to that card, Wave9Rules.NemsyLink, also when it
+            // is replaced in the hand). Deathrattle: the connected card, if it is a minion still in the hand, leaves the hand and takes her
+            // place on the board (the owner's ruling: put into play, not played; she does not go anywhere)
+            cards.Add("TOY_524", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var drawn = DrawWhere(game, controller, p => p.Card.IsRace(Race.DEMON));
+                    if (drawn != null) source[Wave9Rules.NemsyLink] = drawn.Id;
+                }),
+                DeathrattleTask = Cust((game, controller, source, target) =>
+                {
+                    int id = source[Wave9Rules.NemsyLink];
+                    if (id == 0 || controller.BoardZone.IsFull || !game.IdEntityDic.TryGetValue(id, out var linked)
+                        || !(linked is Minion minion) || minion.Zone != controller.HandZone) return;
+                    var stack = new TaskStack { Playables = new List<IPlayable> { minion } };
+                    new RemoveFromHand(EntityType.STACK).Process(game, controller, source, null, stack);
+                    new SummonTask(SummonSide.DEATHRATTLE, removeFromStack: true).Process(game, controller, source, null, stack);
+                })
+            }));
+
+            // ---------------------------------------------------------------------------------------- BOT_914 Whizbang the Wonderful
+            // MINION 4 4/5 (Neutral, Legendary): you start the game with one of Whizbang's Wonderful Decks (Wave9Whizbang.PrepareStartingDecks);
+            // otherwise (generated, or in a Solo Adventure) a plain 4/5
+            cards.Add("BOT_914", new CardDef());
             cards.Add("TTN_450e", new CardDef(new Power
             {
                 Aura = new Aura(AuraType.HAND, Effects.AddCost(1))

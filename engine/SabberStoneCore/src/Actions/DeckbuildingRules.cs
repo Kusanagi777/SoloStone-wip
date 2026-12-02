@@ -28,7 +28,7 @@ namespace SabberStoneCore.Actions
                 return card != null && card.Implemented && (GeneratedDefinitionRules.ZilliaxModules.Contains(card.Id) || GeneratedDefinitionRules.ZilliaxArt.Contains(card.Id));
             if (source == Band)
                 // Cards wave 9: Zilliax Deluxe 3000 is on E.T.C.'s blacklist (the owner's rules).
-                return card != null && card.Collectible && card.Implemented && card.Type != CardType.HERO_POWER && card.Type != CardType.ENCHANTMENT && card.Id != Zilliax
+                return card != null && card.Collectible && card.Implemented && card.Type != CardType.HERO_POWER && card.Type != CardType.ENCHANTMENT && card.Id != Zilliax && card.Id != "BOT_914"
                     && (format == FormatType.FT_WILD || format == FormatType.FT_STANDARD && StandardSets.CollectibleIds.Contains(card.Id));
             if (card == null || !card.Collectible || !card.Implemented || card.Type != CardType.MINION) return false;
             if (format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;

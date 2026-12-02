@@ -23,6 +23,9 @@ namespace SabberStoneCore.Actions
         /// <summary>Game tag: cards destroyed in a hand or a deck (Wave4M13CardsGen.DestroyCard) while a Ceaseless Expanse is in the game.</summary>
         public const GameTag CardsDestroyed = (GameTag)36012;
 
+        /// <summary>Entity tag of Game Master Nemsy: the id of the Demon her Battlecry drew (0: none).</summary>
+        public const GameTag NemsyLink = (GameTag)36015;
+
         /// <summary>Entity tag of a Rhythm and Roots objective (ETC_387t): 1 when it summons Giants (Giant's Dance), 0 for Ancients.</summary>
         public const GameTag RootsGiants = (GameTag)36013;
 

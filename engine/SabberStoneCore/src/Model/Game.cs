@@ -139,6 +139,8 @@ namespace SabberStoneCore.Model
 		internal bool UnversionedRandomPoolReplay => _gameConfig.UnversionedRandomPoolReplay;
 		/// <summary>A Dungeon Run match: random effects draw from the frozen legacy lists (<see cref="GameConfig.RunPoolsLegacy"/>).</summary>
 		public bool RunPoolsLegacy => _gameConfig.RunPoolsLegacy;
+		/// <summary>Cards wave 9: a Solo Adventure match (a Dungeon Run fight: its run context or encounter is set).</summary>
+		internal bool SoloAdventure => _gameConfig.RunContext != null || _gameConfig.Encounter != null;
 		/// <summary>
 		/// The match's random effects read the frozen legacy lists: a replay host's legacy flags or the Dungeon Run setting
 		/// (<see cref="GameConfig.RunPoolsLegacy"/>). Every site that chooses between the frozen lists and the match random pool
@@ -962,6 +964,8 @@ namespace SabberStoneCore.Model
             int preparedFull = opening != null ? PowerHistory.Full.Count : 0, preparedLast = opening != null ? PowerHistory.Last.Count : 0;
             // Zayle (cards wave 7): his starting deck replaces the submitted one before the starting decks are recorded.
             Actions.Wave7Rules.PrepareStartingDecks(this);
+            // Whizbang the Wonderful (cards wave 9): a recipe of the deck's class replaces the deck (not in a Solo Adventure).
+            CardSets.Standard.Wave9Whizbang.PrepareStartingDecks(this);
 			HistoryFacts.FreezeInitial(this);
             Actions.PayloadRules.CaptureTracking(this);
             CardSets.Client.Sets.AzalinaSoulsever.PrepareDecks(this);

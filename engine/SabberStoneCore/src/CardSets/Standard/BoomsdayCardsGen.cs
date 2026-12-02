@@ -3271,12 +3271,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// - ELITE = 1
 			// - DECK_RULE_MOD_DECK_SIZE = 1
 			// --------------------------------------------------------
-			cards.Add("BOT_914", new CardDef(new Power
-			{
-				// TODO [BOT_914] Whizbang the Wonderful && Test: Whizbang the Wonderful_BOT_914
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// BOT_914 Whizbang the Wonderful: cards wave 9 (Wave9CardsGen, Wave9Whizbang.PrepareStartingDecks)
 
 		}
 

@@ -1024,9 +1024,10 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave9 { get; } = Array.AsReadOnly(new string[]
         {
             // W9 BEGIN
-            "DEEP_000", "ETC_207", "ETC_210", "ETC_386", "ETC_387", "GDB_142", "GDB_447", "JAM_037",
-            "TOY_330", "TOY_373", "TOY_812", "TTN_450", "TTN_454", "TTN_455", "TTN_459", "TTN_736",
-            "TTN_751", "TTN_850", "WON_027", "WORK_027", "WW_010", "WW_026", "WW_0700",
+            "BOT_914", "DEEP_000", "ETC_207", "ETC_210", "ETC_386", "ETC_387", "GDB_142", "GDB_447",
+            "JAM_037", "TOY_330", "TOY_373", "TOY_524", "TOY_812", "TTN_450", "TTN_454", "TTN_455",
+            "TTN_459", "TTN_736", "TTN_751", "TTN_850", "WON_027", "WORK_027", "WW_010", "WW_026",
+            "WW_0700",
             // W9 END
         });
 
@@ -1050,8 +1051,15 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave9PriorRows { get; } = Array.AsReadOnly(new string[]
         {
             // W9PRIOR BEGIN
+            "BOT_914",
             // W9PRIOR END
         });
+
+        /// <summary>
+        /// Overlay rows wave 9 added that the engine does not script (no card of any wave): Treasure Hunter Eudora, a card of a Whizbang
+        /// the Wonderful recipe (the owner's ruling: kept in the recipe). Played, it is its row's body; its Battlecry does nothing.
+        /// </summary>
+        public static IReadOnlyList<string> Wave9UnscriptedRows { get; } = Array.AsReadOnly(new[] { "VAC_464" });
 
         /// <summary>Every wave card, wave by wave.</summary>
         public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).Concat(Wave5).Concat(Wave6).Concat(Wave7).Concat(Wave8).Concat(Wave9).ToArray());
