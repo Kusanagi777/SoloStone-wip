@@ -161,13 +161,16 @@ namespace SabberStoneCore.Actions
         /// ETC_382 Free Spirit / ETC_385 Groovy Cat: the Hero Power gains more Armor / Attack for the rest of the game (kept in the hero power's
         /// SCORE_VALUE_1 / SCORE_VALUE_2): after its effect the hero gains that much Armor, and that much Attack this turn.
         /// </summary>
-        internal static void AfterHeroPowerEffect(Controller controller, HeroPower power, ICharacter target = null)
+        /// <returns>Whether any of these rules acted (the caller then processes the tasks they queued).</returns>
+        internal static bool AfterHeroPowerEffect(Controller controller, HeroPower power, ICharacter target = null)
         {
+            bool acted = false;
             // AV_115 Amplified Snowflurry: the next Hero Power also Freezes its target
-            if (target != null && controller.AppliedEnchantments?.Any(e => e.Card.Id == "AV_115e5") == true) target.IsFrozen = true;
+            if (target != null && controller.AppliedEnchantments?.Any(e => e.Card.Id == "AV_115e5") == true) { target.IsFrozen = true; acted = true; }
             int armor = power[GameTag.SCORE_VALUE_1], attack = power[GameTag.SCORE_VALUE_2];
-            if (armor > 0) new SabberStoneCore.Tasks.SimpleTasks.ArmorTask(armor).Process(controller.Game, controller, power, null, new SabberStoneCore.Model.TaskStack());
-            if (attack > 0) Generic.AddEnchantmentBlock(controller.Game, Cards.FromId("TTN_811e1"), power, controller.Hero, attack, 0, 0);
+            if (armor > 0) { new SabberStoneCore.Tasks.SimpleTasks.ArmorTask(armor).Process(controller.Game, controller, power, null, new SabberStoneCore.Model.TaskStack()); acted = true; }
+            if (attack > 0) { Generic.AddEnchantmentBlock(controller.Game, Cards.FromId("TTN_811e1"), power, controller.Hero, attack, 0, 0); acted = true; }
+            return acted;
         }
 
         /// <summary>After a minion was Magnetized to a host: each friendly minion that reacts to it (Invent-o-matic).</summary>

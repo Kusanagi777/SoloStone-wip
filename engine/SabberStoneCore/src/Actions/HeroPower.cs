@@ -76,8 +76,9 @@ namespace SabberStoneCore.Actions
 				if (!(target is Minion shotTarget && Wave6Rules.ShootAt(heroPower, shotTarget)))
 					heroPower.ActivateTask(PowerActivation.POWER, target, chooseOne);
 				game.ProcessTasks();
-				Wave6Rules.AfterHeroPowerEffect(c, heroPower, target);
-				game.ProcessTasks();
+				// Only a Hero Power that Wave6Rules changed runs a second pass (an empty pass would still open a resolution frame).
+				if (Wave6Rules.AfterHeroPowerEffect(c, heroPower, target))
+					game.ProcessTasks();
 				game.TaskQueue.EndEvent();
 
 				game.DeathProcessingAndAuraUpdate();

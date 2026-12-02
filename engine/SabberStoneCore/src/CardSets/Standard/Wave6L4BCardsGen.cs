@@ -177,7 +177,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var played = game.HistoryFacts.Query.Plays().Where(f => f.ControllerId == controller.Opponent.Id && f.Turn == game.Turn - 1)
+                    var played = game.HistoryFacts.Query.Plays().Where(f => f.ControllerId == controller.Opponent.Id && f.Turn == game.Turn - 1 && f.DefinitionKnown)
                         .Select(f => Cards.FromAssetId(f.DbfId)).Where(c => c != null).ToList();
                     foreach (var card in played) AddCardToHand(controller, card);
                 })

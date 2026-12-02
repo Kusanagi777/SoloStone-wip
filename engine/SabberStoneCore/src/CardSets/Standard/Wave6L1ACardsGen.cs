@@ -259,7 +259,7 @@ namespace SabberStoneCore.CardSets.Standard
             if (picked.Length >= 3 || rest.Count == 0)
             {
                 // The first pick ends on top: put the last pick first.
-                foreach (int id in picked.Reverse())
+                foreach (int id in Enumerable.Reverse(picked))
                     if (game.IdEntityDic.TryGetValue(id, out var e) && e is IPlayable p && p.Zone == controller.DeckZone) MoveToTop(controller, p);
                 return;
             }
