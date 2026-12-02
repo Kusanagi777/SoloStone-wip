@@ -1753,6 +1753,7 @@ namespace SabberStoneCore.Model
             Actions.Generic.RefreshRetainedSpells(this);
             CardSets.Client.Sets.Isiset.Refresh(this);
             Actions.DormantRules.CheckConditions(this);
+            Actions.Wave8Rules.CelestialRefresh(this);
             Actions.EncounterRules.RefreshCosts(this);
             Actions.CombatRules.RefreshIgnoreTaunt(this);
             RefreshHistoryDisplays();
