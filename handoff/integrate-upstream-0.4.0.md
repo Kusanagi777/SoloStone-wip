@@ -1690,6 +1690,176 @@ as Discovers (`DiscoverRealRules.PrepareDiscover`, `1f69147`); the proof pins bo
 Aura over an earlier one-turn buff, and a generated Starlight Whelp. After the fixes engine-proof, cards, goldens (unchanged) and
 ai-golden pass, and the engine and plugin (c-bosspilot-encounter) builds exit 0.
 
+## 9h. Cards wave 9 (25 cards)
+
+Branch `wip/cards-w9` (base `c18f30d`), the cards waves 6 to 8 left out whose behaviour the owner supplied (owner approval
+2026-12-02; `waves` entry 9, the eleventh exception of `facts/README.md`). The owner's notes and rulings are the spec; where they leave a
+detail open the wave takes the simplest reading consistent with them and the card text (listed below). The owner added Barrel of
+Monkeys, the six Plague cards, Zilliax Deluxe 3000, Game Master Nemsy and both Whizbangs during the wave. Twenty-five cards are
+playable: 96 new overlay rows (24 card rows, no reprint rows, 71 support rows in `Wave9Support`, and Treasure Hunter Eudora's row,
+`AddedCards.Wave9UnscriptedRows`) and one prior row, Whizbang the Wonderful `BOT_914` (`Wave9PriorRows`, a base row in the frozen
+legacy lists, behind the wave gate). Support rows: Ignis' weapon parts, Zok's Quilboar, the
+Tours, the Molten Pick, the Galaxy's Lens, the Wisdomball, the Staff and its Frog, Reno's Handcannon and bullets, Rhythm and Roots'
+objective and options, the Barrel's stages, the Plagues, Zilliax's Modules and art pieces, enchantments). The scripts are
+`CardSets/Standard/Wave9CardsGen.cs`, `CardSets/Standard/Wave9Whizbang.cs` (the recipes) and `Actions/Wave9Rules.cs`; the proof is
+`CardsWave9Proof` (`--cards-wave9-only`, a mechanics check per card, most with clone and snapshot round trips). No new Card field and
+no new snapshot type: definition version 9 is unchanged. Private tags 36010 to 36015 (`Wave9Rules`: HeroAttackTurn,
+HeroAttackThisTurn, CardsDestroyed, RootsGiants, PlaguesShuffled, NemsyLink); the engine drops them from the wire.
+
+Engine hooks outside the card files (each acts only when a wave-9 card is in the game, or reads nothing otherwise):
+`HeroAttackRules.Enchanted` (the hero's Attack gained this turn, counted while a Zok exists: `HistoryFacts.HasConsumer`),
+`CorpseRules.TrySpend` (Climactic Necrotic Explosion's numbers), `Wave4M13CardsGen.DestroyCard` (hand and deck cards destroyed, counted
+while a Ceaseless Expanse exists), `Wave6Rules.RotateHeroPower` (Reno's bullets as a second rotating family), `ChooseOneOptions`
+(Rhythm and Roots' options `ETC_387b`/`ETC_387c`, offered privately), `GeneratedDefinitionRules` (`IgnisWeapon`, `Zilliax`, the composed
+ids `ComposedWave9` and `ZilliaxArt`), `DeckbuildingRules` (Zilliax's sideboard; Zilliax off E.T.C.'s band) and the `Game` constructor
+(a deck's Zilliax is made the combined card of its sideboard: `DeckbuildingRules.DeckCard`, identity for every other card), and
+`Game.StartGame` (`Wave9Whizbang.PrepareStartingDecks` after Zayle's; `Game.SoloAdventure`: a run context or encounter is set).
+`BoomsdayCardsGen` no longer holds BOT_914's empty stub.
+`Wave8Rules.Transfer` became internal (the Pick's pass reuses it).
+
+Cards and what they do:
+- Ignis, the Eternal Flame `TTN_751`: if the player Forged a card this game (a ForgeCard player action in the history), three choices
+  as Kazakus: the Runic weapon (`TTN_060t` 1 Cost 2/2, `t1` 5 Cost 3/4, `t2` 10 Cost 5/6), a trait (3 of the 5: Poisonous, Lifesteal,
+  Windfury, Flame of Odyn = Cleave, Spark of Ra-den = Immune while attacking) and a special ability (3 of the 5 of the weapon's tier:
+  the owner's 1/5/10 values pair with the rows' base, `t` and `t1`); the composed weapon goes to the hand.
+- Zok Fogsnout `ETC_386`: two `ETC_386t` Quilboar with Taunt, 1/1 plus the hero's Attack gained this turn / Armor gained this turn;
+  the hand card shows {0}/{1} (script data 1 and 2, `HistoryDisplay`).
+- The Ceaseless Expanse `GDB_142`: an adaptive Cost, 100 less the cards drawn, played and destroyed since the game started (both
+  players); Battlecry destroys all other minions.
+- Dreamplanner Zephrys `WORK_027`: a choice of the three Tours (`WORK_027t2` Extravagant, `t3` Hectic, `t1` Modest), then two
+  different random cards of the Tour's fixed pool (19, 19 and 21 cards); no game state is read.
+- Elite Tauren Champion `JAM_037`: Finale gives the opponent the Molten Pick of ROCK `JAM_037t` (unplayable, 8 damage in script data 1).
+- Farseer Nobundo `GDB_447`: Deathrattle opens the Galaxy's Lens `GDB_136t` in its place; its Spellburst stores the next spell's asset
+  id in script data 1 ("Cast {0}."); each use casts that spell with random legal targets.
+- Time-Lost Raptor `WON_027`: one Adapt applied to every Time-Lost Raptor on the board, in the hand and in the deck (owner's ruling).
+- Pipsi Painthoof `TOY_812`: Deathrattle summons from the deck a random Divine Shield minion, then a Rush one, then a Taunt one.
+- Summoning Ward `DEEP_000`: Secret; at the start of its owner's turn, a copy of the highest Cost friendly minion (ties random: owner's
+  ruling); not with an empty or a full board.
+- Puzzlemaster Khadgar `TOY_373`: equips the 0/6 Magic Wisdomball `TOY_373t`; at the end of the owner's turn it casts a random one of
+  the ten spells that has a valid target (owner's ruling) and loses 1 Durability.
+- Doctor Holli'dae `WW_010`: with a deck that started with no duplicates, the Staff of the Nine Frogs `WW_010t`; after each hero attack
+  a `WW_010hexfrog` Frog with Taunt, 0/1 first, each one +1/+1 (owner's notes); the Staff's {0}/{1} are script data 1 and 2.
+- Skarr, the Catastrophe `WW_026`: 1 damage to all enemies, +1 for each turn in a row an Elemental was played (owner's ruling); the hand
+  card shows the number.
+- Reno, Lone Ranger `WW_0700`: with a deck of no duplicates the enemy minions leave the game (`Generic.RemoveMinionFromGame`); Hero
+  Power Reno's Handcannon `WW_0700p` (shoots a random bullet); at the start of each of the owner's turns it swaps to a random bullet
+  (`WW_0700p1`..`p7`, owner's ruling).
+- Rhythm and Roots `ETC_387`: Choose One (offered privately): the objective `ETC_387t` summons three 5/5 Ancients (`ETC_387bt`) at the
+  start of the owner's second turn after, or three 8/8 Giants (`ETC_387ct`) at the start of the fourth (`ObjectiveRules`, as GDB_124).
+- Climactic Necrotic Explosion `ETC_210`: a targeted spell; Lifesteal, script data 1 damage, script data 2 Souls (up to 7) of script
+  data 3/4 stats; each Corpse its owner spends raises one of the four numbers by 1 at random, in the hand and the deck.
+- Barrel of Monkeys `ETC_207`: summons a 1/4 Taunt Monkey and comes back to the hand as `ETC_207t`, then `ETC_207t2` (the Drink
+  pattern).
+- The Plague cards: Distressed Kvaldir `TTN_450` (Deathrattle: two random Plagues), Down with the Ship `TTN_454` (3 damage, two random
+  Plagues), Tomb Traitor `TTN_455` (destroys a Plague of the enemy deck for 3 damage to the enemy minions), Chained Guardian `TTN_459`
+  (Costs (1) less per Plague its owner's cards shuffled into the enemy deck), Staff of the Primus `TTN_736` (a random Plague after each
+  hero attack), Helya `TTN_850` (all three Plagues; `TTN_850e1` on the opponent makes the Plagues they draw unending). The Plagues
+  `TTN_450t` Blood (take 2, restore 2 to the enemy hero), `TTN_450t2` Unholy (take 2, a 2/2 Undead for the opponent), `TTN_450t3`
+  Frost (take 2, the next card costs (1) more: `TTN_450e`, up to 10) cast when drawn.
+- Zilliax Deluxe 3000 `TOY_330`: a deck's Zilliax has a sideboard of two different Modules (`TOY_330t92`..`t99`) and one art piece
+  (`TOY_330`, `TOY_330t5`..`t12`); the game makes it the combined card (the art's id; Cost, Attack and Health summed; both Modules'
+  keywords, texts and effects; the Modules are MODULAR_ENTITY_PART_1/2). A deck with an uncustomized or wrongly customized Zilliax is
+  refused (`DeckbuildingRules.Validate`).
+- Game Master Nemsy `TOY_524`: the Battlecry draws a random Demon and connects Nemsy to it (`NemsyLink`, the card's entity id, kept
+  when the card is changed in the hand); on her death the connected card, if it is a minion still in the hand, leaves the hand and
+  takes her place on the board (put into play, not played: the owner's corrected rule).
+- Whizbang the Wonderful `BOT_914`: a starting deck that holds him becomes a random recipe of the deck's class (the owner's 32: three
+  per class, two for Warlock), with the class's standard hero; a golden Whizbang makes the hero and every card golden (`PREMIUM`); he
+  is not in the new deck, and generated he is a plain 4/5. A recipe's Zilliax Deluxe 3000 gets two random different Modules (the
+  owner's ruling; the collectible art). Tricks with Treats keeps Treasure Hunter Eudora `VAC_464` (the owner's ruling): the engine
+  does not script it, so it is an overlay row of no wave, in the deck and the hand as its card, and played it is a 4-Cost 4/5 Pirate
+  whose Battlecry does nothing (no Sidequest). Card versions: a recipe named "Core ..." uses the `CORE_` row where one exists, every
+  other card its original row (the exact ids are in `Wave9Whizbang.Wonderful`; the proof checks each is playable).
+
+Owner-approved stand-ins (not retail ids; the retail tokens have no row): Barrel of Monkeys' Monkey is `TU5_CS2_127` (tutorial
+Silverback Patriarch, 1/4 Taunt Beast, non-collectible); the Unholy Plague's 2/2 Undead is `ICC_900t` (Ghoul).
+
+Zephrys' card versions (the owner's set marks; "Classic" = the `VAN_` row; unmarked cards, owner-approved choice, the original row):
+Extravagant `CORE_EX1_144`, `EX1_295`*, `VAN_EX1_250`, `CORE_EX1_164`, `CS2_077`*, `CORE_EX1_110`, `EX1_354`*, `CORE_EX1_016`,
+`CORE_NEW1_008`, `VAN_EX1_559`, `VAN_EX1_411`, `CORE_EX1_573`, `CORE_EX1_323`, `CORE_EX1_198`, `CORE_EX1_298`, `CORE_EX1_383`,
+`CS1_113`*, `CORE_VAN_EX1_572`, `CORE_EX1_105`; Hectic `CORE_EX1_238`, `EX1_308`*, `CORE_EX1_124`, `CORE_CS2_024`, `DS1_233`*,
+`VAN_CS2_045`, `CORE_CS2_039`, `EX1_241`*, `VAN_CS2_011`, `CORE_CS2_029`, `VAN_EX1_408`, `CORE_CS2_046`, `CORE_EX1_567`,
+`CORE_EX1_116`, `EX1_384`*, `CORE_NEW1_010`, `CORE_EX1_414`, `CORE_EX1_543`, `CORE_EX1_279`; Modest `VAN_EX1_066`, `CORE_EX1_619`,
+`CORE_EX1_622`, `CORE_CS2_093`, `CS2_026`*, `CORE_EX1_246`, `CORE_CS1_112`, `CORE_EX1_259`, `EX1_334`*, `CORE_CS2_012`, `EX1_626`*,
+`CS2_022`*, `CORE_EX1_197`, `EX1_303`*, `CORE_EX1_309`, `CORE_EX1_407`, `NEW1_007`*, `CORE_CS2_028`, `VAN_NEW1_004`, `CORE_CS2_032`,
+`CORE_EX1_312` (* unmarked). The data has one `CORE_` row per name, so Core Set 2021, 2023 and 2024 all name that row. The Wisdomball's
+ten spells (unmarked, the original rows): `EX1_277`, `CS2_027`, `AV_259`, `CS2_023`, `EX1_287`, `EX1_289`, `CS2_029`, `CS2_022`,
+`CS2_028`, `CS2_032`. The owner's list names "Frostbite": the data's only collectible Frostbite is `AV_259`, a Shaman spell (3 damage;
+Honorable Kill: the opponent's next spell costs (2) more). If "Frostbolt" (`CS2_024`) was meant, it is a one-id change in
+`Wave9Rules.WisdomballSpells` (owner to confirm).
+
+Left out (1): Splendiferous Whizbang `TOY_700` (added by the owner during the wave; his rules, decks and answers are in hand):
+- Quest Accepted! (`TOY_700t14`) begins Unite the Murlocs `UNG_942`, Corrupt the Waters `ULD_291` and Command the Elements `SW_031`
+  together; the first two are legacy Quests and the engine has a single legacy Quest slot (`SecretZone.Quest`, which
+  `QuestProgressTask` and `UldumRules.Advance` require). Holding two needs a redesign of that slot (zone, clone and snapshot).
+- The Rogue Deck of Treasures' 8 Treasures are 8 different random cards of Kazakusan's pool less three (the owner's answer); none of
+  the 26 Kazakusan treasure rows (`ONY_005t*`) is in the card file or scripted (the Dungeon Run versions are templates).
+  Ready for a later batch: every other named card resolves to an engine card, and the rows Wish, Moment of Discovery, Morphing Card,
+  Quest Accepted! and the eleven Deck cards exist; `Wave9Whizbang` already holds the deck replacement.
+
+Unverified readings (the owner's notes leave the detail open):
+- Ignis: each of the second and third choices offers 3 of its 5 options (the wiki's "three options from a pool of five"); Pain of
+  Jotun's Battlecry has an optional target (its row has a targeting arrow text); Spark of Ra-den reuses Gladiator's Longbow's
+  `DS1_188e` (as the Uldum weapon does); Flame of Odyn is the engine's weapon Cleave.
+- Zok: "hero Attack gained" counts the Attack the hero's enchantments add this turn (Shapeshift, Savage Roar), not a weapon's Attack;
+  Armor is the history's Armor gains this turn.
+- The Ceaseless Expanse: both players' cards; "destroyed" counts minion deaths (any cause), weapons and Locations in a graveyard, cards
+  burned by a full hand and hand or deck cards destroyed through the engine's shared helper (`DestroyCard`); "played" counts cards
+  played from the hand.
+- Zephrys: the two cards are different cards.
+- Elite Tauren Champion: the Pick passes or explodes at the end of its holder's turn ("At the end of turn"); "spent all your Mana" is 0
+  Mana left; passed to a full hand it is gone with no damage (wiki).
+- Galaxy's Lens: the stored spell is cast with random legal targets; an empty Lens cannot be used (the check is per player: with two
+  Lenses, one empty, both read as usable).
+- Pipsi: three different minions, one per keyword in the text's order; a keyword with no minion summons nothing.
+- Summoning Ward: "your highest Cost minion" means a minion on the board.
+- Wisdomball: "valid target" per spell: targeted spells need an enemy target (they never hit a friendly character); Blizzard and
+  Flamestrike need an enemy minion; Mirror Image a free board slot; a Secret one not already active and room for it; Arcane Missiles
+  and Arcane Intellect always.
+- Holli'dae: a Frog not summoned (full board) does not raise the next Frog's size.
+- Skarr: as VAC_442, Skarr's own play does not count toward the streak.
+- Reno: the Handcannon (the first turn's Hero Power) fires a random bullet when used; the turn-start swap picks a bullet other than the
+  current one (Bru'kan's rotation); `WW_0700e1` ("Your board size is 1 for a turn") is not in the card text and is not used.
+- Rhythm and Roots: "in 2 turns" is the start of the owner's second turn after the cast (as GDB_124); a full board summons fewer.
+- Climactic Necrotic Explosion: the spell takes a target (a "Deal X damage" text with no other target, as Fireball; the wiki tags it
+  Targeted); the Soul is `ETC_522t`, the row the card's related-card tag (1452) names.
+- Barrel of Monkeys: the next stage returns to the hand (the Drink pattern).
+- Plagues: "two random Plagues" are two independent picks; Chained Guardian counts the Plagues its owner's cards shuffled (an unending
+  Plague's return is not counted); an unending Plague returns as a new copy shuffled into the drawer's deck.
+- Nemsy: "draw a Demon" draws a random Demon card of the deck; with a full board nothing happens; a connected card that is no longer a
+  minion (changed into a non-minion) or no longer in the hand does nothing.
+- Whizbang the Wonderful: "the deck's class" is the submitted hero's class; a class with no recipe keeps its deck; the Solo Adventure
+  rule (not stated for this card) is applied as for Splendiferous Whizbang; the recipe is chosen at random among the class's recipes.
+- Zilliax: the same Module twice is refused (the legendary copy limit); the art pieces are `TOY_330` and the data's eight uncollectible
+  `TOY_330t5`..`t12`; Recursive Module shuffles the combined Zilliax.
+
+For the owner's live check (client-facing):
+- Zok's and Skarr's hand numbers, the Staff's {0}/{1}, Climactic Necrotic Explosion's {0}..{3} (script data 1 to 4), the Lens' "Cast
+  {0}." from script data 1 (and its switch from the Spellburst text), the Molten Pick's damage (@, script data 1).
+- Ignis' weapon and the combined Zilliax: their text "{0} {1}" from MODULAR_ENTITY_PART_1/2 (as the wave-8 Golems).
+- Rhythm and Roots "Secretly": the objective `ETC_387t` shows its remaining turns (2 or 4) in script data 1, which can tell the
+  opponent the option; the option offer is private.
+- Whizbang the Wonderful: the deck replaced before the opening hand (no Whizbang in the deck list the client shows), the standard
+  hero, a golden deck; the collection-side renaming ("Whizbang is Wonderful"), the card back and the win dialogues are client
+  cosmetics (owner step). The native collection has no wave card, so a Whizbang deck is built only through a deck the plugin passes.
+- Nemsy's Demon moved from the hand to the board on her death.
+- Reno's Hero Power swap at the turn start; the Plagues cast when drawn in the opponent's deck; Helya's `TTN_850e1` on the player.
+- Zilliax: the native collection has no wave card (no Zilliax to add), and the client's Zilliax customize menu is not wired to the
+  plugin's sideboards; the engine and deck validation take a sideboard `TOY_330: [two Modules, one art piece]` (owner step: wire the
+  client's customize menu, or add it in a later wave).
+
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 8).
+
+End of wave: the NPC-AI tables gain death or resummon rows for Farseer Nobundo, Recursive Module, Game Master Nemsy, Pipsi Painthoof,
+Distressed Kvaldir and Chained Guardian; `catalog-v1.json` and `encounters-v1.json` regenerate byte-identical (only the catalog
+report's card-file hash line moves). The full run found one failure: engine-proof's `Core2026Proof.FormatLegalityBoundaries` took
+its example of an unimplemented collectible card from a Standard set, and Whizbang the Wonderful was the last one; the example now
+falls back to any unimplemented collectible card (Treasure Hunter Eudora). After that engine-proof passes in full (866 s), the
+other 17 suites pass (goldens and ai-golden unchanged), `progression` fails only its root-only check ("an unreadable profiles folder
+drops nothing", expected as root; one first run also tripped `ArenaChecks.StoredHistory`'s edited-run reload, which passed on the
+rerun with no change: the check edits a randomly drafted run), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission
+4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the plugin build (c-bosspilot-encounter) exits 0.
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
