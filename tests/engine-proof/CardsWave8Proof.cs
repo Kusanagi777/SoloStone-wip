@@ -287,16 +287,21 @@ internal static class CardsWave8Proof
         var p1 = game.Player1; var p2 = game.Player2;
         var coin = Core2026Proof.Add(p1, "GAME_005"); var wisp = Core2026Proof.Add(p2, "CS2_231"); var yeti = Core2026Proof.Add(p1, "CS2_182");
         Check(coin.Cost == 0 && wisp.Cost == 0, "before Razorscale: The Coin and Wisp cost (0)");
+        // The client reads COST tags: the floor's start and end are published (Wave8Rules.PublishCostFloor).
+        int mark = game.PowerHistory.Full.Count;
+        int Shown(IPlayable card) => game.PowerHistory.Full.Skip(mark).OfType<SabberStoneCore.Kettle.PowerHistoryTagChange>()
+            .LastOrDefault(t => t.EntityId == card.Id && t.Tag == GameTag.COST)?.Value ?? -1;
         var razor = Wave2Play.Summon(p1, "TTN_924");
         game.AuraUpdate();
         Check(coin.Cost == 2 && wisp.Cost == 2 && yeti.Cost == 4, "Razorscale: The Coin and the opponent's Wisp cost (2), a Yeti (4): " + coin.Cost + "/" + wisp.Cost + "/" + yeti.Cost);
+        Check(Shown(coin) == 2 && Shown(wisp) == 2 && Shown(yeti) == -1, "the client is told The Coin and the Wisp cost (2), the Yeti nothing");
         var later = Core2026Proof.Add(p1, "CS2_231"); game.AuraUpdate();
-        Check(later.Cost == 2, "a card drawn while Razorscale is in play costs (2)");
+        Check(later.Cost == 2 && Shown(later) == 2, "a card drawn while Razorscale is in play costs (2), and the client is told");
         var copies = new[] { game.CloneExact(history: true), Game.LoadSnapshot(game.SaveSnapshot()) };
         Check(copies.All(g => g.IdEntityDic[coin.Id].Cost == 2), "the floor survives a clone and a snapshot");
         Wave2Play.Play(game, p1, "CS2_203", razor); // Ironbeak Owl: Silence
         game.AuraUpdate();
-        Check(coin.Cost == 0 && wisp.Cost == 0, "silenced Razorscale: (0) again");
+        Check(coin.Cost == 0 && wisp.Cost == 0 && Shown(coin) == 0 && Shown(wisp) == 0, "silenced Razorscale: (0) again, and the client is told");
     }
 
     /// <summary>Chaotic Consumption: the friendly target and the chosen enemy minion are destroyed; it needs an enemy minion.</summary>
@@ -673,6 +678,7 @@ internal static class CardsWave8Proof
         {
             var pending = game.GetPendingDecisions().First(d => d.Kind != SabberStoneCore.Model.Decisions.DecisionKind.Options);
             picks.Add(game.IdEntityDic[pending.Options[0].EntityId].Card);
+            Check(p1.Choice != null && p1.Choice.HistoryDiscoverId != 0, "Stitchensew pick " + i + " is a Discover of the history");
             if (i == 1) Wave2Play.RoundTrip(game, "Stitchensew's pending Discover", g => AnswerFirst(g));
             else Answer(game, e => e.Id == pending.Options[0].EntityId, "Stitchensew pick " + i);
         }
