@@ -30,6 +30,18 @@ namespace SabberStoneCore.Actions
         /// <summary>RLK_218 Silvermoon Arcanist: while its enchantment is on the controller, the controller's spells cannot target heroes.</summary>
         internal static bool SpellsCannotTargetHeroes(Controller controller) => controller.AppliedEnchantments?.Any(e => e.Card.Id == "RLK_218e3") == true;
 
+        /// <summary>One-use cost rules whose enchantment row narrows the card they apply to: RLK_927e Blood Crusader (Paladin cards), RLK_570e4 Ghoulish Alchemist (Concoctions).</summary>
+        internal static bool RuleFits(IPlayable source, int enchantmentId)
+        {
+            if (enchantmentId == 0 || source?.Game == null || !source.Game.IdEntityDic.TryGetValue(enchantmentId, out var row)) return true;
+            switch (row.Card.Id)
+            {
+                case "RLK_927e": return source.Card.Class == CardClass.PALADIN;
+                case "RLK_570e4": return source.Card[(GameTag)2500] == 1;
+                default: return true;
+            }
+        }
+
         /// <summary>REV_337 Riot!: the minions of a controller with its enchantment cannot be reduced below 1 Health.</summary>
         internal static bool FloorsHealth(Minion minion) => minion.Controller.AppliedEnchantments?.Any(e => e.Card.Id == "REV_337e2") == true;
 

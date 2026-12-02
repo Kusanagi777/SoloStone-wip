@@ -265,7 +265,8 @@ namespace SabberStoneCore.Actions
                 && (!rule.OnlyTemporary || TemporaryRules.IsTemporary(source))
                 && (!rule.CardType.HasValue || source.Card.Type == rule.CardType)
                 && (!rule.Race.HasValue || source.Card.IsRace(rule.Race.Value))
-                && (!rule.MaxCost.HasValue || numericCost <= rule.MaxCost);
+                && (!rule.MaxCost.HasValue || numericCost <= rule.MaxCost)
+                && Wave6Rules.RuleFits(source, rule.EnchantmentId);
 
         internal static int AdjustCost(Playable source, int numericCost)
         {
