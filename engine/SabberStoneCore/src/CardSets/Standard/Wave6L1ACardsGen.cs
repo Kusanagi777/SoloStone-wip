@@ -233,7 +233,7 @@ namespace SabberStoneCore.CardSets.Standard
             }) { Configure = UsesHistory });
         }
 
-        private static int OtherElementalStreak(IPlayable p)
+        internal static int OtherElementalStreak(IPlayable p)
         {
             var game = p.Game;
             var turns = game.HistoryFacts.Query.Plays()

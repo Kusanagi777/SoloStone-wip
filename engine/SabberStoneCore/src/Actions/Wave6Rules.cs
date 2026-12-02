@@ -110,7 +110,8 @@ namespace SabberStoneCore.Actions
         {
             var power = controller.Hero.HeroPower;
             if (power == null || !power.Card.RotatesEachTurn) return;
-            string[] family = { "AV_258pt", "AV_258p2", "AV_258pt3", "AV_258pt4" };
+            // Cards wave 9: Reno, Lone Ranger's Handcannon swaps to one of its seven bullets (Wave9Rules.Bullets).
+            string[] family = Wave9Rules.BulletFamily(power.Card.Id) ?? new[] { "AV_258pt", "AV_258p2", "AV_258pt3", "AV_258pt4" };
             var others = family.Where(id => id != power.Card.Id).ToList();
             controller.Game.OnRandomHappened(true);
             string next = others[controller.Game.Random.Next(others.Count)];

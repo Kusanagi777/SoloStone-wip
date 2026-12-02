@@ -76,6 +76,7 @@ namespace SabberStoneCore.CardSets.Standard
             if (card == null) return;
             var owner = card.Controller;
             Generic.RemoveFromZone(owner, card);
+            Wave9Rules.CardDestroyed(game);
             if (IsCard(card, "WW_044t")) BarrelBlast(game, owner, card);
             else if (IsCard(card, "WW_441")) FuelDraw(owner);
         }

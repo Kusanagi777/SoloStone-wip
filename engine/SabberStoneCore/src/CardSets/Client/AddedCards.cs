@@ -1017,8 +1017,42 @@ namespace SabberStoneCore.CardSets.Client
             // W8PRIOR END
         });
 
+        /// <summary>
+        /// Wave 9 (2026-12-02), ordinal: the cards waves 6 to 8 left out whose behaviour the owner then supplied (the owner's notes and
+        /// rulings are the spec). Same ids as overrides `waves` entry 9. Collectible cards only.
+        /// </summary>
+        public static IReadOnlyList<string> Wave9 { get; } = Array.AsReadOnly(new string[]
+        {
+            // W9 BEGIN
+            "DEEP_000", "ETC_207", "ETC_210", "ETC_386", "ETC_387", "GDB_142", "GDB_447", "JAM_037",
+            "TOY_373", "TOY_812", "TTN_450", "TTN_454", "TTN_455", "TTN_459", "TTN_736", "TTN_751",
+            "TTN_850", "WON_027", "WORK_027", "WW_010", "WW_026", "WW_0700",
+            // W9 END
+        });
+
+        /// <summary>The rows wave 9 added for its cards' tokens, parts, options and enchantments, ordinal (as <see cref="Wave4Support"/>).</summary>
+        public static IReadOnlyList<string> Wave9Support { get; } = Array.AsReadOnly(new string[]
+        {
+            // W9SUPPORT BEGIN
+            "ETC_207t", "ETC_207t2", "ETC_386t", "ETC_387b", "ETC_387c", "ETC_387ct", "ETC_387t", "GDB_136t",
+            "JAM_037t", "TOY_373t", "TTN_060t", "TTN_060t1", "TTN_060t10", "TTN_060t10t", "TTN_060t10t1", "TTN_060t12",
+            "TTN_060t12t", "TTN_060t12t1", "TTN_060t13", "TTN_060t13t", "TTN_060t13t1", "TTN_060t2", "TTN_060t3", "TTN_060t4",
+            "TTN_060t5", "TTN_060t6", "TTN_060t7", "TTN_060t7t", "TTN_060t7t1", "TTN_060t8", "TTN_060t8t", "TTN_060t8t1",
+            "TTN_060t9", "TTN_450e", "TTN_450t", "TTN_450t2", "TTN_450t3", "TTN_850e1", "TU5_CS2_127", "WORK_027t1",
+            "WORK_027t2", "WORK_027t3", "WW_010hexfrog", "WW_010t", "WW_0700p", "WW_0700p1", "WW_0700p2", "WW_0700p3",
+            "WW_0700p4", "WW_0700p4e1", "WW_0700p5", "WW_0700p6", "WW_0700p7",
+            // W9SUPPORT END
+        });
+
+        /// <summary>The wave-9 cards whose rows the file already had (unscripted stubs until their wave), ordinal.</summary>
+        public static IReadOnlyList<string> Wave9PriorRows { get; } = Array.AsReadOnly(new string[]
+        {
+            // W9PRIOR BEGIN
+            // W9PRIOR END
+        });
+
         /// <summary>Every wave card, wave by wave.</summary>
-        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).Concat(Wave5).Concat(Wave6).Concat(Wave7).Concat(Wave8).ToArray());
+        public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).Concat(Wave5).Concat(Wave6).Concat(Wave7).Concat(Wave8).Concat(Wave9).ToArray());
 
         private static readonly HashSet<string> CardIds = new HashSet<string>(Ids, StringComparer.Ordinal);
 
@@ -1030,7 +1064,8 @@ namespace SabberStoneCore.CardSets.Client
             .Concat(Wave5Support.Select(id => (id, wave: 5))).Concat(Wave6.Select(id => (id, wave: 6)))
             .Concat(Wave6Support.Select(id => (id, wave: 6))).Concat(Wave7.Select(id => (id, wave: 7)))
             .Concat(Wave7Support.Select(id => (id, wave: 7))).Concat(Wave8.Select(id => (id, wave: 8)))
-            .Concat(Wave8Support.Select(id => (id, wave: 8))).GroupBy(p => p.id, StringComparer.Ordinal)
+            .Concat(Wave8Support.Select(id => (id, wave: 8))).Concat(Wave9.Select(id => (id, wave: 9)))
+            .Concat(Wave9Support.Select(id => (id, wave: 9))).GroupBy(p => p.id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().wave : 0, StringComparer.Ordinal);
 
         /// <summary>True for a card some wave added, of any wave (a support row is not a card of the wave).</summary>
@@ -1066,7 +1101,7 @@ namespace SabberStoneCore.CardSets.Client
         /// <see cref="Wave3PriorRows"/>. Their rows, identity keys and (having had no definition) continuation keys stay what they were.
         /// </summary>
         public static IReadOnlyList<string> PriorRows { get; } = Array.AsReadOnly(new[] { "CORE_CS2_231", "VAN_EX1_572" }
-            .Concat(Wave3PriorRows).Concat(Wave4PriorRows).Concat(Wave5PriorRows).Concat(Wave6PriorRows).Concat(Wave7PriorRows).Concat(Wave8PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
+            .Concat(Wave3PriorRows).Concat(Wave4PriorRows).Concat(Wave5PriorRows).Concat(Wave6PriorRows).Concat(Wave7PriorRows).Concat(Wave8PriorRows).Concat(Wave9PriorRows).OrderBy(id => id, StringComparer.Ordinal).ToArray());
 
         private static readonly HashSet<string> PriorRowIds = new HashSet<string>(PriorRows, StringComparer.Ordinal);
 
@@ -1089,7 +1124,7 @@ namespace SabberStoneCore.CardSets.Client
             foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
-            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support).Concat(Wave5Support).Concat(Wave6Support).Concat(Wave7Support).Concat(Wave8Support))
+            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support).Concat(Wave5Support).Concat(Wave6Support).Concat(Wave7Support).Concat(Wave8Support).Concat(Wave9Support))
                 if (!cards.TryGetValue(id, out Card card) || card.Collectible)
                     throw new InvalidDataException("Added support row missing or collectible: " + id);
             foreach (string id in WaveGate.Ids)

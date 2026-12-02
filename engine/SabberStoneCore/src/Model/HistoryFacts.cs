@@ -379,6 +379,8 @@ namespace SabberStoneCore.Model
 			}
 		}
 		public bool HasConsumers => _consumers.Length!=0;
+		/// <summary>Cards wave 9 (Wave9Rules): an entity of the card (a history consumer) was created in this game.</summary>
+		internal bool HasConsumer(string id) => Array.IndexOf(_consumers,id)>=0;
 		public int Count => checked((int)(_nextSequence-1));
 		public HistoryQuery Query => new HistoryQuery(this);
 		public IEnumerable<HistoryFact> Records

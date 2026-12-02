@@ -351,7 +351,7 @@ namespace SabberStoneCore.Actions
         }
 
         /// <summary>The card becomes the receiver's: controller, its enchantments and its Choose One options (as DarkBribe).</summary>
-        private static void Transfer(IPlayable card, Controller receiver)
+        internal static void Transfer(IPlayable card, Controller receiver)
         {
             card.Controller = receiver;
             card[GameTag.CONTROLLER] = receiver.PlayerId;

@@ -37,6 +37,7 @@ namespace SabberStoneCore.Actions
             controller[GameTag.CORPSES_SPENT_THIS_GAME] = checked(controller[GameTag.CORPSES_SPENT_THIS_GAME] + amount);
             controller.Game.Facts.CorpsesSpent(controller,amount,source);
             QuestRules.CorpsesSpent(controller, amount);
+            Wave9Rules.CorpsesSpent(controller, amount);
             return true;
         }
 

@@ -105,7 +105,7 @@ namespace SabberStoneCore.Actions
                 if (source.Card[tag] != 0 && !tags.ContainsKey(tag)) tags[tag] = source[tag];
             bool watfin = source.Game.IdEntityDic.TryGetValue(source[GameTag.CREATOR],out var creator) && creator.Card.Id == "JAIL_EVENT_100";
             if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t"
-                && !ComposedWave8.Contains(source.Card.Id)) return;
+                && !ComposedWave8.Contains(source.Card.Id) && !ComposedWave9.Contains(source.Card.Id)) return;
             if (!watfin && source.Card[GameTag.MODULAR_ENTITY_PART_1] == 0) return;
             // Historical snapshots cannot consult the later live object or the uncomposed registry token.
             foreach (var tag in source.Card.Tags.Keys)
@@ -245,6 +245,51 @@ namespace SabberStoneCore.Actions
             else tags[GameTag.BATTLECRY] = 1;
             var result = Build(body, tags, keyword.Text + " " + effect.Text, new Dictionary<PlayReq, int>());
             result.Power = spellDamage > 0 ? null : new Power { PowerTask = effect.Power.PowerTask };
+            return result;
+        }
+
+        /// <summary>Cards wave 9: Ignis, the Eternal Flame's three Runic weapons (1, 5 and 10 Cost), composed like the Golems above.</summary>
+        internal static readonly string[] ComposedWave9 = { "TTN_060t", "TTN_060t1", "TTN_060t2" };
+
+        /// <summary>Ignis' first effects (the trait) and the weapon keyword or rule each gives (0: a trigger of the trait's own row).</summary>
+        private static readonly (string Id, GameTag Tag)[] IgnisTraitTags =
+        {
+            ("TTN_060t3", GameTag.POISONOUS), ("TTN_060t4", GameTag.LIFESTEAL), ("TTN_060t5", GameTag.WINDFURY),
+            ("TTN_060t6", CombatRules.Cleave), ("TTN_060t9", (GameTag)0)
+        };
+        internal static bool IsIgnisTrait(string id) => IgnisTraitTags.Any(k => k.Id == id);
+
+        /// <summary>
+        /// Cards wave 9: the custom weapon of Ignis, the Eternal Flame (TTN_751): the chosen Runic weapon (its Cost, Attack and Durability)
+        /// with the trait of the second choice (Poisonous, Lifesteal, Windfury, Flame of Odyn's Cleave or Spark of Ra-den's trigger) and the
+        /// special ability of the third (a trigger, a Battlecry or a Deathrattle of the weapon's tier). Text "{trait} {ability}".
+        /// </summary>
+        public static Card IgnisWeapon(Card body, Card trait, Card ability)
+        {
+            if (body == null || trait == null || ability == null || !ComposedWave9.Contains(body.Id) || !IsIgnisTrait(trait.Id)
+                || !ability.Id.StartsWith("TTN_060t", StringComparison.Ordinal) || ability.Power == null)
+                throw new ArgumentException("An Ignis weapon requires a Runic weapon, a trait and a special ability.");
+            var tags = new Dictionary<GameTag, int>(body.Tags)
+            {
+                [GameTag.MODULAR_ENTITY_PART_1] = trait.AssetId,
+                [GameTag.MODULAR_ENTITY_PART_2] = ability.AssetId
+            };
+            var keyword = IgnisTraitTags.Single(k => k.Id == trait.Id).Tag;
+            if (keyword != 0) tags[keyword] = 1;
+            var power = ability.Power;
+            if (power.PowerTask != null) tags[GameTag.BATTLECRY] = 1;
+            if (power.DeathrattleTask != null) tags[GameTag.DEATHRATTLE] = 1;
+            if (power.Trigger != null || trait.Power?.Trigger != null) tags[(GameTag)32] = 1; // TRIGGER_VISUAL
+            var requirements = new Dictionary<PlayReq, int>();
+            if (power.PowerTask != null) requirements[PlayReq.REQ_TARGET_IF_AVAILABLE] = 0;
+            var result = Build(body, tags, trait.Text + " " + ability.Text, requirements);
+            var triggers = new[] { trait.Power?.Trigger, power.Trigger }.Where(x => x != null).ToArray();
+            result.Power = new Power
+            {
+                PowerTask = power.PowerTask,
+                DeathrattleTask = power.DeathrattleTask,
+                Trigger = triggers.Length == 0 ? null : triggers.Length == 1 ? triggers[0] : new MultiTrigger(triggers)
+            };
             return result;
         }
 

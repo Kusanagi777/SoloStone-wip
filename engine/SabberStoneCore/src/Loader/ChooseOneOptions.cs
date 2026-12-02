@@ -19,6 +19,8 @@ namespace SabberStoneCore.Loader
                 case "CORE_ONY_018": case "CORE_TSC_650": case "Core_LOE_115":
                 // Cards wave 3: the Wild copies of these Core cards (and the prior rows that play as them) offer them the same way.
                 case "ONY_018": case "TSC_650": case "EX1_154": case "EX1_160": case "VAN_EX1_154": case "VAN_EX1_160":
+                // Cards wave 9: Rhythm and Roots chooses Secretly
+                case "ETC_387":
                     data[Generic.PrivateDecisionOfferTag] = controller.PlayerId;
                     break;
             }
@@ -72,6 +74,8 @@ namespace SabberStoneCore.Loader
                 case "AV_205p": return new[] { Cards.FromId("AV_205pb"), Cards.FromId("AV_205a") };
                 // Cards wave 6, batch L2: Lifebinder's Gift names its options A and B
                 case "TTN_955": return new[] { Cards.FromId("TTN_955A"), Cards.FromId("TTN_955B") };
+                // Cards wave 9: Rhythm and Roots names its options b (Ancient's Melody) and c (Giant's Dance)
+                case "ETC_387": return new[] { Cards.FromId("ETC_387b"), Cards.FromId("ETC_387c") };
                 default: return new[] { Cards.FromId(parent.Id + "a"), Cards.FromId(parent.Id + "b") };
             }
         }
