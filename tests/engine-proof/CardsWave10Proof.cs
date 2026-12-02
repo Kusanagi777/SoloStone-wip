@@ -313,12 +313,64 @@ internal static class CardsWave10Proof
     }
 
     // ------------------------------------------------------------------------------------------------ the wave's cards
-    private static readonly string[] Done = { "VAC_420", "VAC_923" };
+    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854" };
 
     private static void Mechanics()
     {
-        Narain(); SancAzel();
+        Narain(); SancAzel(); Uluu();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
+    }
+
+    /// <summary>Uluu: no Choose One before its first turn in the hand; at its owner's turn start two different choices of the format's
+    /// Choose One cards (never two that both need a target, never a self-transforming card's), replaced each turn; it plays a chosen
+    /// one; with Fandral Staghelm both; the clone and the snapshot keep the choices.</summary>
+    private static void Uluu()
+    {
+        var game = Wave2Play.New();
+        var p = game.Player1;
+        var uluu = Core2026Proof.Add(p, "GDB_854");
+        Check(!uluu.ChooseOne && uluu.ChooseOnePlayables == null, "no choices before its first turn in the hand");
+        var pool = Wave10Rules.UluuPool(game);
+        Check(pool.Count > 40 && !pool.Any(o => o.Id.StartsWith("EX1_165", StringComparison.Ordinal) || o.Id.StartsWith("ICC_047", StringComparison.Ordinal)),
+            "the pool: Choose One choices of the format, no Druid of the Claw or Fatespinner: " + pool.Count);
+        var seen = new HashSet<string>();
+        for (int turn = 0; turn < 6; turn++)
+        {
+            Wave2Play.End(game); Wave2Play.End(game);
+            var choices = uluu.ChooseOnePlayables;
+            Check(uluu.ChooseOne && choices.Length == 2 && choices[0].Card != choices[1].Card && pool.Contains(choices[0].Card) && pool.Contains(choices[1].Card)
+                && uluu[GameTag.MODULAR_ENTITY_PART_1] == choices[0].Card.AssetId && uluu[GameTag.MODULAR_ENTITY_PART_2] == choices[1].Card.AssetId
+                && !(choices.All(c => c.Card.RequiresTarget || c.Card.RequiresTargetIfAvailable || c.Card.MustHaveTargetToPlay)),
+                "two different choices, shown, not both targeted");
+            seen.Add(choices[0].Card.Id + "/" + choices[1].Card.Id);
+        }
+        Check(seen.Count > 1, "the choices change from turn to turn");
+        Wave2Play.RoundTrip(game, "Uluu", g =>
+        {
+            var me = g.Player1;
+            var held = me.HandZone.Single(c => c.Card.Id == "GDB_854");
+            Check(held.ChooseOne && held.ChooseOnePlayables.Length == 2, "the copy keeps the choices");
+            me.BaseMana = 10; me.UsedMana = 0;
+            var play = me.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == held.Id && t.ChooseOne == 1)
+                ?? me.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == held.Id && t.ChooseOne == 2);
+            Check(g.Process(play), "Uluu played with a choice");
+            for (int i = 0; i < 3 && me.Choice != null; i++) g.Process(ChooseTask.Pick(me, me.Choice.Choices[0]));
+            Check(held.Zone == me.BoardZone, "Uluu on the board");
+        });
+        // Fandral Staghelm: both choices (two that need no target: Gain 10 Armor and Refresh Mana Crystals, Kun's)
+        var fandral = Wave2Play.New();
+        var f1 = fandral.Player1;
+        Wave2Play.Summon(f1, "OG_044");
+        var both = Core2026Proof.Add(f1, "GDB_854");
+        var data = SabberStoneCore.Loader.ChooseOneOptions.OptionData(f1, both.Id, both.Card);
+        both.ChooseOnePlayables = new[] { Entity.FromCard(f1, Cards.FromId("CFM_308a"), new EntityData(data), f1.SetasideZone),
+            Entity.FromCard(f1, Cards.FromId("CFM_308b"), new EntityData(data), f1.SetasideZone) };
+        both[GameTag.MODULAR_ENTITY_PART_1] = Cards.FromId("CFM_308a").AssetId;
+        both[GameTag.MODULAR_ENTITY_PART_2] = Cards.FromId("CFM_308b").AssetId;
+        int armor = f1.Hero.Armor;
+        f1.BaseMana = 10; f1.UsedMana = 0;
+        Check(fandral.Process(f1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == both.Id)), "Uluu played with Fandral");
+        Check(f1.Hero.Armor == armor + 10 && f1.UsedMana == 0, "Fandral: both choices (10 Armor, Mana refreshed)");
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();

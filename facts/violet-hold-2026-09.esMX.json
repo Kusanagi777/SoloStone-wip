@@ -10421,6 +10421,7 @@
 "GDB_851b":["0f97e06b","Elige un esbirro enemigo. Queda <b>Dormido</b> por 2 turnos."],
 "GDB_851e":["2c077e7b","<b>Dormido</b>. Despertará en @_|4(turno, turnos)."],
 "GDB_852":["33bae32b","Roba una carta. Si es un hechizo, cuesta (1)_menos."],
+"GDB_854":["a29c4d7a","Por cada turno que esté en tu mano, obtienes dos elecciones aleatorias de <b>Elige una opción</b>.@<b>Elige una opción:</b> {0} o {1}."],
 "GDB_855":["56a5ac2d","<b>Evasivo, Provocación</b>\n<b>Magia súbita:</b> otorga +8 de Ataque a tu héroe en este turno y obtiene 8 de Armadura."],
 "GDB_855e":["cf9ac4f1","+8 de Ataque en_este_turno."],
 "GDB_856":["940efc02","<b>Grito de batalla:</b> si estás construyendo una <b>Nave estelar</b> obtienes 3 hechizos Arcanos y se reduce su costo en (2)."],

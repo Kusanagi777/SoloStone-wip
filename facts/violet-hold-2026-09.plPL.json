@@ -10417,6 +10417,7 @@
 "GDB_851b":["0f97e06b","Wybierz_wrogiego_stronnika. Przechodzi_w_stan <b>Uśpienia</b> na_2_tury."],
 "GDB_851e":["2c077e7b","W stanie <b>Uśpienia</b>. Obudzi_się za @ |4(turę,tury,tur)."],
 "GDB_852":["33bae32b","Dobierz kartę. Jeśli_jest_to zaklęcie, kosztuje (1)_mniej."],
+"GDB_854":["a29c4d7a","W_każdej turze, w której znajduje się w_twojej ręce, otrzymuje dwie losowe opcje <b>Wybierz jedno</b>.@<b>Wybierz jedno:</b> {0}; lub_{1}."],
 "GDB_855":["56a5ac2d","<b>Nieuchwytność, Prowokacja</b>\n<b>Erupcja magii:</b> Daj_twojemu_bohaterowi +8_do_ataku w_tej_turze. Otrzymujesz_8_pkt._pancerza."],
 "GDB_855e":["cf9ac4f1","+8 do_ataku w_tej_turze."],
 "GDB_856":["940efc02","<b>Okrzyk bojowy:</b> Jeśli budujesz <b>Statek kosmiczny</b>, otrzymujesz 3_różne zaklęcia Mocy tajemnej i_zmniejszasz_ich_koszt_o_(2)."],

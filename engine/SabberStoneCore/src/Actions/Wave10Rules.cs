@@ -130,5 +130,49 @@ namespace SabberStoneCore.Actions
             minion[GameTag.ATK] = attack;
             minion[GameTag.HEALTH] = health;
         }
+
+        // ------------------------------------------------------------------------------------------------ Uluu, the Everdrifter
+        /// <summary>GDB_854's dbf: Playable.ChooseOne reads it (a Uluu with its two choices is a Choose One card).</summary>
+        public const int UluuDbf = 110940;
+
+        /// <summary>Choose One cards whose choices transform the card itself, and Fatespinner: never Uluu's (the owner's notes).</summary>
+        private static readonly HashSet<string> UluuExcluded = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Druid of the Claw", "Druid of the Saber", "Druid of the Flame", "Druid of the Swarm", "Druid of the Reef", "Druid of the Scythe",
+            "Shellshifter", "Shan'do Wildclaw", "Wardruid Loti", "Fatespinner"
+        };
+
+        private static bool NeedsTarget(Card option) => option.RequiresTarget || option.RequiresTargetIfAvailable || option.MustHaveTargetToPlay;
+
+        /// <summary>The choices Uluu can gain in the game's format: the options of the collectible Choose One cards legal in it, each once.</summary>
+        internal static List<Card> UluuPool(Game game) => Cards.All
+            .Where(c => c.Collectible && c.ChooseOne && c.Implemented && !UluuExcluded.Contains(c.Name) && Cards.IsFormatLegal(c, game.FormatType))
+            .SelectMany(Loader.ChooseOneOptions.Resolve).Where(o => o != null && o.Implemented)
+            .GroupBy(o => o.Id, StringComparer.Ordinal).Select(g => g.First()).OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
+
+        /// <summary>
+        /// GDB_854 "Each turn this is in your hand, gain two random Choose One choices": at the start of its owner's turn in the hand, two
+        /// different random choices (never two that both need a target) replace the ones it had; the card shows their texts
+        /// (MODULAR_ENTITY_PART_1/2, the choices' dbfs) and plays as a Choose One card of them.
+        /// </summary>
+        internal static void UluuShift(Game game, IPlayable uluu)
+        {
+            var controller = uluu.Controller;
+            if (uluu.Zone != controller.HandZone) return;
+            var pool = UluuPool(game);
+            if (pool.Count < 2) return;
+            var first = pool[game.Random.Next(pool.Count)];
+            var rest = pool.Where(o => o != first && !(NeedsTarget(first) && NeedsTarget(o))).ToList();
+            if (rest.Count == 0) return;
+            var second = rest[game.Random.Next(rest.Count)];
+            var data = Loader.ChooseOneOptions.OptionData(controller, uluu.Id, uluu.Card);
+            uluu.ChooseOnePlayables = new[]
+            {
+                Entity.FromCard(controller, first, new EntityData(data), controller.SetasideZone),
+                Entity.FromCard(controller, second, new EntityData(data), controller.SetasideZone)
+            };
+            uluu[GameTag.MODULAR_ENTITY_PART_1] = first.AssetId;
+            uluu[GameTag.MODULAR_ENTITY_PART_2] = second.AssetId;
+        }
     }
 }

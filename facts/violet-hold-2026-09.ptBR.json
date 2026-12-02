@@ -10418,6 +10418,7 @@
 "GDB_851b":["0f97e06b","Escolha um lacaio inimigo. Ele <b>Adormece</b> por 2 turnos."],
 "GDB_851e":["2c077e7b","<b>Adormecido</b>. Desperta em @ |4(turno, turnos)."],
 "GDB_852":["33bae32b","Compre um card. Se for um feitiço, ele custa (1) a menos."],
+"GDB_854":["a29c4d7a","A cada turno que este card estiver em sua mão, receba duas escolhas aleatórias de <b>Escolha Um</b>.@<b>Escolha Um -</b> {0}; ou {1}."],
 "GDB_855":["56a5ac2d","<b>Elusivo, Provocar</b>\n<b>Sortilégio:</b> Conceda +8 de Ataque ao seu herói neste turno e receba 8 de Armadura."],
 "GDB_855e":["cf9ac4f1","+8 de Ataque neste turno."],
 "GDB_856":["940efc02","<b>Grito de Guerra:</b> Se você estiver montando uma <b>Nave Estelar</b>, receba 3 feitiços Arcanos diferentes e reduza o Custo deles em (2)."],

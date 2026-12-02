@@ -10422,6 +10422,7 @@
 "GDB_851b":["0f97e06b","Seleziona un\nservitore nemico. Diventa <b>Dormiente</b> per\n2 turni."],
 "GDB_851e":["2c077e7b","<b>Dormiente</b>. Si risveglia tra @ |4(turno,turni)."],
 "GDB_852":["33bae32b","Pesca una carta.\nSe è una Magia, costa (1) in meno."],
+"GDB_854":["a29c4d7a","Finché resta nella tua mano, ogni turno ottiene due opzioni casuali di <b>Scegli</b>.@<b>Scegli:</b> {0} <b>o</b> {1}."],
 "GDB_855":["56a5ac2d","<b>Elusività</b>. <b>Provocazione</b>. <b>Impulso Magico:</b> fornisce +8 Attacco per questo turno e 8 Armatura al_tuo_eroe."],
 "GDB_855e":["cf9ac4f1","+8 Attacco per\nquesto turno."],
 "GDB_856":["940efc02","<b>Grido di Battaglia:</b> se stai costruendo un'<b>Astronave</b>, ottieni 3 diverse Magie Arcane e il loro costo è ridotto di (2)."],

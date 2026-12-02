@@ -651,7 +651,9 @@ namespace SabberStoneCore.Model.Entities
 
 		public bool Combo => Card.Combo;
 
-		public bool ChooseOne => Card.ChooseOne;
+		// Cards wave 10: Uluu, the Everdrifter is a Choose One card once it holds the two choices it gained (Wave10Rules.UluuShift).
+		public bool ChooseOne => Card.ChooseOne || ChooseOnePlayables != null && Card.AssetId == Actions.Wave10Rules.UluuDbf
+			&& NativeTags.ContainsKey(GameTag.MODULAR_ENTITY_PART_1);
 
 		//public bool JustPlayed
 		//{

@@ -10423,6 +10423,7 @@
 "GDB_851b":["0f97e06b","Choisissez un serviteur adverse. Il passe <b>en sommeil</b> pendant 2_tours."],
 "GDB_851e":["2c077e7b","<b>En sommeil</b>. Se réveille dans @_|4(tour,tours)."],
 "GDB_852":["33bae32b","Vous piochez une carte. Si c’est un sort, il coûte (1)_|4(cristal,cristaux) de moins."],
+"GDB_854":["a29c4d7a","Gagne deux options de <b>Choix_des_armes</b> aléatoires chaque tour que cette carte reste dans votre main.@<b>Choix des armes_:</b> {0} ou {1}."],
 "GDB_855":["56a5ac2d","<b>Insaisissable</b>, <b>Provocation</b>\n<b>Salve_:</b> donne à votre héros ou héroïne +8_ATQ pendant ce tour et 8_points d’armure."],
 "GDB_855e":["cf9ac4f1","+8_ATQ pendant ce_tour."],
 "GDB_856":["940efc02","<b>Cri de guerre_:</b> si vous construisez un <b>vaisseau</b>, vous obtenez 3_sorts des arcanes différents dont le_coût est réduit de (2)_|4(cristal,cristaux)."],

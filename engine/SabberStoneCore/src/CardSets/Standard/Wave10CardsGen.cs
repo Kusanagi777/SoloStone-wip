@@ -66,6 +66,18 @@ namespace SabberStoneCore.CardSets.Standard
                 }
             }) { Configure = card => card.Implemented = true });
             cards.Add(Wave10Rules.SancBuff, new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0), Effects.Rush) { UseScriptTag = true } }));
+
+            // ---------------------------------------------------------------------------------------- GDB_854 Uluu, the Everdrifter
+            // MINION 4 5/? (Druid, Beast, Legendary): each turn this is in your hand, gain two random Choose One choices (at the start of its
+            // owner's turn: Wave10Rules.UluuShift; the owner's notes); before its first choices it has no Choose One effect
+            cards.Add("GDB_854", new CardDef(new Power
+            {
+                Trigger = new Trigger(TriggerType.TURN_START)
+                {
+                    TriggerActivation = TriggerActivation.HAND,
+                    SingleTask = Cust((game, controller, source, target) => Wave10Rules.UluuShift(game, (IPlayable)source))
+                }
+            }));
         }
     }
 }

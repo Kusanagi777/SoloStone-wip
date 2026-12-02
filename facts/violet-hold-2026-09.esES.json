@@ -10421,6 +10421,7 @@
 "GDB_851b":["0f97e06b","Elige un esbirro enemigo. Entra en <b>Letargo</b> durante 2 turnos."],
 "GDB_851e":["2c077e7b","En <b>Letargo</b>.\nDespierta en @ |4(turno, turnos)."],
 "GDB_852":["33bae32b","Roba una carta. Si es un hechizo, cuesta (1)_cristal menos."],
+"GDB_854":["a29c4d7a","Cada turno que esta carta esté en tu mano, obtienes dos opciones de <b>Elige una</b> aleatorias.@<b>Elige una:</b>\n{0}, o {1}."],
 "GDB_855":["56a5ac2d","<b>Esquivo, Provocar</b>\n<b>Magia súbita:</b>\nOtorga +8 p. de ataque a tu héroe_este turno y obtienes 8 p. de armadura."],
 "GDB_855e":["cf9ac4f1","+8 p. de ataque este_turno."],
 "GDB_856":["940efc02","<b>Grito de batalla:</b>\nSi estás construyendo una <b>Nave</b>, obtienes 3 hechizos Arcanos distintos y su coste se reduce en (2) cristales."],

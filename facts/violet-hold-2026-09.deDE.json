@@ -10421,6 +10421,7 @@
 "GDB_851b":["0f97e06b","Wählt einen feindlichen Diener. Er wird 2 Züge lang <b>Inaktiv</b>."],
 "GDB_851e":["2c077e7b","<b>Inaktiv</b>. Erwacht in @ |4(Zug, Zügen)."],
 "GDB_852":["33bae32b","Zieht eine Karte. Sie kostet (1) weniger, wenn es sich um einen Zauber handelt."],
+"GDB_854":["a29c4d7a","Erhält in jedem Zug auf Eurer Hand 2 zufällige <b>Wählt aus</b>-Optionen.@<b>Wählt aus:</b> {0}; oder {1}."],
 "GDB_855":["56a5ac2d","<b>Flüchtig, Spott</b>. <b>Zauberschub:</b> Verleiht Eurem Helden in diesem Zug +8 Angriff und erhaltet 8 Rüstung."],
 "GDB_855e":["cf9ac4f1","+8_Angriff_in_diesem_Zug."],
 "GDB_856":["940efc02","<b>Kampfschrei:</b> Wenn Ihr ein <b>Raumschiff</b> baut, erhaltet Ihr 3 verschiedene Arkanzauber. Ihre Kosten werden um (2) verringert."],
