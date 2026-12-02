@@ -195,6 +195,8 @@ internal static class ReprintIdentitySourceCheck
         ("Actions/Wave7Rules.cs", "owner.Hero.Card.Id != hero.Id", "the class's standard hero card by its exact id (a hero row has no reprint)"),
         ("CardSets/Standard/Wave7CardsGen.cs", "f.Path == chosen.Card.Id", "Dungar's flightpath option rows by exact id (the chosen option)"),
         ("Actions/GeneratedDefinitionRules.cs", "!ComposedWave8.Contains(source.Card.Id)", "the composed template rows (Mixologist's Special, the three Golems) by exact id; they have no reprint"),
+        ("Actions/Wave8Rules.cs", "e.Card.Id == Celestial", "Celestial Aura's own enchantment row GDB_140e by exact id (an enchantment has no reprint)"),
+        ("Actions/Wave8Rules.cs", "e.Card.Id == PortalBuff", "Kil'jaeden's portal buff row GDB_145e2 by exact id (an enchantment has no reprint)"),
     };
 
     internal static void Run()

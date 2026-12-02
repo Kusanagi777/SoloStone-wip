@@ -614,6 +614,164 @@ internal static class CardsWave8Proof
         Console.WriteLine("PASS cards wave 8 mechanics (X1): Razorscale, Chaotic Consumption, Fight Over Me, Starlight Whelp, Kologarn, Mixologist, Kazakus Golem Shaper");
         CelestialAura(); ProGamer(); Grunty(); Repackage(); FoolsGold(); Kiljaeden();
         Console.WriteLine("PASS cards wave 8 mechanics (X2): Celestial Aura, Pro Gamer, Grunty, Repackage, Fool's Gold, Kil'jaeden");
+        ResortValet(); HeadlessHorseman(); Stitchensew(); Mimiron(); LifesavingAura(); Barrelbrim();
+        Console.WriteLine("PASS cards wave 8 mechanics (X3): Resort Valet, The Headless Horseman, Dr. Stitchensew, Mimiron, Lifesaving Aura, Sheriff Barrelbrim");
+    }
+
+    // ------------------------------------------------------------------------------------------------ mechanics (batch X3)
+    private static void AnswerFirst(Game game)
+    {
+        var d = game.GetPendingDecisions().First(x => x.Kind != SabberStoneCore.Model.Decisions.DecisionKind.Options);
+        Check(game.TryAnswer(new SabberStoneCore.Model.Decisions.DecisionAnswer(d.Id, d.ControllerId, new[] { d.Options[0].OptionId }), out var error), "answered " + error);
+    }
+
+    private static IPlayable[] Offered(Game game, Controller p) => p.Choice.Choices.Select(id => (IPlayable)game.IdEntityDic[id]).ToArray();
+
+    /// <summary>Resort Valet: a Discover of cards of the match meta's newest set (of the class or Neutral).</summary>
+    private static void ResortValet()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1;
+        Wave2Play.Play(game, p1, "VAC_432");
+        Check(p1.Choice != null && Offered(game, p1).Length == 3 && Offered(game, p1).All(c => (int)c.Card.Set == game.OfflinePools.NewestSetId
+            && (c.Card.Class == CardClass.MAGE || c.Card.Class == CardClass.NEUTRAL)), "Resort Valet offers three cards of the newest set: "
+            + string.Join(",", Offered(game, p1).Select(c => c.Card.Id + "/" + c.Card.Set)) + " vs " + game.OfflinePools.NewestSetId);
+        int hand = p1.HandZone.Count;
+        Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(p1, p1.Choice.Choices[0])) && p1.HandZone.Count == hand + 1, "the pick goes to the hand");
+    }
+
+    /// <summary>The Headless Horseman: the enemy minion with the most Attack dies, the Head goes into the deck; drawn, it casts and
+    /// upgrades Pulsing Pumpkins (3 damage, then a Discover of an Undead).</summary>
+    private static void HeadlessHorseman()
+    {
+        var game = Wave2Play.New(CardClass.DEATHKNIGHT);
+        var p1 = game.Player1; var p2 = game.Player2;
+        var yeti = Wave2Play.Summon(p2, "CS2_182"); var raptor = Wave2Play.Summon(p2, "CS2_172");
+        int deck = p1.DeckZone.Count;
+        Wave2Play.Play(game, p1, "TOY_829");
+        var head = p1.DeckZone.SingleOrDefault(c => c.Card.Id == "TOY_829t");
+        Check(yeti.Zone != p2.BoardZone && raptor.Zone == p2.BoardZone && head != null && p1.DeckZone.Count == deck + 1
+            && p1.Hero.HeroPower.Card.Id == "TOY_829hp3" && p1.Hero.Armor == 5, "the Horseman destroys the Yeti (4 Attack), shuffles the Head; Pulsing Pumpkins");
+        Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(p1, p2.Hero)) && p2.Hero.Health == 27 && p1.Choice == null,
+            "the first Pulsing Pumpkins deals 3 damage, no Discover");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Wave2Play.RoundTrip(game, "Horseman's Head", g => Generic.Draw(g.Player1, (IPlayable)g.IdEntityDic[head.Id]));
+        Check(head.Zone != p1.HandZone && p1.Hero.HeroPower.Card.Id == "TOY_829hp", "the Head casts when drawn: the Hero Power is the upgraded one");
+        p1.Hero.HeroPower.IsExhausted = false;
+        Check(game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(p1, p2.Hero)) && p1.Choice != null
+            && Offered(game, p1).All(c => c.Card.IsRace(Race.UNDEAD)), "the upgraded Pulsing Pumpkins Discovers an Undead");
+    }
+
+    /// <summary>Dr. Stitchensew: three Discovers (5, 3, 1 Cost) stitched to it; each death in the chain summons the next.</summary>
+    private static void Stitchensew()
+    {
+        var game = Wave2Play.New(CardClass.DEATHKNIGHT);
+        var p1 = game.Player1;
+        var doctor = (Minion)Wave2Play.Play(game, p1, "TOY_830");
+        var picks = new List<Card>();
+        for (int i = 0; i < 3; i++)
+        {
+            var pending = game.GetPendingDecisions().First(d => d.Kind != SabberStoneCore.Model.Decisions.DecisionKind.Options);
+            picks.Add(game.IdEntityDic[pending.Options[0].EntityId].Card);
+            if (i == 1) Wave2Play.RoundTrip(game, "Stitchensew's pending Discover", g => AnswerFirst(g));
+            else Answer(game, e => e.Id == pending.Options[0].EntityId, "Stitchensew pick " + i);
+        }
+        Check(NoDecision(game) && picks.Select(c => c.Cost).SequenceEqual(new[] { 5, 3, 1 }), "three Discovers: a 5, a 3 and a 1-Cost minion");
+        Enchantment Stitched(Minion m) => m.AppliedEnchantments?.SingleOrDefault(e => e.Card.Id == "TOY_830e");
+        var mark = Stitched(doctor);
+        Check(mark != null && mark[GameTag.TAG_SCRIPT_DATA_NUM_1] == picks[0].AssetId && mark[GameTag.TAG_SCRIPT_DATA_NUM_2] == picks[1].AssetId
+            && mark[Wave8Rules.StitchLast] == picks[2].AssetId, "Stitched Toys holds the chain on Dr. Stitchensew");
+        Minion Next(Minion dying, Card expected)
+        {
+            Core2026Proof.Kill(game, dying);
+            var next = p1.BoardZone.SingleOrDefault(m => m.Card.Id == expected.Id && m != dying);
+            Check(next != null, "the death summons " + expected.Id);
+            return next;
+        }
+        var five = Next(doctor, picks[0]);
+        Check(Stitched(five)?[GameTag.TAG_SCRIPT_DATA_NUM_1] == picks[1].AssetId, "the 5-Cost minion carries the 3-Cost one");
+        Wave2Play.RoundTrip(game, "Stitchensew's chain", g => Core2026Proof.Kill(g, (Minion)g.IdEntityDic[five.Id]));
+        var three = p1.BoardZone.Single(m => m.Card.Id == picks[1].Id);
+        Check(Stitched(three)?[GameTag.TAG_SCRIPT_DATA_NUM_1] == picks[2].AssetId && Stitched(three)[GameTag.TAG_SCRIPT_DATA_NUM_2] == 0, "the 3-Cost minion carries the 1-Cost one");
+        var one = Next(three, picks[2]);
+        Check(Stitched(one) == null, "the 1-Cost minion ends the chain");
+    }
+
+    /// <summary>Mimiron: a Gadget after each Mech played; Coolant, Switch, Cloakfield, Horn, Rewinder and Blades do what they say.</summary>
+    private static void Mimiron()
+    {
+        var game = Wave2Play.New(CardClass.ROGUE);
+        var p1 = game.Player1; var p2 = game.Player2;
+        Wave2Play.Play(game, p1, "TTN_920");
+        Check(p1.HandZone.Count == 0, "Mimiron does not react to itself");
+        Wave2Play.Play(game, p1, "GVG_085");
+        Check(p1.HandZone.Count == 1 && Wave8X3Gadgets.Contains(p1.HandZone[0].Card.Id), "a Mech played: a Gadget");
+        Wave2Play.Play(game, p1, "CS2_172");
+        Check(p1.HandZone.Count == 1, "a Beast played: nothing");
+        foreach (var card in p1.HandZone.ToArray()) { p1.HandZone.Remove(card); p1.SetasideZone.Add(card); }
+        // Coolant: the next card this turn costs (2) less
+        Wave2Play.Play(game, p1, "TTN_920t5");
+        var yetiCard = Core2026Proof.Add(p1, "CS2_182");
+        Check(yetiCard.Cost == 2, "Coolant: the next card costs (2) less: " + yetiCard.Cost);
+        // Switch: the play target and the chosen minion swap stats
+        var yeti = Wave2Play.Summon(p2, "CS2_182"); var wisp = Wave2Play.Summon(p2, "CS2_231");
+        p1.HandZone.Remove(yetiCard); p1.SetasideZone.Add(yetiCard);
+        Wave2Play.Play(game, p1, "TTN_920t7", yeti);
+        Wave2Play.RoundTrip(game, "Switch's pending second minion", g => Answer(g, e => e.Id == wisp.Id, "Switch's second minion"));
+        Check(yeti.AttackDamage == 1 && yeti.Health == 1 && wisp.AttackDamage == 4 && wisp.Health == 5, "Switch: the Yeti and the Wisp swap stats");
+        // Cloakfield: +3 Attack and Stealth until your next turn
+        var raptor = p1.BoardZone.First(m => m.Card.Id == "CS2_172");
+        Wave2Play.Play(game, p1, "TTN_920t6", raptor);
+        Check(raptor.AttackDamage == 6 && raptor.HasStealth, "Cloakfield: +3 Attack and Stealth");
+        Wave2Play.End(game);
+        Check(raptor.HasStealth, "Stealth holds through the opponent's turn");
+        Wave2Play.End(game);
+        Check(!raptor.HasStealth && raptor.AttackDamage == 6, "Stealth ends at your next turn, the Attack stays");
+        // Horn, Rewinder, Blades
+        Wave2Play.Play(game, p1, "TTN_920t8", raptor);
+        Check(raptor.HasTaunt && raptor.HasDivineShield, "Horn: Taunt and Divine Shield");
+        Wave2Play.Play(game, p1, "TTN_920t9", yeti);
+        Check(yeti.Zone == p2.HandZone, "Rewinder: the Yeti returns to its owner's hand");
+        Wave2Play.Play(game, p1, "TTN_920t10", p2.Hero);
+        Check(p2.Hero.Health == 27, "Blades: 3 damage");
+    }
+    private static readonly string[] Wave8X3Gadgets = { "TTN_920t5", "TTN_920t10", "TTN_920t6", "TTN_920t8", "TTN_920t9", "TTN_920t7" };
+
+    /// <summary>Lifesaving Aura: a Sunscreen at each of your three turn ends, the turn it is cast first; then it is gone.</summary>
+    private static void LifesavingAura()
+    {
+        var game = Wave2Play.New(CardClass.PALADIN);
+        var p1 = game.Player1;
+        Wave2Play.Play(game, p1, "VAC_922");
+        int Sunscreens() => p1.HandZone.Count(c => c.Card.Id == "VAC_917t");
+        Wave2Play.End(game);
+        Check(Sunscreens() == 1, "the first Sunscreen at the end of the turn it is cast");
+        Wave2Play.RoundTrip(game, "Lifesaving Aura", g => { Wave2Play.End(g); Wave2Play.End(g); });
+        Check(Sunscreens() == 2 && AuraSpellRules.HasActive(p1), "the second Sunscreen at the next turn end");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(Sunscreens() == 3 && !AuraSpellRules.HasActive(p1), "three Sunscreens, then the Aura is gone: " + Sunscreens());
+    }
+
+    /// <summary>Sheriff Barrelbrim: at 20 Health or less the Badlands Jail opens to his right; it makes a minion Dormant for 3 turns.</summary>
+    private static void Barrelbrim()
+    {
+        var game = Wave2Play.New();
+        var p1 = game.Player1; var p2 = game.Player2;
+        Wave2Play.Play(game, p1, "WW_359");
+        Check(p1.BoardZone.Count == 1, "30 Health: no Jail");
+        p1.Hero.Damage = 10;
+        var sheriff = (Minion)Wave2Play.Play(game, p1, "WW_359");
+        var slots = p1.BoardZone.Slots;
+        var jail = slots.SingleOrDefault(e => e.Card.Id == "WW_359t");
+        Check(jail != null && slots.ToList().IndexOf(jail) == slots.ToList().IndexOf(sheriff) + 1 && jail.Card.Type == CardType.LOCATION,
+            "20 Health: the Jail opens to his right: " + string.Join(",", slots.Select(s => s.Card.Id)));
+        var yeti = Wave2Play.Summon(p2, "CS2_182");
+        var use = p1.Options().OfType<SabberStoneCore.Tasks.PlayerTasks.ActivateLocationTask>().FirstOrDefault(o => o.ActionTarget?.Id == yeti.Id);
+        Check(use != null && game.Process(use) && yeti.IsDormant, "the Jail makes the enemy Yeti Dormant");
+        Wave2Play.RoundTrip(game, "Badlands Jail", g => { for (int i = 0; i < 4; i++) Wave2Play.End(g); });
+        Check(yeti.IsDormant, "two of its owner's turns later the Yeti still sleeps");
+        Wave2Play.End(game); Wave2Play.End(game);
+        Check(!yeti.IsDormant && yeti.Zone == p2.BoardZone, "the third turn start of its owner wakes it");
     }
 
     private static void Keys(IReadOnlyCollection<string> all)
