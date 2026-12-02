@@ -124,8 +124,9 @@ namespace SabberStoneCore.CardSets.Standard
                     var before = controller.SecretZone.Select(s => s.Id).ToHashSet();
                     for (int i = 0; i < 5; i++)
                     {
-                        var have = controller.SecretZone.Select(s => s.Card.Id).ToHashSet();
-                        var pool = PastPool(source, CardType.SPELL, c => c.IsSecret && !have.Contains(c.Id));
+                        // Not the same card as an active Secret (a reprint counts: Core and Legacy copies share the identity; an id test let
+                        // CORE_AV_226 through after AV_226, and the Secret zone then refused it).
+                        var pool = PastPool(source, CardType.SPELL, c => c.IsSecret && !controller.SecretZone.HasSameCard(c));
                         if (pool.Length == 0 || controller.SecretZone.Count >= 5) break;
                         Replay(game, controller, source, PickOne(game, pool));
                     }

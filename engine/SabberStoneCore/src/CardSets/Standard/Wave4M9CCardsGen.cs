@@ -88,7 +88,7 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     if (!ThreeCasts((IPlayable)source)) return;
                     var relics = new[] { "TSC_641ta", "TSC_641tb", "TSC_641tc", "TSC_641td" }.Select(Cards.FromId).ToArray();
-                    DiscoverToHand(game, controller, source, relics);
+                    DiscoverToHand(game, controller, source, relics, discover: false); // "choose", not a Discover (the row has no DISCOVER tag)
                 })
             }) { Configure = HeldRule(ThreeCasts) });
             // TSC_641ta SPELL (Neutral, Legendary): in the hand, after you cast a spell, this becomes a copy of it that costs (1) (TSC_641tde... reused as the cost row)

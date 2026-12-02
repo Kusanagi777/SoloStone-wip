@@ -79,13 +79,14 @@ namespace SabberStoneCore.CardSets.Standard
             return offers.ToArray();
         }
 
-        /// <summary>A Discover of the cards: the one chosen goes to the hand and then through <paramref name="after"/>.</summary>
-        internal static void DiscoverToHand(Game game, Controller controller, IEntity source, Card[] offers, Action<Game, Controller, IEntity, IPlayable, int[]> after = null, int[] data = null)
+        /// <summary>A Discover of the cards: the one chosen goes to the hand and then through <paramref name="after"/>.
+        /// <paramref name="discover"/> false: a choice the card's text does not call a Discover (TSC_641 Queen Azshara "choose an Ancient Relic").</summary>
+        internal static void DiscoverToHand(Game game, Controller controller, IEntity source, Card[] offers, Action<Game, Controller, IEntity, IPlayable, int[]> after = null, int[] data = null, bool discover = true)
         {
             if (offers.Length == 0) return;
             Generic.CreateChoiceCards.Invoke(controller, source, null, ChoiceType.GENERAL, ChoiceAction.HAND, offers, FollowUp(after, data));
             // Cards wave 6: a Discover is recorded in the history (cards that count or react to Discovers: Alien Encounters, Rangari Scout)
-            if (controller.Choice != null) game.Facts.MarkDiscover(controller);
+            if (discover && controller.Choice != null) game.Facts.MarkDiscover(controller);
         }
 
         /// <summary>
