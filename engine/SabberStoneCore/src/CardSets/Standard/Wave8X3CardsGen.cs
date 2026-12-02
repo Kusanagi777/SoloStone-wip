@@ -120,15 +120,15 @@ namespace SabberStoneCore.CardSets.Standard
 
             // TOY_830 MINION 5 5/4 (Death Knight, Naga, Legendary): Battlecry: Discover a 5, 3 and 1-Cost minion to stitch to this.
             // Deathrattle: summon the 5-Cost minion (hearthstone.wiki.gg: the Deathrattle is granted, Stitched Toys TOY_830e, and each
-            // summoned minion of the chain gets one for the next: 5, 3, 1)
+            // summoned minion of the chain gets one for the next: 5, 3, 1). Each pick is a Discover of the history (PrepareDiscover).
             cards.Add("TOY_830", new CardDef(new Power
             {
                 PowerTask = new DecisionBattlecryTask("wave8/TOY_830/v1",
-                    new DiscoverThenContinueTask(Stitch5),
+                    new DiscoverThenContinueTask(Stitch5, DiscoverRealRules.PrepareDiscover),
                     new CustomTask((g, c, s, t, stack) => stack.Number1 = Chosen(stack)),
-                    new DiscoverThenContinueTask(Stitch3),
+                    new DiscoverThenContinueTask(Stitch3, DiscoverRealRules.PrepareDiscover),
                     new CustomTask((g, c, s, t, stack) => stack.Number2 = Chosen(stack)),
-                    new DiscoverThenContinueTask(Stitch1),
+                    new DiscoverThenContinueTask(Stitch1, DiscoverRealRules.PrepareDiscover),
                     new CustomTask((g, c, s, t, stack) =>
                     {
                         if (s is Minion me && me.Zone == c.BoardZone && !Dead(me)) Stitch(g, s, me, stack.Number1, stack.Number2, Chosen(stack));
