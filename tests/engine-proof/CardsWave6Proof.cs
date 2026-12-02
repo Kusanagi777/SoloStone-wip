@@ -491,7 +491,7 @@ internal static class CardsWave6Proof
         // Disco at the End of Time: five Secrets from the past; they are destroyed at the start of the owner's next turn.
         game = Wave2Play.New(); player = game.Player1;
         Wave2Play.Play(game, player, "WON_040");
-        Check(player.SecretZone.Count >= 4, "Disco cast (up to) five Secrets (a pick that cannot be cast again is skipped): " + player.SecretZone.Count);
+        Check(player.SecretZone.Count == 5, "Disco cast five Secrets (never a reprint of an active one): " + player.SecretZone.Count);
         Wave2Play.End(game); Wave2Play.End(game);
         Check(player.SecretZone.Count == 0, "the Disco Secrets are destroyed at the start of the next turn");
         // Pebbly Page: no Overload this turn. Poisoned Blade: the Hero Power buffs the weapon.
