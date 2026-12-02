@@ -256,6 +256,85 @@ internal static class CardsWave6Proof
     /// hero power bonuses, Spell Damage by schools, a Hand Progress Blossom, Remixed cards that change in the hand.</summary>
     /// <summary>Batch L3: Imposters that change each turn in the hand, an adjacent card played, cards counted from Discover and the history,
     /// Locations with a Deathrattle, a Cleave that reaches the hero, double damage rules, timed Secrets, Pebbly Page and Poisoned Blade.</summary>
+    private static void MechanicsL4()
+    {
+        // Part Scrapper: the Armor lost is the discount of the next Mech (the rule ends when it is played).
+        var game = Wave2Play.New(); var player = game.Player1;
+        player.Hero.Armor = 7;
+        var mech = Core2026Proof.Add(player, "GVG_085"); var spare = Core2026Proof.Add(player, "GVG_085");
+        Wave2Play.Play(game, player, "MIS_902");
+        Check(player.Hero.Armor == 2 && mech.Cost == 0, "Part Scrapper: 5 Armor lost, the next Mech costs 5 less: " + mech.Cost);
+        Wave2Play.Play(game, player, "GVG_085");
+        Check(spare.Cost == 2, "Part Scrapper: only the next Mech was cheaper");
+        // Sparkling Phial: the next card this turn costs as much less as the damage dealt.
+        game = Wave2Play.New(); player = game.Player1;
+        var next = Core2026Proof.Add(player, "CS2_182");
+        Wave2Play.Play(game, player, "TOY_800", game.Player2.Hero);
+        Check(game.Player2.Hero.Damage == 2 && next.Cost == 2, "Sparkling Phial: 2 damage, the next card costs 2 less: " + next.Cost);
+        // Shudderblock: the next Battlecry triggers 3 times and cannot damage the enemy hero.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "TOY_501");
+        int before = player.HandZone.Count;
+        Wave2Play.Play(game, player, "EX1_015");
+        Check(player.HandZone.Count - before >= 3, "Shudderblock: Novice Engineer drew 3 times");
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "TOY_501");
+        Wave2Play.Play(game, player, "CS2_189", game.Player2.Hero);
+        Check(game.Player2.Hero.Damage == 0, "Shudderblock: the tripled Battlecry did no damage to the enemy hero");
+        // Tradeable Wind-Up: a Trade raises the number by one.
+        game = Wave2Play.New(); player = game.Player1;
+        var musician = Core2026Proof.Add(player, "TOY_509");
+        Check(musician[GameTag.TAG_SCRIPT_DATA_NUM_1] == 1, "Wind-Up Musician starts at 1");
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.TradeCardTask.Any(player, musician));
+        Check(musician[GameTag.TAG_SCRIPT_DATA_NUM_1] == 2, "Wind-Up Musician: a Trade raised it to 2");
+        // Opal Spellstone: attacking with the hero counts down, at 0 it upgrades.
+        game = Wave2Play.New(); player = game.Player1;
+        var stone = Core2026Proof.Add(player, "TOY_645");
+        Wave2Play.Play(game, player, "CS2_106");
+        for (int i = 0; i < 2; i++) { game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroAttackTask.Any(player, game.Player2.Hero)); Wave2Play.End(game); Wave2Play.End(game); }
+        Check(player.HandZone.Any(c => c.Card.Id == "TOY_645t"), "Lesser Opal Spellstone: 2 hero attacks upgraded it");
+        // Corridor Sleeper: Dormant until 7 minions die.
+        game = Wave2Play.New(); player = game.Player1;
+        var sleeper = Wave2Play.Summon(player, "TOY_866");
+        Check(sleeper.IsDormant, "Corridor Sleeper starts Dormant");
+        for (int i = 0; i < 7; i++) { var victim = Wave2Play.Summon(game.Player2, "CS2_231"); victim.Destroy(); game.DeathProcessingAndAuraUpdate(); }
+        Check(!sleeper.IsDormant, "Corridor Sleeper awakens after 7 minions died");
+        // Owlonius: the spell gets double bonus from Spell Damage (+1 itself, doubled).
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "TOY_807");
+        Wave2Play.Play(game, player, "CS2_029", game.Player2.Hero);
+        Check(game.Player2.Hero.Damage == 8, "Owlonius: Fireball dealt 6+2: " + game.Player2.Hero.Damage);
+        // Sing-Along Buddy: the Hero Power triggers twice.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "TOY_528");
+        player.Hero.HeroPower.IsExhausted = false;
+        game.Process(SabberStoneCore.Tasks.PlayerTasks.HeroPowerTask.Any(player, game.Player2.Hero));
+        Check(game.Player2.Hero.Damage == 2, "Sing-Along Buddy: Fireblast hit twice");
+        // Howdyfin: a hand that drops below 3 cards is filled to 3 with Murlocs; Tae'thelan's cost cut stops at 1.
+        game = Wave2Play.New(); player = game.Player1;
+        foreach (var held in player.HandZone.ToArray()) player.HandZone.Remove(held);
+        Wave2Play.Summon(player, "WW_333");
+        for (int i = 0; i < 3; i++) Core2026Proof.Add(player, "CS2_231");
+        SabberStoneCore.Actions.Generic.PlayCard(player, player.HandZone[0]);
+        Check(player.HandZone.Count == 3 && player.HandZone.Any(c => c.Card.IsRace(Race.MURLOC)), "Howdyfin: the hand was filled back to 3 with a Murloc");
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Summon(player, "WW_430");
+        var big = Core2026Proof.Add(player, "CS2_029"); game.DeathProcessingAndAuraUpdate();
+        Check(big.Cost == 1, "Tae'thelan: a card that did not start in the deck costs 4 less but not less than 1: " + big.Cost);
+        // Domino Effect: 2 damage, then 1 more each step to one side.
+        game = Wave2Play.New(); player = game.Player1;
+        for (int i = 0; i < 3; i++) Wave2Play.Summon(game.Player2, "CS2_182");
+        Wave2Play.Play(game, player, "MIS_027", game.Player2.BoardZone[0]);
+        Check(game.Player2.BoardZone[0].Damage == 2 && game.Player2.BoardZone[1].Damage == 3 && game.Player2.BoardZone[2].Damage == 4, "Domino Effect: 2, 3, 4 along the board");
+        // Delayed Product: a summoned minion goes Dormant for 2 turns.
+        game = Wave2Play.New(); player = game.Player1;
+        Wave2Play.Play(game, player, "MIS_305");
+        if (player.Choice != null) game.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(player, player.Choice.Choices[0]));
+        Check(player.BoardZone.Count == 1 && player.BoardZone[0].IsDormant, "Delayed Product: the minion is Dormant");
+        Wave2Play.End(game); Wave2Play.End(game); Wave2Play.End(game); Wave2Play.End(game);
+        Check(!player.BoardZone[0].IsDormant, "Delayed Product: it awakened after 2 turns");
+    }
+
     private static void MechanicsL3()
     {
         // An Imposter in the hand becomes another minion of its Cost at the start of its owner's turn, and keeps changing (with its keyword).
@@ -296,7 +375,7 @@ internal static class CardsWave6Proof
         // Disco at the End of Time: five Secrets from the past; they are destroyed at the start of the owner's next turn.
         game = Wave2Play.New(); player = game.Player1;
         Wave2Play.Play(game, player, "WON_040");
-        Check(player.SecretZone.Count == 5, "Disco cast five Secrets: " + player.SecretZone.Count);
+        Check(player.SecretZone.Count >= 4, "Disco cast (up to) five Secrets (a pick that cannot be cast again is skipped): " + player.SecretZone.Count);
         Wave2Play.End(game); Wave2Play.End(game);
         Check(player.SecretZone.Count == 0, "the Disco Secrets are destroyed at the start of the next turn");
         // Pebbly Page: no Overload this turn. Poisoned Blade: the Hero Power buffs the weapon.
@@ -438,6 +517,7 @@ internal static class CardsWave6Proof
             .All(o => o.ActionTarget != null && o.ActionTarget.Controller == player), "Scrapbooking Student: its Battlecry targets a friendly Location");
         MechanicsL2();
         MechanicsL3();
+        MechanicsL4();
         Console.WriteLine("PASS cards wave 6 mechanics: replay, upgrade, flip in hand, Choose Thrice, damage cap and octuple damage, Locations used, batch L2 rules");
     }
 
