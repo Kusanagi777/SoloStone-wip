@@ -90,6 +90,8 @@ namespace SabberStoneCore.Actions
                 }
                 var hero = Cards.HeroCard(deck.Class);
                 if (owner.Hero.Card.Id != hero.Id) owner.AddHeroAndPower(hero);
+                // The player is of the deck's class from now on (BaseClass, set from the submitted hero, drives "your class" pools).
+                owner.BaseClass = owner.HeroClass;
             }
         }
 

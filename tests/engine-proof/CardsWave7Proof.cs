@@ -285,11 +285,13 @@ internal static class CardsWave7Proof
                 var match = decks.Where(d => d.Cards.OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(ids)).ToArray();
                 Check(match.Length == 1, "seed " + seed + ": the deck is one of the five EVIL decks (" + ids.Length + " cards)");
                 seen.Add(match[0].Name);
-                Check(!ids.Contains("DAL_800") && p.HeroClass == match[0].Class && p.Hero.Card.Id == Cards.HeroCard(match[0].Class).Id, "the deck's class and its standard hero");
+                Check(!ids.Contains("DAL_800") && p.HeroClass == match[0].Class && p.Hero.Card.Id == Cards.HeroCard(match[0].Class).Id
+                    && p.BaseClass == match[0].Class, "the deck's class (also its base class) and its standard hero");
                 Check(game.Player2.Hero.Card.Id == Cards.HeroCard(CardClass.WARRIOR).Id && game.Player2.DeckZone.Count + game.Player2.HandZone.Count(c => c.Card.Id != "GAME_005") == 30,
                     "the other player is untouched");
                 Check(game.HistoryFacts.Query.InitialDeckEntities(p.Id).Count() == 30, "the starting deck recorded is the EVIL deck's 30 cards");
-                if (seed <= 3) Check(Game.LoadSnapshot(game.SaveSnapshot()).Player1.DeckZone.Count == p.DeckZone.Count, "saved and loaded");
+                if (seed <= 3) Check(Game.LoadSnapshot(game.SaveSnapshot()) is var loaded && loaded.Player1.DeckZone.Count == p.DeckZone.Count
+                    && loaded.Player1.BaseClass == match[0].Class, "saved and loaded");
             }
         Check(seen.Count == 5, "every deck is reached: " + seen.Count);
         // both players hold Zayle

@@ -1494,8 +1494,9 @@ cards saved, loaded and cloned while pending). No new Card field and no new snap
 
 Cards and what they do:
 - Zayle, Shadow Cloak `DAL_800`: a player whose deck holds him starts with one of his five EVIL Decks (30 cards each, Zayle is not in
-  it) and the standard hero of the deck's class. `Wave7Rules.PrepareStartingDecks` runs in `Game.StartGame` before the starting decks
-  are recorded (so "your deck started with" reads the EVIL deck), at the place the deckbuilding cards are prepared.
+  it) and the standard hero of the deck's class (the player's `BaseClass`, which "your class" pools read, becomes that class too).
+  `Wave7Rules.PrepareStartingDecks` runs in `Game.StartGame` before the starting decks are recorded (so "your deck started with"
+  reads the EVIL deck), at the place the deckbuilding cards are prepared.
 - Harth Stonebrew `GIFT_01` and `CORE_GIFT_01`: the Battlecry replaces the hand with one of the 13 hands of 8 cards (`Wave7Rules.HarthHands`,
   104 exact ids), once per game for every copy (controller tag 35992). The Demon Hunter hand holds Ci'Cigi's first-edition cards
   `TOY_400t3`, `TOY_400t3t`, `TOY_400t4` to `TOY_400t8`, `TOY_401t`, `TOY_401t2`, scripted like their current originals (BT_175, BT_601,
