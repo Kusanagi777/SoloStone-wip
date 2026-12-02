@@ -966,6 +966,8 @@ namespace SabberStoneCore.Model
             Actions.Wave7Rules.PrepareStartingDecks(this);
             // Whizbang the Wonderful (cards wave 9): a recipe of the deck's class replaces the deck (not in a Solo Adventure).
             CardSets.Standard.Wave9Whizbang.PrepareStartingDecks(this);
+            // Splendiferous Whizbang (cards wave 10): one of his Experimental Decks replaces the deck (not in a Solo Adventure).
+            CardSets.Standard.Wave10Whizbang.PrepareStartingDecks(this);
 			HistoryFacts.FreezeInitial(this);
             Actions.PayloadRules.CaptureTracking(this);
             CardSets.Client.Sets.AzalinaSoulsever.PrepareDecks(this);

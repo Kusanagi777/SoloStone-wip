@@ -1068,7 +1068,7 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave10 { get; } = Array.AsReadOnly(new string[]
         {
             // W10 BEGIN
-            "GDB_854", "ONY_005", "SCH_199", "VAC_420", "VAC_464", "VAC_923", "WON_144",
+            "GDB_854", "ONY_005", "SCH_199", "TOY_700", "VAC_420", "VAC_464", "VAC_923", "WON_144",
             // W10 END
         });
 
@@ -1086,11 +1086,13 @@ namespace SabberStoneCore.CardSets.Client
             "SCH_199t22", "SCH_199t23", "SCH_199t24", "SCH_199t25", "SCH_199t26", "SCH_199t26t", "SCH_199t27", "SCH_199t28",
             "SCH_199t29", "SCH_199t29e", "SCH_199t3", "SCH_199t30", "SCH_199t31", "SCH_199t32", "SCH_199t33", "SCH_199t34",
             "SCH_199t35", "SCH_199t36", "SCH_199t37", "SCH_199t38", "SCH_199t3e", "SCH_199t4", "SCH_199t5", "SCH_199t6",
-            "SCH_199t7", "SCH_199t7e", "SCH_199t8", "SCH_199t9", "VAC_464t", "VAC_464t10", "VAC_464t11", "VAC_464t12",
-            "VAC_464t14", "VAC_464t15", "VAC_464t16", "VAC_464t17", "VAC_464t18", "VAC_464t19", "VAC_464t2", "VAC_464t20",
-            "VAC_464t21", "VAC_464t22", "VAC_464t23", "VAC_464t24", "VAC_464t25", "VAC_464t26", "VAC_464t27", "VAC_464t27t",
-            "VAC_464t28", "VAC_464t29", "VAC_464t3", "VAC_464t30", "VAC_464t31", "VAC_464t4", "VAC_464t5", "VAC_464t6",
-            "VAC_464t7", "VAC_464t8", "VAC_464t9", "VAC_923e2", "VAC_923t",
+            "SCH_199t7", "SCH_199t7e", "SCH_199t8", "SCH_199t9", "TOY_700t", "TOY_700t1", "TOY_700t10", "TOY_700t11",
+            "TOY_700t12", "TOY_700t12e", "TOY_700t13", "TOY_700t13e", "TOY_700t14", "TOY_700t2", "TOY_700t3", "TOY_700t4",
+            "TOY_700t6", "TOY_700t7", "TOY_700t8", "TOY_700t9", "TOY_700t9t2", "VAC_464t", "VAC_464t10", "VAC_464t11",
+            "VAC_464t12", "VAC_464t14", "VAC_464t15", "VAC_464t16", "VAC_464t17", "VAC_464t18", "VAC_464t19", "VAC_464t2",
+            "VAC_464t20", "VAC_464t21", "VAC_464t22", "VAC_464t23", "VAC_464t24", "VAC_464t25", "VAC_464t26", "VAC_464t27",
+            "VAC_464t27t", "VAC_464t28", "VAC_464t29", "VAC_464t3", "VAC_464t30", "VAC_464t31", "VAC_464t4", "VAC_464t5",
+            "VAC_464t6", "VAC_464t7", "VAC_464t8", "VAC_464t9", "VAC_923e2", "VAC_923t",
             // W10SUPPORT END
         });
 

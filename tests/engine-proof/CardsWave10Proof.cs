@@ -313,11 +313,11 @@ internal static class CardsWave10Proof
     }
 
     // ------------------------------------------------------------------------------------------------ the wave's cards
-    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199", "VAC_464", "ONY_005" };
+    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144", "SCH_199", "VAC_464", "ONY_005", "TOY_700" };
 
     private static void Mechanics()
     {
-        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora(); QuestsAtOnce(); Kazakusan();
+        Narain(); SancAzel(); Uluu(); Eyestalk(); TransferStudent(); Eudora(); QuestsAtOnce(); Kazakusan(); Splendiferous();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
     }
 
@@ -568,6 +568,95 @@ internal static class CardsWave10Proof
         Core2026Proof.Add(forge.Player1, "ONY_005tc5");
         Core2026Proof.Add(forge.Player1, "ONY_005tc6");
         Check(forge.Player1.HandZone.Count == 1 && forge.Player1.HandZone[0].Card.Id == "ONY_005tc7", "Kazakusan's Blade and Hilt make Quel'Delar");
+    }
+
+    private static Game WhizbangGame(int seed, bool golden = false)
+    {
+        var deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 29).Append(Cards.FromId("TOY_700")).ToList();
+        var game = new Game(new SabberStoneCore.Config.GameConfig
+        {
+            RandomSeed = seed, StartPlayer = 1, Shuffle = true, SkipMulligan = true, History = true, Logging = false, FormatType = FormatType.FT_WILD,
+            Player1HeroClass = CardClass.WARRIOR, Player2HeroClass = CardClass.MAGE, Player1Deck = deck,
+            Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList()
+        });
+        if (golden) game.Player1.DeckZone.First(c => c.Card.Id == "TOY_700")[GameTag.PREMIUM] = 1;
+        game.StartGame();
+        return game;
+    }
+
+    /// <summary>Splendiferous Whizbang: every Experimental Deck's cards play; a starting deck holding him becomes one of the 11 decks (all
+    /// seen over seeds) with the class's hero, 40 Health for the Questing Deck, 8 different treasures for the Rogue deck, its Deck card
+    /// revealed, golden with a golden Whizbang; Quest Accepted! starts in the hand and begins its three Quests; Wish, Moment of Discovery,
+    /// the Morphing Card and the Villains' Lackeys act.</summary>
+    private static void Splendiferous()
+    {
+        var decks = SabberStoneCore.CardSets.Standard.Wave10Whizbang.Decks;
+        Check(decks.Length == 11 && decks.Select(d => d.Class).Distinct().Count() == 11, "11 decks, one per class");
+        var unplayable = decks.SelectMany(d => d.Ids).Distinct().Where(id => Cards.FromId(id) == null || !Cards.FromId(id).Implemented).ToArray();
+        Check(unplayable.Length == 0, "every deck card is playable: " + string.Join(",", unplayable));
+        var sizes = decks.ToDictionary(d => d.Name, d => d.Ids.Length);
+        Check(sizes.All(s => s.Value == (s.Key == "Questing Deck" ? 40 : s.Key == "Shrunken Deck" ? 20 : s.Key == "Deck of Treasures" ? 22 : 30)), "deck sizes");
+        var treasures = SabberStoneCore.CardSets.Standard.Wave10Whizbang.RogueTreasurePool();
+        Check(treasures.Length == 26 && !treasures.Contains("ONY_005ta2") && !treasures.Contains("ONY_005ta4") && !treasures.Contains("ONY_005ta11"), "26 Rogue treasures");
+        var seen = new HashSet<string>();
+        for (int seed = 1; seed < 400 && seen.Count < 11; seed++)
+        {
+            var game = WhizbangGame(seed);
+            var p = game.Player1;
+            var marker = p.SetasideZone.FirstOrDefault(e => decks.Any(d => d.Marker == e.Card.Id));
+            Check(marker != null, "a Deck card is revealed");
+            var deck = decks.Single(d => d.Marker == marker.Card.Id);
+            seen.Add(deck.Name);
+            var cards = p.DeckZone.Concat(p.HandZone).Where(c => c.Card.Id != "GAME_005")
+                .Select(c => c.AppliedEnchantments?.Any(e => e.Card.Id == "TOY_700t13e") == true ? "TOY_700t13" : c.Card.Id).ToList(); // a morphed Morphing Card
+            var expected = deck.Ids.ToList();
+            if (deck.Class == CardClass.ROGUE)
+            {
+                var extra = cards.Where(id => treasures.Contains(id)).ToList();
+                Check(extra.Count == 8 && extra.Distinct().Count() == 8, "the Rogue deck: 8 different treasures");
+                expected.AddRange(extra);
+            }
+            Check(cards.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(expected.OrderBy(x => x, StringComparer.Ordinal)) && !cards.Contains("TOY_700"),
+                deck.Name + ": the deck is replaced (" + cards.Count + " cards)");
+            Check(p.Hero.Card.Id == Cards.HeroCard(deck.Class).Id && p.Hero.BaseHealth == (deck.Class == CardClass.SHAMAN ? 40 : 30), deck.Name + ": hero and Health " + p.Hero.Card.Id + " " + p.Hero.BaseHealth + " " + p.Hero.Health);
+            if (deck.Class == CardClass.SHAMAN)
+                Check(p.HandZone.Any(c => c.Card.Id == "TOY_700t14"), "Quest Accepted! starts in the hand");
+        }
+        Check(seen.Count == 11, "all 11 decks come up: " + seen.Count);
+        var gold = WhizbangGame(3, golden: true);
+        Check(gold.Player1.DeckZone.All(c => c[GameTag.PREMIUM] == 1) && gold.Player1.Hero[GameTag.PREMIUM] == 1, "a golden Whizbang: golden deck and hero");
+        // Quest Accepted!
+        var q = Wave2Play.New(CardClass.SHAMAN);
+        var qp = q.Player1;
+        qp.DeckZone.Add(Entity.FromCard(qp, Cards.FromId("EX1_506")));
+        qp.DeckZone.Add(Entity.FromCard(qp, Cards.FromId("EX1_250")));
+        Wave2Play.Play(q, qp, "TOY_700t14");
+        Check(qp.SecretZone.Quest?.Card.Id == "UNG_942" && qp.SecretZone.ExtraQuests.Any(s => s.Card.Id == "ULD_291") && qp.SecretZone.ModernQuests.Any(s => s.Card.Id == "SW_031")
+            && qp.HandZone.Any(c => c.Card.Id == "EX1_506") && qp.HandZone.Any(c => c.Card.Id == "EX1_250"), "Quest Accepted!: three Quests, a Murloc and an Overload card drawn");
+        // Wish, Moment of Discovery
+        Choices("TOY_700t9t2", 0);
+        var m = Wave2Play.New(CardClass.DRUID);
+        Wave2Play.Play(m, m.Player1, "TOY_700t");
+        Check(m.Player1.Choice != null && m.Player1.Choice.Choices.Count == 3, "Moment of Discovery: three options");
+        var opts = m.Player1.Choice.Choices.Select(i => m.IdEntityDic[i].Card).ToArray();
+        Check(opts[0].Type == CardType.SPELL && opts[0].Class == CardClass.DRUID && opts[1].Type == CardType.MINION && opts[1].Class == CardClass.DRUID
+            && opts[2].Type == CardType.MINION && opts[2].Class == CardClass.NEUTRAL && opts.All(o => o.Cost <= 10), "a Druid spell, a Druid minion, a Neutral minion");
+        // the Morphing Card
+        var w = Wave2Play.New(CardClass.MAGE);
+        var morph = Core2026Proof.Add(w.Player1, "TOY_700t13");
+        Wave2Play.End(w); Wave2Play.End(w);
+        morph = w.IdEntityDic[morph.Id]; // a change of card type makes a new entity object under the same id
+        Check(morph.Zone == w.Player1.HandZone && morph.Card.Id != "TOY_700t13" && (morph.Card.Class == CardClass.MAGE || morph.Card.Class == CardClass.NEUTRAL)
+            && morph.AppliedEnchantments?.Any(e => e.Card.Id == "TOY_700t13e") == true && morph.Cost == Math.Max(0, morph.Card.Cost - 1),
+            "a Morphing Card: a Mage or Neutral card, 1 less: " + morph.Card.Id + " " + morph.Card.Class + " " + morph.Cost + "/" + morph.Card.Cost);
+        string first = morph.Card.Id;
+        Wave2Play.RoundTrip(w, "Morphing Card", g => { Wave2Play.End(g); Wave2Play.End(g); });
+        // the Deck of Villains' Lackeys
+        var v = Wave2Play.New(CardClass.WARRIOR);
+        Generic.AddEnchantmentBlock(v, Cards.FromId("TOY_700t12e"), v.Player1.Hero, v.Player1);
+        var lackey = Core2026Proof.Add(v.Player1, "DAL_613");
+        v.AuraUpdate();
+        Check(lackey.Cost == 0, "the Villains' Lackeys cost (0)");
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();

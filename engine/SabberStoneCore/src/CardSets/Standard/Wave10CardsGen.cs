@@ -304,6 +304,7 @@ namespace SabberStoneCore.CardSets.Standard
                 Configure = card => { card.ConsumesHistory = true; card.HistoryDisplay(GameTag.TAG_SCRIPT_DATA_NUM_1, KazakusanDragons); }
             });
             Wave10Treasures.Add(cards, kazakusan: true);
+            Wave10Whizbang.AddAll(cards);
 
             // ---------------------------------------------------------------------------------------- WON_144 Eyestalk of C'Thun
             // MINION 4 1/4 (Neutral): Taunt, Lifesteal. Whenever your C'Thun gains Attack or Health, this does too (wherever it is): the
