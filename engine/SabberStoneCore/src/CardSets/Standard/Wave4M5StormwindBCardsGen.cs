@@ -178,7 +178,7 @@ namespace SabberStoneCore.CardSets.Standard
             // SW_400 MINION 3/3/? (Neutral): Battlecry: with a Quest, Discover a spell
             cards.Add("SW_400", new CardDef(new Power
             {
-                PowerTask = ComplexTask.Conditional(new SelfCondition(me => me.Controller.SecretZone.Quest != null || me.Controller.SecretZone.ModernQuests.Count > 0),
+                PowerTask = ComplexTask.Conditional(new SelfCondition(me => me.Controller.SecretZone.HasLegacyQuest || me.Controller.SecretZone.ModernQuests.Count > 0),
                     new DiscoverTask(CardType.SPELL, CardClass.INVALID))
             }));
             // SW_405 SPELL 4 (Rogue): draw a Deathrattle card that costs (4) or less; trigger its Deathrattle

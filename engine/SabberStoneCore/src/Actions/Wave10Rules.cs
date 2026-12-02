@@ -349,13 +349,16 @@ namespace SabberStoneCore.Actions
         /// <summary>
         /// Begins a Quest ignoring the one-Quest rule (Quest Accepted! TOY_700t14, the owner's notes): a legacy Quest takes the Quest slot or a
         /// place beside it (SecretZone.AddLegacyQuest), a modern quest or Questline its place among the modern quests (QuestRules.Install
-        /// with force). A Quest whose card is already active is not begun again; a full secret area begins nothing.
+        /// with force). A Quest whose card is already active is not begun again; a full secret area begins no modern quest.
         /// </summary>
         internal static bool BeginQuest(Controller controller, IEntity source, string id)
         {
             var card = Cards.FromId(id);
             var zone = controller.SecretZone;
-            if (card == null || zone.IsFull || ((IEnumerable<Spell>)zone).Any(s => s.Card.IsSameCardAs(card))) return false;
+            // A legacy Quest takes a secret slot only beside a Sidequest (OccupiedSecretSlots); QuestRules.Install(force) checks a full
+            // secret area for the modern ones.
+            if (card == null || ((IEnumerable<Spell>)zone).Any(s => s.Card.IsSameCardAs(card))) return false;
+            if (!QuestDefinition.TryGet(card.AssetId, out _) && zone.IsFull && zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0)) return false;
             var quest = (Spell)Entity.FromCard(controller, card, new EntityData
             {
                 [GameTag.ZONE] = (int)Zone.SECRET, [GameTag.CREATOR] = source.Id, [GameTag.DISPLAYED_CREATOR] = source.Id
