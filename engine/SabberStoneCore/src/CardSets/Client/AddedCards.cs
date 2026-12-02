@@ -1068,7 +1068,7 @@ namespace SabberStoneCore.CardSets.Client
         public static IReadOnlyList<string> Wave10 { get; } = Array.AsReadOnly(new string[]
         {
             // W10 BEGIN
-            "GDB_854", "VAC_420", "VAC_923",
+            "GDB_854", "VAC_420", "VAC_923", "WON_144",
             // W10 END
         });
 

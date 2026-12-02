@@ -67,6 +67,11 @@ namespace SabberStoneCore.CardSets.Standard
             }) { Configure = card => card.Implemented = true });
             cards.Add(Wave10Rules.SancBuff, new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0), Effects.Rush) { UseScriptTag = true } }));
 
+            // ---------------------------------------------------------------------------------------- WON_144 Eyestalk of C'Thun
+            // MINION 4 1/4 (Neutral): Taunt, Lifesteal. Whenever your C'Thun gains Attack or Health, this does too (wherever it is): the
+            // rituals' buffs (RitualTask) and plain buffs on a C'Thun in play (Generic.AddEnchantmentBlock), Wave10Rules.EyestalksGain
+            cards.Add(Wave10Rules.Eyestalk, new CardDef());
+
             // ---------------------------------------------------------------------------------------- GDB_854 Uluu, the Everdrifter
             // MINION 4 5/? (Druid, Beast, Legendary): each turn this is in your hand, gain two random Choose One choices (at the start of its
             // owner's turn: Wave10Rules.UluuShift; the owner's notes); before its first choices it has no Choose One effect

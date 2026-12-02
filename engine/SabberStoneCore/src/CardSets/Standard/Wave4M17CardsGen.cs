@@ -118,8 +118,10 @@ namespace SabberStoneCore.CardSets.Standard
             && Cards.IsFormatLegal(c, source.Game.FormatType) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !source.Game.BlocksGenerated(c) && where(c)
             && RetailGeneratable(source, c)).GroupBy(c => c.Identity).Select(g => g.First()).ToArray();
 
-        /// <summary>The retail generation bans a Cards.All pool applies: no Titan; an Invoke card or Galakrond only for a player who started with one.</summary>
-        internal static bool RetailGeneratable(IEntity source, Card c) => TitanRules.Generatable(c) && InvokeRules.Generatable(c, InvokeRules.StartedWithInvoke(source.Controller));
+        /// <summary>The retail generation bans a Cards.All pool applies: no Titan; an Invoke card or Galakrond only for a player who started with one;
+        /// a card of the C'Thun group only for a player who started with one (cards wave 10, the owner's rule).</summary>
+        internal static bool RetailGeneratable(IEntity source, Card c) => TitanRules.Generatable(c) && InvokeRules.Generatable(c, InvokeRules.StartedWithInvoke(source.Controller))
+            && Wave10Rules.CthunGeneratable(c, Wave10Rules.StartedWithCthun(source.Controller));
 
         /// <summary>The CARD_SET value of The Great Dark Beyond (the current expansion, never "from the past").</summary>
         internal const int GreatDarkBeyondSet = 1935;

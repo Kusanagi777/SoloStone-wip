@@ -392,6 +392,9 @@ namespace SabberStoneCore.Actions
 		public static void AddEnchantmentBlock(in Game g, in Card enchantmentCard, in IPlayable creator, IEntity target, int num1 = -1, int num2 = -1, int entityId = 0)
 		{
 			Power power = enchantmentCard.Power;
+            // Cards wave 10: Eyestalk of C'Thun follows a C'Thun in play that a plain buff raises (Wave10Rules.CthunEnchanted).
+            var cthun = target is Minion maybeCthun && Wave10Rules.IsCthun(maybeCthun.Card) ? maybeCthun : null;
+            int cthunAttack = cthun?.AttackDamage ?? 0, cthunHealth = cthun?.BaseHealth ?? 0;
             using var statGain = StatGainRules.Begin(target, creator, enchantmentCard);
             // A fair-view simulation cannot see a hidden card, so its buff is unknowable (e.g. draw-then-buff).
             if (target is Unknown && g.HistoryFacts.IsProjected) return;
@@ -446,6 +449,7 @@ namespace SabberStoneCore.Actions
             if (spellPower && g.History && previousSpellPower != target[GameTag.SPELLPOWER])
                 g.PowerHistory.Add(PowerHistoryBuilder.TagChange(target.Id, GameTag.SPELLPOWER, target[GameTag.SPELLPOWER]));
             if (target is Hero || target is Weapon) HeroAttackRules.Enchanted(enchantmentCard, target, num1);
+            if (cthun != null) Wave10Rules.CthunEnchanted(g, enchantmentCard, creator, cthun, cthunAttack, cthunHealth);
 		}
 
 		public static Func<Controller, IPlayable, Card, bool, IPlayable> ChangeEntityBlock

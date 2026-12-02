@@ -14614,6 +14614,7 @@
 "WON_142":["d2c1d593","<b>Kampfschrei:</b> Verleiht\n3 zufälligen befreundeten\nDienern mit unterschiedlichen\nDienertypen_+2/+2."],
 "WON_142e":["b28c8372","+2/+2."],
 "WON_143":["71389ec2","<b>Inspiration</b>, <b>Raserei</b>, <b>Zauberschub</b>, <b>Ehrenhafter_Sieg</b>_und_<b>Überwältigen:</b> Ruft einen zufälligen Diener, der_1 kostet herbei."],
+"WON_144":["41496edf","<b>Spott</b>, <b>Lebensentzug</b>. Wenn Euer C’Thun Angriff oder Leben erhält, erhält es auch dieser Diener <i>(egal, wo er sich befindet)</i>."],
 "WON_145":["e6a94494","<b>Kampfschrei:</b> Öffnet eine Standardpackung und spielt alle enthaltenen Karten aus."],
 "WON_146":["83859b0b","<b>Inaktiv</b> für 2 Züge. Verringert die Kosten aller Drachen auf Eurer Hand um (4), wenn dieser Diener erwacht."],
 "WON_146e":["2c077e7b","<b>Inaktiv</b>. Erwacht in @ |4(Zug, Zügen)."],

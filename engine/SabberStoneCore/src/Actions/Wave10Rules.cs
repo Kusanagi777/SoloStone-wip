@@ -174,5 +174,59 @@ namespace SabberStoneCore.Actions
             uluu[GameTag.MODULAR_ENTITY_PART_1] = first.AssetId;
             uluu[GameTag.MODULAR_ENTITY_PART_2] = second.AssetId;
         }
+
+        // ------------------------------------------------------------------------------------------------ Eyestalk of C'Thun
+        public const string Eyestalk = "WON_144";
+
+        /// <summary>The C'Thun group's generation tag (3633: the C'Thun cards and Eyestalk of C'Thun carry it).</summary>
+        public const GameTag CthunGroupTag = (GameTag)3633;
+
+        /// <summary>The C'Thun group (the owner's notes): the cards that carry tag 3633, and C'Thun OG_280, whose base row predates the tag.</summary>
+        public static bool InCthunGroup(Card card) => card != null && (card[CthunGroupTag] != 0 || card.Id == "OG_280");
+
+        /// <summary>True when one of the player's starting deck cards is of the C'Thun group.</summary>
+        public static bool StartedWithCthun(Controller controller) => controller != null && controller.DeckCards.Exists(InCthunGroup);
+
+        /// <summary>
+        /// The owner's rule (as retail's Invoke rule, InvokeRules.Generatable): constructed random generation yields a card of the C'Thun
+        /// group only for a player whose deck started with one. The frozen legacy lists (Dungeon Run, replays) are not filtered.
+        /// </summary>
+        public static bool CthunGeneratable(Card card, bool startedWithCthun) => startedWithCthun || !InCthunGroup(card);
+
+        /// <summary>C'Thun (OG_280 and its Caverns of Time copy WON_135).</summary>
+        internal static bool IsCthun(Card card) => card.Id == "OG_280" || card.Id == "WON_135";
+
+        private static bool IsRitualBuff(Card enchantment) => enchantment.Id == "OG_281e" || enchantment.Id == "OG_282e" || enchantment.Id == "OG_284e";
+
+        private static IEnumerable<IPlayable> Eyestalks(Controller controller) =>
+            controller.BoardZone.Where(m => m.Card.Id == Eyestalk && !m.IsSilenced).Cast<IPlayable>()
+                .Concat(controller.HandZone.Where(p => p.Card.Id == Eyestalk))
+                .Concat(controller.DeckZone.Where(p => p.Card.Id == Eyestalk)).ToArray();
+
+        /// <summary>Whenever the player's C'Thun gains Attack or Health, each Eyestalk gains as much, wherever it is (OG_282e, +num1/+num2).</summary>
+        internal static void EyestalksGain(Game game, Controller controller, IPlayable creator, int attack, int health)
+        {
+            if (attack <= 0 && health <= 0 || controller == null) return;
+            var devotion = Cards.FromId("OG_282e");
+            foreach (var eyestalk in Eyestalks(controller))
+                Generic.AddEnchantmentBlock(game, devotion, creator, eyestalk, Math.Max(0, attack), Math.Max(0, health));
+        }
+
+        /// <summary>RitualTask: a "Give your C'Thun ... (wherever it is)" buff (+amount/+amount, or Blade of C'Thun's stats).</summary>
+        internal static void RitualGain(Game game, Controller controller, IPlayable creator, int attack, int health)
+        {
+            if (controller.HandZone.Any(p => p.Card.Id == Eyestalk) || controller.BoardZone.Any(m => m.Card.Id == Eyestalk)
+                || controller.DeckZone.Any(p => p.Card.Id == Eyestalk))
+                EyestalksGain(game, controller, creator, attack, health);
+        }
+
+        /// <summary>Generic.AddEnchantmentBlock: a plain buff (not a ritual's) raised the stats of a C'Thun in play.</summary>
+        internal static void CthunEnchanted(Game game, Card enchantment, IPlayable creator, Minion cthun, int attackBefore, int healthBefore)
+        {
+            if (IsRitualBuff(enchantment) || cthun.Zone?.Type != Zone.PLAY) return;
+            var controller = cthun.Controller;
+            if (!Eyestalks(controller).Any()) return;
+            EyestalksGain(game, controller, creator, cthun.AttackDamage - attackBefore, cthun.BaseHealth - healthBefore);
+        }
     }
 }

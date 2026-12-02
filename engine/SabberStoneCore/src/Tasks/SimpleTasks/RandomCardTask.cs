@@ -141,6 +141,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			if (!pool.Legacy)
 			{
 				bool startedWithInvoke = InvokeRules.StartedWithInvoke(source.Controller);
+				bool startedWithCthun = Wave10Rules.StartedWithCthun(source.Controller);
 				// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both
 				// types, and the generated card is never its own source. Both filters keep the pool's order.
 				var matches = (cardClass == CardClass.INVALID ? pool.All : pool.ClassOnly(cardClass)).Where(p =>
@@ -151,7 +152,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
 					!p.IsUngeneratedQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))
 					// Cards wave 5: Invoke cards only for a player who started with one or a Galakrond (Titans: the pool has none).
-					&& InvokeRules.Generatable(p, startedWithInvoke)).ToArray();
+					&& InvokeRules.Generatable(p, startedWithInvoke)
+					// Cards wave 10: the C'Thun group only for a player who started with one of its cards (the owner's rule).
+					&& Wave10Rules.CthunGeneratable(p, startedWithCthun)).ToArray();
 				return pool.WithoutSource(matches, source);
 			}
 

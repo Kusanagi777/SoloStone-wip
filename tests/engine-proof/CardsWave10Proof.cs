@@ -313,11 +313,11 @@ internal static class CardsWave10Proof
     }
 
     // ------------------------------------------------------------------------------------------------ the wave's cards
-    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854" };
+    private static readonly string[] Done = { "VAC_420", "VAC_923", "GDB_854", "WON_144" };
 
     private static void Mechanics()
     {
-        Narain(); SancAzel(); Uluu();
+        Narain(); SancAzel(); Uluu(); Eyestalk();
         Console.WriteLine($"PASS cards wave 10 mechanics: {Done.Length} cards");
     }
 
@@ -371,6 +371,44 @@ internal static class CardsWave10Proof
         f1.BaseMana = 10; f1.UsedMana = 0;
         Check(fandral.Process(f1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == both.Id)), "Uluu played with Fandral");
         Check(f1.Hero.Armor == armor + 10 && f1.UsedMana == 0, "Fandral: both choices (10 Armor, Mana refreshed)");
+    }
+
+    /// <summary>Eyestalk of C'Thun: the C'Thun rituals (+2/+2 wherever it is, Blade of C'Thun's stats) and a plain buff on a C'Thun in play
+    /// raise every Eyestalk in the hand, the deck and play by as much, once; the C'Thun group is generated only for a player who started
+    /// with one of its cards.</summary>
+    private static void Eyestalk()
+    {
+        var game = Wave2Play.New();
+        var p = game.Player1;
+        var board = Wave2Play.Summon(p, "WON_144");
+        var hand = Core2026Proof.Add(p, "WON_144");
+        var deck = Entity.FromCard(p, Cards.FromId("WON_144"));
+        p.DeckZone.Add(deck, 0);
+        string Stats() => string.Join(",", new[] { board, hand, deck }.Select(e => ((Minion)e).AttackDamage + "/" + ((Minion)e).BaseHealth));
+        Check(Stats() == "1/1,1/1,1/1", "three Eyestalks 1/1: " + Stats());
+        Wave2Play.Play(game, p, "OG_281");
+        Check(Stats() == "3/3,3/3,3/3", "a +2/+2 ritual: each Eyestalk +2/+2 wherever it is: " + Stats());
+        var victim = Wave2Play.Summon(game.Player2, "CS2_182");
+        Wave2Play.Play(game, p, "OG_282", victim);
+        Check(Stats() == "7/8,7/8,7/8", "Blade of C'Thun: +4/+5: " + Stats());
+        var cthun = Wave2Play.Summon(p, "OG_280");
+        string before = Stats();
+        Wave2Play.Play(game, p, "CS2_092", cthun);
+        Check(Stats() == "11/12,11/12,11/12", "a plain buff on C'Thun in play (+4/+4): " + before + " -> " + Stats());
+        Wave2Play.Play(game, p, "OG_281");
+        Check(Stats() == "13/14,13/14,13/14", "a ritual with C'Thun in play counts once: " + Stats());
+        Wave2Play.Play(game, p, "CS2_189", cthun); // Elven Archer: damage, no gain
+        Check(Stats() == "13/14,13/14,13/14", "damage to C'Thun: no gain");
+        // generation
+        Check(!Wave10Rules.StartedWithCthun(p) && !Wave10Rules.CthunGeneratable(Cards.FromId("OG_281"), false)
+            && !Wave10Rules.CthunGeneratable(Cards.FromId("OG_280"), false) && !Wave10Rules.CthunGeneratable(Cards.FromId("WON_144"), false)
+            && Wave10Rules.CthunGeneratable(Cards.FromId("CS2_182"), false) && Wave10Rules.CthunGeneratable(Cards.FromId("OG_281"), true),
+            "the C'Thun group (OG_280, the tagged cards, Eyestalk) is generated only for a player who started with one");
+        var past = Wave4M17CardsGen.PastPool(p.Hero, CardType.MINION, c => true);
+        Check(past.Length > 0 && !past.Any(Wave10Rules.InCthunGroup), "a Cards.All pool of a player without the group has none of it");
+        var cult = Started(5, Enumerable.Repeat("CS2_182", 29).Append("WON_144"), Yetis);
+        Check(Wave10Rules.StartedWithCthun(cult.Player1) && Wave4M17CardsGen.PastPool(cult.Player1.Hero, CardType.MINION, c => true).Any(Wave10Rules.InCthunGroup),
+            "a player whose deck started with Eyestalk can get the group");
     }
 
     private static IPlayable[] Fortunes(Controller p) => p.HandZone.Where(c => c[Wave10Rules.Fortune] != 0).ToArray();
