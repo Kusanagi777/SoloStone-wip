@@ -1555,6 +1555,129 @@ one root-only check ("an unreadable profiles folder drops nothing"), the six ver
 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the plugin build (c-bosspilot-encounter) exits 0. Pins explained by the wave:
 the card-file and reprint counts, the wave gate's prior-row lists and three exact-id sites on the reprint-identity allow list.
 
+## 9g. Cards wave 8 (19 cards)
+
+Branch `wip/cards-w8` (base `22a2c64`), the 52 cards waves 6 and 7 left out (owner approval 2026-12-02; `waves` entry 8, the tenth
+exception of `facts/README.md`), in three batches: X1 the first ten cards whose mechanic was too large for one batch, X2 the other nine,
+X3 the cards a second web lookup settled. Nineteen cards are playable: 72 new overlay rows (19 card rows, no reprint rows, and 53
+support rows in `Wave8Support`: Golems, keywords and effects of Kazakus, Golem Shaper, Mixologist's Special, the box of Repackage, the
+Horseman's Head and Pumpkins, Mimiron's Gadgets, the Badlands Jail and enchantments); no prior row (`Wave8PriorRows` is empty). The
+scripts are `CardSets/Standard/Wave8X1CardsGen.cs`, `Wave8X2CardsGen.cs`, `Wave8X3CardsGen.cs` and `Actions/Wave8Rules.cs`; the proof is
+`CardsWave8Proof` (`--cards-wave8-only`, a mechanics check per card with clone and snapshot round trips, and the pending choices of
+Stitchensew and Switch saved and loaded). No new Card field and no new snapshot type: definition version 9 is unchanged. Private
+controller/entity tags 35993 to 35999 (`Wave8Rules`: StolenBy, CelestialTarget, BoxedIn, BoxedOrder, PortalBonus, PortalDemon,
+StitchLast); `NativeMatch`'s wire allow list drops them.
+
+Engine hooks outside the card files (each acts only when a wave-8 card or tag is present): `CostRules.AdjustCost` (Razorscale's floor,
+`Wave8Rules.CostFloor`), `TurnQueueRules.CaptureOpening` (also for a starting deck that holds Starlight Whelp), `Entity.Reset` (keeps
+StolenBy unless the minion died), `Game.AuraUpdate` (`CelestialRefresh`), the outermost `DeathProcessingAndAuraUpdate`
+(`RefillPortals`), King Togwaggle's deck swap (`SwapPortals`), and `GeneratedDefinitionRules` (Mixologist's potion on its own template,
+`Golem`, the composed ids `ComposedWave8`).
+
+Cards and what they do:
+- Razorscale `TTN_924`: an aura on both hands (`TTN_924e`); a card with it costs at least (2), the last step of `CostRules.AdjustCost`.
+- Chaotic Consumption `TTN_932`, Fight Over Me `ETC_316`: two chosen board targets of one spell (`DecisionSpellTask`, Earthen Roar's
+  pattern).
+- Starlight Whelp `TTN_718`: reads the engine's recorded starting hand (`TurnQueueRules.StartingHand`).
+- Kologarn `TTN_330`: on attack, the defender goes to Kologarn's controller's hand (marked StolenBy); his Deathrattle gives the marked
+  hand cards back to the opponent (Dark Bribe's pattern).
+- Mixologist `VAC_523`: two picks among the nine audited 1-Cost Kazakus ingredients, made into `VAC_523t`.
+- Kazakus, Golem Shaper `BAR_079`: Golem (1, 5 or 10 Cost), then a keyword (3 of 6), then an effect (3 of 6 of the Golem's tier),
+  composed by `GeneratedDefinitionRules.Golem`; one effect row is `bar_079t10c`, written in lower case in the data.
+- Celestial Aura `GDB_140`: a 3-turn Aura spell (`AuraSpellRules`); a lone friendly minion becomes 10/10 once (`GDB_140e`), a second
+  minion reverts the stats (later buffs kept), alone again sets them again.
+- Kil'jaeden `GDB_145`: the deck leaves the game hidden and becomes a portal of 30 random Demons, refilled to 30 after each outermost
+  cleanup; `GDB_145e` on the player gives the portal Demons +2/+2 at each end of the player's turn (`GDB_145e2`).
+- Grunty `SC_013`: 4 random Murlocs, each in turn (left to right) attacks an enemy minion the player picks (`EncounterRules.ForcedAttack`,
+  Goliath's rockets pattern).
+- Repackage `TOY_879`: all minions leave the game into a box `TOY_879t` shuffled into the opponent's deck; casting the box adds them to
+  its player's hand in order.
+- Pro Gamer `MIS_916`: your Rock-Paper-Scissors pick (a Battlecry choice kept on `MIS_916e`); the opponent picks at the start of their
+  turn; the winner draws 2, a tie does nothing.
+- Fool's Gold `DEEP_022`: a random Pirate and a random Elemental from other classes, Golden (`PREMIUM` 1).
+- Resort Valet `VAC_432`: a Discover from the match's newest set (`Game.OfflinePools.NewestSetId`, as Timelord Nozdormu), class and
+  Neutral.
+- The Headless Horseman `TOY_829`: the Battlecry destroys the enemy minion with the most Attack and shuffles the Head `TOY_829t` into the
+  deck; his starting Hero Power is `TOY_829hp3` (3 damage); the Head casts when drawn and replaces it with `TOY_829hp` (3 damage, then
+  Discover an Undead).
+- Dr. Stitchensew `TOY_830`: three Discovers (5, 3 and 1 Cost) stitched into `TOY_830e` on the Doctor; each death in the chain summons
+  the next minion.
+- Mimiron `TTN_920`: after you play another Mech, one of the six Gadgets with a card row (Coolant, Blades, Cloakfield, Horn, Rewinder,
+  Switch); `TTN_920t4` has no row, so there is no seventh.
+- Lifesaving Aura `VAC_922`: an Aura spell, a Sunscreen `VAC_917t` at the end of each of the owner's 3 turns.
+- Sheriff Barrelbrim `WW_359`: at 20 Health or less the Badlands Jail `WW_359t` is put into play to his right (not played); the Jail
+  makes a minion Dormant for 3 turns with `JAIL_997e3`, as Red Card `TOY_644` does.
+
+Left out (33):
+- Mechanic too large: Narain Soothfancy `VAC_420` (the Fortunes must re-transform on every change of the deck top: no deck-top
+  observer over the deck mutators, and the fair view masks the deck order a Fortune would reveal; the empty-deck form is undocumented);
+  Sanc'Azel `VAC_923` (a minion <-> Location change in the same slot outside a summon; edges undocumented); Treasure Hunter Eudora
+  `VAC_464` (a Sidequest, 29 loot scripts and the Quel'Delar assembly; "Discover two pieces of loot" is undocumented); Uluu `GDB_854`
+  (the choice pool exists only as a wiki query; the exclusions and the play before any choice are undocumented); Eyestalk of C'Thun
+  `WON_144` (whether a plain buff on a C'Thun in play counts is undocumented); Transfer Student `SCH_199` (the effect depends on the game
+  board, which the engine does not have).
+- Behaviour undocumented: Zok Fogsnout `ETC_386` (whether weapon Attack is "hero Attack gained"), The Ceaseless Expanse `GDB_142`
+  (whether both players' cards and combat deaths count), Dreamplanner Zephrys `WORK_027` (the selection rule and card versions), Elite
+  Tauren Champion `JAM_037` (the wiki contradicts itself on when the Pick passes), Farseer Nobundo `GDB_447` (how the stored spell
+  targets when the Location casts it), Time-Lost Raptor `WON_027`, Nemsy `TOY_524`, Pipsi `TOY_812`, Summoning Ward `DEEP_000` (rule not
+  found), Puzzlemaster Khadgar `TOY_373` (the "helpful spell" criteria), Doctor Holli'dae `WW_010` (the Frog sizes), Skarr `WW_026` (the
+  per-turn increment), Reno, Lone Ranger `WW_0700` (the bullet order), Rhythm and Roots `ETC_387` (the delay timing, the full-board rule
+  and the secret choice), Climactic Necrotic Explosion `ETC_210` (the damage target and the Soul token).
+- Deck construction: Zilliax Deluxe 3000 `TOY_330` (cost formula and duplicate-module rule not found), Splendiferous Whizbang `TOY_700`
+  (class inferred for 7 decks, the list disagrees with patch 32.2.0, versions unpinned), Whizbang the Wonderful `BOT_914` (the current
+  second Warlock recipe not found), Kazakusan `ONY_005` (the build comes only from fan comments).
+- Rows the data lacks: `TTN_450`, `TTN_454`, `TTN_455`, `TTN_459`, `TTN_736`, the Plague `TTN_850` and Barrel of Monkeys `ETC_207` (no
+  token row; an engine-made entity whose card id the client lacks makes `ClientBridge.Send` throw "Native client missing card
+  definition", enchantments included), Ignis `TTN_751` (the pairing of weapon Cost and tier is still unknown).
+
+Unverified readings (the wiki is silent; the simplest reading that fits):
+- Razorscale: both hands only (not decks, not Hero Powers). Chaotic Consumption needs an enemy minion, Fight Over Me two; in Fight Over
+  Me the first chosen attacks the second; the copies are fresh cards.
+- Starlight Whelp: the recorded starting hand is after the mulligan and Start of Game, The Coin included.
+- Kologarn: the steal happens on the attack declaration (no combat); a full hand burns the minion; the memory is per Kologarn.
+- Mixologist: the two effects run in the ingredients' script data order (as Aya's potion). Golem: its Battlecry runs with the Golem as
+  source (Firebloom is not Spell Damage; Gromsblood summons the copy to its right); the deck check reads current Cost.
+- Celestial Aura: dormant or dead minions do not count; leaving 10/10 keeps later changes; it ends when the Aura expires; two copies share
+  one mark.
+- Kil'jaeden: the Demons are the format's collectible pool, Amalgams included; more than 30 portal cards are not trimmed; after a
+  Togwaggle swap the portal moves but its growth stays with the holder of `GDB_145e`.
+- Grunty: each pick is followed by its attack; the same enemy minion may be picked again; a lone enemy minion is attacked without a
+  choice; the Murlocs are the format's collectible Murlocs.
+- Repackage: Interactable minions only, the caster's board left to right then the opponent's; the minions come back reset; a copy of the
+  box is empty; a full deck loses the box.
+- Pro Gamer: a Battlecry copied by another card resolves both picks at once; Brann gives two games.
+- Fool's Gold: Neutral cards excluded; nothing with a full hand.
+- Resort Valet: mini-set cards of the newest set included.
+- Horseman: ties for the most Attack are random; the Head upgrades only `TOY_829hp3` (another Hero Power: nothing); the portrait change
+  to `TOY_829t2` is not made (the wiki calls it cosmetic).
+- Stitchensew: the chain holds only while the Doctor is in play when the Discovers end; a Discover with no offer skips its link.
+- Mimiron: the Gadget is uniform among the six; a Mech that left the board after its play still counts; Switch swaps current Attack and
+  Health (`VAC_957`'s reading).
+- Lifesaving Aura: the turn it is cast counts (3 Sunscreens).
+- Barrelbrim: "open" means put into play to his right; nothing with a full board; Health without Armor; the Jail's turns count at the
+  start of the Dormant minion's controller's turns (`DormantRules`, as Red Card).
+
+Owner steps (client-facing, for the live check):
+- **Kil'jaeden**: the deck is removed hidden (`HIDE_ENTITY` to `REMOVEDFROMGAME`) and refilled with portal Demons; check the deck
+  counter and the removal show sanely.
+- **Pro Gamer**: the opponent's choice is offered to the non-casting player at the start of their turn; check the client shows it.
+- **Fool's Gold**: generated cards are Golden (`PREMIUM` 1); check they render Golden.
+- **Barrelbrim's Jail**: put into play without being played; check the Location appears to his right and can be used.
+- **The Headless Horseman**: his Hero Power is replaced when the Head is drawn; check the new power shows.
+- **Dr. Stitchensew**: `TOY_830e`'s `{0}` text reads script data 1; check the enchantment text.
+- **Kazakus, Golem Shaper** and **Mixologist**: composed cards on the `MODULAR_ENTITY` tags (`bar_079t10c` in lower case); check the
+  Golem and the Special show their parts.
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 7).
+
+End of wave: the NPC-AI tables gain two death rows (`TOY_830e`, Kologarn `TTN_330`) and two trigger rows (Kologarn, Mimiron
+`TTN_920`); `catalog-v1.json` and `encounters-v1.json` regenerate byte-identical (only the catalog report's card-file hash line moves).
+The first full run found one failure: engine-proof's Zentimo definition pin (`ZentimoPendingCopiesProof` D1) lists the targeted
+decision spells, and wave 8 adds three (`ETC_316`, `TTN_920t7`, `TTN_932`); its sweep already plays them with Zentimo on both sides
+and passed, so the pin gains them as wave 4's did. After that all 18 suites pass (engine-proof 768 s, goldens unchanged),
+`progression` passes except its one root-only check ("an unreadable profiles folder drops nothing", skipped locally for the rerun and
+never committed), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14
+316) and the plugin build (c-bosspilot-encounter) exits 0.
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
