@@ -132,7 +132,7 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) =>
                     Enchant(game, "MAW_014e2", controller.Opponent.Hero, controller.Opponent, 1))
             }));
-            cards.Add("MAW_014e2", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)), Trigger = Wave6L3CardsGen.LastsTurns() }));
+            cards.Add("MAW_014e2", new CardDef(new Power { Enchant = new Enchant(), Trigger = Wave6L3CardsGen.LastsTurns() }));
             // MAW_021 SPELL 3 (Priest): give a friendly minion +2/+3 and "Elusive on your opponent's turn" (MAW_021e; MAW_021e2 is the Elusive of one such turn)
             cards.Add("MAW_021", new CardDef(FriendlyMinionTarget, new Power { PowerTask = new AddEnchantmentTask("MAW_021e", EntityType.TARGET) }));
             cards.Add("MAW_021e", new CardDef(new Power
@@ -175,7 +175,7 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             cards.Add("REV_337e", new CardDef());
-            cards.Add("REV_337e2", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) { IsOneTurnEffect = true } }));
+            cards.Add("REV_337e2", new CardDef(new Power { Enchant = new Enchant(), Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = RemoveEnchantmentTask.Task } }));
 
             // ---------------------------------------------------------------------------------------------------- copied from the opponent
             // MAW_023 SPELL 1 (Priest, Rare): choose a minion. Destroy it after you play a card copied from the opponent (Trial on you: MAW_023e, the accused: MAW_023e2)
@@ -204,7 +204,7 @@ namespace SabberStoneCore.CardSets.Standard
                     })
                 }
             }));
-            cards.Add("MAW_023e2", new CardDef());
+            cards.Add("MAW_023e2", new CardDef(new Power { Enchant = new Enchant(), Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = Cust((game, controller, source, target) => { }) } }));
             // REV_011 MINION 3 4/4 (Priest, Legendary): after you play a card copied from the opponent, steal the original
             cards.Add("REV_011", new CardDef(new Power
             {
@@ -303,8 +303,13 @@ namespace SabberStoneCore.CardSets.Standard
 
             // ---------------------------------------------------------------------------------------------------- the rest
             // REV_018 MINION 3 3/3 (Neutral, Legendary): your deck size and starting Health are 40 (the deck size is a deck-building rule; the Health is Start of Game)
-            cards.Add("REV_018", new CardDef(new Power()) { Configure = card => StartOfGameRules.Declare(card, source =>
-                Enchant(source.Game, "REV_018e", source, source.Controller.Hero)) });
+            cards.Add("REV_018", new CardDef(new Power()) { Configure = card => { card.Implemented = true; StartOfGameRules.Declare(card, source =>
+                {
+                    // the starting Health is 40 once, whatever number of Renathals the deck holds
+                    if (source.Controller[(GameTag)35965] != 0) return;
+                    source.Controller[(GameTag)35965] = 1;
+                    Enchant(source.Game, "REV_018e", source, source.Controller.Hero);
+                }); } });
             cards.Add("REV_018e", new CardDef(new Power { Enchant = new Enchant(Effects.Health_N(10)) }));
             // REV_829 MINION 4 5/4 (Rogue, Elemental, Legendary): Stealth. Deathrattle: store Halkias's soul inside of a friendly Secret. It resummons Halkias when triggered
             cards.Add("REV_829", new CardDef(new Power
@@ -313,18 +318,18 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     var secret = PickOne(game, controller.SecretZone.ToList());
                     if (secret == null) return;
-                    Enchant(game, "REV_829e", source, controller, secret.Id, source.Card.AssetId);
+                    Enchant(game, "REV_829e", source, controller, secret.Card.AssetId, source.Card.AssetId);
                 })
             }));
             cards.Add("REV_829e", new CardDef(new Power
             {
-                Enchant = new Enchant(Effects.Attack_N(0)),
+                Enchant = new Enchant(),
                 Trigger = new Trigger(TriggerType.SECRET_REVEALED)
                 {
                     TriggerSource = TriggerSource.FRIENDLY,
                     SingleTask = Cust((game, controller, source, target) =>
                     {
-                        if (!(source is Enchantment e) || game.CurrentEventData?.EventSource?.Id != e[GameTag.TAG_SCRIPT_DATA_NUM_1]) return;
+                        if (!(source is Enchantment e) || game.CurrentEventData?.EventSource?.Card.AssetId != e[GameTag.TAG_SCRIPT_DATA_NUM_1]) return;
                         var halkias = Cards.FromAssetId(e[GameTag.TAG_SCRIPT_DATA_NUM_2]);
                         e.Remove();
                         if (halkias != null) Summon(game, controller, source, halkias.Id, SummonSide.RIGHT);
@@ -339,7 +344,7 @@ namespace SabberStoneCore.CardSets.Standard
                 entry[RepeatRules.RelicOnly] = 1;
                 entry.ExpireAtEndOfTurn();
             }));
-            cards.Add("REV_942e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) }));
+            cards.Add("REV_942e", new CardDef(new Power { Enchant = new Enchant() }));
             cards.Add("REV_942e2", new CardDef());
             // REV_925 MINION 4 3/4 (Shaman, Undead, Legendary): if this would transform into a minion, summon that minion instead
             cards.Add("REV_925", new CardDef(new Power()) { Configure = card =>
@@ -351,6 +356,75 @@ namespace SabberStoneCore.CardSets.Standard
                     return null;
                 });
             } });
+
+            // REV_022 MINION 3 3/4 (Neutral, Murloc, Legendary): Battlecry: solve 3 Clues about your opponent's cards to get copies of them. Three prompts of three
+            // cards each: a card of their starting hand, a card of their current hand, a card of their deck. A wrong guess ends the Battlecry (wiki)
+            ClueThird = Follow("REV_022c", (game, controller, source, chosen, data) =>
+            {
+                if (chosen == null || chosen.Card.AssetId != data[2]) return;
+                foreach (int asset in data)
+                    if (!controller.HandZone.IsFull) Generic.AddHandPhase.Invoke(controller, Entity.FromCard(controller, Cards.FromAssetId(asset)));
+            });
+            ClueSecond = Follow("REV_022b", (game, controller, source, chosen, data) =>
+            {
+                if (chosen == null || chosen.Card.AssetId != data[1]) return;
+                var deck = PickOne(game, controller.Opponent.DeckZone.ToList());
+                if (deck == null) { ClueThird.Invoke(game, controller, source, chosen, new[] { data[0], data[1], data[1] }); return; }
+                AskClue(game, controller, source, deck.Card, ClueThird, new[] { data[0], data[1], deck.Card.AssetId });
+            });
+            ClueFirst = Follow("REV_022a", (game, controller, source, chosen, data) =>
+            {
+                if (chosen == null || chosen.Card.AssetId != data[0]) return;
+                var hand = PickOne(game, controller.Opponent.HandZone.ToList());
+                if (hand == null) { ClueSecond.Invoke(game, controller, source, chosen, new[] { data[0], data[0] }); return; }
+                AskClue(game, controller, source, hand.Card, ClueSecond, new[] { data[0], hand.Card.AssetId });
+            });
+            cards.Add("REV_022", new CardDef(new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    var opponent = controller.Opponent;
+                    var q = game.HistoryFacts.Query;
+                    long opened = q.Events<TurnStartedFact>().FirstOrDefault(f => f.ControllerId == opponent.Id)?.Sequence ?? long.MaxValue;
+                    var starting = q.HandEntries().Where(f => f.ControllerId == opponent.Id && f.Sequence < opened)
+                        .Select(f => game.IdEntityDic.TryGetValue(f.EntityId, out var e) ? e as IPlayable : null).Where(e => e != null).ToList();
+                    var pick = PickOne(game, starting);
+                    if (pick == null) { ClueFirst.Invoke(game, controller, source, null, null); return; }
+                    AskClue(game, controller, source, pick.Card, ClueFirst, new[] { pick.Card.AssetId });
+                })
+            }));
+
+            // REV_370 MINION 8 7/9 (Neutral, Epic): Battlecry: choose an enemy minion. Throw a random minion from your hand at it (it is put onto the battlefield and attacks it)
+            cards.Add("REV_370", new CardDef(new Dictionary<PlayReq, int>
+            {
+                { PlayReq.REQ_TARGET_IF_AVAILABLE, 0 }, { PlayReq.REQ_ENEMY_TARGET, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }
+            }, new Power
+            {
+                PowerTask = Cust((game, controller, source, target) =>
+                {
+                    if (!(target is Minion victim) || victim.Zone != victim.Controller.BoardZone || controller.BoardZone.IsFull) return;
+                    var thrown = PickOne(game, controller.HandZone.Where(p => p is Minion).ToList()) as Minion;
+                    if (thrown == null) return;
+                    Generic.RemoveFromZone.Invoke(controller, thrown);
+                    Generic.SummonBlock.Invoke(game, thrown, -1, source);
+                    if (thrown.Zone != controller.BoardZone || victim.Zone != victim.Controller.BoardZone) return;
+                    game.TaskQueue.StartEvent();
+                    new AttackTask(EntityType.SOURCE, EntityType.TARGET).Process(game, controller, thrown, victim, new TaskStack { Playables = new List<IPlayable>() });
+                    game.ProcessTasks();
+                    game.TaskQueue.EndEvent();
+                    game.DeathProcessingAndAuraUpdate();
+                })
+            }));
+        }
+
+        private static Action<Game, Controller, IEntity, IPlayable, int[]> ClueFirst, ClueSecond, ClueThird;
+
+        /// <summary>A Clue prompt: the real card among two other cards (at random), the guess goes through the follow-up.</summary>
+        private static void AskClue(Game game, Controller controller, IEntity source, Card real, Action<Game, Controller, IEntity, IPlayable, int[]> follow, int[] data)
+        {
+            var decoys = Offer(game, PoolOf(source, CardType.INVALID, CardClass.INVALID, c => c.Id != real.Id && c.Type != CardType.HERO && c.Type != CardType.HERO_POWER), 2).ToList();
+            decoys.Insert(game.Random.Next(decoys.Count + 1), real);
+            Generic.CreateChoiceCards(controller, source, null, ChoiceType.GENERAL, ChoiceAction.STACK, decoys.ToArray(), FollowUp(follow, data));
         }
 
         private static IPlayable StealOriginalOf(Game game, IPlayable copy) => ById(game, copy[PayloadRules.CopyOriginal]);

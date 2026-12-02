@@ -23,10 +23,10 @@ internal static class CardsWave6Proof
     internal static int NewRows => AddedCards.Wave6.Count(AddedCards.IsNewRow) + AddedCards.Wave6Support.Count;
 
     /// <summary>Wave 6 reprint rows (none so far); a reprint of an overlay row the file already had counts too.</summary>
-    internal const int ReprintCount = 0;
+    internal const int ReprintCount = 23;
 
     /// <summary>Prior rows that are overlay rows the file already had, loaded and unplayed (none in wave 6 so far).</summary>
-    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal);
+    private static readonly HashSet<string> OverlayPriorRows = new HashSet<string>(StringComparer.Ordinal) { "REV_925" };
 
     internal static void Run()
     {

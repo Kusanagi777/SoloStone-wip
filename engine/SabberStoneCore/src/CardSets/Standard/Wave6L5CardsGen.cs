@@ -30,6 +30,7 @@ namespace SabberStoneCore.CardSets.Standard
         {
             Wave6L5ACardsGen.AddAll(cards);
             Wave6L5BCardsGen.AddAll(cards);
+            Wave6L5CCardsGen.AddAll(cards);
         }
 
         /// <summary>The tag that marks an Imp (Flustered Librarian, Vile Library, Impending Catastrophe, Imp-oster).</summary>
@@ -73,9 +74,22 @@ namespace SabberStoneCore.CardSets.Standard
         internal static bool ChooseAmong(Controller controller, IEntity source, List<int> ids, Action<Game, Controller, IEntity, IPlayable, int[]> follow, int[] data = null)
         {
             if (ids.Count == 0) return false;
-            Generic.CreateChoice(controller, source, ChoiceType.GENERAL, ChoiceAction.STACK, ids);
-            if (controller.Choice == null) return false;
-            controller.Choice.AfterChooseTask = FollowUp(follow, data);
+            // A choice made while another one resolves joins the chain behind it (as CreateChoiceCards does for cards).
+            var choice = new Choice(controller)
+            {
+                ChoiceType = ChoiceType.GENERAL,
+                ChoiceAction = ChoiceAction.STACK,
+                Choices = ids,
+                SourceId = source.Id,
+                AfterChooseTask = FollowUp(follow, data ?? new int[0])
+            };
+            if (controller.Choice != null)
+            {
+                var next = controller.Choice;
+                while (next.NextChoice != null) next = next.NextChoice;
+                next.NextChoice = choice;
+            }
+            else controller.Choice = choice;
             return true;
         }
 

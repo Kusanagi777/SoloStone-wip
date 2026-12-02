@@ -745,6 +745,10 @@ namespace SabberStoneCore.Model.Entities
 						throw new ArgumentOutOfRangeException();
 				}
 
+				// RLK_218 Silvermoon Arcanist (cards wave 6): the spells of this controller cannot target heroes this turn.
+				if (card.Type == CardType.SPELL && Actions.Wave6Rules.SpellsCannotTargetHeroes(this))
+					targets = targets.Where(t => !(t is Hero)).ToArray();
+
 				if (card.Type == CardType.SPELL && card[GameTag.SPELL_SCHOOL] == 2)
                     targets = targets.Where(t => t.Controller == this || !Actions.CombatRules.PreventsFire(
                         card.Type, card[GameTag.SPELL_SCHOOL], t)).ToArray();

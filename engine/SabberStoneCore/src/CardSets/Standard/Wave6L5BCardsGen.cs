@@ -102,31 +102,34 @@ namespace SabberStoneCore.CardSets.Standard
         // ---------------------------------------------------------------------------------------------------- Anachronos
         private static void SendThroughTime(Game game, Controller controller, IEntity source, string enchantmentId)
         {
-            var sent = new List<Minion>();
+            var sent = new List<(Minion minion, int position)>();
             foreach (var m in controller.BoardZone.Concat(controller.Opponent.BoardZone).ToArray())
-                if (m != source && !m.IsDormant && !m.ToBeDestroyed) sent.Add(m);
-            foreach (var m in sent)
+                if (m != source && !m.IsDormant && !m.ToBeDestroyed) sent.Add((m, m.ZonePosition));
+            foreach (var (m, position) in sent)
             {
-                var owner = m.Controller;
-                int position = m.ZonePosition;
-                Generic.RemoveFromZone.Invoke(owner, m);
-                owner.SetasideZone.Add(m);
+                Generic.RemoveFromZone.Invoke(m.Controller, m);
+                m.Controller.SetasideZone.Add(m);
                 Enchant(game, enchantmentId, source, controller, m.Id, position);
             }
         }
 
+        /// <summary>At the start of the sender's next turn, every minion sent comes back to its slot (left to right, so the slots are as they were).</summary>
         private static Trigger ReturnFromTime() => new Trigger(TriggerType.TURN_START)
         {
             SingleTask = Cust((game, controller, source, target) =>
             {
-                if (!(source is Enchantment e)) return;
-                int id = e[GameTag.TAG_SCRIPT_DATA_NUM_1], position = Math.Max(0, e[GameTag.TAG_SCRIPT_DATA_NUM_2]);
-                e.Remove();
-                if (!(ById(game, id) is Minion m) || m.Zone == null || m.Zone.Type != Zone.SETASIDE) return;
-                var owner = m.Controller;
-                if (owner.BoardZone.IsFull) return;
-                Generic.RemoveFromZone.Invoke(owner, m);
-                Generic.SummonBlock.Invoke(game, m, Math.Min(position, owner.BoardZone.Count), source);
+                var all = controller.AppliedEnchantments?.Where(x => x.Card.Id == "RLK_919e").ToList();
+                if (all == null || !all.Contains(source as Enchantment)) return;
+                var due = all.Select(x => (x, id: x[GameTag.TAG_SCRIPT_DATA_NUM_1], position: Math.Max(0, x[GameTag.TAG_SCRIPT_DATA_NUM_2]))).ToList();
+                foreach (var entry in due) entry.x.Remove();
+                foreach (var entry in due.OrderBy(d => d.position))
+                {
+                    if (!(ById(game, entry.id) is Minion m) || m.Zone == null || m.Zone.Type != Zone.SETASIDE) continue;
+                    var owner = m.Controller;
+                    if (owner.BoardZone.IsFull) continue;
+                    Generic.RemoveFromZone.Invoke(owner, m);
+                    Generic.SummonBlock.Invoke(game, m, Math.Min(entry.position, owner.BoardZone.Count), source);
+                }
             })
         };
 
@@ -162,7 +165,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("NX2_044", new CardDef(new Power { PowerTask = Wave6L5ACardsGen.SuspiciousDiscover(3) }));
 
             // RLK_214 WEAPON 4 (Demon Hunter, Legendary): Start of Game: consume 3 different minions of your deck; leave behind Bound Souls (RLK_214t)
-            cards.Add("RLK_214", new CardDef(new Power()) { Configure = card => StartOfGameRules.Declare(card, source =>
+            cards.Add("RLK_214", new CardDef(new Power()) { Configure = card => { card.Implemented = true; StartOfGameRules.Declare(card, source =>
             {
                 var owner = source.Controller;
                 var kinds = owner.DeckZone.Where(p => p is Minion && p != source).GroupBy(p => p.Card.Identity).ToList();
@@ -179,7 +182,7 @@ namespace SabberStoneCore.CardSets.Standard
                     consumed++;
                 }
                 for (int i = 0; i < consumed; i++) owner.DeckZone.AddGenerated(Cards.FromId("RLK_214t"), source, shuffle: true);
-            }, priority: 100) });
+            }, priority: 100); } });
             ScytheFollow = Follow("RLK_214t", (game, controller, source, chosen, data) =>
             {
                 if (chosen == null) return;
@@ -197,7 +200,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) => TurnEffect(game, source, controller, "RLK_218e3"))
             }) { Configure = card => { card.Implemented = true; card.Tags[GameTag.SPELLPOWER] = 2; card.SpellPower = 2; } });
-            cards.Add("RLK_218e3", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) { IsOneTurnEffect = true } }));
+            cards.Add("RLK_218e3", new CardDef(new Power { Enchant = new Enchant(), Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = RemoveEnchantmentTask.Task } }));
 
             // RLK_527 MINION 3 3/4 (Paladin, Dragon): Battlecry: until the end of your next turn, Dragons you summon gain Taunt and Divine Shield
             cards.Add("RLK_527", new CardDef(new Power
@@ -293,12 +296,12 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    Enchant(game, "RLK_570e4", source, controller.Hero);
-                    var rule = controller.Hero.AppliedEnchantments?.LastOrDefault(e => e.Card.Id == "RLK_570e4");
+                    Enchant(game, "RLK_570e4", source, controller);
+                    var rule = controller.AppliedEnchantments?.LastOrDefault(e => e.Card.Id == "RLK_570e4");
                     CostRules.AddNextCardRule(controller, null, CardType.SPELL, null, null, 0, null, rule?.Id ?? 0);
                 })
             }));
-            cards.Add("RLK_570e4", new CardDef(new Power { Enchant = new Enchant() }));
+            cards.Add("RLK_570e4", new CardDef(new Power { Enchant = new Enchant(), Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = Cust((game, controller, source, target) => { }) } }));
             cards.Add("RLK_571", new CardDef(new Power
             {
                 Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = Cust((game, controller, source, target) => AddRandomConcoction(game, controller, source)) }
@@ -307,7 +310,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 Trigger = new Trigger(TriggerType.DEATH)
                 {
-                    TriggerSource = TriggerSource.MINIONS,
+                    TriggerSource = TriggerSource.ALL_MINIONS,
                     SingleTask = Cust((game, controller, source, target) => AddRandomConcoction(game, controller, source))
                 }
             }));
@@ -348,7 +351,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 DeathrattleTask = Cust((game, controller, source, target) => Summon(game, controller, source, "RLK_604t", SummonSide.DEATHRATTLE))
             }));
-            cards.Add("RLK_604t", new CardDef(new Power()) { Configure = card => card.Dormant = new DormantDefinition(null, "RLK_218e",
+            cards.Add("RLK_604t", new CardDef(new Power()) { Configure = card => { card.Implemented = true; card.Dormant = new DormantDefinition(null, "RLK_218e",
                 onAwaken: Cust((game, controller, source, target) =>
                 {
                     if (source is Minion egg && egg.Zone == controller.BoardZone) Generic.ChangeEntityBlock.Invoke(controller, egg, Cards.FromId("RLK_604"), true);
@@ -358,8 +361,8 @@ namespace SabberStoneCore.CardSets.Standard
                     var q = me.Game.HistoryFacts.Query;
                     long since = q.Summons().LastOrDefault(f => f.EntityId == me.Id)?.Sequence ?? 0;
                     return q.Casts().Any(f => f.Sequence > since && f.ControllerId == me.Controller.Id && f.DefinitionKnown && IsFireCard(Cards.FromAssetId(f.DbfId)));
-                })) });
-            cards.Add("RLK_218e", new CardDef());
+                })); } });
+            cards.Add("RLK_218e", Wave6L4CardsGen.DormantRow());
 
             // RLK_912 MINION 1 1/3 (Shaman, Naga, Epic): Deathrattles given to this minion trigger twice
             cards.Add("RLK_912", new CardDef(new Power()) { Configure = card => { card.Implemented = true; card.DoublesGivenDeathrattles = true; } });
@@ -373,11 +376,11 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var turn = TurnEffect(game, source, controller.Hero, "RLK_927e");
+                    var turn = TurnEffect(game, source, controller, "RLK_927e");
                     CostRules.AddNextCardRule(controller, CostPaymentKind.Health, CardType.MINION, expiryTurn: game.Turn, enchantmentId: turn?.Id ?? 0);
                 })
             }));
-            cards.Add("RLK_927e", new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) { IsOneTurnEffect = true } }));
+            cards.Add("RLK_927e", new CardDef(new Power { Enchant = new Enchant(), Trigger = new Trigger(TriggerType.TURN_END) { SingleTask = RemoveEnchantmentTask.Task } }));
 
             // RLK_952 MINION 3 3/4 (Mage... Neutral, Epic): enemy minions take double damage during your turn
             cards.Add("RLK_952", new CardDef(new Power()) { Configure = card => { card.Implemented = true; card.DoublesEnemyMinionDamageOnOwnTurn = true; } });
