@@ -1480,6 +1480,80 @@ After the fixes all 18 suites pass, `progression` passes except its one root-onl
 the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission 4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the
 NPC-AI tables match the card set.
 
+## 9f. Cards wave 7 (7 cards)
+
+Branch `wip/cards-w7` (base `51e6dab`), one batch of the wave-6 left-out cards whose missing data a web lookup then found in full (owner
+approval 2026-12-02; `waves` entry 7, the ninth exception of `facts/README.md`). Eight cards were taken, seven made playable: 57 new
+overlay rows (6 card rows, one of them the reprint row `CORE_GIFT_01` through `reprintOf`, and 51 support rows in `Wave7Support`: the
+two Champion options, three flightpaths with their three condition rows, Fel Fissure's Sigil, Ci'Cigi's twelve rows, the nineteen
+anomaly cards and eleven enchantments)
+and one row the file already had (Zayle `DAL_800`: `AddedCards.Wave7PriorRows`, in the frozen legacy lists and behind the wave gate).
+The scripts are `CardSets/Standard/Wave7CardsGen.cs` and `Actions/Wave7Rules.cs`; the proof is `CardsWave7Proof`
+(`--cards-wave7-only`, a mechanics check per card, Zayle and Harth over many seeds, all nineteen anomalies one by one, the two choice
+cards saved, loaded and cloned while pending). No new Card field and no new snapshot type: definition version 9 is unchanged.
+
+Cards and what they do:
+- Zayle, Shadow Cloak `DAL_800`: a player whose deck holds him starts with one of his five EVIL Decks (30 cards each, Zayle is not in
+  it) and the standard hero of the deck's class. `Wave7Rules.PrepareStartingDecks` runs in `Game.StartGame` before the starting decks
+  are recorded (so "your deck started with" reads the EVIL deck), at the place the deckbuilding cards are prepared.
+- Harth Stonebrew `GIFT_01` and `CORE_GIFT_01`: the Battlecry replaces the hand with one of the 13 hands of 8 cards (`Wave7Rules.HarthHands`,
+  104 exact ids), once per game for every copy (controller tag 35992). The Demon Hunter hand holds Ci'Cigi's first-edition cards
+  `TOY_400t3`, `TOY_400t3t`, `TOY_400t4` to `TOY_400t8`, `TOY_401t`, `TOY_401t2`, scripted like their current originals (BT_175, BT_601,
+  BT_430, BT_937, BT_429, BT_493, BT_801, BT_934) with the numbers of their own rows (Metamorphosis' Hero Power uses `TOY_400t6p` and
+  `TOY_400t6p2`: `Metamorphosis.IsBlastId`).
+- Cho'gall, Twilight Chieftain `YOG_530`: Start of Game (`StartOfGameRules.Declare`), 50% to corrupt the game with one of the 19 anomalies
+  (`Wave7CardsGen.Anomalies`); with a Cho'gall in both decks it always happens (the wiki's note). The anomaly is recorded on player 1
+  (tags 35990 state, 35991 the anomaly's dbf). One-time anomalies act at once; the others are enchantments on both players (their rows are
+  the data's own "Chaotic" rows): Light in the Dark an aura on the Hero Powers, Driven to Excess / Greed and Fortifications turn-end
+  triggers, Twist Reality an after-play trigger, Control the Makers, Army of the Corrupted and Spread of Corruption turn-start triggers
+  (the next minion / spell costs 1 less: `NextCostsMuchLess`), Opportunity Knocks a marker `Generic.DrawBlock` reads
+  (`Wave7Rules.OpportunityPick`, only for a controller that has it).
+- Champions of Azeroth `WON_113`: a choice of `WON_113a` (Alliance) or `WON_113b` (Horde), then two different random Champions of the
+  five of the faction, each 2 Mana cheaper.
+- Flightmaster Dungar `SW_079`: the Battlecry offers the three flightpaths (`SW_079t`, `t2`, `t3`), Dormant for 1, 3 or 5 turns with its
+  `SW_079e4/5/6` condition row; on awakening (his card's `Dormant.OnAwaken`, the path in his script data 2) a 2/2 Adventurer, 10 Health
+  restored to the hero, or 12 damage randomly split among the enemies.
+- Fel Fissure `DEEP_013`: 2 damage to all minions and a Sigil (`DEEP_013t`) that waits in the Secret zone (no Secret slot, as the other
+  Sigils) and deals 2 more at the start of the next turn.
+
+Left out (1):
+- Ignis, the Eternal Flame `TTN_751`: the rows are found (three weapons of Cost 1 / 5 / 10, five first effects, five second effects in
+  three tiers) but neither the card text nor the rows pair a weapon Cost with a tier of the second effect (no Cost on the effect rows).
+  It stays out until the pairing is known.
+
+Unverified readings (the wiki or the rows are silent; the simplest reading that fits):
+- Zayle's lists are the ones of patch 17.0.0.44222 (2020) with the original ids (the page does not mark Core copies); a deck is picked
+  uniformly; the hero is the standard hero of the class. Champions of Azeroth likewise use the original ids of the ten legends the
+  page links.
+- Harth: the hand is one of the 13 uniformly (the wiki also says "one of 11 classes, a Death Knight then one of three rune hands" with a
+  citation needed); the ids are the page's current ones (which hand "launch versions" of patch 29.0.0 concerns is not stated);
+  a second Harth, of either printing, is a plain 5/5; the replaced hand leaves the game (nothing is discarded).
+- Cho'gall: Surging Inspiration is the upgraded Hero Power of Justicar Trueheart's table (`DungeonRunContent.HeroPowerUpgrades`; a
+  hero with another power keeps it); Gift of Gluttony draws 2 cards each at Start of Game (after the mulligan); Uncontrollable Growth a
+  filled Mana Crystal; Approaching Nightmare is `OG_134`, Shifting Futures `OG_123`, Shifting Fate `TTN_922`; Seeing Double copies two
+  random cards of the other hand as it was at that moment; Severed Souls +5 maximum Health; Fast Track reduces cards that cost
+  something; Opportunity Knocks takes the top card when it is affordable, else a random affordable card (none: the top card); Army of
+  the Corrupted and Spread of Corruption discount the next card of the kind (shown on every such card in hand until one is played);
+  Your Eyes Betray You has no effect (the engine has no Golden cards; Fool's Gold stays out).
+- Dungar: the Westfall Adventurer pool is the eight `WC_034t*` rows (identical text; the wiki never says Dungar uses it); the twelve
+  damage of Eastern Plaguelands are twelve separate random hits.
+- Ci'Cigi's cards play like their current originals with the numbers their own rows give (Twin Slice and Second Slice +1 Attack, Eye
+  Beam's Outcast Cost 0, Skull of Gul'dan reduces by 3 with the original's enchantment `BT_601e`).
+
+Owner steps:
+- **Zayle's deck size**: his row carries deck-size modifier 1 (tag 997), so `FabledRules.DeckSize` gives 1; check the client's deck builder
+  accepts a deck of Zayle alone (the plugin's vendor fallback lists only the modifiers above 1, as its proof requires).
+- **Anomaly presentation**: no anomaly card is shown; the corrupted game is recorded on player 1 (tags 35990 and 35991) and the
+  enchantments sit on both players. The client presentation is the owner's.
+- The client-tier `CardFactsProof` count needs the private `ClientOverlay.xml` regenerated (as for waves 1 to 6).
+
+End of wave: the NPC-AI tables gain one trigger row (Altruis the Outcast `TOY_401t2`); `catalog-v1.json`, `encounters-v1.json` and the
+restoration ledger come out byte-identical (only the catalog report's card-file hash line moves), and the facts and locale files
+regenerate unchanged. The first full run found nothing to fix: all 18 suites pass (engine-proof 622 s), `progression` passes except its
+one root-only check ("an unreadable profiles folder drops nothing"), the six verify suites pass (c-gen-9 111, c-sched-9 74, c-admission
+4,118, c-deckops 182, c-enc-08 113, c-heroes-F14 316) and the plugin build (c-bosspilot-encounter) exits 0. Pins explained by the wave:
+the card-file and reprint counts, the wave gate's prior-row lists and three exact-id sites on the reprint-identity allow list.
+
 ## 10. The DAL_774 fix
 
 `826bc34`: Exotic Mountseller ("Whenever you cast a spell, summon a random 3-Cost Beast") summoned any random 3-Cost minion.
