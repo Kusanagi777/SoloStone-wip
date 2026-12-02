@@ -876,6 +876,8 @@ public sealed class FairBotState
         foreach (var actor in copy.IdEntityDic.Values.Where(e => e.Controller.PlayerId != owner))
             foreach (var tag in actor.NativeTags.Keys.Where(tag => SabberStoneCore.Actions.DiscoverRealRules.IsInternalTag(tag) || SabberStoneCore.Actions.StartOfGameRules.IsInternalTag(tag)).ToArray())
                 actor.NativeTags.Remove(tag);
+        // Cards wave 9: Rhythm and Roots' secret option and the Demon Nemsy drew are the opponent's alone.
+        SabberStoneCore.Actions.Wave9Rules.RedactForViewer(copy, owner);
         RedactHiddenTargetEnchantments(copy);
 #endif
 #if !ENGINE_SOURCE

@@ -606,6 +606,12 @@ internal static class CardsWave9Proof
             Wave2Play.Play(game, p1, "ETC_387", chooseOne: option);
             var objective = p1.SecretZone.FirstOrDefault(s => s.Card.Id == "ETC_387t");
             Check(objective != null && objective[GameTag.QUEST_PROGRESS_TOTAL] == turns, "the objective counts " + turns + " turns");
+            // The opponent's fair view (the bot's search) does not learn the option: an undecided objective shows the Ancients' countdown.
+            var view = game.CloneExact();
+            Wave9Rules.RedactForViewer(view, view.Player2.PlayerId);
+            var seen = view.Player1.SecretZone.First(s => s.Card.Id == "ETC_387t");
+            Check(seen[GameTag.QUEST_PROGRESS_TOTAL] == 2 && seen[GameTag.TAG_SCRIPT_DATA_NUM_1] == 2 && seen[Wave9Rules.RootsGiants] == 0
+                && objective[GameTag.QUEST_PROGRESS_TOTAL] == turns, "the opponent's view shows 2 turns for either option");
             Wave2Play.RoundTrip(game, "Rhythm and Roots " + option, g =>
             {
                 var p = g.Player1;

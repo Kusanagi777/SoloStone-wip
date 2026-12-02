@@ -1704,7 +1704,8 @@ objective and options, the Barrel's stages, the Plagues, Zilliax's Modules and a
 `CardSets/Standard/Wave9CardsGen.cs`, `CardSets/Standard/Wave9Whizbang.cs` (the recipes) and `Actions/Wave9Rules.cs`; the proof is
 `CardsWave9Proof` (`--cards-wave9-only`, a mechanics check per card, most with clone and snapshot round trips). No new Card field and
 no new snapshot type: definition version 9 is unchanged. Private tags 36010 to 36015 (`Wave9Rules`: HeroAttackTurn,
-HeroAttackThisTurn, CardsDestroyed, RootsGiants, PlaguesShuffled, NemsyLink); the engine drops them from the wire.
+HeroAttackThisTurn, CardsDestroyed, RootsGiants, PlaguesShuffled, NemsyLink); `Wave9Rules.IsInternalTag` keeps them off the wire
+(NativeMatch's internal-tag filter), and the bot's fair view drops the opponent's RootsGiants and NemsyLink (`Wave9Rules.RedactForViewer`).
 
 Engine hooks outside the card files (each acts only when a wave-9 card is in the game, or reads nothing otherwise):
 `HeroAttackRules.Enchanted` (the hero's Attack gained this turn, counted while a Zok exists: `HistoryFacts.HasConsumer`),
@@ -1835,8 +1836,10 @@ For the owner's live check (client-facing):
 - Zok's and Skarr's hand numbers, the Staff's {0}/{1}, Climactic Necrotic Explosion's {0}..{3} (script data 1 to 4), the Lens' "Cast
   {0}." from script data 1 (and its switch from the Spellburst text), the Molten Pick's damage (@, script data 1).
 - Ignis' weapon and the combined Zilliax: their text "{0} {1}" from MODULAR_ENTITY_PART_1/2 (as the wave-8 Golems).
-- Rhythm and Roots "Secretly": the objective `ETC_387t` shows its remaining turns (2 or 4) in script data 1, which can tell the
-  opponent the option; the option offer is private.
+- Rhythm and Roots "Secretly": the option offer is private; for the bot's card NativeMatch sends no SubOption (-1) on its PLAY and
+  option blocks, and its objective `ETC_387t` keeps the installed countdown (0 of 2, script data 1 = 2) on the wire whichever option it
+  holds (the 2/4 countdown would name the option); the human's own objective counts down normally. The bot's fair view shows the
+  human's undecided objective as the Ancients' countdown.
 - Whizbang the Wonderful: the deck replaced before the opening hand (no Whizbang in the deck list the client shows), the standard
   hero, a golden deck; the collection-side renaming ("Whizbang is Wonderful"), the card back and the win dialogues are client
   cosmetics (owner step). The native collection has no wave card, so a Whizbang deck is built only through a deck the plugin passes.

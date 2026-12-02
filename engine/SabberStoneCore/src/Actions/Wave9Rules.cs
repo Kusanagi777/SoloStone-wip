@@ -32,6 +32,45 @@ namespace SabberStoneCore.Actions
         /// <summary>TAG_SCRIPT_DATA_NUM_3 and _4 (the client's {2} and {3}; NativeMatch's wire allow list names them).</summary>
         public const GameTag ScriptData3 = (GameTag)2889, ScriptData4 = (GameTag)2919;
 
+        /// <summary>The wave's private tags (36010 to 36015): NativeMatch never sends them.</summary>
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 36010 && (int)tag <= 36015;
+
+        /// <summary>The tags that tell an opponent what the player knows alone: Rhythm and Roots' option, the Demon Nemsy drew.</summary>
+        public static bool IsPrivateTag(GameTag tag) => tag == RootsGiants || tag == NemsyLink;
+
+        /// <summary>Rhythm and Roots (Choose One, Secretly) and its objective: the opponent sees neither the option nor its countdown.</summary>
+        public const string SecretChoice = "ETC_387", SecretObjective = "ETC_387t";
+
+        /// <summary>The objective's countdown tags, which differ by option (2 turns or 4).</summary>
+        public static bool IsCountdownTag(GameTag tag) =>
+            tag == GameTag.QUEST_PROGRESS || tag == GameTag.QUEST_PROGRESS_TOTAL || tag == GameTag.TAG_SCRIPT_DATA_NUM_1;
+
+        /// <summary>The countdown an opponent is shown: the objective as installed (0 of 2, "2"), whichever option was chosen.</summary>
+        public static int PublicCountdown(GameTag tag) => tag == GameTag.QUEST_PROGRESS ? 0 : 2;
+
+        /// <summary>
+        /// A viewer's fair view (the bot's search): the opponent's private tags are dropped, and an opponent's Rhythm and Roots objective that
+        /// has not yet passed 2 turns shows the Ancients' countdown (after that, the option is public: the Ancients would have come).
+        /// </summary>
+        public static void RedactForViewer(Game view, int viewerPlayerId)
+        {
+            foreach (var player in new[] { view.Player1, view.Player2 })
+            {
+                if (player.PlayerId == viewerPlayerId) continue;
+                foreach (var entity in player.HandZone.Cast<IPlayable>().Concat(player.BoardZone).Concat(player.GraveyardZone).Concat(player.SetasideZone))
+                    if (entity[NemsyLink] != 0) entity[NemsyLink] = 0;
+                var roots = Cards.FromId(SecretObjective);
+                foreach (var objective in player.SecretZone.Where(s => s.Card.IsSameCardAs(roots)).ToArray())
+                {
+                    int progress = objective[GameTag.QUEST_PROGRESS];
+                    if (progress >= 2) continue;
+                    objective[RootsGiants] = 0;
+                    objective[GameTag.QUEST_PROGRESS_TOTAL] = 2;
+                    objective[GameTag.TAG_SCRIPT_DATA_NUM_1] = 2 - progress;
+                }
+            }
+        }
+
         private static bool Tracks(Game game, string id) => game.HistoryFacts.HasConsumer(id);
 
         // ------------------------------------------------------------------------------------------------ Zok Fogsnout

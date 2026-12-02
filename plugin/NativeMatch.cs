@@ -5949,6 +5949,9 @@ public sealed class NativeMatch
             if ((int)tag.Tag == 4327) return null;
             if (IsDecisionInternalTag(tag.Tag)) return null;
 #if ENGINE_SOURCE
+            // The bot's Rhythm and Roots objective keeps the countdown it was installed with (2 or 4 turns would name the option).
+            if (SabberStoneCore.Actions.Wave9Rules.IsCountdownTag(tag.Tag)
+                && IsBotCard(tag.EntityId, SabberStoneCore.Actions.Wave9Rules.SecretObjective)) return null;
             // A subsequently revealed deck source must not be linked to an earlier hidden deck position.
             if (tag.Tag == GameTag.ZONE_POSITION && startOfGameSources.Contains(tag.EntityId)
                 && historicalZones.TryGetValue(tag.EntityId, out var sourceZone) && sourceZone == EngineZone.DECK)
@@ -6058,6 +6061,9 @@ public sealed class NativeMatch
                 }
             };
 #if ENGINE_SOURCE
+            // Rhythm and Roots chooses Secretly (cards wave 9): the bot's play and its option's block do not name the option.
+            if ((start.BlockType == BlockType.PLAY || start.BlockType == BlockType.POWER)
+                && IsBotCard(start.Source, SabberStoneCore.Actions.Wave9Rules.SecretChoice)) native.PowerStart.SubOption = -1;
             if (start.EffectIndex.HasValue) native.PowerStart.EffectIndex = start.EffectIndex.Value;
             if (start.TriggerKeyword.HasValue) native.PowerStart.TriggerKeyword = start.TriggerKeyword.Value;
             // A card cast as it is drawn (TOPDECK, 377): PowerProcessor makes its history tile, and its big card when the
@@ -7097,6 +7103,13 @@ public sealed class NativeMatch
         foreach (var tag in tags.Where(tag => (tag.Name == (int)SummonSourceTag
             || tag.Name == (int)GameTag.CREATOR && IsWireOnlySummonCreator(entity.Id, tag.Value, entity.Tags)) && tag.Value != 0))
             if (IsHiddenFromHuman(tag.Value, null, resetEntities)) tag.Value = 0;
+#if ENGINE_SOURCE
+        // The bot's Rhythm and Roots objective is shown with the countdown it was installed with, whichever option it holds.
+        if (entity.Name == SabberStoneCore.Actions.Wave9Rules.SecretObjective
+            && (TagValue(entity.Tags, GameTag.CONTROLLER) == BotPlayerId || IsBotCard(entity.Id, SabberStoneCore.Actions.Wave9Rules.SecretObjective)))
+            foreach (var tag in tags.Where(tag => SabberStoneCore.Actions.Wave9Rules.IsCountdownTag((GameTag)tag.Name)))
+                tag.Value = SabberStoneCore.Actions.Wave9Rules.PublicCountdown((GameTag)tag.Name);
+#endif
         if (!hidden && (!completeSnapshot || temporaryDiscardVisuals.Contains(entity.Id)))
         {
             historicalTemporaryVisuals.TryGetValue(entity.Id, out var visual);
@@ -7696,11 +7709,22 @@ public sealed class NativeMatch
             || SabberStoneCore.Actions.HealingRules.IsInternalTag(tag) || SabberStoneCore.Actions.ShatterRules.IsInternalTag(tag) || SabberStoneCore.Actions.HandProgressRules.IsInternalTag(tag)
             || SabberStoneCore.Actions.CthunRules.IsInternalTag(tag) || SabberStoneCore.Actions.OldGodRules.IsInternalTag(tag) || SabberStoneCore.Actions.StarshipRules.IsInternalTag(tag)
             || SabberStoneCore.Actions.AutonomousTurnRules.IsInternalTag(tag)
-            || SabberStoneCore.Actions.DiscoverRealRules.IsInternalTag(tag);
+            || SabberStoneCore.Actions.DiscoverRealRules.IsInternalTag(tag)
+            || SabberStoneCore.Actions.Wave9Rules.IsInternalTag(tag);
 #else
         return false;
 #endif
     }
+
+#if ENGINE_SOURCE
+    /// <summary>The entity is the bot's and is the card (Rhythm and Roots and its objective never change card).</summary>
+    private bool IsBotCard(int id, string cardId)
+    {
+        if (!Game.IdEntityDic.TryGetValue(id, out var live) || live.Card.Id != cardId) return false;
+        int controller = historicalControllers.TryGetValue(id, out int owner) ? owner : live.Controller?.PlayerId ?? 0;
+        return controller == BotPlayerId;
+    }
+#endif
 
     private static List<NativeTag> ToNativeTags(IEnumerable<KeyValuePair<GameTag, int>> tags)
     {
