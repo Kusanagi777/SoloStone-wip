@@ -6,6 +6,9 @@ param(
     [Parameter(Mandatory=$true)][string]$ClientReference,
     # A live-test build. It must carry the hooks; a release must have none, and that is checked on every path, -Staged included.
     [switch]$HookBuild,
+    # The owner's developer build: the launcher gets `SoloStone.exe dev-update <folder>` (docs\BUILDING.md). Never a release: its files are named
+    # SoloStone-DEV-UPDATE..., build-result.json says so, and check-release refuses it. With -Staged, stage.py --dev-update must have built the launcher.
+    [switch]$DevUpdate,
     [string]$Dotnet='dotnet',
     [string]$Version='0.1.0-prototype',
     # A folder made by installer\stage.py: launcher\, plugin\, release.json, NOTICE.txt and legal\ (licence texts, SOURCE.txt). The dotnet builds are skipped.
@@ -104,7 +107,8 @@ if ($Staged) {
     $referenceInputs=if ($References) { $refRoot=[IO.Path]::GetFullPath($References).TrimEnd('\'); @("-p:GameReferences=$refRoot\game","-p:BepInExReferences=$refRoot\bepinex") } else { @() }
     $buildInputs=@("-p:SoloStoneRootKey=$RootKey","-p:SoloStoneSigningKey=$SigningKey","-p:SoloStoneRepo=$Repo","-p:SoloStoneSeqFloor=$SeqFloor")
     $built="$out\launcher-build"
-    Run-Dotnet (@('build',"$PSScriptRoot\SoloStone.Launcher\SoloStone.Launcher.csproj",'-c','Release','-p:NuGetAudit=false','--output',$built)+$buildInputs)
+    $devInputs=if ($DevUpdate) { @('-p:DevUpdate=true') } else { @() }
+    Run-Dotnet (@('build',"$PSScriptRoot\SoloStone.Launcher\SoloStone.Launcher.csproj",'-c','Release','-p:NuGetAudit=false','--output',$built)+$buildInputs+$devInputs)
     Copy-Launcher $built
     Remove-Item -LiteralPath $built -Recurse -Force
     Run-Dotnet @('run','--project',"$PSScriptRoot\SoloStone.Launcher.Tests",'-c','Release')
@@ -189,6 +193,8 @@ if (-not $bepVersion.StartsWith($loaderList.bepInExVersion)) { throw "BepInEx.dl
 $ClientReference=[IO.Path]::GetFullPath($ClientReference).TrimEnd('\')
 $checkArgs=@('check-payload','--app',"`"$app`"",'--client-reference',"`"$ClientReference`"",'--quiet')
 if ($HookBuild) { $checkArgs+='--hook-build' }
+# A developer build's launcher must carry the dev-update command, and any other must not.
+if ($DevUpdate) { $checkArgs+='--dev-build' }
 $check=Start-Process -FilePath "$app\SoloStone.exe" -ArgumentList $checkArgs -Wait -PassThru -NoNewWindow
 if ($check.ExitCode -ne 0) { throw "Payload check failed (exit $($check.ExitCode)). Nothing was built." }
 
@@ -197,6 +203,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # A hook build's files say so in their names. Its zip and setup can't be mistaken for a release, and check-release refuses them by name and by content.
 $artifactBase=if ($HookBuild) { 'SoloStone-TEST-HOOKS' } else { 'SoloStone' }
+if ($DevUpdate) { $artifactBase+='-DEV-UPDATE' }
 $zipPath=Join-Path $out "$artifactBase-$Version.zip"
 $archive=[IO.Compression.ZipFile]::Open($zipPath,[IO.Compression.ZipArchiveMode]::Create)
 try {
@@ -207,7 +214,7 @@ try {
     }
 } finally { $archive.Dispose() }
 $zipItem=Get-Item -LiteralPath $zipPath
-$result=[ordered]@{hookBuild=[bool]$HookBuild; version=$Version; saveSchema=$saveSchema; sourceRevision=$revision; zip=[ordered]@{name=$zipItem.Name; size=$zipItem.Length; sha256=(Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash}}
+$result=[ordered]@{hookBuild=[bool]$HookBuild; devUpdate=[bool]$DevUpdate; version=$Version; saveSchema=$saveSchema; sourceRevision=$revision; zip=[ordered]@{name=$zipItem.Name; size=$zipItem.Length; sha256=(Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash}}
 if (-not $NoSetup) {
     if (-not $Iscc) {
         Run-Dotnet @('restore',"$PSScriptRoot\InnoSetup.proj",'--packages',"$PSScriptRoot\packages",'-p:NuGetAudit=false')
@@ -216,6 +223,7 @@ if (-not $NoSetup) {
         $Iscc=$found[0].FullName
     }
     $setupBase=if ($HookBuild) { "SoloStone-TEST-HOOKS-Setup-$Version" } else { "SoloStone-Setup-$Version" }
+    if ($DevUpdate) { $setupBase=$setupBase.Replace('-Setup-','-DEV-UPDATE-Setup-') }
     & $Iscc "/DAppVersion=$Version" "/DStageDir=$app" "/DSetupBase=$setupBase" "/O$out" "$PSScriptRoot\SoloStone.iss"
     if($LASTEXITCODE -ne 0) { throw "ISCC failed (exit $LASTEXITCODE)" }
     $setup=Get-Item -LiteralPath "$out\$setupBase.exe"
@@ -223,10 +231,12 @@ if (-not $NoSetup) {
 }
 $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$out\build-result.json" -Encoding ascii
 # Every release build ends here, and nothing may be published without it: no hook trace in launcher or plugin, the right names, a NOTICE.
-if (-not $HookBuild) {
+# A hook or developer build is never published, and the check would refuse it.
+if (-not $HookBuild -and -not $DevUpdate) {
     $releaseArgs=@('check-release','--out',"`"$out`"",'--version',$Version,'--quiet')
     if ($NoSetup) { $releaseArgs+='--no-setup' }
     $released=Start-Process -FilePath "$app\SoloStone.exe" -ArgumentList $releaseArgs -Wait -PassThru -NoNewWindow
     if ($released.ExitCode -ne 0) { throw "Release check failed (exit $($released.ExitCode)). Do not publish this build." }
 }
 Write-Output "Built $out (version $Version, save schema $saveSchema)"
+if ($DevUpdate) { Write-Output 'This is a developer build (-DevUpdate). Never publish it.' }

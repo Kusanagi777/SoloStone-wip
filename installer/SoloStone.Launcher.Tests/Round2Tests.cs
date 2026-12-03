@@ -195,6 +195,12 @@ static partial class Program
         Check(ReleaseScan.PayloadProblem(hooked,reference,false).Contains("test hooks"),"a release launcher with hooks is refused");
         Check(ReleaseScan.PayloadProblem(hooked,reference,true)==null,"a hook build passes with --hook-build");
         Check(ReleaseScan.PayloadProblem(app,reference,true).Contains("should carry"),"a hook build without hooks is refused");
+        // The developer update command (-DevUpdate): only a launcher checked as a developer build may carry it, and such a build must.
+        string developer=Path.Combine(temp,"scan-developer"); CopyFixture(app,developer); File.WriteAllText(Path.Combine(developer,"SoloStone.exe"),"usage: "+string.Concat("dev","-update")+" <folder>");
+        Check(ReleaseScan.PayloadProblem(developer,reference,false).Contains("can never be published"),"a release launcher with the developer update is refused");
+        Check(ReleaseScan.PayloadProblem(developer,reference,true).Contains("can never be published"),"so is a hook build that was not built as a developer build");
+        Check(ReleaseScan.PayloadProblem(developer,reference,false,true)==null,"a developer build passes as one: "+ReleaseScan.PayloadProblem(developer,reference,false,true));
+        Check(ReleaseScan.PayloadProblem(app,reference,false,true).Contains("should carry"),"a developer build without the command is refused");
         string listening=Path.Combine(temp,"scan-listening"); CopyFixture(app,listening); File.WriteAllText(Path.Combine(listening,"payload","BepInEx","plugins","SoloStone.Plugin.dll"),"TcpListener");
         Check(ReleaseScan.PayloadProblem(listening,reference,false).Contains("release plugin"),"a release plugin with the listener is refused");
         string build=Source("build.ps1");

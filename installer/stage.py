@@ -6,11 +6,12 @@ Builds the launcher and the plugin on this machine, fetches the loader files nam
 leaves a folder that installer/build.ps1 -Staged finishes on Windows (payload list, update zip, Inno Setup).
 No Windows access, no private keys.
 
-    python3 installer/stage.py --out ~/solostone-stage [--hooks] [--version 0.1.0] \
+    python3 installer/stage.py --out ~/solostone-stage [--hooks] [--dev-update] [--version 0.1.0] \
         [--root-key RW... --signing-key RW... --repo owner/name --seq-floor N] [--tested-file FILE] [--loader-cache DIR]
 
 Release builds never get --hooks. After building, the launcher is scanned for any trace of the live-test hooks and the
-stage stops if a release build has one, or if a hook build lacks them.
+stage stops if a release build has one, or if a hook build lacks them. --dev-update (the owner's developer build, docs/BUILDING.md) adds the
+launcher's developer update command; the same scan stops a release build that has it, or a developer build that lacks it.
 """
 import argparse
 import json
@@ -46,6 +47,8 @@ HOOK_MARKERS = [b'SOLOSTONE_TEST_CONTROL', b'SOLOSTONE_TEST_DISCOVERY', b'SOLOST
 PLUGIN_MARKERS = [b'enable-test-control', b'TcpListener', b'HS test control', b'Battle' b'Net\\Hearthstone', b'HSOffline' b'Probe', b'enable-playtest',
                   b'benchmark-ranks', b'playtest-opponent', b'guide-cards-fail.txt', b'test-loaner-group', b'screenshot-request', b'restore-request',
                   b'hs-native-ui-' b'prototype', b'HSNative' b'UIProbe', b'HearthstoneOffline', b'local.hs.native.ui.probe', b'local.hs.offline.probe']
+# The launcher's developer update command (-p:DevUpdate=true). A release launcher never has it; tools/release_scan.py checks for it too.
+DEV_UPDATE_MARKERS = [b'dev-' b'update']
 KEY_SHAPE = re.compile(r'^(RW[A-Za-z0-9+/=]{54})?$')
 
 
@@ -113,6 +116,9 @@ def build_launcher(dotnet, work, out, args):
         inputs.append('-p:TestHooks=true')
     else:
         inputs += no_machine_paths()
+    dev_update = getattr(args, 'dev_update', False)
+    if dev_update:
+        inputs.append('-p:DevUpdate=true')
     if args.tested_file:
         inputs.append('-p:TestedClientFile=' + str(Path(args.tested_file).resolve()))
     run([dotnet, 'build', str(project / 'SoloStone.Launcher.csproj'), '-c', 'Release', '--output', str(work / 'raw')] + inputs)
@@ -129,6 +135,11 @@ def build_launcher(dotnet, work, out, args):
         fail('A hook build should carry the test hooks, but the scan found %s' % traces)
     if not args.hooks and traces:
         fail('A RELEASE build carries traces of the live-test hooks: %s' % traces)
+    developer = has_hook_traces(exe, DEV_UPDATE_MARKERS)
+    if dev_update and not developer:
+        fail('A developer build should carry the developer update command, but the scan did not find it')
+    if not dev_update and developer:
+        fail('A RELEASE build carries the developer update command: %s' % developer)
     return traces
 
 
@@ -239,7 +250,7 @@ def stage_folder(dotnet, out, args, plugin_dir=None):
             print(run([dotnet, str(tests), 'tool', 'check-app', str(probe)]).strip())
         finally:
             shutil.rmtree(probe)
-    return {'out': str(out), 'release': release, 'hookTraces': traces}
+    return {'out': str(out), 'release': release, 'hookTraces': traces, 'devUpdate': bool(getattr(args, 'dev_update', False))}
 
 
 def main():
@@ -248,6 +259,7 @@ def main():
     parser.add_argument('--dotnet', default=DEFAULT_DOTNET)
     parser.add_argument('--version', default='0.1.0')
     parser.add_argument('--hooks', action='store_true', help='live-test build only; never for a release')
+    parser.add_argument('--dev-update', action='store_true', help='the owner\'s developer build (SoloStone.exe dev-update); never for a release')
     parser.add_argument('--root-key', default='')
     parser.add_argument('--signing-key', default='')
     parser.add_argument('--repo', default='')

@@ -227,13 +227,14 @@ def load_private_config(path, allow_missing):
 
 
 def stage_markers():
-    """The launcher and plugin hook markers installer/stage.py already checks builds against."""
+    """The launcher and plugin hook markers installer/stage.py already checks builds against. The launcher's include the developer
+    update command: a build made with -DevUpdate is never a release."""
     import importlib.util
     spec = importlib.util.spec_from_file_location('release_scan_stage', PRODUCT / 'installer' / 'stage.py')
     try:
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        return list(getattr(module, 'HOOK_MARKERS', [])), list(getattr(module, 'PLUGIN_MARKERS', []))
+        return list(getattr(module, 'HOOK_MARKERS', [])) + list(getattr(module, 'DEV_UPDATE_MARKERS', [])), list(getattr(module, 'PLUGIN_MARKERS', []))
     except (OSError, ImportError, AttributeError, SyntaxError):
         return [], []
 

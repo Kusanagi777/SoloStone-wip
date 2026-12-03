@@ -2,6 +2,8 @@
     python3 -I installer/test_stage.py
 A build from a clean checkout must need nothing outside it.
 """
+import argparse
+import importlib.util
 import re
 import subprocess
 import sys
@@ -180,6 +182,39 @@ class NothingOutside(unittest.TestCase):
             except AssertionError:
                 pass  # no plugin file comes out of a mocked build
         self.assertTrue(set(flags) <= set(calls[0]), calls[0])
+
+
+class DeveloperBuild(Folders):
+    """--dev-update: the owner's developer build. Only it carries the launcher's dev-update command, and it must."""
+    def build(self, exe, dev_update):
+        args = argparse.Namespace(hooks=False, dev_update=dev_update, root_key='', signing_key='', repo='', seq_floor=0, tested_file='')
+        commands = []
+
+        def fake_run(command, **kwargs):
+            commands.append(command)
+            raw = Path(command[command.index('--output') + 1])
+            raw.mkdir(parents=True, exist_ok=True)
+            (raw / 'SoloStone.exe').write_bytes(exe)
+            return ''
+        with mock.patch.object(stage, 'INSTALLER', self.dir), mock.patch.object(stage, 'run', side_effect=fake_run):
+            stage.build_launcher('dotnet', self.dir / 'work', self.dir / 'out', args)
+        return commands[0]
+
+    def test_a_developer_build_passes_the_flag_and_must_carry_the_command(self):
+        self.assertIn('-p:DevUpdate=true', self.build(b'usage: dev-' b'update <folder>', True))
+        self.failing(self.build, b'a launcher without it', True)
+
+    def test_a_release_build_never_carries_the_command(self):
+        self.assertNotIn('-p:DevUpdate=true', self.build(b'a release launcher', False))
+        self.failing(self.build, 'dev-update'.encode('utf-16-le'), False)
+
+    def test_the_release_scan_looks_for_it_in_the_launcher(self):
+        spec = importlib.util.spec_from_file_location('release_scan_for_test', PRODUCT / 'tools' / 'release_scan.py')
+        scan = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scan)
+        launcher, plugin = scan.stage_markers()
+        self.assertIn(b'dev-' b'update', launcher)
+        self.assertNotIn(b'dev-' b'update', plugin)
 
 
 if __name__ == '__main__':

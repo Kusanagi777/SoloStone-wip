@@ -9,7 +9,10 @@ namespace SoloStone
         internal string Command="launch", Source, ClientPath, BackupId, UpdatesSwitch, Uninstaller, App, Version, Root=DefaultRoot();
         internal int WaitPid; internal bool StartAppAfter, HookBuild, NoSetup, AfterHelper; internal string ClientReference, OutFolder;
         internal static string DefaultRoot() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SoloStone");
-        internal bool Quiet, Apply, Remove, DryRun, DeleteSaves, Inno, Json, CheckOnly, AcceptWarning;
+        internal bool Quiet, Apply, Remove, DryRun, DeleteSaves, Inno, Json, CheckOnly, AcceptWarning, DevBuild;
+#if SOLOSTONE_DEV_UPDATE
+        internal string DevFolder;
+#endif
         // The command line a launcher hands its work to. Parse below is the other half; a test round-trips the two.
         internal static string HelperArguments(string command,string root,string version,int waitPid)
             => command+(version==null?"":" --version "+version)+" --root "+FirewallPlan.Quote(root)+" --wait-pid "+waitPid;
@@ -17,6 +20,9 @@ namespace SoloStone
             var o=new Options(); int i=0;
             Func<string,string> value=name=>{ if(++i>=args.Length) throw new InvalidOperationException(name+" needs a value."); return args[i]; };
             if(args.Length>0 && !args[0].StartsWith("--")) { o.Command=args[0]; i=1; }
+#if SOLOSTONE_DEV_UPDATE
+            if(o.Command==DevUpdateRules.Command && i<args.Length && !args[i].StartsWith("--")) o.DevFolder=args[i++];
+#endif
             for(;i<args.Length;i++) switch(args[i]) {
                 case "--source": o.Source=value("--source"); break;
                 case "--client": o.ClientPath=value("--client"); break;
@@ -27,6 +33,7 @@ namespace SoloStone
                 case "--version": o.Version=value("--version"); break;
                 case "--client-reference": o.ClientReference=value("--client-reference"); break;
                 case "--hook-build": o.HookBuild=true; break;
+                case "--dev-build": o.DevBuild=true; break;
                 case "--out": o.OutFolder=value("--out"); break;
                 case "--no-setup": o.NoSetup=true; break;
                 case "--after-helper": o.AfterHelper=true; break;
@@ -42,12 +49,16 @@ namespace SoloStone
                 case "--accept-warning": o.AcceptWarning=true; break;
                 default: throw new InvalidOperationException("Unknown option: "+args[i]);
             }
+#if SOLOSTONE_DEV_UPDATE
+            if(o.Command==DevUpdateRules.Command) return DevUpdateRules.Checked(o);
+#endif
             if(!new[]{"setup","wizard","launch","firewall","uninstall","update","rollback","restore-backup","check-client","status","settings","check-payload","check-release","finish-swap","finish-undo","preflight","preflight-uninstall","recover"}.Contains(o.Command))
                 throw new InvalidOperationException("Commands: wizard, launch, setup, recover, firewall, uninstall, update, rollback, restore-backup, check-client, status, settings.");
             if(o.Command=="wizard" && (o.Quiet || o.Json)) throw new InvalidOperationException("The setup wizard is a window. Use setup --quiet --source <folder> from a script.");
             if(o.Source!=null && o.Command!="setup" && o.Command!="check-client") throw new InvalidOperationException("--source is only valid with setup or check-client.");
             if(o.ClientPath!=null && o.Command!="setup") throw new InvalidOperationException("--client is only valid with setup.");
             if(o.App!=null && o.Command!="preflight" && o.Command!="preflight-uninstall" && o.Command!="check-payload") throw new InvalidOperationException("--app requires preflight.");
+            if(o.DevBuild && o.Command!="check-payload") throw new InvalidOperationException("--dev-build requires check-payload.");
             if((o.DeleteSaves || o.Inno) && o.Command!="uninstall") throw new InvalidOperationException("Uninstall options require the uninstall command.");
             if((o.Apply || o.Remove || o.DryRun) && o.Command!="firewall") throw new InvalidOperationException("Firewall options require the firewall command.");
             if(o.Json && o.Command!="check-client" && o.Command!="status") throw new InvalidOperationException("--json requires check-client or status.");

@@ -120,6 +120,13 @@ namespace SoloStone
                     WindowsHost.Firewall(record,!o.Remove,o.DryRun?progress:null);
                     if(!o.DryRun) progress("Firewall rules verified."); return 0;
                 }
+#if SOLOSTONE_DEV_UPDATE
+                if(o.Command==DevUpdateRules.Command) {
+                    WindowsHost.RequireIdle(o.Root);
+                    var dev=engine.DevUpdate(o.DevFolder,o.AcceptWarning); progress(dev.Message);
+                    return dev.Outcome==UpdateOutcome.Swapped?0:1;
+                }
+#endif
                 if(o.Command=="update") return RunUpdate(o,engine,progress);
                 if(o.Command=="rollback") {
                     var result=engine.Rollback(); progress(result.Message);
@@ -193,7 +200,7 @@ namespace SoloStone
             string prefix=app.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
             string problem=PayloadRules.Problem(payload.Files.Keys,null)
                 ??PayloadRules.AppProblem(Safety.Tree(app.TrimEnd(Path.DirectorySeparatorChar)).Select(p=>p.Substring(prefix.Length).Replace(Path.DirectorySeparatorChar,'/')).Where(p=>!p.StartsWith("payload/",StringComparison.Ordinal)))
-                ??ReleaseScan.PayloadProblem(app,o.ClientReference,o.HookBuild);
+                ??ReleaseScan.PayloadProblem(app,o.ClientReference,o.HookBuild,o.DevBuild);
             if(problem!=null) throw new InvalidOperationException(problem);
             progress("Payload rules passed."); return 0;
         }
@@ -234,6 +241,10 @@ namespace SoloStone
             finally { running=false; bar.Style=ProgressBarStyle.Continuous; bar.Value=Result==0?100:0; close.Enabled=true; close.Focus(); }
             // A helper that finished opens the launcher; one that failed stays, because nothing else can say why.
             if(helper && Result==0) Close();
+#if SOLOSTONE_DEV_UPDATE
+            // The finishing launcher waits for this one to exit, so a developer update that handed off closes its window by itself.
+            if(options.Command==DevUpdateRules.Command && Result==0 && WindowsUpdateHost.HandedOff) Close();
+#endif
         }
     }
 }

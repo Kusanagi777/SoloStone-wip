@@ -165,6 +165,7 @@ static partial class Program
             ManifestTests(temp);
             NetworkTests(temp);
             EngineTests(temp);
+            DevUpdateTests(temp);
             PluginSubsetTests(temp);
             LanguageTests(temp);
             LocalizedTextTests(temp);

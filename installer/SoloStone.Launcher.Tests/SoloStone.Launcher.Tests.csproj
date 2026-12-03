@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion><DefineConstants>$(DefineConstants);SOLOSTONE_TEST_HOOKS</DefineConstants></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion><DefineConstants>$(DefineConstants);SOLOSTONE_TEST_HOOKS;SOLOSTONE_DEV_UPDATE</DefineConstants></PropertyGroup>
   <PropertyGroup Condition="'$(Installer)' != 'false'"><DefineConstants>$(DefineConstants);SOLOSTONE_INSTALLER</DefineConstants></PropertyGroup>
   <Import Project="../BuildInputs.targets" />
   <ItemGroup>
@@ -39,6 +39,7 @@
     <Compile Include="../SoloStone.Launcher/ReleaseManifest.cs" Link="ReleaseManifest.cs" />
     <Compile Include="../SoloStone.Launcher/UpdateClient.cs" Link="UpdateClient.cs" />
     <Compile Include="../SoloStone.Launcher/UpdateEngine.cs" Link="UpdateEngine.cs" />
+    <Compile Include="../SoloStone.Launcher/DevUpdate.cs" Link="DevUpdate.cs" />
     <Compile Include="../SoloStone.Launcher/LaunchGate.cs" Link="LaunchGate.cs" />
     <Compile Include="../SoloStone.Launcher/ClientIdentity.cs" Link="ClientIdentity.cs" />
     <!-- Window logic without any WinForms: wording, wizard and launcher models, and the pure part of the live-test hooks. -->
