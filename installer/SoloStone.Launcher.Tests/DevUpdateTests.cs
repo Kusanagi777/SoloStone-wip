@@ -131,6 +131,8 @@ static partial class Program
         }
         string built=FindOut("out","app","SoloStone.exe");
         if(built==null) Skip("release launcher scan for the developer update: installer/out/app is not built");
+        // build.ps1 -DevUpdate runs these tests on its own in-tree developer launcher and says so; check-release still refuses that launcher.
+        else if(Environment.GetEnvironmentVariable("SOLOSTONE_DEV_BUILD")=="1") Check(ReleaseScan.Found(File.ReadAllBytes(built),ReleaseScan.DevUpdateTokens()).Length==1,"the built developer launcher has the developer update command");
         else Check(ReleaseScan.Found(File.ReadAllBytes(built),ReleaseScan.DevUpdateTokens()).Length==0,"the built release launcher has no developer update command");
         Check(ReleaseScan.LauncherTokens().Contains(dash) && ReleaseScan.DevUpdateTokens().SequenceEqual(new[]{dash}),"the release scan looks for the command name");
         // build.ps1 and stage.py pass the flag, name the output, and never run the release check on such a build.

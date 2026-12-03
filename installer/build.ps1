@@ -111,7 +111,10 @@ if ($Staged) {
     Run-Dotnet (@('build',"$PSScriptRoot\SoloStone.Launcher\SoloStone.Launcher.csproj",'-c','Release','-p:NuGetAudit=false','--output',$built)+$buildInputs+$devInputs)
     Copy-Launcher $built
     Remove-Item -LiteralPath $built -Recurse -Force
+    # The in-tree launcher (installer\out\app) is now this build's: the tests scan it as a developer build only when -DevUpdate made it.
+    if ($DevUpdate) { $env:SOLOSTONE_DEV_BUILD='1' } else { Remove-Item Env:SOLOSTONE_DEV_BUILD -ErrorAction SilentlyContinue }
     Run-Dotnet @('run','--project',"$PSScriptRoot\SoloStone.Launcher.Tests",'-c','Release')
+    Remove-Item Env:SOLOSTONE_DEV_BUILD -ErrorAction SilentlyContinue
     # Owned source engine, current names; this opt-in plugin accepts only marked installer copies.
     # Debug, as engine\README.md says to ship it: Debug keeps the shipped engine's exception semantics.
     Run-Dotnet (@('build',"$product\plugin\OfflineProbe.csproj",'-c','Debug','-p:EngineSource=true','-p:Installer=true',

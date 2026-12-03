@@ -169,7 +169,11 @@ static partial class Program
         // The real release binaries, when built in-tree. Build them first; the gate commands do.
         string launcher=FindOut("out","app","SoloStone.exe"), plugin=FindOut("out","plugin-release","bin","OfflineProbe","debug","SoloStone.Plugin.dll");
         if(launcher==null) Skip("release launcher scan: installer/out/app is not built");
-        else Check(ReleaseScan.Found(File.ReadAllBytes(launcher),ReleaseScan.LauncherTokens()).Length==0,"the built release launcher has no lab path or hook: "+string.Join(",",ReleaseScan.Found(File.ReadAllBytes(launcher),ReleaseScan.LauncherTokens())));
+        else {
+            // A build.ps1 -DevUpdate launcher carries only the developer update command beyond a release (check-release refuses it).
+            var tokens=Environment.GetEnvironmentVariable("SOLOSTONE_DEV_BUILD")=="1"?ReleaseScan.LauncherTokens().Except(ReleaseScan.DevUpdateTokens()).ToArray():ReleaseScan.LauncherTokens();
+            Check(ReleaseScan.Found(File.ReadAllBytes(launcher),tokens).Length==0,"the built release launcher has no lab path or hook: "+string.Join(",",ReleaseScan.Found(File.ReadAllBytes(launcher),tokens)));
+        }
         if(plugin==null) Skip("release plugin scan: installer/out/plugin-release is not built");
         else Check(ReleaseScan.Found(File.ReadAllBytes(plugin),ReleaseScan.PluginTokens()).Length==0,"the built Installer release plugin has no listener, flag file or lab path: "+string.Join(",",ReleaseScan.Found(File.ReadAllBytes(plugin),ReleaseScan.PluginTokens())));
         string test=PluginSource("NativeTestControl.cs"), protocol=PluginSource("TestControlProtocol.cs");
