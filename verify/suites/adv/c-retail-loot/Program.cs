@@ -12,6 +12,7 @@ using SabberStoneCore.CardSets.DungeonRun;
 //        boss, deck-legal, 10 to 60 cards; the combined mode's encounters-v1.json is untouched
 //   RL3  the run rules (RetailRun): class start, boss draw, Health, picks, outcomes, the match plan
 //   RL4  progress and rewards (RetailProgressRules), the retail-adventures.xml sidecar (RetailAdventureStore)
+//   RL5  the save-key projection (RetailKeys) and the driver's decisions (RetailDriverRules), client map §B-§F
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -491,6 +492,101 @@ Guard("RL4", () =>
                 && !File.Exists(Path.Combine(dirA, RetailAdventureStore.FileName + ".tmp")));
     }
     finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+});
+
+// ------------------------------------------------------------ RL5 save-key projection and driver decisions (RetailKeys)
+Guard("RL5", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var ids = new Dictionary<string, long>(StringComparer.Ordinal);
+    long Db(string id) { if (!ids.TryGetValue(id, out long v)) ids[id] = v = 1000 + ids.Count; return v; }
+    long[] Dbs(IEnumerable<string> list) => list.Select(Db).ToArray();
+    // The client's GameSaveKeySubkeyId names this projection may write (map §B-§F; the client enum, decompiled in Task 1).
+    var clientNames = new HashSet<string>(new[] { "IS_RUN_ACTIVE", "DECK_CLASS", "PLAYER_SELECTED_HERO_CLASS", "HERO_POWER", "DECK_CARD_LIST",
+        "BOSSES_DEFEATED", "BOSSES_FOUGHT_LIST", "NEXT_BOSS_FIGHT", "NEXT_BOSS_HEALTH", "HERO_HEALTH", "TREASURE_OPTION", "LOOT_OPTION_A",
+        "LOOT_OPTION_B", "LOOT_OPTION_C", "BOSS_LOST_TO", "HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE", "ALL_CLASSES_TOTAL_BOSS_WINS", "ALL_CLASSES_TOTAL_RUN_WINS" }
+        .Concat(new[] { "PALADIN", "WARRIOR", "DRUID", "ROGUE", "SHAMAN", "PRIEST", "WARLOCK", "HUNTER", "MAGE" }.SelectMany(c => new[] { c + "_BOSS_WINS", c + "_RUN_WINS" }))
+        .Select(n => "DUNGEON_CRAWL_" + n));
+    Dictionary<string, long[]> Map(IReadOnlyList<RetailKeyValue> keys) => keys.ToDictionary(k => k.Subkey, k => k.Values);
+    bool Is(Dictionary<string, long[]> m, string key, params long[] v) => m.TryGetValue("DUNGEON_CRAWL_" + key, out var got) && got.SequenceEqual(v);
+
+    var p = new RetailProgress();
+    var s = run.NewRun("MAGE", 7);
+    run.BeginMatch(s); run.RecordOutcome(s, DungeonRunOutcome.Win, null); RetailProgressRules.RecordBossWin(p, "MAGE");
+    run.PickTreasure(s, 0); run.PickLoot(s, 0);
+    run.BeginMatch(s); run.RecordOutcome(s, DungeonRunOutcome.Win, null); RetailProgressRules.RecordBossWin(p, "MAGE");
+    var keys = RetailKeys.Server(run, s, p, Db);
+    var m = Map(keys);
+    string Hero(string encounter) => shared.Boss(encounter).HeroCard;
+    var beaten = Dbs(s.Bosses.Take(2).Select(Hero));
+    Check("RL5.1 an active run at 2 wins with loot pending: run active, deck class and selected class 4 (Mage), no hero card dbId (map §B.7), its power",
+        s.Wins == 2 && s.Phase == RetailPhase.Picks && s.PendingTreasure == null && Is(m, "IS_RUN_ACTIVE", 1) && Is(m, "DECK_CLASS", 4)
+            && Is(m, "PLAYER_SELECTED_HERO_CLASS", 4) && !m.Keys.Any(k => k.Contains("HERO_CARD_DB_ID"))
+            && Is(m, "HERO_POWER", Db(SabberStoneCore.CardSets.DungeonRun.DungeonRunSetup.PlanPower(s.Power, s.Passives))));
+    Check("RL5.2 DECK_CARD_LIST is the run deck then the passive held (map §E)",
+        Is(m, "DECK_CARD_LIST", Dbs(s.Deck.Concat(s.Passives))) && s.Passives.Count == 1 && m["DUNGEON_CRAWL_DECK_CARD_LIST"].Length == 14);
+    Check("RL5.3 bosses defeated and fought = the first two bosses' hero cards; the next boss eight times; its Health 20 (round 3); hero Health 25",
+        Is(m, "BOSSES_DEFEATED", beaten) && Is(m, "BOSSES_FOUGHT_LIST", beaten) && Is(m, "NEXT_BOSS_FIGHT", Enumerable.Repeat(Db(Hero(s.Bosses[2])), 8).ToArray())
+            && Is(m, "NEXT_BOSS_HEALTH", 20) && Is(m, "HERO_HEALTH", 25));
+    Check("RL5.4 LOOT_OPTION_A/B/C = [title, three cards]; no TREASURE_OPTION, no PLAYER_CHOSEN_*",
+        Is(m, "LOOT_OPTION_A", Dbs(new[] { s.PendingLoot[0].Title }.Concat(s.PendingLoot[0].Cards))) && Is(m, "LOOT_OPTION_C", Dbs(new[] { s.PendingLoot[2].Title }.Concat(s.PendingLoot[2].Cards)))
+            && !m.ContainsKey("DUNGEON_CRAWL_TREASURE_OPTION") && !m.Keys.Any(k => k.Contains("PLAYER_CHOSEN")));
+    run.PickLoot(s, 1);
+    var m2 = Map(RetailKeys.Server(run, s, p, Db));
+    Check("RL5.5 a run with no pending offer writes no option keys", s.Phase == RetailPhase.PreMatch && !m2.Keys.Any(k => k.Contains("_OPTION")));
+    RetailProgressRules.RecordRunEnd(d, p, new RetailRunState { Class = "MAGE", Phase = RetailPhase.Won });
+    var m3 = Map(RetailKeys.Server(run, s, p, Db));
+    Check("RL5.6 progress keys (map §D): MAGE run wins 1, boss wins 2, other classes 0, the totals",
+        Is(m3, "MAGE_RUN_WINS", 1) && Is(m3, "MAGE_BOSS_WINS", 2) && Is(m3, "ROGUE_RUN_WINS", 0) && Is(m3, "ALL_CLASSES_TOTAL_RUN_WINS", 1) && Is(m3, "ALL_CLASSES_TOTAL_BOSS_WINS", 2));
+    var treasureRun = run.NewRun("MAGE", 7);
+    for (int w = 0; w < 3; w++)
+    {
+        run.BeginMatch(treasureRun); run.RecordOutcome(treasureRun, DungeonRunOutcome.Win, null);
+        if (treasureRun.Wins < 3) { if (treasureRun.PendingTreasure != null) run.PickTreasure(treasureRun, 0); run.PickLoot(treasureRun, 0); }
+    }
+    var mt = Map(RetailKeys.Server(run, treasureRun, p, Db));
+    Check("RL5.7 a pending treasure offer writes TREASURE_OPTION = the three treasure cards",
+        Is(mt, "TREASURE_OPTION", Dbs(treasureRun.PendingTreasure.Offered)) && treasureRun.PendingTreasure.Kind == "treasure");
+    var lost = run.NewRun("ROGUE", 3);
+    run.BeginMatch(lost); run.RecordOutcome(lost, DungeonRunOutcome.Win, null); run.PickTreasure(lost, 0); run.PickLoot(lost, 0);
+    run.BeginMatch(lost); run.RecordOutcome(lost, DungeonRunOutcome.Loss, null);
+    var ml = Map(RetailKeys.Server(run, lost, p, Db));
+    Check("RL5.8 a lost run writes the map §C set: run inactive, one boss defeated, BOSS_LOST_TO its boss's hero, the end screen unseen, no next boss",
+        Is(ml, "IS_RUN_ACTIVE", 0) && Is(ml, "BOSSES_DEFEATED", Db(Hero(lost.Bosses[0]))) && Is(ml, "BOSS_LOST_TO", Db(Hero(lost.Bosses[1])))
+            && Is(ml, "HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE", 0) && Is(ml, "DECK_CLASS", 7) && ml.ContainsKey("DUNGEON_CRAWL_DECK_CARD_LIST")
+            && !ml.ContainsKey("DUNGEON_CRAWL_NEXT_BOSS_FIGHT") && !ml.Keys.Any(k => k.Contains("_OPTION")));
+    var mn = Map(RetailKeys.Server(run, null, p, Db));
+    Check("RL5.9 no run writes the map §B no-run set: no run active, nothing defeated or lost, the end screen seen, the counters",
+        !mn.ContainsKey("DUNGEON_CRAWL_IS_RUN_ACTIVE") && !mn.ContainsKey("DUNGEON_CRAWL_BOSSES_DEFEATED") && !mn.ContainsKey("DUNGEON_CRAWL_BOSS_LOST_TO")
+            && Is(mn, "HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE", 1) && Is(mn, "MAGE_RUN_WINS", 1) && !mn.ContainsKey("DUNGEON_CRAWL_NEXT_BOSS_FIGHT"));
+    var written = keys.Concat(RetailKeys.Server(run, lost, p, Db)).Concat(RetailKeys.Server(run, null, p, Db)).Concat(RetailKeys.Server(run, treasureRun, p, Db)).Select(k => k.Subkey).Distinct().ToList();
+    Check("RL5.10 every subkey the projection writes is a GameSaveKeySubkeyId name of the client (map §B-§F)", written.All(clientNames.Contains),
+        string.Join(",", written.Where(n => !clientNames.Contains(n))));
+    var pk = new RetailProgress { ClientKeys = { new RetailKey { Subkey = 170, Values = { 1 } }, new RetailKey { Subkey = 161, Values = { 3, 4 } } } };
+    var client = RetailKeys.Client(pk);
+    Check("RL5.11 the client key replays the kept client writes by number", client.Count == 2 && client[0].Id == 170 && client[0].Subkey == null
+        && client[1].Values.SequenceEqual(new long[] { 3, 4 }) && RetailKeys.Client(new RetailProgress()).Count == 0);
+    var t1 = RetailKeys.PickFromWrite("DUNGEON_CRAWL_PLAYER_CHOSEN_TREASURE", new long[] { 2 });
+    var t2 = RetailKeys.PickFromWrite("DUNGEON_CRAWL_PLAYER_CHOSEN_TREASURE", new long[] { 0 });
+    var t3 = RetailKeys.PickFromWrite("DUNGEON_CRAWL_PLAYER_CHOSEN_LOOT", new long[] { 3 });
+    var t4 = RetailKeys.PickFromWrite("DUNGEON_CRAWL_DECK_CARD_LIST", new long[] { 3 });
+    Check("RL5.12 PickFromWrite: CHOSEN_TREASURE [2] is (treasure, 1); [0] is null; CHOSEN_LOOT [3] is (loot, 2); another subkey is null",
+        t1?.Kind == "treasure" && t1?.Index == 1 && t2 == null && t3?.Kind == "loot" && t3?.Index == 2 && t4 == null);
+    Check("RL5.13 the kept-write tables: server picks, the run-end dismissal and the hero class kept, the deck list and retire denied; client marks kept",
+        RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_PLAYER_CHOSEN_TREASURE") && RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_PLAYER_CHOSEN_LOOT")
+            && RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE") && RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_PLAYER_SELECTED_HERO_CLASS")
+            && !RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_DECK_CARD_LIST") && !RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_IS_RUN_RETIRED")
+            && !RetailDriverRules.KeepServerWrite("DUNGEON_CRAWL_PLAYER_SELECTED_HERO_POWER")
+            && RetailDriverRules.KeepClientWrite("DUNGEON_CRAWL_HAS_SEEN_WELCOME_BANNER_VO") && RetailDriverRules.KeepClientWrite("DUNGEON_CRAWL_BOSS_HERO_POWER_TUTORIAL_PROGRESS")
+            && RetailDriverRules.KeepClientWrite("NEWLY_UNLOCKED_DECK_CARD_LIST") && !RetailDriverRules.KeepClientWrite("DUNGEON_CRAWL_DECK_CARD_LIST"));
+    var phases = Enum.GetValues(typeof(RetailPhase)).Cast<RetailPhase>().ToList();
+    Check("RL5.14 after a fight: Picks and PreMatch reopen the playmat, Won and Lost the run end; every abort goes to the HUB keeping the run; the playmat comes first; a profile switch ends an active session",
+        RetailDriverRules.AfterOutcome(RetailPhase.Picks) == RetailDriverRules.AfterFight.ReopenPlaymat && RetailDriverRules.AfterOutcome(RetailPhase.PreMatch) == RetailDriverRules.AfterFight.ReopenPlaymat
+            && RetailDriverRules.AfterOutcome(RetailPhase.Won) == RetailDriverRules.AfterFight.ReopenRunEnd && RetailDriverRules.AfterOutcome(RetailPhase.Lost) == RetailDriverRules.AfterFight.ReopenRunEnd
+            && phases.Select(x => x.ToString()).Concat(new[] { "Requesting", "Entering", "InAdventure", "Leaving", null }).All(x => RetailDriverRules.OnAbort(x) == RetailDriverRules.AbortAction.HubKeepRun)
+            && RetailDriverRules.EntrySubscene(null) == "DUNGEON_CRAWL" && RetailDriverRules.EntrySubscene(s) == "DUNGEON_CRAWL"
+            && RetailDriverRules.OnProfileChanged(true) && !RetailDriverRules.OnProfileChanged(false));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
