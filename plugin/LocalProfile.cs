@@ -241,6 +241,15 @@ public sealed class LocalClassXp
     public int Xp;
 }
 
+/// <summary>A retail adventure's card-back reward receipt (LocalProfile.GrantAdventureCardBack).</summary>
+public sealed class LocalAdventureGrant
+{
+    public string Adventure;
+    public string Reward;
+    public int CardBackId;
+    public string Utc;
+}
+
 public sealed class LocalProfileData
 {
     public ArenaRun ArenaRun;
@@ -259,6 +268,10 @@ public sealed class LocalProfileData
     public int Version;
     public List<LocalMasteryGrant> MasteryGrants = new List<LocalMasteryGrant>();
     public bool ShouldSerializeMasteryGrants() => MasteryGrants.Count > 0;
+    // A retail adventure's card-back reward (the Candle King of Dungeon Run), with its own receipt: OwnedCardBacks holds the id
+    // only with its grant row. Optional element, written only once a grant exists (no version bump).
+    public List<LocalAdventureGrant> AdventureGrants = new List<LocalAdventureGrant>();
+    public bool ShouldSerializeAdventureGrants() => AdventureGrants != null && AdventureGrants.Count > 0;
     public List<LocalClassRewardGrant> ClassRewardGrants = new List<LocalClassRewardGrant>();
     public List<LocalPortraitGrant> PortraitGrants = new List<LocalPortraitGrant>();
     public int CoreScheduleVersion;
@@ -1951,6 +1964,7 @@ public sealed partial class LocalProfile : IDisposable
         ArenaReceipts = data.ArenaReceipts.Select(row => row.Copy()).ToList(),
         ArenaEntryRequestIds = data.ArenaEntryRequestIds.ToList(),
         MasteryGrants = data.MasteryGrants.Select(LocalCardMastery.Clone).ToList(),
+        AdventureGrants = (data.AdventureGrants ?? new List<LocalAdventureGrant>()).Select(Copy).ToList(),
         ClassRewardGrants = data.ClassRewardGrants.Select(Copy).ToList(),
         PortraitGrants = data.PortraitGrants.Select(Copy).ToList(),
         PremiumCollection = data.PremiumCollection.Select(Copy).ToList(),
@@ -2737,6 +2751,10 @@ public sealed partial class LocalProfile : IDisposable
         Hero = row.Hero, Level = row.Level, CardId = row.CardId, Premium = row.Premium, Copies = row.Copies, ScheduleVersion = row.ScheduleVersion,
         ScheduledCardId = row.ScheduledCardId, Dust = row.Dust, GrantedUtc = row.GrantedUtc
     };
+    private static LocalAdventureGrant Copy(LocalAdventureGrant row) => row == null ? null : new LocalAdventureGrant {
+        Adventure = row.Adventure, Reward = row.Reward, CardBackId = row.CardBackId, Utc = row.Utc
+    };
+
     private static LocalPortraitGrant Copy(LocalPortraitGrant row) => row == null ? null : new LocalPortraitGrant {
         Hero = row.Hero, Kind = row.Kind, CardId = row.CardId, GrantedUtc = row.GrantedUtc
     };
@@ -2888,6 +2906,26 @@ public sealed partial class LocalProfile : IDisposable
         if (pendingSeen.Contains(key) || !data.UnseenCards.Any(card => card.Id == id && card.Premium == premium)) return false;
         pendingSeen.Add(key);
         return true;
+    }
+
+    public IReadOnlyList<LocalAdventureGrant> AdventureGrants => (data.AdventureGrants ?? new List<LocalAdventureGrant>()).Select(Copy).ToArray();
+
+    /// <summary>
+    /// Grants a retail adventure's card back (<paramref name="reward"/> of <paramref name="adventure"/>, e.g. LOOT's
+    /// "candle-king") with its own receipt row. True when it granted; false, committing nothing, when that adventure's reward
+    /// was already granted.
+    /// </summary>
+    public bool GrantAdventureCardBack(string adventure, string reward, int cardBackId)
+    {
+        if (string.IsNullOrEmpty(adventure) || string.IsNullOrEmpty(reward) || cardBackId <= 0) throw new ArgumentException("Invalid adventure reward.");
+        if ((data.AdventureGrants ?? new List<LocalAdventureGrant>()).Any(g => g.Adventure == adventure && g.Reward == reward)) return false;
+        return CommitChange(next => {
+            next.AdventureGrants.Add(new LocalAdventureGrant {
+                Adventure = adventure, Reward = reward, CardBackId = cardBackId, Utc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)
+            });
+            if (!next.OwnedCardBacks.Contains(cardBackId)) next.OwnedCardBacks.Add(cardBackId);
+            return true;
+        });
     }
 
     /// <summary>Writes the queued viewed versions in one commit; false when none were pending.</summary>

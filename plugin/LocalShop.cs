@@ -1399,6 +1399,12 @@ public sealed partial class LocalProfile
         }
         skins.UnionWith(p.PortraitGrants.Where(row => row.Kind == "honored").Select(row => row.CardId));
         backs.UnionWith(p.Achievements.Grants.Where(row => row.CardBackId > 0).Select(row => row.CardBackId));
+        // A retail adventure's card-back reward has its own receipt (LocalProfile.GrantAdventureCardBack): one row per reward.
+        var adventureGrants = p.AdventureGrants ?? new List<LocalAdventureGrant>();
+        if (adventureGrants.Any(g => g == null || g.CardBackId <= 0 || string.IsNullOrEmpty(g.Adventure) || string.IsNullOrEmpty(g.Reward))
+            || adventureGrants.GroupBy(g => g.Adventure + "\n" + g.Reward).Any(g => g.Count() > 1))
+            throw new InvalidOperationException("Invalid adventure grant.");
+        backs.UnionWith(adventureGrants.Select(g => g.CardBackId));
         skins.UnionWith(p.Achievements.Grants.Where(row => row.HeroSkinId != null).Select(row => row.HeroSkinId));
         if (!recipes.SetEquals(p.OwnedRecipes) || !backs.SetEquals(p.OwnedCardBacks) || !coins.SetEquals(p.OwnedCoins) || !skins.SetEquals(p.OwnedHeroSkins)
             || !themes.SetEquals(p.OwnedHubThemes) || !boards.SetEquals(p.OwnedBoards) || !pets.SetEquals(p.OwnedPets))
