@@ -454,7 +454,7 @@ internal static class ClientBridge
     // powers (or the hero's own), every card in both decks and boss sideboards, and every treasure effect shell. Skin
     // portraits have no "<hero>bp" id, so the resolved power is checked instead of that convention.
     internal static PreparedLocalMatch PrepareRunMatch(SabberStoneCore.CardSets.DungeonRun.RunMatchPlan plan, DungeonRunBossPilot boss,
-        int seed, string deck, string opponent, int deckMax = DungeonRun.LegacyDeckMax)
+        int seed, string deck, string opponent, int deckMax = DungeonRun.LegacyDeckMax, int? bossCardBack = null)
     {
         EnsureCanStart();
         var defs = DefLoader.Get().GetAllEntityDefs();
@@ -479,7 +479,10 @@ internal static class ClientBridge
         foreach (string id in required.Distinct())
             if (id == null || !defs.ContainsKey(NativeMatch.TransportCardId(id)))
                 throw new InvalidOperationException("Current card definition missing: " + (id ?? "(no hero power)"));
-        var prepared = new NativeMatch(Send, plan, boss, seed, deckMax);
+        // A retail adventure's boss card back (client map §G) must be one the client can show.
+        if (bossCardBack.HasValue && !NativeCardBackKnown(bossCardBack.Value))
+            throw new InvalidOperationException("Boss card back unknown to the client: " + bossCardBack.Value);
+        var prepared = new NativeMatch(Send, plan, boss, seed, deckMax, bossCardBack);
         return new PreparedLocalMatch(deck, opponent, seed, null, prepared);
     }
 
@@ -1257,7 +1260,7 @@ internal static class ClientBridge
     {
         try { return DefLoader.Get().GetEntityDef(cardId)?.GetClass().ToString(); } catch (Exception) { return null; }
     }
-    private static bool NativeCardBackKnown(int id)
+    internal static bool NativeCardBackKnown(int id)
     {
         try { return GameDbf.CardBack != null && GameDbf.CardBack.GetRecord(id) != null; } catch (Exception) { return false; }
     }

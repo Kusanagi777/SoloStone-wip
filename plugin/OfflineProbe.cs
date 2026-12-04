@@ -239,6 +239,8 @@ public sealed class OfflineProbe : BaseUnityPlugin
         Logger.LogInfo("LOCAL_SETTINGS_REGISTERED before native options load");
         IdleThinkEmotes = Config.Bind("Gameplay", "IdleThinkEmotes", false,
             "Native idle 'thinking' voice lines are off by default: SoloStone is play-at-your-own-pace. Enable to restore native behaviour.");
+        RetailAdventureRuntime.UnlockEverything = Config.Bind("Adventures", "UnlockEverything", false,
+            "Off by default: the retail solo adventures (Solo Adventures from the Modes button) open by the client's own rules. On opens every one of them at once; it grants no reward and changes no progress. Read at start-up and on each visit.");
 #if !SOLOSTONE_RELEASE
         ForceBoardId = Config.Bind("Gameplay", "ForceBoardId", 0,
             "0 = the player's board (shop Themes > Boards); any other BOARD id forces that board (verification aid; ignores the allowlist and ownership, must exist in the client's BOARD table). Re-read at each match start when this file changed.");

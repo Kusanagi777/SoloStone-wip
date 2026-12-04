@@ -168,4 +168,12 @@ internal static class RetailDriverRules
 
     /// <summary>A profile switch ends an active session (true: end it); the run stays in the old profile's file.</summary>
     internal static bool OnProfileChanged(bool active) => active;
+
+    internal const string OwnerCombined = "combined", OwnerRetail = "retail", RouteRunHub = "run-hub", RouteAdventure = "adventure";
+
+    /// <summary>
+    /// Where a finished run fight returns (plan Task 10, Review Focus 4): a retail fight to its adventure's screens, a combined
+    /// fight (or any other owner) to the combined run hub.
+    /// </summary>
+    internal static string FightRoute(string owner) => owner == OwnerRetail ? RouteAdventure : RouteRunHub;
 }

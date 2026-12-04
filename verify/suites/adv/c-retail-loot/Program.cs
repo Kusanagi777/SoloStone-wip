@@ -13,6 +13,7 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RL3  the run rules (RetailRun): class start, boss draw, Health, picks, outcomes, the match plan
 //   RL4  progress and rewards (RetailProgressRules), the retail-adventures.xml sidecar (RetailAdventureStore)
 //   RL5  the save-key projection (RetailKeys) and the driver's decisions (RetailDriverRules), client map §B-§F
+//   RL6  fight routing (RetailDriverRules.FightRoute) and a retail fight writing the retail sidecar only (RetailProgressRules.RecordFight)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -587,6 +588,65 @@ Guard("RL5", () =>
             && phases.Select(x => x.ToString()).Concat(new[] { "Requesting", "Entering", "InAdventure", "Leaving", null }).All(x => RetailDriverRules.OnAbort(x) == RetailDriverRules.AbortAction.HubKeepRun)
             && RetailDriverRules.EntrySubscene(null) == "DUNGEON_CRAWL" && RetailDriverRules.EntrySubscene(s) == "DUNGEON_CRAWL"
             && RetailDriverRules.OnProfileChanged(true) && !RetailDriverRules.OnProfileChanged(false));
+});
+
+// ------------------------------------------------------------ RL6 fight routing and the retail sidecar alone (Review Focus 4)
+Guard("RL6", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    Check("RL6.1 a retail fight returns to the adventure, a combined fight to the run hub",
+        RetailDriverRules.FightRoute("retail") == "adventure" && RetailDriverRules.FightRoute("combined") == "run-hub");
+    string root = Path.Combine(Path.GetTempPath(), "c-retail-loot-rl6-" + Environment.ProcessId);
+    if (Directory.Exists(root)) Directory.Delete(root, true);
+    try
+    {
+        Directory.CreateDirectory(root);
+        string combined = Path.Combine(root, "dungeon-run.xml");
+        File.WriteAllText(combined, "<?xml version=\"1.0\"?>\n<DungeonRunSave Version=\"3\"><Active Class=\"MAGE\" /></DungeonRunSave>\n");
+        var before = File.ReadAllBytes(combined);
+        var save = new RetailAdventureSave();
+        var rec = save.For("LOOT", 5);
+        rec.Run = run.NewRun("MAGE", 11);
+        RetailAdventureStore.Save(root, save);
+        // A won fight, its picks, a won fight, its pick, then a loss: every outcome commits the retail sidecar only.
+        var grants = new List<RetailGrant>();
+        run.BeginMatch(rec.Run); grants.AddRange(RetailProgressRules.RecordFight(run, rec, DungeonRunOutcome.Win, null, null, "u").Grants);
+        RetailAdventureStore.Save(root, save);
+        if (rec.Run.PendingTreasure != null) run.PickTreasure(rec.Run, 0);
+        run.PickLoot(rec.Run, 0);
+        run.BeginMatch(rec.Run); grants.AddRange(RetailProgressRules.RecordFight(run, rec, DungeonRunOutcome.Win, null, null, "u").Grants);
+        run.PickLoot(rec.Run, 2);
+        run.BeginMatch(rec.Run); grants.AddRange(RetailProgressRules.RecordFight(run, rec, DungeonRunOutcome.Loss, null, null, "u").Grants);
+        RetailAdventureStore.Save(root, save);
+        var files = Directory.GetFiles(root).Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToList();
+        Check("RL6.2 retail outcomes write retail-adventures.xml only: dungeon-run.xml keeps its bytes, no other file appears",
+            File.ReadAllBytes(combined).SequenceEqual(before) && files.SequenceEqual(new[] { "dungeon-run.xml", RetailAdventureStore.FileName }),
+            string.Join(",", files));
+        var back = RetailAdventureStore.Load(root).For("LOOT", 5);
+        Check("RL6.3 RecordFight counts a boss win per win and the run end once: two MAGE boss wins, no run win, lost to round 3's boss, nothing granted",
+            back.Progress.BossWinsOf("MAGE") == 2 && back.Progress.RunWinsOf("MAGE") == 0 && back.Run.Phase == RetailPhase.Lost
+                && back.Run.LostTo == back.Run.Bosses[2] && grants.Count == 0);
+        var f = run.NewRun("ROGUE", 5);
+        var frec = new RetailAdventureRecord { Adventure = "LOOT", Mode = 5, Run = f };
+        run.BeginMatch(f);
+        var fr = RetailProgressRules.RecordFight(run, frec, DungeonRunOutcome.Fault, null, null, "u");
+        Check("RL6.4 a fault restages the round with no progress change", f.Phase == RetailPhase.PreMatch && frec.Progress.BossWins.Count == 0 && fr.Grants.Count == 0);
+        var w = run.NewRun("PRIEST", 3);
+        var wrec = new RetailAdventureRecord { Adventure = "LOOT", Mode = 5, Run = w };
+        for (int i = 0; i < 8; i++)
+        {
+            run.BeginMatch(w); RetailProgressRules.RecordFight(run, wrec, DungeonRunOutcome.Win, null, null, "u");
+            if (w.PendingTreasure != null) run.PickTreasure(w, 0);
+            if (w.PendingLoot.Count > 0) run.PickLoot(w, 0);
+        }
+        bool refused = false;
+        try { run.BeginMatch(w); } catch (InvalidOperationException) { refused = true; }
+        Check("RL6.5 an eight-win run is Won: PRIEST crowned once, eight boss wins, one run win, and no further match starts",
+            w.Phase == RetailPhase.Won && wrec.Progress.Crowns.SequenceEqual(new[] { "PRIEST" }) && wrec.Progress.BossWinsOf("PRIEST") == 8
+                && wrec.Progress.RunWinsOf("PRIEST") == 1 && refused);
+    }
+    finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

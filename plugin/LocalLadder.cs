@@ -194,38 +194,14 @@ internal static class LocalLadder
             var plan = run.BuildPlan(state, DungeonRunRuntime.Save?.Profile);
             var boss = DungeonRunBossPilot.Build(run.CurrentBoss(state), plan, run.Data, legacyDeck: state.StarterDeck == null, runClasses: run.MatchClasses(state));
             int seed = run.MatchSeed(state);
-            const string deckKey = "dungeon-run";
-            var prepared = ClientBridge.PrepareRunMatch(plan, boss, seed, deckKey, boss.Deck.Id, run.DeckMax(state));
-            profile.ArmDungeonRun();
-            profile.ArmFirstPlayer(1);
-            try
+            StageRunFight(RetailDriverRules.OwnerCombined, plan, boss, seed, run.DeckMax(state), null, () =>
             {
-                profile.BeginLaunch(deckKey, boss.Deck.Id, seed, record => {
-                    ClientBridge.StartLocalMatch(record, prepared);
-                    active = record;
-                    result = null;
-                    terminalFacts = null;
-                    terminalPetXp = null;
-                    terminalAchievementEvidence = null;
-                    terminalOutcome = null;
-                    conceded = false;
-                    nativeFinished = false;
-                    error = null;
-                    runRecorded = false;
-                    runRecordAttempts = 0;
-                    runNextAttemptAt = 0;
-                    runDoneAt = -1;
-                    // The debug overlay labels the opponent from this (the boss deck id is no LocalDecks entry).
-                    opponentLabel = boss.Profile.DisplayName;
-                    screen = "Starting";
-                });
-            }
-            finally { profile.DisarmDebugScenario(); }
-            // Only once the fight is staged: a refusal above leaves the run at pre-match with nothing to undo.
-            run.BeginMatch(state);
-            DungeonRunRuntime.BeginMatch(state);
-            try { DungeonRunRuntime.Commit(); }
-            catch (Exception failure) { Debug.LogWarning("DUNGEON_RUN_COMMIT_FAILED at fight start: " + failure.Message); }
+                // Only once the fight is staged: a refusal above leaves the run at pre-match with nothing to undo.
+                run.BeginMatch(state);
+                DungeonRunRuntime.BeginMatch(state);
+                try { DungeonRunRuntime.Commit(); }
+                catch (Exception failure) { Debug.LogWarning("DUNGEON_RUN_COMMIT_FAILED at fight start: " + failure.Message); }
+            });
             var node = run.CurrentNode(state);
             Debug.Log("DUNGEON_RUN_FIGHT floor=" + state.Floor + " boss=" + state.BossSequence[state.Floor - 1] + " seed=" + seed
                 + " attempt=" + state.Attempt + (node != null ? " schedule=" + state.Schedule + " act=" + node.Act + " floorInAct=" + node.FloorInAct
@@ -242,6 +218,75 @@ internal static class LocalLadder
             Debug.LogWarning("DUNGEON_RUN_START_REFUSED " + failure.Message);
             return "The fight could not start: " + failure.Message;
         }
+    }
+
+    /// <summary>
+    /// A retail adventure fight (plan Task 10): the active retail run's current round on the same staging as a combined run
+    /// fight (a Pending flagged DungeonRun, dropped by Settle and recovery), with the adventure's boss card back. Its outcome
+    /// goes to <see cref="RetailAdventureRuntime.RecordFightOutcome"/>, never to the combined run. Returns null, or why it
+    /// could not start (nothing changed then).
+    /// </summary>
+    internal static string StartRetailRun()
+    {
+        if (screen == "Starting" || screen == "Playing") return "A match is already starting.";
+        if (profile?.Pending != null) return "A match is still pending.";
+        try
+        {
+            var staged = RetailAdventureRuntime.PrepareFight();
+            NpcWorldRuntime.End();
+            opponentLabel = null;
+            playtest = null;
+            StageRunFight(RetailDriverRules.OwnerRetail, staged.Plan, staged.Boss, staged.Seed, staged.DeckMax, staged.BossCardBack, staged.OnStaged);
+            return null;
+        }
+        catch (Exception failure)
+        {
+            NpcWorldRuntime.End();
+            RetailAdventureRuntime.FightNotStarted();
+            error = null;
+            screen = "Menu";
+            Debug.LogWarning("RETAIL_ADVENTURE fight refused: " + failure.Message);
+            return "The fight could not start: " + failure.Message;
+        }
+    }
+
+    // Which run a staged run fight belongs to ("combined" or "retail", RetailDriverRules.FightRoute): FinishDungeonRun records
+    // and routes its outcome by it.
+    private static string runFightOwner = RetailDriverRules.OwnerCombined;
+
+    // The staging both run fights share: every check that can refuse runs in PrepareRunMatch, before Begin; onStaged runs once
+    // the fight is staged (a throw from it is the caller's to report: the match is already staged then).
+    private static void StageRunFight(string owner, SabberStoneCore.CardSets.DungeonRun.RunMatchPlan plan, DungeonRunBossPilot boss, int seed, int deckMax, int? bossCardBack, Action onStaged)
+    {
+        const string deckKey = "dungeon-run";
+        var prepared = ClientBridge.PrepareRunMatch(plan, boss, seed, deckKey, boss.Deck.Id, deckMax, bossCardBack);
+        profile.ArmDungeonRun();
+        profile.ArmFirstPlayer(1);
+        try
+        {
+            profile.BeginLaunch(deckKey, boss.Deck.Id, seed, record => {
+                ClientBridge.StartLocalMatch(record, prepared);
+                active = record;
+                result = null;
+                terminalFacts = null;
+                terminalPetXp = null;
+                terminalAchievementEvidence = null;
+                terminalOutcome = null;
+                conceded = false;
+                nativeFinished = false;
+                error = null;
+                runRecorded = false;
+                runRecordAttempts = 0;
+                runNextAttemptAt = 0;
+                runDoneAt = -1;
+                runFightOwner = owner;
+                // The debug overlay labels the opponent from this (the boss deck id is no LocalDecks entry).
+                opponentLabel = boss.Profile.DisplayName;
+                screen = "Starting";
+            });
+        }
+        finally { profile.DisarmDebugScenario(); }
+        onStaged?.Invoke();
     }
 
     private static bool runRecorded;
@@ -268,7 +313,8 @@ internal static class LocalLadder
                 : DungeonRunOutcome.Fault;
             try
             {
-                DungeonRunRuntime.RecordFightOutcome(outcome, match.DungeonRunResult, match.DungeonRunEnd);
+                if (runFightOwner == RetailDriverRules.OwnerRetail) RetailAdventureRuntime.RecordFightOutcome(outcome, match.DungeonRunResult, match.DungeonRunEnd);
+                else DungeonRunRuntime.RecordFightOutcome(outcome, match.DungeonRunResult, match.DungeonRunEnd);
                 runRecorded = true;
             }
             catch (Exception failure)
@@ -278,7 +324,8 @@ internal static class LocalLadder
                     + failure.GetType().Name + ": " + failure.Message); } catch { }
                 if (runRecordAttempts < RunRecordAttempts) { runNextAttemptAt = Time.realtimeSinceStartup + 1; return; }
                 runRecorded = true;
-                DungeonRunRuntime.EndMatch();
+                if (runFightOwner == RetailDriverRules.OwnerRetail) RetailAdventureRuntime.FightNotStarted();
+                else DungeonRunRuntime.EndMatch();
             }
         }
         if (runDoneAt < 0) runDoneAt = Time.realtimeSinceStartup;
@@ -296,8 +343,13 @@ internal static class LocalLadder
         }
         runDoneAt = -1;
         RewardPresentationComplete();
-        DungeonRunRuntime.RequestReturnToRunHub();
-        DungeonRunRuntime.RaiseFightClosed();
+        // Review Focus 4: each fight returns to its own screens; a retail fight never opens the combined run hub.
+        if (RetailDriverRules.FightRoute(runFightOwner) == RetailDriverRules.RouteAdventure) RetailAdventureRuntime.FightClosed();
+        else
+        {
+            DungeonRunRuntime.RequestReturnToRunHub();
+            DungeonRunRuntime.RaiseFightClosed();
+        }
     }
 
     private static void Start()

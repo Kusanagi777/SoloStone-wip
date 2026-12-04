@@ -482,8 +482,12 @@ internal static partial class NativeUIProbe
         bool stable = active && ready && !sceneWaiting && !SceneMgr.Get().IsTransitioning() && !NativeRewardUI.Active;
         if (LocalRewardPresentation.ShouldRouteFinishedToPicker(stable, Profile?.PendingRewardPresentation != null,
             Profile?.Pending != null, LocalLadder.Screen, SceneMgr.Get().GetMode() == SceneMgr.Mode.GAMEPLAY))
-            // A finished Dungeon Run fight returns to the hub, where the run screen reopens; ladder matches go to the picker.
-            Navigate(DungeonRunRuntime.TakeReturnToRunHub() ? SceneMgr.Mode.HUB : SceneMgr.Mode.TOURNAMENT);
+        {
+            // A finished Dungeon Run fight returns to the hub, where the run screen reopens (a retail adventure fight: where the
+            // adventure driver re-enters its playmat); ladder matches go to the picker. Both one-shots are taken.
+            bool combined = DungeonRunRuntime.TakeReturnToRunHub(), retail = RetailAdventureRuntime.TakeReturnToAdventure();
+            Navigate(combined || retail ? SceneMgr.Mode.HUB : SceneMgr.Mode.TOURNAMENT);
+        }
     }
 
     // The picker opens on the deck just played, also after a restart (lastSelectedId is session-only).

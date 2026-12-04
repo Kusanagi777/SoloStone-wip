@@ -1,0 +1,448 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using BepInEx.Configuration;
+using SabberStoneCore.CardSets.DungeonRun;
+using UnityEngine;
+
+/// <summary>
+/// Plugin host for the retail solo adventures (plan Task 10; design 5.1-5.4): each adventure's embedded data, checked at load
+/// against the shared Dungeon Run encounters and the client (an adventure the client cannot show is unavailable, with its
+/// reasons); the active profile's retail-adventures.xml sidecar (a run left mid-match resumes at its pre-match); the run API
+/// the native driver calls (new run, picks, the client's kept writes, the fight); and the fight's outcome, recorded before the
+/// flagged Pending is dropped (as the combined mode's). A retail fight never touches dungeon-run.xml, never opens the combined
+/// run hub and never raises its fight-closed event. Log lines are LogWarning lines prefixed RETAIL_ADVENTURE.
+/// </summary>
+internal static class RetailAdventureRuntime
+{
+    /// <summary>The adventures this build carries: adventure id (the client's AdventureDbId member name) -> embedded data.</summary>
+    private static readonly Dictionary<string, string> Resources = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["LOOT"] = "SoloStone.Retail.loot-v1.json",
+    };
+    internal const string BucketsResource = "SoloStone.Retail.buckets.json";
+
+    /// <summary>[Adventures] UnlockEverything (OfflineProbe): opens every retail adventure; grants and changes nothing.</summary>
+    internal static ConfigEntry<bool> UnlockEverything;
+    internal static bool UnlockEverythingOn => UnlockEverything != null && UnlockEverything.Value;
+
+    internal static Action<string> Log = message => Debug.LogWarning("RETAIL_ADVENTURE " + message);
+
+    private static readonly object Gate = new object();
+    private static Dictionary<string, RetailRun> rules;
+    private static Dictionary<string, List<string>> disabled;
+    private static RetailAdventureSave save;
+    private static string loadedDirectory;
+
+    // ------------------------------------------------------------------ data
+
+    /// <summary>The adventure ids this build carries.</summary>
+    internal static IEnumerable<string> Adventures => Resources.Keys;
+
+    /// <summary>The adventure's rules, or null when it is unavailable (see <see cref="DisabledReasons"/>) or unknown.</summary>
+    internal static RetailRun Rules(string adventure)
+    {
+        EnsureLoaded();
+        lock (Gate) return adventure != null && rules != null && rules.TryGetValue(adventure, out var run) ? run : null;
+    }
+
+    /// <summary>Why the adventure is unavailable, one line per failed check; empty when available.</summary>
+    internal static IReadOnlyList<string> DisabledReasons(string adventure)
+    {
+        EnsureLoaded();
+        lock (Gate)
+        {
+            if (adventure == null || !Resources.ContainsKey(adventure)) return new[] { "this build carries no adventure " + (adventure ?? "(none)") };
+            if (disabled == null) return new[] { "the client has not finished loading" };
+            return disabled.TryGetValue(adventure, out var reasons) ? reasons : new List<string>();
+        }
+    }
+
+    /// <summary>True when at least one retail adventure is available (the HUB's Modes face opens Solo Adventures).</summary>
+    internal static bool AnyAvailable => Adventures.Any(a => Rules(a) != null);
+
+    private static void EnsureLoaded()
+    {
+        lock (Gate)
+        {
+            if (disabled != null) return;
+            // As DungeonRunRuntime: before the bridge is ready every client answer is "no"; report not-ready without caching it.
+            if (!ClientBridge.Ready) return;
+            var shared = DungeonRunRuntime.Rules;
+            var loadedRules = new Dictionary<string, RetailRun>(StringComparer.Ordinal);
+            var reasons = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (var entry in Resources)
+            {
+                var errors = new List<string>();
+                try
+                {
+                    if (shared == null)
+                        errors.Add("the shared Dungeon Run data is unavailable: " + string.Join("; ", DungeonRunRuntime.DisabledReasons.Take(3)));
+                    else
+                    {
+                        var data = RetailAdventureData.Parse(Read(entry.Value), Read(BucketsResource));
+                        if (data.Id != entry.Key) errors.Add("the data file names adventure " + data.Id + ", expected " + entry.Key);
+                        // Matches send engine ids through NativeMatch.TransportCardId, so check the id the client is sent.
+                        errors.AddRange(RetailAdventureValidator.Validate(data, shared.Data, id => ClientBridge.ClientKnowsCard(NativeMatch.TransportCardId(id))));
+                        if (!ClientBridge.NativeCardBackKnown(data.BossCardBack)) errors.Add("boss card back " + data.BossCardBack + " is unknown to the client");
+                        if (data.Rewards?.CardBack != null && !ClientBridge.NativeCardBackKnown(data.Rewards.CardBack.Id))
+                            errors.Add("reward card back " + data.Rewards.CardBack.Id + " is unknown to the client");
+                        if (errors.Count == 0) loadedRules[entry.Key] = new RetailRun(data, shared);
+                    }
+                }
+                catch (Exception failure) { errors.Add("data failed to load: " + failure.GetType().Name + ": " + failure.Message); }
+                reasons[entry.Key] = errors;
+                foreach (string reason in errors.Take(20)) Log?.Invoke(entry.Key + " disabled: " + reason);
+                if (errors.Count > 20) Log?.Invoke(entry.Key + " disabled: ...and " + (errors.Count - 20) + " more");
+                if (errors.Count == 0) Log?.Invoke(entry.Key + " ready: " + loadedRules[entry.Key].Data.Classes.Count + " classes, "
+                    + loadedRules[entry.Key].Data.Rounds.Count + " rounds");
+            }
+            rules = loadedRules;
+            disabled = reasons;
+        }
+    }
+
+    private static string Read(string resourceName)
+    {
+        using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
+            ?? throw new InvalidDataException("Missing embedded resource: " + resourceName))
+        using (var reader = new StreamReader(stream))
+            return reader.ReadToEnd();
+    }
+
+    // ------------------------------------------------------------------ save (retail-adventures.xml)
+
+    private static RetailAdventureSave Save
+    {
+        get
+        {
+            lock (Gate)
+            {
+                string directory = LocalLadder.Profile?.DirectoryPath;
+                if (directory == null) return null;
+                if (save == null || directory != loadedDirectory)
+                {
+                    save = null;
+                    var loaded = RetailAdventureStore.Load(directory);
+                    // A run saved mid-match resumes at that round's pre-match (Review Focus 1), unless its fight is staged now.
+                    if (!InRetailMatch)
+                        foreach (var record in loaded.Adventures.Where(r => r.Run != null && r.Run.Phase == RetailPhase.InMatch))
+                        {
+                            record.Run.Phase = RetailPhase.PreMatch;
+                            Log?.Invoke(record.Adventure + " run resumed at round " + RetailRun.Round(record.Run) + " pre-match");
+                        }
+                    save = loaded; loadedDirectory = directory;
+                }
+                return save;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The active profile's record of (<paramref name="adventure"/>, <paramref name="mode"/>), created in memory when missing;
+    /// null with no profile open. Reloaded when the profile changes.
+    /// </summary>
+    internal static RetailAdventureRecord Record(string adventure, int mode)
+    {
+        lock (Gate)
+        {
+            var loaded = Save;
+            if (loaded == null) return null;
+            var record = loaded.Adventures.FirstOrDefault(a => a.Adventure == adventure && a.Mode == mode);
+            return record ?? new RetailAdventureRecord { Adventure = adventure, Mode = mode };
+        }
+    }
+
+    /// <summary>The directory of the save in memory (the profile it belongs to), or null.</summary>
+    internal static string LoadedDirectory { get { lock (Gate) return loadedDirectory; } }
+
+    /// <summary>Applies a change and commits it; on any throw (the commit included) the save goes back to its copy.</summary>
+    internal static void Mutate(Action<RetailAdventureSave> change)
+    {
+        lock (Gate)
+        {
+            var loaded = Save ?? throw new InvalidOperationException("No profile is open.");
+            var snapshot = RetailAdventureStore.Clone(loaded);
+            try
+            {
+                change(loaded);
+                RetailAdventureStore.Save(loadedDirectory, loaded);
+            }
+            catch
+            {
+                RetailAdventureStore.Restore(loaded, snapshot);
+                throw;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A run left InMatch with no fight staged (a record that failed every attempt, a stage that never started): restaged at
+    /// its pre-match, as a load would.
+    /// </summary>
+    internal static void RestageStale(string adventure, int mode)
+    {
+        if (InRetailMatch || LocalLadder.Screen != "Menu" || LocalLadder.Profile?.HasPendingMatch != false) return;
+        var record = Record(adventure, mode);
+        if (record?.Run == null || record.Run.Phase != RetailPhase.InMatch) return;
+        Mutate(s => { var r = s.For(adventure, mode); if (r.Run?.Phase == RetailPhase.InMatch) r.Run.Phase = RetailPhase.PreMatch; });
+        Log?.Invoke(adventure + " stale fight restaged at round " + RetailRun.Round(record.Run));
+    }
+
+    // ------------------------------------------------------------------ run API (NativeAdventureDriver)
+
+    /// <summary>
+    /// Starts and commits a run of <paramref name="cls"/> (the data's class name) on a random seed. A finished run still on
+    /// the record (its end screen not dismissed) is replaced: its end was already recorded. Null on success, else the refusal.
+    /// </summary>
+    internal static string NewRun(string adventure, int mode, string cls)
+    {
+        var run = Rules(adventure);
+        if (run == null) return "This adventure is unavailable.";
+        try
+        {
+            var record = Record(adventure, mode);
+            if (record == null) return "No profile is open.";
+            if (record.Run != null && record.Run.Active) return "A run is already in progress.";
+            long seed = DungeonRunRuntime.RandomSeed();
+            RetailRunState state = null;
+            Mutate(s => { state = run.NewRun(cls, seed); s.For(adventure, mode).Run = state; });
+            Log?.Invoke(adventure + " new run class=" + state.Class + " seed=" + seed + " bosses=" + string.Join(",", state.Bosses));
+            return null;
+        }
+        catch (ArgumentException refusal) { return refusal.Message; }
+        catch (InvalidOperationException refusal) { return refusal.Message; }
+        catch (Exception failure) { return "The run could not start: " + failure.Message; }
+    }
+
+    /// <summary>Takes offer <paramref name="index"/> of the open "treasure" (passive or treasure) or "loot" offer, committed.</summary>
+    internal static void Pick(string adventure, int mode, string kind, int index)
+    {
+        var run = Rules(adventure) ?? throw new InvalidOperationException("This adventure is unavailable.");
+        Mutate(s =>
+        {
+            var state = s.For(adventure, mode).Run ?? throw new InvalidOperationException("No run in progress.");
+            if (kind == RetailKeys.PickTreasure) run.PickTreasure(state, index);
+            else if (kind == RetailKeys.PickLoot) run.PickLoot(state, index);
+            else throw new ArgumentException("Unknown pick kind " + kind + ".");
+        });
+        Log?.Invoke(adventure + " pick " + kind + " " + index);
+    }
+
+    /// <summary>Keeps one of the client's own client-key writes (map §F: seen flags), replayed on every later visit.</summary>
+    internal static void KeepClientWrite(string adventure, int mode, int subkey, long[] values)
+    {
+        Mutate(s =>
+        {
+            var keys = s.For(adventure, mode).Progress.ClientKeys;
+            var row = keys.FirstOrDefault(k => k.Subkey == subkey);
+            if (row == null) keys.Add(row = new RetailKey { Subkey = subkey });
+            row.Values = (values ?? new long[0]).ToList();
+        });
+    }
+
+    /// <summary>
+    /// The client dismissed the run end (map §C.4: HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE on the server key): the ended run's
+    /// record is cleared (its end was recorded when the fight ended). False when there was no ended run.
+    /// </summary>
+    internal static bool ClearEndedRun(string adventure, int mode)
+    {
+        var record = Record(adventure, mode);
+        if (record?.Run == null || record.Run.Active) return false;
+        Mutate(s => { var r = s.For(adventure, mode); if (r.Run != null && !r.Run.Active) r.Run = null; });
+        Log?.Invoke(adventure + " run end seen: the run record is cleared");
+        return true;
+    }
+
+    // ------------------------------------------------------------------ the fight
+
+    private static readonly object FightGate = new object();
+    // The adventure and mode of the fight staged now (set by PrepareFight, cleared on its outcome or a refusal).
+    private static string fightAdventure;
+    private static int fightMode;
+    private static bool inMatch, returnToAdventure;
+    private static string reopenAdventure;
+    private static int reopenMode;
+    private static readonly List<RetailGrant> pendingRewards = new List<RetailGrant>();
+
+    /// <summary>What LocalLadder.StartRetailRun stages: the plan, the boss, the seed and the boss card back.</summary>
+    internal sealed class StagedFight
+    {
+        internal RunMatchPlan Plan;
+        internal DungeonRunBossPilot Boss;
+        internal int Seed, DeckMax;
+        internal int? BossCardBack;
+        internal Action OnStaged;
+    }
+
+    /// <summary>
+    /// Starts the current round's fight of (<paramref name="adventure"/>, <paramref name="mode"/>): null, or why not (nothing
+    /// changed then).
+    /// </summary>
+    internal static string StartFight(string adventure, int mode)
+    {
+        lock (FightGate) { fightAdventure = adventure; fightMode = mode; }
+        string refusal = LocalLadder.StartRetailRun();
+        if (refusal != null) Log?.Invoke(adventure + " fight refused: " + refusal);
+        return refusal;
+    }
+
+    /// <summary>LocalLadder.StartRetailRun: the staged fight's plan and what to do once it is staged. Throws a refusal.</summary>
+    internal static StagedFight PrepareFight()
+    {
+        string adventure; int mode;
+        lock (FightGate) { adventure = fightAdventure; mode = fightMode; }
+        var run = Rules(adventure) ?? throw new InvalidOperationException("This adventure is unavailable: "
+            + string.Join("; ", DisabledReasons(adventure).Take(3)));
+        var state = Record(adventure, mode)?.Run ?? throw new InvalidOperationException("No run in progress.");
+        if (state.Phase != RetailPhase.PreMatch) throw new InvalidOperationException("The run is not ready for a fight (" + state.Phase + ").");
+        var plan = run.BuildPlan(state);
+        var boss = run.CurrentBossRow(state);
+        var pilot = DungeonRunBossPilot.Build(boss, plan, run.Shared.Data, runClasses: new[] { state.Class });
+        int seed = RetailRun.MatchSeed(state);
+        // Retail has no run-deck cap: the match takes the deck as it is (10 at the start).
+        int deckMax = Math.Max(DungeonRun.LegacyDeckMax, state.Deck.Count);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal) { [boss.HeroCard] = boss.Name };
+        foreach (var form in boss.Forms.Where(f => f.Hero != null)) names[form.Hero] = boss.Name;
+        return new StagedFight
+        {
+            Plan = plan, Boss = pilot, Seed = seed, DeckMax = deckMax, BossCardBack = run.Data.BossCardBack,
+            OnStaged = () =>
+            {
+                // Only once the fight is staged: a refusal before leaves the run at pre-match with nothing to undo. The match is
+                // staged now, so a failed commit is logged, not thrown (as the combined mode): memory says InMatch, and a restart
+                // resumes the round's pre-match either way.
+                lock (FightGate) inMatch = true;
+                lock (Gate)
+                {
+                    run.BeginMatch(Save.For(adventure, mode).Run);
+                    try { RetailAdventureStore.Save(loadedDirectory, save); }
+                    catch (Exception failure) { Log?.Invoke(adventure + " commit failed at fight start: " + failure.Message); }
+                }
+                DungeonRunRuntime.BeginMatchNames(names);
+                Log?.Invoke(adventure + " fight round=" + RetailRun.Round(state) + " boss=" + boss.Id + " seed=" + seed + " attempt=" + state.Attempt
+                    + " heroHealth=" + plan.PlayerHeroHealth + " bossHealth=" + plan.BossHealth + " manaBonus=" + plan.BossStartManaBonus
+                    + " deck=" + state.Deck.Count + " passives=" + state.Passives.Count);
+            },
+        };
+    }
+
+    /// <summary>A fight that was not staged, or whose record failed every attempt: the match names end; nothing is recorded.</summary>
+    internal static void FightNotStarted()
+    {
+        lock (FightGate) inMatch = false;
+        DungeonRunRuntime.EndMatch();
+    }
+
+    /// <summary>A retail fight is staged or being played (its outcome not yet recorded).</summary>
+    internal static bool InRetailMatch { get { lock (FightGate) return inMatch; } }
+
+    /// <summary>
+    /// Records the staged fight's outcome and commits the sidecar (before the flagged Pending is dropped, as the combined mode).
+    /// A won round counts a boss win; a run end counts the run and grants its rewards once (the card back through the profile's
+    /// receipt, owed rewards on the record); what was granted is queued for the driver (<see cref="TakePendingRewards"/>).
+    /// </summary>
+    internal static void RecordFightOutcome(DungeonRunOutcome outcome, RunMatchResult result, RunMatchEnd end)
+    {
+        string adventure; int mode;
+        lock (FightGate) { adventure = fightAdventure; mode = fightMode; }
+        var run = Rules(adventure) ?? throw new InvalidOperationException("This adventure is unavailable.");
+        RetailProgressRules.FightRecord fight = null;
+        RetailRunState state = null;
+        Mutate(s =>
+        {
+            var record = s.For(adventure, mode);
+            state = record.Run ?? throw new InvalidOperationException("No run in progress.");
+            if (state.Phase != RetailPhase.InMatch) throw new InvalidOperationException("The run is not in a fight.");
+            fight = RetailProgressRules.RecordFight(run, record, outcome, result, end, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+        });
+        FightNotStarted();
+        foreach (string note in fight.Notes) Log?.Invoke(adventure + " match result: " + note);
+        Log?.Invoke(adventure + " fight recorded: " + outcome + " -> " + state.Phase + " wins=" + state.Wins
+            + (state.Phase == RetailPhase.Lost ? " lostTo=" + state.LostTo : ""));
+        GrantRewards(adventure, mode, run, fight.Grants);
+    }
+
+    // The card back goes to the profile through its receipt (granted once per adventure reward, whatever the sidecar says), so a
+    // failure between the two commits is healed on the next run end or visit (EnsureGranted).
+    private static void GrantRewards(string adventure, int mode, RetailRun run, IEnumerable<RetailGrant> grants)
+    {
+        foreach (var grant in grants)
+        {
+            if (grant.Kind == RetailGrant.KindCardBack)
+            {
+                bool granted = false;
+                try { granted = LocalLadder.Profile?.GrantAdventureCardBack(adventure, RewardKey(run), grant.CardBackId) == true; }
+                catch (Exception failure) { Log?.Invoke(adventure + " card back " + grant.CardBackId + " grant failed (retried on the next visit): " + failure.Message); }
+                Log?.Invoke(adventure + " card back " + grant.CardBackId + (granted ? " granted" : " already owned through its receipt"));
+                if (granted) lock (FightGate) pendingRewards.Add(grant);
+            }
+            else
+            {
+                Log?.Invoke(adventure + " owed reward recorded: " + grant.OwedId);
+                lock (FightGate) pendingRewards.Add(grant);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The sidecar says the card back was granted but the profile has no receipt row (a failure between the two commits): grant
+    /// it now. Called on each driver visit.
+    /// </summary>
+    internal static void EnsureGranted(string adventure, int mode)
+    {
+        var run = Rules(adventure);
+        var record = Record(adventure, mode);
+        var back = run?.Data.Rewards?.CardBack;
+        var profile = LocalLadder.Profile;
+        if (back == null || record?.Progress?.CardBackGranted != true || profile == null) return;
+        string reward = RewardKey(run);
+        if (profile.AdventureGrants.Any(g => g.Adventure == adventure && g.Reward == reward)) return;
+        GrantRewards(adventure, mode, run, new[] { new RetailGrant { Kind = RetailGrant.KindCardBack, CardBackId = back.Id } });
+    }
+
+    // The profile receipt's reward name: the data's card-back name as a key ("Candle King" -> "candle-king").
+    private static string RewardKey(RetailRun run) =>
+        (run.Data.Rewards.CardBack.Name ?? "card-back").Trim().ToLowerInvariant().Replace(' ', '-');
+
+    /// <summary>LocalLadder.FinishDungeonRun, once the fight is closed: route the result to the HUB and re-enter the adventure.</summary>
+    internal static void FightClosed()
+    {
+        lock (FightGate)
+        {
+            returnToAdventure = true;
+            reopenAdventure = fightAdventure;
+            reopenMode = fightMode;
+        }
+    }
+
+    /// <summary>One-shot (NativeUIProbe's finished-match route): the next route goes to the HUB, not the deck picker.</summary>
+    internal static bool TakeReturnToAdventure() { lock (FightGate) { bool value = returnToAdventure; returnToAdventure = false; return value; } }
+
+    /// <summary>One-shot (the driver, at a stable HUB): the adventure to re-enter after a fight, or null.</summary>
+    internal static bool TakeReopen(out string adventure, out int mode)
+    {
+        lock (FightGate)
+        {
+            adventure = reopenAdventure; mode = reopenMode;
+            reopenAdventure = null;
+            return adventure != null;
+        }
+    }
+
+    internal static bool ReopenPending { get { lock (FightGate) return reopenAdventure != null; } }
+
+    /// <summary>The rewards granted since the last call (the driver presents them after the run end is dismissed).</summary>
+    internal static List<RetailGrant> TakePendingRewards()
+    {
+        lock (FightGate)
+        {
+            var taken = new List<RetailGrant>(pendingRewards);
+            pendingRewards.Clear();
+            return taken;
+        }
+    }
+}

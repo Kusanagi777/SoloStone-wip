@@ -97,4 +97,9 @@ PASS RL5.11 the client key replays the kept client writes by number
 PASS RL5.12 PickFromWrite: CHOSEN_TREASURE [2] is (treasure, 1); [0] is null; CHOSEN_LOOT [3] is (loot, 2); another subkey is null
 PASS RL5.13 the kept-write tables: server picks, the run-end dismissal and the hero class kept, the deck list and retire denied; client marks kept
 PASS RL5.14 after a fight: Picks and PreMatch reopen the playmat, Won and Lost the run end; every abort goes to the HUB keeping the run; the playmat comes first; a profile switch ends an active session
-RESULT 97 passed, 0 failed
+PASS RL6.1 a retail fight returns to the adventure, a combined fight to the run hub
+PASS RL6.2 retail outcomes write retail-adventures.xml only: dungeon-run.xml keeps its bytes, no other file appears  (dungeon-run.xml,retail-adventures.xml)
+PASS RL6.3 RecordFight counts a boss win per win and the run end once: two MAGE boss wins, no run win, lost to round 3's boss, nothing granted
+PASS RL6.4 a fault restages the round with no progress change
+PASS RL6.5 an eight-win run is Won: PRIEST crowned once, eight boss wins, one run win, and no further match starts
+RESULT 102 passed, 0 failed

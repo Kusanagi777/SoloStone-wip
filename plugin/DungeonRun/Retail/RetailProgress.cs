@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Serialization;
+using SabberStoneCore.CardSets.DungeonRun;
 
 // A retail adventure's progress (design 5.2, plan Task 6): crowns, run and boss wins per class, the card-back reward and any
 // owed reward, and the client's own kept save-key writes (seen flags). Pure: the runtime stores it in retail-adventures.xml
@@ -67,6 +68,36 @@ internal static class RetailProgressRules
     internal const string AllClassesWon = "all-classes-won", RunWon = "run-won";
 
     internal static void RecordBossWin(RetailProgress p, string cls) => Bump(p.BossWins, cls);
+
+    /// <summary>What one recorded fight changed: the refused match-result parts and the rewards granted now.</summary>
+    internal sealed class FightRecord
+    {
+        internal List<string> Notes = new List<string>();
+        internal List<RetailGrant> Grants = new List<RetailGrant>();
+        internal bool RunEnded;
+    }
+
+    /// <summary>
+    /// Records the fight of <paramref name="record"/>'s run (InMatch): the run's outcome (<see cref="RetailRun.RecordOutcome"/>),
+    /// a boss win for the class on a won round, and, when the run ended now, its end (<see cref="RecordRunEnd"/>: crown, card
+    /// back, owed rewards, each once). The caller commits the record (retail-adventures.xml only).
+    /// </summary>
+    internal static FightRecord RecordFight(RetailRun rules, RetailAdventureRecord record, DungeonRunOutcome outcome, RunMatchResult result,
+        RunMatchEnd end, string utc)
+    {
+        var s = record?.Run ?? throw new InvalidOperationException("No run in progress.");
+        if (record.Progress == null) record.Progress = new RetailProgress();
+        int wins = s.Wins;
+        var fight = new FightRecord();
+        fight.Notes.AddRange(rules.RecordOutcome(s, outcome, result, end));
+        if (s.Wins > wins) RecordBossWin(record.Progress, s.Class);
+        if (!s.Active)
+        {
+            fight.RunEnded = true;
+            fight.Grants.AddRange(RecordRunEnd(rules.Data, record.Progress, s, utc));
+        }
+        return fight;
+    }
 
     /// <summary>
     /// Records the end of <paramref name="s"/> (Won or Lost): a won run counts for its class and crowns it; then the card back

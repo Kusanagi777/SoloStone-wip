@@ -575,7 +575,11 @@ public sealed class NativeMatch
     /// </summary>
     internal RunMatchEnd DungeonRunEnd => IsDungeonRun && Game != null ? DungeonRunSetup.Harvest(Game) : null;
 
-    internal NativeMatch(Action<int, IProtoBuf> send, RunMatchPlan plan, DungeonRunBossPilot boss, int seed, int deckMax = DungeonRun.LegacyDeckMax) : this(send)
+    // A retail adventure fight's boss card back (AdventureData.BossCardBack, client map §G), or null: the usual choice.
+    private readonly int? runBossCardBack;
+
+    internal NativeMatch(Action<int, IProtoBuf> send, RunMatchPlan plan, DungeonRunBossPilot boss, int seed, int deckMax = DungeonRun.LegacyDeckMax,
+        int? bossCardBack = null) : this(send)
     {
         if (plan == null) throw new ArgumentNullException(nameof(plan));
         if (boss == null) throw new ArgumentNullException(nameof(boss));
@@ -592,6 +596,7 @@ public sealed class NativeMatch
         runBossPlan = boss.Plan;
         runBossSecretPrior = boss.SecretPrior;
         opponentDeck = boss.Deck;
+        runBossCardBack = bossCardBack;
         playerHero = plan.PlayerHero;
         playerCards = new List<EngineCard>(plan.PlayerDeck);
         this.seed = seed;
@@ -6213,7 +6218,9 @@ public sealed class NativeMatch
                 {
                     Id = player.PlayerId,
                     GameAccountId = new NativeBnetId { Hi = 0, Lo = (ulong)(index + 1) },
-                    CardBack = player.PlayerId == HumanPlayerId && cosmeticCardBack.HasValue ? cosmeticCardBack.Value : npcPresentation?.CardBack(player.PlayerId, player.CardBack) ?? player.CardBack,
+                    CardBack = player.PlayerId == HumanPlayerId && cosmeticCardBack.HasValue ? cosmeticCardBack.Value
+                        : player.PlayerId == BotPlayerId && runBossCardBack.HasValue ? runBossCardBack.Value
+                        : npcPresentation?.CardBack(player.PlayerId, player.CardBack) ?? player.CardBack,
                     Entity = entity
                 };
             }).ToList()
