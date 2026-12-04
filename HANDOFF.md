@@ -507,6 +507,81 @@ design section P:
     including after a crafting, golden-upgrade and mass-disenchant attempt in the editor (each refused with
     'Crafting is off while you build a Dungeon Run deck.'). If it fails: send which one; this is a bug.
 
+### 3.7 Retail Dungeon Run (Kobolds & Catacombs, `wip/retail-dr`; the owner's live test is open)
+
+The owner opens retail Dungeon Run (AdventureDbId 414, LOOT, DUNGEON_CRAWL) from the client's own Solo Adventures
+screen and plays it as retail. Spec `docs/superpowers/specs/2026-12-04-retail-solo-adventures-design.md` (steps 0-1),
+plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
+`docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md` (§A-§H, binding for every client member used).
+- Built and tested here (suite `verify/suites/adv/c-retail-loot`, RL1-RL6, 102 checks; `c-retail-loot-run`, whole runs
+  with the fair AI on both sides):
+  - data `data/retail-adventures/loot-v1.json` (every value names its source) and its loader and validator
+    (`plugin/DungeonRun/Retail/RetailAdventureData.cs`, `RetailAdventureValidator.cs`); the 11 restored authentic boss
+    decks (every card already scripted, no engine change);
+  - the run rules (`RetailRun.cs`: 9 classes, 10-card starters, 8 rounds from the 48 bosses, Health 15 +5 per win,
+    passives after rounds 1 and 5, treasures after 3 and 7, a loot pick after every won round but the last, final boss
+    +2 Mana, a loss or a tie ends the run), progress and rewards (`RetailProgress.cs`: crowns per class, the Candle
+    King card back 119 once on the ninth distinct class's win), the sidecar save `retail-adventures.xml`
+    (`RetailAdventureStore.cs`), the projection onto the client's LOOT save keys and the driver's decisions
+    (`RetailKeys.cs`);
+  - boss encounter fields as one helper shared with the combined mode (`DungeonRun.ApplyBossFields`, no behaviour
+    change); the adventure card-back grant on the profile (`LocalProfile.GrantAdventureCardBack`, own receipt).
+- Built, compiled against the owner's references, not run here: `plugin/RetailAdventureRuntime.cs` (staging through
+  `LocalLadder.StartRetailRun` on the combined mode's match path), `plugin/NativeAdventureDriver.cs` (the shared
+  dungeon-crawl driver: LOOT keys answered in the client's memory cache only, playmat picks and Play hooked, re-entry
+  after each fight), `plugin/NativeAdventureChooser.cs` (the HUB's Modes face opens Solo Adventures). Driver log lines
+  are `LogWarning` prefixed `RETAIL_ADVENTURE`. `[Adventures] UnlockEverything` (OfflineProbe config) ships off.
+- Owner rulings applied (2026-12-04, Q1-Q10 and the Treasure Vault; each is a data source "owner 2026-12-04 Qn"):
+  uniform boss draw (weight field kept); round-1 boss decks are exactly the wiki's 10 cards; boss Health 20 in rounds 2
+  and 3, 40 in round 5, the hero card's value elsewhere; the wiki's round list (Tad in round 6); the client's own entry
+  gate; no boss repeats in a run; a tie is a loss; the basic Hero Power, upgraded to the owner's listed forms (Justicar's
+  Ring); final boss 2 extra Mana; loot crates with a synergy bias; three distinct unowned treasures, the Vault's Coffers
+  draw from the 31; no packs owed (crowns and the Candle King only); combined-mode boss decks unchanged; the Treasure
+  Vault is a room (seven Coffers, the boss plays nothing, its Hero Power at 5 Mana ends the level in the player's win).
+- Open owner question and provisional entry (1, `provisional` in the data file; c-retail-loot's `OpenQuestions` pins
+  the count): `loot.weighting`, the reading of Q8: crate weight = 1 + the number of distinct cards of the crate's pool
+  already in the deck, three crates drawn without replacement, each crate's three cards drawn with replacement.
+- Owed rewards: none (Q10).
+- Known deviations from retail:
+  - after a fight the result routes to the HUB and the driver re-enters the playmat from there (retail returns to the
+    adventure directly); Back on the playmat goes to the HUB (retail: to the chooser);
+  - `IsAdventureEventActive` reads true for retail-ruled adventures during a chooser or driver session (map §H.3);
+  - the retail run deck cap is max(40, deck size) (retail has none; the native match needs one);
+  - the player always goes first, without the Coin (research §6);
+  - the reward popup is in memory: a restart before the run-end screen is dismissed shows the graveyard again but not
+    the card-back popup (the card back is owned either way);
+  - the client's own all-classes popup counts Demon Hunter and never fires for nine classes (map §H.6); the no-run
+    playmat shows the placeholder Giant Rat card (map §H.4); Tad's Sunken Chest / Tad's Pole drops are not in the data.
+- Not run here (client tier, for the owner's PC): `native-bindings` and `engine-proof-client` (`python tests/run.py
+  --client <Hearthstone folder>`).
+- The owner's live test (`SoloStone.exe dev-update <folder>` with `SoloStone.Plugin.dll` and `SabberStoneCore.dll` from
+  the Installer build; start with `UnlockEverything` off; send back every `RETAIL_ADVENTURE` line):
+  1. The HUB's Modes face shows and opens Solo Adventures; Dungeon Run is listed and choosable. On a fresh profile the
+     client's own gate (every class, Demon Hunter and Death Knight included, at hero level > 0; map §H.2) may read
+     locked: note it, then retry with `UnlockEverything` on. LOOT's events read active (map §H.3).
+  2. With no run: the playmat comes first; Play opens the class tray with 9 classes (no Demon Hunter, no Death
+     Knight); Choose starts a run (`DeckPickerTrayDisplay.PlayGame` hook; the spike never covered the tray); Back on
+     the tray returns to the playmat.
+  3. Play on the playmat starts a local match from the adventure scene against the round's boss (15 Health, the class
+     Hero Power, the boss's card back 119); after the match the playmat comes back (through the HUB) with the next boss.
+  4. The picks after rounds 1 and 5 (passives), 3 and 7 (treasures) and the loot picks: three options each, the chosen
+     one in the deck list once (watch for a doubled entry after a pick: the DECK_CARD_LIST rewrite after a pick is
+     unproven), Health +5 per win, the final boss with 2 extra Mana.
+  5. A lost run: the graveyard screen, its dismissal, the next visit offers a new run.
+  6. A restart mid-run (on the playmat, with an offer open, and mid-match): the same round, boss, deck and Health; an
+     open offer shows the same three options; nothing granted twice.
+  7. A won run: the crown on the class tray; the ninth distinct class's win grants the Candle King once (popup).
+  8. Fan-made modes still opens the combined picker; `dungeon-run.xml` is untouched by retail play.
+- Suites at the close-out (2026-12-04, before the review): the 18 `tests/run.py` suites of the close-out list and
+  progression pass (progression with its root-only "unreadable profiles folder" check skipped locally: the container
+  runs as root; native-bindings-logic needed a stand-in for `NativeAdventureChooser`, fixed); `verify/bin/build-all.sh`
+  clean; `runs.sh 1 all`: c-retail-loot 102 / 0 and 0 differing lines; 33 entries differ from `verify/baseline/runs`
+  (c-enc-model 2 lines, c-sched-9 6, the c-enc-07..25 families, c-catalog's stale-catalog failure, ...), and every one
+  of them prints exactly the same at the base 144fb9b (rebuilt and rerun in a worktree): they come from the card waves
+  after the 0.4.0 baseline, not from this branch, and the baselines were not re-recorded. The plugin check (Installer
+  and default builds against the owner's references, Mono guard) passes at 76 warnings (Task 1's count). Not run:
+  `bp.sh` for the LOOT encounter modes and Task 8's harness with N=3.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
