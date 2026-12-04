@@ -7,6 +7,8 @@ using System.Linq;
 // (plan docs/superpowers/plans/2026-12-04-dungeon-run-retail.md).
 //   RL1  the shipped run definition (data/retail-adventures/loot-v1.json + buckets.json "Dungeon Run") parses, carries the
 //        design-pinned values and the owner's rulings of 2026-12-04, and validates against the shared encounters
+//   RL2  the authentic boss decks the retail run restores (bossDecks): sourced, engine-known and implemented, admitted for a
+//        boss, deck-legal, 10 to 60 cards; the combined mode's encounters-v1.json is untouched
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -26,7 +28,7 @@ void Guard(string name, Action body)
 }
 
 // The number of open owner questions the file still carries as provisional entries. Lowered as rulings land.
-const int OpenQuestions = 1;
+const int OpenQuestions = 2;
 string[] nineClasses = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" };
 
 // ------------------------------------------------------------ RL1 the run definition
@@ -77,14 +79,13 @@ Guard("RL1", () =>
     Check("RL1.15 every source reference resolves, and every source is a URL, a client row or an owner ruling",
         unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30, string.Join("; ", unresolved));
     var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
-    Check("RL1.16 the owner's rulings are recorded as sources \"owner 2026-12-04 ...\" (Q1, Q3-Q10)",
-        owner.Count == 9 && owner.All(s => s.Value.StartsWith("owner 2026-12-04 Q", StringComparison.Ordinal)), string.Join(",", owner.Select(s => s.Key)));
+    Check("RL1.16 the owner's rulings are recorded as sources \"owner 2026-12-04 ...\" (Q1-Q10)",
+        owner.Count == 10 && owner.All(s => s.Value.StartsWith("owner 2026-12-04 Q", StringComparison.Ordinal)), string.Join(",", owner.Select(s => s.Key)));
     Check("RL1.17 provisional entries equal the open questions (" + OpenQuestions + ")", d.Provisional.Count == OpenQuestions,
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     Check("RL1.18 the buckets are 108: 12 per class, from buckets.json's \"Dungeon Run\" block, titles LOOTA_<Class>_*",
         d.Buckets.Count == 108 && nineClasses.All(c => d.BucketsOf(c).Count() == 12)
             && d.Buckets.All(b => b.Title.StartsWith("LOOTA_", StringComparison.Ordinal) && b.Members.Count > 0));
-    Check("RL1.19 bossDecks is empty before Task 3", d.BossDecks.Count == 0);
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
     Check("RL1.20 Validate with clientKnows = _ => true returns no errors", errors.Count == 0, string.Join(" | ", errors.Take(12)) + (errors.Count > 12 ? " | ... " + errors.Count : ""));
 
@@ -113,6 +114,45 @@ Guard("RL1", () =>
     try { RetailAdventureData.Parse(lootJson.Replace("\"health\":", "\"hp\":"), bucketsJson); }
     catch (InvalidDataException ex) { missing = ex.Message; }
     Check("RL1.26 Parse of a file without \"health\" throws InvalidDataException naming the key", missing != null && missing.Contains("health"), missing ?? "no throw");
+});
+
+// ------------------------------------------------------------ RL2 the restored boss decks
+Guard("RL2", () =>
+{
+    var d = Load();
+    string[] restored = { "loot_06_blackseed", "loot_10_graves", "loot_18_giant_rat", "loot_29_blackseed", "loot_36_ixlid", "loot_41_whompwhisker",
+        "loot_42_jari", "loot_43_jeeru", "loot_44_wee_whelp", "loot_45_bink", "loot_54_kay" };
+    Check("RL2.1 bossDecks restores exactly the eleven non-authentic LOOT decks the research lists (the Vault stays provisional)",
+        d.BossDecks.Keys.OrderBy(k => k, StringComparer.Ordinal).SequenceEqual(restored) && d.Provisional.Any(p => p.Path == "bossDecks.loot_52_vault"),
+        string.Join(",", d.BossDecks.Keys));
+    foreach (var pair in d.BossDecks.OrderBy(p => p.Key, StringComparer.Ordinal))
+    {
+        var problems = new List<string>();
+        if (string.IsNullOrEmpty(pair.Value.Source) || !d.Sources.TryGetValue(pair.Value.Source, out string src) || !src.StartsWith("https://", StringComparison.Ordinal))
+            problems.Add("source " + pair.Value.Source);
+        foreach (var id in pair.Value.Cards.Distinct())
+        {
+            SabberStoneCore.Model.Card card = null;
+            try { card = SabberStoneCore.Model.Cards.FromId(id); } catch (Exception) { }
+            if (card == null) { problems.Add(id + " unknown"); continue; }
+            if (!card.Implemented) problems.Add(id + " not implemented");
+            var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Boss, null, true);
+            if (!verdict.Admitted) problems.Add(id + " not admitted for a boss (" + verdict.Reason + ")");
+        }
+        problems.AddRange(SabberStoneCore.Actions.FabledRules.DeckErrors(pair.Value.Cards));
+        int n = pair.Value.Cards.Count;
+        if (n < 10 || n > 60) problems.Add(n + " cards");
+        Check("RL2.2 " + pair.Key + ": " + n + " cards, sourced, every card known, implemented, admitted for a boss, deck-legal", problems.Count == 0, string.Join("; ", problems));
+    }
+    Check("RL2.3 the round-1 decks are exactly 10 distinct cards (owner Q2); the others 30",
+        new[] { "loot_18_giant_rat", "loot_44_wee_whelp", "loot_45_bink" }.All(k => d.BossDecks[k].Cards.Count == 10 && d.BossDecks[k].Cards.Distinct().Count() == 10)
+            && d.BossDecks.Where(p => !p.Key.StartsWith("loot_18", StringComparison.Ordinal) && !p.Key.StartsWith("loot_44", StringComparison.Ordinal)
+                && !p.Key.StartsWith("loot_45", StringComparison.Ordinal)).All(p => p.Value.Cards.Count == 30));
+    string sha;
+    using (var h = System.Security.Cryptography.SHA256.Create())
+        sha = string.Concat(h.ComputeHash(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, "dungeon-run/encounters-v1.json"))).Select(b => b.ToString("x2")));
+    Check("RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base (the combined mode's decks are unchanged)",
+        sha == "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5", sha);
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
