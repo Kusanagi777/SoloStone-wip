@@ -113,6 +113,15 @@ internal sealed class RetailBossDeck
     internal string Source;
 }
 
+/// <summary>
+/// How one encounter is played in this adventure beyond its shared row (an owner ruling): <see cref="Rule"/> "room" is the
+/// engine's room rule (the boss draws and plays no card: the Treasure Vault), which the encounter's row must carry.
+/// </summary>
+internal sealed class RetailEncounterRule
+{
+    internal string Rule, Note, Source;
+}
+
 /// <summary>A value used until the owner rules: its JSON path and the question.</summary>
 internal sealed class RetailProvisional
 {
@@ -126,6 +135,7 @@ internal sealed class RetailAdventureData
     internal const string KindPassive = "passive", KindTreasure = "treasure";
     internal const string HealthPrinted = "printed", HealthPerRound = "per-round";
     internal const string WeightingUniform = "uniform", WeightingSynergy = "synergy";
+    internal const string RuleRoom = "room";
 
     internal string Id;
     internal int AdventureDbId, ModeId, AdventureDataId, BossCardBack;
@@ -149,6 +159,8 @@ internal sealed class RetailAdventureData
     internal string EntryGate;
     internal RetailRewards Rewards;
     internal Dictionary<string, RetailBossDeck> BossDecks = new Dictionary<string, RetailBossDeck>(StringComparer.Ordinal);
+    /// <summary>Per-encounter rulings ("encounterRules", optional).</summary>
+    internal Dictionary<string, RetailEncounterRule> EncounterRules = new Dictionary<string, RetailEncounterRule>(StringComparer.Ordinal);
     internal List<RetailProvisional> Provisional = new List<RetailProvisional>();
     internal Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Every source reference in the file: (JSON path, source key). The validator resolves each.</summary>
@@ -329,6 +341,15 @@ internal sealed class RetailAdventureData
             var row = Obj(pair.Value, at);
             d.BossDecks[pair.Key] = new RetailBossDeck { Cards = Strings(row, "cards", at), Source = SourceOf(d, row, at) };
         }
+
+        if (root.TryGetValue("encounterRules", out object rules) && rules != null)
+            foreach (var pair in Obj(rules, "encounterRules"))
+            {
+                string at = "encounterRules." + pair.Key;
+                var row = Obj(pair.Value, at);
+                d.EncounterRules[pair.Key] = new RetailEncounterRule { Rule = Text(row, "rule", at), Note = Text(row, "note", at, false), Source = SourceOf(d, row, at) };
+                if (d.EncounterRules[pair.Key].Rule != RuleRoom) throw Bad(at + ".rule", "expected \"room\"");
+            }
 
         i = 0;
         foreach (var row in Rows(root, "provisional", ""))

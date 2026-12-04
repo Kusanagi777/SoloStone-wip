@@ -844,14 +844,17 @@
       "source": "w-graves"
     }
   },
+  "encounterRules": {
+    "loot_52_vault": {
+      "rule": "room",
+      "note": "The Vault plays nothing: it starts with seven Treasure Coffers in play, each putting a random playable treasure (of the 31) into the player's Dungeon Run deck when destroyed; at 5 Mana its Hero Power ends the level in the player's victory. Its engine deck is never drawn or played.",
+      "source": "owner-vault"
+    }
+  },
   "provisional": [
     {
       "path": "loot.weighting",
       "question": "Owner Q8 ruled a synergy bias on crate offers; the reading applied is crate weight = 1 + (distinct cards of the crate's pool already in the deck), three crates drawn without replacement. Confirm the reading (flag for the handoff)."
-    },
-    {
-      "path": "bossDecks.loot_52_vault",
-      "question": "Treasure Vault: retail has no deck (it starts with seven 0/10 Treasure Coffers, wiki Treasure_Vault); a match deck must hold 10 to 60 cards, so the encounter keeps encounters-v1.json's curated 10 x LOOTA_BOSS_52t deck. Rule how the Vault's empty deck is played."
     }
   ],
   "sources": {
@@ -882,6 +885,7 @@
     "owner-q6": "owner 2026-12-04 Q6: each class's basic Hero Power; Justicar's Ring upgrades to the forms in the owner's image (AT_132_*)",
     "owner-q7": "owner 2026-12-04 Q7: the final boss gets 2 extra Mana Crystals (3 on its first turn)",
     "owner-q8": "owner 2026-12-04 Q8: three different crates from the class's 12, each crate's three cards drawn uniformly, no round scaling, with a synergy bias toward crates sharing cards with the deck",
-    "owner-q9": "owner 2026-12-04 Q9: three distinct treasure options not already owned; the Treasure Vault's Coffers draw from the 31 treasures"
+    "owner-q9": "owner 2026-12-04 Q9: three distinct treasure options not already owned; the Treasure Vault's Coffers draw from the 31 treasures",
+    "owner-vault": "owner 2026-12-04 Treasure Vault: the boss plays nothing; seven Treasure Coffers in play, each adds a random playable treasure (the 31) to the Dungeon Run deck; at 5 Mana its Hero Power ends the level in the player's victory; no deck is ever played"
   }
 }

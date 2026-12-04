@@ -31,7 +31,7 @@ void Guard(string name, Action body)
 }
 
 // The number of open owner questions the file still carries as provisional entries. Lowered as rulings land.
-const int OpenQuestions = 2;
+const int OpenQuestions = 1;
 string[] nineClasses = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" };
 
 // ------------------------------------------------------------ RL1 the run definition
@@ -82,8 +82,9 @@ Guard("RL1", () =>
     Check("RL1.15 every source reference resolves, and every source is a URL, a client row or an owner ruling",
         unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30, string.Join("; ", unresolved));
     var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
-    Check("RL1.16 the owner's rulings are recorded as sources \"owner 2026-12-04 ...\" (Q1-Q10)",
-        owner.Count == 10 && owner.All(s => s.Value.StartsWith("owner 2026-12-04 Q", StringComparison.Ordinal)), string.Join(",", owner.Select(s => s.Key)));
+    Check("RL1.16 the owner's rulings are recorded as sources \"owner 2026-12-04 ...\" (Q1-Q10 and the Treasure Vault)",
+        owner.Count == 11 && owner.Count(s => s.Value.StartsWith("owner 2026-12-04 Q", StringComparison.Ordinal)) == 10
+            && owner.Any(s => s.Value.StartsWith("owner 2026-12-04 Treasure Vault", StringComparison.Ordinal)), string.Join(",", owner.Select(s => s.Key)));
     Check("RL1.17 provisional entries equal the open questions (" + OpenQuestions + ")", d.Provisional.Count == OpenQuestions,
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     Check("RL1.18 the buckets are 108: 12 per class, from buckets.json's \"Dungeon Run\" block, titles LOOTA_<Class>_*",
@@ -109,6 +110,13 @@ Guard("RL1", () =>
     Check("RL1.23 an encounter with flag persistentDamage gives an error", e3.Any(e => e.Contains("loot_45_bink") && e.Contains("persistentDamage")), string.Join(" | ", e3));
     var e4 = RetailAdventureValidator.Validate(Load(), shared, id => id != "LOOTA_Mage_24");
     Check("RL1.24 a bucket title the client does not know gives an error naming it", e4.Any(e => e.Contains("LOOTA_Mage_24") && e.Contains("client")), string.Join(" | ", e4));
+    var vaultRow = shared.Boss("loot_52_vault");
+    vaultRow.Flags.Remove(DungeonRunEncounterData.Room);
+    List<string> e6;
+    try { e6 = RetailAdventureValidator.Validate(Load(), shared, _ => true); }
+    finally { vaultRow.Flags.Add(DungeonRunEncounterData.Room); }
+    Check("RL1.27 a room encounter (the Treasure Vault) whose row lacks the room flag gives an error (its deck would be played)",
+        e6.Any(e => e.Contains("loot_52_vault") && e.Contains("room")), string.Join(" | ", e6));
     var bad5 = Load();
     bad5.SourceRefs.Add(new KeyValuePair<string, string>("rounds[0]", "nowhere"));
     var e5 = RetailAdventureValidator.Validate(bad5, shared, _ => true);
@@ -125,8 +133,9 @@ Guard("RL2", () =>
     var d = Load();
     string[] restored = { "loot_06_blackseed", "loot_10_graves", "loot_18_giant_rat", "loot_29_blackseed", "loot_36_ixlid", "loot_41_whompwhisker",
         "loot_42_jari", "loot_43_jeeru", "loot_44_wee_whelp", "loot_45_bink", "loot_54_kay" };
-    Check("RL2.1 bossDecks restores exactly the eleven non-authentic LOOT decks the research lists (the Vault stays provisional)",
-        d.BossDecks.Keys.OrderBy(k => k, StringComparer.Ordinal).SequenceEqual(restored) && d.Provisional.Any(p => p.Path == "bossDecks.loot_52_vault"),
+    Check("RL2.1 bossDecks restores exactly the eleven non-authentic LOOT decks the research lists; the Treasure Vault has none (owner: it plays nothing, a room)",
+        d.BossDecks.Keys.OrderBy(k => k, StringComparer.Ordinal).SequenceEqual(restored) && d.Provisional.All(p => p.Path != "bossDecks.loot_52_vault")
+            && d.EncounterRules.TryGetValue("loot_52_vault", out var vaultRule) && vaultRule.Rule == "room" && d.Sources[vaultRule.Source].StartsWith("owner 2026-12-04 Treasure Vault", StringComparison.Ordinal),
         string.Join(",", d.BossDecks.Keys));
     foreach (var pair in d.BossDecks.OrderBy(p => p.Key, StringComparer.Ordinal))
     {
@@ -303,6 +312,44 @@ Guard("RL3", () =>
     Check("RL3.21 a match's deck add applies on a win and is ignored on a loss",
         won.Deck.Count == n + 1 && won.Deck.Last() == "CS2_029" && lostAdd.Deck.Count == m);
 
+    // The Treasure Vault (owner ruling): it plays nothing; seven Coffers in play add treasures (of the 31) to the run deck; at 5
+    // Mana its power ends the level in the player's victory. A real engine game from the retail plan.
+    var v = AtRound(6); v.Bosses[5] = "loot_52_vault";
+    var vplan = run.BuildPlan(v);
+    var vcfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 7, Shuffle = true, SkipMulligan = false, History = false, Logging = false, FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+    DungeonRunSetup.Configure(vcfg, vplan);
+    var vg = new SabberStoneCore.Model.Game(vcfg);
+    vg.StartGame();
+    DungeonRunSetup.ApplyAfterStart(vg, vplan);
+    vg.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(vg.Player1, new List<int>()));
+    vg.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(vg.Player2, new List<int>()));
+    vg.MainBegin();
+    var vboss = vg.Player2;
+    int deckAtStart = vboss.DeckZone.Count;
+    var coffers = vboss.BoardZone.ToList();
+    Check("RL3.29 the Vault's retail plan: 60 Health, seven Treasure Coffers in play, an empty hand, a deck it never draws or plays, the run player first",
+        vplan.BossHealth == 60 && vplan.EncounterId == "loot_52_vault" && coffers.Count == 7 && coffers.All(m => m.Card.Id == "LOOTA_BOSS_52t") && vboss.HandZone.Count == 0
+            && SabberStoneCore.Actions.EncounterRules.NeverDraws(vboss) && SabberStoneCore.Actions.EncounterRules.PlaysNoCards(vboss) && vg.CurrentPlayer == vg.Player1
+            && vplan.RunContext.TreasurePool.Count == 31, coffers.Count + " coffers, pool " + vplan.RunContext.TreasurePool.Count);
+    void KillCoffer(SabberStoneCore.Model.Entities.Minion m)
+    {
+        new SabberStoneCore.Tasks.SimpleTasks.DestroyTask(SabberStoneCore.Tasks.SimpleTasks.EntityType.TARGET).Process(vg, m.Controller, m.Controller.Hero, m, null);
+        vg.DeathProcessingAndAuraUpdate();
+    }
+    KillCoffer(coffers[0]); KillCoffer(coffers[1]);
+    int turns = 0;
+    while (vg.State != SabberStoneCore.Enums.State.COMPLETE && turns++ < 20) vg.Process(SabberStoneCore.Tasks.PlayerTasks.EndTurnTask.Any(vg.CurrentPlayer));
+    var vend = DungeonRunSetup.Harvest(vg);
+    var vadds = vg.RunResult?.Edits.Where(e => e.Op == RunEdit.OpAdd).Select(e => e.CardId).ToList() ?? new List<string>();
+    Check("RL3.30 at 5 Mana the Vault's power ends the level in the run player's victory (no loss); it drew and played nothing",
+        vg.State == SabberStoneCore.Enums.State.COMPLETE && vg.Player1.PlayState == SabberStoneCore.Enums.PlayState.WON && vend.NoLoss && vboss.BaseMana == 5
+            && vboss.HandZone.Count == 0 && vboss.DeckZone.Count == deckAtStart && vboss.BoardZone.Count == 5, vg.State + " mana " + vboss.BaseMana + " hand " + vboss.HandZone.Count);
+    int vdeck = v.Deck.Count;
+    run.BeginMatch(v);
+    run.RecordOutcome(v, DungeonRunOutcome.Win, vg.RunResult, vend);
+    Check("RL3.31 the two destroyed Coffers' treasures (of the 31) reach the run deck; the round is won and the offers open",
+        vadds.Count == 2 && vadds.All(run.TreasurePool().Contains) && v.Deck.Count == vdeck + 2 && v.Deck.Skip(vdeck).SequenceEqual(vadds) && v.Wins == 6
+            && v.Phase == RetailPhase.Picks, string.Join(",", vadds));
     // The match plan.
     var p = AtRound(4);
     var plan = run.BuildPlan(p);

@@ -123,6 +123,16 @@ internal static class RetailAdventureValidator
             foreach (var id in deck.Value.Cards) Card(id, at, implemented: true);
         }
 
+        // Encounter rulings: a "room" encounter's row must carry the engine's room rule, so its deck is never drawn or played.
+        foreach (var rule in d.EncounterRules)
+        {
+            string at = "encounter rule " + rule.Key;
+            if (!d.Rounds.Any(r => r.Pool.Contains(rule.Key))) errors.Add(at + ": not an encounter of any round");
+            else if (encounters.TryGetValue(rule.Key, out var boss) && rule.Value.Rule == RetailAdventureData.RuleRoom && !boss.HasFlag(DungeonRunEncounterData.Room))
+                errors.Add(at + ": the encounter has no room flag, so its deck would be played");
+            if (d.BossDecks.ContainsKey(rule.Key)) errors.Add(at + ": a room encounter has no restored deck to play");
+        }
+
         // Sources: every reference resolves to a source of an accepted kind.
         foreach (var reference in d.SourceRefs)
         {
