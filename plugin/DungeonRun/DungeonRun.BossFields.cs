@@ -40,7 +40,7 @@ internal sealed partial class DungeonRun
         }
         if (boss.Start != null)
         {
-            IReadOnlyList<Card> CardsOf(List<string> ids) => ids.Select(Cards.FromId).ToList();
+            IReadOnlyList<SabberStoneCore.Model.Card> CardsOf(List<string> ids) => ids.Select(Cards.FromId).ToList();
             plan.Start = new RunStart
             {
                 BossBoard = CardsOf(boss.Start.BossBoard), PlayerBoard = CardsOf(boss.Start.PlayerBoard), BossDeckAdd = CardsOf(boss.Start.BossDeckAdd),

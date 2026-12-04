@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using SabberStoneCore.CardSets.DungeonRun;
 
 // c-retail-loot: the retail Dungeon Run (Kobolds & Catacombs, LOOT 414) rules, data and saves, headless
 // (plan docs/superpowers/plans/2026-12-04-dungeon-run-retail.md).
@@ -9,6 +10,7 @@ using System.Linq;
 //        design-pinned values and the owner's rulings of 2026-12-04, and validates against the shared encounters
 //   RL2  the authentic boss decks the retail run restores (bossDecks): sourced, engine-known and implemented, admitted for a
 //        boss, deck-legal, 10 to 60 cards; the combined mode's encounters-v1.json is untouched
+//   RL3  the run rules (RetailRun): class start, boss draw, Health, picks, outcomes, the match plan
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -153,6 +155,187 @@ Guard("RL2", () =>
         sha = string.Concat(h.ComputeHash(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, "dungeon-run/encounters-v1.json"))).Select(b => b.ToString("x2")));
     Check("RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base (the combined mode's decks are unchanged)",
         sha == "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5", sha);
+});
+
+// ------------------------------------------------------------ RL3 the run rules (RetailRun)
+Guard("RL3", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var mage = d.FindClass("MAGE");
+    var s = run.NewRun("MAGE", 7);
+    Check("RL3.1 NewRun(MAGE, 7): the MAGE starter in order, the data's hero and power, PreMatch at 0 wins",
+        s.Deck.SequenceEqual(mage.Starter) && s.Hero == mage.Hero && s.Power == mage.Power && s.Class == "MAGE" && s.Adventure == "LOOT"
+            && s.Phase == RetailPhase.PreMatch && s.Wins == 0);
+    Check("RL3.2 eight bosses, boss r in round r's pool, all distinct (owner Q5: no repeats)",
+        s.Bosses.Count == 8 && s.Bosses.Select((b, i) => d.Rounds[i].Pool.Contains(b)).All(x => x) && s.Bosses.Distinct().Count() == 8,
+        string.Join(",", s.Bosses));
+    var again = run.NewRun("MAGE", 7);
+    bool differs = Enumerable.Range(1, 20).Any(k => !run.NewRun("MAGE", k).Bosses.SequenceEqual(s.Bosses));
+    Check("RL3.3 the same seed gives the same bosses; some seed of 1-20 differs", again.Bosses.SequenceEqual(s.Bosses) && differs);
+    bool threw = false;
+    try { run.NewRun("DEMONHUNTER", 7); } catch (ArgumentException) { threw = true; }
+    Check("RL3.4 NewRun(DEMONHUNTER) throws ArgumentException", threw);
+    var hp = new List<int>(); var mana = new List<int>();
+    for (int w = 0; w < 8; w++) { var t = run.NewRun("MAGE", 7); t.Wins = w; hp.Add(run.HeroHealth(t)); mana.Add(run.BossManaBonus(t)); }
+    Check("RL3.5 hero Health for wins 0..7 is 15..50 by 5; the boss mana bonus is 2 at wins 7 and 0 before",
+        hp.SequenceEqual(new[] { 15, 20, 25, 30, 35, 40, 45, 50 }) && mana.SequenceEqual(new[] { 0, 0, 0, 0, 0, 0, 0, 2 }), string.Join(",", hp) + " / " + string.Join(",", mana));
+    var healthBad = new List<string>();
+    foreach (var r in d.Rounds)
+        foreach (var id in r.Pool)
+        {
+            var t = run.NewRun("MAGE", 7); t.Wins = r.Round - 1; t.Bosses[r.Round - 1] = id;
+            int expect = r.Round == 2 || r.Round == 3 ? 20 : r.Round == 5 ? 40 : shared.Boss(id).Health ?? SabberStoneCore.Model.Cards.FromId(shared.Boss(id).HeroCard).Health;
+            if (run.BossHealth(t) != expect || expect <= 0) healthBad.Add(r.Round + ":" + id + "=" + run.BossHealth(t) + "/" + expect);
+        }
+    Note("RL3 printed boss Health by round: " + string.Join(" | ", d.Rounds.Select(r => r.Round + ": " + string.Join(",", r.Pool.Select(id => id.Substring(5) + "=" + RetailRun.PrintedHealth(shared.Boss(id)))))));
+    Check("RL3.6 boss Health per pool boss: rounds 2 and 3 are 20, round 5 is 40 (owner Q3), the other rounds the encounter's printed Health",
+        healthBad.Count == 0, string.Join("; ", healthBad.Take(8)));
+
+    // A run walked through its picks.
+    var passives = d.TreasurePools["passives"].Select(t => t.Id).ToList();
+    var mageBuckets = d.BucketsOf("MAGE").ToDictionary(b => b.Title);
+    bool LootOk(RetailRunState x) => x.PendingLoot.Count == 3 && x.PendingLoot.Select(b => b.Title).Distinct().Count() == 3
+        && x.PendingLoot.All(b => mageBuckets.ContainsKey(b.Title) && b.Cards.Count == 3 && b.Cards.All(mageBuckets[b.Title].Members.Contains));
+    void Win(RetailRunState x, RunMatchResult res = null) { run.BeginMatch(x); run.RecordOutcome(x, DungeonRunOutcome.Win, res); }
+    Win(s);
+    Check("RL3.7 a round-1 win: Picks with a passive offer of 3 distinct passives",
+        s.Phase == RetailPhase.Picks && s.Wins == 1 && s.PendingTreasure?.Kind == "passive" && s.PendingTreasure.Offered.Count == 3
+            && s.PendingTreasure.Offered.Distinct().Count() == 3 && s.PendingTreasure.Offered.All(passives.Contains), string.Join(",", s.PendingTreasure?.Offered ?? new List<string>()));
+    Check("RL3.8 the same win offers 3 crates with distinct MAGE titles, each card a member of its crate",
+        LootOk(s), string.Join(" | ", s.PendingLoot.Select(b => b.Title + ":" + string.Join(",", b.Cards))));
+    threw = false;
+    try { run.PickLoot(s, 0); } catch (InvalidOperationException) { threw = true; }
+    Check("RL3.9 PickLoot before PickTreasure throws InvalidOperationException", threw);
+    string passive = s.PendingTreasure.Offered[1];
+    threw = false;
+    try { run.PickTreasure(s, 3); } catch (ArgumentOutOfRangeException) { threw = true; }
+    run.PickTreasure(s, 1);
+    Check("RL3.10 PickTreasure(3) throws ArgumentOutOfRangeException; PickTreasure(1) adds Offered[1] to Passives",
+        threw && s.Passives.SequenceEqual(new[] { passive }) && s.PendingTreasure == null && s.Phase == RetailPhase.Picks);
+    threw = false;
+    try { run.PickLoot(s, 3); } catch (ArgumentOutOfRangeException) { threw = true; }
+    var bundle = s.PendingLoot[0].Cards.ToList();
+    run.PickLoot(s, 0);
+    Check("RL3.11 PickLoot(3) throws ArgumentOutOfRangeException; PickLoot(0) adds its 3 cards; the run is PreMatch",
+        threw && s.Deck.Count == 13 && s.Deck.Skip(10).SequenceEqual(bundle) && s.Phase == RetailPhase.PreMatch && s.PendingLoot.Count == 0);
+    Win(s);
+    Check("RL3.12 a round-2 win offers loot only", s.Phase == RetailPhase.Picks && s.PendingTreasure == null && LootOk(s));
+    run.PickLoot(s, 2);
+    Win(s);
+    var offered3 = s.PendingTreasure?.Offered ?? new List<string>();
+    Check("RL3.13 a round-3 win offers 3 distinct treasures of the 31, none held",
+        s.PendingTreasure?.Kind == "treasure" && offered3.Count == 3 && offered3.Distinct().Count() == 3
+            && offered3.All(id => d.TreasurePools["treasures"].Any(t => t.Id == id)) && LootOk(s), string.Join(",", offered3));
+    int activeAt = offered3.FindIndex(id => !d.FindTreasureEntry(id).Card && shared.FindTreasure(id)?.Active == true);
+    if (activeAt < 0) Note("RL3.14 seed 7 offered no active run treasure at round 3: " + string.Join(",", offered3));
+    else
+    {
+        string id = offered3[activeAt];
+        string shell = SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.Get(id).ShellId;
+        int before = s.Deck.Count;
+        run.PickTreasure(s, activeAt);
+        Check("RL3.14 an active treasure adds its run shell to the deck and its id to Treasures",
+            s.Deck.Count == before + 1 && s.Deck.Last() == shell && s.Treasures.SequenceEqual(new[] { id }), id + " -> " + shell);
+    }
+    if (s.PendingTreasure != null) run.PickTreasure(s, 0);
+    run.PickLoot(s, 0);
+    var held = s.Passives.Concat(s.Treasures).ToList();
+    for (int w = 3; w < 7; w++)
+    {
+        Win(s);
+        if (s.PendingTreasure != null)
+        {
+            if (s.PendingTreasure.Offered.Any(held.Contains)) Check("RL3.15 an offer holds a treasure the run already has", false, string.Join(",", s.PendingTreasure.Offered));
+            run.PickTreasure(s, 0);
+            held = s.Passives.Concat(s.Treasures).ToList();
+        }
+        run.PickLoot(s, 0);
+    }
+    Check("RL3.15 after rounds 5 and 7 a second passive and treasure were offered without anything already held",
+        s.Wins == 7 && s.Passives.Count == 2 && s.Passives.Distinct().Count() == 2 && s.Treasures.Count + s.Passives.Count == 4 && s.Phase == RetailPhase.PreMatch,
+        "passives " + string.Join(",", s.Passives) + " treasures " + string.Join(",", s.Treasures));
+    var plan8 = run.BuildPlan(s);
+    Check("RL3.16 the final round's plan: hero Health 50, boss mana bonus 2", plan8.PlayerHeroHealth == 50 && plan8.BossStartManaBonus == 2);
+    Win(s);
+    Check("RL3.17 a round-8 win: Won with no offers", s.Phase == RetailPhase.Won && s.Wins == 8 && s.PendingTreasure == null && s.PendingLoot.Count == 0);
+
+    // Outcomes other than a win.
+    RetailRunState AtRound(int round)
+    {
+        var x = run.NewRun("MAGE", 11);
+        for (int w = 1; w < round; w++)
+        {
+            Win(x);
+            if (x.PendingTreasure != null) run.PickTreasure(x, 0);
+            if (x.PendingLoot.Count > 0) run.PickLoot(x, 0);
+        }
+        return x;
+    }
+    var lost = AtRound(4);
+    run.BeginMatch(lost); run.RecordOutcome(lost, DungeonRunOutcome.Loss, null);
+    threw = false;
+    try { run.BeginMatch(lost); } catch (InvalidOperationException) { threw = true; }
+    Check("RL3.18 a loss at round 4: Lost, LostTo the round-4 boss, BeginMatch then throws",
+        lost.Phase == RetailPhase.Lost && lost.LostTo == lost.Bosses[3] && lost.Wins == 3 && threw);
+    var ends = new List<string>();
+    foreach (var o in new[] { DungeonRunOutcome.Concede, DungeonRunOutcome.TurnLimit, DungeonRunOutcome.Tie })
+    {
+        var x = AtRound(2);
+        run.BeginMatch(x); run.RecordOutcome(x, o, null);
+        ends.Add(o + "=" + x.Phase + ":" + x.LostTo);
+        if (x.Phase != RetailPhase.Lost || x.LostTo != x.Bosses[1]) ends.Add("BAD");
+    }
+    Check("RL3.19 concede, turn limit and a tie (owner Q5: a loss) end the run as a loss", d.Tie == "loss" && !ends.Contains("BAD"), string.Join(" ", ends));
+    var fault = AtRound(3);
+    string bossBefore = run.CurrentBoss(fault);
+    int deckBefore = fault.Deck.Count;
+    run.BeginMatch(fault); run.RecordOutcome(fault, DungeonRunOutcome.Fault, null);
+    Check("RL3.20 a fault restages the round: PreMatch, the same boss, wins and deck", fault.Phase == RetailPhase.PreMatch && run.CurrentBoss(fault) == bossBefore
+        && fault.Wins == 2 && fault.Deck.Count == deckBefore && fault.Attempt == 3);
+    var add = new SabberStoneCore.CardSets.DungeonRun.RunMatchResult();
+    add.Add(new SabberStoneCore.CardSets.DungeonRun.RunEdit(SabberStoneCore.CardSets.DungeonRun.RunEdit.OpAdd, -1, "CS2_029"));
+    var won = AtRound(2); int n = won.Deck.Count;
+    Win(won, add);
+    var lostAdd = AtRound(2); int m = lostAdd.Deck.Count;
+    run.BeginMatch(lostAdd); run.RecordOutcome(lostAdd, DungeonRunOutcome.Loss, add);
+    Check("RL3.21 a match's deck add applies on a win and is ignored on a loss",
+        won.Deck.Count == n + 1 && won.Deck.Last() == "CS2_029" && lostAdd.Deck.Count == m);
+
+    // The match plan.
+    var p = AtRound(4);
+    var plan = run.BuildPlan(p);
+    var boss = shared.Boss(run.CurrentBoss(p));
+    var expectDeck = d.BossDecks.TryGetValue(boss.Id, out var own) ? own.Cards : shared.BossDecks[boss.Deck];
+    Check("RL3.22 BuildPlan: hero Health, boss mana bonus and boss Health from the rules; encounter id; the run deck and passives",
+        plan.PlayerHeroHealth == run.HeroHealth(p) && plan.BossStartManaBonus == run.BossManaBonus(p) && plan.BossHealth == run.BossHealth(p)
+            && plan.EncounterId == boss.Id && plan.EncounterDeck && plan.PlayerDeck.Select(c => c.Id).SequenceEqual(p.Deck)
+            && plan.PlayerTreasures.SequenceEqual(p.Passives) && plan.PlayerHero.Id == mage.Hero && plan.BossHero.Id == boss.HeroCard);
+    Check("RL3.23 BuildPlan: the power through Justicar's Ring (PlanPower), the catalog generation lists, player Secrets on",
+        plan.PlayerHeroPowerId == SabberStoneCore.CardSets.DungeonRun.DungeonRunSetup.PlanPower(p.Power, p.Passives)
+            && plan.ExcludedGenerated.SequenceEqual(DungeonRunAdmission.GeneratedRejects(true)) && plan.PlayerGeneratedSecrets);
+    Check("RL3.24 BuildPlan: RunContext bosses defeated = wins, run deck ids = deck, classes = [MAGE]",
+        plan.RunContext.BossesDefeated == p.Wins && plan.RunContext.RunDeckIds.SequenceEqual(p.Deck)
+            && plan.RunContext.PlayerClasses.SequenceEqual(new[] { SabberStoneCore.Enums.CardClass.MAGE }));
+    Check("RL3.25 BuildPlan: the boss deck is the bossDecks override when there is one, else the encounter's",
+        plan.BossDeck.Select(c => c.Id).SequenceEqual(expectDeck), boss.Id);
+    var withOverride = run.NewRun("MAGE", 7); withOverride.Bosses[0] = "loot_45_bink";
+    var withoutOverride = run.NewRun("MAGE", 7); withoutOverride.Bosses[0] = "loot_24_mothergloop";
+    var bink = run.BuildPlan(withOverride); var gloop = run.BuildPlan(withoutOverride);
+    Check("RL3.26 Bink plays the restored 10-card deck; Mothergloop (no override) its encounters-v1 deck",
+        bink.BossDeck.Select(c => c.Id).SequenceEqual(d.BossDecks["loot_45_bink"].Cards)
+            && gloop.BossDeck.Select(c => c.Id).SequenceEqual(shared.BossDecks[shared.Boss("loot_24_mothergloop").Deck]));
+    var planErrors = new List<string>();
+    foreach (var cls in d.Classes)
+        foreach (var id in d.Rounds.SelectMany(r => r.Pool).Distinct())
+        {
+            var x = run.NewRun(cls.Class, 3); x.Bosses[0] = id;
+            try { var q = run.BuildPlan(x); if (q.BossDeck.Count < 10 || q.BossDeck.Count > 60) planErrors.Add(cls.Class + "/" + id + " deck " + q.BossDeck.Count); }
+            catch (Exception e) { planErrors.Add(cls.Class + "/" + id + ": " + e.Message); }
+        }
+    Check("RL3.27 BuildPlan builds for every class against every pool boss, boss decks 10 to 60 cards", planErrors.Count == 0, string.Join("; ", planErrors.Take(6)));
+    Check("RL3.28 the run's treasure pool (Coffers, owner Q9) is the 31 treasures' deck cards",
+        run.TreasurePool().Count == 31, run.TreasurePool().Count + "");
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
