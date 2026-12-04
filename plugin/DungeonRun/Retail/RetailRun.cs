@@ -332,13 +332,10 @@ internal sealed class RetailRun
         var candidates = Data.BucketsOf(s.Class).Concat(Data.Loot.NeutralBuckets ? Data.BucketsOf("NEUTRAL") : Enumerable.Empty<RetailBucket>())
             .Where(b => b.Members.Count > 0).ToList();
         var deck = new HashSet<string>(s.Deck, StringComparer.Ordinal);
-        int Weight(RetailBucket b) => Data.Loot.Weighting == RetailAdventureData.WeightingSynergy
-            ? Math.Max(1, Data.Loot.SynergyBase + Data.Loot.SynergyPerSharedCard * b.Members.Distinct(StringComparer.Ordinal).Count(deck.Contains))
-            : 1;
         for (int slot = 0; slot < Data.Loot.Offers && candidates.Count > 0; slot++)
         {
             long component = s.Wins * 16L + slot;
-            var bucket = Weighted(candidates, Weight, StableSeed.Derive(s.Seed, LootStream, component, 0));
+            var bucket = Weighted(candidates, b => LootWeight(deck, b), StableSeed.Derive(s.Seed, LootStream, component, 0));
             if (Data.Loot.DistinctBuckets) candidates.Remove(bucket);
             var pool = new List<string>(bucket.Members);
             var bundle = new RetailBundle { Title = bucket.Title };
@@ -352,6 +349,14 @@ internal sealed class RetailRun
         }
         return bundles;
     }
+
+    /// <summary>
+    /// A crate's draw weight against the run deck <paramref name="deck"/> (owner Q8, provisional reading): synergy gives
+    /// SynergyBase + SynergyPerSharedCard x the distinct cards of the crate's pool already in the deck (at least 1); uniform 1.
+    /// </summary>
+    internal int LootWeight(ISet<string> deck, RetailBucket b) => Data.Loot.Weighting == RetailAdventureData.WeightingSynergy
+        ? Math.Max(1, Data.Loot.SynergyBase + Data.Loot.SynergyPerSharedCard * b.Members.Distinct(StringComparer.Ordinal).Count(deck.Contains))
+        : 1;
 
     /// <summary>Takes offer <paramref name="index"/> of the open passive or treasure offer.</summary>
     internal void PickTreasure(RetailRunState s, int index)

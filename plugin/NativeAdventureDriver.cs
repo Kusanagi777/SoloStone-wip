@@ -161,7 +161,16 @@ internal static class NativeAdventureDriver
         if (rules.Data.ModeId != modeValue) return "This adventure has no mode " + modeValue + ".";
         if (LocalLadder.Screen == "Starting" || LocalLadder.Screen == "Playing" || LocalLadder.Profile?.HasPendingMatch != false)
             return "Finish the current match first.";
+        // The combined mode's picker borrows the same adventure screens and hooks: one session at a time.
+        if (NativeDungeonRunPicker.Active) return "Fan-made modes is open.";
         if (AdventureConfig.Get() == null) return "The adventure screens are not loaded.";
+        // An unreadable retail-adventures.xml is never overwritten; the player is told instead of a silent fallback.
+        try { RetailAdventureRuntime.Record(adventureName, modeValue); }
+        catch (Exception error)
+        {
+            return "The Solo Adventures save (" + RetailAdventureStore.FileName + ") could not be read and is kept unchanged: "
+                + error.GetType().Name + ": " + error.Message;
+        }
         if (!Enum.IsDefined(typeof(AdventureDbId), adventureName)) return "The client has no adventure " + adventureName + ".";
         var db = (AdventureDbId)Enum.Parse(typeof(AdventureDbId), adventureName);
         if ((int)db != rules.Data.AdventureDbId) return "The client's adventure " + adventureName + " is " + (int)db + ", not " + rules.Data.AdventureDbId + ".";
@@ -276,7 +285,8 @@ internal static class NativeAdventureDriver
     {
         bool fight = RetailAdventureRuntime.ReopenPending;
         if (!fight && reopenAt < 0) return;
-        if (!AtStableHub || NativeUIProbe.SceneWaiting || LocalLadder.Screen != "Menu" || LocalLadder.Profile?.PendingRewardPresentation != null
+        if (!AtStableHub || NativeUIProbe.SceneWaiting || NativeDungeonRunPicker.Active || NativeAdventureChooser.Active
+            || LocalLadder.Screen != "Menu" || LocalLadder.Profile?.PendingRewardPresentation != null
             || LocalLadder.Profile?.HasPendingMatch != false || DialogManager.Get()?.ShowingDialog() == true) return;
         if (reopenAt < 0) { reopenAt = Time.realtimeSinceStartup + ReopenDelay; return; }
         if (Time.realtimeSinceStartup < reopenAt) return;

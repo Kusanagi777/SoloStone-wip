@@ -71,6 +71,7 @@ PASS RL3.25 BuildPlan: the boss deck is the bossDecks override when there is one
 PASS RL3.26 Bink plays the restored 10-card deck; Mothergloop (no override) its encounters-v1 deck
 PASS RL3.27 BuildPlan builds for every class against every pool boss, boss decks 10 to 60 cards
 PASS RL3.28 the run's treasure pool (Coffers, owner Q9) is the 31 treasures' deck cards  (31)
+PASS RL3.32 loot crate weight (Q8 reading): 1 + the distinct crate cards already in the deck, a doubled copy counting once  (3,1,3,3,2,1,2,2,1,1,3,1)
 PASS RL4.1 a won MAGE run: crown MAGE, MAGE run wins 1, nothing granted
 PASS RL4.2 a second won MAGE run keeps one crown with run wins 2; a lost run crowns nothing; boss wins count per class
 PASS RL4.3 won runs with the nine classes: the ninth grants the card back 119 exactly once; a tenth win grants nothing  (DRUID: HUNTER: MAGE: PALADIN: PRIEST: ROGUE: SHAMAN: WARLOCK: WARRIOR:cardback119)
@@ -102,4 +103,5 @@ PASS RL6.2 retail outcomes write retail-adventures.xml only: dungeon-run.xml kee
 PASS RL6.3 RecordFight counts a boss win per win and the run end once: two MAGE boss wins, no run win, lost to round 3's boss, nothing granted
 PASS RL6.4 a fault restages the round with no progress change
 PASS RL6.5 an eight-win run is Won: PRIEST crowned once, eight boss wins, one run win, and no further match starts
-RESULT 102 passed, 0 failed
+PASS RL6.6 a second outcome for the same fight is refused: one boss win, the run and progress unchanged
+RESULT 104 passed, 0 failed

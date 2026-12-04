@@ -23,7 +23,7 @@ internal static class NativeAdventureChooser
     private enum Phase { Idle, Entering, InChooser, Leaving }
 
     private static ManualLogSource log;
-    private static bool patched, left, leaveRequested, handedOff;
+    private static bool patched, left, leaveRequested, handedOff, sawChooser;
     private static Phase phase;
     private static float phaseSince, lastNavigate;
     private static int recoveries;
@@ -40,7 +40,12 @@ internal static class NativeAdventureChooser
             Pre(harmony, typeof(AdventureConfig), "IsAdventureEventActive", new[] { typeof(AdventureDbId) }, nameof(EventActive));
             harmony.Patch(Req(typeof(AdventureConfig), "CanPlayMode", new[] { typeof(AdventureDbId), typeof(AdventureModeDbId), typeof(bool) }),
                 postfix: new HarmonyMethod(typeof(NativeAdventureChooser), nameof(EntryGate)));
+            // Choose and Back are hooked where Mono cannot inline them (the tray's Choose handler; the back handler the tray pushes
+            // as a delegate); ChangeSubSceneToSelectedAdventure and BackToGameModes are small enough to be inlined into a caller
+            // compiled after patching, so they are backstops only.
+            Pre(harmony, typeof(AdventureChooserTray), "ChangeSubScene", Type.EmptyTypes, nameof(TrayChosen));
             Pre(harmony, typeof(AdventureConfig), "ChangeSubSceneToSelectedAdventure", Type.EmptyTypes, nameof(Chosen));
+            Pre(harmony, typeof(AdventureChooserTray), "OnNavigateBack", Type.EmptyTypes, nameof(NavigateBack));
             Pre(harmony, typeof(AdventureChooserTray), "BackToGameModes", Type.EmptyTypes, nameof(Back));
             patched = true;
         }
@@ -83,6 +88,7 @@ internal static class NativeAdventureChooser
         {
             string refusal = !HomeReady ? "Solo Adventures are unavailable: " + string.Join("; ", RetailAdventureRuntime.Adventures
                     .SelectMany(a => RetailAdventureRuntime.DisabledReasons(a).Take(2).Select(r => a + ": " + r)))
+                : NativeDungeonRunPicker.Active ? "Fan-made modes is open."
                 : LocalLadder.Screen != "Menu" || LocalLadder.Profile?.HasPendingMatch != false ? "Finish the current match first."
                 : AdventureConfig.Get() == null ? "The adventure screens are not loaded." : null;
             if (refusal != null)
@@ -91,7 +97,7 @@ internal static class NativeAdventureChooser
                 DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo { m_headerText = "Solo Adventures", m_text = refusal, m_responseDisplay = AlertPopup.ResponseDisplay.OK });
                 return;
             }
-            left = leaveRequested = handedOff = false; recoveries = 0;
+            left = leaveRequested = handedOff = sawChooser = false; recoveries = 0;
             AdventureConfig.Get().ResetSubScene(Subscene.CHOOSER);
             navAtEntry = new HashSet<Navigation.NavigateBackHandler>(NavigationStack()?.ToArray() ?? new Navigation.NavigateBackHandler[0]);
             Set(Phase.Entering);
@@ -123,6 +129,10 @@ internal static class NativeAdventureChooser
                     if (handedOff) { if (!NativeAdventureDriver.Active || AdventureConfig.Get()?.CurrentSubScene != Subscene.CHOOSER) End("handed to the adventure driver", clean: false); break; }
                     if (busy) break;
                     if (now != SceneMgr.Mode.ADVENTURE) { End("left ADVENTURE for " + now); break; }
+                    // The client left the chooser without the hand-off (a Choose hook bypassed): no driver session owns the screen.
+                    var sub = AdventureConfig.Get()?.CurrentSubScene;
+                    if (sub == Subscene.CHOOSER) sawChooser = true;
+                    else if (sawChooser && !leaveRequested && sub != null) { Abort("the client left the chooser for " + sub + " without the driver"); break; }
                     if (leaveRequested) { leaveRequested = false; Set(Phase.Leaving); GoHub(); }
                     break;
                 case Phase.Leaving:
@@ -150,7 +160,19 @@ internal static class NativeAdventureChooser
         if (phase != Phase.Idle) Log("session ended: " + why);
         phase = Phase.Idle; leaveRequested = false; handedOff = false;
         if (clean) try { CleanNavigation(); } catch (Exception error) { Log("navigation cleanup failed: " + error.Message); }
+        if (clean) try { ClearAdventureKeys(); } catch (Exception error) { Log("save cleanup failed: " + error.Message); }
         navAtEntry = null;
+    }
+
+    // The listed adventures' keys the chooser answered (empty) leave the client's memory cache with the session, as the
+    // driver's do; after a hand-off they are the driver's.
+    private static void ClearAdventureKeys()
+    {
+        var manager = GameSaveDataManager.Get();
+        if (manager == null || NativeAdventureDriver.Active) return;
+        foreach (string a in RetailAdventureRuntime.Adventures)
+            foreach (string name in new[] { "ADVENTURE_DATA_SERVER_" + a, "ADVENTURE_DATA_CLIENT_" + a })
+                if (Enum.IsDefined(typeof(GameSaveKeyId), name)) manager.ClearLocalData((GameSaveKeyId)Enum.Parse(typeof(GameSaveKeyId), name));
     }
 
     internal static void Abort(string why)
@@ -278,7 +300,19 @@ internal static class NativeAdventureChooser
         return false;
     }
 
-    // AdventureChooserTray.BackToGameModes (its Back): the HUB, not the GAME_MODE scene.
+    // AdventureChooserTray.ChangeSubScene (its Choose button): the same hand-off, before the tray's own coroutine.
+    private static bool TrayChosen() => !InChooser || Chosen(AdventureConfig.Get());
+
+    // AdventureChooserTray.OnNavigateBack (its Back and Escape): the HUB, not the GAME_MODE scene; the handler is consumed.
+    private static bool NavigateBack(ref bool __result)
+    {
+        if (!InChooser) return true;
+        Back();
+        __result = true;
+        return false;
+    }
+
+    // AdventureChooserTray.BackToGameModes (backstop): the HUB, not the GAME_MODE scene.
     private static bool Back()
     {
         if (!InChooser) return true;

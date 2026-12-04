@@ -386,6 +386,14 @@ Guard("RL3", () =>
     Check("RL3.27 BuildPlan builds for every class against every pool boss, boss decks 10 to 60 cards", planErrors.Count == 0, string.Join("; ", planErrors.Take(6)));
     Check("RL3.28 the run's treasure pool (Coffers, owner Q9) is the 31 treasures' deck cards",
         run.TreasurePool().Count == 31, run.TreasurePool().Count + "");
+    // Owner Q8 (the provisional reading): a crate weighs 1 + the distinct cards of its pool already in the run deck.
+    var wb = d.BucketsOf("MAGE").OrderBy(b => b.Title, StringComparer.Ordinal).ToList();
+    var shared2 = wb[0].Members.Distinct(StringComparer.Ordinal).Take(2).ToList();
+    var wdeck = new HashSet<string>(mage.Starter.Concat(shared2).Concat(shared2), StringComparer.Ordinal);
+    var weights = wb.Select(b => run.LootWeight(wdeck, b)).ToList();
+    var expectW = wb.Select(b => 1 + b.Members.Distinct(StringComparer.Ordinal).Count(wdeck.Contains)).ToList();
+    Check("RL3.32 loot crate weight (Q8 reading): 1 + the distinct crate cards already in the deck, a doubled copy counting once",
+        weights.SequenceEqual(expectW) && weights[0] >= 3 && weights.Min() >= 1, string.Join(",", weights));
 });
 
 // ------------------------------------------------------------ RL4 progress, rewards and the sidecar save
@@ -645,6 +653,16 @@ Guard("RL6", () =>
         Check("RL6.5 an eight-win run is Won: PRIEST crowned once, eight boss wins, one run win, and no further match starts",
             w.Phase == RetailPhase.Won && wrec.Progress.Crowns.SequenceEqual(new[] { "PRIEST" }) && wrec.Progress.BossWinsOf("PRIEST") == 8
                 && wrec.Progress.RunWinsOf("PRIEST") == 1 && refused);
+        // A fight's outcome arriving twice (a retried record, a replayed finish): the second is refused and changes nothing.
+        var twice = new RetailAdventureSave();
+        var trec = twice.For("LOOT", 5);
+        trec.Run = run.NewRun("WARLOCK", 9);
+        run.BeginMatch(trec.Run); RetailProgressRules.RecordFight(run, trec, DungeonRunOutcome.Win, null, null, "u");
+        string afterFirst = RetailAdventureStore.Text(twice);
+        bool second = false;
+        try { RetailProgressRules.RecordFight(run, trec, DungeonRunOutcome.Win, null, null, "u"); } catch (InvalidOperationException) { second = true; }
+        Check("RL6.6 a second outcome for the same fight is refused: one boss win, the run and progress unchanged",
+            second && RetailAdventureStore.Text(twice) == afterFirst && trec.Progress.BossWinsOf("WARLOCK") == 1 && trec.Run.Wins == 1);
     }
     finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
 });
