@@ -1,7 +1,7 @@
 # verify/lib/suites.sh: the suite registry, sourced by the runners. Paths are relative to verify/suites.
 # The order is the wave-3 order (scratchpad p8w3/builds.sh and runs.sh), so entry numbers match the integration report.
 
-# The build stage: 93 suite projects (67 through wave 3, + c-enc-11, c-enc-12, c-enc-13, c-w4fix in wave 4, + c-enc-14 ... c-enc-19, c-w5fix in wave 5, + c-enc-20 ... c-enc-24 in wave 6, + c-enc-25 in the close-out, + the step-9 tests: c-sched-9, c-econ-9, c-rules-9, c-ends-9, c-gen-9, c-longrun-9 and the bosspilot harnesses c-bosspilot-pairs9, c-bosspilot-ends9, c-bosspilot-run; + the retail Dungeon Run's c-retail-loot, entry 94) (builds.sh <from> <to>); randplay and the catalog tool are built by their own names.
+# The build stage: 93 suite projects (67 through wave 3, + c-enc-11, c-enc-12, c-enc-13, c-w4fix in wave 4, + c-enc-14 ... c-enc-19, c-w5fix in wave 5, + c-enc-20 ... c-enc-24 in wave 6, + c-enc-25 in the close-out, + the step-9 tests: c-sched-9, c-econ-9, c-rules-9, c-ends-9, c-gen-9, c-longrun-9 and the bosspilot harnesses c-bosspilot-pairs9, c-bosspilot-ends9, c-bosspilot-run; + the retail Dungeon Run's c-retail-loot, entry 94, and its fair-AI run harness c-retail-loot-run, entry 95, built only: its output depends on wall-clock budgets) (builds.sh <from> <to>); randplay and the catalog tool are built by their own names.
 BUILD_LIST="audit-verify/c-runlayer audit-verify/c-catalog audit-verify/c-content audit-verify/c-admission
  audit-verify/c-secretscan audit-verify/c-secretsearch audit-verify/c-bosspilot audit-verify/c-acts audit-verify/c-deckops
  audit-verify/selfplay audit-verify/c-deferrals
@@ -23,7 +23,7 @@ BUILD_LIST="audit-verify/c-runlayer audit-verify/c-catalog audit-verify/c-conten
  p8f14/c-enc-14 p8f15/c-enc-15 p8f16/c-enc-16 p8f17/c-enc-17 p8f18/c-enc-18 p8f19/c-enc-19 p8w5/c-w5fix
  p8f20/c-enc-20 p8f21/c-enc-21 p8f22/c-enc-22 p8f23/c-enc-23 p8f24/c-enc-24 p8f25/c-enc-25
  p9/c-sched-9 p9/c-econ-9 p9/c-rules-9 p9/c-ends-9 p9/c-gen-9 p9/c-longrun-9 p9/c-bosspilot-pairs9 p9/c-bosspilot-ends9 p9/c-bosspilot-run
- adv/c-retail-loot"
+ adv/c-retail-loot adv/c-retail-loot-run"
 
 # The run stage: 77 entries (54 through wave 3, + the four wave-4 suites, + the seven wave-5 suites, + the five wave-6 suites, + c-enc-25 of the close-out, + the six step-9 suites, entries 72-77; c-longrun-9, entry 77, takes about 4 minutes; + the retail Dungeon Run's c-retail-loot, entry 78) (runs.sh <k> <from> <to>). How each one is run is in runs.sh; most are plain. The step-9 bosspilot harnesses run through bp.sh (pairs9, ends9, the run harness's modes).
 RUN_LIST="audit-verify/c-runlayer audit-verify/c-catalog audit-verify/c-content audit-verify/c-admission
