@@ -11,6 +11,7 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RL2  the authentic boss decks the retail run restores (bossDecks): sourced, engine-known and implemented, admitted for a
 //        boss, deck-legal, 10 to 60 cards; the combined mode's encounters-v1.json is untouched
 //   RL3  the run rules (RetailRun): class start, boss draw, Health, picks, outcomes, the match plan
+//   RL4  progress and rewards (RetailProgressRules), the retail-adventures.xml sidecar (RetailAdventureStore)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -336,6 +337,113 @@ Guard("RL3", () =>
     Check("RL3.27 BuildPlan builds for every class against every pool boss, boss decks 10 to 60 cards", planErrors.Count == 0, string.Join("; ", planErrors.Take(6)));
     Check("RL3.28 the run's treasure pool (Coffers, owner Q9) is the 31 treasures' deck cards",
         run.TreasurePool().Count == 31, run.TreasurePool().Count + "");
+});
+
+// ------------------------------------------------------------ RL4 progress, rewards and the sidecar save
+Guard("RL4", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    RetailRunState Ended(string cls, RetailPhase phase) { var x = run.NewRun(cls, 5); x.Phase = phase; x.Wins = phase == RetailPhase.Won ? 8 : 2; return x; }
+    var p = new RetailProgress();
+    var g1 = RetailProgressRules.RecordRunEnd(d, p, Ended("MAGE", RetailPhase.Won));
+    Check("RL4.1 a won MAGE run: crown MAGE, MAGE run wins 1, nothing granted", p.Crowns.SequenceEqual(new[] { "MAGE" }) && p.RunWinsOf("MAGE") == 1 && g1.Count == 0);
+    var g2 = RetailProgressRules.RecordRunEnd(d, p, Ended("MAGE", RetailPhase.Won));
+    RetailProgressRules.RecordRunEnd(d, p, Ended("ROGUE", RetailPhase.Lost));
+    RetailProgressRules.RecordBossWin(p, "MAGE"); RetailProgressRules.RecordBossWin(p, "MAGE"); RetailProgressRules.RecordBossWin(p, "ROGUE");
+    Check("RL4.2 a second won MAGE run keeps one crown with run wins 2; a lost run crowns nothing; boss wins count per class",
+        p.Crowns.SequenceEqual(new[] { "MAGE" }) && p.RunWinsOf("MAGE") == 2 && p.RunWinsOf("ROGUE") == 0 && g2.Count == 0
+            && p.BossWinsOf("MAGE") == 2 && p.BossWinsOf("ROGUE") == 1);
+    var all = new RetailProgress();
+    var grants = new List<string>();
+    foreach (var c in d.Classes)
+    {
+        var g = RetailProgressRules.RecordRunEnd(d, all, Ended(c.Class, RetailPhase.Won));
+        grants.Add(c.Class + ":" + string.Join("+", g.Select(x => x.Kind + x.CardBackId)));
+    }
+    var tenth = RetailProgressRules.RecordRunEnd(d, all, Ended("DRUID", RetailPhase.Won));
+    Check("RL4.3 won runs with the nine classes: the ninth grants the card back 119 exactly once; a tenth win grants nothing",
+        grants.Take(8).All(x => x.EndsWith(":")) && grants[8] == "WARRIOR:cardback119" && all.CardBackGranted && tenth.Count == 0 && all.Crowns.Count == 9,
+        string.Join(" ", grants));
+    var before = RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "LOOT", Mode = 5, Progress = p } } });
+    bool open1 = RetailProgressRules.EntryOpen(false, true), open2 = RetailProgressRules.EntryOpen(false, false), open3 = RetailProgressRules.EntryOpen(true, false);
+    var after = RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "LOOT", Mode = 5, Progress = p } } });
+    Check("RL4.4 EntryOpen: the switch opens it, the client gate opens it, neither keeps it shut; the switch changes no progress",
+        open1 && !open2 && open3 && before == after && !p.CardBackGranted);
+    var owedData = Load();
+    owedData.Rewards.Owed.Add(new RetailOwedReward { Id = "test-pack", Kind = "pack", Set = "LOOTAPALOOZA", Count = 1, Condition = "run-won" });
+    var po = new RetailProgress();
+    var o1 = RetailProgressRules.RecordRunEnd(owedData, po, Ended("HUNTER", RetailPhase.Won), "2026-12-04T00:00:00Z");
+    var o2 = RetailProgressRules.RecordRunEnd(owedData, po, Ended("HUNTER", RetailPhase.Won), "2026-12-05T00:00:00Z");
+    Check("RL4.5 an owed reward is recorded once at its qualifying run end, never again",
+        o1.Count == 1 && o1[0].Kind == "owed" && o1[0].OwedId == "test-pack" && o2.Count == 0 && po.Owed.Count == 1 && po.Owed[0].Utc == "2026-12-04T00:00:00Z" && po.Owed[0].Count == 1);
+
+    // The store.
+    string root = Path.Combine(Path.GetTempPath(), "c-retail-loot-" + Environment.ProcessId);
+    if (Directory.Exists(root)) Directory.Delete(root, true);
+    string dirA = Path.Combine(root, "a"), dirB = Path.Combine(root, "b");
+    try
+    {
+        var empty = RetailAdventureStore.Load(dirA);
+        Check("RL4.6 a missing file loads an empty save of the current version", empty.Version == 1 && empty.Adventures.Count == 0);
+        var x = new RetailAdventureSave();
+        var rec = x.For("LOOT", 5);
+        var picks = run.NewRun("PRIEST", 9);
+        run.BeginMatch(picks); run.RecordOutcome(picks, DungeonRunOutcome.Win, null);
+        rec.Run = picks;
+        rec.Progress = p;
+        rec.Progress.ClientKeys.Add(new RetailKey { Subkey = 167, Values = { 1 } });
+        rec.Progress.ClientKeys.Add(new RetailKey { Subkey = 133, Values = { 2, 5 } });
+        rec.Progress.Owed.Add(new RetailOwed { Id = "x", Kind = "pack", Set = "LOOT", Count = 2, Utc = "u" });
+        RetailAdventureStore.Save(dirA, x);
+        var back = RetailAdventureStore.Load(dirA);
+        var r2 = back.For("LOOT", 5);
+        Check("RL4.7 a run in Picks with a pending passive and loot plus client keys round-trips field-equal",
+            picks.Phase == RetailPhase.Picks && picks.PendingTreasure != null && picks.PendingLoot.Count == 3
+                && RetailAdventureStore.Text(back) == RetailAdventureStore.Text(x) && back.Adventures.Count == 1
+                && r2.Run.PendingTreasure.Offered.SequenceEqual(picks.PendingTreasure.Offered) && r2.Run.PendingLoot[2].Cards.SequenceEqual(picks.PendingLoot[2].Cards)
+                && r2.Run.Bosses.SequenceEqual(picks.Bosses) && r2.Run.Deck.SequenceEqual(picks.Deck) && r2.Run.Seed == 9 && r2.Run.Phase == RetailPhase.Picks
+                && r2.Progress.ClientKeys[1].Values.SequenceEqual(new long[] { 2, 5 }) && r2.Progress.Crowns.SequenceEqual(p.Crowns));
+        var clone = RetailAdventureStore.Clone(x);
+        x.For("LOOT", 5).Run = null;
+        x.For("GIL", 5);
+        RetailAdventureStore.Restore(x, clone);
+        Check("RL4.8 Clone and Restore roll a change back exactly", RetailAdventureStore.Text(x) == RetailAdventureStore.Text(back));
+        string text = File.ReadAllText(Path.Combine(dirA, RetailAdventureStore.FileName));
+        Check("RL4.9 list fields are omitted at their defaults (no empty Passives, Treasures or CardBackGranted)",
+            !text.Contains("<Passives") && !text.Contains("<Treasures") && !text.Contains("CardBackGranted") && !text.Contains("<LostTo"));
+
+        // Version 2 on disk: refused, the bytes unchanged.
+        var newer = RetailAdventureStore.Text(back).Replace("Version=\"1\"", "Version=\"2\"").Replace("utf-16", "utf-8");
+        string fileB = Path.Combine(dirB, RetailAdventureStore.FileName);
+        Directory.CreateDirectory(dirB);
+        File.WriteAllText(fileB, newer);
+        var bytes = File.ReadAllBytes(fileB);
+        string refused = null;
+        try { RetailAdventureStore.Load(dirB); } catch (InvalidDataException e) { refused = e.Message; }
+        Check("RL4.10 version 2 on disk throws InvalidDataException and leaves the file's bytes unchanged",
+            newer.Contains("Version=\"2\"") && refused != null && File.ReadAllBytes(fileB).SequenceEqual(bytes), refused ?? "no throw");
+        File.Delete(fileB);
+
+        // InMatch on disk resumes at the same round's pre-match.
+        var mid = run.NewRun("WARLOCK", 21);
+        run.BeginMatch(mid); run.RecordOutcome(mid, DungeonRunOutcome.Win, null);
+        if (mid.PendingTreasure != null) run.PickTreasure(mid, 0);
+        run.PickLoot(mid, 1);
+        string boss = run.CurrentBoss(mid); int health = run.HeroHealth(mid), bossHealth = run.BossHealth(mid);
+        run.BeginMatch(mid);
+        var y = new RetailAdventureSave(); y.For("LOOT", 5).Run = mid;
+        RetailAdventureStore.Save(dirB, y);
+        var loaded = RetailAdventureStore.Load(dirB).For("LOOT", 5).Run;
+        bool wasInMatch = loaded.Phase == RetailPhase.InMatch;
+        run.Resume(loaded);
+        Check("RL4.11 a run saved InMatch resumes PreMatch with the same boss, hero Health and boss Health",
+            wasInMatch && loaded.Phase == RetailPhase.PreMatch && run.CurrentBoss(loaded) == boss && run.HeroHealth(loaded) == health && run.BossHealth(loaded) == bossHealth);
+        Check("RL4.12 two profile directories are independent",
+            RetailAdventureStore.Load(dirA).For("LOOT", 5).Run.Class == "PRIEST" && RetailAdventureStore.Load(dirB).For("LOOT", 5).Run.Class == "WARLOCK"
+                && !File.Exists(Path.Combine(dirA, RetailAdventureStore.FileName + ".tmp")));
+    }
+    finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
