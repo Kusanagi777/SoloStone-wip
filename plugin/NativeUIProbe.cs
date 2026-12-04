@@ -170,6 +170,7 @@ internal static partial class NativeUIProbe
         NativeDungeonRunUI.Initialize(harmony, logger);
         NativeDungeonRunPicker.Initialize(harmony, logger);
         NativeAdventureDriver.Initialize(harmony, logger);
+        NativeAdventureChooser.Initialize(harmony, logger);
         NativeDungeonRunEditor.Initialize(harmony, logger);
         Hook(harmony, typeof(Options), "GetBoolImpl", nameof(OnboardingOption), new[] { typeof(Option), typeof(bool).MakeByRefType() });
         Hook(harmony, typeof(TutorialDeathKnightDeckBuilding), "HasSeenTutorial", nameof(DeathKnightTipSeen), new[] { typeof(GameSaveKeySubkeyId) });
@@ -375,14 +376,15 @@ internal static partial class NativeUIProbe
         if (failure.Length != 0) return;
         // A block on the Dungeon Run picker's own path (entering, in ADVENTURE, on the way back) becomes its fallback to the HUB menu.
         if (NativeDungeonRunPicker.Recover(error)) { sceneWaiting = false; return; }
-        // The same for the retail adventure driver's screens.
-        if (NativeAdventureDriver.Recover(error)) { sceneWaiting = false; return; }
+        // The same for the retail adventure screens (the Solo Adventures chooser, the adventure driver).
+        if (NativeAdventureDriver.Recover(error) || NativeAdventureChooser.Recover(error)) { sceneWaiting = false; return; }
         // A failure while a Build Deck editor session exists recovers it once (NativeDungeonRunEditor, design L).
         if (NativeDungeonRunEditor.Recover(error)) { sceneWaiting = false; return; }
         failure = error.ToString(); ready = false; sceneWaiting = false;
         log.LogError("NATIVE_UI_BLOCKED " + failure); State("Blocked");
         NativeDungeonRunPicker.Blocked(); // the UI stops ticking: an open picker session (at the HUB) stands down
         NativeAdventureDriver.Blocked();
+        NativeAdventureChooser.Blocked();
         ScreenCapture.CaptureScreenshot(Path.Combine(Reports, "native-ui-blocked.png"));
     }
     public static void Update(bool bridgeReady)
@@ -408,6 +410,7 @@ internal static partial class NativeUIProbe
             if (!ready) return;
             // First, so a subsystem below that throws every frame (each one recovered by the picker) cannot stop the way back.
             NativeDungeonRunPicker.Update();
+            NativeAdventureChooser.Update();
             NativeAdventureDriver.Update();
             // The Build Deck editor session: its recovery throws here (Fail) only when it cannot recover again.
             NativeDungeonRunEditor.Update();
@@ -1251,7 +1254,7 @@ internal static partial class NativeUIProbe
             if (!NativeUIProjection.AllowedCache(type.Name))
             {
                 // During the Dungeon Run picker an unknown batch is its fallback to the HUB menu, not a block.
-                if (!NativeDungeonRunPicker.RefuseCache(type) && !NativeAdventureDriver.RefuseCache(type))
+                if (!NativeDungeonRunPicker.RefuseCache(type) && !NativeAdventureDriver.RefuseCache(type) && !NativeAdventureChooser.RefuseCache(type))
                     Fail(new InvalidOperationException("Unknown cache batch: " + type.FullName + "\n" + Environment.StackTrace));
                 return false;
             }
@@ -1265,7 +1268,7 @@ internal static partial class NativeUIProbe
         if (cache.TryGetValue(__0, out object dto)) Publish(dto);
         // On the Dungeon Run picker's path a missing cache is its fallback to the HUB menu, as for an unknown batch.
         else if ((__0 != typeof(NetCache.NetCacheCollection) || ready) && !NativeDungeonRunPicker.RefuseCache(__0)
-            && !NativeAdventureDriver.RefuseCache(__0))
+            && !NativeAdventureDriver.RefuseCache(__0) && !NativeAdventureChooser.RefuseCache(__0))
             Fail(new InvalidOperationException("Missing local cache: " + __0.FullName));
         return false;
     }
@@ -1547,6 +1550,14 @@ internal static partial class NativeUIProbe
                 NativeDungeonRunPicker.Open(); // the native class picker with no run, else the dialog over the HUB
             return false;
         }
+        // Solo Adventures on the Modes face: routed here the same way, so home.modes keeps every retail route blocked.
+        if (AtHome() && __instance != null && __0 != null && __instance.m_GameModesButton != null
+            && __0.GetElement() == __instance.m_GameModesButton && NativeAdventureChooser.HomeReady)
+        {
+            if (__instance.IsInStateWithButtons() && DialogManager.Get()?.ShowingDialog() != true)
+                NativeAdventureChooser.Open();
+            return false;
+        }
         return true;
     }
     private static bool HomePacks(Box __instance)
@@ -1663,6 +1674,7 @@ internal static partial class NativeUIProbe
         __instance.SetButtonEnabled(true, __instance.m_CollectionButton);
         NativeHiddenEntries.Apply(__instance);
         NativeHomeUI.EnableDungeonRun(__instance); // after Apply's DisableMode: frees only the Fan-made modes press
+        NativeHomeUI.EnableSoloAdventures(__instance); // the Modes face opens Solo Adventures (retail adventures available)
         NativeHomeUI.RefreshDrawer(__instance, Profile.UnopenedPacks, message => log.LogInfo(message));
         NativeShop.RefreshHomeStore();
         if (report) log.LogInfo("NATIVE_MENU home enabled=TRADITIONAL,ARENA,OPEN_PACKS,COLLECTION; unsupported modes disabled with backlog tooltips; journal hidden");
@@ -1677,7 +1689,7 @@ internal static partial class NativeUIProbe
             if (!NativeResultsUI.CanNavigate(mode == SceneMgr.Mode.HUB)) return;
             // ADVENTURE only for the Dungeon Run picker's own entry (borrowed dungeon-crawl screens, NativeDungeonRunPicker).
             bool adventure = mode == SceneMgr.Mode.ADVENTURE
-                && (NativeDungeonRunPicker.Entering || NativeAdventureDriver.Entering);
+                && (NativeDungeonRunPicker.Entering || NativeAdventureDriver.Entering || NativeAdventureChooser.Entering);
             if (mode != SceneMgr.Mode.HUB && mode != SceneMgr.Mode.PACKOPENING && mode != SceneMgr.Mode.COLLECTIONMANAGER
                 && mode != SceneMgr.Mode.TOURNAMENT && mode != SceneMgr.Mode.DRAFT && !adventure)
                 throw new ArgumentException("Unsupported native UI target");
@@ -2194,9 +2206,10 @@ internal static partial class NativeUIProbe
         // borrowed screens (empty: a new run).
         bool valid = __0 != null && __0.Count > 0
             && __0.All(k => NativeUIProjection.AllowedPreference(k.ToString()) || NativeDungeonRunPicker.AllowsKey(k)
-                || NativeAdventureDriver.AllowsKey(k));
+                || NativeAdventureDriver.AllowsKey(k) || NativeAdventureChooser.AllowsKey(k));
         bool picker = NativeDungeonRunPicker.ClaimRequest(__0, valid); // the picker's own request: a refusal is its fallback
         picker |= NativeAdventureDriver.ClaimRequest(__0, valid);
+        picker |= NativeAdventureChooser.ClaimRequest(__0, valid);
         if (valid) foreach (var key in __0) EnsurePreference(key);
         else if (!picker)
             Fail(new InvalidOperationException("Unknown preference request: " + string.Join(",", __0 ?? new List<GameSaveKeyId>())));

@@ -386,7 +386,8 @@ internal static class NativeAdventureDriver
             log?.LogError("RETAIL_ADVENTURE fallback to HUB (" + RetailDriverRules.OnAbort(phase.ToString()) + "): " + why);
             if (phase == Phase.Idle || phase == Phase.Leaving) { reopen = false; return; }
             reopen = false;
-            if (phase == Phase.Requesting || !left) { End("aborted before leaving the HUB"); return; }
+            // Still at the HUB (keys requested from it): nothing to leave. From the chooser the session is in ADVENTURE (left).
+            if (!left) { End("aborted before leaving the HUB"); return; }
             Set(Phase.Leaving);
         }
         catch (Exception) { }

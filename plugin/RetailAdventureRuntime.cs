@@ -316,12 +316,15 @@ internal static class RetailAdventureRuntime
                 // staged now, so a failed commit is logged, not thrown (as the combined mode): memory says InMatch, and a restart
                 // resumes the round's pre-match either way.
                 lock (FightGate) inMatch = true;
-                lock (Gate)
+                try
                 {
-                    run.BeginMatch(Save.For(adventure, mode).Run);
-                    try { RetailAdventureStore.Save(loadedDirectory, save); }
-                    catch (Exception failure) { Log?.Invoke(adventure + " commit failed at fight start: " + failure.Message); }
+                    lock (Gate)
+                    {
+                        run.BeginMatch(Save.For(adventure, mode).Run);
+                        RetailAdventureStore.Save(loadedDirectory, save);
+                    }
                 }
+                catch (Exception failure) { Log?.Invoke(adventure + " commit failed at fight start: " + failure.Message); }
                 DungeonRunRuntime.BeginMatchNames(names);
                 Log?.Invoke(adventure + " fight round=" + RetailRun.Round(state) + " boss=" + boss.Id + " seed=" + seed + " attempt=" + state.Attempt
                     + " heroHealth=" + plan.PlayerHeroHealth + " bossHealth=" + plan.BossHealth + " manaBonus=" + plan.BossStartManaBonus

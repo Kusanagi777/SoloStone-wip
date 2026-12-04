@@ -240,6 +240,20 @@ internal static class NativeHomeUI
         button.SetEnabled(UIEventType.RELEASE, true);
     }
 
+    // Solo Adventures open from the Modes face (plan Task 12) when a retail adventure is available: the face replaces the
+    // decorative fourth plate and only its local press is freed (HomeButtonGate routes it to NativeAdventureChooser before any
+    // retail handler; home.modes keeps every retail route blocked).
+    internal static void EnableSoloAdventures(Box box)
+    {
+        var button = box?.m_GameModesButton;
+        if (button == null || !NativeAdventureChooser.HomeReady) return;
+        if (box.m_EmptyFourthButton != null && box.m_EmptyFourthButton.activeSelf) box.m_EmptyFourthButton.SetActive(false);
+        if (!button.gameObject.activeSelf) button.gameObject.SetActive(true);
+        box.SetBoxButtonInteractions(true, button, true);
+        button.SetEnabled(UIEventType.PRESS, true);
+        button.SetEnabled(UIEventType.RELEASE, true);
+    }
+
     private static void LabelFanModes(Box box, Action<string> report)
     {
         var button = box?.m_BattleGroundsButton;
@@ -321,6 +335,8 @@ internal static class NativeHomeUI
     internal static void DisableMode(Box box, BoxMenuButton button)
     {
         if (box == null || button == null) return;
+        // The Modes face opens Solo Adventures while a retail adventure is available (EnableSoloAdventures).
+        if (button == box.m_GameModesButton && NativeAdventureChooser.HomeReady) { EnableSoloAdventures(box); return; }
         // Owner-approved look: the fourth slot is always the native decorative plate (boot shows it while net data is
         // pending). Box.ShowGameModesButton swaps in the Modes face after a match; swap it back. Only a layout without
         // the plate keeps a disabled Modes face.
@@ -338,7 +354,7 @@ internal static class NativeHomeUI
     }
 
     private static bool IsUnavailableMode(Box box, PegUIElement button) => box != null && button != null
-        && (button == box.m_GameModesButton || button == box.m_BattleGroundsButton && !NativeDungeonRunUI.HomeReady);
+        && (button == box.m_GameModesButton && !NativeAdventureChooser.HomeReady || button == box.m_BattleGroundsButton && !NativeDungeonRunUI.HomeReady);
 
     internal static bool ShowModeTooltip(Box box, PegUIElement button)
     {
