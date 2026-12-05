@@ -661,6 +661,44 @@ the entries that pass with changed output were not investigated and no baseline 
   text drift of the fixed entries. Their baselines still hold the landing's output. Not rerun: the other `runs.sh`
   entries, `bp.sh`, the hall. Record: the session scratchpad's `vfix/report.md`.
 
+### 3.9 Retail Monster Hunt (The Witchwood, `wip/retail-mh`; the plan's Task 13 completes this section)
+
+Plan `docs/superpowers/plans/2026-12-05-monster-hunt-retail.md`; client map
+`docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md` ("GIL map"). Owner Open items O1-O8 are still open:
+the code uses the plan's provisional readings (marked provisional in the data, the code and the checks).
+
+Driver hooks only a live test proves (Task 12; each acts only inside a GIL session, or the chooser's for its gate, and
+never inside a Dungeon Run session). Run the owner's live test with `UnlockEverything` off and send back every
+`RETAIL_ADVENTURE` line:
+1. `AdventureConfig.CanPlayMode` postfix, mode 6 (GIL map §A.2): Modes -> Solo Adventures lists The Witchwood with two
+   mode buttons; Monster Hunt open, Final Challenge greyed with "Unlock by completing the Monster Hunt." until all four
+   hunters have a won run; with `UnlockEverything` on it opens at once. Choose on Final Challenge then lands on the
+   Final Challenge screen (subscene BONUS_CHALLENGE); a `refused` line or the playmat instead is a failure.
+2. `AdventureProgressMgr.OwnsWing` postfix and `GetWingEventTiming` prefix (GIL map §B.3): Monster Hunt with no run, press
+   Choose on the playmat: the adventurer picker shows four hunters (Tracker, Cannoneer, Houndmaster, Time-Tinker), none
+   locked, no "coming soon" or "locked" tooltip.
+3. `GuestHeroPickerTrayDisplay.PlayGame` prefix (GIL map §B.5): pick each hunter in turn (start a run, concede, dismiss
+   the run end): the log shows `HUNTER chosen guest=<1-4> ... -> <CLASS>: run started` and a local match starts against
+   round 1's boss with that hunter's portrait (from DECK_CLASS, GIL map §B.6), power and 10 cards; no server game
+   (`tried to queue a server game` is a failure). Back on the picker returns to the playmat.
+4. Boss drop crate (GIL map §E, `RetailKeys` writes `[0, card]`): after a win over Sazzmi, Wharrgarbl, Damph or Grubb
+   the third loot crate shows the drop card with an empty title; pick it: the deck list gains that card once.
+5. The Hagatha sign (GIL map §D.4): the fourth hunter's won run shows the Hagatha sign after the run-end screen; closing
+   it returns to the HUB (known deviation: retail opened the chooser on Final Challenge); the sign never shows again.
+6. `AdventureBonusChallengeDisplay.OnPlayButton` prefix (GIL map §F.2): Play on the Final Challenge screen starts a local
+   match as Shaw (20 Health, 12 cards, three hero cards in hand, a passive choice on turn 1) against Hagatha (no boss
+   card-back override, GIL map §G.2); Back and Escape on that screen return to the HUB.
+7. `AdventureProgressMgr.CanPlayScenario` / `HasDefeatedScenario` postfixes (GIL map §F.3, §F.5): before the win the
+   reward chest on the Final Challenge screen is closed and shows "Defeat Hagatha to earn the Monster Hunter card back.";
+   after the win it shows open.
+8. The card back on the visit after a won Final Challenge (GIL map §G.3): after beating Hagatha the HUB re-enters the
+   Final Challenge screen and shows the Monster Hunter card back popup once; a second win shows nothing; a loss lets you
+   play again (a fresh attempt, Open O3).
+9. The boss card frame `Card_DungeonCrawl_Boss_Gil` and card back 131 on the playmat's boss cards and in run fights
+   (GIL map §G).
+10. Temporal Loop (GIL map §H): the client plays the Rewind animation for the reset; nothing desyncs (plan live item 6).
+11. The Dungeon Run is unchanged: its playmat, class tray and picks behave as in 3.7's live test.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of

@@ -14,6 +14,13 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 // save keys in the client's memory cache only (SaveSubkeyToLocalCache, map §A), from RetailAdventureRuntime's run and progress
 // (RetailKeys), clears them when it ends, and keeps only the client writes map §F names (the picks, the run-end dismissal, the
 // client key's seen flags). Every other write is denied; the client's retail save data is never written.
+// Monster Hunt (GIL 423; client map docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md, "GIL map"): with no run
+// the playmat's Play opens the client's adventurer picker (GIL map §B), whose Choose (GuestHeroPickerTrayDisplay.PlayGame) starts
+// the hunter's run; inside a GIL session the adventure's wings read owned with their event on (OwnsWing, GetWingEventTiming,
+// GIL map §B.3) and the Final Challenge's scenario reads playable / defeated from its gate and win (CanPlayScenario,
+// HasDefeatedScenario: wing 1650 progress, GIL map §F.5). The Final Challenge (mode 6) is a session of its own on the same keys:
+// its BONUS_CHALLENGE screen's Play (AdventureBonusChallengeDisplay.OnPlayButton) starts the attempt's fight, and its card back
+// is shown on the visit after the win.
 //   - Entry: from the HUB (Open: keys, ResetSubScene(DUNGEON_CRAWL), navigate to ADVENTURE) or from the Solo Adventures chooser
 //     already in ADVENTURE (OpenInScene: keys, ChangeSubScene(DUNGEON_CRAWL), as retail's ChangeSubSceneToSelectedAdventure).
 //   - The playmat's Play (OnPlayButtonPress) with a run: the round's match starts directly from the playmat (LocalLadder
@@ -33,7 +40,7 @@ internal static class NativeAdventureDriver
     private static bool patched;
     private static Phase phase;
     private static float phaseSince, lastNavigate, reopenAt = -1;
-    private static bool left, leaveRequested, reopen, inScene, fightStarted;
+    private static bool left, leaveRequested, reopen, inScene, fightStarted, finalChallenge, rewardsDue, wingAnswers;
     private static int recoveries;
     // The session's adventure: its id (the AdventureDbId member name), mode, client enums, keys and profile.
     private static string adventureId;
@@ -69,6 +76,17 @@ internal static class NativeAdventureDriver
             harmony.Patch(Req(typeof(AdventureConfig), "OnAdventureSceneAwake", Type.EmptyTypes), postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(KeepSelection)));
             Pre(harmony, typeof(AdventureDungeonCrawlDisplay), "OnPlayButtonPress", new[] { typeof(UIEvent) }, nameof(PlayPressed));
             Pre(harmony, typeof(DeckPickerTrayDisplay), "PlayGame", Type.EmptyTypes, nameof(ClassChosen));
+            // GIL map §B.5, §F.2: the adventurer picker's Choose and the Final Challenge screen's Play (both reached through a
+            // delegate or a virtual call, so Mono cannot inline them into a caller).
+            Pre(harmony, typeof(GuestHeroPickerTrayDisplay), "PlayGame", Type.EmptyTypes, nameof(HunterChosen));
+            Pre(harmony, typeof(AdventureBonusChallengeDisplay), "OnPlayButton", new[] { typeof(UIEvent) }, nameof(FinalChallengePlay));
+            // GIL map §B.3, §F.5: wing ownership, wing events and the Final Challenge scenario, answered inside a session only.
+            harmony.Patch(Req(typeof(AdventureProgressMgr), "OwnsWing", new[] { typeof(int) }), postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(WingOwned)));
+            Pre(harmony, typeof(AdventureProgressMgr), "GetWingEventTiming", new[] { typeof(int) }, nameof(WingEvent));
+            harmony.Patch(Req(typeof(AdventureProgressMgr), "CanPlayScenario", new[] { typeof(int), typeof(bool) }),
+                postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(ScenarioPlayable)));
+            harmony.Patch(Req(typeof(AdventureProgressMgr), "HasDefeatedScenario", new[] { typeof(int), typeof(bool).MakeByRefType() }),
+                postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(ScenarioDefeated)));
             harmony.Patch(Req(typeof(AdventureDungeonCrawlDisplay), "OnRewardOptionSelected", null),
                 prefix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(RewardPicked)), postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(RewardPickedAfter)));
             harmony.Patch(Req(typeof(AdventureDungeonCrawlDisplay), "SetPlayMatStateFromGameSaveData", Type.EmptyTypes),
@@ -136,6 +154,13 @@ internal static class NativeAdventureDriver
             inScene = fromChooser;
             navAtEntry = navBaseline;
             leaveRequested = reopen = fightStarted = false; recoveries = 0; lastTrace = ""; lastMatState = "";
+            finalChallenge = RetailAdventureRuntime.FinalChallenge(adventureName, modeValue) != null;
+            // A Final Challenge win's card back is shown on the visit after the fight (GIL map §G.3): no run end screen to wait for.
+            rewardsDue = finalChallenge;
+            // Only an adventure with guest heroes or a Final Challenge (GIL) gets the wing answers: the Dungeon Run reads its
+            // client's own wing answers, as before.
+            var data = RetailAdventureRuntime.Rules(adventureName).Data;
+            wingAnswers = data.FinalChallenge != null || data.Classes.Any(c => c.GuestHero > 0);
             left = fromChooser; // from the chooser the session is already in ADVENTURE: a fallback goes to the HUB
             Log("open " + adventureName + "/" + modeValue + (fromChooser ? " from the chooser" : " from the HUB") + ": adventure-data id=" + record.ID
                 + " serverKey=" + serverKey + "(" + (int)serverKey + ") clientKey=" + clientKey + "(" + (int)clientKey + ")");
@@ -158,7 +183,9 @@ internal static class NativeAdventureDriver
         record = null;
         var rules = RetailAdventureRuntime.Rules(adventureName);
         if (rules == null) return "This adventure is unavailable: " + string.Join("; ", RetailAdventureRuntime.DisabledReasons(adventureName).Take(3));
-        if (rules.Data.ModeId != modeValue) return "This adventure has no mode " + modeValue + ".";
+        var fc = rules.Data.FinalChallenge != null && rules.Data.FinalChallenge.ModeId == modeValue ? rules.Data.FinalChallenge : null;
+        if (rules.Data.ModeId != modeValue && fc == null) return "This adventure has no mode " + modeValue + ".";
+        int rowId = fc != null ? fc.AdventureDataId : rules.Data.AdventureDataId;
         if (LocalLadder.Screen == "Starting" || LocalLadder.Screen == "Playing" || LocalLadder.Profile?.HasPendingMatch != false)
             return "Finish the current match first.";
         // The combined mode's picker borrows the same adventure screens and hooks: one session at a time.
@@ -176,10 +203,11 @@ internal static class NativeAdventureDriver
         if ((int)db != rules.Data.AdventureDbId) return "The client's adventure " + adventureName + " is " + (int)db + ", not " + rules.Data.AdventureDbId + ".";
         record = GameUtils.GetAdventureDataRecord((int)db, modeValue);
         if (record == null) return "The client has no AdventureData row for " + adventureName + "/" + modeValue + ".";
-        if (record.ID != rules.Data.AdventureDataId) return "The client's AdventureData row is " + record.ID + ", not " + rules.Data.AdventureDataId + ".";
+        if (record.ID != rowId) return "The client's AdventureData row is " + record.ID + ", not " + rowId + ".";
         string server = ((GameSaveKeyId)record.GameSaveDataServerKey).ToString(), client = ((GameSaveKeyId)record.GameSaveDataClientKey).ToString();
         if (server != "ADVENTURE_DATA_SERVER_" + adventureName || client != "ADVENTURE_DATA_CLIENT_" + adventureName)
             return "The client's save keys for " + adventureName + " are " + server + "/" + client + ".";
+        if (fc != null && !RetailAdventureRuntime.FinalChallengeOpen(adventureName)) return "The Final Challenge is locked: win a run with each hunter first.";
         return null;
     }
 
@@ -193,7 +221,7 @@ internal static class NativeAdventureDriver
             if (!manager.IsDataReady(serverKey) || !manager.IsDataReady(clientKey)) { Abort("save keys answered but not ready"); return; }
             WriteKeys();
             var config = AdventureConfig.Get();
-            var entry = (Subscene)Enum.Parse(typeof(Subscene), RetailDriverRules.EntrySubscene(Record()?.Run));
+            var entry = (Subscene)Enum.Parse(typeof(Subscene), RetailDriverRules.EntrySubscene(RetailAdventureRuntime.Rules(adventureId)?.Data, modeId, Record()?.Run));
             if (inScene)
             {
                 // From the chooser, as retail's ChangeSubSceneToSelectedAdventure callback: the playmat in the same scene.
@@ -231,10 +259,13 @@ internal static class NativeAdventureDriver
         var rules = RetailAdventureRuntime.Rules(adventureId) ?? throw new InvalidOperationException("the adventure became unavailable");
         var record = Record() ?? throw new InvalidOperationException("no profile is open");
         var written = new List<string>();
-        foreach (var value in RetailKeys.Server(rules, record.Run, record.Progress, Db))
+        // The keys are the adventure's, shared by its modes: the run record's progress and client writes (GIL map §F.6).
+        var shared = RetailAdventureRuntime.Record(adventureId, RetailAdventureRuntime.RunMode(adventureId, modeId)) ?? record;
+        var fc = RetailAdventureRuntime.FinalChallenge(adventureId, modeId);
+        foreach (var value in fc != null ? RetailKeys.FinalChallenge(fc, shared.Progress) : RetailKeys.Server(rules, record.Run, record.Progress, Db))
             if (only == null || only.Contains(value.Subkey)) written.Add(Write(serverKey, value));
         if (only == null)
-            foreach (var value in RetailKeys.Client(record.Progress)) written.Add(Write(clientKey, value));
+            foreach (var value in RetailKeys.Client(shared.Progress)) written.Add(Write(clientKey, value));
         var run = record.Run;
         Log("keys written " + serverKey + (only == null ? "" : " (" + string.Join(",", only) + ")") + ": run="
             + (run == null ? "none" : run.Class + " " + run.Phase + " wins=" + run.Wins + " next=" + (run.Wins < run.Bosses.Count ? run.Bosses[run.Wins] : "-")
@@ -323,6 +354,11 @@ internal static class NativeAdventureDriver
             case Phase.InAdventure:
                 if (busy) break;
                 if (now != SceneMgr.Mode.ADVENTURE) { End(fightStarted && now == SceneMgr.Mode.GAMEPLAY ? "the fight began" : "left ADVENTURE for " + now); break; }
+                if (rewardsDue && AdventureConfig.Get()?.CurrentSubScene == Subscene.BONUS_CHALLENGE && DialogManager.Get()?.ShowingDialog() != true)
+                {
+                    rewardsDue = false;
+                    PresentRewards();
+                }
                 // A staged fight that fell back to the menu while still here (its stage failed): to the HUB and in again.
                 if (fightStarted && LocalLadder.Screen == "Menu" && !RetailAdventureRuntime.InRetailMatch)
                 {
@@ -380,7 +416,7 @@ internal static class NativeAdventureDriver
     private static void End(string why)
     {
         if (phase != Phase.Idle) Log("session ended: " + why);
-        phase = Phase.Idle; leaveRequested = false; fightStarted = false;
+        phase = Phase.Idle; leaveRequested = false; fightStarted = false; rewardsDue = false;
         if (!reopen) reopenAt = -1;
         reopen = false;
         Safe("navigation cleanup", CleanNavigation);
@@ -561,9 +597,10 @@ internal static class NativeAdventureDriver
         if (!InAdventure || !Ours(__instance)) return true;
         try
         {
-            if (__instance.CurrentSubScene == Subscene.MISSION_DECK_PICKER && phase == Phase.InAdventure && !fightStarted)
+            if ((__instance.CurrentSubScene == Subscene.MISSION_DECK_PICKER || __instance.CurrentSubScene == Subscene.ADVENTURER_PICKER)
+                && phase == Phase.InAdventure && !fightStarted)
             {
-                Log("back from the class tray: to the playmat");
+                Log("back from " + __instance.CurrentSubScene + ": to the playmat");
                 return true;
             }
             Log("back from " + __instance.CurrentSubScene + (phase == Phase.InAdventure ? ": returning to HUB" : " while " + phase + ": ignored"));
@@ -620,6 +657,116 @@ internal static class NativeAdventureDriver
         }
         catch (Exception error) { Abort("class Choose: " + error.GetType().Name + ": " + error.Message); }
         return false;
+    }
+
+    // GuestHeroPickerTrayDisplay.PlayGame (GIL map §B.5): the adventurer picker's Choose starts the hunter's run and its first match;
+    // the chosen GUEST_HERO id names the data's class (its guestHero), checked against the button's class. No server game.
+    private static bool HunterChosen(GuestHeroPickerTrayDisplay __instance)
+    {
+        var config = AdventureConfig.Get();
+        if (!InAdventure || !Ours(config) || config.CurrentSubScene != Subscene.ADVENTURER_PICKER) return true;
+        try
+        {
+            if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log("hunter Choose while " + phase + ": ignored"); return false; }
+            var button = selectedHeroField.GetValue(__instance) as HeroPickerButton;
+            var guest = button?.GetGuestHero();
+            if (guest == null) { Abort("hunter Choose with no hunter selected"); return false; }
+            var rules = RetailAdventureRuntime.Rules(adventureId);
+            var cls = rules?.Data.Classes.FirstOrDefault(c => c.GuestHero == guest.ID);
+            if (cls == null || cls.TagClass != (int)button.m_heroClass)
+            {
+                Abort("guest hero " + guest.ID + " (" + button.m_heroClass + ") is not a hunter of " + adventureId);
+                return false;
+            }
+            string refusal = RetailAdventureRuntime.NewRun(adventureId, modeId, cls.Class);
+            Log("HUNTER chosen guest=" + guest.ID + " card=" + guest.CardId + " -> " + cls.Class + (refusal == null ? ": run started" : ": refused: " + refusal));
+            if (refusal != null) { Popup(refusal); Abort("new run refused: " + refusal); return false; }
+            Fight(reenterOnRefusal: true);
+        }
+        catch (Exception error) { Abort("hunter Choose: " + error.GetType().Name + ": " + error.Message); }
+        return false;
+    }
+
+    // AdventureBonusChallengeDisplay.OnPlayButton (GIL map §F.2): the Final Challenge's attempt starts here; no server game.
+    private static bool FinalChallengePlay()
+    {
+        var config = AdventureConfig.Get();
+        if (!InAdventure || !finalChallenge || !Ours(config) || config.CurrentSubScene != Subscene.BONUS_CHALLENGE) return true;
+        try
+        {
+            if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log("Final Challenge Play while " + phase + ": ignored"); return false; }
+            var attempt = Record()?.Run;
+            Log("FINAL CHALLENGE Play: attempt=" + (attempt == null ? "none" : attempt.Phase.ToString()));
+            Fight();
+        }
+        catch (Exception error) { Abort("Final Challenge Play: " + error.GetType().Name + ": " + error.Message); }
+        return false;
+    }
+
+    // GIL map §B.3 / §F.5: the wings and scenarios of the session's adventure, while the session is on its path (GIL only).
+    private static bool OurWing(int wing)
+    {
+        if (!wingAnswers || !OnPath || adventure == 0) return false;
+        try { return GameDbf.Wing.GetRecord(wing)?.AdventureId == (int)adventure; }
+        catch (Exception) { return false; }
+    }
+
+    // The mode of one of the session adventure's scenarios, or 0 when the scenario is not the adventure's.
+    private static int OurScenarioMode(int scenario)
+    {
+        if (!wingAnswers || !OnPath || adventure == 0) return 0;
+        try { var row = GameDbf.Scenario.GetRecord(scenario); return row != null && row.AdventureId == (int)adventure ? row.ModeId : 0; }
+        catch (Exception) { return 0; }
+    }
+
+    // AdventureProgressMgr.OwnsWing: offline no wing is owned; the adventure's own wings (the hunters' 1646-1649, Hagatha's 1650)
+    // read owned in its session, so the adventurer picker does not lock the hunters (GIL map §B.3). Retail owned them for free.
+    private static void WingOwned(int __0, ref bool __result)
+    {
+        try { if (!__result && OurWing(__0)) __result = true; }
+        catch (Exception error) { Abort("wing ownership: " + error.Message); }
+    }
+
+    // AdventureProgressMgr.GetWingEventTiming: the adventure's wings' event (10000947) reads always on in its session, as the
+    // chooser's IsAdventureEventActive does for the adventure (offline event timings; GIL map §B.3).
+    private static bool WingEvent(int __0, ref EventTimingType __result)
+    {
+        try
+        {
+            if (!OurWing(__0)) return true;
+            __result = EventTimingType.SPECIAL_EVENT_ALWAYS;
+            return false;
+        }
+        catch (Exception error) { Abort("wing event: " + error.Message); return true; }
+    }
+
+    // AdventureProgressMgr.CanPlayScenario: the Final Challenge's scenario (mission 349: wing 1650 progress 1) is playable once its
+    // gate is open; the adventure's other scenarios are playable (retail owned every wing). GIL map §F.5.
+    private static void ScenarioPlayable(int __0, ref bool __result)
+    {
+        try
+        {
+            int mode = OurScenarioMode(__0);
+            if (mode == 0) return;
+            var fc = RetailAdventureRuntime.Rules(adventureId)?.Data.FinalChallenge;
+            __result = fc == null || mode != fc.ModeId || RetailDriverRules.WingProgress(RetailAdventureRuntime.FinalChallengeOpen(adventureId),
+                RetailAdventureRuntime.FinalChallengeWon(adventureId)) >= 1;
+        }
+        catch (Exception error) { Abort("scenario playable: " + error.Message); }
+    }
+
+    // AdventureProgressMgr.HasDefeatedScenario: the Final Challenge's scenario (mission 349 grants wing 1650 progress 2) reads
+    // defeated once it was won; the reward chest then shows open (GIL map §F.3).
+    private static void ScenarioDefeated(int __0, ref bool __result)
+    {
+        try
+        {
+            int mode = OurScenarioMode(__0);
+            var fc = RetailAdventureRuntime.Rules(adventureId)?.Data.FinalChallenge;
+            if (mode == 0 || fc == null || mode != fc.ModeId) return;
+            __result = RetailDriverRules.WingProgress(RetailAdventureRuntime.FinalChallengeOpen(adventureId), RetailAdventureRuntime.FinalChallengeWon(adventureId)) >= 2;
+        }
+        catch (Exception error) { Abort("scenario defeated: " + error.Message); }
     }
 
     // The round's match, started directly from the adventure's screen (as retail queues its game there). A refusal is shown;

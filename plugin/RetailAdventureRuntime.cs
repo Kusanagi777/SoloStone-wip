@@ -22,6 +22,7 @@ internal static class RetailAdventureRuntime
     private static readonly Dictionary<string, string> Resources = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["LOOT"] = "SoloStone.Retail.loot-v1.json",
+        ["GIL"] = "SoloStone.Retail.gil-v1.json",
     };
     internal const string BucketsResource = "SoloStone.Retail.buckets.json";
 
@@ -257,9 +258,13 @@ internal static class RetailAdventureRuntime
         Log?.Invoke(adventure + " pick " + kind + " " + index);
     }
 
-    /// <summary>Keeps one of the client's own client-key writes (map §F: seen flags), replayed on every later visit.</summary>
+    /// <summary>
+    /// Keeps one of the client's own client-key writes (map §F: seen flags), replayed on every later visit. The client key is
+    /// the adventure's, shared by its modes (GIL: 43 for modes 5 and 6), so the writes live on the record of the data's run mode.
+    /// </summary>
     internal static void KeepClientWrite(string adventure, int mode, int subkey, long[] values)
     {
+        mode = RunMode(adventure, mode);
         Mutate(s =>
         {
             var keys = s.For(adventure, mode).Progress.ClientKeys;
@@ -280,6 +285,36 @@ internal static class RetailAdventureRuntime
         Mutate(s => { var r = s.For(adventure, mode); if (r.Run != null && !r.Run.Active) r.Run = null; });
         Log?.Invoke(adventure + " run end seen: the run record is cleared");
         return true;
+    }
+
+    // ------------------------------------------------------------------ the Final Challenge (mode 6 of Monster Hunt)
+
+    /// <summary>The adventure's Final Challenge when <paramref name="mode"/> is its mode (GIL map §F), else null.</summary>
+    internal static RetailFinalChallenge FinalChallenge(string adventure, int mode)
+    {
+        var run = Rules(adventure);
+        return run?.Data.FinalChallenge != null && run.Data.FinalChallenge.ModeId == mode ? new RetailFinalChallenge(run) : null;
+    }
+
+    /// <summary>The record mode that holds the adventure's run, progress and client writes: the data's own mode.</summary>
+    internal static int RunMode(string adventure, int mode) => Rules(adventure)?.Data.ModeId ?? mode;
+
+    /// <summary>
+    /// Whether the adventure's Final Challenge opens: its gate on the run record's progress (owner Q7: a won run with every
+    /// hunter), or [Adventures] UnlockEverything (RetailProgressRules.EntryOpen). False when the adventure has none.
+    /// </summary>
+    internal static bool FinalChallengeOpen(string adventure)
+    {
+        var run = Rules(adventure);
+        if (run?.Data.FinalChallenge == null) return false;
+        return RetailProgressRules.EntryOpen(new RetailFinalChallenge(run).GateMet(Record(adventure, run.Data.ModeId)?.Progress), UnlockEverythingOn);
+    }
+
+    /// <summary>The Final Challenge was won on this profile (its card back granted: RecordFinalChallengeEnd keeps no win count).</summary>
+    internal static bool FinalChallengeWon(string adventure)
+    {
+        var fc = Rules(adventure)?.Data.FinalChallenge;
+        return fc != null && Record(adventure, fc.ModeId)?.Progress?.CardBackGranted == true;
     }
 
     // ------------------------------------------------------------------ the fight
@@ -309,6 +344,24 @@ internal static class RetailAdventureRuntime
     /// </summary>
     internal static string StartFight(string adventure, int mode)
     {
+        var fc = FinalChallenge(adventure, mode);
+        if (fc != null)
+        {
+            // The Final Challenge's attempt (owner Q7 gate; Open O3 reading, provisional: after a loss the next Play starts a fresh
+            // attempt). A refusal below leaves a fresh attempt at its pre-match, which the next Play reuses.
+            if (!FinalChallengeOpen(adventure)) return "The Final Challenge is locked: win a Monster Hunt run with each hunter first.";
+            try
+            {
+                var record = Record(adventure, mode) ?? throw new InvalidOperationException("No profile is open.");
+                if (record.Run == null || !record.Run.Active)
+                {
+                    long seed = DungeonRunRuntime.RandomSeed();
+                    Mutate(s => s.For(adventure, mode).Run = fc.NewAttempt(seed));
+                    Log?.Invoke(adventure + " final challenge: new attempt seed=" + seed);
+                }
+            }
+            catch (Exception failure) { return "The Final Challenge could not start: " + failure.Message; }
+        }
         lock (FightGate) { fightAdventure = adventure; fightMode = mode; }
         string refusal = LocalLadder.StartRetailRun();
         if (refusal != null) Log?.Invoke(adventure + " fight refused: " + refusal);
@@ -324,8 +377,9 @@ internal static class RetailAdventureRuntime
             + string.Join("; ", DisabledReasons(adventure).Take(3)));
         var state = Record(adventure, mode)?.Run ?? throw new InvalidOperationException("No run in progress.");
         if (state.Phase != RetailPhase.PreMatch) throw new InvalidOperationException("The run is not ready for a fight (" + state.Phase + ").");
-        var plan = run.BuildPlan(state);
-        var boss = run.CurrentBossRow(state);
+        var fc = FinalChallenge(adventure, mode);
+        var plan = fc != null ? fc.BuildPlan(state) : run.BuildPlan(state);
+        var boss = fc != null ? run.Shared.Data.Boss(fc.Data.Encounter) : run.CurrentBossRow(state);
         var pilot = DungeonRunBossPilot.Build(boss, plan, run.Shared.Data, runClasses: new[] { state.Class });
         int seed = RetailRun.MatchSeed(state);
         // Retail has no run-deck cap: the match takes the deck as it is (10 at the start).
@@ -334,7 +388,8 @@ internal static class RetailAdventureRuntime
         foreach (var form in boss.Forms.Where(f => f.Hero != null)) names[form.Hero] = boss.Name;
         return new StagedFight
         {
-            Plan = plan, Boss = pilot, Seed = seed, DeckMax = deckMax, BossCardBack = run.Data.BossCardBack,
+            // GIL map §G.2: the Final Challenge's row (1162) has no boss card back, so its fight sends none.
+            Plan = plan, Boss = pilot, Seed = seed, DeckMax = deckMax, BossCardBack = fc != null ? (int?)null : run.Data.BossCardBack,
             OnStaged = () =>
             {
                 // Only once the fight is staged: a refusal before leaves the run at pre-match with nothing to undo. The match is
@@ -378,6 +433,7 @@ internal static class RetailAdventureRuntime
         string adventure; int mode;
         lock (FightGate) { adventure = fightAdventure; mode = fightMode; }
         var run = Rules(adventure) ?? throw new InvalidOperationException("This adventure is unavailable.");
+        var fc = FinalChallenge(adventure, mode);
         RetailProgressRules.FightRecord fight = null;
         RetailRunState state = null;
         Mutate(s =>
@@ -385,7 +441,16 @@ internal static class RetailAdventureRuntime
             var record = s.For(adventure, mode);
             state = record.Run ?? throw new InvalidOperationException("No run in progress.");
             if (state.Phase != RetailPhase.InMatch) throw new InvalidOperationException("The run is not in a fight.");
-            fight = RetailProgressRules.RecordFight(run, record, outcome, result, end, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+            if (fc == null)
+            {
+                fight = RetailProgressRules.RecordFight(run, record, outcome, result, end, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                return;
+            }
+            // The Final Challenge (Task 8): the attempt's outcome, and on a win the card back once (its own record's progress).
+            if (record.Progress == null) record.Progress = new RetailProgress();
+            fc.RecordOutcome(state, outcome, result, end);
+            fight = new RetailProgressRules.FightRecord { RunEnded = !state.Active };
+            if (state.Phase == RetailPhase.Won) fight.Grants.AddRange(RetailProgressRules.RecordFinalChallengeEnd(run.Data, record.Progress, true));
         });
         FightNotStarted();
         foreach (string note in fight.Notes) Log?.Invoke(adventure + " match result: " + note);

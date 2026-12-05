@@ -11,7 +11,8 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 // (AdventureChooserTray, subscene CHOOSER of the ADVENTURE scene; retail reaches it through the GAME_MODE scene, which SoloStone
 // does not serve, so the chooser is entered directly as the driver enters its playmat: ResetSubScene(CHOOSER), navigate to
 // ADVENTURE). While a chooser session is open:
-//   - ShouldDisplayAdventure lists exactly the adventures RetailAdventureRuntime makes available (the retail Dungeon Run here);
+//   - ShouldDisplayAdventure lists exactly the adventures RetailAdventureRuntime makes available (the retail Dungeon Run and
+//     Monster Hunt, The Witchwood, with its Final Challenge as a second mode: GIL client map §A);
 //   - their event check reads active (offline event timings), and their lock is the client's own (CanPlayMode: "Requires
 //     unlocking every class.") unless [Adventures] UnlockEverything is on (RetailProgressRules.EntryOpen);
 //   - Choose (AdventureConfig.ChangeSubSceneToSelectedAdventure) hands the adventure to NativeAdventureDriver in the same scene;
@@ -265,15 +266,19 @@ internal static class NativeAdventureChooser
         __result = true; return false;
     }
 
-    // AdventureConfig.CanPlayMode: the client's own gate (owner Q5a), opened by UnlockEverything (RetailProgressRules.EntryOpen).
+    // AdventureConfig.CanPlayMode: the run mode keeps the client's own gate (owner Q5a), opened by UnlockEverything
+    // (RetailProgressRules.EntryOpen). The Final Challenge mode (GIL map §A.2: the client reads wing 1650 progress, which offline
+    // never exists) opens on its own gate, a won run with every hunter (owner Q7), or UnlockEverything.
     private static void EntryGate(AdventureDbId adventureId, AdventureModeDbId modeId, ref bool __result)
     {
         if (!Active && !NativeAdventureDriver.Active) return;
         try
         {
-            var rules = RetailAdventureRuntime.Rules(adventureId.ToString());
-            if (rules == null || rules.Data.ModeId != (int)modeId) return;
-            __result = RetailProgressRules.EntryOpen(__result, RetailAdventureRuntime.UnlockEverythingOn);
+            string id = adventureId.ToString();
+            var rules = RetailAdventureRuntime.Rules(id);
+            if (rules == null) return;
+            if (rules.Data.ModeId == (int)modeId) __result = RetailProgressRules.EntryOpen(__result, RetailAdventureRuntime.UnlockEverythingOn);
+            else if (rules.Data.FinalChallenge != null && rules.Data.FinalChallenge.ModeId == (int)modeId) __result = RetailAdventureRuntime.FinalChallengeOpen(id);
         }
         catch (Exception) { }
     }
