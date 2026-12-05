@@ -526,6 +526,56 @@ Guard("RL4", () =>
         Check("RL4.12 two profile directories are independent",
             RetailAdventureStore.Load(dirA).For("LOOT", 5).Run.Class == "PRIEST" && RetailAdventureStore.Load(dirB).For("LOOT", 5).Run.Class == "WARLOCK"
                 && !File.Exists(Path.Combine(dirA, RetailAdventureStore.FileName + ".tmp")));
+
+        // Owner 2026-12-05 M5: a stored run that no longer builds is deleted (logged); the player starts fresh; it is not a loss.
+        RetailRunState Won(string cls, long seed) { var w = run.NewRun(cls, seed); run.BeginMatch(w); run.RecordOutcome(w, DungeonRunOutcome.Win, null); return w; }
+        var vsave = new RetailAdventureSave();
+        var keep = run.NewRun("MAGE", 31);
+        var badBoss = run.NewRun("MAGE", 32); badBoss.Bosses[0] = "loot_99_none";
+        var badCard = Won("HUNTER", 33); badCard.Deck.Add("NOT_A_CARD_X");
+        var badLoot = Won("PRIEST", 34); badLoot.PendingLoot[0].Cards[0] = "NOT_A_CARD_Y";
+        var badPassive = run.NewRun("DRUID", 35); badPassive.Passives.Add("LOOTA_NOT_A_PASSIVE");
+        var lostBad = run.NewRun("ROGUE", 36); run.BeginMatch(lostBad); run.RecordOutcome(lostBad, DungeonRunOutcome.Loss, null); lostBad.Bosses[1] = "loot_99_none";
+        var other = run.NewRun("WARLOCK", 37); other.Adventure = "OTHER"; other.Bosses[0] = "loot_99_none";
+        vsave.For("LOOT", 5).Run = keep;
+        var badRec = vsave.For("LOOT", 6); badRec.Run = badBoss;
+        RetailProgressRules.RecordBossWin(badRec.Progress, "MAGE");
+        vsave.For("LOOT", 7).Run = badCard; vsave.For("LOOT", 8).Run = badLoot; vsave.For("LOOT", 9).Run = badPassive;
+        vsave.For("LOOT", 10).Run = lostBad; vsave.For("OTHER", 5).Run = other;
+        var dropped = RetailRun.DropUnplayable(vsave, a => a == "LOOT" ? run : null);
+        Check("RL4.13 DropUnplayable deletes exactly the active runs that no longer build (an unknown boss, deck card, loot card, passive), one line each naming the cause",
+            dropped.Count == 4 && new[] { 6, 7, 8, 9 }.All(m => vsave.For("LOOT", m).Run == null) && vsave.For("LOOT", 5).Run == keep
+                && new[] { "loot_99_none", "NOT_A_CARD_X", "NOT_A_CARD_Y", "LOOTA_NOT_A_PASSIVE" }.All(t => dropped.Any(l => l.Contains(t) && l.Contains("deleted"))),
+            string.Join(" | ", dropped));
+        badRec.Run = run.NewRun("MAGE", 38);
+        Check("RL4.14 a deleted run is not a loss (its record keeps 1 boss win, no run end, no crown); an ended run and another adventure's run are kept; a new run starts on the record and builds",
+            badRec.Progress.BossWinsOf("MAGE") == 1 && badRec.Progress.RunWins.Count == 0 && badRec.Progress.Crowns.Count == 0
+                && vsave.For("LOOT", 10).Run == lostBad && vsave.For("OTHER", 5).Run == other && run.Unplayable(badRec.Run) == null && run.Unplayable(keep) == null);
+        // No false deletion: healthy runs walked through every round (taking offers in turn) build at every step.
+        var falseDrops = new List<string>();
+        foreach (var cls in d.Classes)
+            for (long seed = 1; seed <= 2; seed++)
+            {
+                var w = run.NewRun(cls.Class, seed);
+                int k = 0;
+                while (w.Active)
+                {
+                    string why = run.Unplayable(w);
+                    if (why != null) { falseDrops.Add(cls.Class + "/" + seed + " " + w.Phase + " wins " + w.Wins + ": " + why); break; }
+                    if (w.Phase == RetailPhase.Picks)
+                    {
+                        if (w.PendingTreasure != null) run.PickTreasure(w, k % w.PendingTreasure.Offered.Count);
+                        if (w.PendingLoot.Count > 0) run.PickLoot(w, k % w.PendingLoot.Count);
+                        k++;
+                        continue;
+                    }
+                    run.BeginMatch(w);
+                    if (run.Unplayable(w) is string inMatch) { falseDrops.Add(cls.Class + "/" + seed + " InMatch: " + inMatch); break; }
+                    run.RecordOutcome(w, DungeonRunOutcome.Win, null);
+                }
+            }
+        Check("RL4.15 no false deletion: 9 classes x 2 seeds walked through eight wins, Unplayable is null at every step", falseDrops.Count == 0,
+            string.Join("; ", falseDrops.Take(4)));
     }
     finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
 });

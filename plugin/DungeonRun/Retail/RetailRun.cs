@@ -63,6 +63,9 @@ public sealed class RetailRunState
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
+
+    /// <summary>A copy that shares this run's lists (read-only uses: <see cref="RetailRun.Unplayable"/>).</summary>
+    internal RetailRunState ShallowCopy() => (RetailRunState)MemberwiseClone();
 }
 
 internal sealed class RetailRun
@@ -160,6 +163,69 @@ internal sealed class RetailRun
         };
         Shared.ApplyBossFields(boss, plan, BossDeckOf(boss), null, true, s.Hero ?? row.Hero);
         return plan;
+    }
+
+    // ------------------------------------------------------------------ a stored run that no longer builds
+
+    /// <summary>
+    /// Why the stored active run <paramref name="s"/> can no longer be played under these rules (a hand-edited or damaged run,
+    /// or a data or engine change that dropped one of its bosses or cards); null when it can, and for an ended run. It checks
+    /// the class, the boss list, the open offers and the current round's match plan, built as the fight would build it.
+    /// </summary>
+    internal string Unplayable(RetailRunState s)
+    {
+        if (s == null || !s.Active) return null;
+        try
+        {
+            if (s.Adventure != Data.Id) return "it is a run of " + (s.Adventure ?? "(no adventure)") + ", not " + Data.Id;
+            if (Data.FindClass(s.Class) == null) return "its class " + (s.Class ?? "(none)") + " is not a class of " + Data.Id;
+            if (s.Bosses == null || s.Bosses.Count != Data.Rounds.Count)
+                return "it has " + (s.Bosses?.Count ?? 0) + " bosses for " + Data.Rounds.Count + " rounds";
+            if (s.Wins < 0 || s.Wins >= s.Bosses.Count) return "its " + s.Wins + " wins are outside its " + s.Bosses.Count + " rounds";
+            foreach (string id in s.Bosses)
+                if (Shared.Data.Bosses.All(b => b.Id != id)) return "its boss " + (id ?? "(none)") + " is not an encounter";
+            foreach (string id in s.Deck ?? new List<string>())
+                if (id == null || !Known(id)) return "its deck card " + (id ?? "(none)") + " is not an engine card";
+            foreach (string id in s.PendingTreasure?.Offered ?? new List<string>())
+            {
+                string card = id == null ? null : DeckCardOf(Data.FindTreasureEntry(id) ?? new RetailTreasureEntry { Id = id });
+                bool ok = card != null ? Known(card)
+                    : id != null && DungeonRunContent.TryGet(id, out var content) && content.Kind == RunContentKind.PassiveTreasure;
+                if (!ok) return "its offered treasure " + (id ?? "(none)") + " is unknown";
+            }
+            foreach (var bundle in s.PendingLoot ?? new List<RetailBundle>())
+                foreach (string id in bundle.Cards)
+                    if (id == null || !Known(id)) return "its offered loot card " + (id ?? "(none)") + " is not an engine card";
+            // The current round's fight, as PrepareFight builds it (a run in Picks: the next fight with the deck it holds now).
+            var probe = s.ShallowCopy();
+            probe.Phase = RetailPhase.PreMatch;
+            var plan = BuildPlan(probe);
+            DungeonRunSetup.Configure(new SabberStoneCore.Config.GameConfig(), plan);
+            DungeonRunBossPilot.Build(CurrentBossRow(probe), plan, Shared.Data, runClasses: new[] { probe.Class });
+            return null;
+        }
+        catch (Exception failure) { return failure.GetType().Name + ": " + failure.Message; }
+    }
+
+    /// <summary>
+    /// Deletes every active run of <paramref name="save"/> that no longer builds (owner 2026-12-05, review M5): the record keeps
+    /// its progress (nothing is counted, the run is not a loss) and the player starts a new run. Adventures with no rules
+    /// (<paramref name="rulesOf"/> null: disabled or unknown) keep their runs. Returns one line per deleted run.
+    /// </summary>
+    internal static List<string> DropUnplayable(RetailAdventureSave save, Func<string, RetailRun> rulesOf)
+    {
+        var dropped = new List<string>();
+        foreach (var record in save?.Adventures ?? new List<RetailAdventureRecord>())
+        {
+            if (record.Run == null || !record.Run.Active) continue;
+            var rules = rulesOf(record.Adventure);
+            string why = rules?.Unplayable(record.Run);
+            if (why == null) continue;
+            dropped.Add(record.Adventure + " mode " + record.Mode + ": the stored " + record.Run.Class + " run at round "
+                + (record.Run.Wins + 1) + " no longer builds and was deleted (" + why + ")");
+            record.Run = null;
+        }
+        return dropped;
     }
 
     /// <summary>
