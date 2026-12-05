@@ -538,29 +538,33 @@ plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
   Ring); final boss 2 extra Mana; loot crates with a synergy bias; three distinct unowned treasures, the Vault's Coffers
   draw from the 31; no packs owed (crowns and the Candle King only); combined-mode boss decks unchanged; the Treasure
   Vault is a room (seven Coffers, the boss plays nothing, its Hero Power at 5 Mana ends the level in the player's win).
+- Owner rulings of 2026-12-05 on the review's questions (`wip/dr-followup`):
+  - No Coin (I1, retail [W-DR]): the player always goes first and nobody gets The Coin. Engine opening option
+    `GameConfig.NoCoin` (from `RunMatchPlan.NoCoin`; default off, so every other game, the combined mode included, still
+    deals it); `RetailRun.BuildPlan` sets it. The boss opens with its 4 cards, all of them in its mulligan.
+  - Abandon rule (M5): a stored active run that no longer builds (a hand-edited or damaged run, or a data or engine change
+    that dropped one of its bosses, cards, offers or passives) is deleted when the save is loaded, as soon as the rules are
+    loaded (`RetailRun.Unplayable` / `DropUnplayable`, called once per loaded save by `RetailAdventureRuntime`), with a
+    `RETAIL_ADVENTURE ... no longer builds and was deleted (<cause>)` line, and committed. It is not a loss: the record's
+    progress is untouched, and the playmat offers a new run. An ended run, or a run of an adventure that is disabled, is
+    kept.
+  - Potion of Vitality (M6, no change): the playmat's `HERO_HEALTH` key shows the undoubled Health (the run's 15 +5 per
+    win); the match starts at double.
+  - One form per boss (M7): "a boss never repeats" counts per boss, not per encounter id, so a boss's rank-1 and rank-2
+    forms (Candlebeard 12/31, Hamm 05/28, Mogark 11/30, Sturmi 04/27, Blackseed 06/29, Gutmook 19/33) exclude each other
+    (`RetailRun.BossOf`: the encounter row's name). Runs drawn before this keep their bosses.
 - Open owner question and provisional entry (1, `provisional` in the data file; c-retail-loot's `OpenQuestions` pins
   the count): `loot.weighting`, the reading of Q8: crate weight = 1 + the number of distinct cards of the crate's pool
   already in the deck, three crates drawn without replacement, each crate's three cards drawn with replacement (pinned by
   RL3.32).
-- Open owner questions from the review (2026-12-04; nothing in the data changed for them):
-  - "A boss never repeats" (Q5b) is applied per encounter, so one boss's rank-1 and rank-2 forms (Candlebeard 12/31, Hamm
-    05/28, Mogark 11/30, Sturmi 04/27, Blackseed 06/29, Gutmook 19/33) can both come up in one run (rounds 2-5, then 6-7).
-    Do the two forms count as the same boss?
-  - The boss gets The Coin (see the deviations). Retail: no Coin [W-DR]. Removing it needs an engine opening flag
-    (GameConfig + RunMatchPlan, default unchanged so the combined mode stays as it is) and a live check of the client
-    mulligan, which treats the last opposing card as the Coin while the game option HANDLE_COIN is on.
-  - A stored run that can no longer be built (a hand-edited or damaged run, or a later data/engine change that drops one of
-    its bosses or cards) blocks the adventure: Play is refused, a new run is refused while it is active, and 1158 has no
-    retire. An abandon rule is needed before such a change ships.
-  - With Potion of Vitality the playmat's `HERO_HEALTH` key shows the undoubled Health (the match doubles it); what
-    retail's playmat showed is not sourced.
+- The review's open owner questions of 2026-12-04 (form repeats, the Coin, an abandon rule, the Potion Health display)
+  are ruled; see the rulings of 2026-12-05 above.
 - Owed rewards: none (Q10).
 - Known deviations from retail:
   - after a fight the result routes to the HUB and the driver re-enters the playmat from there (retail returns to the
     adventure directly); Back on the playmat goes to the HUB (retail: to the chooser);
   - `IsAdventureEventActive` reads true for retail-ruled adventures during a chooser or driver session (map §H.3);
   - the retail run deck cap is max(40, deck size) (retail has none; the native match needs one);
-  - the player always goes first (research §6), but the boss still gets The Coin (retail: no Coin; open question above);
   - the reward popup is in memory: a restart before the run-end screen is dismissed shows the graveyard again but not
     the card-back popup (the card back is owned either way);
   - the client's own all-classes popup counts Demon Hunter and never fires for nine classes (map §H.6); the no-run
@@ -584,9 +588,17 @@ plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
      the tray returns to the playmat.
   3. Play on the playmat starts a local match from the adventure scene against the round's boss (15 Health, the class
      Hero Power, the boss's card back 119); after the match the playmat comes back (through the HUB) with the next boss.
+     No Coin (owner I1): the player goes first, nobody holds The Coin, and the mulligan offers the player 3 cards. The
+     client's mulligan, with its game option HANDLE_COIN on and the player first, treats the boss's last two opening cards
+     as its "bonus" card and its "Coin" (MulliganManager.GetStartingLists: m_bonusCardIndex, m_coinCardIndex), but only
+     for layout: DealStartingCards holds them out of the hand's sort and HandleCoinCard puts the last one back
+     (SetDoNotSort, UpdateLayout); no list drops a card, and the plugin filters its own mulligan by card id (GAME_005),
+     not by position. Check that the boss's hand shows 4 face-down cards during the mulligan and 4 after it, laid out
+     normally, with nothing left floating, and that the boss can play all of them.
   4. The picks after rounds 1 and 5 (passives), 3 and 7 (treasures) and the loot picks: three options each, the chosen
      one in the deck list once (watch for a doubled entry after a pick: the DECK_CARD_LIST rewrite after a pick is
-     unproven), Health +5 per win, the final boss with 2 extra Mana.
+     unproven), Health +5 per win, the final boss with 2 extra Mana. With Potion of Vitality the playmat shows the
+     undoubled Health and the match starts at double (owner M6). No boss comes up in both of its forms in one run.
   5. A lost run: the graveyard screen, its dismissal, the next visit offers a new run.
   6. A restart mid-run (on the playmat, with an offer open, and mid-match): the same round, boss, deck and Health; an
      open offer shows the same three options; nothing granted twice.
@@ -611,6 +623,12 @@ plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
   enc07b 6, shrine07 8, seeds07 60, enc08-seeds 2) print exactly the same at 144fb9b (0 lines base vs branch); tests
   cards, goldens, native-bindings-logic, native-match-logic, progression (root-only check skipped locally) pass; plugin
   check 0 errors, 76 warnings, Mono guard PASS.
+- Follow-ups (2026-12-05, `wip/dr-followup`, the owner's rulings I1, M5, M6, M7 above): c-retail-loot 111 / 0 (the
+  baseline gains exactly RL3.33-RL3.36 and RL4.13-RL4.15; not re-recorded); the run harness with N=3 (now also checking no
+  Coin at each fight's start and one form per boss): 27 runs, 105 fights (79 player wins, 26 boss wins), faults=0
+  fallbacks=0 failed=0 (before: 82 fights, 55 player wins; the boss's Coin is gone and the bosses drawn changed); tests
+  engine-proof, goldens and cards pass (the engine option is off by default); plugin check 0 errors, 76 warnings, Mono
+  guard PASS. Live check for the owner: the mulligan layout of the boss's 4 cards (step 3 of the live test).
 
 ### 3.8 The verify drift after the 0.4.0 baseline (`wip/verify-fix`, 2026-12-05)
 
