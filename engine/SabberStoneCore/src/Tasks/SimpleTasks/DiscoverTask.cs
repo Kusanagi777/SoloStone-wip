@@ -206,7 +206,20 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				// Run games never offer a Secret to a side that excludes them (Game.BlocksGenerated) or a listed id (ExcludedGeneratedIds).
 				// Select/ToArray copies every set, so the pool's Discover memo is never changed.
 				Game self = game;
-				cardsToDiscover = cardsToDiscover.Select(set => set.Where(card => !self.BlocksGenerated(card)).ToArray()).ToArray();
+				if (_discoverType == DiscoverType.SECRET && game.BossNamesSecrets(controller))
+				{
+					// A run boss whose encounter row turned its generated Secrets on (Game.BossNamesSecrets): its boss-only
+					// generation list holds every Secret, so a card that Discovers a Secret (BOT_402 Secret Plan in Zul'jin's retail
+					// Rumble Run deck) offers the pool the run validator closed, as a card that names "a random <class> Secret"
+					// does (DungeonRunContent.RandomSecretCandidates). No combined-mode boss deck holds such a card (the admission
+					// table's secret-generated family), so every other game discovers as before.
+					Controller owner = controller;
+					var closed = new HashSet<string>(cardsToDiscover.SelectMany(set => set).Select(card => card.Class).Distinct()
+						.SelectMany(cls => CardSets.DungeonRun.DungeonRunContent.RandomSecretCandidates(owner, cls)).Select(card => card.Id), StringComparer.Ordinal);
+					cardsToDiscover = cardsToDiscover.Select(set => set.Where(card => card.IsSecret && closed.Contains(card.Id)).ToArray()).ToArray();
+				}
+				else
+					cardsToDiscover = cardsToDiscover.Select(set => set.Where(card => !self.BlocksGenerated(card)).ToArray()).ToArray();
 				narrowed = true;
 			}
 

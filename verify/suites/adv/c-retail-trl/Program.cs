@@ -6,8 +6,8 @@ using System.Linq;
 // c-retail-trl: the retail Rumble Run (Rastakhan's Rumble, TRL 432) rules, data and saves, headless
 // (plan docs/superpowers/plans/2026-12-05-rumble-run-retail.md).
 //   RT1  the shipped run definition (data/retail-adventures/trl-v1.json + buckets.json "Rumble Run") parses, carries the
-//        research values and the owner's rulings of 2026-12-05 (Q1-Q7), and validates against the shared encounters but for
-//        the champion decks Task 3 writes
+//        research values and the owner's rulings of 2026-12-05 (Q1-Q7), and validates against the shared encounters
+//   RT2  the champion deck lists (research section 2, the wiki's lists) and the boss admission of their cards (Task 3)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string trlJson = R("retail-adventures/trl-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -172,22 +172,23 @@ Guard("RT1", () =>
             && d.Rewards.CardBack.Condition == "run-won" && d.Rewards.Owed.Count == 0);
     Check("RT1.19 shrine offer (Q4): 3 shrines of distinct classes; after a loss the played, a random and the lost-to shrine",
         d.ShrineOffer != null && d.ShrineOffer.Options == 3 && d.ShrineOffer.DistinctClasses && d.ShrineOffer.AfterLoss.SequenceEqual(new[] { "played", "random", "lost-to" }));
-    Check("RT1.20 no boss decks, champion decks, lifts, drops, encounter rules, restarts or final challenge yet (Task 3 writes championDecks and admissionLifts)",
-        d.BossDecks.Count == 0 && d.ChampionDecks.Count == 0 && d.AdmissionLifts.Count == 0 && d.BossDrops.Count == 0 && d.EncounterRules.Count == 0
-            && d.Restarts == null && d.FinalChallenge == null);
+    Check("RT1.20 no boss decks, drops, encounter rules, restarts or final challenge; nine champion decks and boss-only lifts (RT2)",
+        d.BossDecks.Count == 0 && d.ChampionDecks.Count == 9 && d.AdmissionLifts.Count > 0 && d.AdmissionLifts.All(l => l.Scope == RetailAdventureData.LiftBoss)
+            && d.BossDrops.Count == 0 && d.EncounterRules.Count == 0 && d.Restarts == null && d.FinalChallenge == null);
     var unresolved = d.SourceRefs.Where(r => r.Value == null || !d.Sources.ContainsKey(r.Value)).Select(r => r.Key + "->" + r.Value).ToList();
     var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
-    Check("RT1.21 every source reference resolves; every source is a URL, a client row or an owner ruling of 2026-12-05",
+    // The one earlier ruling: the boss decks restored to the retail lists (owner 2026-12-04, as gil-v1.json's lifts).
+    Check("RT1.21 every source reference resolves; every source is a URL, a client row or an owner ruling of 2026-12-05 (the lifts': 2026-12-04's restored boss decks)",
         unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30
-            && owner.Count > 0 && owner.All(s => s.Value.StartsWith("owner 2026-12-05 ", StringComparison.Ordinal)),
+            && owner.Count > 0 && owner.All(s => s.Value.StartsWith("owner 2026-12-05 ", StringComparison.Ordinal)
+                || s.Key == "owner-rejected-encounters" && s.Value.StartsWith("owner 2026-12-04: ", StringComparison.Ordinal)),
         string.Join("; ", unresolved));
     Check("RT1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, championDecks.draw)",
         d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "championDecks.draw" }),
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
-    var want = champions.Select(p => "champion " + p.Key + ": " + p.Value + " has no championDecks entry").OrderBy(x => x).ToList();
-    Check("RT1.23 Validate with clientKnows = _ => true reports exactly the nine champions' missing championDecks entries (Task 3 writes them)",
-        errors.OrderBy(x => x).SequenceEqual(want), string.Join(" | ", errors.Take(12)) + (errors.Count > 12 ? " | ... " + errors.Count : ""));
+    Check("RT1.23 Validate with clientKnows = _ => true reports no error (Task 3 wrote the champion decks and their lifts)",
+        errors.Count == 0, string.Join(" | ", errors.Take(12)) + (errors.Count > 12 ? " | ... " + errors.Count : ""));
 
     // Negative cases, each on its own in-memory copy.
     var bad1 = Load();
@@ -213,6 +214,99 @@ Guard("RT1", () =>
         le.Count == 0 && ge.Count == 0 && new[] { loot, gil }.All(x => !x.HasShrines && x.Champions.Count == 0 && x.ChampionDecks.Count == 0 && x.ShrineOffer == null
             && !x.Loot.SkipEmptyBuckets && x.Rounds.All(r => r.ShrineTier == null && r.DeckRule == null)),
         string.Join(" | ", le.Concat(ge).Take(12)));
+});
+
+// ------------------------------------------------------------ RT2 the champion deck lists and their boss admission (Task 3)
+Guard("RT2", () =>
+{
+    var d = Load();
+    int N(List<RetailDeckCard> l) => l.Sum(c => c.Count);
+    var lowSize = new Dictionary<string, int>
+    {
+        ["trl_200_voone"] = 17, ["trl_201_zentimo"] = 17, ["trl_202_hooktusk"] = 16, ["trl_203_thekal"] = 18, ["trl_204_zuljin"] = 20,
+        ["trl_205_loti"] = 17, ["trl_206_jeklik"] = 23, ["trl_207_malacrass"] = 19, ["trl_208_talanji"] = 18,
+    };
+    var round5 = new Dictionary<string, string[]>
+    {
+        ["trl_200_voone"] = new[] { "TRLA_173", "TRLA_176" }, ["trl_204_zuljin"] = new[] { "TRLA_165", "TRLA_169" }, ["trl_201_zentimo"] = new[] { "TRLA_159" },
+        ["trl_202_hooktusk"] = new[] { "TRLA_193" }, ["trl_203_thekal"] = new[] { "TRLA_143" }, ["trl_205_loti"] = new[] { "TRLA_122" },
+        ["trl_206_jeklik"] = new[] { "TRLA_181" }, ["trl_207_malacrass"] = new[] { "TRLA_134" }, ["trl_208_talanji"] = new[] { "TRLA_150" },
+    };
+    bool Late(string e) => e == "trl_200_voone" || e == "trl_204_zuljin";
+    Check("RT2.1 every champion has a championDecks entry with its boss page as source",
+        champions.Values.All(e => d.ChampionDecks.TryGetValue(e, out var cd) && cd.Source != null && d.Sources[cd.Source].StartsWith("https://hearthstone.wiki.gg/wiki/", StringComparison.Ordinal))
+            && d.ChampionDecks.Count == 9);
+    var sizes = champions.Values.Select(e => (e, cd: d.ChampionDecks[e])).ToList();
+    Check("RT2.2 med lists 30; without the challenge-5-only cards 28 (Voone, Zul'jin) or 29; high lists 30 (Zul'jin 31)",
+        sizes.All(x => N(x.cd.Med) == 30 && N(x.cd.Med.Where(c => !x.cd.Round5Only.Contains(c.Id)).ToList()) == (Late(x.e) ? 28 : 29)
+            && N(x.cd.High) == (x.e == "trl_204_zuljin" ? 31 : 30)),
+        string.Join(",", sizes.Select(x => x.e + ":" + N(x.cd.Med) + "/" + N(x.cd.Med.Where(c => !x.cd.Round5Only.Contains(c.Id)).ToList()) + "/" + N(x.cd.High))));
+    Check("RT2.3 low pools (each card once): Voone 17, Zentimo 17, Hooktusk 16, Thekal 18, Zul'jin 20, Loti 17, Jeklik 23, Malacrass 19, Talanji 18",
+        sizes.All(x => x.cd.LowPool.Count == lowSize[x.e] && x.cd.LowPool.Distinct().Count() == x.cd.LowPool.Count),
+        string.Join(",", sizes.Select(x => x.e + ":" + x.cd.LowPool.Count)));
+    Check("RT2.4 Q3's round rules: sizes 10 / 13 (Hooktusk 15); challenge-5-only cards as research section 2; Jeklik's round 3 without UNG_829; round 3 17 (Voone, Zul'jin 16); Voone and Malacrass singles",
+        sizes.All(x => x.cd.LowSizes.Count == 2 && x.cd.LowSizes[1] == 10 && x.cd.LowSizes[2] == (x.e == "trl_202_hooktusk" ? 15 : 13)
+            && x.cd.Round5Only.SequenceEqual(round5[x.e]) && x.cd.Round5Only.All(id => x.cd.Med.Any(c => c.Id == id))
+            && x.cd.Round3Excluded.SequenceEqual(x.e == "trl_206_jeklik" ? new[] { "UNG_829" } : new string[0])
+            && x.cd.Round3Size == (Late(x.e) ? 16 : 17) && x.cd.Round3Singles == (x.e == "trl_200_voone" || x.e == "trl_207_malacrass")));
+    // The lists are the wiki's (data/dungeon-run/reference/encounters F13.json, F01.json): each equals the combined mode's
+    // variant deck with every substitution undone (the cards it left out back, its fillers out).
+    var enc = (IDictionary<string, object>)NpcWorldJson.Parse(R("dungeon-run/encounters-v1.json"));
+    var encDecks = (IDictionary<string, object>)enc["decks"];
+    var rows = ((System.Collections.IList)enc["encounters"]).Cast<IDictionary<string, object>>().ToDictionary(r => (string)r["id"]);
+    var differ = new List<string>();
+    Dictionary<string, int> Bag(IEnumerable<string> ids) => ids.GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
+    bool Same(Dictionary<string, int> a, Dictionary<string, int> b) => a.Count == b.Count && a.All(p => b.TryGetValue(p.Key, out int n) && n == p.Value);
+    foreach (var (e, cd) in sizes)
+    {
+        var variants = ((System.Collections.IList)rows[e]["variants"]).Cast<IDictionary<string, object>>().ToList();
+        var ours = new[] { cd.LowPool, cd.Med.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToList(), cd.High.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToList() };
+        for (int t = 0; t < 3; t++)
+        {
+            var deck = (IDictionary<string, object>)variants[t]["deck"];
+            var bag = ((System.Collections.IList)encDecks[(string)deck["id"]]).Cast<string>().ToList();
+            if (deck.TryGetValue("substitutions", out object subs))
+                foreach (IDictionary<string, object> sub in (System.Collections.IList)subs)
+                {
+                    if (sub.TryGetValue("used", out object used) && used is string u) bag.Remove(u);
+                    if (sub.TryGetValue("listed", out object listed) && listed is string l) bag.Add(l);
+                }
+            if (!Same(Bag(bag), Bag(ours[t]))) differ.Add(e + " " + RetailAdventureData.Tiers[t]);
+        }
+    }
+    Check("RT2.5 every list is its variant deck with the substitutions undone (the wiki-only cards restored, every project filler dropped)", differ.Count == 0, string.Join(",", differ));
+    Check("RT2.6 research section 2's restored cards: Voone AT_067 + TRL_532 (low), Zentimo TRL_345 (low, high) + ICC_851, Malacrass TRL_532, Hooktusk TRL_409, Zul'jin BOT_402 x2, Talanji TRLA_148",
+        d.ChampionDecks["trl_200_voone"].LowPool.Contains("AT_067") && d.ChampionDecks["trl_200_voone"].LowPool.Contains("TRL_532")
+            && d.ChampionDecks["trl_201_zentimo"].LowPool.Contains("TRL_345") && d.ChampionDecks["trl_201_zentimo"].High.Any(c => c.Id == "TRL_345")
+            && d.ChampionDecks["trl_201_zentimo"].High.Any(c => c.Id == "ICC_851") && d.ChampionDecks["trl_207_malacrass"].LowPool.Contains("TRL_532")
+            && d.ChampionDecks["trl_202_hooktusk"].Med.Any(c => c.Id == "TRL_409") && d.ChampionDecks["trl_204_zuljin"].High.Where(c => c.Id == "BOT_402").Sum(c => c.Count) == 2
+            && d.ChampionDecks["trl_208_talanji"].High.Any(c => c.Id == "TRLA_148"));
+    var all = d.ChampionDecks.Values.SelectMany(cd => cd.LowPool.Concat(cd.Med.Select(c => c.Id)).Concat(cd.High.Select(c => c.Id))).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
+    var lifts = d.AdmissionLifts.Select(l => l.Id).ToList();
+    bool Admitted(string id) => DungeonRunAdmission.Classify(SabberStoneCore.Model.Cards.FromId(id), id, AdmitScope.Boss, null, true).Admitted;
+    var notOk = all.Where(id => !(SabberStoneCore.Model.Cards.FromId(id) is SabberStoneCore.Model.Card c && c.Implemented) || !Admitted(id) && !lifts.Contains(id)).ToList();
+    Check("RT2.7 every card of every list is implemented and admitted for a boss or lifted (" + all.Count + " distinct)", notOk.Count == 0, string.Join(",", notOk));
+    var unused = lifts.Where(id => !all.Contains(id) || Admitted(id)).ToList();
+    var wantLifts = new[] { 122, 123, 125, 131, 132, 133, 134, 142, 143, 144, 149, 150, 157, 159, 165, 166, 167, 169, 173, 174, 175, 176, 177, 181, 182, 183, 189, 192, 193 }
+        .Select(n => "TRLA_" + n).Concat(new[] { "TRLA_148", "ICC_851", "TRL_409", "BOT_402" }).ToList();
+    Check("RT2.8 the lifts are the 29 teammates, TRLA_148, ICC_851, TRL_409 and BOT_402, boss scope, owner 2026-12-04; none unused (each in a list and refused without it)",
+        lifts.SequenceEqual(wantLifts) && unused.Count == 0 && d.AdmissionLifts.All(l => l.Scope == RetailAdventureData.LiftBoss && l.Source == "owner-rejected-encounters"),
+        "unused " + string.Join(",", unused));
+    Check("RT2.9 E2: AT_067, TRL_532, TRL_345, EX1_154 and EX1_160 are implemented engine cards",
+        new[] { "AT_067", "TRL_532", "TRL_345", "EX1_154", "EX1_160" }.All(id => SabberStoneCore.Model.Cards.FromId(id) is SabberStoneCore.Model.Card c && c.Implemented));
+    var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
+    Check("RT2.10 Validate returns no error", errors.Count == 0, string.Join(" | ", errors.Take(12)));
+    // The combined mode's and the other retail adventures' data stay as the branch base (37575d9) has them.
+    var baseSha = new Dictionary<string, string>
+    {
+        ["dungeon-run/encounters-v1.json"] = "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5",
+        ["dungeon-run/reference/buckets.json"] = "b3015218a0ea9193af0d9b8b959bd68bd7b4bbeb7a4a750205b985424dd088c6",
+        ["retail-adventures/loot-v1.json"] = "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a",
+        ["retail-adventures/gil-v1.json"] = "a315cf8db3bc7399a5a6cb793b2552b2e001dc8868cbc9778071512adde51045",
+    };
+    string Sha(string f) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, f)))).ToLowerInvariant();
+    var moved = baseSha.Where(p => Sha(p.Key) != p.Value).Select(p => p.Key).ToList();
+    Check("RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's", moved.Count == 0, string.Join(",", moved));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
