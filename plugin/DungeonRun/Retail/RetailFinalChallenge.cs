@@ -79,15 +79,18 @@ internal sealed class RetailFinalChallenge
     }
 
     /// <summary>
-    /// Records the attempt's match: a win (or a script's no-loss end) wins it; a fault restages it (pre-match); anything else
-    /// (a loss, a tie, a concession, a restart) loses it, and the next Play starts a fresh attempt (Open O3 reading, provisional).
+    /// Records the attempt's match: a win (or a script's no-loss end) wins it; a fault that is not a restart restages it
+    /// (pre-match); anything else (a loss, a tie, a concession, a restart) loses it, and the next Play starts a fresh attempt
+    /// (Open O3 reading, provisional).
     /// </summary>
     internal void RecordOutcome(RetailRunState s, DungeonRunOutcome outcome, RunMatchResult result, RunMatchEnd end = null)
     {
         if (s.Phase != RetailPhase.InMatch) throw new InvalidOperationException("No match in progress (the attempt is " + s.Phase + ").");
-        if (outcome == DungeonRunOutcome.Fault) { s.Phase = RetailPhase.PreMatch; return; }
-        if (end != null && end.NoLoss && !end.Restarted) outcome = DungeonRunOutcome.Win;
-        if (outcome == DungeonRunOutcome.Win && !(end?.Restarted ?? false))
+        // A restart arrives as a fault (LocalLadder.FinishDungeonRun): decide it first, or the fault branch would restage it.
+        bool restarted = end?.Restarted ?? false;
+        if (outcome == DungeonRunOutcome.Fault && !restarted) { s.Phase = RetailPhase.PreMatch; return; }
+        if (end != null && end.NoLoss && !restarted) outcome = DungeonRunOutcome.Win;
+        if (outcome == DungeonRunOutcome.Win && !restarted)
         {
             s.Wins = 1;
             s.Phase = RetailPhase.Won;

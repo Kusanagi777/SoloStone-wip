@@ -720,12 +720,15 @@ Guard("RG5", () =>
     Check("RG5.5 a loss grants nothing and leaves the attempt's progress and the gate as they were",
         lossGrants.Count == 0 && beforeLoss == RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "GIL", Mode = 6, Progress = lossP } } })
             && fc.GateMet(four));
-    RetailPhase Outcome(DungeonRunOutcome o) { var s = fc.NewAttempt(44); run.BeginMatch(s); fc.RecordOutcome(s, o, null); return s.Phase; }
+    RetailPhase Outcome(DungeonRunOutcome o, RunMatchEnd end = null) { var s = fc.NewAttempt(44); run.BeginMatch(s); fc.RecordOutcome(s, o, null, end); return s.Phase; }
     var lost = fc.NewAttempt(45); run.BeginMatch(lost); fc.RecordOutcome(lost, DungeonRunOutcome.Loss, null);
     var again = fc.NewAttempt(46);
-    Check("RG5.6 an attempt: a win is Won, a loss, tie or concession Lost (LostTo Hagatha), a fault pre-match; after a loss a fresh attempt builds (Open O3, provisional)",
+    // A restart reaches the record as a fault (LocalLadder.FinishDungeonRun): it loses the attempt, never restages it.
+    var restartEnd = new RunMatchEnd(100, 0, 0, 0, new[] { "GILA_400h" }, false, restartSource: RunMatchEnds.Rewind, turns: 3);
+    Check("RG5.6 an attempt: a win is Won, a loss, tie, concession or restart Lost (LostTo Hagatha), a fault pre-match; after a loss a fresh attempt builds (Open O3, provisional)",
         Outcome(DungeonRunOutcome.Win) == RetailPhase.Won && Outcome(DungeonRunOutcome.Loss) == RetailPhase.Lost && Outcome(DungeonRunOutcome.Tie) == RetailPhase.Lost
             && Outcome(DungeonRunOutcome.Concede) == RetailPhase.Lost && Outcome(DungeonRunOutcome.Fault) == RetailPhase.PreMatch
+            && Outcome(DungeonRunOutcome.Fault, restartEnd) == RetailPhase.Lost
             && lost.LostTo == "gila_61_hagatha" && fc.Unplayable(again) == null && fc.BuildPlan(again).PlayerDeck.Count == 12);
     var save = new RetailAdventureSave();
     save.For("GIL", 5).Run = run.NewRun("ROGUE", 47);

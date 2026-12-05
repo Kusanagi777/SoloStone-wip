@@ -12,7 +12,8 @@ using static Core2026Proof;
 // adds one spell of each class the engine lists to the boss's hand; D1-D9 each of the nine boss drops, played by the run player
 // in a run fight, resolves its client text for that side without a fault. Group "temporal-loop" (Task 4): TL1-TL7 GILA_900p
 // Temporal Loop restores the turn's start (Model/TurnLoop/Game.TurnLoop.cs), TL8 Toki's hero card GILA_900h2 and the provisional
-// O8 reading, TL9 the restore's history (one GAME_RESET block; the client side is live item 6, no transport proof here).
+// O8 reading, TL9 the restore's history (one GAME_RESET block; the client side is live item 6, no transport proof here), TL10
+// the run player's first turn (its baseline taken by the top-level MainBegin, as NativeMatch starts a match).
 // Group "final-challenge" (Task 8): FC1-FC5 the Final Challenge's engine half (Shaw's opening passives, the three hero cards,
 // Toki's Temporal Loop, Hagatha's Bewitch, the combined mode's Hagatha plan unchanged).
 internal static class MonsterHuntRetailProof
@@ -55,6 +56,7 @@ internal static class MonsterHuntRetailProof
         Case("TL7 an exact clone taken mid-turn restores identically", LoopClone);
         Case("TL8 Toki's hero card: passive Discover, then 3 damage to all minions, +5 Armor, Temporal Loop, 12 cards in; the loop waits for her next turn", TokiHeroCard);
         Case("TL9 the restore writes one GAME_RESET block (the power its source) with a reset entity for every entity; no id is reused", LoopHistory);
+        Case("TL10 the run player's first turn takes its baseline at the top-level MainBegin, and the loop restores that turn's start", LoopFirstTurn);
         if (Failures.Count != 0)
             throw new Exception($"Temporal Loop: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Temporal Loop: the turn restart, its once-per-turn use, its reseed, its history and Toki's hero card");
@@ -384,6 +386,22 @@ internal static class MonsterHuntRetailProof
         var sim = g2.CloneForSimulation(99);
         Check(sim.TurnLoopBaseline == null && !sim.Player1.Options().Any(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER),
             "a simulation clone (the AI's fair view) has no baseline and offers no press");
+    }
+
+    // Every Toki run opens with her turn 1: NativeMatch calls MainBegin at the top level once both mulligans are done.
+    private static void LoopFirstTurn()
+    {
+        var g = Fight(power: TurnLoopRules.PowerId, clearHand: false);
+        var p1 = g.Player1;
+        Check(g.Turn == 1 && g.CurrentPlayer == p1 && g.TurnLoopBaseline != null && g.TurnLoopBaselineTurn == 1 && TurnLoopRules.Usable(p1)
+            && Press(g, dryRun: true), "the first turn has its baseline and Temporal Loop is playable");
+        string start = Describe(g);
+        Summon(p1, Yeti);
+        p1.Hero.Armor = 3;
+        Check(Describe(g) != start, "setup: the turn changed the game");
+        Check(Press(g), "Temporal Loop is pressed");
+        Check(Describe(g) == start, "the first turn's start is restored:\n  was " + start + "\n  now " + Describe(g));
+        Check(g.Player1.Hero.HeroPower.IsExhausted && !TurnLoopRules.Usable(g.Player1), "the restored power is spent");
     }
 
     private static void LoopNextTurn()
