@@ -1393,7 +1393,9 @@
   },
   "tie": {
     "rule": "retry",
-    "source": "owner-q1"
+    "source": "owner-q1",
+    "deal": "reshuffle",
+    "dealSource": "owner-q1"
   },
   "entryGate": {
     "rule": "client",
@@ -2869,6 +2871,10 @@
     {
       "path": "championDecks.draw",
       "question": "Owner Q3 fixed the eligible cards and the copy limits of the round 1-3 champion decks, not the draw. The reading applied: rounds 1-2 pick one card at a time uniformly among the low-pool cards still under their copy limit; round 3 takes 17 (Voone, Zul'jin 16) copies uniformly without replacement from the eligible copies. Confirm (plan Open O1)."
+    },
+    {
+      "path": "tie.deal",
+      "question": "Owner Q1 ruled a tie retried with the same boss, round, decks and Health, and said nothing about the shuffle. The reading applied: the retried game is dealt from a fresh match seed (the round, the boss deck and the shrines stay; the opening hand and draws differ). Confirm, or deal the same opening again (\"same\") (plan Open O5)."
     }
   ],
   "sources": {

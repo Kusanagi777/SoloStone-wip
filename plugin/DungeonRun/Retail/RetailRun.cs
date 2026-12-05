@@ -68,6 +68,13 @@ public sealed class RetailRunState
     [XmlAttribute] public string RestartSources;
     /// <summary>The run hero's damage an Alternate Timeline restart carries into the restaged fight (0 otherwise).</summary>
     [XmlAttribute] public int CarriedDamage;
+    /// <summary>A shrine adventure's run (Rumble Run): the shrine it was started with, on the board in every fight; null otherwise.</summary>
+    [XmlAttribute] public string Shrine;
+    /// <summary>
+    /// The current round's retried ties so far (a tie retry whose deal is reshuffled, trl-v1.json tie.deal, Open O5 provisional):
+    /// the match seed takes it; 0 before the first tie and once the round is decided.
+    /// </summary>
+    [XmlAttribute] public int TieIndex;
 
     public bool ShouldSerializePassives() => Passives != null && Passives.Count > 0;
     public bool ShouldSerializeTreasures() => Treasures != null && Treasures.Count > 0;
@@ -76,6 +83,9 @@ public sealed class RetailRunState
     public bool ShouldSerializeRestartIndex() => RestartIndex != 0;
     public bool ShouldSerializeRestartSources() => !string.IsNullOrEmpty(RestartSources);
     public bool ShouldSerializeCarriedDamage() => CarriedDamage != 0;
+    // A LOOT or GIL run never has a shrine or a retried tie: its saved bytes stay as they were.
+    public bool ShouldSerializeShrine() => Shrine != null;
+    public bool ShouldSerializeTieIndex() => TieIndex != 0;
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
@@ -87,8 +97,9 @@ public sealed class RetailRunState
 internal sealed class RetailRun
 {
     // StableSeed streams (plan Task 5): boss draw (round), treasure offer (wins), loot offer (wins * 16 + slot); the match seed
-    // (round) is this layer's own; a shrine adventure's champion deck (round: BossDeckFor, derived, never stored).
-    internal const long BossStream = 1, TreasureStream = 2, LootStream = 3, MatchStream = 4, BossDeckStream = 5;
+    // (round) is this layer's own; a shrine adventure's champion deck (round: BossDeckFor, derived, never stored); the shrine
+    // offer (RetailProgressRules: ShrineOfferFor, the draw).
+    internal const long BossStream = 1, TreasureStream = 2, LootStream = 3, MatchStream = 4, BossDeckStream = 5, ShrineStream = 6;
 
     internal RetailAdventureData Data { get; }
     internal DungeonRun Shared { get; }
@@ -113,15 +124,32 @@ internal sealed class RetailRun
         // No repeats (owner Q5) count per boss, not per encounter (owner 2026-12-05, review M7): a boss's rank-1 and rank-2
         // encounters (Candlebeard 12/31, ...) exclude each other.
         var drawn = new HashSet<string>(StringComparer.Ordinal);
+        // A shrine adventure (Rumble Run, owner 2026-12-05 Q2): the run class's own champion is never drawn; with no repeats the
+        // eight rounds are a uniform order of the other eight champions. No champions (LOOT, GIL): nothing is excluded.
+        string own = Data.Champions.TryGetValue(row.Class, out string champion) ? champion : null;
         foreach (var round in Data.Rounds)
         {
-            var candidates = PoolFor(round, row.Class).Where(id => Data.BossesRepeat || !drawn.Contains(BossOf(id))).ToList();
+            var candidates = PoolFor(round, row.Class).Where(id => id != own && (Data.BossesRepeat || !drawn.Contains(BossOf(id)))).ToList();
             if (candidates.Count == 0) throw new InvalidDataException("Round " + round.Round + " of " + Data.Id + " has no boss left to draw.");
             int seedOf = StableSeed.Derive(seed, BossStream, round.Round);
             s.Bosses.Add(round.Weights.Count == 0 ? candidates[StableSeed.Index(seedOf, candidates.Count)]
                 : Weighted(candidates, id => round.Weights.TryGetValue(id, out int w) ? Math.Max(1, w) : 1, seedOf));
             drawn.Add(BossOf(s.Bosses[s.Bosses.Count - 1]));
         }
+        return s;
+    }
+
+    /// <summary>
+    /// A new run of a shrine adventure (Rumble Run) on <paramref name="seed"/>: the shrine's class (<see cref="NewRun"/>: Rikkar of
+    /// that class, its Hero Power, eight champions of the other classes), the shrine's 10-card starter (its client DECK row) as
+    /// the run deck, and the shrine, on the board in every fight.
+    /// </summary>
+    internal RetailRunState NewShrineRun(string shrine, long seed)
+    {
+        var row = Data.ShrineOf(shrine) ?? throw new ArgumentException("The adventure " + Data.Id + " has no shrine " + (shrine ?? "(none)") + ".", nameof(shrine));
+        var s = NewRun(row.Class, seed);
+        s.Deck = new List<string>(row.Starter);
+        s.Shrine = row.Id;
         return s;
     }
 
@@ -141,6 +169,48 @@ internal sealed class RetailRun
     {
         string name = Shared.Data.Bosses.FirstOrDefault(b => b.Id == encounter)?.Name;
         return string.IsNullOrEmpty(name) ? encounter : name;
+    }
+
+    /// <summary>
+    /// The shrine offer after <paramref name="last"/> (owner 2026-12-05 Q4; empty when the data has no shrine offer): a lost (or
+    /// conceded) shrine run gives the data's afterLoss shape ([played, random, lost-to]: the shrine played, a uniform shrine of a
+    /// class that is neither, and the shrine of the lost-to champion's class at the tier of the round it was lost in); any other
+    /// end, or no run (the first run, a trashed run), gives three shrines drawn one by one, each uniform over the shrines whose
+    /// class is not yet offered (distinctClasses; else over the shrines not yet offered). Draw k is stream
+    /// <see cref="ShrineStream"/>, k of <paramref name="seed"/>.
+    /// </summary>
+    internal static List<string> ShrineOfferFor(RetailAdventureData d, RetailRunState last, long seed)
+    {
+        var offer = new List<string>();
+        var rule = d.ShrineOffer;
+        if (rule == null) return offer;
+        RetailShrine played = null, lostTo = null;
+        if (last != null && last.Phase == RetailPhase.Lost && rule.AfterLoss.Count > 0)
+        {
+            played = d.ShrineOf(last.Shrine);
+            string cls = d.ChampionClassOf(last.LostTo);
+            string tier = last.Bosses != null && last.Bosses.Count > 0 ? d.RoundAt(Round(last))?.ShrineTier : null;
+            lostTo = cls == null || tier == null ? null : d.ShrineAt(cls, tier);
+        }
+        int draw = 0;
+        string Random(IEnumerable<RetailShrine> fixedOnes)
+        {
+            var taken = offer.Where(id => id != null).Select(d.ShrineOf).Concat(fixedOnes).ToList();
+            var candidates = d.Shrines.Where(x => rule.DistinctClasses ? taken.All(t => t.Class != x.Class) : taken.All(t => t.Id != x.Id)).ToList();
+            if (candidates.Count == 0) throw new InvalidDataException("The shrine offer of " + d.Id + " has no shrine left to draw.");
+            return candidates[StableSeed.Index(StableSeed.Derive(seed, ShrineStream, draw++), candidates.Count)].Id;
+        }
+        if (played != null && lostTo != null)
+        {
+            // The fixed shrines first, then each random slot over the classes neither holds (offer order is the data's).
+            foreach (string slot in rule.AfterLoss)
+                offer.Add(slot == RetailAdventureData.OfferPlayed ? played.Id : slot == RetailAdventureData.OfferLostTo ? lostTo.Id : null);
+            for (int i = 0; i < offer.Count; i++)
+                if (offer[i] == null) offer[i] = Random(new[] { played, lostTo });
+            return offer;
+        }
+        for (int i = 0; i < rule.Options; i++) offer.Add(Random(Enumerable.Empty<RetailShrine>()));
+        return offer;
     }
 
     // ------------------------------------------------------------------ the current round
@@ -170,7 +240,29 @@ internal sealed class RetailRun
     /// the new game deals and draws differently: the seed also takes the restart index.
     /// </summary>
     internal static int MatchSeed(RetailRunState s) =>
-        (s.RestartIndex == 0 ? StableSeed.Derive(s.Seed, MatchStream, Round(s)) : StableSeed.Derive(s.Seed, MatchStream, Round(s), s.RestartIndex)) & int.MaxValue;
+        (s.TieIndex != 0 ? StableSeed.Derive(s.Seed, MatchStream, Round(s), s.RestartIndex, s.TieIndex)
+            : s.RestartIndex == 0 ? StableSeed.Derive(s.Seed, MatchStream, Round(s)) : StableSeed.Derive(s.Seed, MatchStream, Round(s), s.RestartIndex)) & int.MaxValue;
+
+    /// <summary>
+    /// The current boss's board shrine in a shrine adventure (Rumble Run): its class's shrine (<see cref="RetailAdventureData.ChampionClassOf"/>)
+    /// of the round's tier (low in rounds 1-2, med in 3-5, high in 6-8); null when the data has no shrines (LOOT, GIL) or none
+    /// resolves (<see cref="Unplayable"/> refuses such a run).
+    /// </summary>
+    internal string BossShrine(RetailRunState s)
+    {
+        if (!Data.HasShrines) return null;
+        string tier = Data.RoundAt(Round(s))?.ShrineTier;
+        string cls = Data.ChampionClassOf(CurrentBoss(s));
+        return tier == null || cls == null ? null : Data.ShrineAt(cls, tier)?.Id;
+    }
+
+    /// <summary>
+    /// Whether the passive <paramref name="id"/> of <paramref name="s"/> is a shrine upgrade (TRLA_801-809, the passive after
+    /// round 6): a scripted upgrade held by a run that has a shrine. It reaches the plan's PlayerShrineUpgrades, never its
+    /// PlayerTreasures.
+    /// </summary>
+    internal static bool IsShrineUpgrade(RetailRunState s, string id) =>
+        s.Shrine != null && id != null && DungeonRunShrines.ScriptedUpgrades.ContainsKey(id);
 
     /// <summary>The restart sources the current fight used, in order.</summary>
     internal static List<string> RestartSourcesOf(RetailRunState s) =>
@@ -274,7 +366,7 @@ internal sealed class RetailRun
         {
             PlayerHero = Cards.FromId(s.Hero ?? row.Hero),
             PlayerHeroPowerId = DungeonRunSetup.PlanPower(s.Power ?? row.Power, s.Passives),
-            PlayerTreasures = new List<string>(s.Passives),
+            PlayerTreasures = s.Passives.Where(id => !IsShrineUpgrade(s, id)).ToList(),
             PlayerDeck = s.Deck.Select(Cards.FromId).ToList(),
             PlayerHeroHealth = HeroHealth(s),
             BossHero = Cards.FromId(boss.HeroCard),
@@ -291,8 +383,14 @@ internal sealed class RetailRun
             // The class's start Cannons (the retail Monster Hunt's Darius: 1 in the middle, owner 2026-12-05 Q8 revised; 0 keeps the
             // engine's two, one at each edge).
             PlayerStartCannons = row.StartCannons,
+            // A shrine run (Rumble Run): the run's shrine, two copies with TRLA_804, and the shrine upgrades it holds; both shrines
+            // land after both mulligans (the engine's timing; retail shows them during the mulligan: plan Open O2, a known
+            // deviation, provisional). None on every other run.
+            PlayerShrine = s.Shrine,
+            PlayerShrineCopies = s.Shrine != null ? DungeonRunShrines.Copies(s.Passives.Where(id => IsShrineUpgrade(s, id))) : 1,
+            PlayerShrineUpgrades = s.Passives.Where(id => IsShrineUpgrade(s, id)).ToList(),
         };
-        Shared.ApplyBossFields(boss, plan, BossDeckFor(s), null, true, s.Hero ?? row.Hero);
+        Shared.ApplyBossFields(boss, plan, BossDeckFor(s), BossShrine(s), true, s.Hero ?? row.Hero);
         // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,
         // his treasure drop in retail) do not reach it.
         if (plan.Start != null && Data.BossDecks.ContainsKey(boss.Id)) plan.Start.BossDeckAdd = new List<EngineCard>();
@@ -321,13 +419,19 @@ internal sealed class RetailRun
             if (s.Wins < 0 || s.Wins >= s.Bosses.Count) return "its " + s.Wins + " wins are outside its " + s.Bosses.Count + " rounds";
             foreach (string id in s.Bosses)
                 if (Shared.Data.Bosses.All(b => b.Id != id)) return "its boss " + (id ?? "(none)") + " is not an encounter";
+            // A shrine adventure's run holds one of its scripted shrines and its boss's shrine resolves; no other run holds one.
+            if (Data.HasShrines != (s.Shrine != null)) return Data.HasShrines ? "it has no shrine" : "it holds a shrine, which " + Data.Id + " has not";
+            if (s.Shrine != null && (Data.ShrineOf(s.Shrine) == null || !SabberStoneCore.Actions.ShrineRules.IsScripted(s.Shrine)))
+                return "its shrine " + s.Shrine + " is not a scripted shrine of " + Data.Id;
+            if (Data.HasShrines && BossShrine(s) == null) return "the boss " + CurrentBoss(s) + " of round " + Round(s) + " has no shrine";
             foreach (string id in s.Deck ?? new List<string>())
                 if (id == null || !Known(id)) return "its deck card " + (id ?? "(none)") + " is not an engine card";
             foreach (string id in s.PendingTreasure?.Offered ?? new List<string>())
             {
                 string card = id == null ? null : DeckCardOf(Data.FindTreasureEntry(id) ?? new RetailTreasureEntry { Id = id });
                 bool ok = card != null ? Known(card)
-                    : id != null && DungeonRunContent.TryGet(id, out var content) && content.Kind == RunContentKind.PassiveTreasure;
+                    : id != null && (DungeonRunContent.TryGet(id, out var content) && content.Kind == RunContentKind.PassiveTreasure
+                        || s.Shrine != null && DungeonRunShrines.ScriptedUpgrades.ContainsKey(id));
                 if (!ok) return "its offered treasure " + (id ?? "(none)") + " is unknown";
             }
             foreach (var bundle in s.PendingLoot ?? new List<RetailBundle>())
@@ -419,7 +523,14 @@ internal sealed class RetailRun
         if (end != null && end.Restarted && outcome != DungeonRunOutcome.Concede) return RecordRestart(s, end, notes);
         if (end != null && end.NoLoss && outcome != DungeonRunOutcome.Fault) outcome = DungeonRunOutcome.Win;
         if (outcome == DungeonRunOutcome.Fault) { s.Phase = RetailPhase.PreMatch; return notes; }
-        if (outcome == DungeonRunOutcome.Tie && Data.Tie == RetailAdventureData.TieRetry) { s.Phase = RetailPhase.PreMatch; return notes; }
+        // A tie retried (owner 2026-12-05 Q1, Rumble Run): the same boss, round, decks and Health, nothing recorded; a reshuffled
+        // deal (tie.deal, plan Open O5, provisional) takes a fresh match seed.
+        if (outcome == DungeonRunOutcome.Tie && Data.Tie == RetailAdventureData.TieRetry)
+        {
+            if (Data.TieDeal == RetailAdventureData.TieDealReshuffle) s.TieIndex++;
+            s.Phase = RetailPhase.PreMatch;
+            return notes;
+        }
         ClearRestart(s);
         if (outcome != DungeonRunOutcome.Win)
         {
@@ -469,6 +580,7 @@ internal sealed class RetailRun
         s.RestartIndex = 0;
         s.RestartSources = null;
         s.CarriedDamage = 0;
+        s.TieIndex = 0;
     }
 
     /// <summary>

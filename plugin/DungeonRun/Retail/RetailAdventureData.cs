@@ -275,6 +275,8 @@ internal sealed class RetailAdventureData
 {
     internal const int SchemaVersion = 1;
     internal const string TieLoss = "loss", TieRetry = "retry";
+    /// <summary>A tie retry's deal ("tie.deal", optional): the round's match seed again ("same", the default) or a fresh one.</summary>
+    internal const string TieDealSame = "same", TieDealReshuffle = "reshuffle";
     internal const string KindPassive = "passive", KindTreasure = "treasure";
     internal const string HealthPrinted = "printed", HealthPerRound = "per-round";
     internal const string WeightingUniform = "uniform", WeightingSynergy = "synergy";
@@ -313,6 +315,8 @@ internal sealed class RetailAdventureData
     internal List<RetailBucket> Buckets = new List<RetailBucket>();
     /// <summary>"loss" or "retry" (owner Q5: a tie counts as a loss).</summary>
     internal string Tie;
+    /// <summary>A retried tie's deal: "same" (absent: the round's match seed again) or "reshuffle" (a fresh match seed).</summary>
+    internal string TieDeal = TieDealSame;
     /// <summary>"client": the client's own entry gate (owner Q5a).</summary>
     internal string EntryGate;
     internal RetailRewards Rewards;
@@ -502,6 +506,10 @@ internal sealed class RetailAdventureData
         d.Tie = Text(tie, "rule", "tie");
         SourceOf(d, tie, "tie");
         if (d.Tie != TieLoss && d.Tie != TieRetry) throw Bad("tie.rule", "expected \"loss\" or \"retry\"");
+        d.TieDeal = Text(tie, "deal", "tie", false) ?? TieDealSame;
+        if (d.TieDeal != TieDealSame && d.TieDeal != TieDealReshuffle) throw Bad("tie.deal", "expected \"same\" or \"reshuffle\"");
+        if (d.TieDeal != TieDealSame && d.Tie != TieRetry) throw Bad("tie.deal", "a reshuffled deal needs the rule \"retry\"");
+        if (tie.ContainsKey("deal")) d.Ref("tie.dealSource", Text(tie, "dealSource", "tie"));
 
         var gate = Obj(Get(root, "entryGate", ""), "entryGate");
         d.EntryGate = Text(gate, "rule", "entryGate");

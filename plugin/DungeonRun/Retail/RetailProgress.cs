@@ -42,6 +42,14 @@ public sealed class RetailProgress
     public bool CardBackGranted;
     public List<RetailOwed> Owed = new List<RetailOwed>();
     public List<RetailKey> ClientKeys = new List<RetailKey>();
+    /// <summary>
+    /// A shrine adventure's (Rumble Run) shrine offer for the next run, shrine ids in offer order (owner 2026-12-05 Q4): drawn at
+    /// a run's end (<see cref="RetailProgressRules.RecordRunEnd"/>) or, when empty, before the playmat shows it
+    /// (<see cref="RetailProgressRules.EnsureShrineOffer"/>); cleared when a run starts.
+    /// </summary>
+    public List<string> ShrineOffer = new List<string>();
+    /// <summary>The offered shrine the player picked: 0 none, else its index + 1.</summary>
+    public int ShrineChosen;
 
     public bool ShouldSerializeCrowns() => Crowns != null && Crowns.Count > 0;
     public bool ShouldSerializeRunWins() => RunWins != null && RunWins.Count > 0;
@@ -49,6 +57,9 @@ public sealed class RetailProgress
     public bool ShouldSerializeCardBackGranted() => CardBackGranted;
     public bool ShouldSerializeOwed() => Owed != null && Owed.Count > 0;
     public bool ShouldSerializeClientKeys() => ClientKeys != null && ClientKeys.Count > 0;
+    // A LOOT or GIL record never has a shrine offer: its saved bytes stay as they were.
+    public bool ShouldSerializeShrineOffer() => ShrineOffer != null && ShrineOffer.Count > 0;
+    public bool ShouldSerializeShrineChosen() => ShrineChosen != 0;
 
     internal int RunWinsOf(string cls) => RunWins.FirstOrDefault(c => c.Class == cls)?.Count ?? 0;
     internal int BossWinsOf(string cls) => BossWins.FirstOrDefault(c => c.Class == cls)?.Count ?? 0;
@@ -126,7 +137,49 @@ internal static class RetailProgressRules
             p.Owed.Add(new RetailOwed { Id = owed.Id, Kind = owed.Kind, Set = owed.Set, Count = owed.Count, Utc = utc });
             grants.Add(new RetailGrant { Kind = RetailGrant.KindOwed, OwedId = owed.Id });
         }
+        // A shrine adventure: the next run's shrine offer (owner Q4; after a loss its shape, else three random shrines).
+        if (d.ShrineOffer != null)
+        {
+            p.ShrineOffer = RetailRun.ShrineOfferFor(d, s, s.Seed);
+            p.ShrineChosen = 0;
+        }
         return grants;
+    }
+
+    /// <summary>
+    /// A shrine adventure with no stored offer (the first run; a run trashed as unbuildable, owner Q4c): draws three random
+    /// shrines (<see cref="RetailRun.ShrineOfferFor"/> with no last run) on <paramref name="seed"/> and stores them; a stored offer
+    /// is kept. Nothing for an adventure without a shrine offer.
+    /// </summary>
+    internal static void EnsureShrineOffer(RetailAdventureData d, RetailProgress p, long seed)
+    {
+        if (d.ShrineOffer == null || p.ShrineOffer != null && p.ShrineOffer.Count > 0) return;
+        p.ShrineOffer = RetailRun.ShrineOfferFor(d, null, seed);
+        p.ShrineChosen = 0;
+    }
+
+    /// <summary>Picks offered shrine <paramref name="index"/> (the playmat's pick; a later pick replaces it until the run starts).</summary>
+    internal static void ChooseShrine(RetailProgress p, int index)
+    {
+        if (p.ShrineOffer == null || index < 0 || index >= p.ShrineOffer.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        p.ShrineChosen = index + 1;
+    }
+
+    /// <summary>The picked shrine's id, or null when none is picked.</summary>
+    internal static string ChosenShrine(RetailProgress p) =>
+        p?.ShrineOffer != null && p.ShrineChosen > 0 && p.ShrineChosen <= p.ShrineOffer.Count ? p.ShrineOffer[p.ShrineChosen - 1] : null;
+
+    /// <summary>
+    /// Starts a run with the picked shrine (<see cref="RetailRun.NewShrineRun"/>) on <paramref name="seed"/> and clears the offer and
+    /// the pick (a run's end draws the next offer).
+    /// </summary>
+    internal static RetailRunState StartShrineRun(RetailRun rules, RetailProgress p, long seed)
+    {
+        string shrine = ChosenShrine(p) ?? throw new InvalidOperationException("No shrine is picked.");
+        var s = rules.NewShrineRun(shrine, seed);
+        p.ShrineOffer = new List<string>();
+        p.ShrineChosen = 0;
+        return s;
     }
 
     /// <summary>

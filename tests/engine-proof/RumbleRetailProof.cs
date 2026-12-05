@@ -23,6 +23,14 @@ using static Core2026Proof;
 //       the eaten card an unnamed exit held as Gral's stored card (the fair view keeps an own stored payload private);
 // RR-B5 Secret Plan (BOT_402) in Zul'jin's high deck: the row's bossGeneratedSecrets turns the boss's generated Secrets on, and
 //       the boss Discovers a Hunter Secret.
+// Group "rumble-retail" (Task 5, research E4): a retail Rumble Run fight's plan as RetailRun.BuildPlan sets it (the run's shrine,
+// its copies and upgrades, the boss's tiered shrine, no Coin, the boss's Mana bonus):
+// RR-S1 both shrines are on the board after the mulligans, none before them (the engine's timing; retail shows them during the
+//       mulligan: plan Open O2, a known deviation, provisional);
+// RR-S2 the boss's shrine destroyed goes dormant and returns after 3 of the boss's turns;
+// RR-S3 Pact with the Loa (TRLA_805) makes the run player's shrine return after 2 of its turns;
+// RR-S4 Everlasting Devotion (TRLA_804) starts the run player with two shrines;
+// RR-S5 the boss's first turn has 2 Mana in round 7 (bonus 1) and 3 in round 8 (bonus 2); nobody holds The Coin.
 internal static class RumbleRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Croc = "CS2_120", Missiles = "EX1_277", Drake = "EX1_284";
@@ -59,6 +67,110 @@ internal static class RumbleRetailProof
         if (Failures.Count != 0)
             throw new Exception($"Rumble Run boss cards: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Rumble Run boss cards: the 29 teammates, Weaponized Zombie, Prince Keleseth, Gral and Secret Plan on the boss's side");
+    }
+
+    [GroupProof("rumble-retail")]
+    internal static void RunRetail()
+    {
+        Failures.Clear();
+        Case("RR-S1 a retail Rumble Run fight has both shrines on the board after the mulligans and none before (Open O2)", BothShrines);
+        Case("RR-S2 the boss's shrine destroyed goes dormant and returns after 3 of the boss's turns", () => Revive(upgrades: null, playerSide: false, turns: 3));
+        Case("RR-S3 Pact with the Loa (TRLA_805): the run player's destroyed shrine returns after 2 of its turns", () => Revive(new[] { DungeonRunShrines.PactWithTheLoa }, playerSide: true, turns: 2));
+        Case("RR-S3b without an upgrade the run player's destroyed shrine returns after 3 of its turns", () => Revive(null, playerSide: true, turns: 3));
+        Case("RR-S4 Everlasting Devotion (TRLA_804): the run player starts with two shrines", TwoShrines);
+        Case("RR-S5 the boss's first turn has 2 Mana in round 7 and 3 in round 8; nobody holds The Coin", BossMana);
+        if (Failures.Count != 0)
+            throw new Exception($"Rumble Run retail fights: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Rumble Run retail fights: both shrines after the mulligans, dormant shrines return, TRLA_804 / TRLA_805, the boss's Mana in rounds 7-8, no Coin");
+    }
+
+    // A retail Rumble Run fight up to the mulligans: Rikkar (Mage, TRLA_128 Jan'alai's Flame) against Voone with Akali's Horn
+    // (TRLA_171), the fields RetailRun.BuildPlan sets. Returns the game after StartGame and ApplyAfterStart (the mulligans open).
+    private static (Game Game, RunMatchPlan Plan) RetailFight(IList<string> upgrades = null, int manaBonus = 0, int seed = 11)
+    {
+        const string playerShrine = "TRLA_128", bossShrine = "TRLA_171";
+        var (encounter, hero, power) = Champion(CardClass.WARRIOR);
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("TRLA_209h_Mage"), PlayerHeroPowerId = "CS2_034", PlayerHeroHealth = 20,
+            PlayerDeck = Enumerable.Repeat(Yeti, 10).Select(Cards.FromId).ToList(),
+            BossHero = Cards.FromId(hero), BossHeroPowerId = power, BossHealth = 70, BossDeck = Mixed().Select(Cards.FromId).ToList(),
+            BossStartManaBonus = manaBonus, EncounterId = encounter, EncounterDeck = true, BossShrine = bossShrine,
+            PlayerShrine = playerShrine, PlayerShrineUpgrades = new List<string>(upgrades ?? new string[0]),
+            PlayerShrineCopies = DungeonRunShrines.Copies(upgrades),
+            ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(true), ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
+            PlayerGeneratedSecrets = true, NoCoin = true,
+        };
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = true, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        return (g, plan);
+    }
+
+    private static void Mulligans(Game g)
+    {
+        g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+    }
+
+    private static bool NoCoin(Game g) =>
+        new[] { g.Player1, g.Player2 }.All(c => c.HandZone.All(p => p.Card.Id != "GAME_005") && c.DeckZone.All(p => p.Card.Id != "GAME_005"));
+
+    private static void BothShrines()
+    {
+        var (g, _) = RetailFight();
+        Check(ShrineRules.Of(g.Player1).Count == 0 && ShrineRules.Of(g.Player2).Count == 0, "no shrine on a board during the mulligan (Open O2: the engine's timing)");
+        Mulligans(g);
+        Check(g.CurrentPlayer == g.Player1, "the run player goes first");
+        Check(ShrineRules.Of(g.Player1).Count == 1 && ShrineRules.IsAwake(ShrineRules.Of(g.Player1)[0]) && ShrineRules.Of(g.Player1)[0].Card.Id == "TRLA_128",
+            "the run player's shrine TRLA_128 is on its board, awake (" + string.Join(",", g.Player1.BoardZone.Select(m => m.Card.Id + (m.IsDormant ? "/dormant" : ""))) + ")");
+        Check(ShrineRules.Of(g.Player2).Count == 1 && ShrineRules.IsAwake(ShrineRules.Of(g.Player2)[0]) && ShrineRules.Of(g.Player2)[0].Card.Id == "TRLA_171",
+            "the boss's shrine TRLA_171 is on its board, awake (" + string.Join(",", g.Player2.BoardZone.Select(m => m.Card.Id + (m.IsDormant ? "/dormant" : ""))) + ")");
+        Check(NoCoin(g), "nobody holds The Coin");
+    }
+
+    // Destroys one side's shrine on the run player's first turn and counts that side's turns until it is awake again.
+    private static void Revive(IList<string> upgrades, bool playerSide, int turns)
+    {
+        var (g, _) = RetailFight(upgrades);
+        Mulligans(g);
+        var side = playerSide ? g.Player1 : g.Player2;
+        Check(ShrineRules.ReviveTurns(side) == turns, "revive turns " + ShrineRules.ReviveTurns(side) + ", expected " + turns);
+        Kill(g, Shrine(side));
+        var form = ShrineRules.Of(side).SingleOrDefault();
+        Check(form != null && ShrineRules.IsDormantForm(form) && ShrineRules.TurnsLeft(form) == turns, "the destroyed shrine is dormant with " + turns + " turns left (" + ShrineRules.TurnsLeft(form) + ")");
+        int own = 0;
+        for (int i = 0; i < 2 * turns + 4 && !(ShrineRules.Of(side).Count == 1 && ShrineRules.IsAwake(ShrineRules.Of(side)[0])); i++)
+        {
+            End(g);
+            if (g.CurrentPlayer == side) own++;
+        }
+        Check(ShrineRules.Of(side).Count == 1 && ShrineRules.IsAwake(ShrineRules.Of(side)[0]) && own == turns,
+            "the shrine is awake again at the start of its owner's turn " + turns + " after its death (" + own + " owner turns)");
+    }
+
+    private static void TwoShrines()
+    {
+        var (g, plan) = RetailFight(new[] { DungeonRunShrines.EverlastingDevotion });
+        Check(plan.PlayerShrineCopies == 2, "the plan has two shrine copies");
+        Mulligans(g);
+        Check(ShrineRules.Of(g.Player1).Count == 2 && ShrineRules.Of(g.Player1).All(ShrineRules.IsAwake), "the run player starts with two awake shrines");
+        Check(ShrineRules.Of(g.Player2).Count == 1, "the boss starts with one shrine");
+    }
+
+    private static void BossMana()
+    {
+        foreach (var (bonus, mana) in new[] { (0, 1), (1, 2), (2, 3) })
+        {
+            var (g, _) = RetailFight(manaBonus: bonus);
+            Mulligans(g);
+            Check(NoCoin(g), "nobody holds The Coin (bonus " + bonus + ")");
+            End(g);
+            Check(g.CurrentPlayer == g.Player2 && g.Player2.RemainingMana == mana, "the boss's first turn has " + g.Player2.RemainingMana + " Mana with bonus " + bonus + ", expected " + mana);
+        }
     }
 
     private static void Case(string name, Action body)

@@ -49,6 +49,36 @@ internal static class AdventureRewardChecks
         refused = null;
         try { using var ignored = new LocalProfile(duplicate); } catch (InvalidOperationException e) { refused = e.Message; }
         Check(refused == "Invalid adventure grant.", "a save with the same adventure reward granted twice is refused");
+
+        // Retail Rumble Run (plan 2026-12-05, Task 7, owner Q7): the Rumble Runner (153) is also the ladder's Diamond card back,
+        // so a profile may own it already. The adventure grant then writes its own receipt once and owns 153 once; the save
+        // reloads (both receipts explain the one card back).
+        const int RumbleRunner = 153;
+        string seeded = Path.Combine(dir, "seeded"); Directory.CreateDirectory(seeded);
+        string legacy = Path.Combine(seeded, "profile.xml");
+        var previousTop = LocalProfile.NpcLegendTopRating;
+        var previousNumber = LocalProfile.NpcLegendNumber;
+        try
+        {
+            LocalProfile.NpcLegendTopRating = _ => 1885;
+            LocalProfile.NpcLegendNumber = null;
+            var slot = ProfileCatalog.Create(legacy, "Seeded Legend", new ProfileOptions { StartLegendOne = true });
+            string ladder = ProfileCatalog.ProfilePathForId(legacy, slot.Id);
+            var options = ProfileCatalog.OptionsForProfile(legacy, ladder);
+            Check(LocalShop.LadderExclusiveCardBacks["Diamond"] == RumbleRunner && Read(ladder).OwnedCardBacks.Count(id => id == RumbleRunner) == 1,
+                "a seeded Legend profile owns the ladder's Diamond card back 153 (Rumble Runner) once");
+            using (var profile = new LocalProfile(ladder, options))
+            {
+                Check(profile.GrantAdventureCardBack("TRL", "rumble-runner", RumbleRunner) && profile.OwnsCardBack(RumbleRunner)
+                    && profile.AdventureGrants.Count(g => g.Adventure == "TRL" && g.Reward == "rumble-runner" && g.CardBackId == RumbleRunner) == 1,
+                    "granting (TRL, rumble-runner, 153) to a profile that owns 153 writes its receipt");
+                Check(!profile.GrantAdventureCardBack("TRL", "rumble-runner", RumbleRunner), "a second Rumble Runner grant returns false");
+            }
+            using (var reloaded = new LocalProfile(ladder, options))
+                Check(reloaded.OwnsCardBack(RumbleRunner) && reloaded.AdventureGrants.Count == 1 && Read(ladder).OwnedCardBacks.Count(id => id == RumbleRunner) == 1,
+                    "the save reloads without \"Ownership differs from purchase receipts.\", one TRL receipt, 153 owned once");
+        }
+        finally { LocalProfile.NpcLegendTopRating = previousTop; LocalProfile.NpcLegendNumber = previousNumber; }
 #endif
     }
 }

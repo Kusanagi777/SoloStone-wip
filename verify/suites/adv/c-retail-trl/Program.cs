@@ -9,6 +9,10 @@ using System.Linq;
 //        research values and the owner's rulings of 2026-12-05 (Q1-Q7), and validates against the shared encounters
 //   RT2  the champion deck lists (research section 2, the wiki's lists) and the boss admission of their cards (Task 3)
 //   RT3  the champion deck builder: rounds 1-3 drawn by Q3's rules (the Open O1 reading), rounds 4-8 the lists (Task 4)
+//   RT4  shrine runs and their match plans: Rikkar, the shrine's starter, eight champions of the other classes, the round's boss
+//        shrine, Health, Mana and the shrine upgrades' routing (Task 5)
+//   RT5  bundles, companions, the shrine passive and the tie retry (Task 6; a retried tie's deal: Open O5, provisional)
+//   RT6  shrine offers, crowns and the Rumble Runner card back (Task 7)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string trlJson = R("retail-adventures/trl-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -28,9 +32,9 @@ void Guard(string name, Action body)
     catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
 }
 
-// The open owner questions the file carries as provisional entries (plan Open O3 loot.weighting, O1 championDecks.draw).
-// Lowered as rulings land.
-const int OpenQuestions = 2;
+// The open owner questions the file carries as provisional entries (plan Open O3 loot.weighting, O1 championDecks.draw, O5
+// tie.deal). Lowered as rulings land.
+const int OpenQuestions = 3;
 // The client's sort order (as loot-v1.json) and each class's Rikkar guest hero (client GUEST_HERO 15-23).
 string[] classes = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" };
 var guestHero = new Dictionary<string, int>
@@ -167,7 +171,7 @@ Guard("RT1", () =>
         d.Loot.Offers == 3 && d.Loot.CardsPerBundle == 3 && d.Loot.DistinctBuckets && d.Loot.Duplicates && d.Loot.Weighting == "synergy"
             && d.Loot.SynergyBase == 1 && d.Loot.SynergyPerSharedCard == 1 && !d.Loot.NeutralBuckets && !d.Loot.RoundScaling && d.Loot.BucketSource == "buckets.json#Rumble Run");
     Check("RT1.17 tie retry (Q1); client entry gate, no Coin, unbuildable runs trashed (Q7)",
-        d.Tie == "retry" && d.EntryGate == "client" && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
+        d.Tie == "retry" && d.TieDeal == RetailAdventureData.TieDealReshuffle && d.EntryGate == "client" && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
     Check("RT1.18 rewards: a crown per (shrine) class, the Rumble Runner card back 153 for a won run, nothing owed (Q7)",
         d.Rewards.CrownPerClass && d.Rewards.CardBack != null && d.Rewards.CardBack.Id == 153 && d.Rewards.CardBack.Name == "Rumble Runner"
             && d.Rewards.CardBack.Condition == "run-won" && d.Rewards.Owed.Count == 0);
@@ -184,8 +188,8 @@ Guard("RT1", () =>
             && owner.Count > 0 && owner.All(s => s.Value.StartsWith("owner 2026-12-05 ", StringComparison.Ordinal)
                 || s.Key == "owner-rejected-encounters" && s.Value.StartsWith("owner 2026-12-04: ", StringComparison.Ordinal)),
         string.Join("; ", unresolved));
-    Check("RT1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, championDecks.draw)",
-        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "championDecks.draw" }),
+    Check("RT1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, championDecks.draw, tie.deal)",
+        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "championDecks.draw", "tie.deal" }),
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
     Check("RT1.23 Validate with clientKnows = _ => true reports no error (Task 3 wrote the champion decks and their lifts)",
@@ -213,7 +217,7 @@ Guard("RT1", () =>
     var ge = RetailAdventureValidator.Validate(gil, shared, _ => true);
     Check("RT1.28 LOOT and GIL data validate as before (no error) and carry none of the new keys",
         le.Count == 0 && ge.Count == 0 && new[] { loot, gil }.All(x => !x.HasShrines && x.Champions.Count == 0 && x.ChampionDecks.Count == 0 && x.ShrineOffer == null
-            && !x.Loot.SkipEmptyBuckets && x.Rounds.All(r => r.ShrineTier == null && r.DeckRule == null)),
+            && !x.Loot.SkipEmptyBuckets && x.TieDeal == RetailAdventureData.TieDealSame && x.Rounds.All(r => r.ShrineTier == null && r.DeckRule == null)),
         string.Join(" | ", le.Concat(ge).Take(12)));
 });
 
@@ -393,6 +397,374 @@ Guard("RT3", () =>
             }
     }
     Check("RT3.11 every LOOT and GIL round's boss deck is BossDeckOf's (no deck rule there)", diffs.Count == 0, string.Join(",", diffs.Take(6)));
+});
+
+// Shared by RT4-RT6: a stored record's XML, read back (the store's serializer), and walking a run.
+string Xml(RetailAdventureRecord rec) => RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { rec } });
+RetailAdventureRecord Back(RetailAdventureRecord rec) =>
+    ((RetailAdventureSave)new System.Xml.Serialization.XmlSerializer(typeof(RetailAdventureSave)).Deserialize(new StringReader(Xml(rec)))).Adventures[0];
+// One fight recorded as the runtime records it (RetailProgressRules.RecordFight).
+RetailProgressRules.FightRecord Fight(RetailRun run, RetailAdventureRecord rec, DungeonRunOutcome outcome)
+{
+    run.BeginMatch(rec.Run);
+    return RetailProgressRules.RecordFight(run, rec, outcome, null, null, null);
+}
+// Takes offer k of the open treasure offer and of the loot offer.
+void Picks(RetailRun run, RetailRunState s, int k)
+{
+    if (s.PendingTreasure != null) run.PickTreasure(s, k % s.PendingTreasure.Offered.Count);
+    if (s.PendingLoot.Count > 0) run.PickLoot(s, k % s.PendingLoot.Count);
+}
+// Wins rounds until the run has `wins` wins, taking offer 0 of every pick; stops with the last win's offers open.
+void WinTo(RetailRun run, RetailAdventureRecord rec, int wins)
+{
+    while (rec.Run.Wins < wins)
+    {
+        if (rec.Run.Phase == RetailPhase.Picks) Picks(run, rec.Run, 0);
+        Fight(run, rec, DungeonRunOutcome.Win);
+    }
+}
+RetailAdventureRecord Rec(RetailRunState s) => new RetailAdventureRecord { Adventure = "TRL", Mode = 5, Run = s };
+string[] tierOf = { null, "low", "low", "med", "med", "med", "high", "high", "high" };
+
+// ------------------------------------------------------------ RT4 shrine runs and their match plans (Task 5)
+Guard("RT4", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var bad41 = new List<string>();
+    foreach (var x in d.Shrines)
+    {
+        var s = run.NewShrineRun(x.Id, 7);
+        var row = d.FindClass(x.Class);
+        if (s.Class != x.Class || s.Hero != "TRLA_209h_" + Title(x.Class) || s.Power != row.Power || !s.Deck.SequenceEqual(x.Starter) || s.Shrine != x.Id
+            || s.Bosses.Count != 8 || s.Wins != 0 || s.Phase != RetailPhase.PreMatch)
+            bad41.Add(x.Id);
+    }
+    Check("RT4.1 NewShrineRun for each of the 27 shrines: its class, Rikkar TRLA_209h_<Class>, the class's power, the shrine's starter in order, the shrine",
+        bad41.Count == 0, string.Join(",", bad41));
+    var bad42 = new List<string>();
+    var first = new Dictionary<string, HashSet<string>>();
+    var last = new Dictionary<string, HashSet<string>>();
+    foreach (var x in d.Shrines)
+        for (long seed = 1; seed <= 200; seed++)
+        {
+            var s = run.NewShrineRun(x.Id, seed);
+            var classesOf = s.Bosses.Select(d.ChampionClassOf).ToList();
+            if (s.Bosses.Distinct().Count() != 8 || classesOf.Contains(x.Class) || classesOf.Any(c => c == null)) bad42.Add(x.Id + " s" + seed);
+            if (!first.ContainsKey(x.Class)) { first[x.Class] = new HashSet<string>(); last[x.Class] = new HashSet<string>(); }
+            first[x.Class].Add(s.Bosses[0]);
+            last[x.Class].Add(s.Bosses[7]);
+        }
+    Check("RT4.2 eight distinct champions, never the shrine class's own (27 shrines x seeds 1-200)", bad42.Count == 0, string.Join(",", bad42.Take(6)));
+    var bad43 = first.Where(p => p.Value.Count != 8 || last[p.Key].Count != 8 || p.Value.Contains(champions[p.Key])).Select(p => p.Key).ToList();
+    Check("RT4.3 every champion of the other eight classes is drawn in round 1 for some seed and in round 8 for some seed (Q2: no constraint on the final boss)",
+        bad43.Count == 0, string.Join(",", bad43));
+    var r = run.NewShrineRun("TRLA_163", 11);
+    var hp = new List<int>(); var bh = new List<int>(); var mana = new List<int>(); var bad47 = new List<string>();
+    for (int w = 0; w < 8; w++)
+    {
+        r.Wins = w;
+        hp.Add(run.HeroHealth(r)); bh.Add(run.BossHealth(r)); mana.Add(run.BossManaBonus(r));
+        string want = d.ShrineAt(d.ChampionClassOf(run.CurrentBoss(r)), tierOf[w + 1])?.Id;
+        if (want == null || run.BossShrine(r) != want) bad47.Add("r" + (w + 1) + " " + run.BossShrine(r));
+    }
+    Check("RT4.4 Rikkar's Health 20, 25 ... 55 for wins 0-7", hp.SequenceEqual(new[] { 20, 25, 30, 35, 40, 45, 50, 55 }), string.Join(",", hp));
+    Check("RT4.5 the boss's Health 10 x round", bh.SequenceEqual(new[] { 10, 20, 30, 40, 50, 60, 70, 80 }), string.Join(",", bh));
+    Check("RT4.6 the boss's Mana bonus 1 in round 7, 2 in round 8, else 0", mana.SequenceEqual(new[] { 0, 0, 0, 0, 0, 0, 1, 2 }), string.Join(",", mana));
+    // Over the 27 shrines: each round's boss shrine is its champion's class's shrine of that round's tier.
+    foreach (var x in d.Shrines)
+    {
+        var s = run.NewShrineRun(x.Id, 3);
+        for (int w = 0; w < 8; w++)
+        {
+            s.Wins = w;
+            var bs = d.ShrineOf(run.BossShrine(s));
+            if (bs == null || bs.Class != d.ChampionClassOf(run.CurrentBoss(s)) || bs.Tier != tierOf[w + 1]) bad47.Add(x.Id + " r" + (w + 1));
+        }
+    }
+    Check("RT4.7 the boss's shrine is its class's low shrine in rounds 1-2, med in 3-5, high in 6-8", bad47.Count == 0, string.Join(",", bad47.Take(6)));
+    var bad48 = new List<string>();
+    foreach (var x in d.Shrines)
+    {
+        var s = run.NewShrineRun(x.Id, 5);
+        for (int w = 0; w < 8; w++)
+        {
+            s.Wins = w;
+            var plan = run.BuildPlan(s);
+            if (plan.PlayerShrine != x.Id || plan.BossShrine != run.BossShrine(s) || !plan.NoCoin || plan.PlayerHeroHealth != 20 + 5 * w
+                || plan.BossHealth != 10 * (w + 1) || plan.BossStartManaBonus != (w == 6 ? 1 : w == 7 ? 2 : 0) || plan.PlayerShrineCopies != 1
+                || plan.PlayerShrineUpgrades.Count != 0 || plan.PlayerTreasures.Count != 0 || plan.EncounterId != run.CurrentBoss(s)
+                || !plan.BossDeck.Select(c => c.Id).SequenceEqual(run.BossDeckFor(s)) || !plan.PlayerDeck.Select(c => c.Id).SequenceEqual(x.Starter)
+                || plan.PlayerHero.Id != "TRLA_209h_" + Title(x.Class))
+                bad48.Add(x.Id + " r" + (w + 1));
+        }
+    }
+    Check("RT4.8 plans of every shrine and round: the player's and the boss's shrines, no Coin, Rikkar's and the boss's Health, the boss's Mana, deck = BossDeckFor",
+        bad48.Count == 0, string.Join(",", bad48.Take(6)));
+    var u = run.NewShrineRun("TRLA_170", 9);
+    u.Wins = 6;
+    u.Passives.Add("TRLA_804");
+    var p9 = run.BuildPlan(u);
+    Check("RT4.9 a run holding Everlasting Devotion TRLA_804: two shrine copies, TRLA_804 only in PlayerShrineUpgrades",
+        p9.PlayerShrineCopies == 2 && p9.PlayerShrineUpgrades.SequenceEqual(new[] { "TRLA_804" }) && p9.PlayerTreasures.Count == 0);
+    u.Passives.Clear();
+    u.Passives.Add("TRLA_805");
+    var p10 = run.BuildPlan(u);
+    Check("RT4.10 a run holding Pact with the Loa TRLA_805: it is in PlayerShrineUpgrades, PlayerTreasures empty, one shrine",
+        p10.PlayerShrineCopies == 1 && p10.PlayerShrineUpgrades.SequenceEqual(new[] { "TRLA_805" }) && p10.PlayerTreasures.Count == 0);
+    var rec = Rec(run.NewShrineRun("TRLA_186", 21));
+    WinTo(run, rec, 6);
+    rec.Run.PendingTreasure = null; rec.Run.PendingLoot = new List<RetailBundle>(); rec.Run.Phase = RetailPhase.PreMatch;
+    rec.Run.Passives.Add("TRLA_805");
+    var back = Back(rec);
+    var lootData = RetailAdventureData.Parse(lootJson, bucketsJson);
+    var gilData = RetailAdventureData.Parse(gilJson, bucketsJson);
+    string lootXml = Xml(new RetailAdventureRecord { Adventure = "LOOT", Mode = 4, Run = new RetailRun(lootData, new DungeonRun(shared)).NewRun("MAGE", 3) });
+    string gilXml = Xml(new RetailAdventureRecord { Adventure = "GIL", Mode = 5, Run = new RetailRun(gilData, new DungeonRun(shared)).NewRun(gilData.Classes[0].Class, 3) });
+    Check("RT4.11 a shrine run's store round trip keeps the shrine, wins, deck and passives (same XML); a LOOT and a GIL run's XML has no Shrine or TieIndex",
+        back.Run.Shrine == "TRLA_186" && back.Run.Wins == 6 && back.Run.Deck.SequenceEqual(rec.Run.Deck) && back.Run.Passives.SequenceEqual(rec.Run.Passives)
+            && Xml(back) == Xml(rec) && Xml(rec).Contains("Shrine=\"TRLA_186\"")
+            && !lootXml.Contains("Shrine=") && !gilXml.Contains("Shrine=") && !lootXml.Contains("TieIndex") && !gilXml.Contains("TieIndex"));
+    var ok = run.NewShrineRun("TRLA_154", 4);
+    var noShrine = run.NewShrineRun("TRLA_154", 4); noShrine.Shrine = null;
+    var unknown = run.NewShrineRun("TRLA_154", 4); unknown.Shrine = "TRLA_999";
+    string w0 = run.Unplayable(ok), w1 = run.Unplayable(noShrine), w2 = run.Unplayable(unknown);
+    Check("RT4.12 Unplayable: a shrine run builds; one without a shrine or with an unknown shrine does not (each names why)",
+        w0 == null && w1 != null && w1.Contains("no shrine") && w2 != null && w2.Contains("TRLA_999"), (w0 ?? "-") + " | " + (w1 ?? "-") + " | " + (w2 ?? "-"));
+});
+
+// ------------------------------------------------------------ RT5 bundles, companions, the shrine passive, the tie retry (Task 6)
+Guard("RT5", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var lows = d.Shrines.Where(x => x.Tier == "low").ToList();
+    var bad = new Dictionary<string, List<string>>();
+    void Bad(string check, string what) { if (!bad.TryGetValue(check, out var l)) bad[check] = l = new List<string>(); if (l.Count < 6) l.Add(what); }
+    string B(string k) => bad.TryGetValue(k, out var l) ? string.Join("; ", l) : "";
+    var passivesSeen = new HashSet<string>();
+    bool duplicates = false;
+    var upgrades = Enumerable.Range(801, 9).Select(n => "TRLA_" + n).ToList();
+    foreach (var x in lows)
+        for (long seed = 1; seed <= 50; seed++)
+        {
+            var rec = Rec(run.NewShrineRun(x.Id, seed));
+            var s = rec.Run;
+            var titles = d.BucketsOf(x.Class).ToDictionary(b => b.Title, b => b);
+            var own = d.TreasurePools["companions"].Where(t => t.Classes.Contains(x.Class)).Select(t => t.Id).ToList();
+            for (int w = 1; w <= 8; w++)
+            {
+                if (s.Phase == RetailPhase.Picks) Picks(run, s, (int)seed);
+                Fight(run, rec, DungeonRunOutcome.Win);
+                if (w == 8) { if (s.Phase != RetailPhase.Won || s.PendingLoot.Count != 0 || s.PendingTreasure != null) Bad("loot", x.Id + " s" + seed + " after 8"); continue; }
+                if (s.Phase != RetailPhase.Picks || s.PendingLoot.Count != 3) { Bad("loot", x.Id + " s" + seed + " w" + w); continue; }
+                if (s.PendingLoot.Select(b => b.Title).Distinct().Count() != 3 || s.PendingLoot.Any(b => !titles.ContainsKey(b.Title) || b.Cards.Count != 3
+                    || b.Cards.Any(c => !titles[b.Title].Members.Contains(c))) || s.PendingLoot.Any(b => b.Title == "TRLA_Shaman_11" || b.Title == "TRLA_Shaman_13"))
+                    Bad("bundles", x.Id + " s" + seed + " w" + w);
+                if (s.PendingLoot.Any(b => b.Cards.Distinct().Count() < b.Cards.Count)) duplicates = true;
+                var t = s.PendingTreasure;
+                if (w == 2 || w == 4)
+                {
+                    if (t == null || t.Kind != RetailAdventureData.KindTreasure || t.Offered.Count != 3 || t.Offered.Distinct().Count() != 3 || t.Offered.Any(id => !own.Contains(id)))
+                        Bad("companions", x.Id + " s" + seed + " w" + w + ": " + (t == null ? "none" : string.Join(",", t.Offered)));
+                }
+                else if (w == 6)
+                {
+                    if (t == null || t.Kind != RetailAdventureData.KindPassive || t.Offered.Count != 3 || t.Offered.Distinct().Count() != 3 || t.Offered.Any(id => !upgrades.Contains(id)))
+                        Bad("passive", x.Id + " s" + seed + ": " + (t == null ? "none" : string.Join(",", t.Offered)));
+                    else passivesSeen.UnionWith(t.Offered);
+                }
+                else if (t != null) Bad("other", x.Id + " s" + seed + " w" + w + ": " + t.Kind);
+            }
+        }
+    Check("RT5.1 after wins 1-7 a loot pick of three bundles opens; after win 8 the run is won with none", !bad.ContainsKey("loot"), B("loot"));
+    Check("RT5.2 three distinct buckets of the run class, never a Shaman empty bucket, three of the bucket's cards each; duplicates occur (Q5)",
+        !bad.ContainsKey("bundles") && duplicates, B("bundles") + (duplicates ? "" : " no duplicate drawn"));
+    var deck = new HashSet<string>(d.ShrineOf("TRLA_155").Starter);
+    var weights = d.BucketsOf("SHAMAN").Select(b => (b, run.LootWeight(deck, b), 1 + b.Members.Distinct().Count(deck.Contains))).ToList();
+    Check("RT5.3 the bundle weight is the Dungeon Run's synergy reading: 1 + the bucket's distinct cards already in the deck (Open O3)",
+        weights.All(w => w.Item2 == w.Item3) && weights.Any(w => w.Item2 > 1), string.Join(",", weights.Select(w => w.b.Title + "=" + w.Item2)));
+    Check("RT5.4 after wins 2 and 4 three distinct companions of the run class (9 classes x seeds 1-50)", !bad.ContainsKey("companions"), B("companions"));
+    // A companion taken after round 2 can be offered again after round 4 (owner Q6: drawn independently), and taken twice.
+    string twice = null; long twiceSeed = 0;
+    for (long seed = 1; seed <= 200 && twice == null; seed++)
+    {
+        var rec = Rec(run.NewShrineRun("TRLA_116", seed));
+        WinTo(run, rec, 2);
+        string taken = rec.Run.PendingTreasure.Offered[0];
+        run.PickTreasure(rec.Run, 0); run.PickLoot(rec.Run, 0);
+        WinTo(run, rec, 4);
+        int at = rec.Run.PendingTreasure.Offered.IndexOf(taken);
+        if (at < 0) continue;
+        run.PickTreasure(rec.Run, at);
+        if (rec.Run.Deck.Count(id => id == taken) == 2 && rec.Run.Treasures.Count(id => id == taken) == 2) { twice = taken; twiceSeed = seed; }
+    }
+    Check("RT5.5 a companion taken after round 2 is offered again after round 4 for some seed (1-200)", twice != null);
+    Check("RT5.6 taking it twice puts two copies in the deck", twice != null, twice == null ? "" : twice + " seed " + twiceSeed);
+    Check("RT5.7 after win 6 three distinct of TRLA_801-809; each of the nine offered for some seed", !bad.ContainsKey("passive") && passivesSeen.Count == 9,
+        B("passive") + " seen " + passivesSeen.Count);
+    var pr = Rec(run.NewShrineRun("TRLA_137", 8));
+    WinTo(run, pr, 6);
+    string passive = pr.Run.PendingTreasure.Offered[1];
+    int deckBefore = pr.Run.Deck.Count;
+    run.PickTreasure(pr.Run, 1); run.PickLoot(pr.Run, 0);
+    var plan8 = run.BuildPlan(pr.Run);
+    Check("RT5.8 picking the passive adds it to Passives (not the deck), and the plan routes it to PlayerShrineUpgrades",
+        pr.Run.Passives.SequenceEqual(new[] { passive }) && pr.Run.Deck.Count == deckBefore + 3 && plan8.PlayerShrineUpgrades.SequenceEqual(new[] { passive })
+            && plan8.PlayerTreasures.Count == 0 && plan8.PlayerShrineCopies == (passive == "TRLA_804" ? 2 : 1), passive);
+    Check("RT5.9 no treasure or passive offer after wins 1, 3, 5 and 7", !bad.ContainsKey("other"), B("other"));
+    // The tie retry (owner Q1): round 3, a semi-random deck.
+    var tr = Rec(run.NewShrineRun("TRLA_178", 31));
+    WinTo(run, tr, 2);
+    Picks(run, tr.Run, 0);
+    var t0 = tr.Run;
+    var before = (Wins: t0.Wins, Hp: run.HeroHealth(t0), Boss: run.CurrentBoss(t0), Deck: run.BossDeckFor(t0).ToList(), Shrine: run.BossShrine(t0),
+        BossHp: run.BossHealth(t0), Seed: RetailRun.MatchSeed(t0), Deck0: t0.Deck.ToList());
+    var progressBefore = Xml(new RetailAdventureRecord { Adventure = "TRL", Mode = 5, Progress = tr.Progress });
+    var tie = Fight(run, tr, DungeonRunOutcome.Tie);
+    Check("RT5.10 a tie leaves wins, Health, boss, boss deck, boss shrine and the run deck as they were, back at pre-match; no crown or count, the run goes on",
+        t0.Wins == before.Wins && run.HeroHealth(t0) == before.Hp && run.CurrentBoss(t0) == before.Boss && run.BossDeckFor(t0).SequenceEqual(before.Deck)
+            && run.BossShrine(t0) == before.Shrine && run.BossHealth(t0) == before.BossHp && t0.Deck.SequenceEqual(before.Deck0) && t0.Phase == RetailPhase.PreMatch
+            && t0.LostTo == null && !tie.RunEnded && tie.Grants.Count == 0
+            && Xml(new RetailAdventureRecord { Adventure = "TRL", Mode = 5, Progress = tr.Progress }) == progressBefore);
+    int seedAfterTie = RetailRun.MatchSeed(t0);
+    var restored = Back(tr);
+    var planBack = run.BuildPlan(restored.Run);
+    Check("RT5.11 a tie in round 3, then a restart (store round trip): the plan's boss deck card for card, the boss shrine and Health as before the tie",
+        planBack.BossDeck.Select(c => c.Id).SequenceEqual(before.Deck) && planBack.BossShrine == before.Shrine && planBack.BossHealth == before.BossHp
+            && planBack.EncounterId == before.Boss && RetailRun.MatchSeed(restored.Run) == seedAfterTie);
+    var seeds = new List<int> { before.Seed, seedAfterTie };
+    bool allRetries = true;
+    for (int i = 0; i < 9; i++)
+    {
+        var f = Fight(run, tr, DungeonRunOutcome.Tie);
+        allRetries &= !f.RunEnded && t0.Phase == RetailPhase.PreMatch && t0.Wins == 2 && run.BossDeckFor(t0).SequenceEqual(before.Deck);
+        seeds.Add(RetailRun.MatchSeed(t0));
+    }
+    Check("RT5.12 ten ties in a row are all retries of the same fight", allRetries && t0.TieIndex == 10);
+    Check("RT5.12b a retried tie is dealt from a fresh match seed each time (Open O5, provisional reading: tie.deal reshuffle)",
+        seeds.Distinct().Count() == seeds.Count, string.Join(",", seeds));
+    Fight(run, tr, DungeonRunOutcome.Win);
+    Check("RT5.12c a won round after ties clears the tie count (the next round's seed is its own)", t0.TieIndex == 0 && t0.Wins == 3);
+    var bad13 = new List<string>();
+    foreach (var outcome in new[] { DungeonRunOutcome.Concede, DungeonRunOutcome.Loss })
+    {
+        var lr = Rec(run.NewShrineRun("TRLA_112", 41));
+        WinTo(run, lr, 3);
+        Picks(run, lr.Run, 0);
+        string boss = run.CurrentBoss(lr.Run);
+        var f = Fight(run, lr, outcome);
+        if (lr.Run.Phase != RetailPhase.Lost || lr.Run.LostTo != boss || !f.RunEnded || lr.Progress.Crowns.Count != 0 || lr.Progress.RunWinsOf("DRUID") != 0)
+            bad13.Add(outcome.ToString());
+    }
+    Check("RT5.13 a concede and a loss end the run with LostTo the boss, no crown", bad13.Count == 0, string.Join(",", bad13));
+});
+
+// ------------------------------------------------------------ RT6 shrine offers, crowns and the card back (Task 7)
+Guard("RT6", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var seen = new HashSet<string>();
+    var bad61 = new List<string>();
+    for (long seed = 1; seed <= 500; seed++)
+    {
+        var p = new RetailProgress();
+        RetailProgressRules.EnsureShrineOffer(d, p, seed);
+        if (p.ShrineOffer.Count != 3 || p.ShrineOffer.Select(id => d.ShrineOf(id)?.Class).Distinct().Count() != 3 || p.ShrineChosen != 0) bad61.Add("s" + seed);
+        seen.UnionWith(p.ShrineOffer);
+    }
+    Check("RT6.1 the first offer: three shrines of three classes; over seeds 1-500 each of the 27 is offered", bad61.Count == 0 && seen.Count == 27,
+        string.Join(",", bad61.Take(6)) + " seen " + seen.Count);
+    // A run lost in `round` to `boss`, played with `shrine`, on `seed`.
+    RetailAdventureRecord Lost(string shrine, string boss, int round, long seed)
+    {
+        var rec = Rec(run.NewShrineRun(shrine, seed));
+        int at = rec.Run.Bosses.IndexOf(boss);
+        rec.Run.Bosses[at] = rec.Run.Bosses[round - 1];
+        rec.Run.Bosses[round - 1] = boss;
+        WinTo(run, rec, round - 1);
+        Picks(run, rec.Run, 0);
+        Fight(run, rec, DungeonRunOutcome.Loss);
+        return rec;
+    }
+    var l4 = Lost("TRLA_116", "trl_202_hooktusk", 4, 5);
+    var o4 = l4.Progress.ShrineOffer;
+    Check("RT6.2 lost in round 4 to Hooktusk (Rogue) with Bonds of Balance (Druid): [TRLA_116, a third class's shrine, Treasure from Below TRLA_186]",
+        o4.Count == 3 && o4[0] == "TRLA_116" && o4[2] == "TRLA_186" && d.ShrineOf(o4[1]) is RetailShrine third && third.Class != "DRUID" && third.Class != "ROGUE"
+            && l4.Progress.ShrineChosen == 0, string.Join(",", o4));
+    var l7 = Lost("TRLA_116", "trl_202_hooktusk", 7, 6);
+    Check("RT6.3 lost in round 7: the lost-to shrine is the high one (Pirate's Mark TRLA_187)", l7.Progress.ShrineOffer.Count == 3 && l7.Progress.ShrineOffer[2] == "TRLA_187",
+        string.Join(",", l7.Progress.ShrineOffer));
+    var bad64 = new List<string>();
+    var thirds = new HashSet<string>();
+    for (long seed = 1; seed <= 200; seed++)
+    {
+        var s = run.NewShrineRun("TRLA_170", seed);
+        s.Wins = (int)(seed % 8);
+        s.Phase = RetailPhase.Lost;
+        s.LostTo = s.Bosses[s.Wins];
+        var o = RetailRun.ShrineOfferFor(d, s, s.Seed);
+        string lostCls = d.ChampionClassOf(s.LostTo);
+        var c3 = d.ShrineOf(o[1])?.Class;
+        if (o.Count != 3 || o[0] != "TRLA_170" || d.ShrineOf(o[2])?.Class != lostCls || d.ShrineOf(o[2]).Tier != tierOf[s.Wins + 1] || c3 == null || c3 == "WARRIOR" || c3 == lostCls)
+            bad64.Add("s" + seed + ": " + string.Join(",", o));
+        else thirds.Add(c3);
+    }
+    Check("RT6.4 after a loss the third shrine's class differs from both (seeds 1-200, every round), and each other class occurs", bad64.Count == 0 && thirds.Count == 8,
+        string.Join("; ", bad64.Take(4)) + " thirds " + thirds.Count);
+    var wr = Rec(run.NewShrineRun("TRLA_109", 13));
+    WinTo(run, wr, 8);
+    var wo = wr.Progress.ShrineOffer;
+    int playedIn = 0;
+    for (long seed = 1; seed <= 50; seed++)
+    {
+        var s = run.NewShrineRun("TRLA_109", seed); s.Wins = 8; s.Phase = RetailPhase.Won;
+        if (RetailRun.ShrineOfferFor(d, s, seed).Contains("TRLA_109")) playedIn++;
+    }
+    Check("RT6.5 after a won run: three random shrines of three classes, not the loss shape (the played shrine is in few of 50 offers)",
+        wr.Run.Phase == RetailPhase.Won && wo.Count == 3 && wo.Select(id => d.ShrineOf(id).Class).Distinct().Count() == 3 && playedIn < 25, playedIn + "/50");
+    RetailProgressRules.ChooseShrine(l4.Progress, 1);
+    var l4b = Back(l4);
+    var save = new RetailAdventureSave { Adventures = { Rec(run.NewShrineRun("TRLA_146", 17)) } };
+    var trash = save.Adventures[0];
+    trash.Run.Shrine = "TRLA_999";
+    var dropped = RetailRun.DropUnplayable(save, a => a == "TRL" ? run : null);
+    bool emptyAfterTrash = trash.Run == null && trash.Progress.ShrineOffer.Count == 0;
+    RetailProgressRules.EnsureShrineOffer(d, trash.Progress, 99);
+    var started = new RetailProgress();
+    RetailProgressRules.EnsureShrineOffer(d, started, 7);
+    string pick = started.ShrineOffer[2];
+    RetailProgressRules.ChooseShrine(started, 2);
+    var startedRun = RetailProgressRules.StartShrineRun(run, started, 7);
+    Check("RT6.6 a store round trip keeps the offer and the pick; a trashed run leaves no offer and EnsureShrineOffer draws a random one; starting a run clears the offer",
+        l4b.Progress.ShrineOffer.SequenceEqual(l4.Progress.ShrineOffer) && l4b.Progress.ShrineChosen == 2 && RetailProgressRules.ChosenShrine(l4b.Progress) == l4.Progress.ShrineOffer[1]
+            && dropped.Count == 1 && emptyAfterTrash && trash.Progress.ShrineOffer.Count == 3 && trash.Progress.ShrineOffer.Select(id => d.ShrineOf(id).Class).Distinct().Count() == 3
+            && startedRun.Shrine == pick && started.ShrineOffer.Count == 0 && started.ShrineChosen == 0 && !Xml(new RetailAdventureRecord { Adventure = "TRL", Mode = 5, Progress = started }).Contains("Shrine"),
+        string.Join(" | ", dropped));
+    Check("RT6.7 a won run gives its shrine class one crown, RunWins 1 and 8 boss wins; the totals add up",
+        wr.Progress.Crowns.SequenceEqual(new[] { "SHAMAN" }) && wr.Progress.RunWinsOf("SHAMAN") == 1 && wr.Progress.BossWinsOf("SHAMAN") == 8
+            && wr.Progress.RunWins.Sum(c => c.Count) == 1 && wr.Progress.BossWins.Sum(c => c.Count) == 8);
+    // The card back: a lost run grants nothing, the first won run 153 once, a second won run nothing.
+    var p8 = new RetailProgress();
+    var lost = run.NewShrineRun("TRLA_129", 3); lost.Phase = RetailPhase.Lost; lost.LostTo = lost.Bosses[0];
+    var g0 = RetailProgressRules.RecordRunEnd(d, p8, lost);
+    var won1 = run.NewShrineRun("TRLA_129", 4); won1.Wins = 8; won1.Phase = RetailPhase.Won;
+    var g1 = RetailProgressRules.RecordRunEnd(d, p8, won1);
+    var won2 = run.NewShrineRun("TRLA_105", 5); won2.Wins = 8; won2.Phase = RetailPhase.Won;
+    var g2 = RetailProgressRules.RecordRunEnd(d, p8, won2);
+    Check("RT6.8 a lost run grants nothing; the first won run grants card back 153 once; a second won run nothing; nothing owed",
+        g0.Count == 0 && g1.Count == 1 && g1[0].Kind == RetailGrant.KindCardBack && g1[0].CardBackId == 153 && g2.Count == 0 && p8.CardBackGranted && p8.Owed.Count == 0
+            && p8.Crowns.SequenceEqual(new[] { "MAGE", "PALADIN" }));
+    // The Dungeon Run and the Monster Hunt keep no shrine offer: their run ends write none.
+    var lootData = RetailAdventureData.Parse(lootJson, bucketsJson);
+    var lp = new RetailProgress();
+    var ls = new RetailRun(lootData, new DungeonRun(shared)).NewRun("MAGE", 3); ls.Phase = RetailPhase.Lost; ls.LostTo = ls.Bosses[0];
+    RetailProgressRules.RecordRunEnd(lootData, lp, ls);
+    RetailProgressRules.EnsureShrineOffer(lootData, lp, 3);
+    Check("RT6.10 a LOOT run end and EnsureShrineOffer leave a LOOT record without a shrine offer (its XML unchanged)",
+        lp.ShrineOffer.Count == 0 && lp.ShrineChosen == 0 && !Xml(new RetailAdventureRecord { Adventure = "LOOT", Mode = 4, Progress = lp }).Contains("Shrine"));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
