@@ -147,7 +147,7 @@ internal sealed class RetailAdventureData
     internal string BossHealthRule;
     /// <summary>"uniform" or "weighted" boss draw (owner Q1: uniform).</summary>
     internal string BossDrawWeighting;
-    /// <summary>Whether a boss may appear twice in one run (owner Q5: never).</summary>
+    /// <summary>Whether a boss may appear twice in one run (owner Q5: never; counted per boss, not per encounter: RetailRun.BossOf).</summary>
     internal bool BossesRepeat;
     internal Dictionary<string, List<RetailTreasureEntry>> TreasurePools = new Dictionary<string, List<RetailTreasureEntry>>(StringComparer.Ordinal);
     internal RetailTreasureOffer TreasureOffer;

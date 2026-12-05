@@ -94,15 +94,29 @@ internal sealed class RetailRun
             Adventure = Data.Id, Class = row.Class, Hero = row.Hero, Power = row.Power, Seed = seed, Phase = RetailPhase.PreMatch,
             Deck = new List<string>(row.Starter),
         };
+        // No repeats (owner Q5) count per boss, not per encounter (owner 2026-12-05, review M7): a boss's rank-1 and rank-2
+        // encounters (Candlebeard 12/31, ...) exclude each other.
+        var drawn = new HashSet<string>(StringComparer.Ordinal);
         foreach (var round in Data.Rounds)
         {
-            var candidates = round.Pool.Where(id => Data.BossesRepeat || !s.Bosses.Contains(id)).ToList();
+            var candidates = round.Pool.Where(id => Data.BossesRepeat || !drawn.Contains(BossOf(id))).ToList();
             if (candidates.Count == 0) throw new InvalidDataException("Round " + round.Round + " of " + Data.Id + " has no boss left to draw.");
             int seedOf = StableSeed.Derive(seed, BossStream, round.Round);
             s.Bosses.Add(round.Weights.Count == 0 ? candidates[StableSeed.Index(seedOf, candidates.Count)]
                 : Weighted(candidates, id => round.Weights.TryGetValue(id, out int w) ? Math.Max(1, w) : 1, seedOf));
+            drawn.Add(BossOf(s.Bosses[s.Bosses.Count - 1]));
         }
         return s;
+    }
+
+    /// <summary>
+    /// The boss an encounter is a form of: its row's name (a boss's rank-1 and rank-2 encounters share it), or the id itself
+    /// when the row has none.
+    /// </summary>
+    internal string BossOf(string encounter)
+    {
+        string name = Shared.Data.Bosses.FirstOrDefault(b => b.Id == encounter)?.Name;
+        return string.IsNullOrEmpty(name) ? encounter : name;
     }
 
     // ------------------------------------------------------------------ the current round

@@ -19,7 +19,7 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //               One G line per fight, one R line per run (class, wins, end phase, deck size).
 //   MODE=decks  every restored boss deck (bossDecks) against every class starter (CLASSES narrows them), one game each, at round 1.
 // Common: SEED_BASE (default 4140000). Expected: RETAIL_RUN faults=0 fallbacks=0 failed=0; hero Health per fight 15 +5 per win
-// (doubled by LOOTA_800 Potion of Vitality).
+// (doubled by LOOTA_800 Potion of Vitality); no Coin at the start of a fight (the boss's 4 cards its own); one form per boss in a run.
 static object FromJson(System.Text.Json.JsonElement e)
 {
     switch (e.ValueKind)
@@ -156,6 +156,12 @@ switch (mode)
             {
                 var cls = classes[ci];
                 var s = rules.NewRun(cls.Class, seedBase + 1000L * retail.Classes.IndexOf(cls) + g);
+                // Owner 2026-12-05 M7: one form per boss in a run.
+                if (s.Bosses.Select(rules.BossOf).Distinct().Count() != s.Bosses.Count)
+                {
+                    failed++;
+                    Console.Error.WriteLine($"  CHECK mode=runs g={g} {cls.Class}: two forms of one boss: {string.Join(",", s.Bosses)}");
+                }
                 var progress = new RetailProgress();
                 int k = 0;
                 bool faulted = false;

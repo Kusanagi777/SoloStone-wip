@@ -421,6 +421,26 @@ Guard("RL3", () =>
         !new RunMatchPlan().NoCoin && !new SabberStoneCore.Config.GameConfig().NoCoin
             && g0.Player2.HandZone.Count(x => x.Card.Id == "GAME_005") == 1 && g0.Player2.HandZone.Count == 5 && !HasCoin(g0.Player1));
 
+    // Owner 2026-12-05 M7: no repeats are counted per boss, so a boss's rank-1 and rank-2 encounters exclude each other.
+    var formPairs = new[] { "loot_04_sturmi/loot_27_sturmi", "loot_05_hamm/loot_28_hamm", "loot_06_blackseed/loot_29_blackseed",
+        "loot_11_mogark/loot_30_mogark", "loot_12_candlebeard/loot_31_candlebeard", "loot_19_gutmook/loot_33_gutmook" };
+    var sameBoss = d.Rounds.SelectMany(r => r.Pool).Distinct().GroupBy(run.BossOf).Where(gp => gp.Count() > 1)
+        .Select(gp => string.Join("/", gp.OrderBy(x => x, StringComparer.Ordinal))).OrderBy(x => x, StringComparer.Ordinal).ToList();
+    Check("RL3.35 a boss's forms are one boss (owner M7): exactly the six rank-1/rank-2 pairs share a boss", sameBoss.SequenceEqual(formPairs),
+        string.Join(",", sameBoss));
+    var formRepeats = new List<string>();
+    int formDrawn = 0;
+    var firstForms = new HashSet<string>(formPairs.Select(x => x.Split('/')[0]));
+    foreach (var cls in d.Classes)
+        for (int seed = 1; seed <= 300; seed++)
+        {
+            var x = run.NewRun(cls.Class, seed);
+            if (x.Bosses.Select(run.BossOf).Distinct().Count() != x.Bosses.Count || x.Bosses.Select((b, i) => d.Rounds[i].Pool.Contains(b)).Any(ok => !ok))
+                formRepeats.Add(cls.Class + "/" + seed + ": " + string.Join(",", x.Bosses));
+            if (x.Bosses.Take(5).Any(firstForms.Contains)) formDrawn++;
+        }
+    Check("RL3.36 9 classes x 300 seeds: no run holds two forms of one boss, each boss in its round's pool; rank-1 forms drawn in rounds 1-5 in some runs",
+        formRepeats.Count == 0 && formDrawn > 0, formRepeats.Count + " repeats, " + formDrawn + " runs with a rank-1 form; " + string.Join("; ", formRepeats.Take(3)));
 });
 
 // ------------------------------------------------------------ RL4 progress, rewards and the sidecar save
