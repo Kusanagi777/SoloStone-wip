@@ -171,6 +171,11 @@ internal static class RetailAdventureValidator
         foreach (var lift in d.AdmissionLifts) Card(lift.Id, "admission lift (" + lift.Scope + ")");
 
         if (d.Restarts != null && d.Restarts.AlternateTimelinePerFight < 0) errors.Add("restarts: negative alternateTimelinePerFight");
+        // Cannons: a class's start count and a Final Challenge hero card's are never negative and never fill the board.
+        foreach (var c in d.Classes)
+            if (c.StartCannons < 0 || c.StartCannons > 7) errors.Add("class " + c.Class + ": startCannons " + c.StartCannons + " is not 0-7");
+        foreach (var h in d.FinalChallenge?.HeroCards ?? new List<RetailHeroCard>())
+            if (h.Cannons < 0 || h.Cannons > 7) errors.Add("final challenge hero card " + h.Hero + ": cannons " + h.Cannons + " is not 0-7");
 
         // The Final Challenge: its own encounter (in no round), known hero, power, deck, passives and hero cards, a known gate.
         var fc = d.FinalChallenge;

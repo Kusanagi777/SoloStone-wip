@@ -8,10 +8,10 @@ using SabberStoneCore.Model;
 // A retail adventure's single bonus fight (plan docs/superpowers/plans/2026-12-05-monster-hunt-retail.md Task 8, research section
 // 7): the Monster Hunt's Final Challenge (mode 6) against Hagatha. The player starts as Shaw with 20 Health (owner Q6) and his
 // 12 cards, holds the three other hunters' hero cards from the start (each a passive Discover, an AoE, +5 Armor, a new power and
-// 12 cards), and picks one of Shaw's passives at the start of the first turn (Open O6 reading). The gate is a won run with every
+// 12 cards), and picks one of Shaw's passives at the start of the first turn, after the draw (owner O6). The gate is a won run with every
 // hunter (owner Q7); the card back is granted once on a win (RetailProgressRules.RecordFinalChallengeEnd). An attempt is a
-// RetailRunState with one boss (the record of (GIL, 6)); a loss ends it and the next Play starts a fresh one (Open O3 reading,
-// provisional). Pure: no client, Unity or profile type.
+// RetailRunState with one boss (the record of (GIL, 6)); a loss ends it and the next Play starts a fresh one (owner 2026-12-05
+// O3: unlimited retries). Pure: no client, Unity or profile type.
 internal sealed class RetailFinalChallenge
 {
     internal RetailRun Run { get; }
@@ -73,7 +73,10 @@ internal sealed class RetailFinalChallenge
         // The data's hero cards replace the row's (the combined mode's two, less the run hero's own).
         plan.PlayerHeroCards.Clear();
         foreach (var h in Data.HeroCards)
-            plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId(h.Hero), Deck = h.Deck.Select(Cards.FromId).ToList(), Passives = h.Passives.ToList() });
+            plan.PlayerHeroCards.Add(new RunFightHero
+            {
+                Hero = Cards.FromId(h.Hero), Deck = h.Deck.Select(Cards.FromId).ToList(), Passives = h.Passives.ToList(), Cannons = h.Cannons,
+            });
         plan.PlayerOpeningPassives = new List<string>(Data.OpeningPassives);
         return plan;
     }
@@ -81,7 +84,7 @@ internal sealed class RetailFinalChallenge
     /// <summary>
     /// Records the attempt's match: a win (or a script's no-loss end) wins it; a fault that is not a restart restages it
     /// (pre-match); anything else (a loss, a tie, a concession, a restart) loses it, and the next Play starts a fresh attempt
-    /// (Open O3 reading, provisional).
+    /// (owner 2026-12-05 O3: unlimited retries).
     /// </summary>
     internal void RecordOutcome(RetailRunState s, DungeonRunOutcome outcome, RunMatchResult result, RunMatchEnd end = null)
     {

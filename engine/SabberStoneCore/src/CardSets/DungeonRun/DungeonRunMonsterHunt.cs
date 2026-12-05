@@ -159,7 +159,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				effect: "fx_GILA_506", ownShell: true);
 			// Bandage (2), a general Monster Hunt treasure the combined mode never offered (retail run data: a plain card entry).
 			// Every friendly minion is restored to full Health; each that has attacked this turn may attack again (its attack
-			// count is reset and it is readied). A minion that has not attacked keeps its state: a sleeping one stays asleep.
+			// count is reset and it is readied). A minion that has not attacked keeps its state: a sleeping one stays asleep
+			// (owner 2026-12-05).
 			Active(Bandage, "Bandage", "Restore all friendly minions to full Health. They can attack again this turn.", 2,
 				() => Def(new Power
 				{
@@ -225,7 +226,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						SingleTask = new CustomTask((g, c, s, t, stack) => Cannons.Refresh(c)),
 					}
 				}), card => card.SetPrintedStats(0, 3));
-			// Darius's start of game: his two Cannons, one at each edge of the board (Cannons.StartOfGame).
+			// Darius's start of game: his two Cannons, one at each edge of the board, or the plan's count (Cannons.StartOfGame).
 			var darius = Get("GILA_600h");
 			var dariusShape = darius.Shape;
 			darius.Shape = card =>
@@ -300,6 +301,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const GameTag FiredTag = (GameTag)34601;
 		/// <summary>On a hero power: its last use fired Cannons that killed a minion (Fire!'s refresh, read by the Cannon trigger).</summary>
 		public const GameTag RefreshPending = (GameTag)34602;
+		/// <summary>On a controller: how many Cannons its Darius starts with (RunMatchPlan.PlayerStartCannons); 0 is one at each edge.</summary>
+		public const GameTag StartCountTag = (GameTag)34603;
 		public const int Left = 1, Right = 2;
 
 		internal const string VictoriousRally = "GILA_602e2", TacticalReinforcements = "GILA_603e2", ExtraPowder = "GILA_604e2", DragonfireAmmo = "GILA_605e2";
@@ -420,10 +423,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Summon(c, left <= right ? Left : Right, source);
 		}
 
-		/// <summary>Darius's Start of Game (the hero portrait GILA_600h, marked by DungeonRunSetup.ApplyAfterStart): a Cannon at each edge.</summary>
+		/// <summary>
+		/// Darius's Start of Game (the hero portrait GILA_600h, marked by DungeonRunSetup.ApplyAfterStart): a Cannon at each edge,
+		/// or, with the controller's <see cref="StartCountTag"/> set (the retail Monster Hunt: 1), that many placed as
+		/// <see cref="SummonExtra"/> places them (the first on the left edge).
+		/// </summary>
 		internal static void StartOfGame(IPlayable hero)
 		{
 			var c = hero.Controller;
+			int count = c[StartCountTag];
+			if (count > 0)
+			{
+				for (int i = 0; i < count; i++) SummonExtra(c, hero);
+				return;
+			}
 			Summon(c, Left, hero);
 			Summon(c, Right, hero);
 		}

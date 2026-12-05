@@ -222,6 +222,8 @@ internal sealed class RetailRun
             RunContext = new RunContext(s.Wins, null, TreasurePool(), null, s.Deck, null, null, ClassesOf(s)),
             // Retail (research section 6 [W-DR], owner 2026-12-05 I1): the player always goes first and nobody gets The Coin.
             NoCoin = true,
+            // The class's start Cannons (the retail Monster Hunt's Darius: 1, owner 2026-12-05 Q8 revised; 0 keeps the engine's two).
+            PlayerStartCannons = row.StartCannons,
         };
         Shared.ApplyBossFields(boss, plan, BossDeckOf(boss), null, true, s.Hero ?? row.Hero);
         // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,

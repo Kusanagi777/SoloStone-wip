@@ -56,7 +56,9 @@
       "heroSource": "client-guest-heroes",
       "powerSource": "client-hunter-powers",
       "guestHeroSource": "client-guest-heroes",
-      "starterAlsoSource": "hp-darius"
+      "starterAlsoSource": "hp-darius",
+      "startCannons": 1,
+      "startCannonsSource": "owner-q8"
     },
     {
       "class": "HUNTER",
@@ -692,7 +694,9 @@
           "GILA_603",
           "GILA_607",
           "GILA_805"
-        ]
+        ],
+        "cannons": 1,
+        "cannonsSource": "owner-o5"
       },
       {
         "hero": "GILA_500h4",
@@ -1431,7 +1435,8 @@
   ],
   "restarts": {
     "alternateTimelinePerFight": 1,
-    "source": "w-infinite-toki"
+    "source": "owner-o1",
+    "cardSource": "w-infinite-toki"
   },
   "provisional": [
     {
@@ -1441,10 +1446,6 @@
     {
       "path": "bossDrops",
       "question": "Owner Q4: after the win over a boss with a drop, one of the three offers of that round's pick is the boss's card. The reading applied: the last of the three loot offers after that win becomes the drop card (every round but the last has a loot pick). Confirm, or name the passive/treasure pick instead (plan Open O2)."
-    },
-    {
-      "path": "restarts.alternateTimelinePerFight",
-      "question": "No source gives how many times Infinite Toki's Alternate Timeline (GILA_BOSS_48t) may restart one fight (her new game holds the card again; the wiki notes she casts it as soon as she can). The reading applied: once per fight, a new round starts with none used. Confirm or name the count (plan Open O1)."
     }
   ],
   "sources": {
@@ -1490,6 +1491,9 @@
     "owner-q4": "owner 2026-12-05 Q4: boss treasure drop: after the win over that boss, one of the three offers of that round's pick is the boss's card",
     "owner-q6": "owner 2026-12-05 Q6: Final Challenge player Health 20 (Shaw's hero card in scenario 2821); hero cards add 5 Armor each",
     "owner-q7": "owner 2026-12-05 Q7: Final Challenge entry: only the four hunter wins (plus the client's own adventure gate)",
+    "owner-q8": "owner 2026-12-05 Q8 (revised): Darius starts the retail Monster Hunt with 1 Cannon (the combined mode keeps two)",
+    "owner-o1": "owner 2026-12-05 O1: Infinite Toki's Alternate Timeline restarts a fight once",
+    "owner-o5": "owner 2026-12-05 O5: playing Darius's hero card in the Final Challenge adds his Cannon: 1 Cannon",
     "owner-q10": "owner 2026-12-05 Q10: uniform boss draw; no repeats; tie = loss; +2 Mana for round 8 and Hagatha; synergy-weighted bucket offers (as DR Q8); distinct unowned treasure options; hunter treasures/passives only for their hunter; client entry gate; no packs owed",
     "owner-i1": "owner 2026-12-05 I1: the boss gets no Coin: the player always goes first, no Coin for anyone",
     "owner-m5": "owner 2026-12-05 M5: a stored run that no longer builds is trashed (deleted; the player starts fresh), not recorded as a loss",

@@ -11,11 +11,12 @@ using static Core2026Proof;
 // B1 GILA_506t Bandage plays its client text; E1 Enhance-a-matic (GILA_903) cast by the boss (Infinite Toki's restored deck)
 // adds one spell of each class the engine lists to the boss's hand; D1-D9 each of the nine boss drops, played by the run player
 // in a run fight, resolves its client text for that side without a fault. Group "temporal-loop" (Task 4): TL1-TL7 GILA_900p
-// Temporal Loop restores the turn's start (Model/TurnLoop/Game.TurnLoop.cs), TL8 Toki's hero card GILA_900h2 and the provisional
-// O8 reading, TL9 the restore's history (one GAME_RESET block; the client side is live item 6, no transport proof here), TL10
+// Temporal Loop restores the turn's start (Model/TurnLoop/Game.TurnLoop.cs), TL8 Toki's hero card GILA_900h2 and owner
+// O8 (usable from her next turn), TL9 the restore's history (one GAME_RESET block; the client side is live item 6, no transport proof here), TL10
 // the run player's first turn (its baseline taken by the top-level MainBegin, as NativeMatch starts a match).
 // Group "final-challenge" (Task 8): FC1-FC5 the Final Challenge's engine half (Shaw's opening passives, the three hero cards,
-// Toki's Temporal Loop, Hagatha's Bewitch, the combined mode's Hagatha plan unchanged).
+// Darius's card's Cannon (owner O5), Toki's Temporal Loop, Hagatha's Bewitch, the combined mode's Hagatha plan unchanged:
+// Darius's card adds no Cannon there).
 internal static class MonsterHuntRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Leper = "EX1_029";
@@ -27,7 +28,7 @@ internal static class MonsterHuntRetailProof
     internal static void Run()
     {
         Failures.Clear();
-        Case("B1 Bandage restores every friendly minion to full Health and readies those that attacked; a sleeping minion stays asleep", Bandage);
+        Case("B1 Bandage restores every friendly minion to full Health and readies those that attacked; a sleeping minion stays asleep (owner 2026-12-05)", Bandage);
         Case("E1 Enhance-a-matic cast by the boss adds one spell of each class the engine lists, in order, to the boss's hand", EnhanceAMatic);
         Case("D1 Chuck: the run player's hand minions are discarded and their Attack hits the boss", Chuck);
         Case("D2 Sack of Gnomes fills the run player's board with Gnomes of the project's six", SackOfGnomes);
@@ -66,11 +67,11 @@ internal static class MonsterHuntRetailProof
     internal static void RunFinalChallenge()
     {
         Failures.Clear();
-        Case("FC1 Shaw's first turn, after its draw, offers Crystal Gem, Lunar Signet and First Aid Kit once and attaches the pick for the match (O6, provisional)", OpeningPassives);
-        Case("FC2 each hero card: its passive first, then 3/5/8 damage to all minions, +5 Armor, its power, its 12 cards; Darius's adds no Cannons (O5, provisional)", HeroCards);
-        Case("FC3 Toki's card gives Temporal Loop at once; it waits for her next turn (O8, provisional) and then restores that turn's start", TokiInFinal);
+        Case("FC1 Shaw's first turn, after its draw, offers Crystal Gem, Lunar Signet and First Aid Kit once and attaches the pick for the match (owner O6)", OpeningPassives);
+        Case("FC2 each hero card: its passive first, then 3/5/8 damage to all minions, +5 Armor, its power, its 12 cards; Darius's summons 1 Cannon after the damage (owner O5)", HeroCards);
+        Case("FC3 Toki's card gives Temporal Loop at once; it waits for her next turn (owner O8) and then restores that turn's start", TokiInFinal);
         Case("FC4 Hagatha's Bewitch adds a Shaman spell to her hand after she plays a minion", Bewitch);
-        Case("FC5 a combined-mode Hagatha plan (no opening passives, two hero cards) offers no choice at the first turn and gives both cards", CombinedHagatha);
+        Case("FC5 a combined-mode Hagatha plan (no opening passives, two hero cards) offers no choice at the first turn and gives both cards; Darius's card adds no Cannon", CombinedHagatha);
         if (Failures.Count != 0)
             throw new Exception($"Final Challenge: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Final Challenge: Shaw's opening passives, the three hero cards, Temporal Loop, Bewitch and the combined Hagatha plan");
@@ -496,7 +497,7 @@ internal static class MonsterHuntRetailProof
         Check(mine.Health == 2 && theirs.Health == 2, "then 3 damage to all minions (" + mine.Health + ", " + theirs.Health + ")");
         Check(p.Hero.Card.Id == "GILA_900h2" && p.Hero.Armor == 5 && p.Hero.HeroPower.Card.Id == TurnLoopRules.PowerId, "Toki with +5 Armor and Temporal Loop");
         Check(p.DeckZone.Count == deck + 12 && p.DeckZone.Count(c => c.Card.Id == Wisp) == 12, "her 12 cards are shuffled in");
-        Check(!TurnLoopRules.Usable(p) && !Press(g, dryRun: true), "O8 (provisional): the power is not usable on the turn the card is played");
+        Check(!TurnLoopRules.Usable(p) && !Press(g, dryRun: true), "O8: the power is not usable on the turn the card is played");
         End(g);
         End(g);
         Check(g.CurrentPlayer == p && TurnLoopRules.Usable(p) && Press(g, dryRun: true), "it is usable from her next turn");
@@ -509,8 +510,9 @@ internal static class MonsterHuntRetailProof
 
     // The Final Challenge's plan as RetailFinalChallenge.BuildPlan writes it (the data's values; decks of plain minions): Shaw at
     // 20 Health with 12 Yetis, Hagatha (100, Bewitch, 2 extra Mana, 40 Yetis), the three hero cards (Toki 12 Wisps, Darius 12
-    // River Crocolisks, Tess 12 Bloodfen Raptors), Shaw's opening passives, no Coin. Played to the start of the run player's turn 1.
-    internal static Game FinalFight(int seed = 7, bool opening = true, bool allThree = true)
+    // River Crocolisks and his Cannon (owner O5), Tess 12 Bloodfen Raptors), Shaw's opening passives, no Coin. Played to the start of
+// the run player's turn 1.
+    internal static Game FinalFight(int seed = 7, bool opening = true, bool allThree = true, int dariusCannons = 1)
     {
         IReadOnlyList<Card> Twelve(string id) => Enumerable.Repeat(Cards.FromId(id), 12).ToList();
         var plan = new RunMatchPlan
@@ -523,7 +525,7 @@ internal static class MonsterHuntRetailProof
             PlayerGeneratedSecrets = true,
         };
         if (allThree) plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_900h2"), Deck = Twelve(Wisp), Passives = new[] { "GILA_913", "GILA_813", "LOOTA_825" } });
-        plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_600h2"), Deck = Twelve(Croc), Passives = new[] { "GILA_603", "GILA_607", "GILA_805" } });
+        plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_600h2"), Deck = Twelve(Croc), Passives = new[] { "GILA_603", "GILA_607", "GILA_805" }, Cannons = dariusCannons });
         plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_500h4"), Deck = Twelve(Bloodfen), Passives = new[] { "GILA_513", "GILA_511", "LOOTA_832" } });
         if (opening) plan.PlayerOpeningPassives = ShawPassives.ToList();
         var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
@@ -591,7 +593,12 @@ internal static class MonsterHuntRetailProof
             Check(p.Hero.Card.Id == hero && p.Hero.HeroPower.Card.Id == power, hero + ": the hero and its power " + power + " (" + p.Hero.HeroPower.Card.Id + ")");
             Check(p.Hero.Armor == armor + 5, hero + ": +5 Armor (" + armor + " -> " + p.Hero.Armor + ")");
             Check(p.DeckZone.Count == deck + 12 && p.DeckZone.Count(c => c.Card.Id == deckCard) == 12, hero + ": its 12 cards are shuffled in");
-            if (hero == "GILA_600h2") Check(p.BoardZone.All(m => m.Card.Id != "GILA_601"), "O5 (provisional): Darius's card adds no Cannons");
+            if (hero == "GILA_600h2")
+            {
+                var cannons = p.BoardZone.Where(m => m.Card.Id == Cannons.CannonId).ToList();
+                Check(cannons.Count == 1 && cannons[0].Damage == 0 && cannons[0][Cannons.EdgeTag] == Cannons.Left,
+                    "O5: Darius's card summons 1 Cannon, after the damage, on the left edge (" + cannons.Count + ")");
+            }
             armor = p.Hero.Armor;
             End(g);
             End(g);
@@ -606,7 +613,7 @@ internal static class MonsterHuntRetailProof
         PlayHeroCard(g, p, "GILA_900h2");
         Answer(g, p, "LOOTA_825");
         Check(p.Hero.HeroPower.Card.Id == TurnLoopRules.PowerId, "Temporal Loop at once");
-        Check(!TurnLoopRules.Usable(p) && !Press(g, dryRun: true), "O8 (provisional): not usable on the turn the card is played");
+        Check(!TurnLoopRules.Usable(p) && !Press(g, dryRun: true), "O8: not usable on the turn the card is played");
         End(g);
         End(g);
         Check(g.CurrentPlayer == p && TurnLoopRules.Usable(p) && Press(g, dryRun: true), "usable from her next turn");
@@ -633,10 +640,13 @@ internal static class MonsterHuntRetailProof
 
     private static void CombinedHagatha()
     {
-        var g = FinalFight(opening: false, allThree: false);
+        var g = FinalFight(opening: false, allThree: false, dariusCannons: 0);
         var p = g.Player1;
         Check(p.Choice == null && g[EncounterRules.OpeningPassivesDone] == 0, "no choice at the first turn");
         Check(p.HandZone.Count(c => c.Card.Type == CardType.HERO) == 2 && p.HandZone.Any(c => c.Card.Id == "GILA_600h2") && p.HandZone.Any(c => c.Card.Id == "GILA_500h4"),
             "Darius's and Tess's cards are in hand");
+        PlayHeroCard(g, p, "GILA_600h2");
+        Answer(g, p, "GILA_603");
+        Check(p.Hero.Card.Id == "GILA_600h2" && p.BoardZone.All(m => m.Card.Id != Cannons.CannonId), "the combined mode: Darius's card adds no Cannon");
     }
 }

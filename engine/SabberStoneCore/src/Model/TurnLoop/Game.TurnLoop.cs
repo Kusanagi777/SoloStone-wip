@@ -13,7 +13,7 @@ namespace SabberStoneCore.Model
     // The baseline: at the turn's first settle point (TurnLoopRules.Settle after the end-turn action that started the turn, or
     // after a top-level MainBegin for the first turn: the state the turn-start draw left), when the current player holds the
     // power, no choice is open and the game is at a snapshot boundary, the game saves a snapshot. A turn whose start fails
-    // these gets no baseline, and a power gained mid-turn (Toki's hero card) waits for the next turn (Open O8). It is runtime state
+    // these gets no baseline, and a power gained mid-turn (Toki's hero card) waits for the next turn (owner 2026-12-05 O8). It is runtime state
     // ([NonSerialized]: no snapshot schema change, and no snapshot nests the previous turn's), immutable and shared by exact
     // clones; a simulation clone (the AI's fair view) has none, so no bot ever sees the power playable. An in-place restore (a
     // Rewind, a Temporal Loop) keeps it.
@@ -116,13 +116,13 @@ namespace SabberStoneCore.Actions
         public const GameTag Pending = (GameTag)34662;
 
         /// <summary>
-        /// Open O8 (provisional, plan 2026-12-05): false, the power is usable only from a turn that began with it, so on the turn
+        /// Owner 2026-12-05 O8: false, the power is usable only from a turn that began with it (the turn after the card), so on the turn
         /// Toki's hero card (GILA_900h2) is played it is not usable; true would also take a baseline while such a hero card is in
         /// the hand or deck, so a loop that turn restores the turn's start (undoing the hero card).
         /// </summary>
         public static bool BaselineForHeroCards = false;
 
-        /// <summary>Whether <paramref name="c"/>'s turn needs a baseline: its Hero Power (or, under O8's other reading, a hero card it holds) is Temporal Loop.</summary>
+        /// <summary>Whether <paramref name="c"/>'s turn needs a baseline: its Hero Power (or, with BaselineForHeroCards, a hero card it holds) is Temporal Loop.</summary>
         public static bool MayLoop(Controller c)
         {
             if (c?.Hero?.HeroPower == null) return false;

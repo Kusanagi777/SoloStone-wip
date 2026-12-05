@@ -22,7 +22,8 @@ namespace SabberStoneCore.Actions
 		/// A monster hunter's hero card Battlecry: "Deal <paramref name="damage"/> damage to all minions and choose a Passive
 		/// Treasure." The hunter's own cards are shuffled into the deck; the passive is chosen first (a Discover over the card's
 		/// passives, <see cref="RunFightHero.Passives"/>), then the damage is dealt. The chosen passive is a player enchantment
-		/// for this match only (never a run treasure). With no passive on offer the damage is dealt at once.
+		/// for this match only (never a run treasure). With no passive on offer the damage is dealt at once. The option's
+		/// <see cref="RunFightHero.Cannons"/> are summoned after the damage.
 		/// </summary>
 		public static void PlayHunterCard(Game game, Controller c, IPlayable source, int damage, TaskStack stack)
 		{
@@ -30,6 +31,13 @@ namespace SabberStoneCore.Actions
 			if (option != null)
 				foreach (Card card in option.Deck) Generic.ShuffleIntoDeck(c, source, Entity.FromCard(c, card));
 			ISimpleTask aoe = new DamageTask(damage, EntityType.ALLMINIONS);
+			// The option's Cannons (Darius's card in the retail Final Challenge: 1, owner O5) are summoned after the damage.
+			int cannons = option?.Cannons ?? 0;
+			if (cannons > 0)
+				aoe = ComplexTask.Create(aoe, new CustomTask((g, owner, s, t, st) =>
+				{
+					for (int i = 0; i < cannons; i++) Cannons.SummonExtra(owner, s as IPlayable);
+				}));
 			Card[] passives = (option?.Passives ?? new string[0]).Select(Cards.FromId).ToArray();
 			if (passives.Length > 0)
 			{
@@ -52,7 +60,7 @@ namespace SabberStoneCore.Actions
 
 		/// <summary>
 		/// The start of the run player's first turn, after its draw (Game.MainStart, before a boss's auto-cast power): a Discover
-		/// over <see cref="RunEncounter.PlayerOpeningPassives"/> (the Final Challenge: Shaw's three; Open O6 reading, provisional)
+		/// over <see cref="RunEncounter.PlayerOpeningPassives"/> (the Final Challenge: Shaw's three; owner 2026-12-05 O6)
 		/// whose pick is attached for this match (<see cref="AttachPassive"/>). Once per match; nothing without opening passives.
 		/// </summary>
 		internal static void OfferOpeningPassives(Game game)

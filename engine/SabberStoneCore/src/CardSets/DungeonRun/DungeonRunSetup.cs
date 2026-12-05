@@ -119,7 +119,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IList<RunFightHero> PlayerHeroCards { get; set; } = new List<RunFightHero>();
 		/// <summary>
 		/// Passive treasures (DungeonRunContent keys) the run player chooses one of at the start of its first turn, after the draw
-		/// (the retail Monster Hunt's Final Challenge: Shaw's three; Open O6 reading). The pick is attached for this match only
+		/// (the retail Monster Hunt's Final Challenge: Shaw's three; owner 2026-12-05 O6). The pick is attached for this match only
 		/// (EncounterRules.AttachPassive), never a run treasure. Empty, the default, offers nothing.
 		/// </summary>
 		public IList<string> PlayerOpeningPassives { get; set; } = new List<string>();
@@ -134,6 +134,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// the Coin); copied into <see cref="GameConfig.NoCoin"/>. False, as on every combined-mode run, deals it as always.
 		/// </summary>
 		public bool NoCoin { get; set; }
+		/// <summary>
+		/// How many Cannons Darius Crowley (GILA_600h) starts the game with (the retail Monster Hunt: 1, owner 2026-12-05 Q8
+		/// revised), placed as Grizzled Reinforcement places one (<see cref="Cannons.SummonExtra"/>). 0, the default and the
+		/// combined mode's, keeps the hero's own start: two Cannons, one at each edge.
+		/// </summary>
+		public int PlayerStartCannons { get; set; }
 
 		// ---- step 9: match ends (the defaults on every run before step 9, which then plays exactly as before; the run layer
 		// sets them only on a schedule of stamp 4 and above)
@@ -240,6 +246,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IReadOnlyList<Card> Deck { get; set; } = new Card[0];
 		/// <summary>A hero card's passive treasure offer (DungeonRunContent passive treasure keys); empty for a relay hero.</summary>
 		public IReadOnlyList<string> Passives { get; set; } = new string[0];
+		/// <summary>
+		/// Cannons (GILA_601) a hero card summons when played, after its damage (the retail Monster Hunt's Final Challenge: Darius's
+		/// card GILA_600h2 summons 1, owner 2026-12-05 O5); 0, the default and the combined mode's, summons none.
+		/// </summary>
+		public int Cannons { get; set; }
 	}
 
 	/// <summary>
@@ -499,6 +510,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			Controller player = game.Player1;
 			ApplyDeckMods(game, plan);
+			if (plan.PlayerStartCannons > 0) player[Cannons.StartCountTag] = plan.PlayerStartCannons;
 			if (plan.NextFight != null && plan.NextFight.Mana > 0)
 				player.BaseMana = Math.Min(player.BaseMana + plan.NextFight.Mana, Controller.MaxResources);
 			if (plan.BossStartManaBonus > 0)

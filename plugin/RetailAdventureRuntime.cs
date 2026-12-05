@@ -347,7 +347,7 @@ internal static class RetailAdventureRuntime
         var fc = FinalChallenge(adventure, mode);
         if (fc != null)
         {
-            // The Final Challenge's attempt (owner Q7 gate; Open O3 reading, provisional: after a loss the next Play starts a fresh
+            // The Final Challenge's attempt (owner Q7 gate; owner O3, unlimited retries: after a loss the next Play starts a fresh
             // attempt). A refusal below leaves a fresh attempt at its pre-match, which the next Play reuses.
             if (!FinalChallengeOpen(adventure)) return "The Final Challenge is locked: win a Monster Hunt run with each hunter first.";
             try

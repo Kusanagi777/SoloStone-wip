@@ -13,13 +13,13 @@ using SabberStoneCore.CardSets.DungeonRun;
 //        Chuck; the combined mode's and the Dungeon Run's data files keep their bytes
 //   RG3  run-level restarts (Task 5): Rewind (GILA_911) and Infinite Toki's Alternate Timeline (GILA_BOSS_48t) restage the
 //        round under a new match seed, Rewind leaving the passives, Alternate Timeline carrying the hero's damage, once per fight
-//        (provisional, Open O1); a restart the fight could not use is a loss; a save round-trips and a LOOT save is unchanged
+//        (owner 2026-12-05 O1); a restart the fight could not use is a loss; a save round-trips and a LOOT save is unchanged
 //   RG3.1-RG3.19 (Task 7) the run rules: hunters' starts, the boss draw (class pools, round 8, no repeats), Health, Mana,
-//        hunter-only offers, boss drops (Open O2 reading), run ends and crowns, the match plan, Darius's Cannons
+//        hunter-only offers, boss drops (Open O2 reading), run ends and crowns, the match plan, Darius's Cannon (owner Q8 revised: 1)
 //   RG4  shared run behaviour (owner 2026-12-05 I1, M5, M7; the Dungeon Run follow-up's code): no Coin, a stored run that no
 //        longer builds is deleted (not a loss), one form per boss
 //   RG5  the Final Challenge (Task 8): the gate, the attempt and its plan, Hagatha's Mana, the card back once, a loss, the
-//        attempt's record in a save; Open O3 (a fresh attempt after a loss) provisional
+//        attempt's record in a save; a fresh attempt after a loss (owner O3: unlimited retries); Darius's hero card's Cannon (owner O5)
 //   RG6  the GIL save-key projection and driver decisions (Task 11; GIL client map §B-§F): an active Tess run's keys, a boss
 //        drop as a titleless crate, the hunters' crowns, the Final Challenge's keys, the entry subscenes, the wing 1650 progress
 var shared = Sched9.Load();
@@ -40,8 +40,8 @@ void Guard(string name, Action body)
     catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
 }
 
-// The number of open owner questions the file still carries as provisional entries (plan Open O2, O4, O1). Lowered as rulings land.
-const int OpenQuestions = 3;
+// The number of open owner questions the file still carries as provisional entries (plan Open O2, O4; O1 ruled 2026-12-05). Lowered as rulings land.
+const int OpenQuestions = 2;
 // The data's cards the engine does not script: Task 3 scripted GILA_506t, Task 4 GILA_900p and GILA_900h2, so none is left.
 string[] unscripted = { };
 string[] hunters = { "ROGUE", "WARRIOR", "HUNTER", "MAGE" };
@@ -147,7 +147,7 @@ Guard("RG1", () =>
     Check("RG1.18 owner rulings: uniform draw, no weights, no repeats, tie a loss, client gate (Q10); no Coin (I1), unbuildable runs trashed (M5)",
         d.BossDrawWeighting == "uniform" && d.Rounds.All(r => r.Weights.Count == 0) && !d.BossesRepeat && d.Tie == "loss" && d.EntryGate == "client"
             && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
-    Check("RG1.19 restarts written by Task 5 (provisional, Open O1: RG3); bossDecks and admissionLifts filled by Task 3 (RG2)",
+    Check("RG1.19 restarts written by Task 5 (owner O1: RG3); bossDecks and admissionLifts filled by Task 3 (RG2)",
         d.Restarts != null && d.BossDecks.Count == 24 && d.AdmissionLifts.Count == 2);
     Check("RG1.20 rewards: a crown per hunter, the Monster Hunter card back 131 for the Final Challenge win, nothing owed (Q10)",
         d.Rewards.CrownPerClass && d.Rewards.CardBack != null && d.Rewards.CardBack.Id == 131 && d.Rewards.CardBack.Name == "Monster Hunter"
@@ -156,10 +156,10 @@ Guard("RG1", () =>
     var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
     Check("RG1.21 every source reference resolves, every source is a URL, a client row or an owner ruling; the rulings are owner 2026-12-05 but the lifts' 2026-12-04 decision",
         unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30
-            && owner.Count == 10 && owner.All(s => s.Value.StartsWith(s.Key == "owner-rejected-encounters" ? "owner 2026-12-04: " : "owner 2026-12-05 ", StringComparison.Ordinal)),
+            && owner.Count == 13 && owner.All(s => s.Value.StartsWith(s.Key == "owner-rejected-encounters" ? "owner 2026-12-04: " : "owner 2026-12-05 ", StringComparison.Ordinal)),
         string.Join("; ", unresolved));
-    Check("RG1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bossDrops, restarts.alternateTimelinePerFight)",
-        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops", "restarts.alternateTimelinePerFight" }),
+    Check("RG1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bossDrops)",
+        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops" }),
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
     Check("RG1.23 Validate with clientKnows = _ => true reports no error (every card is scripted" + (unscripted.Length == 0 ? "" : " but " + string.Join(", ", unscripted)) + ")",
@@ -305,10 +305,12 @@ Guard("RG3", () =>
 {
     var d = Load();
     const string rewind = RunMatchEnds.Rewind, timeline = RunMatchEnds.AlternateTimeline, toki = "gila_48_infinite_toki";
-    Check("RG3.20 restarts: Alternate Timeline once per fight, sourced to the wiki's Infinite Toki page, provisional (Open O1)",
-        d.Restarts != null && d.Restarts.AlternateTimelinePerFight == 1 && d.Restarts.Source == "w-infinite-toki"
-            && d.Sources[d.Restarts.Source] == "https://hearthstone.wiki.gg/wiki/Infinite_Toki"
-            && d.Provisional.Any(p => p.Path == "restarts.alternateTimelinePerFight" && p.Question.Contains("Open O1")));
+    Check("RG3.20 restarts: Alternate Timeline once per fight (owner 2026-12-05 O1), the card sourced to the wiki's Infinite Toki page; no provisional entry",
+        d.Restarts != null && d.Restarts.AlternateTimelinePerFight == 1 && d.Restarts.Source == "owner-o1"
+            && d.Sources["owner-o1"].StartsWith("owner 2026-12-05 O1: ", StringComparison.Ordinal)
+            && d.SourceRefs.Any(r => r.Key == "restarts.cardSource" && r.Value == "w-infinite-toki")
+            && d.Sources["w-infinite-toki"] == "https://hearthstone.wiki.gg/wiki/Infinite_Toki"
+            && d.Provisional.All(p => !p.Path.StartsWith("restarts", StringComparison.Ordinal)));
     var run = new RetailRun(d, new DungeonRun(shared));
     RunMatchEnd End(string source, int damage) => new RunMatchEnd(60, 0, 0, damage, new[] { "GILA_900h" }, false, restartSource: source, turns: 12);
     var s = run.NewRun("MAGE", 11);
@@ -547,7 +549,7 @@ Guard("RG3 rules", () =>
     r8.Wins = 7;
     var p8 = run.BuildPlan(r8);
     Check("RG3.17 the round-8 plan: Health 45, the boss 2 extra Mana", p8.PlayerHeroHealth == 45 && p8.BossStartManaBonus == 2);
-    // Darius starts with his two Cannons, one at each edge of the board (owner Q8: the engine's existing start).
+    // Darius starts with one Cannon (owner 2026-12-05 Q8 revised; the combined mode keeps two), placed on the left edge.
     var ds = run.NewRun("WARRIOR", 19);
     var dp = run.BuildPlan(ds);
     var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = RetailRun.MatchSeed(ds), Shuffle = true, SkipMulligan = false, History = false, Logging = false,
@@ -560,8 +562,12 @@ Guard("RG3 rules", () =>
     g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player2, new List<int>()));
     g.MainBegin();
     var board = g.Player1.BoardZone.Select(x => x.Card.Id).ToList();
-    Check("RG3.18 a Darius game starts with two Cannons (GILA_601), one at each board edge, and his power Fire!",
-        board.Count == 2 && board.All(x => x == "GILA_601") && g.Player1.Hero.HeroPower.Card.Id == "GILA_600p", string.Join(",", board));
+    var startCannons = hunters.Select(h => h + "=" + run.BuildPlan(run.NewRun(h, 21)).PlayerStartCannons).ToList();
+    Check("RG3.18 a Darius game starts with one Cannon (GILA_601) on the left edge (owner Q8 revised; data startCannons 1, plan PlayerStartCannons 1, other hunters 0), and his power Fire!",
+        board.Count == 1 && board[0] == "GILA_601" && g.Player1.BoardZone[0][Cannons.EdgeTag] == Cannons.Left
+            && d.FindClass("WARRIOR").StartCannons == 1 && dp.PlayerStartCannons == 1
+            && startCannons.SequenceEqual(new[] { "ROGUE=0", "WARRIOR=1", "HUNTER=0", "MAGE=0" })
+            && g.Player1.Hero.HeroPower.Card.Id == "GILA_600p", string.Join(",", board) + "; " + string.Join(",", startCannons));
     var toki = run.NewRun("MAGE", 20);
     var tp = run.BuildPlan(toki);
     Check("RG3.19 a Toki plan: hero GILA_900h with Temporal Loop GILA_900p (no upgrade)",
@@ -684,6 +690,36 @@ Guard("RG5", () =>
             && heroCards.SequenceEqual(new[] { "GILA_900h2", "GILA_600h2", "GILA_500h4" }) && plan.PlayerHeroCards.All(h => h.Deck.Count == 12 && h.Passives.Count == 3)
             && plan.PlayerOpeningPassives.SequenceEqual(new[] { "LOOTA_801", "GILA_415", "GILA_506" }) && plan.NoCoin,
         string.Join(",", heroCards) + "; Health " + plan.PlayerHeroHealth + "; boss deck " + plan.BossDeck.Count);
+    // Owner 2026-12-05 O5: Darius's hero card adds his Cannon (1); the other hero cards add none.
+    var cannons = plan.PlayerHeroCards.Select(h => h.Hero.Id + "=" + h.Cannons).ToList();
+    var fcGame = FinalGame(plan);
+    var darius = fcGame.Player1.HandZone.First(x => x.Card.Id == "GILA_600h2");
+    fcGame.Player1.BaseMana = 10;
+    fcGame.Player1.UsedMana = 0;
+    fcGame.Player1.TemporaryMana = 0;
+    fcGame.Process(SabberStoneCore.Tasks.PlayerTasks.PlayCardTask.Any(fcGame.Player1, darius));
+    if (fcGame.Player1.Choice != null)
+        fcGame.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(fcGame.Player1, fcGame.Player1.Choice.Choices[0]));
+    var fcBoard = fcGame.Player1.BoardZone.Select(x => x.Card.Id).ToList();
+    Check("RG5.2b Darius's hero card (owner O5): the plan's option summons 1 Cannon, the others none; played in the attempt's game it leaves one Cannon (GILA_601) and Fire!",
+        cannons.SequenceEqual(new[] { "GILA_900h2=0", "GILA_600h2=1", "GILA_500h4=0" }) && d.FinalChallenge.HeroCards.Single(h => h.Hero == "GILA_600h2").Cannons == 1
+            && fcGame.Player1.Hero.Card.Id == "GILA_600h2" && fcBoard.Count(x => x == "GILA_601") == 1 && fcGame.Player1.Hero.HeroPower.Card.Id == "GILA_600p",
+        string.Join(",", cannons) + "; board " + string.Join(",", fcBoard) + "; hero " + fcGame.Player1.Hero.Card.Id);
+    // The attempt's game at the run player's first turn, its opening passive choice answered with its first option.
+    SabberStoneCore.Model.Game FinalGame(RunMatchPlan pl)
+    {
+        var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 3, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+            FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, pl);
+        var g = new SabberStoneCore.Model.Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, pl);
+        g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        if (g.Player1.Choice != null) g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(g.Player1, g.Player1.Choice.Choices[0]));
+        return g;
+    }
     int BossMana(RunMatchPlan pl)
     {
         var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 3, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
@@ -725,7 +761,7 @@ Guard("RG5", () =>
     var again = fc.NewAttempt(46);
     // A restart reaches the record as a fault (LocalLadder.FinishDungeonRun): it loses the attempt, never restages it.
     var restartEnd = new RunMatchEnd(100, 0, 0, 0, new[] { "GILA_400h" }, false, restartSource: RunMatchEnds.Rewind, turns: 3);
-    Check("RG5.6 an attempt: a win is Won, a loss, tie, concession or restart Lost (LostTo Hagatha), a fault pre-match; after a loss a fresh attempt builds (Open O3, provisional)",
+    Check("RG5.6 an attempt: a win is Won, a loss, tie, concession or restart Lost (LostTo Hagatha), a fault pre-match; after a loss a fresh attempt builds (owner O3: unlimited retries)",
         Outcome(DungeonRunOutcome.Win) == RetailPhase.Won && Outcome(DungeonRunOutcome.Loss) == RetailPhase.Lost && Outcome(DungeonRunOutcome.Tie) == RetailPhase.Lost
             && Outcome(DungeonRunOutcome.Concede) == RetailPhase.Lost && Outcome(DungeonRunOutcome.Fault) == RetailPhase.PreMatch
             && Outcome(DungeonRunOutcome.Fault, restartEnd) == RetailPhase.Lost

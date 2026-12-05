@@ -23,6 +23,11 @@ internal sealed class RetailClass
     /// <summary>The client's ADVENTURE_GUEST_HEROES.guestHeroId of this class row ("guestHero", optional; 0 when none).</summary>
     internal int GuestHero;
     internal List<string> Starter = new List<string>();
+    /// <summary>
+    /// The Cannons the class's hero starts with ("startCannons", optional; 0 keeps the engine's start: Darius's two, one at each
+    /// edge). The retail Monster Hunt's Darius: 1 (owner 2026-12-05 Q8 revised); RunMatchPlan.PlayerStartCannons.
+    /// </summary>
+    internal int StartCannons;
     internal string Source;
 }
 
@@ -164,6 +169,8 @@ internal sealed class RetailHeroCard
     internal string Hero;
     internal List<string> Deck = new List<string>();
     internal List<string> Passives = new List<string>();
+    /// <summary>The Cannons it summons when played ("cannons", optional, 0 by default; Darius's GILA_600h2: 1, owner O5).</summary>
+    internal int Cannons;
 }
 
 /// <summary>
@@ -282,7 +289,7 @@ internal sealed class RetailAdventureData
                 Class = Text(row, "class", at), TagClass = Int(row, "tagClass", at), Hero = Text(row, "hero", at),
                 Power = Text(row, "power", at), UpgradedPower = Text(row, "upgradedPower", at, false),
                 Name = Text(row, "name", at, false), GuestHero = Int(row, "guestHero", at, 0),
-                Starter = Strings(row, "starter", at), Source = SourceOf(d, row, at),
+                Starter = Strings(row, "starter", at), StartCannons = Int(row, "startCannons", at, 0), Source = SourceOf(d, row, at),
             };
             foreach (var key in row.Keys.Where(k => k.EndsWith("Source", StringComparison.Ordinal))) d.Ref(at + "." + key, Text(row, key, at));
             if (d.FindClass(c.Class) != null) throw Bad(at + ".class", "class " + c.Class + " listed twice");
@@ -492,7 +499,12 @@ internal sealed class RetailAdventureData
             foreach (var card in Rows(row, "heroCards", at))
             {
                 string cat = at + ".heroCards[" + i++ + "]";
-                f.HeroCards.Add(new RetailHeroCard { Hero = Text(card, "hero", cat), Deck = Strings(card, "deck", cat), Passives = Strings(card, "passives", cat) });
+                f.HeroCards.Add(new RetailHeroCard
+                {
+                    Hero = Text(card, "hero", cat), Deck = Strings(card, "deck", cat), Passives = Strings(card, "passives", cat),
+                    Cannons = Int(card, "cannons", cat, 0),
+                });
+                ExtraSources(d, card, cat);
             }
             d.FinalChallenge = f;
         }
