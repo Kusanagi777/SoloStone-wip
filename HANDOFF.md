@@ -664,8 +664,21 @@ the entries that pass with changed output were not investigated and no baseline 
 ### 3.9 Retail Monster Hunt (The Witchwood, `wip/retail-mh`, 2026-12-05)
 
 Plan `docs/superpowers/plans/2026-12-05-monster-hunt-retail.md`; client map
-`docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md` ("GIL map"). Owner Open items O1-O8 are still open:
-the code uses the plan's provisional readings (marked provisional in the data, the code and the checks).
+`docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md` ("GIL map"). The owner answered O1, O3, O5-O8 and
+the Bandage ruling on 2026-12-05 (below); O2 and O4 are still open, as provisional entries in `gil-v1.json`.
+
+Owner answers, 2026-12-05 (binding; the provisional marks are removed from the data, the code and the checks):
+- O1: Infinite Toki's Alternate Timeline restarts a fight once (`restarts.source` `owner-o1`; c-retail-gil RG3.20).
+- O3: Final Challenge retries are unlimited (RG5.6).
+- O5: playing Darius's hero card in the Final Challenge summons 1 Cannon, after its damage (`heroCards[].cannons`,
+  `RunFightHero.Cannons`; engine-proof FC2, c-retail-gil RG5.2b). The combined mode's Hagatha fight adds none (FC5).
+- Q8 revised: Darius starts a retail Monster Hunt fight with 1 Cannon, on the left edge (`classes[].startCannons`,
+  `RunMatchPlan.PlayerStartCannons`; RG3.18). The edge is ours: no source places a single Cannon. The combined mode keeps
+  two, one at each edge.
+- O6: Shaw picks his passive at the start of his first turn, after the draw (FC1).
+- O7: the baselines whose only changes come from the scripted GILA_900p / GILA_506t / GILA_900h2 are re-recorded (below).
+- O8: Temporal Loop is usable only from the turn after Toki's hero card is played (FC3, TL8).
+- Bandage (GILA_506t) readies only minions that have already attacked this turn (engine-proof B1).
 
 Driver hooks only a live test proves (Task 12; each acts only inside a GIL session, or the chooser's for its gate, and
 never inside a Dungeon Run session). Run the owner's live test with `UnlockEverything` off and send back every
@@ -679,7 +692,8 @@ never inside a Dungeon Run session). Run the owner's live test with `UnlockEvery
    locked, no "coming soon" or "locked" tooltip.
 3. `GuestHeroPickerTrayDisplay.PlayGame` prefix (GIL map §B.5): pick each hunter in turn (start a run, concede, dismiss
    the run end): the log shows `HUNTER chosen guest=<1-4> ... -> <CLASS>: run started` and a local match starts against
-   round 1's boss with that hunter's portrait (from DECK_CLASS, GIL map §B.6), power and 10 cards; no server game
+   round 1's boss with that hunter's portrait (from DECK_CLASS, GIL map §B.6), power and 10 cards (Darius: one Cannon, on
+   the left edge); no server game
    (`tried to queue a server game` is a failure). Back on the picker returns to the playmat.
 4. Boss drop crate (GIL map §E, `RetailKeys` writes `[0, card]`): after a win over Sazzmi, Wharrgarbl, Damph or Grubb
    the third loot crate shows the drop card with an empty title; pick it: the deck list gains that card once.
@@ -687,13 +701,14 @@ never inside a Dungeon Run session). Run the owner's live test with `UnlockEvery
    it returns to the HUB (known deviation: retail opened the chooser on Final Challenge); the sign never shows again.
 6. `AdventureBonusChallengeDisplay.OnPlayButton` prefix (GIL map §F.2): Play on the Final Challenge screen starts a local
    match as Shaw (20 Health, 12 cards, three hero cards in hand, a passive choice on turn 1) against Hagatha (no boss
-   card-back override, GIL map §G.2); Back and Escape on that screen return to the HUB.
+   card-back override, GIL map §G.2); playing Darius's card puts one Cannon on the left edge; Back and Escape on that screen
+   return to the HUB.
 7. `AdventureProgressMgr.CanPlayScenario` / `HasDefeatedScenario` postfixes (GIL map §F.3, §F.5): before the win the
    reward chest on the Final Challenge screen is closed and shows "Defeat Hagatha to earn the Monster Hunter card back.";
    after the win it shows open.
 8. The card back on the visit after a won Final Challenge (GIL map §G.3): after beating Hagatha the HUB re-enters the
    Final Challenge screen and shows the Monster Hunter card back popup once; a second win shows nothing; a loss lets you
-   play again (a fresh attempt, Open O3).
+   play again (a fresh attempt, owner O3).
 9. The boss card frame `Card_DungeonCrawl_Boss_Gil` and card back 131 on the playmat's boss cards and in run fights
    (GIL map §G).
 10. Temporal Loop (GIL map §H): the client plays the Rewind animation for the reset; nothing desyncs (plan live item 6).
@@ -720,9 +735,20 @@ Results:
     the reworded GILA_900h curation note. c-catalog's ledger golden was updated in the chunk that scripted them.
   - c-enc-model J13 predates the branch (`1a1afc0`, 3.8).
 
-Baselines to record (new entries): c-retail-gil (entry 79, 114/0) and c-enc-25 (42/0). Baselines to re-record, all for the
-lines above: c-retail-loot, c-rules-9, c-admission, c-treasures-F4, c-enc-model, c-content, c-secretscan and c-review-F18.
-Also re-record c-enc-25 L1/L4's replay if the owner wants the current tree.
+O7 re-record (owner 2026-12-05, one commit): c-admission 4118, c-treasures-F4 237, c-content 908 (the shell check of
+GILA_506t, the branch's only new run content), c-secretscan items 855 (GILA_506t as an active treasure for MAGE and
+PALADIN), and c-enc-model's B14 line only (its J13 line is 3.8's drift and stays). Each now matches its baseline (c-enc-model
+but J13).
+
+Baselines to record (new entries): c-retail-gil (entry 79, 115/0) and c-enc-25 (42/0). Baselines still to re-record:
+c-retail-loot (RL3.33-36, RL4.13-15) and c-rules-9 (T2/K1 KNOWN). c-review-F18 R8 quotes the reworded GILA_900h curation
+note, a text change rather than a newly scripted card, so it is not re-recorded under O7. Also re-record c-enc-25 L1/L4's
+replay if the owner wants the current tree.
+
+Owner answers run (2026-12-05): c-retail-gil 115/0; c-retail-gil-run MODE=final N=3 faults=0 fallbacks=0 failed=0 (1 win,
+card back 131, 9 hero cards); engine-proof groups final-challenge, monster-hunt-retail and temporal-loop PASS; goldens
+PASS (unchanged); plugin check 0 errors on all three builds, Mono guard PASS; c-treasures-F3 (the combined mode's Cannons)
+0 differing lines.
 
 Shared behaviour names, for the next adventure:
 - `RunMatchPlan.NoCoin` (`GameConfig.NoCoin`).
@@ -737,7 +763,8 @@ Not run here (client tier, needs the owner's PC):
 - engine-proof-client.
 - There is no TemporalLoopTransportProof; live item 10 covers the reset.
 
-Provisional: O1-O8 (owner Open items) and Bandage readying only minions that attacked (ledgered, no source).
+Provisional: O2 (the boss drop replaces the last loot offer) and O4 (the crate weighting reading), as `gil-v1.json`'s
+provisional entries. Our own choice, flagged: a single Darius Cannon stands on the left edge.
 
 Known deviations:
 - The HUB hop at a run's start and end, and also after a Rewind or Alternate Timeline restart, which waits for Play on the
