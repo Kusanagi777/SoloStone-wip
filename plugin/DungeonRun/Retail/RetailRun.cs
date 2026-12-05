@@ -87,8 +87,8 @@ public sealed class RetailRunState
 internal sealed class RetailRun
 {
     // StableSeed streams (plan Task 5): boss draw (round), treasure offer (wins), loot offer (wins * 16 + slot); the match seed
-    // (round) is this layer's own.
-    internal const long BossStream = 1, TreasureStream = 2, LootStream = 3, MatchStream = 4;
+    // (round) is this layer's own; a shrine adventure's champion deck (round: BossDeckFor, derived, never stored).
+    internal const long BossStream = 1, TreasureStream = 2, LootStream = 3, MatchStream = 4, BossDeckStream = 5;
 
     internal RetailAdventureData Data { get; }
     internal DungeonRun Shared { get; }
@@ -186,7 +186,7 @@ internal sealed class RetailRun
         var sources = new List<string>();
         if (s.Passives.Contains(RunMatchEnds.Rewind)) sources.Add(RunMatchEnds.Rewind);
         int timelines = Data.Restarts?.AlternateTimelinePerFight ?? 0;
-        if (BossDeckOf(CurrentBossRow(s)).Contains(RunMatchEnds.AlternateTimeline)
+        if (BossDeckFor(s).Contains(RunMatchEnds.AlternateTimeline)
             && RestartSourcesOf(s).Count(x => x == RunMatchEnds.AlternateTimeline) < timelines)
             sources.Add(RunMatchEnds.AlternateTimeline);
         return sources;
@@ -195,6 +195,72 @@ internal sealed class RetailRun
     /// <summary>The boss deck of <paramref name="encounter"/>: the adventure's restored deck when it has one, else the encounter's.</summary>
     internal IReadOnlyList<string> BossDeckOf(DungeonRunBoss encounter) =>
         Data.BossDecks.TryGetValue(encounter.Id, out var own) ? own.Cards : Shared.Data.BossDecks[encounter.Deck];
+
+    /// <summary>
+    /// The current round's boss deck: a champion's (a shrine adventure: "championDecks") drawn by the round's deck rule from the
+    /// run seed (<see cref="BossDeckStream"/>, the round), so a tie's retry and a restart see the same deck; else
+    /// <see cref="BossDeckOf"/> (the Dungeon Run and the Monster Hunt, whose rounds name no deck rule).
+    /// </summary>
+    internal IReadOnlyList<string> BossDeckFor(RetailRunState s)
+    {
+        int round = Round(s);
+        string rule = Data.RoundAt(round)?.DeckRule;
+        if (rule != null && Data.ChampionDecks.TryGetValue(CurrentBoss(s), out var lists))
+            return DrawChampionDeck(lists, rule, round, StableSeed.Derive(s.Seed, BossDeckStream, round));
+        return BossDeckOf(CurrentBossRow(s));
+    }
+
+    /// <summary>
+    /// A champion's deck for <paramref name="round"/> by <paramref name="rule"/> (owner 2026-12-05 Q3; the draw of rounds 1-3
+    /// is the provisional reading of plan Open O1, trl-v1.json "provisional" championDecks.draw):
+    /// low-draw: LowSizes[round] picks, each uniform (draw i of <paramref name="seed"/>) over the low pool's cards still under
+    /// their copy limit (2; a Legendary 1), in pool order; med-draw: Round3Size copies drawn uniformly without replacement from
+    /// the med list's copies less Round5Only and Round3Excluded (one copy of each card when Round3Singles); med-no-round5: the
+    /// med list less Round5Only; med: the med list; high: the high list (counts expanded, list order). Pure: the same lists,
+    /// rule, round and seed give the same deck.
+    /// </summary>
+    internal static List<string> DrawChampionDeck(RetailChampionDeck d, string rule, int round, int seed)
+    {
+        IEnumerable<string> Expand(IEnumerable<RetailDeckCard> cards) => cards.SelectMany(c => Enumerable.Repeat(c.Id, c.Count));
+        switch (rule)
+        {
+            case RetailAdventureData.DeckLowDraw:
+            {
+                if (!d.LowSizes.TryGetValue(round, out int size)) throw new InvalidDataException("The champion deck has no low-draw size for round " + round + ".");
+                var copies = d.LowPool.ToDictionary(id => id, id => 0, StringComparer.Ordinal);
+                int Limit(string id) => Cards.FromId(id).Rarity == SabberStoneCore.Enums.Rarity.LEGENDARY ? 1 : 2;
+                var deck = new List<string>();
+                for (int i = 0; i < size; i++)
+                {
+                    var open = d.LowPool.Where(id => copies[id] < Limit(id)).ToList();
+                    if (open.Count == 0) throw new InvalidDataException("The low pool's copy limits allow fewer than " + size + " cards.");
+                    string pick = open[StableSeed.Index(StableSeed.Derive(seed, i), open.Count)];
+                    copies[pick]++;
+                    deck.Add(pick);
+                }
+                return deck;
+            }
+            case RetailAdventureData.DeckMedDraw:
+            {
+                var eligible = d.Med.Where(c => !d.Round5Only.Contains(c.Id) && !d.Round3Excluded.Contains(c.Id))
+                    .SelectMany(c => Enumerable.Repeat(c.Id, d.Round3Singles ? 1 : c.Count)).ToList();
+                if (d.Round3Singles) eligible = eligible.Distinct(StringComparer.Ordinal).ToList();
+                if (d.Round3Size > eligible.Count) throw new InvalidDataException("The med list has fewer than " + d.Round3Size + " eligible copies.");
+                var deck = new List<string>();
+                for (int i = 0; i < d.Round3Size; i++)
+                {
+                    int at = StableSeed.Index(StableSeed.Derive(seed, i), eligible.Count);
+                    deck.Add(eligible[at]);
+                    eligible.RemoveAt(at);
+                }
+                return deck;
+            }
+            case RetailAdventureData.DeckMedNoRound5: return Expand(d.Med.Where(c => !d.Round5Only.Contains(c.Id))).ToList();
+            case RetailAdventureData.DeckMed: return Expand(d.Med).ToList();
+            case RetailAdventureData.DeckHigh: return Expand(d.High).ToList();
+            default: throw new InvalidDataException("Unknown champion deck rule " + (rule ?? "(none)") + ".");
+        }
+    }
 
     // ------------------------------------------------------------------ the match plan
 
@@ -226,7 +292,7 @@ internal sealed class RetailRun
             // engine's two, one at each edge).
             PlayerStartCannons = row.StartCannons,
         };
-        Shared.ApplyBossFields(boss, plan, BossDeckOf(boss), null, true, s.Hero ?? row.Hero);
+        Shared.ApplyBossFields(boss, plan, BossDeckFor(s), null, true, s.Hero ?? row.Hero);
         // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,
         // his treasure drop in retail) do not reach it.
         if (plan.Start != null && Data.BossDecks.ContainsKey(boss.Id)) plan.Start.BossDeckAdd = new List<EngineCard>();

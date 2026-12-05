@@ -8,6 +8,7 @@ using System.Linq;
 //   RT1  the shipped run definition (data/retail-adventures/trl-v1.json + buckets.json "Rumble Run") parses, carries the
 //        research values and the owner's rulings of 2026-12-05 (Q1-Q7), and validates against the shared encounters
 //   RT2  the champion deck lists (research section 2, the wiki's lists) and the boss admission of their cards (Task 3)
+//   RT3  the champion deck builder: rounds 1-3 drawn by Q3's rules (the Open O1 reading), rounds 4-8 the lists (Task 4)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string trlJson = R("retail-adventures/trl-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -307,6 +308,91 @@ Guard("RT2", () =>
     string Sha(string f) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, f)))).ToLowerInvariant();
     var moved = baseSha.Where(p => Sha(p.Key) != p.Value).Select(p => p.Key).ToList();
     Check("RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's", moved.Count == 0, string.Join(",", moved));
+});
+
+// ------------------------------------------------------------ RT3 the champion deck builder (Task 4)
+Guard("RT3", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    bool Legendary(string id) => SabberStoneCore.Model.Cards.FromId(id).Rarity == SabberStoneCore.Enums.Rarity.LEGENDARY;
+    int Listed(List<RetailDeckCard> l, string id) => l.Where(c => c.Id == id).Sum(c => c.Count);
+    bool SameBag(IEnumerable<string> a, IEnumerable<string> b) => a.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(b.OrderBy(x => x, StringComparer.Ordinal));
+    IEnumerable<string> Expand(IEnumerable<RetailDeckCard> l) => l.SelectMany(c => Enumerable.Repeat(c.Id, c.Count));
+    // A run state whose current round fights `encounter` (the other rounds' bosses do not matter to the deck).
+    RetailRunState At(string encounter, int round, long seed)
+    {
+        var s = new RetailRunState { Adventure = "TRL", Class = "MAGE", Seed = seed, Wins = round - 1, Phase = RetailPhase.PreMatch };
+        for (int r = 1; r <= 8; r++) s.Bosses.Add(encounter);
+        return s;
+    }
+    var bad = new Dictionary<string, List<string>>();
+    void Bad(string check, string what) { if (!bad.TryGetValue(check, out var l)) bad[check] = l = new List<string>(); if (l.Count < 6) l.Add(what); }
+    foreach (var (cls, e) in champions)
+    {
+        var cd = d.ChampionDecks[e];
+        bool late = e == "trl_200_voone" || e == "trl_204_zuljin";
+        var seen = new HashSet<string>();
+        for (long seed = 1; seed <= 200; seed++)
+        {
+            var decks = Enumerable.Range(1, 8).Select(r => run.BossDeckFor(At(e, r, seed)).ToList()).ToList();
+            for (int r = 1; r <= 2; r++)
+            {
+                var deck = decks[r - 1];
+                int want = r == 1 ? 10 : e == "trl_202_hooktusk" ? 15 : 13;
+                if (deck.Count != want) Bad("size12", e + " r" + r + " s" + seed + ": " + deck.Count);
+                if (deck.Any(id => !cd.LowPool.Contains(id))) Bad("pool12", e + " r" + r + " s" + seed);
+                if (deck.GroupBy(x => x).Any(g => g.Count() > (Legendary(g.Key) ? 1 : 2))) Bad("limit12", e + " r" + r + " s" + seed);
+                seen.UnionWith(deck);
+            }
+            var r3 = decks[2];
+            if (r3.Count != (late ? 16 : 17)) Bad("size3", e + " s" + seed + ": " + r3.Count);
+            if (r3.Any(id => cd.Round5Only.Contains(id) || cd.Round3Excluded.Contains(id) || Listed(cd.Med, id) == 0)) Bad("eligible3", e + " s" + seed);
+            if (r3.GroupBy(x => x).Any(g => g.Count() > Listed(cd.Med, g.Key))) Bad("count3", e + " s" + seed);
+            if (cd.Round3Singles && r3.Distinct().Count() != r3.Count) Bad("singles3", e + " s" + seed);
+            if (e == "trl_206_jeklik" && r3.Contains("UNG_829")) Bad("sacrifice3", "s" + seed);
+            if (decks[3].Count != (late ? 28 : 29) || decks[3].Any(cd.Round5Only.Contains) || !SameBag(decks[3], Expand(cd.Med.Where(c => !cd.Round5Only.Contains(c.Id))))) Bad("round4", e + " s" + seed);
+            if (decks[4].Count != 30 || !SameBag(decks[4], Expand(cd.Med))) Bad("round5", e + " s" + seed);
+            for (int r = 6; r <= 8; r++)
+                if (decks[r - 1].Count != (e == "trl_204_zuljin" ? 31 : 30) || !decks[r - 1].SequenceEqual(Expand(cd.High))) Bad("high", e + " r" + r + " s" + seed);
+            for (int r = 1; r <= 8; r++)
+                if (!run.BossDeckFor(At(e, r, seed)).SequenceEqual(decks[r - 1])) Bad("same", e + " r" + r + " s" + seed);
+        }
+        var missing = cd.LowPool.Where(id => !seen.Contains(id)).ToList();
+        if (missing.Count > 0) Bad("coverage", e + ": " + string.Join(",", missing));
+    }
+    string B(string k) => bad.TryGetValue(k, out var l) ? string.Join("; ", l) : "";
+    Check("RT3.1 rounds 1-2 (seeds 1-200): 10 and 13 cards (Hooktusk 15), all from the low pool", !bad.ContainsKey("size12") && !bad.ContainsKey("pool12"), B("size12") + B("pool12"));
+    Check("RT3.2 rounds 1-2: no non-Legendary over 2 copies, no Legendary over 1", !bad.ContainsKey("limit12"), B("limit12"));
+    Check("RT3.3 round 3: 17 cards (Voone, Zul'jin 16) from the med list, no challenge-5-only card, none over its listed count", !bad.ContainsKey("size3") && !bad.ContainsKey("eligible3") && !bad.ContainsKey("count3"),
+        B("size3") + B("eligible3") + B("count3"));
+    Check("RT3.4 round 3: Jeklik never holds Lakkari Sacrifice (UNG_829); Voone and Malacrass hold no duplicate", !bad.ContainsKey("sacrifice3") && !bad.ContainsKey("singles3"), B("sacrifice3") + B("singles3"));
+    Check("RT3.5 round 4: the med list without its challenge-5-only cards (28 Voone, Zul'jin; 29 the others)", !bad.ContainsKey("round4"), B("round4"));
+    Check("RT3.6 round 5: the full med list (30)", !bad.ContainsKey("round5"), B("round5"));
+    Check("RT3.7 rounds 6-8: the high list in list order (30, Zul'jin 31), every round", !bad.ContainsKey("high"), B("high"));
+    Check("RT3.8 the same seed and round give the same deck", !bad.ContainsKey("same"), B("same"));
+    Check("RT3.9 over seeds 1-200 every low-pool card of each champion appears in round 1 or 2", !bad.ContainsKey("coverage"), B("coverage"));
+    var a = run.BossDeckFor(At("trl_201_zentimo", 3, 1));
+    var other = Enumerable.Range(2, 40).Select(seed => run.BossDeckFor(At("trl_201_zentimo", 3, seed))).ToList();
+    Check("RT3.10 the draw follows the seed: round 3 decks differ across seeds", other.Any(x => !x.SequenceEqual(a)));
+    // The Dungeon Run and the Monster Hunt name no deck rule: their plans keep BossDeckOf (c-retail-loot / c-retail-gil unchanged).
+    var diffs = new List<string>();
+    foreach (string json in new[] { lootJson, gilJson })
+    {
+        var other2 = RetailAdventureData.Parse(json, bucketsJson);
+        var orun = new RetailRun(other2, new DungeonRun(shared));
+        foreach (var c in other2.Classes)
+            for (long seed = 1; seed <= 20; seed++)
+            {
+                var s = orun.NewRun(c.Class, seed);
+                for (int w = 0; w < s.Bosses.Count; w++)
+                {
+                    s.Wins = w;
+                    if (!orun.BossDeckFor(s).SequenceEqual(orun.BossDeckOf(orun.CurrentBossRow(s)))) diffs.Add(other2.Id + " " + c.Class + " s" + seed + " r" + (w + 1));
+                }
+            }
+    }
+    Check("RT3.11 every LOOT and GIL round's boss deck is BossDeckOf's (no deck rule there)", diffs.Count == 0, string.Join(",", diffs.Take(6)));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
