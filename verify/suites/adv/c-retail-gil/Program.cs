@@ -8,6 +8,9 @@ using SabberStoneCore.CardSets.DungeonRun;
 // (plan docs/superpowers/plans/2026-12-05-monster-hunt-retail.md).
 //   RG1  the shipped run definition (data/retail-adventures/gil-v1.json + buckets.json "Monster Hunt") parses, carries the
 //        research values and the owner's rulings of 2026-12-05, and validates against the shared encounters
+//   RG2  the wiki boss decks the retail run restores (bossDecks, owner Q2/Q3) and Infinite Toki's lifted cards
+//        (admissionLifts): sourced, implemented, admitted for a boss or lifted, deck-legal, the wiki's sizes; Grubb's plan has no
+//        Chuck; the combined mode's and the Dungeon Run's data files keep their bytes
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string gilJson = R("retail-adventures/gil-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -28,8 +31,8 @@ void Guard(string name, Action body)
 
 // The number of open owner questions the file still carries as provisional entries (plan Open O2, O4). Lowered as rulings land.
 const int OpenQuestions = 2;
-// The cards Task 3 and Task 4 script: until then the validator reports exactly these (Task 4 empties the list).
-string[] unscripted = { "GILA_506t", "GILA_900p", "GILA_900h2" };
+// The cards Task 4 scripts: until then the validator reports exactly these (Task 4 empties the list; Task 3 scripted GILA_506t).
+string[] unscripted = { "GILA_900p", "GILA_900h2" };
 string[] hunters = { "ROGUE", "WARRIOR", "HUNTER", "MAGE" };
 var nemesis = new Dictionary<string, string>
 {
@@ -133,16 +136,17 @@ Guard("RG1", () =>
     Check("RG1.18 owner rulings: uniform draw, no weights, no repeats, tie a loss, client gate (Q10); no Coin (I1), unbuildable runs trashed (M5)",
         d.BossDrawWeighting == "uniform" && d.Rounds.All(r => r.Weights.Count == 0) && !d.BossesRepeat && d.Tie == "loss" && d.EntryGate == "client"
             && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
-    Check("RG1.19 restarts left out until Open O1; bossDecks and admissionLifts empty until Task 3",
-        d.Restarts == null && d.BossDecks.Count == 0 && d.AdmissionLifts.Count == 0);
+    Check("RG1.19 restarts left out until Open O1; bossDecks and admissionLifts filled by Task 3 (RG2)",
+        d.Restarts == null && d.BossDecks.Count == 24 && d.AdmissionLifts.Count == 2);
     Check("RG1.20 rewards: a crown per hunter, the Monster Hunter card back 131 for the Final Challenge win, nothing owed (Q10)",
         d.Rewards.CrownPerClass && d.Rewards.CardBack != null && d.Rewards.CardBack.Id == 131 && d.Rewards.CardBack.Name == "Monster Hunter"
             && d.Rewards.CardBack.Condition == RetailAdventureData.ConditionFinalChallengeWon && d.Rewards.Owed.Count == 0);
     var unresolved = d.SourceRefs.Where(r => r.Value == null || !d.Sources.ContainsKey(r.Value)).Select(r => r.Key + "->" + r.Value).ToList();
     var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
-    Check("RG1.21 every source reference resolves, every source is a URL, a client row or an owner ruling, and every ruling is owner 2026-12-05",
+    Check("RG1.21 every source reference resolves, every source is a URL, a client row or an owner ruling; the rulings are owner 2026-12-05 but the lifts' 2026-12-04 decision",
         unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30
-            && owner.Count == 8 && owner.All(s => s.Value.StartsWith("owner 2026-12-05 ", StringComparison.Ordinal)), string.Join("; ", unresolved));
+            && owner.Count == 10 && owner.All(s => s.Value.StartsWith(s.Key == "owner-rejected-encounters" ? "owner 2026-12-04: " : "owner 2026-12-05 ", StringComparison.Ordinal)),
+        string.Join("; ", unresolved));
     Check("RG1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bossDrops)",
         d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops" }),
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
@@ -188,6 +192,101 @@ Guard("RG1", () =>
             && loot.BossDrops.Count == 0 && loot.AdmissionLifts.Count == 0 && loot.Restarts == null && loot.FinalChallenge == null
             && loot.RunRules.Coin == RetailAdventureData.CoinDefault && loot.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableBlock
             && loot.Classes.All(c => c.GuestHero == 0 && c.Name == null));
+});
+
+// ------------------------------------------------------------ RG2 the restored boss decks and the lifts
+Guard("RG2", () =>
+{
+    var d = Load();
+    // Research section 2 differences 1-5: the 16 extended decks, the 7 substituted ones and Infinite Toki; Face Collector keeps
+    // the mirror deck (no entry).
+    string[] restored =
+    {
+        "gila_20_mangy_wolf", "gila_21_rottooth", "gila_22_willie", "gila_23_grubb", "gila_26_gnomenapper", "gila_27_experiment_3c",
+        "gila_29_sazzmi", "gila_31_gnarlroot", "gila_32_niira", "gila_35_chupacabran", "gila_36_griselda", "gila_37_wharrgarbl",
+        "gila_38_cozzlewurt", "gila_43_damph", "gila_44_sezavo", "gila_45_sthara", "gila_47_shudderwock", "gila_48_infinite_toki",
+        "gila_50_whisperer", "gila_58_grum", "gila_60_shivers", "gila_63_sephira", "gila_65_gobbles", "gila_66_mute",
+    };
+    Check("RG2.1 bossDecks restores exactly the 24 extended and substituted Monster Hunt decks; Face Collector keeps its mirror deck",
+        d.BossDecks.Keys.OrderBy(k => k, StringComparer.Ordinal).SequenceEqual(restored) && !d.BossDecks.ContainsKey("gila_56_face_collector"),
+        string.Join(",", d.BossDecks.Keys));
+    var lifted = new HashSet<string>(d.AdmissionLifts.Where(l => l.Scope == "boss").Select(l => l.Id));
+    foreach (var pair in d.BossDecks.OrderBy(p => p.Key, StringComparer.Ordinal))
+    {
+        var problems = new List<string>();
+        if (string.IsNullOrEmpty(pair.Value.Source) || !d.Sources.TryGetValue(pair.Value.Source, out string src) || !src.StartsWith("https://hearthstone.wiki.gg/wiki/", StringComparison.Ordinal))
+            problems.Add("source " + pair.Value.Source);
+        foreach (var id in pair.Value.Cards.Distinct())
+        {
+            SabberStoneCore.Model.Card card = null;
+            try { card = SabberStoneCore.Model.Cards.FromId(id); } catch (Exception) { }
+            if (card == null) { problems.Add(id + " unknown"); continue; }
+            if (!card.Implemented) problems.Add(id + " not implemented");
+            var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Boss, null, true);
+            if (!verdict.Admitted && !lifted.Contains(id)) problems.Add(id + " not admitted for a boss (" + verdict.Reason + ")");
+        }
+        problems.AddRange(SabberStoneCore.Actions.FabledRules.DeckErrors(pair.Value.Cards));
+        int n = pair.Value.Cards.Count;
+        if (n < 10 || n > 60) problems.Add(n + " cards");
+        Check("RG2.2 " + pair.Key + ": " + n + " cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal", problems.Count == 0, string.Join("; ", problems));
+    }
+    using var json = System.Text.Json.JsonDocument.Parse(gilJson);
+    var raw = json.RootElement;
+    int Size(string id) => d.BossDecks[id].Cards.Count;
+    int Copies(string id, string card) => d.BossDecks[id].Cards.Count(c => c == card);
+    var twenty = restored.Where(id => !new[] { "gila_20_mangy_wolf", "gila_21_rottooth", "gila_65_gobbles", "gila_26_gnomenapper", "gila_27_experiment_3c",
+        "gila_47_shudderwock", "gila_48_infinite_toki", "gila_50_whisperer", "gila_58_grum", "gila_60_shivers", "gila_63_sephira" }.Contains(id)).ToList();
+    Check("RG2.3 the wiki's sizes (owner Q3): Mangy Wolf and Rottooth 10, Gobbles 12, 13 bosses 20 (Chupacabran with 2 Vampiric Fangs), Gnomenapper 32, Shudderwock 31, Experiment 3C 45 with Deathwing, the other five 30",
+        Size("gila_20_mangy_wolf") == 10 && Size("gila_21_rottooth") == 10 && Size("gila_65_gobbles") == 12 && twenty.Count == 13 && twenty.All(id => Size(id) == 20)
+            && Copies("gila_35_chupacabran", "GILA_BOSS_35t") == 2 && Size("gila_26_gnomenapper") == 32 && Size("gila_47_shudderwock") == 31
+            && Size("gila_27_experiment_3c") == 45 && Copies("gila_27_experiment_3c", "NEW1_030") == 1
+            && new[] { "gila_48_infinite_toki", "gila_50_whisperer", "gila_58_grum", "gila_60_shivers", "gila_63_sephira" }.All(id => Size(id) == 30)
+            && restored.Where(id => Size(id) != 30).All(id => raw.GetProperty("bossDecks").GetProperty(id).TryGetProperty("sizeSource", out var q) && q.GetString() == "owner-q3")
+            && d.Sources["owner-q3"].StartsWith("owner 2026-12-05 Q3: boss decks exactly as the wiki lists them", StringComparison.Ordinal),
+        string.Join(",", restored.Select(id => id.Substring(8) + "=" + Size(id))));
+    Check("RG2.4 the restored originals: Grubb's and Grum's ogres, Power of the Wild, Wrath, Gnomish Experimenter, Fel Reaver, Wee Spellstopper, Thermaplugg, Tortollan Primalist",
+        new[] { "GVG_088", "GVG_065", "GVG_112", "AT_088" }.All(c => Copies("gila_23_grubb", c) >= 1) && Copies("gila_58_grum", "GVG_065") == 2
+            && Copies("gila_31_gnarlroot", "EX1_160") >= 1 && Copies("gila_32_niira", "EX1_160") >= 1 && Copies("gila_38_cozzlewurt", "EX1_154") == 2
+            && Copies("gila_38_cozzlewurt", "GVG_092") == 1 && Copies("gila_50_whisperer", "EX1_154") == 1 && Copies("gila_63_sephira", "EX1_154") == 2
+            && Copies("gila_63_sephira", "EX1_160") == 2 && Copies("gila_60_shivers", "GVG_016") == 2 && Copies("gila_26_gnomenapper", "GVG_122") >= 1
+            && Copies("gila_26_gnomenapper", "GVG_116") == 1 && Copies("gila_47_shudderwock", "UNG_088") == 1);
+    Check("RG2.5 Infinite Toki's deck holds Alternate Timeline and Enhance-a-matic, both lifted for a boss (owner 2026-12-04: build the previously rejected encounters); no other lift",
+        Copies("gila_48_infinite_toki", "GILA_BOSS_48t") == 1 && Copies("gila_48_infinite_toki", "GILA_903") == 1
+            && d.AdmissionLifts.Select(l => l.Scope + ":" + l.Id).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "boss:GILA_903", "boss:GILA_BOSS_48t" })
+            && d.AdmissionLifts.All(l => d.Sources[l.Source].StartsWith("owner 2026-12-04: build the previously rejected encounters", StringComparison.Ordinal)));
+    // Grubb's plan: the restored deck, and no Chuck from the row's start (its combined-mode bossDeckAdd).
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var s = run.NewRun("WARRIOR", 7);
+    s.Bosses[0] = "gila_23_grubb";
+    var plan = run.BuildPlan(s);
+    Check("RG2.6 Grubb's plan: his wiki deck of 20 and no GILA_BOSS_23t anywhere (deck or start); the combined row still adds it",
+        plan.BossDeck.Count == 20 && plan.BossDeck.All(c => c.Id != "GILA_BOSS_23t") && (plan.Start == null || plan.Start.BossDeckAdd.Count == 0)
+            && shared.Boss("gila_23_grubb").Start.BossDeckAdd.SequenceEqual(new[] { "GILA_BOSS_23t" }),
+        "deck " + plan.BossDeck.Count + ", start adds " + (plan.Start?.BossDeckAdd.Count ?? -1));
+    s.Bosses[0] = "gila_56_face_collector";
+    var mirror = run.BuildPlan(s);
+    Check("RG2.7 an encounter with no bossDecks entry keeps its row's deck (Face Collector: the mirror of the run deck)",
+        mirror.BossDeck.Select(c => c.Id).OrderBy(x => x).SequenceEqual(s.Deck.OrderBy(x => x)) || mirror.BossDeck.Select(c => c.Id).SequenceEqual(shared.BossDecks[shared.Boss("gila_56_face_collector").Deck]),
+        mirror.BossDeck.Count + " cards");
+    // The validator's own checks of a boss deck: a card neither admitted nor lifted, and a deck under 10.
+    var bad = Load();
+    bad.AdmissionLifts.Clear();
+    var e1 = RetailAdventureValidator.Validate(bad, shared, _ => true);
+    Check("RG2.8 without the lifts the validator names GILA_BOSS_48t and GILA_903 in Infinite Toki's deck as not admitted",
+        e1.Count(e => e.Contains("gila_48_infinite_toki") && e.Contains("not admitted")) == 2, string.Join(" | ", e1.Take(6)));
+    var bad2 = Load();
+    bad2.BossDecks["gila_20_mangy_wolf"].Cards.RemoveAt(0);
+    var e2 = RetailAdventureValidator.Validate(bad2, shared, _ => true);
+    Check("RG2.9 a nine-card boss deck gives an error naming its size", e2.Any(e => e.Contains("gila_20_mangy_wolf") && e.Contains("9 cards")), string.Join(" | ", e2.Take(6)));
+    string Sha(string rel)
+    {
+        using var h = System.Security.Cryptography.SHA256.Create();
+        return string.Concat(h.ComputeHash(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, rel))).Select(b => b.ToString("x2")));
+    }
+    Check("RG2.10 encounters-v1.json, buckets.json and loot-v1.json keep their SHA-256 from the branch base",
+        Sha("dungeon-run/encounters-v1.json") == "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5"
+            && Sha("dungeon-run/reference/buckets.json") == "b3015218a0ea9193af0d9b8b959bd68bd7b4bbeb7a4a750205b985424dd088c6"
+            && Sha("retail-adventures/loot-v1.json") == "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a");
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

@@ -126,12 +126,27 @@ internal static class RetailAdventureValidator
             foreach (var id in b.Members) Card(id, at + " member");
         }
 
-        // Boss decks restored for the retail run (Task 3): only pool encounters, only known cards.
+        // Boss decks restored for the retail run (Task 3): only pool encounters, only known cards, a deck size the encounter
+        // decks allow, and every card admitted for a boss by the combined mode's table or lifted for a boss by this adventure.
+        var bossLifts = new HashSet<string>(d.AdmissionLifts.Where(l => l.Scope == RetailAdventureData.LiftBoss).Select(l => l.Id), StringComparer.Ordinal);
         foreach (var deck in d.BossDecks)
         {
             string at = "boss deck " + deck.Key;
             if (!InAnyRound(deck.Key)) errors.Add(at + ": not an encounter of any round");
+            int n = deck.Value.Cards.Count;
+            if (n < DungeonRunEncounterData.MinDeck || n > DungeonRunEncounterData.MaxDeck)
+                errors.Add(at + ": " + n + " cards, not " + DungeonRunEncounterData.MinDeck + " to " + DungeonRunEncounterData.MaxDeck);
             foreach (var id in deck.Value.Cards) Card(id, at, implemented: true);
+            foreach (var id in deck.Value.Cards.Distinct(StringComparer.Ordinal))
+            {
+                if (bossLifts.Contains(id)) continue;
+                EngineCard card = null;
+                try { card = Cards.FromId(id); } catch (Exception) { }
+                if (card == null) continue;
+                var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Boss, null, true);
+                if (!verdict.Admitted) errors.Add(at + ": " + id + " is not admitted for a boss (" + verdict.Reason + ") and not lifted");
+            }
+            foreach (var e in SabberStoneCore.Actions.FabledRules.DeckErrors(deck.Value.Cards)) errors.Add(at + ": " + e);
         }
 
         // Encounter rulings: a "room" encounter's row must carry the engine's room rule, so its deck is never drawn or played.

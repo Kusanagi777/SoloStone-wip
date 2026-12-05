@@ -165,6 +165,9 @@ internal sealed class RetailRun
             RunContext = new RunContext(s.Wins, null, TreasurePool(), null, s.Deck, null, null, ClassesOf(s)),
         };
         Shared.ApplyBossFields(boss, plan, BossDeckOf(boss), null, true, s.Hero ?? row.Hero);
+        // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,
+        // his treasure drop in retail) do not reach it.
+        if (plan.Start != null && Data.BossDecks.ContainsKey(boss.Id)) plan.Start.BossDeckAdd = new List<EngineCard>();
         return plan;
     }
 

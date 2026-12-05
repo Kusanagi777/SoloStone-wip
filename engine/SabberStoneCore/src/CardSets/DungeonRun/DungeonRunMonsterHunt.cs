@@ -36,6 +36,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>GILA_500p2 Scavenge's card when no class spell has been played this game ("A Small Rock").</summary>
 		public const string ScavengeFallback = "GILA_500p2t";
 
+		/// <summary>GILA_506t Bandage, a general Monster Hunt treasure card (the retail run's data lists it as a plain card).</summary>
+		public const string Bandage = "GILA_506t";
+
 		/// <summary>
 		/// H6: "You can use your Hero Power twice each turn. It costs (<paramref name="costDelta"/>) less." (GILA_513 Cult of the
 		/// Wolf; the Heist passive DALA_736 is the same rule). An aura on the owner's hero power, and the Garrison Commander
@@ -154,6 +157,23 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power { PowerTask = new AddEnchantmentTask("GILA_503e", EntityType.HAND) }));
 			Treasure("GILA_506", "First Aid Kit", "<b>Passive</b>\nAt the end of your turn, restore 2_Health to all friendly characters.",
 				effect: "fx_GILA_506", ownShell: true);
+			// Bandage (2), a general Monster Hunt treasure the combined mode never offered (retail run data: a plain card entry).
+			// Every friendly minion is restored to full Health; each that has attacked this turn may attack again (its attack
+			// count is reset and it is readied). A minion that has not attacked keeps its state: a sleeping one stays asleep.
+			Active(Bandage, "Bandage", "Restore all friendly minions to full Health. They can attack again this turn.", 2,
+				() => Def(new Power
+				{
+					PowerTask = ComplexTask.Create(
+						new HealFullTask(EntityType.MINIONS),
+						new CustomTask((g, c, s, t, stack) =>
+						{
+							foreach (Minion m in c.BoardZone.Where(m => m.NumAttacksThisTurn > 0).ToList())
+							{
+								m.NumAttacksThisTurn = 0;
+								m.IsExhausted = false;
+							}
+						})),
+				}));
 			Active("GILA_507", "Hunter of Old", "Whenever you cast a spell, gain <b>Spell Damage +2</b>.", 3,
 				() => Def(new Power
 				{
