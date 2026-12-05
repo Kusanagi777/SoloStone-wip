@@ -18,6 +18,10 @@ internal sealed class RetailClass
     /// <summary>The client's TAG_CLASS number (DUNGEON_CRAWL_DECK_CLASS, PLAYER_SELECTED_HERO_CLASS).</summary>
     internal int TagClass;
     internal string Hero, Power, UpgradedPower;
+    /// <summary>The class row's display name ("name", optional: a guest hero's name, e.g. Tess Greymane).</summary>
+    internal string Name;
+    /// <summary>The client's ADVENTURE_GUEST_HEROES.guestHeroId of this class row ("guestHero", optional; 0 when none).</summary>
+    internal int GuestHero;
     internal List<string> Starter = new List<string>();
     internal string Source;
 }
@@ -27,6 +31,11 @@ internal sealed class RetailRound
 {
     internal int Round;
     internal List<string> Pool = new List<string>();
+    /// <summary>
+    /// Extra encounters a run of one class adds to <see cref="Pool"/> ("classPools", optional: class -&gt; encounter ids, e.g.
+    /// each hunter's Final Nemesis). <see cref="RetailRun.PoolFor"/> is the pool a run of that class draws from.
+    /// </summary>
+    internal Dictionary<string, List<string>> ClassPools = new Dictionary<string, List<string>>(StringComparer.Ordinal);
     /// <summary>Per-encounter draw weights (absent: uniform). Owner Q1 keeps the field with no weights.</summary>
     internal Dictionary<string, int> Weights = new Dictionary<string, int>(StringComparer.Ordinal);
     internal int BossManaBonus;
@@ -77,6 +86,11 @@ internal sealed class RetailLoot
     /// <summary>"uniform" or "synergy" (crate weight = SynergyBase + SynergyPerSharedCard x distinct pool cards in the deck).</summary>
     internal string Weighting;
     internal int SynergyBase, SynergyPerSharedCard;
+    /// <summary>
+    /// Title cards for buckets whose buckets.json row has no labelCardId ("loot.titles", optional): key "&lt;CLASS&gt;:&lt;label&gt;"
+    /// (the engine class name, so two classes' buckets of the same label stay apart) or the plain label.
+    /// </summary>
+    internal Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal);
     internal string Source;
 }
 
@@ -122,6 +136,59 @@ internal sealed class RetailEncounterRule
     internal string Rule, Note, Source;
 }
 
+/// <summary>A boss's encounter treasure ("bossDrops": encounter id -&gt; card): offered after a win over that boss.</summary>
+internal sealed class RetailBossDrop
+{
+    internal string Card, Source;
+}
+
+/// <summary>
+/// A card this adventure's retail plans may hold although the combined mode's admission table rejects it ("admissionLifts"):
+/// <see cref="Scope"/> "boss" (a boss deck) or "player". Read only by the retail validator and retail plans.
+/// </summary>
+internal sealed class RetailLift
+{
+    internal string Id, Scope, Source;
+}
+
+/// <summary>Run-level restarts of one fight ("restarts", optional): how often Alternate Timeline may restage a fight.</summary>
+internal sealed class RetailRestarts
+{
+    internal int AlternateTimelinePerFight;
+    internal string Source;
+}
+
+/// <summary>A hero card the Final Challenge's player holds from the start: the hero, the 12 cards it shuffles in, its passives.</summary>
+internal sealed class RetailHeroCard
+{
+    internal string Hero;
+    internal List<string> Deck = new List<string>();
+    internal List<string> Passives = new List<string>();
+}
+
+/// <summary>
+/// The adventure's single bonus fight ("finalChallenge", optional): its client mode and row, the boss encounter, the player's
+/// hero, power, Health, deck and opening passives, the hero cards in hand, the boss's extra Mana and the entry gate.
+/// </summary>
+internal sealed class RetailFinalChallengeData
+{
+    internal int ModeId, AdventureDataId, Health, BossManaBonus;
+    internal string Encounter, Hero, Power, Gate, Source;
+    internal List<string> Deck = new List<string>();
+    internal List<string> OpeningPassives = new List<string>();
+    internal List<RetailHeroCard> HeroCards = new List<RetailHeroCard>();
+}
+
+/// <summary>
+/// Run behaviour shared by retail adventures ("runRules", optional): <see cref="Coin"/> "default" (the engine's opening) or
+/// "none" (the player goes first, nobody gets The Coin); <see cref="UnbuildableRun"/> "block" (a stored run that no longer
+/// builds is refused) or "trash" (it is deleted and the player starts fresh). Absent: "default" and "block".
+/// </summary>
+internal sealed class RetailRunRules
+{
+    internal string Coin = RetailAdventureData.CoinDefault, UnbuildableRun = RetailAdventureData.UnbuildableBlock, Source;
+}
+
 /// <summary>A value used until the owner rules: its JSON path and the question.</summary>
 internal sealed class RetailProvisional
 {
@@ -136,6 +203,13 @@ internal sealed class RetailAdventureData
     internal const string HealthPrinted = "printed", HealthPerRound = "per-round";
     internal const string WeightingUniform = "uniform", WeightingSynergy = "synergy";
     internal const string RuleRoom = "room";
+    /// <summary>A card-back condition only the Final Challenge's rule meets (RetailProgressRules.Met never does).</summary>
+    internal const string ConditionFinalChallengeWon = "final-challenge-won";
+    /// <summary>The Final Challenge gate: a won run with every class of the data.</summary>
+    internal const string GateAllClassesWon = "all-classes-won";
+    internal const string CoinDefault = "default", CoinNone = "none";
+    internal const string UnbuildableBlock = "block", UnbuildableTrash = "trash";
+    internal const string LiftBoss = "boss", LiftPlayer = "player";
 
     internal string Id;
     internal int AdventureDbId, ModeId, AdventureDataId, BossCardBack;
@@ -161,6 +235,16 @@ internal sealed class RetailAdventureData
     internal Dictionary<string, RetailBossDeck> BossDecks = new Dictionary<string, RetailBossDeck>(StringComparer.Ordinal);
     /// <summary>Per-encounter rulings ("encounterRules", optional).</summary>
     internal Dictionary<string, RetailEncounterRule> EncounterRules = new Dictionary<string, RetailEncounterRule>(StringComparer.Ordinal);
+    /// <summary>Encounter treasures ("bossDrops", optional): encounter id -&gt; the card offered after a win over it.</summary>
+    internal Dictionary<string, RetailBossDrop> BossDrops = new Dictionary<string, RetailBossDrop>(StringComparer.Ordinal);
+    /// <summary>Admission lifts ("admissionLifts", optional).</summary>
+    internal List<RetailLift> AdmissionLifts = new List<RetailLift>();
+    /// <summary>Run-level restarts ("restarts"), null when absent.</summary>
+    internal RetailRestarts Restarts;
+    /// <summary>The bonus fight ("finalChallenge"), null when absent.</summary>
+    internal RetailFinalChallengeData FinalChallenge;
+    /// <summary>Shared run behaviour ("runRules"); never null (absent: "default" and "block").</summary>
+    internal RetailRunRules RunRules = new RetailRunRules();
     internal List<RetailProvisional> Provisional = new List<RetailProvisional>();
     internal Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Every source reference in the file: (JSON path, source key). The validator resolves each.</summary>
@@ -195,6 +279,7 @@ internal sealed class RetailAdventureData
             {
                 Class = Text(row, "class", at), TagClass = Int(row, "tagClass", at), Hero = Text(row, "hero", at),
                 Power = Text(row, "power", at), UpgradedPower = Text(row, "upgradedPower", at, false),
+                Name = Text(row, "name", at, false), GuestHero = Int(row, "guestHero", at, 0),
                 Starter = Strings(row, "starter", at), Source = SourceOf(d, row, at),
             };
             foreach (var key in row.Keys.Where(k => k.EndsWith("Source", StringComparison.Ordinal))) d.Ref(at + "." + key, Text(row, key, at));
@@ -232,6 +317,11 @@ internal sealed class RetailAdventureData
             if (r.Round != i + 1) throw Bad(at + ".round", "rounds must be numbered 1, 2, ... in order");
             if (row.TryGetValue("weights", out object w) && w != null)
                 foreach (var pair in Obj(w, at + ".weights")) r.Weights[pair.Key] = ToInt(pair.Value, at + ".weights." + pair.Key);
+            if (row.TryGetValue("classPools", out object cp) && cp != null)
+            {
+                var classPools = Obj(cp, at + ".classPools");
+                foreach (string cls in classPools.Keys) r.ClassPools[cls] = Strings(classPools, cls, at + ".classPools");
+            }
             foreach (var key in row.Keys.Where(k => k.EndsWith("Source", StringComparison.Ordinal))) d.Ref(at + "." + key, Text(row, key, at));
             if (d.BossHealthRule == HealthPerRound)
             {
@@ -299,6 +389,12 @@ internal sealed class RetailAdventureData
             Source = SourceOf(d, loot, "loot"),
         };
         if (loot.ContainsKey("duplicatesSource")) d.Ref("loot.duplicatesSource", Text(loot, "duplicatesSource", "loot"));
+        if (loot.TryGetValue("titles", out object titles) && titles != null)
+        {
+            foreach (var pair in Obj(titles, "loot.titles"))
+                d.Loot.Titles[pair.Key] = pair.Value as string ?? throw Bad("loot.titles." + pair.Key, "expected a string");
+            d.Ref("loot.titlesSource", Text(loot, "titlesSource", "loot"));
+        }
         if (d.Loot.Weighting != WeightingUniform && d.Loot.Weighting != WeightingSynergy) throw Bad("loot.weighting", "expected \"uniform\" or \"synergy\"");
 
         var tie = Obj(Get(root, "tie", ""), "tie");
@@ -351,6 +447,69 @@ internal sealed class RetailAdventureData
                 if (d.EncounterRules[pair.Key].Rule != RuleRoom) throw Bad(at + ".rule", "expected \"room\"");
             }
 
+        if (root.TryGetValue("bossDrops", out object drops) && drops != null)
+            foreach (var pair in Obj(drops, "bossDrops"))
+            {
+                string at = "bossDrops." + pair.Key;
+                var row = Obj(pair.Value, at);
+                d.BossDrops[pair.Key] = new RetailBossDrop { Card = Text(row, "card", at), Source = SourceOf(d, row, at) };
+            }
+
+        if (root.ContainsKey("admissionLifts"))
+        {
+            i = 0;
+            foreach (var row in Rows(root, "admissionLifts", ""))
+            {
+                string at = "admissionLifts[" + i++ + "]";
+                var lift = new RetailLift { Id = Text(row, "id", at), Scope = Text(row, "scope", at), Source = SourceOf(d, row, at) };
+                if (lift.Scope != LiftBoss && lift.Scope != LiftPlayer) throw Bad(at + ".scope", "expected \"boss\" or \"player\"");
+                d.AdmissionLifts.Add(lift);
+            }
+        }
+
+        if (root.TryGetValue("restarts", out object restarts) && restarts != null)
+        {
+            var row = Obj(restarts, "restarts");
+            d.Restarts = new RetailRestarts { AlternateTimelinePerFight = Int(row, "alternateTimelinePerFight", "restarts"), Source = SourceOf(d, row, "restarts") };
+            ExtraSources(d, row, "restarts");
+        }
+
+        if (root.TryGetValue("finalChallenge", out object fc) && fc != null)
+        {
+            const string at = "finalChallenge";
+            var row = Obj(fc, at);
+            var f = new RetailFinalChallengeData
+            {
+                ModeId = Int(row, "modeId", at), AdventureDataId = Int(row, "adventureDataId", at), Encounter = Text(row, "encounter", at),
+                Hero = Text(row, "hero", at), Power = Text(row, "power", at), Health = Int(row, "health", at), Deck = Strings(row, "deck", at),
+                OpeningPassives = Strings(row, "openingPassives", at), BossManaBonus = Int(row, "bossManaBonus", at, 0),
+                Gate = Text(row, "gate", at), Source = SourceOf(d, row, at),
+            };
+            ExtraSources(d, row, at);
+            i = 0;
+            foreach (var card in Rows(row, "heroCards", at))
+            {
+                string cat = at + ".heroCards[" + i++ + "]";
+                f.HeroCards.Add(new RetailHeroCard { Hero = Text(card, "hero", cat), Deck = Strings(card, "deck", cat), Passives = Strings(card, "passives", cat) });
+            }
+            d.FinalChallenge = f;
+        }
+
+        if (root.TryGetValue("runRules", out object runRules) && runRules != null)
+        {
+            var row = Obj(runRules, "runRules");
+            d.RunRules = new RetailRunRules
+            {
+                Coin = Text(row, "coin", "runRules", false) ?? CoinDefault,
+                UnbuildableRun = Text(row, "unbuildableRun", "runRules", false) ?? UnbuildableBlock,
+                Source = SourceOf(d, row, "runRules"),
+            };
+            ExtraSources(d, row, "runRules");
+            if (d.RunRules.Coin != CoinDefault && d.RunRules.Coin != CoinNone) throw Bad("runRules.coin", "expected \"default\" or \"none\"");
+            if (d.RunRules.UnbuildableRun != UnbuildableBlock && d.RunRules.UnbuildableRun != UnbuildableTrash)
+                throw Bad("runRules.unbuildableRun", "expected \"block\" or \"trash\"");
+        }
+
         i = 0;
         foreach (var row in Rows(root, "provisional", ""))
         {
@@ -361,15 +520,16 @@ internal sealed class RetailAdventureData
         foreach (var pair in Obj(Get(root, "sources", ""), "sources"))
             d.Sources[pair.Key] = pair.Value as string ?? throw Bad("sources." + pair.Key, "expected a string");
 
-        d.Buckets = ParseBuckets(bucketsJson, d.Loot.BucketSource);
+        d.Buckets = ParseBuckets(bucketsJson, d.Loot.BucketSource, d.Loot.Titles);
         return d;
     }
 
     /// <summary>
-    /// The buckets of one adventure block of buckets.json ("buckets.json#&lt;adventure&gt;"): title = the label card id, class =
-    /// the engine class name (upper case), members = the resolved card ids.
+    /// The buckets of one adventure block of buckets.json ("buckets.json#&lt;adventure&gt;"): title = the label card id, or, when
+    /// the row has none, <paramref name="titles"/>["&lt;CLASS&gt;:&lt;label&gt;"] or [label] (a bucket with neither throws naming
+    /// its label); class = the engine class name (upper case); members = the resolved card ids.
     /// </summary>
-    internal static List<RetailBucket> ParseBuckets(string bucketsJson, string bucketSource)
+    internal static List<RetailBucket> ParseBuckets(string bucketsJson, string bucketSource, IReadOnlyDictionary<string, string> titles = null)
     {
         int hash = bucketSource == null ? -1 : bucketSource.IndexOf('#');
         if (hash < 0 || bucketSource.Substring(0, hash) != "buckets.json") throw Bad("loot.bucketSource", "expected \"buckets.json#<adventure>\"");
@@ -384,8 +544,11 @@ internal sealed class RetailAdventureData
             string at = "buckets.json#" + adventure + ".buckets[" + i++ + "]";
             var b = new RetailBucket
             {
-                Title = Text(row, "labelCardId", at), Class = Text(row, "class", at).ToUpperInvariant(), Label = Text(row, "label", at, false),
+                Title = Text(row, "labelCardId", at, false), Class = Text(row, "class", at).ToUpperInvariant(), Label = Text(row, "label", at, false),
             };
+            if (b.Title == null && titles != null && b.Label != null && !titles.TryGetValue(b.Class + ":" + b.Label, out b.Title))
+                titles.TryGetValue(b.Label, out b.Title);
+            if (b.Title == null) throw Bad(at + ".labelCardId", "missing, and loot.titles has no title for " + b.Class + ":" + (b.Label ?? "(no label)"));
             int k = 0;
             foreach (var m in Rows(row, "members", at))
             {
@@ -399,6 +562,12 @@ internal sealed class RetailAdventureData
     }
 
     private void Ref(string path, string key) => SourceRefs.Add(new KeyValuePair<string, string>(path, key));
+
+    // The row's "<value>Source" keys (beside its "source"), each recorded as a reference.
+    private static void ExtraSources(RetailAdventureData d, IDictionary<string, object> row, string at)
+    {
+        foreach (var key in row.Keys.Where(k => k.EndsWith("Source", StringComparison.Ordinal)).ToList()) d.Ref(at + "." + key, Text(row, key, at));
+    }
 
     private static string SourceOf(RetailAdventureData d, IDictionary<string, object> row, string at)
     {

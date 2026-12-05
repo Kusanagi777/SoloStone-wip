@@ -42,7 +42,7 @@ internal static class RetailAdventureValidator
         {
             string at = "class " + c.Class;
             Card(c.Hero, at + " hero");
-            Card(c.Power, at + " power");
+            Card(c.Power, at + " power", implemented: true);
             if (c.UpgradedPower != null)
             {
                 Card(c.UpgradedPower, at + " upgraded power");
@@ -53,22 +53,33 @@ internal static class RetailAdventureValidator
             foreach (var id in c.Starter) Card(id, at + " starter", implemented: true);
         }
 
-        // Rounds: every pool id is a LOOT-style encounter of this adventure with no flag the retail plan does not carry.
+        // Rounds: every pool id (and every class pool id) is a LOOT-style encounter of this adventure with no flag the retail
+        // plan does not carry.
         var encounters = shared.Bosses.Where(b => b.IsEncounter).ToDictionary(b => b.Id, StringComparer.Ordinal);
+        bool InAnyRound(string id) => d.Rounds.Any(r => r.Pool.Contains(id) || r.ClassPools.Values.Any(p => p.Contains(id)));
+        void Encounter(string id, string at)
+        {
+            if (!encounters.TryGetValue(id, out var boss) || boss.Provenance != d.Id)
+            {
+                errors.Add(at + ": " + id + " is not a " + d.Id + " encounter");
+                return;
+            }
+            foreach (string flag in UnsupportedFlags(boss)) errors.Add(at + ": " + id + " has " + flag + ", which the retail plan does not carry");
+            Card(boss.HeroCard, at + " " + id + " hero");
+        }
         foreach (var r in d.Rounds)
         {
             string at = "round " + r.Round;
             if (r.Pool.Count == 0) errors.Add(at + ": empty pool");
             if (r.Pool.Distinct(StringComparer.Ordinal).Count() != r.Pool.Count) errors.Add(at + ": a pool id is listed twice");
-            foreach (var id in r.Pool)
+            foreach (var id in r.Pool) Encounter(id, at);
+            foreach (var cp in r.ClassPools)
             {
-                if (!encounters.TryGetValue(id, out var boss) || boss.Provenance != d.Id)
-                {
-                    errors.Add(at + ": " + id + " is not a " + d.Id + " encounter");
-                    continue;
-                }
-                foreach (string flag in UnsupportedFlags(boss)) errors.Add(at + ": " + id + " has " + flag + ", which the retail plan does not carry");
-                Card(boss.HeroCard, at + " " + id + " hero");
+                string cat = at + " class pool " + cp.Key;
+                if (d.FindClass(cp.Key) == null) errors.Add(cat + ": " + cp.Key + " is not a class of the adventure");
+                var pool = RetailRun.PoolFor(r, cp.Key);
+                if (pool.Distinct(StringComparer.Ordinal).Count() != pool.Count) errors.Add(cat + ": an id is listed twice in the pool and the class pool");
+                foreach (var id in cp.Value) Encounter(id, cat);
             }
             foreach (var w in r.Weights)
             {
@@ -119,7 +130,7 @@ internal static class RetailAdventureValidator
         foreach (var deck in d.BossDecks)
         {
             string at = "boss deck " + deck.Key;
-            if (!d.Rounds.Any(r => r.Pool.Contains(deck.Key))) errors.Add(at + ": not an encounter of any round");
+            if (!InAnyRound(deck.Key)) errors.Add(at + ": not an encounter of any round");
             foreach (var id in deck.Value.Cards) Card(id, at, implemented: true);
         }
 
@@ -127,10 +138,50 @@ internal static class RetailAdventureValidator
         foreach (var rule in d.EncounterRules)
         {
             string at = "encounter rule " + rule.Key;
-            if (!d.Rounds.Any(r => r.Pool.Contains(rule.Key))) errors.Add(at + ": not an encounter of any round");
+            if (!InAnyRound(rule.Key)) errors.Add(at + ": not an encounter of any round");
             else if (encounters.TryGetValue(rule.Key, out var boss) && rule.Value.Rule == RetailAdventureData.RuleRoom && !boss.HasFlag(DungeonRunEncounterData.Room))
                 errors.Add(at + ": the encounter has no room flag, so its deck would be played");
             if (d.BossDecks.ContainsKey(rule.Key)) errors.Add(at + ": a room encounter has no restored deck to play");
+        }
+
+        // Boss drops: the encounter is in some round's pool, the card is implemented and client-known.
+        foreach (var drop in d.BossDrops)
+        {
+            string at = "boss drop " + drop.Key;
+            if (!InAnyRound(drop.Key)) errors.Add(at + ": not an encounter of any round");
+            Card(drop.Value.Card, at, implemented: true);
+        }
+
+        // Admission lifts name engine cards.
+        foreach (var lift in d.AdmissionLifts) Card(lift.Id, "admission lift (" + lift.Scope + ")");
+
+        if (d.Restarts != null && d.Restarts.AlternateTimelinePerFight < 0) errors.Add("restarts: negative alternateTimelinePerFight");
+
+        // The Final Challenge: its own encounter (in no round), known hero, power, deck, passives and hero cards, a known gate.
+        var fc = d.FinalChallenge;
+        if (fc != null)
+        {
+            const string at = "final challenge";
+            Encounter(fc.Encounter, at);
+            if (InAnyRound(fc.Encounter)) errors.Add(at + ": " + fc.Encounter + " is also an encounter of a round");
+            if (fc.ModeId == d.ModeId) errors.Add(at + ": mode " + fc.ModeId + " is the run's own mode");
+            if (fc.Health <= 0) errors.Add(at + ": Health is not positive");
+            if (fc.BossManaBonus < 0) errors.Add(at + ": negative boss mana bonus");
+            if (fc.Gate != RetailAdventureData.GateAllClassesWon) errors.Add(at + ": unknown gate " + (fc.Gate ?? "(none)"));
+            Card(fc.Hero, at + " hero");
+            Card(fc.Power, at + " power", implemented: true);
+            if (fc.Deck.Count == 0) errors.Add(at + ": empty deck");
+            foreach (var id in fc.Deck) Card(id, at + " deck", implemented: true);
+            foreach (var id in fc.OpeningPassives) Card(id, at + " opening passive");
+            int k = 0;
+            foreach (var h in fc.HeroCards)
+            {
+                string hat = at + " hero card " + k++;
+                Card(h.Hero, hat, implemented: true);
+                if (h.Deck.Count == 0) errors.Add(hat + ": empty deck");
+                foreach (var id in h.Deck) Card(id, hat + " deck", implemented: true);
+                foreach (var id in h.Passives) Card(id, hat + " passive");
+            }
         }
 
         // Sources: every reference resolves to a source of an accepted kind.

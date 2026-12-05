@@ -93,13 +93,21 @@ internal sealed class RetailRun
         };
         foreach (var round in Data.Rounds)
         {
-            var candidates = round.Pool.Where(id => Data.BossesRepeat || !s.Bosses.Contains(id)).ToList();
+            var candidates = PoolFor(round, row.Class).Where(id => Data.BossesRepeat || !s.Bosses.Contains(id)).ToList();
             if (candidates.Count == 0) throw new InvalidDataException("Round " + round.Round + " of " + Data.Id + " has no boss left to draw.");
             int seedOf = StableSeed.Derive(seed, BossStream, round.Round);
             s.Bosses.Add(round.Weights.Count == 0 ? candidates[StableSeed.Index(seedOf, candidates.Count)]
                 : Weighted(candidates, id => round.Weights.TryGetValue(id, out int w) ? Math.Max(1, w) : 1, seedOf));
         }
         return s;
+    }
+
+    /// <summary>The encounters a run of <paramref name="cls"/> draws round <paramref name="r"/> from: the pool, then the class's extra ones.</summary>
+    internal static List<string> PoolFor(RetailRound r, string cls)
+    {
+        var pool = new List<string>(r.Pool);
+        if (cls != null && r.ClassPools.TryGetValue(cls, out var extra)) pool.AddRange(extra);
+        return pool;
     }
 
     // ------------------------------------------------------------------ the current round
