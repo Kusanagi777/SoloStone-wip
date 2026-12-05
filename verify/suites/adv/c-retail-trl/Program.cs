@@ -13,6 +13,8 @@ using System.Linq;
 //        shrine, Health, Mana and the shrine upgrades' routing (Task 5)
 //   RT5  bundles, companions, the shrine passive and the tie retry (Task 6; a retried tie's deal: Open O5, provisional)
 //   RT6  shrine offers, crowns and the Rumble Runner card back (Task 7)
+//   RT7  the save-key projection (shrine offer and pick, Rikkar by class, the deck with its shrine) and the driver's decisions
+//        (Task 10; TRL client map docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string trlJson = R("retail-adventures/trl-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -765,6 +767,92 @@ Guard("RT6", () =>
     RetailProgressRules.EnsureShrineOffer(lootData, lp, 3);
     Check("RT6.10 a LOOT run end and EnsureShrineOffer leave a LOOT record without a shrine offer (its XML unchanged)",
         lp.ShrineOffer.Count == 0 && lp.ShrineChosen == 0 && !Xml(new RetailAdventureRecord { Adventure = "LOOT", Mode = 4, Progress = lp }).Contains("Shrine"));
+});
+
+// ------------------------------------------------------------ RT7 the save-key projection and the driver's decisions (Task 10)
+// TRL map docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md §B-§E.
+Guard("RT7", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    // A stand-in for the client's dbIds: distinct and stable per card id within the check.
+    var ids = new Dictionary<string, long>(StringComparer.Ordinal);
+    long Db(string id) => string.IsNullOrEmpty(id) ? 0 : ids.TryGetValue(id, out var v) ? v : ids[id] = 1000 + ids.Count;
+    Dictionary<string, long[]> Map(IEnumerable<RetailKeyValue> keys) => keys.ToDictionary(k => k.Subkey, k => k.Values);
+    bool Is(Dictionary<string, long[]> k, string key, params long[] want) => k.TryGetValue(key, out var v) && v.SequenceEqual(want);
+    // No run: the profile's offer in offer order, nothing picked.
+    var p = new RetailProgress();
+    RetailProgressRules.EnsureShrineOffer(d, p, 21);
+    var k1 = Map(RetailKeys.Server(run, null, p, Db));
+    Check("RT7.1 no run (TRL map §B.1): SHRINE_OPTIONS holds the offer's three shrine dbIds in offer order, PLAYER_CHOSEN_SHRINE 0, no run subkey",
+        p.ShrineOffer.Count == 3 && Is(k1, RetailKeys.ShrineOptions, p.ShrineOffer.Select(Db).ToArray()) && Is(k1, RetailKeys.ChosenShrine, 0)
+            && !k1.ContainsKey(RetailKeys.IsRunActive) && !k1.ContainsKey(RetailKeys.DeckCardList) && Is(k1, RetailKeys.SeenRunComplete, 1),
+        string.Join(",", p.ShrineOffer));
+    RetailProgressRules.ChooseShrine(p, 1);
+    var k2 = Map(RetailKeys.Server(run, null, p, Db));
+    var empty = Map(RetailKeys.Server(run, null, new RetailProgress(), Db));
+    Check("RT7.2 after a pick PLAYER_CHOSEN_SHRINE is index + 1 (2), the offer unchanged; with no offer stored no shrine subkey is written (never an empty offer, TRL map §B.2)",
+        Is(k2, RetailKeys.ChosenShrine, 2) && Is(k2, RetailKeys.ShrineOptions, p.ShrineOffer.Select(Db).ToArray())
+            && !empty.ContainsKey(RetailKeys.ShrineOptions) && !empty.ContainsKey(RetailKeys.ChosenShrine));
+    // An active round-3 run (two wins) with its companion offer and a bundle offer open.
+    var r3 = Rec(run.NewShrineRun("TRLA_163", 17));
+    WinTo(run, r3, 2);
+    var s3 = r3.Run;
+    var k3 = Map(RetailKeys.Server(run, s3, r3.Progress, Db));
+    string HeroOf(string encounter) => shared.Bosses.First(b => b.Id == encounter).HeroCard;
+    var hunter = d.FindClass("HUNTER");
+    bool deckOk = Is(k3, RetailKeys.DeckCardList, s3.Deck.Concat(new[] { "TRLA_163" }).Select(Db).ToArray());
+    Check("RT7.3 an active round-3 run (TRL map §D): Rikkar by class (DECK_CLASS and PLAYER_SELECTED_HERO_CLASS Hunter), the class's power, HERO_HEALTH 30, NEXT_BOSS_HEALTH 30, "
+        + "the next champion in all 8 slots, two defeated, the deck then the shrine, the companion offer and three bundles; no shrine offer subkey; HERO_CARD_DB_ID unwritten",
+        s3.Phase == RetailPhase.Picks && Is(k3, RetailKeys.IsRunActive, 1) && Is(k3, RetailKeys.DeckClass, hunter.TagClass) && Is(k3, RetailKeys.SelectedHeroClass, hunter.TagClass)
+            && Is(k3, RetailKeys.HeroPower, Db(hunter.Power)) && Is(k3, RetailKeys.HeroHealth, 30) && Is(k3, RetailKeys.NextBossHealth, 30)
+            && Is(k3, RetailKeys.NextBossFight, Enumerable.Repeat(Db(HeroOf(s3.Bosses[2])), 8).ToArray())
+            && Is(k3, RetailKeys.BossesDefeated, s3.Bosses.Take(2).Select(HeroOf).Select(Db).ToArray()) && deckOk
+            && s3.PendingTreasure != null && Is(k3, RetailKeys.TreasureOption, s3.PendingTreasure.Offered.Select(Db).ToArray())
+            && s3.PendingTreasure.Offered.All(id => d.TreasurePools["companions"].Any(t => t.Id == id))
+            && s3.PendingLoot.Count == 3 && Is(k3, RetailKeys.LootOptionA, new[] { s3.PendingLoot[0].Title }.Concat(s3.PendingLoot[0].Cards).Select(Db).ToArray())
+            && k3.ContainsKey(RetailKeys.LootOptionC) && !k3.ContainsKey(RetailKeys.ShrineOptions) && !k3.ContainsKey(RetailKeys.ChosenShrine)
+            && !k3.ContainsKey(RetailKeys.HeroCardDbId),
+        "deck " + deckOk + " phase " + s3.Phase);
+    // The shrine passive after round 6 is listed after the shrine, as a card (LOOT map §E).
+    var r7 = Rec(run.NewShrineRun("TRLA_137", 5));
+    WinTo(run, r7, 6);
+    string passive = r7.Run.PendingTreasure.Offered[0];
+    run.PickTreasure(r7.Run, 0); run.PickLoot(r7.Run, 0);
+    var k3b = Map(RetailKeys.Server(run, r7.Run, r7.Progress, Db));
+    Check("RT7.3b a held shrine passive is listed after the shrine card (deck, shrine, passives); HERO_HEALTH 50, NEXT_BOSS_HEALTH 70",
+        Is(k3b, RetailKeys.DeckCardList, r7.Run.Deck.Concat(new[] { "TRLA_137", passive }).Select(Db).ToArray())
+            && Is(k3b, RetailKeys.HeroHealth, 50) && Is(k3b, RetailKeys.NextBossHealth, 70), passive);
+    // An ended lost run: the run end and the next offer's shape.
+    var lr = Rec(run.NewShrineRun("TRLA_116", 5));
+    int at = lr.Run.Bosses.IndexOf("trl_202_hooktusk");
+    lr.Run.Bosses[at] = lr.Run.Bosses[3]; lr.Run.Bosses[3] = "trl_202_hooktusk";
+    WinTo(run, lr, 3);
+    Picks(run, lr.Run, 0);
+    Fight(run, lr, DungeonRunOutcome.Loss);
+    var k4 = Map(RetailKeys.Server(run, lr.Run, lr.Progress, Db));
+    var o4 = lr.Progress.ShrineOffer;
+    Check("RT7.4 an ended lost run (TRL map §D.4): IS_RUN_ACTIVE 0, BOSS_LOST_TO Hooktusk, the run end unseen; the next offer [played, third class, lost-to] with PLAYER_CHOSEN_SHRINE 0",
+        lr.Run.Phase == RetailPhase.Lost && Is(k4, RetailKeys.IsRunActive, 0) && Is(k4, RetailKeys.BossLostTo, Db(HeroOf("trl_202_hooktusk")))
+            && Is(k4, RetailKeys.SeenRunComplete, 0) && o4.Count == 3 && o4[0] == "TRLA_116" && o4[2] == "TRLA_186"
+            && Is(k4, RetailKeys.ShrineOptions, o4.Select(Db).ToArray()) && Is(k4, RetailKeys.ChosenShrine, 0),
+        string.Join(",", o4));
+    var lootData = RetailAdventureData.Parse(lootJson, bucketsJson);
+    var gilData = RetailAdventureData.Parse(gilJson, bucketsJson);
+    Check("RT7.5 PlayWithoutRun (TRL map §C.3): LOOT and GIL 'client' (their class tray / adventurer picker); TRL with no pick 'ignore', with a pick 'start'",
+        RetailDriverRules.PlayWithoutRun(lootData, 0) == "client" && RetailDriverRules.PlayWithoutRun(gilData, 2) == "client"
+            && RetailDriverRules.PlayWithoutRun(d, 0) == "ignore" && RetailDriverRules.PlayWithoutRun(d, 3) == "start");
+    Check("RT7.6 EntrySubscene for TRL (TRL map §A.4): the playmat (DUNGEON_CRAWL) with and without a run, never ADVENTURER_PICKER although its classes have guest heroes",
+        d.Classes.All(c => c.GuestHero > 0) && RetailDriverRules.EntrySubscene(d, 5, null) == "DUNGEON_CRAWL" && RetailDriverRules.EntrySubscene(d, 5, s3) == "DUNGEON_CRAWL");
+    var pick = RetailKeys.PickFromWrite(RetailKeys.ChosenShrine, new long[] { 3 });
+    var lootRun = new RetailRun(lootData, new DungeonRun(shared));
+    var lootNoRun = Map(RetailKeys.Server(lootRun, null, new RetailProgress(), Db));
+    var lootActive = Map(RetailKeys.Server(lootRun, lootRun.NewRun("MAGE", 3), new RetailProgress(), Db));
+    Check("RT7.7 the client's shrine pick write: PLAYER_CHOSEN_SHRINE [3] is (shrine, 2) and is kept; [0] is no pick; LOOT keys (no run and active) carry no shrine subkey",
+        pick != null && pick.Value.Kind == RetailKeys.PickShrine && pick.Value.Index == 2 && RetailKeys.PickFromWrite(RetailKeys.ChosenShrine, new long[] { 0 }) == null
+            && RetailDriverRules.KeepServerWrite(RetailKeys.ChosenShrine) && !RetailDriverRules.KeepServerWrite(RetailKeys.ShrineOptions)
+            && !lootNoRun.ContainsKey(RetailKeys.ShrineOptions) && !lootNoRun.ContainsKey(RetailKeys.ChosenShrine)
+            && !lootActive.ContainsKey(RetailKeys.ShrineOptions) && lootActive[RetailKeys.DeckCardList].Length == 10);
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

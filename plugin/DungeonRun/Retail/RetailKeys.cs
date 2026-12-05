@@ -5,7 +5,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 
 // The projection of a retail run and its progress onto the client's adventure save keys (plan Task 7; client map
 // docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md §B-§F; Monster Hunt: the GIL addendum
-// docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md, "GIL map"), the picks the client's own writes carry, and the
+// docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md, "GIL map"; Rumble Run: the TRL addendum
+// docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md, "TRL map"), the picks the client's own writes carry, and the
 // driver's decisions. Subkeys are named by their GameSaveKeySubkeyId member name: this layer has no client type, and the
 // driver parses each name (a name its client lacks aborts the session). Values are written to the client's memory cache
 // only (SaveSubkeyToLocalCache); nothing here touches the client's retail save data.
@@ -31,10 +32,11 @@ internal static class RetailKeys
         TreasureOption = Prefix + "TREASURE_OPTION", LootOptionA = Prefix + "LOOT_OPTION_A", LootOptionB = Prefix + "LOOT_OPTION_B",
         LootOptionC = Prefix + "LOOT_OPTION_C", ChosenTreasure = Prefix + "PLAYER_CHOSEN_TREASURE", ChosenLoot = Prefix + "PLAYER_CHOSEN_LOOT",
         BossLostTo = Prefix + "BOSS_LOST_TO", SeenRunComplete = Prefix + "HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE",
-        TotalBossWins = Prefix + "ALL_CLASSES_TOTAL_BOSS_WINS", TotalRunWins = Prefix + "ALL_CLASSES_TOTAL_RUN_WINS";
+        TotalBossWins = Prefix + "ALL_CLASSES_TOTAL_BOSS_WINS", TotalRunWins = Prefix + "ALL_CLASSES_TOTAL_RUN_WINS",
+        ShrineOptions = Prefix + "SHRINE_OPTIONS", ChosenShrine = Prefix + "PLAYER_CHOSEN_SHRINE";
 
-    /// <summary>The pick kinds <see cref="PickFromWrite"/> gives: a passive or treasure offer, a loot offer.</summary>
-    internal const string PickTreasure = "treasure", PickLoot = "loot";
+    /// <summary>The pick kinds <see cref="PickFromWrite"/> gives: a passive or treasure offer, a loot offer, a shrine offer (TRL map §B.3).</summary>
+    internal const string PickTreasure = "treasure", PickLoot = "loot", PickShrine = "shrine";
 
     /// <summary>Map §E: NEXT_BOSS_FIGHT is read at the wing's sorted unlock index; every slot names the next boss.</summary>
     internal const int NextBossSlots = 8;
@@ -61,6 +63,7 @@ internal static class RetailKeys
         {
             // §B no-run set: no run, nothing defeated or lost; the latest run end (if any) was seen.
             W(SeenRunComplete, new long[] { 1 });
+            ShrineOffer(d, p, keys, dbId);
             return keys;
         }
 
@@ -84,6 +87,8 @@ internal static class RetailKeys
             // §C run-end set: the graveyard shows it until the client writes HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE.
             if (run.Phase == RetailPhase.Lost && run.LostTo != null) W(BossLostTo, Ids(new[] { HeroOf(run.LostTo) }));
             W(SeenRunComplete, new long[] { 0 });
+            // TRL map §B.5: the next offer (drawn at the run end) is already in place; the graveyard does not read it.
+            ShrineOffer(d, p, keys, dbId);
             return keys;
         }
         string next = run.Wins < run.Bosses.Count ? run.Bosses[run.Wins] : null;
@@ -105,6 +110,17 @@ internal static class RetailKeys
             W(lootKeys[i], bundle.IsDrop ? new long[] { 0 }.Concat(Ids(bundle.Cards)) : Ids(new[] { bundle.Title }.Concat(bundle.Cards)));
         }
         return keys;
+    }
+
+    // TRL map §B.1: a shrine adventure's offer (SHRINE_OPTIONS, the shrines' dbIds in offer order) and the pick
+    // (PLAYER_CHOSEN_SHRINE, index + 1; 0 none). Nothing when the profile holds no offer: an empty SHRINE_OPTIONS would leave the
+    // playmat empty (TRL map §B.2), and a missing one shows the client's fallback; the runtime draws the offer first
+    // (RetailProgressRules.EnsureShrineOffer). Nothing for an adventure without shrines (LOOT, GIL).
+    private static void ShrineOffer(RetailAdventureData d, RetailProgress p, List<RetailKeyValue> keys, Func<string, long> dbId)
+    {
+        if (!d.HasShrines || p.ShrineOffer == null || p.ShrineOffer.Count == 0) return;
+        keys.Add(new RetailKeyValue { Subkey = ShrineOptions, Values = p.ShrineOffer.Select(id => dbId(id ?? "")).ToArray() });
+        keys.Add(new RetailKeyValue { Subkey = ChosenShrine, Values = new long[] { p.ShrineChosen } });
     }
 
     // §D (GIL map §D.1): per-class counters (the class tray's and the adventurer picker's crowns, the playmat's kill counter) and
@@ -135,7 +151,8 @@ internal static class RetailKeys
 
     /// <summary>
     /// The run deck as the playmat lists it (map §E): the deck in order (an active treasure's run shell shown as its treasure
-    /// card), then the passives held.
+    /// card), then a shrine run's shrine (TRL map §D.2: as the client's own no-run list, DECK row then shrine), then the
+    /// passives held.
     /// </summary>
     internal static IEnumerable<string> DeckCards(RetailRunState run)
     {
@@ -144,6 +161,7 @@ internal static class RetailKeys
             var content = id == null ? null : DungeonRunContent.ForShell(id);
             yield return content != null && run.Treasures.Contains(content.Key) ? content.Key : id;
         }
+        if (run.Shrine != null) yield return run.Shrine;
         foreach (var id in run.Passives) yield return id;
     }
 
@@ -152,12 +170,12 @@ internal static class RetailKeys
         (p?.ClientKeys ?? new List<RetailKey>()).Select(k => new RetailKeyValue { Id = k.Subkey, Values = (k.Values ?? new List<long>()).ToArray() }).ToList();
 
     /// <summary>
-    /// The pick a client write carries: PLAYER_CHOSEN_TREASURE / PLAYER_CHOSEN_LOOT with a value n &gt; 0 is offer n - 1
-    /// ("treasure" or "loot"); anything else is null.
+    /// The pick a client write carries: PLAYER_CHOSEN_TREASURE / PLAYER_CHOSEN_LOOT / PLAYER_CHOSEN_SHRINE with a value n &gt; 0
+    /// is offer n - 1 ("treasure", "loot" or "shrine"); anything else is null.
     /// </summary>
     internal static (string Kind, int Index)? PickFromWrite(string subkey, long[] values)
     {
-        string kind = subkey == ChosenTreasure ? PickTreasure : subkey == ChosenLoot ? PickLoot : null;
+        string kind = subkey == ChosenTreasure ? PickTreasure : subkey == ChosenLoot ? PickLoot : subkey == ChosenShrine ? PickShrine : null;
         if (kind == null || values == null || values.Length == 0 || values[0] <= 0 || values[0] > int.MaxValue) return null;
         return (kind, (int)values[0] - 1);
     }
@@ -165,10 +183,11 @@ internal static class RetailKeys
 
 internal static class RetailDriverRules
 {
-    // Map §F: the server-key writes the driver keeps (the picks, the run-end dismissal, the hero class); every other is denied.
+    // Map §F: the server-key writes the driver keeps (the picks, the shrine pick of TRL map §B.3, the run-end dismissal, the hero
+    // class); every other is denied.
     private static readonly HashSet<string> KeptServer = new HashSet<string>(StringComparer.Ordinal)
     {
-        RetailKeys.ChosenTreasure, RetailKeys.ChosenLoot, RetailKeys.SeenRunComplete, RetailKeys.SelectedHeroClass,
+        RetailKeys.ChosenTreasure, RetailKeys.ChosenLoot, RetailKeys.SeenRunComplete, RetailKeys.SelectedHeroClass, RetailKeys.ChosenShrine,
     };
     // Map §F client key: the same marks as NativeDungeonRunPicker.ClientSaveMarks.
     private static readonly string[] ClientMarks = { "_HAS_SEEN_", "NEWLY_UNLOCKED", "TUTORIAL" };
@@ -177,7 +196,18 @@ internal static class RetailDriverRules
 
     internal static bool KeepClientWrite(string subkey) => subkey != null && ClientMarks.Any(m => subkey.Contains(m));
 
-    /// <summary>Map §B: the playmat (DUNGEON_CRAWL) always comes first, with or without a run (row 1158).</summary>
+    internal const string PlayClient = "client", PlayStart = "start", PlayIgnore = "ignore";
+
+    /// <summary>
+    /// The playmat's Play with no run (TRL map §C.3): an adventure without shrines lets the client open its hero choice ("client":
+    /// the class tray, LOOT map §B.3; the adventurer picker, GIL map §B.1); a shrine adventure skips hero select, so with a picked
+    /// shrine (<paramref name="shrineChosen"/> &gt; 0) the driver starts the shrine's run and round 1 ("start"), and with none the
+    /// press is ignored ("ignore": the playmat still shows the shrine offer).
+    /// </summary>
+    internal static string PlayWithoutRun(RetailAdventureData d, int shrineChosen) =>
+        d == null || !d.HasShrines ? PlayClient : shrineChosen > 0 ? PlayStart : PlayIgnore;
+
+    /// <summary>Map §B: the playmat (DUNGEON_CRAWL) always comes first, with or without a run (row 1158; TRL map §A.4: row 1168 too).</summary>
     internal static string EntrySubscene(RetailRunState run) => "DUNGEON_CRAWL";
 
     /// <summary>
