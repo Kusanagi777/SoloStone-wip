@@ -155,6 +155,8 @@ internal sealed class RetailRun
             ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
             PlayerGeneratedSecrets = true,
             RunContext = new RunContext(s.Wins, null, TreasurePool(), null, s.Deck, null, null, ClassesOf(s)),
+            // Retail (research section 6 [W-DR], owner 2026-12-05 I1): the player always goes first and nobody gets The Coin.
+            NoCoin = true,
         };
         Shared.ApplyBossFields(boss, plan, BossDeckOf(boss), null, true, s.Hero ?? row.Hero);
         return plan;

@@ -123,6 +123,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public bool EncounterDeck { get; set; }
 		/// <summary>The encounter's run id (DungeonRunBoss.Id), for logs and the harvest; null on a custom boss.</summary>
 		public string EncounterId { get; set; }
+		/// <summary>
+		/// The boss is not dealt The Coin (a retail Dungeon Run, research section 6: the player always goes first and nobody gets
+		/// the Coin); copied into <see cref="GameConfig.NoCoin"/>. False, as on every combined-mode run, deals it as always.
+		/// </summary>
+		public bool NoCoin { get; set; }
 
 		// ---- step 9: match ends (the defaults on every run before step 9, which then plays exactly as before; the run layer
 		// sets them only on a schedule of stamp 4 and above)
@@ -380,6 +385,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				throw new ArgumentException("Run plan treasure list holds a non-passive entry.");
 
 			config.StartPlayer = 1; // the run player always goes first (design R9)
+			if (plan.NoCoin) config.NoCoin = true;
 			// A legacy run keeps generated Secrets off for both sides: its boss's closed Secret prior lists only the run
 			// pool's Secrets. A catalog run lets the run player generate Secrets; its boss's prior adds every Secret that
 			// generation can yield (DungeonRunAdmission.CatalogSecretPrior). The boss side keeps generated Secrets off (the
@@ -462,11 +468,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Family 06: a rule that states the opening hand's size (ULDA_715 Bountiful: 9 cards each). The run player goes first
 			// (3 cards before the bonus). The boss goes second (4 cards and The Coin): The Coin, which the engine deals before the
 			// mulligan, is one of its nine, because a full hand cannot take a mulligan's replacement card. A larger bonus stays.
+			// With NoCoin the boss's four cards are all of its base hand.
 			int ruleHand = DungeonRunGlobalRules.OpeningHand(plan.GlobalRules);
 			if (ruleHand > 0)
 			{
 				config.Player1OpeningHandBonus = Math.Max(config.Player1OpeningHandBonus, Math.Min(GameConfig.MaxFirstOpeningHandBonus, ruleHand - 3));
-				config.Player2OpeningHandBonus = Math.Max(config.Player2OpeningHandBonus, Math.Max(0, Math.Min(GameConfig.MaxOpeningHandBonus, ruleHand - 5)));
+				config.Player2OpeningHandBonus = Math.Max(config.Player2OpeningHandBonus, Math.Max(0, Math.Min(GameConfig.MaxOpeningHandBonus, ruleHand - (plan.NoCoin ? 4 : 5))));
 			}
 			if (RunEncounter.Needed(plan)) config.Encounter = new RunEncounter(plan);
 			// Step 9: the escape, the restarts and the form ratchet. Nothing is set for a plan with the defaults (every run before

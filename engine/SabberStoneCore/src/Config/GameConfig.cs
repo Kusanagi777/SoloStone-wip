@@ -141,6 +141,13 @@ namespace SabberStoneCore.Config
 		[field: NonSerialized]
 		public int Player2OpeningHandBonus { get; set; }
 
+		/// <summary>
+		/// The second player is not dealt The Coin (a retail Dungeon Run: the run player always goes first and nobody gets the
+		/// Coin). False, the default, deals it as always.
+		/// </summary>
+		[field: NonSerialized]
+		public bool NoCoin { get; set; }
+
 		/// <summary>Largest opening-hand bonus: a second player's 4 cards plus The Coin, plus this, fill a 10-card hand.</summary>
 		public const int MaxOpeningHandBonus = 5;
 

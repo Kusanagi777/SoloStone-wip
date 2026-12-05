@@ -394,6 +394,33 @@ Guard("RL3", () =>
     var expectW = wb.Select(b => 1 + b.Members.Distinct(StringComparer.Ordinal).Count(wdeck.Contains)).ToList();
     Check("RL3.32 loot crate weight (Q8 reading): 1 + the distinct crate cards already in the deck, a doubled copy counting once",
         weights.SequenceEqual(expectW) && weights[0] >= 3 && weights.Min() >= 1, string.Join(",", weights));
+
+    // Owner 2026-12-05 I1 (research section 6 [W-DR]): the player always goes first and nobody gets The Coin. GameConfig.NoCoin
+    // and RunMatchPlan.NoCoin default off, so every other game still deals it.
+    SabberStoneCore.Model.Game Started(RunMatchPlan pl)
+    {
+        var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 5, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+            FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, pl);
+        var g = new SabberStoneCore.Model.Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, pl);
+        return g;
+    }
+    bool HasCoin(SabberStoneCore.Model.Entities.Controller c) => c.HandZone.Any(x => x.Card.Id == "GAME_005") || c.DeckZone.Any(x => x.Card.Id == "GAME_005");
+    var coinPlan = run.BuildPlan(run.NewRun("ROGUE", 11));
+    var g1 = Started(coinPlan);
+    var bossHand = g1.Player2.HandZone.Select(x => x.Id).ToList();
+    Check("RL3.33 the retail plan (owner I1): NoCoin; the player first with 3 cards; no Coin in either hand or deck; the boss holds 4 deck cards, all offered in its mulligan",
+        coinPlan.NoCoin && g1.FirstPlayer == g1.Player1 && g1.Player1.HandZone.Count == 3 && !HasCoin(g1.Player1) && !HasCoin(g1.Player2)
+            && bossHand.Count == 4 && g1.Player2.Choice != null && g1.Player2.Choice.Choices.OrderBy(x => x).SequenceEqual(bossHand.OrderBy(x => x)),
+        "boss hand " + string.Join(",", g1.Player2.HandZone.Select(x => x.Card.Id)));
+    coinPlan.NoCoin = false;
+    var g0 = Started(coinPlan);
+    Check("RL3.34 NoCoin is off by default (RunMatchPlan, GameConfig), and off the same plan deals the boss The Coin (5 cards)",
+        !new RunMatchPlan().NoCoin && !new SabberStoneCore.Config.GameConfig().NoCoin
+            && g0.Player2.HandZone.Count(x => x.Card.Id == "GAME_005") == 1 && g0.Player2.HandZone.Count == 5 && !HasCoin(g0.Player1));
+
 });
 
 // ------------------------------------------------------------ RL4 progress, rewards and the sidecar save

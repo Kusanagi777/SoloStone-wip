@@ -79,7 +79,12 @@ void Check(bool ok, string what, List<string> problems) { if (!ok) problems.Add(
         var game = new Game(cfg);
         game.StartGame();
         if (game.FirstPlayer != game.Player1) throw new Exception("player not first");
+        // Owner 2026-12-05 I1: nobody gets The Coin; the boss's four opening cards are its own, all in its mulligan.
+        Check(plan.NoCoin && game.Player2.HandZone.Count == 4 + cfg.Player2OpeningHandBonus
+            && game.Player2.Choice?.Choices.Count == game.Player2.HandZone.Count, "the boss starts with " + game.Player2.HandZone.Count + " cards", problems);
         DungeonRunSetup.ApplyAfterStart(game, plan);
+        bool coin = new[] { game.Player1, game.Player2 }.Any(c => c.HandZone.Any(x => x.Card.Id == "GAME_005") || c.DeckZone.Any(x => x.Card.Id == "GAME_005"));
+        Check(!coin, "The Coin in a hand or deck at the start (retail: no Coin)", problems);
         hpStart = game.Player1.Hero.Health;
         int doubled = s.Passives.Contains("LOOTA_800") ? 2 : 1;
         Check(hpStart == expectHero * doubled, "the run hero starts at " + hpStart + " Health, not " + expectHero * doubled, problems);
