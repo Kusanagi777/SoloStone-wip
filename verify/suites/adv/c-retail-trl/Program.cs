@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+// c-retail-trl: the retail Rumble Run (Rastakhan's Rumble, TRL 432) rules, data and saves, headless
+// (plan docs/superpowers/plans/2026-12-05-rumble-run-retail.md).
+//   RT1  the shipped run definition (data/retail-adventures/trl-v1.json + buckets.json "Rumble Run") parses, carries the
+//        research values and the owner's rulings of 2026-12-05 (Q1-Q7), and validates against the shared encounters but for
+//        the champion decks Task 3 writes
+var shared = Sched9.Load();
+string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
+string trlJson = R("retail-adventures/trl-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
+string bucketsJson = R("dungeon-run/reference/buckets.json");
+RetailAdventureData Load() => RetailAdventureData.Parse(trlJson, bucketsJson);
+
+int failures = 0, passes = 0;
+void Check(string name, bool ok, string detail = "")
+{
+    if (ok) passes++; else failures++;
+    Console.WriteLine((ok ? "PASS " : "FAIL ") + name + (detail.Length > 0 ? "  (" + detail + ")" : ""));
+}
+void Note(string text) => Console.WriteLine("NOTE " + text);
+void Guard(string name, Action body)
+{
+    try { body(); }
+    catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
+}
+
+// The open owner questions the file carries as provisional entries (plan Open O3 loot.weighting, O1 championDecks.draw).
+// Lowered as rulings land.
+const int OpenQuestions = 2;
+// The client's sort order (as loot-v1.json) and each class's Rikkar guest hero (client GUEST_HERO 15-23).
+string[] classes = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" };
+var guestHero = new Dictionary<string, int>
+{
+    ["MAGE"] = 15, ["DRUID"] = 16, ["HUNTER"] = 17, ["PALADIN"] = 18, ["PRIEST"] = 19, ["ROGUE"] = 20, ["WARRIOR"] = 21, ["SHAMAN"] = 22, ["WARLOCK"] = 23,
+};
+string Title(string cls) => cls.Substring(0, 1) + cls.Substring(1).ToLowerInvariant();
+// Research section 1: the 27 shrines, per class low / med / high.
+var shrines = new (string Class, string Low, string LowName, string Med, string MedName, string High, string HighName)[]
+{
+    ("DRUID", "TRLA_116", "Bonds of Balance", "TRLA_115", "Gonk's Mark", "TRLA_112", "Gonk's Armament"),
+    ("HUNTER", "TRLA_163", "Halazzi's Guise", "TRLA_162", "Halazzi's Hunt", "TRLA_110", "Halazzi's Trap"),
+    ("MAGE", "TRLA_128", "Jan'alai's Flame", "TRLA_108", "Jan'alai's Mantle", "TRLA_129", "Jan'alai's Progeny"),
+    ("PALADIN", "TRLA_138", "Shirvallah's Grace", "TRLA_137", "Shirvallah's Vengeance", "TRLA_105", "Shirvallah's Protection"),
+    ("PRIEST", "TRLA_146", "Bwonsamdi's Tome", "TRLA_147", "Bwonsamdi's Covenant", "TRLA_114", "Bwonsamdi's Sanctum"),
+    ("ROGUE", "TRLA_106", "Bottled Terror", "TRLA_186", "Treasure from Below", "TRLA_187", "Pirate's Mark"),
+    ("SHAMAN", "TRLA_155", "Krag'wa's Grace", "TRLA_109", "Krag'wa's Lure", "TRLA_154", "Tribute from the Tides"),
+    ("WARLOCK", "TRLA_113", "Blood Pact", "TRLA_178", "Dark Reliquary", "TRLA_179", "Hir'eek's Hunger"),
+    ("WARRIOR", "TRLA_171", "Akali's Horn", "TRLA_170", "Akali's War Drum", "TRLA_104", "Akali's Champion"),
+};
+// The client's DECK rows TRLA_<id>_<Class>_Player (2041-2069, build 254477): each shrine's 10-card starter.
+var starters = new Dictionary<string, string[]>
+{
+    ["TRLA_112"] = new[] { "AT_082", "EX1_154", "GIL_637", "GVG_032", "LOOT_048", "LOOT_051", "OG_051", "TRL_010", "TRL_407", "TRL_535" },
+    ["TRLA_115"] = new[] { "CS2_012", "CS2_131", "CS2_172", "EX1_160", "GIL_663", "KAR_300", "LOE_050", "LOOT_117", "OG_249", "TRL_521" },
+    ["TRLA_116"] = new[] { "AT_039", "CS2_005", "EX1_160", "EX1_570", "ICC_079", "KAR_300", "TRL_240", "TRL_243", "TRL_407", "TRL_507" },
+    ["TRLA_110"] = new[] { "BOT_402", "BRM_013", "CFM_669", "CS2_084", "DS1_185", "EX1_610", "LOOT_222", "NEW1_031", "TRL_347", "TRL_349" },
+    ["TRLA_162"] = new[] { "CFM_315", "CS2_084", "DS1_070", "EX1_162", "EX1_531", "EX1_534", "GVG_043", "LOOT_078", "NEW1_031", "TRL_348" },
+    ["TRLA_163"] = new[] { "CFM_316", "CS2_119", "CS2_127", "EX1_162", "EX1_539", "FP1_011", "TRL_347", "TRL_348", "TRL_405", "UNG_912" },
+    ["TRLA_108"] = new[] { "AT_007", "AT_097", "BOT_413", "CFM_619", "CS2_025", "ICC_069", "KAR_009", "LOOT_101", "TRL_317", "UNG_846" },
+    ["TRLA_128"] = new[] { "AT_003", "AT_004", "AT_006", "AT_083", "AT_094", "CS2_029", "GIL_147", "GIL_561", "ICC_092", "UNG_084" },
+    ["TRLA_129"] = new[] { "CFM_021", "CS2_024", "CS2_033", "EX1_275", "EX1_283", "GVG_002", "ICC_855", "KAR_036", "TRL_533", "UNG_818" },
+    ["TRLA_105"] = new[] { "AT_105", "CFM_753", "CFM_759", "CS2_131", "CS2_189", "GIL_685", "OG_223", "TRL_304", "TRL_514", "TRL_517" },
+    ["TRLA_137"] = new[] { "BOT_447", "CS2_097", "EX1_082", "GVG_057", "GVG_090", "ICC_700", "ICC_820", "LOOT_398", "TRL_307", "TRL_543" },
+    ["TRLA_138"] = new[] { "AT_074", "CS2_092", "CS2_097", "EX1_008", "EX1_371", "LOOT_088", "OG_223", "TRL_307", "TRL_509", "UNG_953" },
+    ["TRLA_114"] = new[] { "BOT_509", "CFM_120", "EX1_556", "ICC_098", "ICC_702", "ICC_802", "LOE_006", "OG_335", "UNG_032", "UNG_037" },
+    ["TRLA_146"] = new[] { "CS2_004", "EX1_345", "GVG_082", "ICC_802", "KAR_036", "LOOT_353", "LOOT_534", "NEW1_020", "TRL_131", "TRL_509" },
+    ["TRLA_147"] = new[] { "AT_055", "AT_105", "CFM_659", "CS2_117", "CS2_181", "EX1_011", "EX1_621", "GVG_012", "TRL_128", "TRL_407" },
+    ["TRLA_106"] = new[] { "AT_029", "CFM_694", "CS2_073", "CS2_146", "CS2_188", "EX1_131", "GIL_534", "GVG_075", "NEW1_016", "TRL_507" },
+    ["TRLA_186"] = new[] { "AT_030", "CFM_325", "CFM_630", "CS2_072", "CS2_146", "EX1_126", "EX1_128", "EX1_145", "NEW1_018", "UNG_061" },
+    ["TRLA_187"] = new[] { "BOT_087", "CFM_630", "CS2_072", "CS2_075", "CS2_142", "EX1_126", "EX1_129", "KAR_036", "LOE_012", "TRL_312" },
+    ["TRLA_109"] = new[] { "BRM_012", "CFM_061", "CS2_168", "EX1_247", "EX1_251", "EX1_258", "EX1_259", "ICC_220", "LOE_046", "UNG_928" },
+    ["TRLA_154"] = new[] { "CS2_042", "EX1_259", "GIL_836", "ICC_466", "OG_156", "TRL_012", "TRL_514", "UNG_803", "UNG_809", "UNG_938" },
+    ["TRLA_155"] = new[] { "BRM_011", "CFM_310", "CS2_053", "EX1_055", "EX1_248", "GVG_038", "KAR_073", "TRL_351", "TRL_509", "TRL_522" },
+    ["TRLA_113"] = new[] { "CS2_065", "EX1_320", "EX1_596", "GIL_191", "GIL_508", "GVG_018", "GVG_045", "KAR_712", "LOOT_043", "TRL_509" },
+    ["TRLA_178"] = new[] { "CS2_065", "EX1_306", "EX1_308", "OG_109", "TRL_245", "TRL_247", "TRL_509", "TRL_514", "TRL_551", "UNG_833" },
+    ["TRLA_179"] = new[] { "BOT_222", "CFM_900", "CS2_062", "EX1_181", "EX1_319", "EX1_597", "GIL_561", "GIL_693", "NEW1_019", "TRL_407" },
+    ["TRLA_104"] = new[] { "BOT_059", "CFM_653", "CS2_106", "EX1_402", "ICC_062", "LOOT_367", "TRL_010", "TRL_323", "TRL_407", "TRL_526" },
+    ["TRLA_170"] = new[] { "AT_017", "CS2_106", "GIL_681", "ICC_027", "KAR_062", "LOOT_118", "NEW1_023", "TRL_323", "TRL_362", "TRL_523" },
+    ["TRLA_171"] = new[] { "CS2_104", "CS2_108", "EX1_393", "EX1_412", "EX1_603", "EX1_607", "GVG_051", "ICC_467", "OG_218", "OG_312" },
+};
+var deckIds = new Dictionary<string, int>
+{
+    ["TRLA_113"] = 2041, ["TRLA_179"] = 2042, ["TRLA_106"] = 2043, ["TRLA_116"] = 2044, ["TRLA_115"] = 2045, ["TRLA_112"] = 2046,
+    ["TRLA_162"] = 2047, ["TRLA_163"] = 2048, ["TRLA_110"] = 2049, ["TRLA_129"] = 2050, ["TRLA_128"] = 2051, ["TRLA_108"] = 2052,
+    ["TRLA_138"] = 2053, ["TRLA_105"] = 2054, ["TRLA_137"] = 2055, ["TRLA_147"] = 2056, ["TRLA_114"] = 2057, ["TRLA_146"] = 2058,
+    ["TRLA_186"] = 2059, ["TRLA_187"] = 2060, ["TRLA_155"] = 2061, ["TRLA_109"] = 2062, ["TRLA_154"] = 2063, ["TRLA_104"] = 2065,
+    ["TRLA_171"] = 2066, ["TRLA_170"] = 2067, ["TRLA_178"] = 2069,
+};
+var champions = new Dictionary<string, string>
+{
+    ["WARRIOR"] = "trl_200_voone", ["SHAMAN"] = "trl_201_zentimo", ["ROGUE"] = "trl_202_hooktusk", ["PALADIN"] = "trl_203_thekal",
+    ["HUNTER"] = "trl_204_zuljin", ["DRUID"] = "trl_205_loti", ["WARLOCK"] = "trl_206_jeklik", ["MAGE"] = "trl_207_malacrass", ["PRIEST"] = "trl_208_talanji",
+};
+// Research section 4: the six companions per class (TRLA_ numbers).
+var companions = new Dictionary<string, int[]>
+{
+    ["DRUID"] = new[] { 121, 122, 123, 124, 125, 127 }, ["HUNTER"] = new[] { 164, 165, 166, 167, 168, 169 },
+    ["MAGE"] = new[] { 130, 131, 132, 133, 134, 135 }, ["PALADIN"] = new[] { 139, 140, 141, 142, 143, 144 },
+    ["PRIEST"] = new[] { 148, 149, 150, 151, 152, 153 }, ["ROGUE"] = new[] { 188, 189, 190, 191, 192, 193 },
+    ["SHAMAN"] = new[] { 156, 157, 158, 159, 160, 161 }, ["WARLOCK"] = new[] { 180, 181, 182, 183, 184, 185 },
+    ["WARRIOR"] = new[] { 172, 173, 174, 175, 176, 177 },
+};
+
+// ------------------------------------------------------------ RT1 the run definition
+Guard("RT1", () =>
+{
+    var d = Load();
+    var loot = RetailAdventureData.Parse(lootJson, bucketsJson);
+    Note("trl-v1.json: " + d.Classes.Count + " classes, " + d.Shrines.Count + " shrines, " + d.Rounds.Count + " rounds, " + d.Buckets.Count + " buckets, "
+        + d.TreasurePools.Sum(p => p.Value.Count) + " pool entries, " + d.Sources.Count + " sources, " + d.SourceRefs.Count + " source references");
+    Check("RT1.1 identity: TRL, AdventureDbId 432, mode 5, AdventureData 1168, boss card back 153",
+        d.Id == "TRL" && d.AdventureDbId == 432 && d.ModeId == 5 && d.AdventureDataId == 1168 && d.BossCardBack == 153);
+    Check("RT1.2 nine classes in the client's sort order, each Rikkar TRLA_209h_<Class> with its guest hero (GUEST_HERO 15-23), no class starter",
+        d.Classes.Select(c => c.Class).SequenceEqual(classes) && d.Classes.All(c => c.Hero == "TRLA_209h_" + Title(c.Class) && c.GuestHero == guestHero[c.Class] && c.Starter.Count == 0),
+        string.Join(",", d.Classes.Select(c => c.Class + ":" + c.Hero + ":" + c.GuestHero + ":" + c.Starter.Count)));
+    Check("RT1.3 every class's power and upgraded power are loot-v1.json's (owner Q7) and its TAG_CLASS too",
+        d.Classes.All(c => loot.FindClass(c.Class) is RetailClass l && l.Power == c.Power && l.UpgradedPower == c.UpgradedPower && l.TagClass == c.TagClass && c.UpgradedPower != null),
+        string.Join(",", d.Classes.Select(c => c.Class + ":" + c.Power + "/" + c.UpgradedPower)));
+    var wantShrines = shrines.SelectMany(x => new[] { (x.Class, "low", x.Low, x.LowName), (x.Class, "med", x.Med, x.MedName), (x.Class, "high", x.High, x.HighName) }).ToList();
+    var badShrines = wantShrines.Where(w => !(d.ShrineOf(w.Item3) is RetailShrine s && s.Class == w.Item1 && s.Tier == w.Item2 && s.Name == w.Item4
+        && d.ShrineAt(w.Item1, w.Item2) == s)).Select(w => w.Item3).ToList();
+    Check("RT1.4 27 shrines, 3 per class, one per tier, with research section 1's ids and names",
+        d.Shrines.Count == 27 && classes.All(c => d.ShrinesOf(c).Count() == 3) && badShrines.Count == 0, string.Join(",", badShrines));
+    var badStarters = d.Shrines.Where(s => !starters.TryGetValue(s.Id, out var want) || !s.Starter.SequenceEqual(want) || !deckIds.TryGetValue(s.Id, out int deck) || s.StarterDeckId != deck)
+        .Select(s => s.Id).ToList();
+    Check("RT1.5 every shrine's starter is its client DECK row (2041-2069), 10 cards in the row's order",
+        d.Shrines.All(s => s.Starter.Count == 10) && badStarters.Count == 0 && starters.Count == 27, string.Join(",", badStarters));
+    var druid = d.ShrinesOf("DRUID").SelectMany(s => s.Starter).ToList();
+    Check("RT1.6 the Druid starters hold EX1_154 / EX1_160 as the client rows do; no starter holds a CORE_ id",
+        druid.Contains("EX1_154") && druid.Count(id => id == "EX1_160") == 2 && d.Shrines.SelectMany(s => s.Starter).All(id => !id.StartsWith("CORE_", StringComparison.Ordinal)));
+    Check("RT1.7 nine champions, one per class (research section 1)",
+        d.Champions.Count == 9 && champions.All(p => d.Champions.TryGetValue(p.Key, out string e) && e == p.Value) && champions.All(p => d.ChampionClassOf(p.Value) == p.Key));
+    Check("RT1.8 eight rounds, each drawing from the nine champions; uniform, no repeats (Q2)",
+        d.Rounds.Count == 8 && d.Rounds.All(r => r.Pool.OrderBy(x => x).SequenceEqual(champions.Values.OrderBy(x => x)) && r.ClassPools.Count == 0 && r.Weights.Count == 0)
+            && d.BossDrawWeighting == "uniform" && !d.BossesRepeat);
+    Check("RT1.9 Rikkar 20 Health, +5 per win (55 for round 8); boss Health per round 10 x round",
+        d.Health.Start == 20 && d.Health.PerWin == 5 && d.Health.Start + 7 * d.Health.PerWin == 55
+            && d.BossHealthRule == "per-round" && d.Rounds.Select(r => r.BossHealth).SequenceEqual(Enumerable.Range(1, 8).Select(n => (int?)(10 * n))));
+    Check("RT1.10 boss mana bonus 0 in rounds 1-6, 1 in round 7, 2 in round 8 (Q7)",
+        d.Rounds.Select(r => r.BossManaBonus).SequenceEqual(new[] { 0, 0, 0, 0, 0, 0, 1, 2 }));
+    Check("RT1.11 boss shrine tiers low, low, med, med, med, high, high, high; deck rules low-draw x2, med-draw, med-no-round5, med, high x3 (Q3)",
+        d.Rounds.Select(r => r.ShrineTier).SequenceEqual(new[] { "low", "low", "med", "med", "med", "high", "high", "high" })
+            && d.Rounds.Select(r => r.DeckRule).SequenceEqual(new[] { "low-draw", "low-draw", "med-draw", "med-no-round5", "med", "high", "high", "high" }),
+        string.Join(",", d.Rounds.Select(r => r.ShrineTier + "/" + r.DeckRule)));
+    Check("RT1.12 picks exactly (2,treasure,companions) (4,treasure,companions) (6,passive,shrineUpgrades); offers of 3 distinct, owned not excluded (Q6)",
+        d.Picks.Select(p => p.AfterRound + ":" + p.Kind + ":" + p.Pool).SequenceEqual(new[] { "2:treasure:companions", "4:treasure:companions", "6:passive:shrineUpgrades" })
+            && d.TreasureOffer.Options == 3 && d.TreasureOffer.Distinct && !d.TreasureOffer.ExcludeOwned);
+    var comp = d.TreasurePools["companions"];
+    var badComp = classes.Where(c => !comp.Where(t => t.Classes.SequenceEqual(new[] { c })).Select(t => t.Id).OrderBy(x => x)
+        .SequenceEqual(companions[c].Select(n => "TRLA_" + n).OrderBy(x => x))).ToList();
+    Check("RT1.13 54 companions, card entries, 6 per class with one class each (research section 4)",
+        comp.Count == 54 && comp.All(t => t.Card && t.Classes.Count == 1 && t.Rounds.Count == 0) && comp.Select(t => t.Id).Distinct().Count() == 54 && badComp.Count == 0,
+        string.Join(",", badComp));
+    var upgrades = d.TreasurePools["shrineUpgrades"];
+    Check("RT1.14 nine shrine upgrades TRLA_801-809, the shared data's table, for every class",
+        d.TreasurePools.Count == 2 && upgrades.Select(t => t.Id).SequenceEqual(Enumerable.Range(801, 9).Select(n => "TRLA_" + n))
+            && upgrades.All(t => !t.Card && t.Classes.Count == 0) && upgrades.Select(t => t.Id).SequenceEqual(shared.ShrineUpgrades));
+    Check("RT1.15 90 buckets, 10 per class; Shaman without Jade Lotus TRLA_Shaman_11 and Mechanized TRLA_Shaman_13; every title a TRLA_<Class>_NN card",
+        d.Buckets.Count == 90 && classes.All(c => d.BucketsOf(c).Count() == 10) && d.Buckets.All(b => b.Members.Count > 0 && b.Title.StartsWith("TRLA_" + Title(b.Class) + "_", StringComparison.Ordinal))
+            && !d.Buckets.Any(b => b.Title == "TRLA_Shaman_11" || b.Title == "TRLA_Shaman_13") && d.Loot.SkipEmptyBuckets && d.Loot.Titles.Count == 0,
+        string.Join(",", classes.Select(c => c + ":" + d.BucketsOf(c).Count())));
+    Check("RT1.16 loot (Q5): 3 distinct buckets of 3 cards, duplicates allowed, synergy 1 + 1 per shared card, no neutral buckets, no round scaling",
+        d.Loot.Offers == 3 && d.Loot.CardsPerBundle == 3 && d.Loot.DistinctBuckets && d.Loot.Duplicates && d.Loot.Weighting == "synergy"
+            && d.Loot.SynergyBase == 1 && d.Loot.SynergyPerSharedCard == 1 && !d.Loot.NeutralBuckets && !d.Loot.RoundScaling && d.Loot.BucketSource == "buckets.json#Rumble Run");
+    Check("RT1.17 tie retry (Q1); client entry gate, no Coin, unbuildable runs trashed (Q7)",
+        d.Tie == "retry" && d.EntryGate == "client" && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
+    Check("RT1.18 rewards: a crown per (shrine) class, the Rumble Runner card back 153 for a won run, nothing owed (Q7)",
+        d.Rewards.CrownPerClass && d.Rewards.CardBack != null && d.Rewards.CardBack.Id == 153 && d.Rewards.CardBack.Name == "Rumble Runner"
+            && d.Rewards.CardBack.Condition == "run-won" && d.Rewards.Owed.Count == 0);
+    Check("RT1.19 shrine offer (Q4): 3 shrines of distinct classes; after a loss the played, a random and the lost-to shrine",
+        d.ShrineOffer != null && d.ShrineOffer.Options == 3 && d.ShrineOffer.DistinctClasses && d.ShrineOffer.AfterLoss.SequenceEqual(new[] { "played", "random", "lost-to" }));
+    Check("RT1.20 no boss decks, champion decks, lifts, drops, encounter rules, restarts or final challenge yet (Task 3 writes championDecks and admissionLifts)",
+        d.BossDecks.Count == 0 && d.ChampionDecks.Count == 0 && d.AdmissionLifts.Count == 0 && d.BossDrops.Count == 0 && d.EncounterRules.Count == 0
+            && d.Restarts == null && d.FinalChallenge == null);
+    var unresolved = d.SourceRefs.Where(r => r.Value == null || !d.Sources.ContainsKey(r.Value)).Select(r => r.Key + "->" + r.Value).ToList();
+    var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
+    Check("RT1.21 every source reference resolves; every source is a URL, a client row or an owner ruling of 2026-12-05",
+        unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30
+            && owner.Count > 0 && owner.All(s => s.Value.StartsWith("owner 2026-12-05 ", StringComparison.Ordinal)),
+        string.Join("; ", unresolved));
+    Check("RT1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, championDecks.draw)",
+        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "championDecks.draw" }),
+        string.Join(" | ", d.Provisional.Select(p => p.Path)));
+    var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
+    var want = champions.Select(p => "champion " + p.Key + ": " + p.Value + " has no championDecks entry").OrderBy(x => x).ToList();
+    Check("RT1.23 Validate with clientKnows = _ => true reports exactly the nine champions' missing championDecks entries (Task 3 writes them)",
+        errors.OrderBy(x => x).SequenceEqual(want), string.Join(" | ", errors.Take(12)) + (errors.Count > 12 ? " | ... " + errors.Count : ""));
+
+    // Negative cases, each on its own in-memory copy.
+    var bad1 = Load();
+    bad1.Shrines[0].Tier = "top";
+    var e1 = RetailAdventureValidator.Validate(bad1, shared, _ => true);
+    Check("RT1.24 a shrine with tier \"top\" gives an error naming it", e1.Any(e => e.Contains(bad1.Shrines[0].Id) && e.Contains("top")), string.Join(" | ", e1.Take(12)));
+    var bad2 = Load();
+    bad2.Champions["MAGE"] = "trl_299_none";
+    var e2 = RetailAdventureValidator.Validate(bad2, shared, _ => true);
+    Check("RT1.25 a champion naming trl_299_none gives an error naming it", e2.Any(e => e.Contains("trl_299_none") && e.Contains("not a TRL encounter")), string.Join(" | ", e2.Take(12)));
+    var bad3 = Load();
+    bad3.Rounds[2].DeckRule = null;
+    var e3 = RetailAdventureValidator.Validate(bad3, shared, _ => true);
+    Check("RT1.26 a round of a shrine adventure without a deck rule gives an error", e3.Any(e => e.StartsWith("round 3: deck rule", StringComparison.Ordinal)), string.Join(" | ", e3.Take(12)));
+    var bad4 = Load();
+    bad4.ShrineOffer.Options = 4;
+    var e4 = RetailAdventureValidator.Validate(bad4, shared, _ => true);
+    Check("RT1.27 a shrine offer of 4 gives an error", e4.Any(e => e.StartsWith("shrine offer: 4 options", StringComparison.Ordinal)), string.Join(" | ", e4.Take(12)));
+    var gil = RetailAdventureData.Parse(gilJson, bucketsJson);
+    var le = RetailAdventureValidator.Validate(loot, shared, _ => true);
+    var ge = RetailAdventureValidator.Validate(gil, shared, _ => true);
+    Check("RT1.28 LOOT and GIL data validate as before (no error) and carry none of the new keys",
+        le.Count == 0 && ge.Count == 0 && new[] { loot, gil }.All(x => !x.HasShrines && x.Champions.Count == 0 && x.ChampionDecks.Count == 0 && x.ShrineOffer == null
+            && !x.Loot.SkipEmptyBuckets && x.Rounds.All(r => r.ShrineTier == null && r.DeckRule == null)),
+        string.Join(" | ", le.Concat(ge).Take(12)));
+});
+
+Console.WriteLine($"RESULT {passes} passed, {failures} failed");
