@@ -11,6 +11,9 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RG2  the wiki boss decks the retail run restores (bossDecks, owner Q2/Q3) and Infinite Toki's lifted cards
 //        (admissionLifts): sourced, implemented, admitted for a boss or lifted, deck-legal, the wiki's sizes; Grubb's plan has no
 //        Chuck; the combined mode's and the Dungeon Run's data files keep their bytes
+//   RG3  run-level restarts (Task 5): Rewind (GILA_911) and Infinite Toki's Alternate Timeline (GILA_BOSS_48t) restage the
+//        round under a new match seed, Rewind leaving the passives, Alternate Timeline carrying the hero's damage, once per fight
+//        (provisional, Open O1); a restart the fight could not use is a loss; a save round-trips and a LOOT save is unchanged
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string gilJson = R("retail-adventures/gil-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -29,8 +32,8 @@ void Guard(string name, Action body)
     catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
 }
 
-// The number of open owner questions the file still carries as provisional entries (plan Open O2, O4). Lowered as rulings land.
-const int OpenQuestions = 2;
+// The number of open owner questions the file still carries as provisional entries (plan Open O2, O4, O1). Lowered as rulings land.
+const int OpenQuestions = 3;
 // The data's cards the engine does not script: Task 3 scripted GILA_506t, Task 4 GILA_900p and GILA_900h2, so none is left.
 string[] unscripted = { };
 string[] hunters = { "ROGUE", "WARRIOR", "HUNTER", "MAGE" };
@@ -136,8 +139,8 @@ Guard("RG1", () =>
     Check("RG1.18 owner rulings: uniform draw, no weights, no repeats, tie a loss, client gate (Q10); no Coin (I1), unbuildable runs trashed (M5)",
         d.BossDrawWeighting == "uniform" && d.Rounds.All(r => r.Weights.Count == 0) && !d.BossesRepeat && d.Tie == "loss" && d.EntryGate == "client"
             && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
-    Check("RG1.19 restarts left out until Open O1; bossDecks and admissionLifts filled by Task 3 (RG2)",
-        d.Restarts == null && d.BossDecks.Count == 24 && d.AdmissionLifts.Count == 2);
+    Check("RG1.19 restarts written by Task 5 (provisional, Open O1: RG3); bossDecks and admissionLifts filled by Task 3 (RG2)",
+        d.Restarts != null && d.BossDecks.Count == 24 && d.AdmissionLifts.Count == 2);
     Check("RG1.20 rewards: a crown per hunter, the Monster Hunter card back 131 for the Final Challenge win, nothing owed (Q10)",
         d.Rewards.CrownPerClass && d.Rewards.CardBack != null && d.Rewards.CardBack.Id == 131 && d.Rewards.CardBack.Name == "Monster Hunter"
             && d.Rewards.CardBack.Condition == RetailAdventureData.ConditionFinalChallengeWon && d.Rewards.Owed.Count == 0);
@@ -147,8 +150,8 @@ Guard("RG1", () =>
         unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30
             && owner.Count == 10 && owner.All(s => s.Value.StartsWith(s.Key == "owner-rejected-encounters" ? "owner 2026-12-04: " : "owner 2026-12-05 ", StringComparison.Ordinal)),
         string.Join("; ", unresolved));
-    Check("RG1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bossDrops)",
-        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops" }),
+    Check("RG1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bossDrops, restarts.alternateTimelinePerFight)",
+        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops", "restarts.alternateTimelinePerFight" }),
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
     Check("RG1.23 Validate with clientKnows = _ => true reports no error (every card is scripted" + (unscripted.Length == 0 ? "" : " but " + string.Join(", ", unscripted)) + ")",
@@ -287,6 +290,98 @@ Guard("RG2", () =>
         Sha("dungeon-run/encounters-v1.json") == "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5"
             && Sha("dungeon-run/reference/buckets.json") == "b3015218a0ea9193af0d9b8b959bd68bd7b4bbeb7a4a750205b985424dd088c6"
             && Sha("retail-adventures/loot-v1.json") == "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a");
+});
+
+// ------------------------------------------------------------ RG3 run-level restarts
+Guard("RG3", () =>
+{
+    var d = Load();
+    const string rewind = RunMatchEnds.Rewind, timeline = RunMatchEnds.AlternateTimeline, toki = "gila_48_infinite_toki";
+    Check("RG3.20 restarts: Alternate Timeline once per fight, sourced to the wiki's Infinite Toki page, provisional (Open O1)",
+        d.Restarts != null && d.Restarts.AlternateTimelinePerFight == 1 && d.Restarts.Source == "w-infinite-toki"
+            && d.Sources[d.Restarts.Source] == "https://hearthstone.wiki.gg/wiki/Infinite_Toki"
+            && d.Provisional.Any(p => p.Path == "restarts.alternateTimelinePerFight" && p.Question.Contains("Open O1")));
+    var run = new RetailRun(d, new DungeonRun(shared));
+    RunMatchEnd End(string source, int damage) => new RunMatchEnd(60, 0, 0, damage, new[] { "GILA_900h" }, false, restartSource: source, turns: 12);
+    var s = run.NewRun("MAGE", 11);
+    s.Bosses[0] = toki;
+    s.Passives.Add(rewind);
+    int seed0 = RetailRun.MatchSeed(s);
+    var plan = run.BuildPlan(s);
+    var plain = run.NewRun("MAGE", 11);
+    Check("RG3.21 a fight against Infinite Toki while holding Rewind lists both restarts; a fight with neither lists none; the first seed is the round's own",
+        plan.Restarts.SequenceEqual(new[] { rewind, timeline }) && run.BuildPlan(plain).Restarts.Count == 0 && plan.PlayerCarriedDamage == 0
+            && seed0 == (StableSeed.Derive(11, RetailRun.MatchStream, 1) & int.MaxValue),
+        string.Join(",", plan.Restarts) + " / " + string.Join(",", run.BuildPlan(plain).Restarts));
+    run.BeginMatch(s);
+    var notes = run.RecordOutcome(s, DungeonRunOutcome.Tie, null, End(timeline, 7));
+    var p2 = run.BuildPlan(s);
+    int seed1 = RetailRun.MatchSeed(s);
+    Check("RG3.22 Alternate Timeline restages the round: pre-match, the same boss, index 1, 7 damage carried (the Health kept), a new seed, its one use spent",
+        notes.Count == 0 && s.Phase == RetailPhase.PreMatch && s.Wins == 0 && s.LostTo == null && s.RestartIndex == 1 && s.RestartSources == timeline
+            && s.CarriedDamage == 7 && p2.PlayerCarriedDamage == 7 && p2.PlayerHeroHealth == plan.PlayerHeroHealth && seed1 != seed0
+            && p2.Restarts.SequenceEqual(new[] { rewind }) && s.Passives.Contains(rewind),
+        string.Join(",", p2.Restarts) + " carried " + s.CarriedDamage);
+    run.BeginMatch(s);
+    run.RecordOutcome(s, DungeonRunOutcome.Loss, null, End(rewind, 10));
+    var p3 = run.BuildPlan(s);
+    Check("RG3.23 Rewind then: Rewind leaves the passives, nothing carried (the fight's start), index 2, another seed, no restart left",
+        s.Phase == RetailPhase.PreMatch && !s.Passives.Contains(rewind) && s.CarriedDamage == 0 && p3.PlayerCarriedDamage == 0
+            && s.RestartIndex == 2 && s.RestartSources == timeline + "," + rewind && RetailRun.MatchSeed(s) != seed1 && RetailRun.MatchSeed(s) != seed0
+            && p3.Restarts.Count == 0 && !p3.PlayerTreasures.Contains(rewind));
+    run.BeginMatch(s);
+    var refused = run.RecordOutcome(s, DungeonRunOutcome.Tie, null, End(timeline, 3));
+    Check("RG3.24 a restart the fight could not use (a second Alternate Timeline) is a loss with a note, and the restart state ends",
+        s.Phase == RetailPhase.Lost && s.LostTo == toki && refused.Count == 1 && refused[0].StartsWith("restart refused (" + timeline + ")")
+            && s.RestartIndex == 0 && s.RestartSources == null && s.CarriedDamage == 0, string.Join(" | ", refused));
+    var w = run.NewRun("MAGE", 11);
+    w.Bosses[0] = toki;
+    run.BeginMatch(w);
+    run.RecordOutcome(w, DungeonRunOutcome.Loss, null, End(timeline, 4));
+    run.BeginMatch(w);
+    run.RecordOutcome(w, DungeonRunOutcome.Fault, null);
+    bool faultKeeps = w.RestartIndex == 1 && w.CarriedDamage == 4 && w.Phase == RetailPhase.PreMatch;
+    run.BeginMatch(w);
+    run.RecordOutcome(w, DungeonRunOutcome.Win, null);
+    Check("RG3.25 a fault restages with the restart kept; a win ends it (the next round starts with none); a concession is never a restart",
+        faultKeeps && w.Wins == 1 && w.RestartIndex == 0 && w.RestartSources == null && w.CarriedDamage == 0
+            && RetailRun.MatchSeed(w) == (StableSeed.Derive(11, RetailRun.MatchStream, 2) & int.MaxValue)
+            && Concedes(run), "fault kept " + faultKeeps + ", wins " + w.Wins + ", index " + w.RestartIndex);
+    bool Concedes(RetailRun r)
+    {
+        var c = r.NewRun("MAGE", 11);
+        c.Bosses[0] = toki;
+        r.BeginMatch(c);
+        r.RecordOutcome(c, DungeonRunOutcome.Concede, null, End(timeline, 2));
+        return c.Phase == RetailPhase.Lost && c.RestartIndex == 0;
+    }
+    // A run saved mid-restart reads back field-equal; a run with no restart writes none of the three attributes (a LOOT save's bytes).
+    var mid = run.NewRun("MAGE", 11);
+    mid.Bosses[0] = toki;
+    run.BeginMatch(mid);
+    run.RecordOutcome(mid, DungeonRunOutcome.Tie, null, End(timeline, 6));
+    var save = new RetailAdventureSave();
+    save.For("GIL", 5).Run = mid;
+    string text = RetailAdventureStore.Text(save);
+    var serializer = new System.Xml.Serialization.XmlSerializer(typeof(RetailAdventureSave));
+    var back = (RetailAdventureSave)serializer.Deserialize(new StringReader(text));
+    var b = back.For("GIL", 5).Run;
+    Check("RG3.26 a save mid-restart round-trips (index, sources, carried damage); a LOOT run's saved XML has none of the new attributes",
+        b != null && b.RestartIndex == 1 && b.RestartSources == timeline && b.CarriedDamage == 6 && RetailAdventureStore.Text(back) == text
+            && LootXml().All(x => !x.Contains("RestartIndex") && !x.Contains("RestartSources") && !x.Contains("CarriedDamage")),
+        text.Length + " chars");
+    IEnumerable<string> LootXml()
+    {
+        var loot = RetailAdventureData.Parse(lootJson, bucketsJson);
+        var lr = new RetailRun(loot, new DungeonRun(shared));
+        var ls = lr.NewRun("PRIEST", 9);
+        lr.BeginMatch(ls);
+        var ss = new RetailAdventureSave();
+        ss.For("LOOT", 5).Run = ls;
+        yield return RetailAdventureStore.Text(ss);
+        lr.RecordOutcome(ls, DungeonRunOutcome.Win, null);
+        yield return RetailAdventureStore.Text(ss);
+    }
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

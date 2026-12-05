@@ -56,10 +56,20 @@ public sealed class RetailRunState
     public List<string> Bosses = new List<string>();
     public RetailOffer PendingTreasure;
     public List<RetailBundle> PendingLoot = new List<RetailBundle>();
+    /// <summary>The current fight's restarts so far (Rewind, Alternate Timeline): 0 before the first; the restaged match's seed.</summary>
+    [XmlAttribute] public int RestartIndex;
+    /// <summary>The restart sources the current fight used, in order, comma-joined (GILA_911, GILA_BOSS_48t); null before the first.</summary>
+    [XmlAttribute] public string RestartSources;
+    /// <summary>The run hero's damage an Alternate Timeline restart carries into the restaged fight (0 otherwise).</summary>
+    [XmlAttribute] public int CarriedDamage;
 
     public bool ShouldSerializePassives() => Passives != null && Passives.Count > 0;
     public bool ShouldSerializeTreasures() => Treasures != null && Treasures.Count > 0;
     public bool ShouldSerializePendingLoot() => PendingLoot != null && PendingLoot.Count > 0;
+    // A run with no restart keeps its saved bytes (a LOOT save never has one).
+    public bool ShouldSerializeRestartIndex() => RestartIndex != 0;
+    public bool ShouldSerializeRestartSources() => !string.IsNullOrEmpty(RestartSources);
+    public bool ShouldSerializeCarriedDamage() => CarriedDamage != 0;
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
@@ -132,8 +142,32 @@ internal sealed class RetailRun
 
     internal int BossManaBonus(RetailRunState s) => Data.RoundAt(Round(s))?.BossManaBonus ?? 0;
 
-    /// <summary>The engine seed of the current round's match; a restaged round keeps it.</summary>
-    internal static int MatchSeed(RetailRunState s) => StableSeed.Derive(s.Seed, MatchStream, Round(s)) & int.MaxValue;
+    /// <summary>
+    /// The engine seed of the current round's match; a restaged round keeps it. After a restart (Rewind, Alternate Timeline)
+    /// the new game deals and draws differently: the seed also takes the restart index.
+    /// </summary>
+    internal static int MatchSeed(RetailRunState s) =>
+        (s.RestartIndex == 0 ? StableSeed.Derive(s.Seed, MatchStream, Round(s)) : StableSeed.Derive(s.Seed, MatchStream, Round(s), s.RestartIndex)) & int.MaxValue;
+
+    /// <summary>The restart sources the current fight used, in order.</summary>
+    internal static List<string> RestartSourcesOf(RetailRunState s) =>
+        (s.RestartSources ?? "").Split(',').Where(x => x.Length > 0).ToList();
+
+    /// <summary>
+    /// The restarts the current fight may still use (the plan's Restarts): GILA_911 Rewind while the run's passives hold it (it
+    /// leaves them when used); GILA_BOSS_48t Alternate Timeline while the boss's deck holds it and this fight used it fewer
+    /// times than the data's restarts.alternateTimelinePerFight (none without "restarts").
+    /// </summary>
+    internal List<string> RestartsFor(RetailRunState s)
+    {
+        var sources = new List<string>();
+        if (s.Passives.Contains(RunMatchEnds.Rewind)) sources.Add(RunMatchEnds.Rewind);
+        int timelines = Data.Restarts?.AlternateTimelinePerFight ?? 0;
+        if (BossDeckOf(CurrentBossRow(s)).Contains(RunMatchEnds.AlternateTimeline)
+            && RestartSourcesOf(s).Count(x => x == RunMatchEnds.AlternateTimeline) < timelines)
+            sources.Add(RunMatchEnds.AlternateTimeline);
+        return sources;
+    }
 
     /// <summary>The boss deck of <paramref name="encounter"/>: the adventure's restored deck when it has one, else the encounter's.</summary>
     internal IReadOnlyList<string> BossDeckOf(DungeonRunBoss encounter) =>
@@ -168,6 +202,9 @@ internal sealed class RetailRun
         // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,
         // his treasure drop in retail) do not reach it.
         if (plan.Start != null && Data.BossDecks.ContainsKey(boss.Id)) plan.Start.BossDeckAdd = new List<EngineCard>();
+        foreach (string source in RestartsFor(s)) plan.Restarts.Add(source);
+        // Alternate Timeline: "your opponent's Health stays the same": the run hero's damage of the game it ended.
+        if (s.CarriedDamage > 0) plan.PlayerCarriedDamage = Math.Max(0, plan.PlayerCarriedDamage) + s.CarriedDamage;
         return plan;
     }
 
@@ -213,15 +250,18 @@ internal sealed class RetailRun
     /// <summary>
     /// Records the current match. A win (or a fight a script ended with no loss) applies the match's deck edits, then ends the
     /// run after the last round or opens the round's offers; a loss, concede or turn limit ends the run (LostTo); a tie follows
-    /// the data (owner Q5: a loss); a fault restages the round. Returns the result parts that were refused.
+    /// the data (owner Q5: a loss); a fault restages the round. A restart (RunMatchEnd.Restarted, not a concession) restages the
+    /// round under a new match seed (<see cref="RecordRestart"/>). Returns the result parts that were refused.
     /// </summary>
     internal List<string> RecordOutcome(RetailRunState s, DungeonRunOutcome outcome, RunMatchResult result, RunMatchEnd end = null)
     {
         var notes = new List<string>();
         if (s.Phase != RetailPhase.InMatch) throw new InvalidOperationException("No match in progress (the run is " + s.Phase + ").");
+        if (end != null && end.Restarted && outcome != DungeonRunOutcome.Concede) return RecordRestart(s, end, notes);
         if (end != null && end.NoLoss && outcome != DungeonRunOutcome.Fault) outcome = DungeonRunOutcome.Win;
         if (outcome == DungeonRunOutcome.Fault) { s.Phase = RetailPhase.PreMatch; return notes; }
         if (outcome == DungeonRunOutcome.Tie && Data.Tie == RetailAdventureData.TieRetry) { s.Phase = RetailPhase.PreMatch; return notes; }
+        ClearRestart(s);
         if (outcome != DungeonRunOutcome.Win)
         {
             s.LostTo = CurrentBoss(s);
@@ -233,6 +273,43 @@ internal sealed class RetailRun
         if (s.Wins >= s.Bosses.Count) { s.Phase = RetailPhase.Won; return notes; }
         OpenOffers(s);
         return notes;
+    }
+
+    /// <summary>
+    /// A restart: the round is restaged at pre-match under a new match seed (RestartIndex + 1, the source appended). Rewind
+    /// (GILA_911) leaves the run's passives and restarts from the fight's start (no carried damage); Alternate Timeline carries
+    /// the run hero's damage of the game it ended (<see cref="RetailRunState.CarriedDamage"/>). A restart the fight could not use
+    /// (<see cref="RestartsFor"/>) is recorded as a loss, with a note.
+    /// </summary>
+    private List<string> RecordRestart(RetailRunState s, RunMatchEnd end, List<string> notes)
+    {
+        string source = end.RestartSource ?? RunMatchEnds.Rewind;
+        if (!RestartsFor(s).Contains(source))
+        {
+            notes.Add("restart refused (" + source + "): this fight has no such restart left (no Rewind held, or no Alternate Timeline in the boss deck or its uses spent); recorded as a loss");
+            ClearRestart(s);
+            s.LostTo = CurrentBoss(s);
+            s.Phase = RetailPhase.Lost;
+            return notes;
+        }
+        if (source == RunMatchEnds.Rewind)
+        {
+            s.Passives.Remove(RunMatchEnds.Rewind);
+            s.CarriedDamage = 0;
+        }
+        else s.CarriedDamage = Math.Max(0, end.PlayerHeroDamage);
+        s.RestartIndex++;
+        s.RestartSources = string.IsNullOrEmpty(s.RestartSources) ? source : s.RestartSources + "," + source;
+        s.Phase = RetailPhase.PreMatch;
+        return notes;
+    }
+
+    /// <summary>A decided fight (a win or a loss) ends its restart state; the next round starts with none.</summary>
+    private static void ClearRestart(RetailRunState s)
+    {
+        s.RestartIndex = 0;
+        s.RestartSources = null;
+        s.CarriedDamage = 0;
     }
 
     /// <summary>

@@ -1429,6 +1429,10 @@
       "source": "owner-rejected-encounters"
     }
   ],
+  "restarts": {
+    "alternateTimelinePerFight": 1,
+    "source": "w-infinite-toki"
+  },
   "provisional": [
     {
       "path": "loot.weighting",
@@ -1437,6 +1441,10 @@
     {
       "path": "bossDrops",
       "question": "Owner Q4: after the win over a boss with a drop, one of the three offers of that round's pick is the boss's card. The reading applied: the last of the three loot offers after that win becomes the drop card (every round but the last has a loot pick). Confirm, or name the passive/treasure pick instead (plan Open O2)."
+    },
+    {
+      "path": "restarts.alternateTimelinePerFight",
+      "question": "No source gives how many times Infinite Toki's Alternate Timeline (GILA_BOSS_48t) may restart one fight (her new game holds the card again; the wiki notes she casts it as soon as she can). The reading applied: once per fight, a new round starts with none used. Confirm or name the count (plan Open O1)."
     }
   ],
   "sources": {
