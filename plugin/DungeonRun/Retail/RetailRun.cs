@@ -24,11 +24,17 @@ public sealed class RetailOffer
     public List<string> Offered = new List<string>();
 }
 
-/// <summary>One loot offer ("crate"): its title card (the bucket's label) and the cards it adds, in draw order.</summary>
+/// <summary>
+/// One loot offer ("crate"): its title card (the bucket's label) and the cards it adds, in draw order. A boss drop (owner Q4,
+/// Open O2 reading) has no title and one card.
+/// </summary>
 public sealed class RetailBundle
 {
     [XmlAttribute] public string Title;
     public List<string> Cards = new List<string>();
+
+    /// <summary>A beaten boss's drop (no title), not a crate.</summary>
+    [XmlIgnore] public bool IsDrop => Title == null;
 }
 
 /// <summary>One retail run (XmlSerializer-ready; list fields are omitted when empty).</summary>
@@ -445,7 +451,20 @@ internal sealed class RetailRun
             if (offered.Count > 0) s.PendingTreasure = new RetailOffer { Kind = pick.Kind, Offered = offered };
         }
         s.PendingLoot = DrawLoot(s);
+        // A boss drop (owner Q4; Open O2 reading, provisional): the last loot offer becomes the beaten boss's card.
+        string drop = DropOf(s, s.Bosses[s.Wins - 1]);
+        if (drop != null && s.PendingLoot.Count > 0) s.PendingLoot[s.PendingLoot.Count - 1] = new RetailBundle { Title = null, Cards = { drop } };
         s.Phase = s.PendingTreasure != null || s.PendingLoot.Count > 0 ? RetailPhase.Picks : RetailPhase.PreMatch;
+    }
+
+    /// <summary>
+    /// The drop a win over <paramref name="encounter"/> offers ("bossDrops"), or null: none listed, or the run already holds the
+    /// card. Only a won round with a loot pick offers it, so the last round's boss never does.
+    /// </summary>
+    internal string DropOf(RetailRunState s, string encounter)
+    {
+        if (encounter == null || !Data.BossDrops.TryGetValue(encounter, out var drop) || drop.Card == null) return null;
+        return s.Deck.Contains(drop.Card) ? null : drop.Card;
     }
 
     /// <summary>

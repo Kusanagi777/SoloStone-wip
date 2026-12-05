@@ -14,6 +14,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RG3  run-level restarts (Task 5): Rewind (GILA_911) and Infinite Toki's Alternate Timeline (GILA_BOSS_48t) restage the
 //        round under a new match seed, Rewind leaving the passives, Alternate Timeline carrying the hero's damage, once per fight
 //        (provisional, Open O1); a restart the fight could not use is a loss; a save round-trips and a LOOT save is unchanged
+//   RG3.1-RG3.19 (Task 7) the run rules: hunters' starts, the boss draw (class pools, round 8, no repeats), Health, Mana,
+//        hunter-only offers, boss drops (Open O2 reading), run ends and crowns, the match plan, Darius's Cannons
 //   RG4  shared run behaviour (owner 2026-12-05 I1, M5, M7; the Dungeon Run follow-up's code): no Coin, a stored run that no
 //        longer builds is deleted (not a loss), one form per boss
 var shared = Sched9.Load();
@@ -384,6 +386,182 @@ Guard("RG3", () =>
         lr.RecordOutcome(ls, DungeonRunOutcome.Win, null);
         yield return RetailAdventureStore.Text(ss);
     }
+});
+
+// ------------------------------------------------------------ RG3.1-RG3.19 the run rules (Task 7)
+Guard("RG3 rules", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var nemeses = new HashSet<string>(nemesis.Values);
+    void Win(RetailRunState s) { run.BeginMatch(s); run.RecordOutcome(s, DungeonRunOutcome.Win, null); }
+    void TakeFirst(RetailRunState s)
+    {
+        if (s.Phase != RetailPhase.Picks) return;
+        if (s.PendingTreasure != null) run.PickTreasure(s, 0);
+        if (s.PendingLoot.Count > 0) run.PickLoot(s, 0);
+    }
+    var startBad = hunters.Where(c => { var s = run.NewRun(c, 1); var row = d.FindClass(c);
+        return !(s.Deck.SequenceEqual(row.Starter) && s.Hero == row.Hero && s.Power == row.Power && s.Phase == RetailPhase.PreMatch && s.Wins == 0); }).ToList();
+    Check("RG3.1 NewRun per hunter: the ten-card starter in order, the hunter's hero and power, pre-match", startBad.Count == 0, string.Join(",", startBad));
+    var drawBad = new List<string>();
+    var finals = hunters.ToDictionary(c => c, c => new HashSet<string>());
+    foreach (var c in hunters)
+        for (int seed = 1; seed <= 200; seed++)
+        {
+            var s = run.NewRun(c, seed);
+            if (s.Bosses.Count != 8 || s.Bosses.Select(run.BossOf).Distinct().Count() != 8
+                || s.Bosses.Select((b, i) => RetailRun.PoolFor(d.Rounds[i], c).Contains(b)).Any(ok => !ok))
+                drawBad.Add(c + "/" + seed + " " + string.Join(",", s.Bosses));
+            if (s.Bosses.Any(b => nemeses.Contains(b) && b != nemesis[c])) drawBad.Add(c + "/" + seed + " another hunter's nemesis");
+            finals[c].Add(s.Bosses[7]);
+        }
+    Check("RG3.2 4 hunters x 200 seeds: 8 distinct bosses, each from its round's pool (class pools included), never another hunter's nemesis",
+        drawBad.Count == 0, string.Join("; ", drawBad.Take(3)));
+    Check("RG3.3 round 8 is drawn from the hunter's nemesis plus the five shared bosses, and each of the six appears for some seed in 1-200 (uniform draw)",
+        hunters.All(c => finals[c].SetEquals(sharedFinal.Append(nemesis[c]))),
+        string.Join(" ", hunters.Select(c => c + ":" + finals[c].Count)));
+    var hp = run.NewRun("ROGUE", 3);
+    var curve = new List<int>();
+    for (int w = 0; w <= 7; w++) { hp.Wins = w; curve.Add(run.HeroHealth(hp)); }
+    Check("RG3.4 hero Health 10, 15, ..., 45 for Wins 0..7", curve.SequenceEqual(new[] { 10, 15, 20, 25, 30, 35, 40, 45 }), string.Join(",", curve));
+    var nemesisHealth = hunters.Select(c => { var s = run.NewRun(c, 4); s.Wins = 7; s.Bosses[7] = nemesis[c]; return run.BossHealth(s); }).ToList();
+    var early = run.NewRun("ROGUE", 4);
+    Check("RG3.5 boss Health is printed in every round: the nemeses 75/60/50/60 in round 8, round 1's boss its own card's",
+        nemesisHealth.SequenceEqual(new[] { 75, 60, 50, 60 }) && run.BossHealth(early) == printed[early.Bosses[0]], string.Join(",", nemesisHealth));
+    var mana = new List<int>();
+    var m = run.NewRun("MAGE", 5);
+    for (int w = 0; w <= 7; w++) { m.Wins = w; mana.Add(run.BossManaBonus(m)); }
+    Check("RG3.6 BossManaBonus is 2 only in round 8 (owner Q10)", mana.SequenceEqual(new[] { 0, 0, 0, 0, 0, 0, 0, 2 }), string.Join(",", mana));
+    // Hunter-only offers: every offer of every pick, 4 hunters x 50 seeds, taking a different offer each time.
+    var foreign = new List<string>();
+    int seen = 0;
+    foreach (var c in hunters)
+    {
+        var titles = new HashSet<string>(d.BucketsOf(c).Select(b => b.Title));
+        for (int seed = 1; seed <= 50; seed++)
+        {
+            var s = run.NewRun(c, seed);
+            int k = 0;
+            while (s.Active)
+            {
+                if (s.Phase == RetailPhase.Picks)
+                {
+                    foreach (var id in s.PendingTreasure?.Offered ?? new List<string>())
+                    {
+                        seen++;
+                        var e = d.FindTreasureEntry(id);
+                        if (e == null || e.Classes.Count > 0 && !e.Classes.Contains(c)) foreign.Add(c + "/" + seed + " " + id);
+                    }
+                    foreach (var b in s.PendingLoot)
+                        if (!b.IsDrop && !titles.Contains(b.Title)) foreign.Add(c + "/" + seed + " crate " + b.Title);
+                    if (s.PendingTreasure != null) run.PickTreasure(s, k % s.PendingTreasure.Offered.Count);
+                    if (s.PendingLoot.Count > 0) run.PickLoot(s, k % s.PendingLoot.Count);
+                    k++;
+                    continue;
+                }
+                Win(s);
+            }
+        }
+    }
+    Check("RG3.7 4 hunters x 50 seeds, every pick: treasures and passives are general or the hunter's own, crates the hunter's own (a Tess run never sees Darius, Shaw or Toki)",
+        foreign.Count == 0 && seen > 0, seen + " treasure options; " + string.Join("; ", foreign.Take(4)));
+    // Boss drops (owner Q4, Open O2 reading): after a win over Sazzmi in round 3, loot offer 3 is her card.
+    var dr = run.NewRun("ROGUE", 12);
+    dr.Bosses[2] = "gila_29_sazzmi";
+    if (dr.Bosses.Take(2).Contains("gila_29_sazzmi")) dr.Bosses[dr.Bosses.IndexOf("gila_29_sazzmi")] = "gila_20_mangy_wolf";
+    Win(dr); TakeFirst(dr); Win(dr); TakeFirst(dr); Win(dr);
+    Check("RG3.8 a win over Sazzmi in round 3: loot offers 1-2 are crates, offer 3 is [GILA_BOSS_29t] with no title (a drop)",
+        dr.Phase == RetailPhase.Picks && dr.PendingLoot.Count == 3 && dr.PendingLoot[2].IsDrop && dr.PendingLoot[2].Cards.SequenceEqual(new[] { "GILA_BOSS_29t" })
+            && !dr.PendingLoot[0].IsDrop && !dr.PendingLoot[1].IsDrop,
+        string.Join(" | ", dr.PendingLoot.Select(b => (b.Title ?? "drop") + ":" + string.Join(",", b.Cards))));
+    var stored = new RetailAdventureSave();
+    stored.For("GIL", 5).Run = dr;
+    string text = RetailAdventureStore.Text(stored);
+    var back = ((RetailAdventureSave)new System.Xml.Serialization.XmlSerializer(typeof(RetailAdventureSave)).Deserialize(new StringReader(text))).For("GIL", 5).Run;
+    Check("RG3.9 a restart before the pick (the save read back) shows the same offers, the drop still a drop",
+        back.PendingLoot.Count == 3 && back.PendingLoot.Select(b => b.Title + ":" + string.Join(",", b.Cards)).SequenceEqual(dr.PendingLoot.Select(b => b.Title + ":" + string.Join(",", b.Cards)))
+            && back.PendingLoot[2].IsDrop && back.PendingTreasure.Offered.SequenceEqual(dr.PendingTreasure.Offered));
+    run.PickTreasure(dr, 0);
+    int before = dr.Deck.Count(x => x == "GILA_BOSS_29t");
+    run.PickLoot(dr, 2);
+    Check("RG3.10 picking the drop adds GILA_BOSS_29t to the deck once", before == 0 && dr.Deck.Count(x => x == "GILA_BOSS_29t") == 1 && dr.Phase == RetailPhase.PreMatch);
+    var held = run.NewRun("ROGUE", 12);
+    held.Bosses[0] = "gila_29_sazzmi";
+    if (held.Bosses.Skip(1).Contains("gila_29_sazzmi")) held.Bosses[held.Bosses.LastIndexOf("gila_29_sazzmi")] = "gila_20_mangy_wolf";
+    held.Deck.Add("GILA_BOSS_29t");
+    Win(held);
+    Check("RG3.11 a run that already holds the drop card is offered three crates instead", held.PendingLoot.Count == 3 && held.PendingLoot.All(b => !b.IsDrop));
+    var last = run.NewRun("WARRIOR", 13);
+    last.Bosses[7] = "gila_57_raeth";
+    for (int r = 0; r < 7; r++) { if (last.Bosses[r] == "gila_57_raeth") last.Bosses[r] = "gila_20_mangy_wolf"; }
+    for (int r = 0; r < 8; r++) { Win(last); TakeFirst(last); }
+    Check("RG3.12 a round-8 boss with a drop (Raeth) opens nothing: the run is won with no offer",
+        last.Phase == RetailPhase.Won && last.PendingLoot.Count == 0 && last.PendingTreasure == null && !last.Deck.Contains("GILA_BOSS_57t"));
+    RetailPhase EndOf(DungeonRunOutcome o) { var s = run.NewRun("HUNTER", 14); run.BeginMatch(s); run.RecordOutcome(s, o, null); return s.Phase; }
+    var tieRun = run.NewRun("HUNTER", 14); run.BeginMatch(tieRun); run.RecordOutcome(tieRun, DungeonRunOutcome.Tie, null);
+    Check("RG3.13 a tie, a loss and a concession end the run (owner Q10: a tie is a loss), LostTo the round's boss",
+        EndOf(DungeonRunOutcome.Tie) == RetailPhase.Lost && EndOf(DungeonRunOutcome.Loss) == RetailPhase.Lost && EndOf(DungeonRunOutcome.Concede) == RetailPhase.Lost
+            && tieRun.LostTo == tieRun.Bosses[0]);
+    var rec = new RetailAdventureSave().For("GIL", 5);
+    rec.Run = run.NewRun("MAGE", 15);
+    var grants = new List<RetailGrant>();
+    for (int r = 0; r < 8; r++)
+    {
+        run.BeginMatch(rec.Run);
+        var f = RetailProgressRules.RecordFight(run, rec, DungeonRunOutcome.Win, null, null, null);
+        grants.AddRange(f.Grants);
+        TakeFirst(rec.Run);
+    }
+    Check("RG3.14 a won run gives one crown for its hunter, RunWins 1 and 8 boss wins; no card back (that is the Final Challenge's)",
+        rec.Run.Phase == RetailPhase.Won && rec.Progress.Crowns.SequenceEqual(new[] { "MAGE" }) && rec.Progress.RunWinsOf("MAGE") == 1
+            && rec.Progress.BossWinsOf("MAGE") == 8 && grants.Count == 0 && !rec.Progress.CardBackGranted);
+    var lost = new RetailAdventureSave().For("GIL", 5);
+    lost.Run = run.NewRun("ROGUE", 16);
+    run.BeginMatch(lost.Run);
+    RetailProgressRules.RecordFight(run, lost, DungeonRunOutcome.Loss, null, null, null);
+    Check("RG3.15 a lost run gives no crown and no run win", lost.Progress.Crowns.Count == 0 && lost.Progress.RunWins.Count == 0);
+    var planBad = new List<string>();
+    foreach (var c in hunters)
+    {
+        var s = run.NewRun(c, 17);
+        var row = d.FindClass(c);
+        var p = run.BuildPlan(s);
+        var boss = shared.Boss(s.Bosses[0]);
+        if (p.PlayerHero.Id != row.Hero) planBad.Add(c + " hero " + p.PlayerHero.Id);
+        if (p.PlayerHeroPowerId != row.Power) planBad.Add(c + " power " + p.PlayerHeroPowerId);
+        if (p.PlayerHeroHealth != 10) planBad.Add(c + " Health " + p.PlayerHeroHealth);
+        if (!p.PlayerDeck.Select(x => x.Id).SequenceEqual(row.Starter)) planBad.Add(c + " deck");
+        if (p.PlayerTreasures.Count != 0) planBad.Add(c + " treasures");
+        if (p.BossHero.Id != boss.HeroCard || p.BossHealth != printed[boss.Id] || p.BossStartManaBonus != 0) planBad.Add(c + " boss " + p.BossHero.Id + "/" + p.BossHealth);
+        if (!p.BossDeck.Select(x => x.Id).OrderBy(x => x).SequenceEqual(run.BossDeckOf(boss).OrderBy(x => x))) planBad.Add(c + " boss deck");
+        if (!p.NoCoin) planBad.Add(c + " coin");
+    }
+    Check("RG3.16 the round-1 plan per hunter: the hunter's hero and power, Health 10, the starter, no treasures; the boss's card, printed Health, deck, no extra Mana; no Coin",
+        planBad.Count == 0, string.Join("; ", planBad));
+    var r8 = run.NewRun("WARRIOR", 18);
+    r8.Wins = 7;
+    var p8 = run.BuildPlan(r8);
+    Check("RG3.17 the round-8 plan: Health 45, the boss 2 extra Mana", p8.PlayerHeroHealth == 45 && p8.BossStartManaBonus == 2);
+    // Darius starts with his two Cannons, one at each edge of the board (owner Q8: the engine's existing start).
+    var ds = run.NewRun("WARRIOR", 19);
+    var dp = run.BuildPlan(ds);
+    var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = RetailRun.MatchSeed(ds), Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+        FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+    DungeonRunSetup.Configure(cfg, dp);
+    var g = new SabberStoneCore.Model.Game(cfg);
+    g.StartGame();
+    DungeonRunSetup.ApplyAfterStart(g, dp);
+    g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player1, new List<int>()));
+    g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player2, new List<int>()));
+    g.MainBegin();
+    var board = g.Player1.BoardZone.Select(x => x.Card.Id).ToList();
+    Check("RG3.18 a Darius game starts with two Cannons (GILA_601), one at each board edge, and his power Fire!",
+        board.Count == 2 && board.All(x => x == "GILA_601") && g.Player1.Hero.HeroPower.Card.Id == "GILA_600p", string.Join(",", board));
+    var toki = run.NewRun("MAGE", 20);
+    var tp = run.BuildPlan(toki);
+    Check("RG3.19 a Toki plan: hero GILA_900h with Temporal Loop GILA_900p (no upgrade)",
+        tp.PlayerHero.Id == "GILA_900h" && tp.PlayerHeroPowerId == "GILA_900p");
 });
 
 // ------------------------------------------------------------ RG4 shared run behaviour (I1, M5, M7)
