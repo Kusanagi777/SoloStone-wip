@@ -661,7 +661,7 @@ the entries that pass with changed output were not investigated and no baseline 
   text drift of the fixed entries. Their baselines still hold the landing's output. Not rerun: the other `runs.sh`
   entries, `bp.sh`, the hall. Record: the session scratchpad's `vfix/report.md`.
 
-### 3.9 Retail Monster Hunt (The Witchwood, `wip/retail-mh`; the plan's Task 13 completes this section)
+### 3.9 Retail Monster Hunt (The Witchwood, `wip/retail-mh`, 2026-12-05)
 
 Plan `docs/superpowers/plans/2026-12-05-monster-hunt-retail.md`; client map
 `docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md` ("GIL map"). Owner Open items O1-O8 are still open:
@@ -698,6 +698,54 @@ never inside a Dungeon Run session). Run the owner's live test with `UnlockEvery
    (GIL map §G).
 10. Temporal Loop (GIL map §H): the client plays the Rewind animation for the reset; nothing desyncs (plan live item 6).
 11. The Dungeon Run is unchanged: its playmat, class tray and picks behave as in 3.7's live test.
+
+Close-out (Task 13, 2026-12-05; review 0 Critical, 0 Important, 7 Minor, 2 of them PLAUSIBLE). Fixed:
+- A restart reaching the Final Challenge as a fault restaged the attempt; `RetailFinalChallenge.RecordOutcome` now
+  decides a restart first, so it loses the attempt (c-retail-gil RG5.6) (`e593068`).
+- Temporal Loop on turn 1 (the first-settle baseline) is pinned by engine-proof TL10 (`e593068`).
+- c-heroes H4 and c-enc-25 A7/B1/B2/B3/B6 pinned GILA_900h2 / GILA_900p as unscripted or rejected. They now pin
+  BOTA_BOSS_03h, and GILA_900p as partial (`ai:turn-rewind;run:adventure-heroes`; 9 missing / 4 partial; E25 rejects
+  DALA_740 and ULDA_607) (`7893b7c`).
+
+Results:
+- `tests/run.py`: 37 passed and 7 skipped, all for the environment. `progression-standard-batches` needs local carddb data.
+  `fx-harmony` needs mono. Five are client tier.
+- Plugin check: 0 errors on all three builds. The Mono guard passes.
+- `build-all`: 139 builds, 0 errors. `runs.sh 1 all` passes.
+- `same.sh` against `verify/baseline`. Every difference is one of these, or 3.8's open drift:
+  - c-retail-loot: RL3.33-36 and RL4.13-15.
+  - c-rules-9: T2/K1 KNOWN.
+  - O7: GILA_900p, GILA_506t and GILA_900h2 are now scripted. c-enc-model B14 now names GILA_900p's admission. c-admission
+    4117 -> 4118, c-treasures-F4 236 -> 237, c-content 907 -> 908, c-secretscan items 853 -> 855. c-review-F18 R8 quotes
+    the reworded GILA_900h curation note. c-catalog's ledger golden was updated in the chunk that scripted them.
+  - c-enc-model J13 predates the branch (`1a1afc0`, 3.8).
+
+Baselines to record (new entries): c-retail-gil (entry 79, 114/0) and c-enc-25 (42/0). Baselines to re-record, all for the
+lines above: c-retail-loot, c-rules-9, c-admission, c-treasures-F4, c-enc-model, c-content, c-secretscan and c-review-F18.
+Also re-record c-enc-25 L1/L4's replay if the owner wants the current tree.
+
+Shared behaviour names, for the next adventure:
+- `RunMatchPlan.NoCoin` (`GameConfig.NoCoin`).
+- `Unplayable` / `DropUnplayable`: a stored run that no longer builds is deleted, not lost.
+- `BossOf`: a boss's forms are one boss.
+- `runRules`: records only.
+
+Not run here (client tier, needs the owner's PC):
+- native-match R7, plus a live mouse drag of GILA_900h2 and the Final Challenge hero cards.
+- native-bindings, after `tool bindings --write` for the six newly patched members (`plugin/client-bindings.txt` is
+  interim).
+- engine-proof-client.
+- There is no TemporalLoopTransportProof; live item 10 covers the reset.
+
+Provisional: O1-O8 (owner Open items) and Bandage readying only minions that attacked (ledgered, no source).
+
+Known deviations:
+- The HUB hop at a run's start and end, and also after a Rewind or Alternate Timeline restart, which waits for Play on the
+  playmat (retail restarted at once).
+- Back and Escape on the Final Challenge screen go to the HUB.
+- The Hagatha sign leads to the HUB.
+- The card back popup is held in memory: a restart before the next visit loses the popup, but the card back stays owned.
+- Unverified (PLAUSIBLE): after the Final Challenge win the chest may show open without its unlock animation (live item 7).
 
 ## 4. Build and test in the cloud
 
