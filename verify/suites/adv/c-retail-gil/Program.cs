@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using SabberStoneCore.CardSets.DungeonRun;
+
+// c-retail-gil: the retail Monster Hunt (The Witchwood, GIL 423) rules, data and saves, headless
+// (plan docs/superpowers/plans/2026-12-05-monster-hunt-retail.md).
+//   RG1  the shipped run definition (data/retail-adventures/gil-v1.json + buckets.json "Monster Hunt") parses, carries the
+//        research values and the owner's rulings of 2026-12-05, and validates against the shared encounters
+var shared = Sched9.Load();
+string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
+string gilJson = R("retail-adventures/gil-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
+RetailAdventureData Load() => RetailAdventureData.Parse(gilJson, bucketsJson);
+
+int failures = 0, passes = 0;
+void Check(string name, bool ok, string detail = "")
+{
+    if (ok) passes++; else failures++;
+    Console.WriteLine((ok ? "PASS " : "FAIL ") + name + (detail.Length > 0 ? "  (" + detail + ")" : ""));
+}
+void Note(string text) => Console.WriteLine("NOTE " + text);
+void Guard(string name, Action body)
+{
+    try { body(); }
+    catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
+}
+
+// The number of open owner questions the file still carries as provisional entries (plan Open O2, O4). Lowered as rulings land.
+const int OpenQuestions = 2;
+// The cards Task 3 and Task 4 script: until then the validator reports exactly these (Task 4 empties the list).
+string[] unscripted = { "GILA_506t", "GILA_900p", "GILA_900h2" };
+string[] hunters = { "ROGUE", "WARRIOR", "HUNTER", "MAGE" };
+var nemesis = new Dictionary<string, string>
+{
+    ["ROGUE"] = "gila_60_shivers", ["WARRIOR"] = "gila_59_godfrey", ["HUNTER"] = "gila_49_glinda", ["MAGE"] = "gila_48_infinite_toki",
+};
+string[] sharedFinal = { "gila_55_azalina", "gila_39_forlorn_lovers", "gila_24_groddo", "gila_57_raeth", "gila_33_scarecrow" };
+// Research section 1: every pool boss's printed Health (its client hero card).
+var printed = new Dictionary<string, int>
+{
+    ["gila_20_mangy_wolf"] = 15, ["gila_65_gobbles"] = 10, ["gila_21_rottooth"] = 15,
+    ["gila_45_sthara"] = 40, ["gila_22_willie"] = 25, ["gila_44_sezavo"] = 20, ["gila_31_gnarlroot"] = 30, ["gila_36_griselda"] = 30,
+    ["gila_32_niira"] = 25, ["gila_38_cozzlewurt"] = 15, ["gila_66_mute"] = 25,
+    ["gila_43_damph"] = 35, ["gila_23_grubb"] = 50, ["gila_29_sazzmi"] = 35, ["gila_37_wharrgarbl"] = 30,
+    ["gila_42_baran"] = 30, ["gila_30_gretta"] = 30, ["gila_41_brushwood"] = 60, ["gila_35_chupacabran"] = 30, ["gila_52_pete"] = 40,
+    ["gila_51_garrow"] = 40, ["gila_58_grum"] = 40, ["gila_34_havnixx"] = 40, ["gila_25_ivan"] = 25, ["gila_68_rancel"] = 40,
+    ["gila_67_hannigul"] = 40, ["gila_63_sephira"] = 40, ["gila_47_shudderwock"] = 50, ["gila_40_splintergraft"] = 40, ["gila_64_winslow"] = 40,
+    ["gila_62_gustave"] = 50,
+    ["gila_55_azalina"] = 50, ["gila_54_cragtorr"] = 40, ["gila_56_face_collector"] = 60, ["gila_39_forlorn_lovers"] = 70,
+    ["gila_26_gnomenapper"] = 40, ["gila_24_groddo"] = 30, ["gila_50_whisperer"] = 25, ["gila_46_vitus"] = 40,
+    ["gila_27_experiment_3c"] = 60, ["gila_57_raeth"] = 60, ["gila_33_scarecrow"] = 40,
+    ["gila_60_shivers"] = 75, ["gila_59_godfrey"] = 60, ["gila_49_glinda"] = 50, ["gila_48_infinite_toki"] = 60,
+};
+
+// ------------------------------------------------------------ RG1 the run definition
+Guard("RG1", () =>
+{
+    var d = Load();
+    Note("gil-v1.json: " + d.Classes.Count + " classes, " + d.Rounds.Count + " rounds, " + d.Buckets.Count + " buckets, "
+        + d.TreasurePools.Sum(p => p.Value.Count) + " treasures, " + d.Sources.Count + " sources, " + d.SourceRefs.Count + " source references");
+    Check("RG1.1 identity: GIL, AdventureDbId 423, mode 5, AdventureData 1159, boss card back 131",
+        d.Id == "GIL" && d.AdventureDbId == 423 && d.ModeId == 5 && d.AdventureDataId == 1159 && d.BossCardBack == 131);
+    Check("RG1.2 the four hunters in the client's sort order (Tess ROGUE 7, Darius WARRIOR 10, Shaw HUNTER 3, Toki MAGE 4) with their heroes, powers and guest heroes",
+        d.Classes.Select(c => c.Class).SequenceEqual(hunters) && d.Classes.Select(c => c.TagClass).SequenceEqual(new[] { 7, 10, 3, 4 })
+            && d.Classes.Select(c => c.Hero).SequenceEqual(new[] { "GILA_500h3", "GILA_600h", "GILA_400h", "GILA_900h" })
+            && d.Classes.Select(c => c.Power).SequenceEqual(new[] { "GILA_500p2", "GILA_600p", "GILA_400p", "GILA_900p" })
+            && d.Classes.Select(c => c.GuestHero).SequenceEqual(new[] { 3, 1, 2, 4 })
+            && d.Classes.Select(c => c.Name).SequenceEqual(new[] { "Tess Greymane", "Darius Crowley", "Houndmaster Shaw", "Toki, Time-Tinker" }),
+        string.Join(",", d.Classes.Select(c => c.Class + ":" + c.Hero + ":" + c.Power + ":" + c.GuestHero)));
+    Check("RG1.3 every starter is 10 distinct ids (research section 3); no class has an upgraded power",
+        d.Classes.All(c => c.Starter.Count == 10 && c.Starter.Distinct().Count() == 10 && c.UpgradedPower == null)
+            && d.FindClass("WARRIOR").Starter.Contains("GILA_604") && d.FindClass("HUNTER").Starter.Contains("GIL_607t"),
+        string.Join(",", d.Classes.Select(c => c.Class + ":" + c.Starter.Count)));
+    Check("RG1.4 Health 10, +5 per win (45 for the eighth boss)", d.Health.Start == 10 && d.Health.PerWin == 5 && d.Health.Start + 7 * d.Health.PerWin == 45);
+    var sizes = hunters.ToDictionary(c => c, c => d.Rounds.Select(r => RetailRun.PoolFor(r, c).Count).ToList());
+    Check("RG1.5 eight rounds; for every hunter the pools hold 3 / 8 / 12 / 16 / 16 / 8 / 11 / 6 encounters",
+        d.Rounds.Count == 8 && hunters.All(c => sizes[c].SequenceEqual(new[] { 3, 8, 12, 16, 16, 8, 11, 6 })),
+        string.Join(" ", hunters.Select(c => c + ":" + string.Join(",", sizes[c]))));
+    Check("RG1.6 round 8 is exactly the hunter's nemesis plus the five shared bosses (owner Q1); only round 8 has class pools",
+        hunters.All(c => RetailRun.PoolFor(d.Rounds[7], c).OrderBy(x => x).SequenceEqual(sharedFinal.Append(nemesis[c]).OrderBy(x => x)))
+            && d.Rounds[7].Pool.SequenceEqual(sharedFinal) && d.Rounds.Take(7).All(r => r.ClassPools.Count == 0));
+    var gil = shared.Bosses.Where(b => b.IsEncounter && b.Provenance == "GIL").Select(b => b.Id).ToList();
+    var union = d.Rounds.SelectMany(r => r.Pool.Concat(r.ClassPools.Values.SelectMany(p => p))).Distinct().ToList();
+    Check("RG1.7 the union of the pools and class pools is the 46 GIL encounters; gila_61_hagatha is in none",
+        union.Count == 46 && union.All(gil.Contains) && gil.Count == 47 && !union.Contains("gila_61_hagatha") && gil.Contains("gila_61_hagatha"),
+        "union " + union.Count + ", GIL encounters " + gil.Count);
+    Check("RG1.8 bossManaBonus is 2 on round 8 only (owner Q10)", d.Rounds.Take(7).All(r => r.BossManaBonus == 0) && d.Rounds[7].BossManaBonus == 2);
+    var wrongHealth = union.Where(id => !printed.TryGetValue(id, out int h) || RetailRun.PrintedHealth(shared.Boss(id)) != h)
+        .Select(id => id + "=" + RetailRun.PrintedHealth(shared.Boss(id))).ToList();
+    Check("RG1.9 boss Health is printed (owner Q2) and equals research section 1 for every pool boss (nemeses 75/60/50/60, Pete 40)",
+        d.BossHealthRule == "printed" && d.Rounds.All(r => r.BossHealth == null) && printed.Count == 46 && wrongHealth.Count == 0, string.Join(",", wrongHealth));
+    Check("RG1.10 picks are exactly (1,passive) (3,treasure) (5,passive) (7,treasure); offers of 3 distinct, owned excluded (owner Q10)",
+        d.Picks.Select(p => p.AfterRound + ":" + p.Kind).SequenceEqual(new[] { "1:passive", "3:treasure", "5:passive", "7:treasure" })
+            && d.TreasureOffer.Options == 3 && d.TreasureOffer.Distinct && d.TreasureOffer.ExcludeOwned);
+    var passives = d.TreasurePools["passives"];
+    var treasures = d.TreasurePools["treasures"];
+    string PerClass(List<RetailTreasureEntry> pool) => string.Join(",", hunters.Select(c => pool.Count(t => t.Classes.SequenceEqual(new[] { c }))));
+    Check("RG1.11 21 passives (13 general + Tess 2, Darius 3, Shaw 1, Toki 2) and 44 treasures (25 general + 5, 3, 5, 6); every hunter entry names one class",
+        passives.Count == 21 && treasures.Count == 44 && passives.Count(t => t.Classes.Count == 0) == 13 && treasures.Count(t => t.Classes.Count == 0) == 25
+            && passives.Concat(treasures).All(t => t.Classes.Count <= 1) && PerClass(passives) == "2,3,1,2" && PerClass(treasures) == "5,3,5,6",
+        "passives " + passives.Count + " (" + PerClass(passives) + "), treasures " + treasures.Count + " (" + PerClass(treasures) + ")");
+    Check("RG1.12 Bandage GILA_506t is the only card entry (no shared run treasure)",
+        passives.Concat(treasures).Where(t => t.Card).Select(t => t.Id).SequenceEqual(new[] { "GILA_506t" }) && shared.FindTreasure("GILA_506t") == null);
+    var titles = d.Buckets.Where(b => b.Class == "WARRIOR" || b.Class == "MAGE").ToDictionary(b => b.Class + ":" + b.Label, b => b.Title);
+    Check("RG1.13 44 buckets, 11 per hunter, every title resolved; Darius and Toki titles by name (both Legends kept apart)",
+        d.Buckets.Count == 44 && hunters.All(c => d.BucketsOf(c).Count() == 11) && d.Buckets.All(b => b.Title != null && b.Title.StartsWith("GILA_", StringComparison.Ordinal) && b.Members.Count > 0)
+            && d.Loot.Titles.Count == 22 && titles["WARRIOR:Legends"] == "GILA_Darius_08" && titles["MAGE:Legends"] == "GILA_Toki_05"
+            && titles["WARRIOR:Berserker"] == "GILA_Darius_01" && titles["MAGE:BOOM!"] == "GILA_Toki_11" && d.Buckets.Select(b => b.Title).Distinct().Count() == 44);
+    Check("RG1.14 loot (owner Q10 as DR Q8): 3 distinct crates of 3 cards, duplicates allowed, synergy 1 + 1 per shared card, no neutral crates, no round scaling",
+        d.Loot.Offers == 3 && d.Loot.CardsPerBundle == 3 && d.Loot.DistinctBuckets && d.Loot.Duplicates && d.Loot.Weighting == "synergy"
+            && d.Loot.SynergyBase == 1 && d.Loot.SynergyPerSharedCard == 1 && !d.Loot.NeutralBuckets && !d.Loot.RoundScaling && d.Loot.BucketSource == "buckets.json#Monster Hunt");
+    var drops = new Dictionary<string, string>
+    {
+        ["gila_23_grubb"] = "GILA_BOSS_23t", ["gila_26_gnomenapper"] = "GILA_BOSS_26t2", ["gila_27_experiment_3c"] = "GILA_BOSS_27t",
+        ["gila_29_sazzmi"] = "GILA_BOSS_29t", ["gila_33_scarecrow"] = "GILA_BOSS_33t", ["gila_35_chupacabran"] = "GILA_BOSS_35t",
+        ["gila_37_wharrgarbl"] = "GILA_BOSS_37t", ["gila_43_damph"] = "GILA_BOSS_43t", ["gila_57_raeth"] = "GILA_BOSS_57t",
+    };
+    Check("RG1.15 nine boss drops (research section 5), each sourced to owner Q4",
+        d.BossDrops.Count == 9 && drops.All(p => d.BossDrops.TryGetValue(p.Key, out var dr) && dr.Card == p.Value)
+            && d.BossDrops.Values.All(dr => d.Sources[dr.Source].StartsWith("owner 2026-12-05 Q4", StringComparison.Ordinal)));
+    var fc = d.FinalChallenge;
+    Check("RG1.16 the Final Challenge: mode 6, row 1162, Hagatha, Shaw (GILA_400h, GILA_400p) at 20 Health with 12 cards and 3 opening passives",
+        fc != null && fc.ModeId == 6 && fc.AdventureDataId == 1162 && fc.Encounter == "gila_61_hagatha" && fc.Hero == "GILA_400h" && fc.Power == "GILA_400p"
+            && fc.Health == 20 && fc.Deck.Count == 12 && fc.OpeningPassives.SequenceEqual(new[] { "LOOTA_801", "GILA_415", "GILA_506" })
+            && fc.BossManaBonus == 0 && fc.Gate == RetailAdventureData.GateAllClassesWon);
+    Check("RG1.17 three hero cards in the order Toki, Darius, Tess, each with 12 cards and 3 passives (research section 7)",
+        fc != null && fc.HeroCards.Select(h => h.Hero).SequenceEqual(new[] { "GILA_900h2", "GILA_600h2", "GILA_500h4" })
+            && fc.HeroCards.All(h => h.Deck.Count == 12 && h.Passives.Count == 3)
+            && fc.HeroCards[0].Passives.SequenceEqual(new[] { "GILA_913", "GILA_813", "LOOTA_825" })
+            && fc.HeroCards[1].Passives.SequenceEqual(new[] { "GILA_603", "GILA_607", "GILA_805" })
+            && fc.HeroCards[2].Passives.SequenceEqual(new[] { "GILA_513", "GILA_511", "LOOTA_832" }));
+    Check("RG1.18 owner rulings: uniform draw, no weights, no repeats, tie a loss, client gate (Q10); no Coin (I1), unbuildable runs trashed (M5)",
+        d.BossDrawWeighting == "uniform" && d.Rounds.All(r => r.Weights.Count == 0) && !d.BossesRepeat && d.Tie == "loss" && d.EntryGate == "client"
+            && d.RunRules.Coin == RetailAdventureData.CoinNone && d.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash);
+    Check("RG1.19 restarts left out until Open O1; bossDecks and admissionLifts empty until Task 3",
+        d.Restarts == null && d.BossDecks.Count == 0 && d.AdmissionLifts.Count == 0);
+    Check("RG1.20 rewards: a crown per hunter, the Monster Hunter card back 131 for the Final Challenge win, nothing owed (Q10)",
+        d.Rewards.CrownPerClass && d.Rewards.CardBack != null && d.Rewards.CardBack.Id == 131 && d.Rewards.CardBack.Name == "Monster Hunter"
+            && d.Rewards.CardBack.Condition == RetailAdventureData.ConditionFinalChallengeWon && d.Rewards.Owed.Count == 0);
+    var unresolved = d.SourceRefs.Where(r => r.Value == null || !d.Sources.ContainsKey(r.Value)).Select(r => r.Key + "->" + r.Value).ToList();
+    var owner = d.Sources.Where(s => s.Value.StartsWith("owner ", StringComparison.Ordinal)).ToList();
+    Check("RG1.21 every source reference resolves, every source is a URL, a client row or an owner ruling, and every ruling is owner 2026-12-05",
+        unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource) && d.SourceRefs.Count > 30
+            && owner.Count == 8 && owner.All(s => s.Value.StartsWith("owner 2026-12-05 ", StringComparison.Ordinal)), string.Join("; ", unresolved));
+    Check("RG1.22 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bossDrops)",
+        d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops" }),
+        string.Join(" | ", d.Provisional.Select(p => p.Path)));
+    var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
+    Check("RG1.23 Validate with clientKnows = _ => true reports only the cards Tasks 3-4 script (" + string.Join(", ", unscripted) + "), one error each",
+        errors.Count == unscripted.Length && unscripted.All(id => errors.Count(e => e.Contains(id + " ")) == 1),
+        string.Join(" | ", errors.Take(12)) + (errors.Count > 12 ? " | ... " + errors.Count : ""));
+
+    // Negative cases, each on its own in-memory copy.
+    var bad1 = Load();
+    bad1.Rounds[7].ClassPools["ROGUE"] = new List<string> { "gila_99_none" };
+    var e1 = RetailAdventureValidator.Validate(bad1, shared, _ => true);
+    Check("RG1.24 a class pool naming gila_99_none gives an error containing it", e1.Any(e => e.Contains("gila_99_none")), string.Join(" | ", e1));
+    var bad2 = Load();
+    bad2.Rounds[7].ClassPools["DRUID"] = new List<string> { "gila_60_shivers" };
+    var e2 = RetailAdventureValidator.Validate(bad2, shared, _ => true);
+    Check("RG1.25 a class pool for a class the data does not list gives an error naming it", e2.Any(e => e.Contains("DRUID")), string.Join(" | ", e2));
+    var bad3 = Load();
+    bad3.BossDrops["gila_61_hagatha"] = new RetailBossDrop { Card = "GILA_BOSS_23t", Source = "owner-q4" };
+    var e3 = RetailAdventureValidator.Validate(bad3, shared, _ => true);
+    Check("RG1.26 a drop for an encounter in no pool gives an error", e3.Any(e => e.Contains("gila_61_hagatha") && e.Contains("not an encounter of any round")), string.Join(" | ", e3));
+    var bad4 = Load();
+    bad4.FinalChallenge.Encounter = "gila_57_raeth";
+    var e4 = RetailAdventureValidator.Validate(bad4, shared, _ => true);
+    Check("RG1.27 a Final Challenge encounter that is also a round's gives an error", e4.Any(e => e.Contains("final challenge") && e.Contains("gila_57_raeth")), string.Join(" | ", e4));
+    var bad5 = Load();
+    bad5.FinalChallenge.Gate = "sometime";
+    var e5 = RetailAdventureValidator.Validate(bad5, shared, _ => true);
+    Check("RG1.28 an unknown Final Challenge gate gives an error", e5.Any(e => e.Contains("gate") && e.Contains("sometime")), string.Join(" | ", e5));
+    string missing = null;
+    try { RetailAdventureData.Parse(gilJson.Replace("\"WARRIOR:Legends\"", "\"WARRIOR:Legend\""), bucketsJson); }
+    catch (InvalidDataException ex) { missing = ex.Message; }
+    Check("RG1.29 a bucket with neither labelCardId nor a title throws naming its label", missing != null && missing.Contains("WARRIOR:Legends"), missing ?? "no throw");
+    string coin = null;
+    try { RetailAdventureData.Parse(gilJson.Replace("\"coin\": \"none\"", "\"coin\": \"sometimes\""), bucketsJson); }
+    catch (InvalidDataException ex) { coin = ex.Message; }
+    Check("RG1.30 an unknown runRules.coin throws naming the key", coin != null && coin.Contains("runRules.coin"), coin ?? "no throw");
+
+    // The Dungeon Run's file under the same parser: every new key absent means today's behaviour.
+    var loot = RetailAdventureData.Parse(lootJson, bucketsJson);
+    Check("RG1.31 loot-v1.json: no class pools, titles, drops, lifts, restarts or final challenge; run rules default and block; PoolFor is the pool",
+        loot.Rounds.All(r => r.ClassPools.Count == 0 && RetailRun.PoolFor(r, "MAGE").SequenceEqual(r.Pool)) && loot.Loot.Titles.Count == 0
+            && loot.BossDrops.Count == 0 && loot.AdmissionLifts.Count == 0 && loot.Restarts == null && loot.FinalChallenge == null
+            && loot.RunRules.Coin == RetailAdventureData.CoinDefault && loot.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableBlock
+            && loot.Classes.All(c => c.GuestHero == 0 && c.Name == null));
+});
+
+Console.WriteLine($"RESULT {passes} passed, {failures} failed");

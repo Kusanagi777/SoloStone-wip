@@ -1,0 +1,763 @@
+{
+  "schemaVersion": 1,
+  "adventure": "GIL",
+  "adventureDbId": 423,
+  "modeId": 5,
+  "adventureDataId": 1159,
+  "bossCardBack": 131,
+  "identitySource": "client-1159",
+  "classes": [
+    {
+      "class": "ROGUE",
+      "tagClass": 7,
+      "name": "Tess Greymane",
+      "hero": "GILA_500h3",
+      "power": "GILA_500p2",
+      "guestHero": 3,
+      "starter": [
+        "CS2_189",
+        "CS2_075",
+        "EX1_010",
+        "NEW1_018",
+        "GVG_043",
+        "EX1_554",
+        "GIL_827",
+        "EX1_129",
+        "CFM_653",
+        "EX1_134"
+      ],
+      "source": "w-mh-starting-decks",
+      "tagClassSource": "client-guest-heroes",
+      "heroSource": "client-guest-heroes",
+      "powerSource": "client-hunter-powers",
+      "guestHeroSource": "client-guest-heroes"
+    },
+    {
+      "class": "WARRIOR",
+      "tagClass": 10,
+      "name": "Darius Crowley",
+      "hero": "GILA_600h",
+      "power": "GILA_600p",
+      "guestHero": 1,
+      "starter": [
+        "CS2_188",
+        "GILA_604",
+        "AT_082",
+        "EX1_393",
+        "EX1_603",
+        "GIL_155",
+        "AT_064",
+        "LOE_022",
+        "AT_065",
+        "OG_218"
+      ],
+      "source": "w-mh-starting-decks",
+      "tagClassSource": "client-guest-heroes",
+      "heroSource": "client-guest-heroes",
+      "powerSource": "client-hunter-powers",
+      "guestHeroSource": "client-guest-heroes",
+      "starterAlsoSource": "hp-darius"
+    },
+    {
+      "class": "HUNTER",
+      "tagClass": 3,
+      "name": "Houndmaster Shaw",
+      "hero": "GILA_400h",
+      "power": "GILA_400p",
+      "guestHero": 2,
+      "starter": [
+        "OG_179",
+        "OG_061",
+        "GIL_558",
+        "UNG_915",
+        "GIL_607t",
+        "OG_292",
+        "EX1_539",
+        "EX1_538",
+        "DS1_070",
+        "GIL_528"
+      ],
+      "source": "w-mh-starting-decks",
+      "tagClassSource": "client-guest-heroes",
+      "heroSource": "client-guest-heroes",
+      "powerSource": "client-hunter-powers",
+      "guestHeroSource": "client-guest-heroes"
+    },
+    {
+      "class": "MAGE",
+      "tagClass": 4,
+      "name": "Toki, Time-Tinker",
+      "hero": "GILA_900h",
+      "power": "GILA_900p",
+      "guestHero": 4,
+      "starter": [
+        "EX1_277",
+        "KAR_036",
+        "EX1_082",
+        "UNG_941",
+        "UNG_846",
+        "GVG_003",
+        "AT_007",
+        "EX1_083",
+        "CS2_033",
+        "GVG_119"
+      ],
+      "source": "w-mh-starting-decks",
+      "tagClassSource": "client-guest-heroes",
+      "heroSource": "client-guest-heroes",
+      "powerSource": "client-hunter-powers",
+      "guestHeroSource": "client-guest-heroes"
+    }
+  ],
+  "health": {
+    "start": 10,
+    "perWin": 5,
+    "source": "w-mh"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "pool": [
+        "gila_20_mangy_wolf",
+        "gila_65_gobbles",
+        "gila_21_rottooth"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 2,
+      "pool": [
+        "gila_45_sthara",
+        "gila_22_willie",
+        "gila_44_sezavo",
+        "gila_31_gnarlroot",
+        "gila_36_griselda",
+        "gila_32_niira",
+        "gila_38_cozzlewurt",
+        "gila_66_mute"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 3,
+      "pool": [
+        "gila_45_sthara",
+        "gila_22_willie",
+        "gila_44_sezavo",
+        "gila_31_gnarlroot",
+        "gila_36_griselda",
+        "gila_32_niira",
+        "gila_38_cozzlewurt",
+        "gila_66_mute",
+        "gila_43_damph",
+        "gila_23_grubb",
+        "gila_29_sazzmi",
+        "gila_37_wharrgarbl"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 4,
+      "pool": [
+        "gila_42_baran",
+        "gila_30_gretta",
+        "gila_41_brushwood",
+        "gila_35_chupacabran",
+        "gila_52_pete",
+        "gila_51_garrow",
+        "gila_23_grubb",
+        "gila_58_grum",
+        "gila_34_havnixx",
+        "gila_25_ivan",
+        "gila_68_rancel",
+        "gila_67_hannigul",
+        "gila_63_sephira",
+        "gila_47_shudderwock",
+        "gila_40_splintergraft",
+        "gila_64_winslow"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 5,
+      "pool": [
+        "gila_42_baran",
+        "gila_30_gretta",
+        "gila_41_brushwood",
+        "gila_35_chupacabran",
+        "gila_52_pete",
+        "gila_51_garrow",
+        "gila_58_grum",
+        "gila_34_havnixx",
+        "gila_25_ivan",
+        "gila_68_rancel",
+        "gila_67_hannigul",
+        "gila_63_sephira",
+        "gila_47_shudderwock",
+        "gila_40_splintergraft",
+        "gila_64_winslow",
+        "gila_62_gustave"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 6,
+      "pool": [
+        "gila_55_azalina",
+        "gila_54_cragtorr",
+        "gila_56_face_collector",
+        "gila_39_forlorn_lovers",
+        "gila_26_gnomenapper",
+        "gila_24_groddo",
+        "gila_50_whisperer",
+        "gila_46_vitus"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 7,
+      "pool": [
+        "gila_55_azalina",
+        "gila_54_cragtorr",
+        "gila_56_face_collector",
+        "gila_39_forlorn_lovers",
+        "gila_26_gnomenapper",
+        "gila_24_groddo",
+        "gila_50_whisperer",
+        "gila_46_vitus",
+        "gila_27_experiment_3c",
+        "gila_57_raeth",
+        "gila_33_scarecrow"
+      ],
+      "bossManaBonus": 0,
+      "source": "w-mh-missions"
+    },
+    {
+      "round": 8,
+      "pool": [
+        "gila_55_azalina",
+        "gila_39_forlorn_lovers",
+        "gila_24_groddo",
+        "gila_57_raeth",
+        "gila_33_scarecrow"
+      ],
+      "classPools": {
+        "ROGUE": [
+          "gila_60_shivers"
+        ],
+        "WARRIOR": [
+          "gila_59_godfrey"
+        ],
+        "HUNTER": [
+          "gila_49_glinda"
+        ],
+        "MAGE": [
+          "gila_48_infinite_toki"
+        ]
+      },
+      "bossManaBonus": 2,
+      "source": "w-mh-missions",
+      "classPoolsSource": "owner-q1",
+      "manaSource": "owner-q10"
+    }
+  ],
+  "bossDraw": {
+    "weighting": "uniform",
+    "repeats": false,
+    "source": "owner-q10",
+    "repeatsSource": "owner-q10"
+  },
+  "bossHealth": {
+    "rule": "printed",
+    "source": "owner-q2"
+  },
+  "picks": [
+    {
+      "afterRound": 1,
+      "kind": "passive",
+      "pool": "passives",
+      "source": "w-mh"
+    },
+    {
+      "afterRound": 3,
+      "kind": "treasure",
+      "pool": "treasures",
+      "source": "w-mh"
+    },
+    {
+      "afterRound": 5,
+      "kind": "passive",
+      "pool": "passives",
+      "source": "w-mh"
+    },
+    {
+      "afterRound": 7,
+      "kind": "treasure",
+      "pool": "treasures",
+      "source": "w-mh"
+    }
+  ],
+  "treasureOffer": {
+    "options": 3,
+    "distinct": true,
+    "excludeOwned": true,
+    "source": "owner-q10"
+  },
+  "treasurePools": {
+    "source": "w-mh-treasures",
+    "passives": [
+      "GILA_814",
+      "LOOTA_801",
+      "GILA_805",
+      "GILA_813",
+      "GILA_506",
+      "LOOTA_831",
+      "LOOTA_824",
+      "GILA_415",
+      "GILA_607",
+      "LOOTA_800",
+      "LOOTA_825",
+      "LOOTA_803",
+      "LOOTA_804",
+      {
+        "id": "GILA_513",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_511",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_605",
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "GILA_603",
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "GILA_602",
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "GILA_414",
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "GILA_913",
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "GILA_911",
+        "classes": [
+          "MAGE"
+        ]
+      }
+    ],
+    "treasures": [
+      "GILA_806",
+      "GILA_817",
+      "GILA_825",
+      {
+        "id": "GILA_506t",
+        "card": true
+      },
+      "GILA_854",
+      "GILA_412",
+      "GILA_802",
+      "GILA_816a",
+      "GILA_827",
+      "GILA_852a",
+      "GILA_608",
+      "GILA_811",
+      "GILA_821a",
+      "GILA_851a",
+      "GILA_853b",
+      "GILA_810",
+      "GILA_508",
+      "GILA_801",
+      "GILA_803",
+      "GILA_824",
+      "GILA_820",
+      "GILA_804",
+      "GILA_826",
+      "GILA_850b",
+      "GILA_812",
+      {
+        "id": "GILA_510",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_501",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_507",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_503",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_509",
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "GILA_610",
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "GILA_611",
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "GILA_612",
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "GILA_413",
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "GILA_403",
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "GILA_411",
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "GILA_401",
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "GILA_410",
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "GILA_907",
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "GILA_903",
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "GILA_910",
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "GILA_901",
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "GILA_904",
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "GILA_906",
+        "classes": [
+          "MAGE"
+        ]
+      }
+    ]
+  },
+  "loot": {
+    "offers": 3,
+    "cardsPerBundle": 3,
+    "distinctBuckets": true,
+    "duplicates": true,
+    "bucketSource": "buckets.json#Monster Hunt",
+    "weighting": "synergy",
+    "synergyBase": 1,
+    "synergyPerSharedCard": 1,
+    "neutralBuckets": false,
+    "roundScaling": false,
+    "titles": {
+      "WARRIOR:Berserker": "GILA_Darius_01",
+      "WARRIOR:Pirates": "GILA_Darius_02",
+      "WARRIOR:Tactical": "GILA_Darius_03",
+      "WARRIOR:Attack!": "GILA_Darius_04",
+      "WARRIOR:Vanguard": "GILA_Darius_05",
+      "WARRIOR:Armory": "GILA_Darius_06",
+      "WARRIOR:Commander": "GILA_Darius_07",
+      "WARRIOR:Legends": "GILA_Darius_08",
+      "WARRIOR:Strike": "GILA_Darius_09",
+      "WARRIOR:Warcry": "GILA_Darius_10",
+      "WARRIOR:Dragonfire": "GILA_Darius_11",
+      "MAGE:Chaos": "GILA_Toki_01",
+      "MAGE:Wild Magic": "GILA_Toki_02",
+      "MAGE:Erratic Creatures": "GILA_Toki_03",
+      "MAGE:Frosty": "GILA_Toki_04",
+      "MAGE:Legends": "GILA_Toki_05",
+      "MAGE:Knowledge": "GILA_Toki_06",
+      "MAGE:Elementalist": "GILA_Toki_07",
+      "MAGE:Magical Friends": "GILA_Toki_08",
+      "MAGE:Lost Secrets": "GILA_Toki_09",
+      "MAGE:Mechanical": "GILA_Toki_10",
+      "MAGE:BOOM!": "GILA_Toki_11"
+    },
+    "source": "owner-q10",
+    "duplicatesSource": "w-mh",
+    "titlesSource": "client-loot-titles"
+  },
+  "tie": {
+    "rule": "loss",
+    "source": "owner-q10"
+  },
+  "entryGate": {
+    "rule": "client",
+    "source": "owner-q10"
+  },
+  "runRules": {
+    "coin": "none",
+    "unbuildableRun": "trash",
+    "source": "owner-i1",
+    "unbuildableRunSource": "owner-m5"
+  },
+  "rewards": {
+    "crownPerClass": true,
+    "crownSource": "w-mh",
+    "cardBack": {
+      "id": 131,
+      "name": "Monster Hunter",
+      "condition": "final-challenge-won",
+      "source": "client-1162",
+      "idSource": "client-1159"
+    },
+    "owed": [],
+    "source": "owner-q10"
+  },
+  "bossDrops": {
+    "gila_23_grubb": {
+      "card": "GILA_BOSS_23t",
+      "source": "owner-q4"
+    },
+    "gila_26_gnomenapper": {
+      "card": "GILA_BOSS_26t2",
+      "source": "owner-q4"
+    },
+    "gila_27_experiment_3c": {
+      "card": "GILA_BOSS_27t",
+      "source": "owner-q4"
+    },
+    "gila_29_sazzmi": {
+      "card": "GILA_BOSS_29t",
+      "source": "owner-q4"
+    },
+    "gila_33_scarecrow": {
+      "card": "GILA_BOSS_33t",
+      "source": "owner-q4"
+    },
+    "gila_35_chupacabran": {
+      "card": "GILA_BOSS_35t",
+      "source": "owner-q4"
+    },
+    "gila_37_wharrgarbl": {
+      "card": "GILA_BOSS_37t",
+      "source": "owner-q4"
+    },
+    "gila_43_damph": {
+      "card": "GILA_BOSS_43t",
+      "source": "owner-q4"
+    },
+    "gila_57_raeth": {
+      "card": "GILA_BOSS_57t",
+      "source": "owner-q4"
+    }
+  },
+  "finalChallenge": {
+    "modeId": 6,
+    "adventureDataId": 1162,
+    "encounter": "gila_61_hagatha",
+    "hero": "GILA_400h",
+    "power": "GILA_400p",
+    "health": 20,
+    "deck": [
+      "FP1_011",
+      "UNG_915",
+      "GVG_043",
+      "GIL_607t",
+      "NEW1_031",
+      "EX1_539",
+      "LOOT_077",
+      "EX1_534",
+      "OG_211",
+      "OG_249",
+      "GIL_667",
+      "FP1_012"
+    ],
+    "openingPassives": [
+      "LOOTA_801",
+      "GILA_415",
+      "GILA_506"
+    ],
+    "heroCards": [
+      {
+        "hero": "GILA_900h2",
+        "deck": [
+          "EX1_277",
+          "NEW1_012",
+          "UNG_941",
+          "BRM_002",
+          "OG_090",
+          "LOOT_106",
+          "CS2_028",
+          "EX1_559",
+          "AT_009",
+          "EX1_082",
+          "GVG_096",
+          "GVG_119"
+        ],
+        "passives": [
+          "GILA_913",
+          "GILA_813",
+          "LOOTA_825"
+        ]
+      },
+      {
+        "hero": "GILA_600h2",
+        "deck": [
+          "CS2_108",
+          "GIL_654",
+          "ICC_062",
+          "OG_218",
+          "FP1_021",
+          "EX1_407",
+          "GIL_683",
+          "AT_085",
+          "GIL_682",
+          "AT_090",
+          "FP1_012",
+          "AT_099"
+        ],
+        "passives": [
+          "GILA_603",
+          "GILA_607",
+          "GILA_805"
+        ]
+      },
+      {
+        "hero": "GILA_500h4",
+        "deck": [
+          "AT_060",
+          "EX1_611",
+          "EX1_536",
+          "OG_330",
+          "CFM_781",
+          "GIL_672",
+          "OG_080",
+          "KAR_070",
+          "UNG_064",
+          "EX1_044",
+          "GVG_114",
+          "KAR_711"
+        ],
+        "passives": [
+          "GILA_513",
+          "GILA_511",
+          "LOOTA_832"
+        ]
+      }
+    ],
+    "bossManaBonus": 0,
+    "gate": "all-classes-won",
+    "source": "w-hag",
+    "identitySource": "client-1162",
+    "heroSource": "client-scenario-2821",
+    "healthSource": "owner-q6",
+    "gateSource": "owner-q7",
+    "bossManaSource": "owner-q10"
+  },
+  "bossDecks": {},
+  "admissionLifts": [],
+  "provisional": [
+    {
+      "path": "loot.weighting",
+      "question": "Owner Q10 confirmed synergy-weighted crate offers as DR Q8; the reading applied is the Dungeon Run's provisional one (crate weight = 1 + distinct cards of the crate's pool already in the deck, three crates drawn without replacement). Confirm the reading (plan Open O4)."
+    },
+    {
+      "path": "bossDrops",
+      "question": "Owner Q4: after the win over a boss with a drop, one of the three offers of that round's pick is the boss's card. The reading applied: the last of the three loot offers after that win becomes the drop card (every round but the last has a loot pick). Confirm, or name the passive/treasure pick instead (plan Open O2)."
+    }
+  ],
+  "sources": {
+    "client-1159": "client ADVENTURE_DATA 1159 (adventureId 423, modeId 5, gameSaveDataServerKeyId 31, gameSaveDataClientKeyId 43, bossCardBackId 131)",
+    "client-1162": "client ADVENTURE_DATA 1162 (adventureId 423, modeId 6 Final Challenge, keys 31/43; rewardsDescription: Defeat Hagatha to earn the Monster Hunter card back)",
+    "client-guest-heroes": "client ADVENTURE_GUEST_HEROES 1-4 and GUEST_HERO 1-4 of adventure 423 (GILA_600h, GILA_400h, GILA_500h3, GILA_900h; unlockEvent 164) and the hero cards' TAG_CLASS",
+    "client-hunter-powers": "client CARD GILA_500h3/GILA_600h/GILA_400h/GILA_900h Hero Powers GILA_500p2/GILA_600p/GILA_400p/GILA_900p (CardDefs build 254477); no ADVENTURE_HERO_POWER rows",
+    "client-loot-titles": "client CARD GILA_Darius_01..11 and GILA_Toki_01..11 (crate title cards; names equal the buckets.json Monster Hunt labels)",
+    "client-scenario-2821": "client SCENARIO 2821 Battle of the Witchwood (wing 1650, mode 6, player1 hero GILA_400h, boss GILA_BOSS_61h)",
+    "hp-darius": "https://www.hearthpwn.com/guides/5518",
+    "w-mh": "https://hearthstone.wiki.gg/wiki/Monster_Hunt",
+    "w-mh-missions": "https://hearthstone.wiki.gg/wiki/Monster_Hunt#Missions",
+    "w-mh-starting-decks": "https://hearthstone.wiki.gg/wiki/Monster_Hunt#Starting_decks",
+    "w-mh-treasures": "https://hearthstone.wiki.gg/wiki/Monster_Hunt#Treasures",
+    "w-hag": "https://hearthstone.wiki.gg/wiki/Hagatha_the_Witch_(boss)",
+    "owner-q1": "owner 2026-12-05 Q1: round 8 is drawn uniformly from the hunter's own nemesis plus the five shared Level-8 bosses (Azalina, Forlorn Lovers, Groddo, Raeth, Scarecrow); other hunters' nemeses never",
+    "owner-q2": "owner 2026-12-05 Q2: a boss has the same Health (client hero card) and the same (wiki) deck in every round",
+    "owner-q4": "owner 2026-12-05 Q4: boss treasure drop: after the win over that boss, one of the three offers of that round's pick is the boss's card",
+    "owner-q6": "owner 2026-12-05 Q6: Final Challenge player Health 20 (Shaw's hero card in scenario 2821); hero cards add 5 Armor each",
+    "owner-q7": "owner 2026-12-05 Q7: Final Challenge entry: only the four hunter wins (plus the client's own adventure gate)",
+    "owner-q10": "owner 2026-12-05 Q10: uniform boss draw; no repeats; tie = loss; +2 Mana for round 8 and Hagatha; synergy-weighted bucket offers (as DR Q8); distinct unowned treasure options; hunter treasures/passives only for their hunter; client entry gate; no packs owed",
+    "owner-i1": "owner 2026-12-05 I1: the boss gets no Coin: the player always goes first, no Coin for anyone",
+    "owner-m5": "owner 2026-12-05 M5: a stored run that no longer builds is trashed (deleted; the player starts fresh), not recorded as a loss"
+  }
+}
