@@ -394,6 +394,53 @@ Guard("RL3", () =>
     var expectW = wb.Select(b => 1 + b.Members.Distinct(StringComparer.Ordinal).Count(wdeck.Contains)).ToList();
     Check("RL3.32 loot crate weight (Q8 reading): 1 + the distinct crate cards already in the deck, a doubled copy counting once",
         weights.SequenceEqual(expectW) && weights[0] >= 3 && weights.Min() >= 1, string.Join(",", weights));
+
+    // Owner 2026-12-05 I1 (research section 6 [W-DR]): the player always goes first and nobody gets The Coin. GameConfig.NoCoin
+    // and RunMatchPlan.NoCoin default off, so every other game still deals it.
+    SabberStoneCore.Model.Game Started(RunMatchPlan pl)
+    {
+        var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 5, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+            FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, pl);
+        var g = new SabberStoneCore.Model.Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, pl);
+        return g;
+    }
+    bool HasCoin(SabberStoneCore.Model.Entities.Controller c) => c.HandZone.Any(x => x.Card.Id == "GAME_005") || c.DeckZone.Any(x => x.Card.Id == "GAME_005");
+    var coinPlan = run.BuildPlan(run.NewRun("ROGUE", 11));
+    var g1 = Started(coinPlan);
+    var bossHand = g1.Player2.HandZone.Select(x => x.Id).ToList();
+    Check("RL3.33 the retail plan (owner I1): NoCoin; the player first with 3 cards; no Coin in either hand or deck; the boss holds 4 deck cards, all offered in its mulligan",
+        coinPlan.NoCoin && g1.FirstPlayer == g1.Player1 && g1.Player1.HandZone.Count == 3 && !HasCoin(g1.Player1) && !HasCoin(g1.Player2)
+            && bossHand.Count == 4 && g1.Player2.Choice != null && g1.Player2.Choice.Choices.OrderBy(x => x).SequenceEqual(bossHand.OrderBy(x => x)),
+        "boss hand " + string.Join(",", g1.Player2.HandZone.Select(x => x.Card.Id)));
+    coinPlan.NoCoin = false;
+    var g0 = Started(coinPlan);
+    Check("RL3.34 NoCoin is off by default (RunMatchPlan, GameConfig), and off the same plan deals the boss The Coin (5 cards)",
+        !new RunMatchPlan().NoCoin && !new SabberStoneCore.Config.GameConfig().NoCoin
+            && g0.Player2.HandZone.Count(x => x.Card.Id == "GAME_005") == 1 && g0.Player2.HandZone.Count == 5 && !HasCoin(g0.Player1));
+
+    // Owner 2026-12-05 M7: no repeats are counted per boss, so a boss's rank-1 and rank-2 encounters exclude each other.
+    var formPairs = new[] { "loot_04_sturmi/loot_27_sturmi", "loot_05_hamm/loot_28_hamm", "loot_06_blackseed/loot_29_blackseed",
+        "loot_11_mogark/loot_30_mogark", "loot_12_candlebeard/loot_31_candlebeard", "loot_19_gutmook/loot_33_gutmook" };
+    var sameBoss = d.Rounds.SelectMany(r => r.Pool).Distinct().GroupBy(run.BossOf).Where(gp => gp.Count() > 1)
+        .Select(gp => string.Join("/", gp.OrderBy(x => x, StringComparer.Ordinal))).OrderBy(x => x, StringComparer.Ordinal).ToList();
+    Check("RL3.35 a boss's forms are one boss (owner M7): exactly the six rank-1/rank-2 pairs share a boss", sameBoss.SequenceEqual(formPairs),
+        string.Join(",", sameBoss));
+    var formRepeats = new List<string>();
+    int formDrawn = 0;
+    var firstForms = new HashSet<string>(formPairs.Select(x => x.Split('/')[0]));
+    foreach (var cls in d.Classes)
+        for (int seed = 1; seed <= 300; seed++)
+        {
+            var x = run.NewRun(cls.Class, seed);
+            if (x.Bosses.Select(run.BossOf).Distinct().Count() != x.Bosses.Count || x.Bosses.Select((b, i) => d.Rounds[i].Pool.Contains(b)).Any(ok => !ok))
+                formRepeats.Add(cls.Class + "/" + seed + ": " + string.Join(",", x.Bosses));
+            if (x.Bosses.Take(5).Any(firstForms.Contains)) formDrawn++;
+        }
+    Check("RL3.36 9 classes x 300 seeds: no run holds two forms of one boss, each boss in its round's pool; rank-1 forms drawn in rounds 1-5 in some runs",
+        formRepeats.Count == 0 && formDrawn > 0, formRepeats.Count + " repeats, " + formDrawn + " runs with a rank-1 form; " + string.Join("; ", formRepeats.Take(3)));
 });
 
 // ------------------------------------------------------------ RL4 progress, rewards and the sidecar save
@@ -499,6 +546,56 @@ Guard("RL4", () =>
         Check("RL4.12 two profile directories are independent",
             RetailAdventureStore.Load(dirA).For("LOOT", 5).Run.Class == "PRIEST" && RetailAdventureStore.Load(dirB).For("LOOT", 5).Run.Class == "WARLOCK"
                 && !File.Exists(Path.Combine(dirA, RetailAdventureStore.FileName + ".tmp")));
+
+        // Owner 2026-12-05 M5: a stored run that no longer builds is deleted (logged); the player starts fresh; it is not a loss.
+        RetailRunState Won(string cls, long seed) { var w = run.NewRun(cls, seed); run.BeginMatch(w); run.RecordOutcome(w, DungeonRunOutcome.Win, null); return w; }
+        var vsave = new RetailAdventureSave();
+        var keep = run.NewRun("MAGE", 31);
+        var badBoss = run.NewRun("MAGE", 32); badBoss.Bosses[0] = "loot_99_none";
+        var badCard = Won("HUNTER", 33); badCard.Deck.Add("NOT_A_CARD_X");
+        var badLoot = Won("PRIEST", 34); badLoot.PendingLoot[0].Cards[0] = "NOT_A_CARD_Y";
+        var badPassive = run.NewRun("DRUID", 35); badPassive.Passives.Add("LOOTA_NOT_A_PASSIVE");
+        var lostBad = run.NewRun("ROGUE", 36); run.BeginMatch(lostBad); run.RecordOutcome(lostBad, DungeonRunOutcome.Loss, null); lostBad.Bosses[1] = "loot_99_none";
+        var other = run.NewRun("WARLOCK", 37); other.Adventure = "OTHER"; other.Bosses[0] = "loot_99_none";
+        vsave.For("LOOT", 5).Run = keep;
+        var badRec = vsave.For("LOOT", 6); badRec.Run = badBoss;
+        RetailProgressRules.RecordBossWin(badRec.Progress, "MAGE");
+        vsave.For("LOOT", 7).Run = badCard; vsave.For("LOOT", 8).Run = badLoot; vsave.For("LOOT", 9).Run = badPassive;
+        vsave.For("LOOT", 10).Run = lostBad; vsave.For("OTHER", 5).Run = other;
+        var dropped = RetailRun.DropUnplayable(vsave, a => a == "LOOT" ? run : null);
+        Check("RL4.13 DropUnplayable deletes exactly the active runs that no longer build (an unknown boss, deck card, loot card, passive), one line each naming the cause",
+            dropped.Count == 4 && new[] { 6, 7, 8, 9 }.All(m => vsave.For("LOOT", m).Run == null) && vsave.For("LOOT", 5).Run == keep
+                && new[] { "loot_99_none", "NOT_A_CARD_X", "NOT_A_CARD_Y", "LOOTA_NOT_A_PASSIVE" }.All(t => dropped.Any(l => l.Contains(t) && l.Contains("deleted"))),
+            string.Join(" | ", dropped));
+        badRec.Run = run.NewRun("MAGE", 38);
+        Check("RL4.14 a deleted run is not a loss (its record keeps 1 boss win, no run end, no crown); an ended run and another adventure's run are kept; a new run starts on the record and builds",
+            badRec.Progress.BossWinsOf("MAGE") == 1 && badRec.Progress.RunWins.Count == 0 && badRec.Progress.Crowns.Count == 0
+                && vsave.For("LOOT", 10).Run == lostBad && vsave.For("OTHER", 5).Run == other && run.Unplayable(badRec.Run) == null && run.Unplayable(keep) == null);
+        // No false deletion: healthy runs walked through every round (taking offers in turn) build at every step.
+        var falseDrops = new List<string>();
+        foreach (var cls in d.Classes)
+            for (long seed = 1; seed <= 2; seed++)
+            {
+                var w = run.NewRun(cls.Class, seed);
+                int k = 0;
+                while (w.Active)
+                {
+                    string why = run.Unplayable(w);
+                    if (why != null) { falseDrops.Add(cls.Class + "/" + seed + " " + w.Phase + " wins " + w.Wins + ": " + why); break; }
+                    if (w.Phase == RetailPhase.Picks)
+                    {
+                        if (w.PendingTreasure != null) run.PickTreasure(w, k % w.PendingTreasure.Offered.Count);
+                        if (w.PendingLoot.Count > 0) run.PickLoot(w, k % w.PendingLoot.Count);
+                        k++;
+                        continue;
+                    }
+                    run.BeginMatch(w);
+                    if (run.Unplayable(w) is string inMatch) { falseDrops.Add(cls.Class + "/" + seed + " InMatch: " + inMatch); break; }
+                    run.RecordOutcome(w, DungeonRunOutcome.Win, null);
+                }
+            }
+        Check("RL4.15 no false deletion: 9 classes x 2 seeds walked through eight wins, Unplayable is null at every step", falseDrops.Count == 0,
+            string.Join("; ", falseDrops.Take(4)));
     }
     finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
 });

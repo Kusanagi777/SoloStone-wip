@@ -134,10 +134,35 @@ internal static class RetailAdventureRuntime
                             record.Run.Phase = RetailPhase.PreMatch;
                             Log?.Invoke(record.Adventure + " run resumed at round " + RetailRun.Round(record.Run) + " pre-match");
                         }
-                    save = loaded; loadedDirectory = directory;
+                    save = loaded; loadedDirectory = directory; runsChecked = false;
                 }
+                DropUnplayableRuns();
                 return save;
             }
+        }
+    }
+
+    // Whether the save in memory had its stored runs checked against the loaded rules (DropUnplayableRuns).
+    private static bool runsChecked;
+
+    /// <summary>
+    /// Once per loaded save, as soon as the rules are loaded: a stored run that no longer builds is deleted and the player starts
+    /// fresh, not counted as a loss (owner 2026-12-05, review M5). Committed at once; a failed commit is logged (memory has no
+    /// run, and the next change writes the file). Not while a fight is staged (its run built a moment ago).
+    /// </summary>
+    private static void DropUnplayableRuns()
+    {
+        lock (Gate)
+        {
+            if (runsChecked || save == null || InRetailMatch) return;
+            EnsureLoaded();
+            if (disabled == null) return;
+            runsChecked = true;
+            var dropped = RetailRun.DropUnplayable(save, Rules);
+            foreach (string line in dropped) Log?.Invoke(line);
+            if (dropped.Count == 0) return;
+            try { RetailAdventureStore.Save(loadedDirectory, save); }
+            catch (Exception failure) { Log?.Invoke("retail-adventures.xml commit failed after deleting a run: " + failure.Message); }
         }
     }
 

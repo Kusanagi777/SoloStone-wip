@@ -1058,13 +1058,17 @@ namespace SabberStoneCore.Model
 					// 4th card for second player
 					DealNext(p);
 
-					IPlayable coin = FromCard(FirstPlayer.Opponent, Cards.FromId("GAME_005"), new EntityData
+					// A run config may deal no Coin (GameConfig.NoCoin, a retail Dungeon Run); every other game deals it.
+					if (!_gameConfig.NoCoin)
 					{
-						[GameTag.ZONE] = (int)Enums.Zone.HAND,
-						[GameTag.CARDTYPE] = (int)CardType.SPELL,
-						[GameTag.CREATOR] = FirstPlayer.Opponent.PlayerId
-					});
-					Generic.AddHandPhase(FirstPlayer.Opponent, coin);
+						IPlayable coin = FromCard(FirstPlayer.Opponent, Cards.FromId("GAME_005"), new EntityData
+						{
+							[GameTag.ZONE] = (int)Enums.Zone.HAND,
+							[GameTag.CARDTYPE] = (int)CardType.SPELL,
+							[GameTag.CREATOR] = FirstPlayer.Opponent.PlayerId
+						});
+						Generic.AddHandPhase(FirstPlayer.Opponent, coin);
+					}
 				}
 
 				p.NumTurnsLeft = 1;

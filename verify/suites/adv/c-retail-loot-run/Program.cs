@@ -19,7 +19,7 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //               One G line per fight, one R line per run (class, wins, end phase, deck size).
 //   MODE=decks  every restored boss deck (bossDecks) against every class starter (CLASSES narrows them), one game each, at round 1.
 // Common: SEED_BASE (default 4140000). Expected: RETAIL_RUN faults=0 fallbacks=0 failed=0; hero Health per fight 15 +5 per win
-// (doubled by LOOTA_800 Potion of Vitality).
+// (doubled by LOOTA_800 Potion of Vitality); no Coin at the start of a fight (the boss's 4 cards its own); one form per boss in a run.
 static object FromJson(System.Text.Json.JsonElement e)
 {
     switch (e.ValueKind)
@@ -79,7 +79,12 @@ void Check(bool ok, string what, List<string> problems) { if (!ok) problems.Add(
         var game = new Game(cfg);
         game.StartGame();
         if (game.FirstPlayer != game.Player1) throw new Exception("player not first");
+        // Owner 2026-12-05 I1: nobody gets The Coin; the boss's four opening cards are its own, all in its mulligan.
+        Check(plan.NoCoin && game.Player2.HandZone.Count == 4 + cfg.Player2OpeningHandBonus
+            && game.Player2.Choice?.Choices.Count == game.Player2.HandZone.Count, "the boss starts with " + game.Player2.HandZone.Count + " cards", problems);
         DungeonRunSetup.ApplyAfterStart(game, plan);
+        bool coin = new[] { game.Player1, game.Player2 }.Any(c => c.HandZone.Any(x => x.Card.Id == "GAME_005") || c.DeckZone.Any(x => x.Card.Id == "GAME_005"));
+        Check(!coin, "The Coin in a hand or deck at the start (retail: no Coin)", problems);
         hpStart = game.Player1.Hero.Health;
         int doubled = s.Passives.Contains("LOOTA_800") ? 2 : 1;
         Check(hpStart == expectHero * doubled, "the run hero starts at " + hpStart + " Health, not " + expectHero * doubled, problems);
@@ -151,6 +156,12 @@ switch (mode)
             {
                 var cls = classes[ci];
                 var s = rules.NewRun(cls.Class, seedBase + 1000L * retail.Classes.IndexOf(cls) + g);
+                // Owner 2026-12-05 M7: one form per boss in a run.
+                if (s.Bosses.Select(rules.BossOf).Distinct().Count() != s.Bosses.Count)
+                {
+                    failed++;
+                    Console.Error.WriteLine($"  CHECK mode=runs g={g} {cls.Class}: two forms of one boss: {string.Join(",", s.Bosses)}");
+                }
                 var progress = new RetailProgress();
                 int k = 0;
                 bool faulted = false;
