@@ -23,6 +23,9 @@ internal static class RetailAdventureRuntime
     {
         ["LOOT"] = "SoloStone.Retail.loot-v1.json",
         ["GIL"] = "SoloStone.Retail.gil-v1.json",
+        // Rumble Run (plan docs/superpowers/plans/2026-12-05-rumble-run-retail.md Task 11; TRL client map
+        // docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md).
+        ["TRL"] = "SoloStone.Retail.trl-v1.json",
     };
     internal const string BucketsResource = "SoloStone.Retail.buckets.json";
 
@@ -244,18 +247,50 @@ internal static class RetailAdventureRuntime
         catch (Exception failure) { return "The run could not start: " + failure.Message; }
     }
 
-    /// <summary>Takes offer <paramref name="index"/> of the open "treasure" (passive or treasure) or "loot" offer, committed.</summary>
+    /// <summary>
+    /// Takes offer <paramref name="index"/> of the open "treasure" (passive or treasure) or "loot" offer, committed; "shrine" (TRL map
+    /// §B.3) picks offered shrine <paramref name="index"/> on the record's progress while no run is in progress.
+    /// </summary>
     internal static void Pick(string adventure, int mode, string kind, int index)
     {
         var run = Rules(adventure) ?? throw new InvalidOperationException("This adventure is unavailable.");
         Mutate(s =>
         {
-            var state = s.For(adventure, mode).Run ?? throw new InvalidOperationException("No run in progress.");
+            var record = s.For(adventure, mode);
+            if (kind == RetailKeys.PickShrine)
+            {
+                if (!run.Data.HasShrines) throw new InvalidOperationException("The adventure " + adventure + " has no shrines.");
+                if (record.Run != null && record.Run.Active) throw new InvalidOperationException("A run is already in progress.");
+                RetailProgressRules.ChooseShrine(record.Progress, index);
+                return;
+            }
+            var state = record.Run ?? throw new InvalidOperationException("No run in progress.");
             if (kind == RetailKeys.PickTreasure) run.PickTreasure(state, index);
             else if (kind == RetailKeys.PickLoot) run.PickLoot(state, index);
             else throw new ArgumentException("Unknown pick kind " + kind + ".");
         });
-        Log?.Invoke(adventure + " pick " + kind + " " + index);
+        Log?.Invoke(adventure + " pick " + kind + " " + index + (kind == RetailKeys.PickShrine
+            ? " -> " + RetailProgressRules.ChosenShrine(Record(adventure, mode)?.Progress) : ""));
+    }
+
+    /// <summary>
+    /// A shrine adventure's offer for the next run (owner Q4): when the record holds none (the first run, a run trashed as
+    /// unbuildable), three random shrines are drawn on a random seed and committed (RetailProgressRules.EnsureShrineOffer), before
+    /// the driver writes the no-run keys (TRL map §B.1). Nothing for an adventure without shrines, or while a run is in progress.
+    /// </summary>
+    internal static void EnsureShrineOffer(string adventure, int mode)
+    {
+        var run = Rules(adventure);
+        if (run?.Data.ShrineOffer == null) return;
+        var record = Record(adventure, mode);
+        if (record == null || record.Run != null && record.Run.Active || record.Progress?.ShrineOffer?.Count > 0) return;
+        long seed = DungeonRunRuntime.RandomSeed();
+        Mutate(s =>
+        {
+            var r = s.For(adventure, mode);
+            if (r.Run == null || !r.Run.Active) RetailProgressRules.EnsureShrineOffer(run.Data, r.Progress, seed);
+        });
+        Log?.Invoke(adventure + " shrine offer drawn seed=" + seed + ": " + string.Join(",", Record(adventure, mode)?.Progress?.ShrineOffer ?? new List<string>()));
     }
 
     /// <summary>
@@ -361,6 +396,26 @@ internal static class RetailAdventureRuntime
                 }
             }
             catch (Exception failure) { return "The Final Challenge could not start: " + failure.Message; }
+        }
+        else if (Rules(adventure)?.Data.HasShrines == true)
+        {
+            // A shrine adventure (TRL map §C.3): Play with no run and a picked shrine starts that shrine's run (the offer and the pick
+            // are cleared, RetailProgressRules.StartShrineRun), then its round 1 below. A refusal below leaves the new run at its
+            // pre-match, which the next Play reuses.
+            try
+            {
+                var rules = Rules(adventure);
+                var record = Record(adventure, mode) ?? throw new InvalidOperationException("No profile is open.");
+                if (record.Run == null)
+                {
+                    if (RetailProgressRules.ChosenShrine(record.Progress) == null) return "Choose a shrine first.";
+                    long seed = DungeonRunRuntime.RandomSeed();
+                    RetailRunState state = null;
+                    Mutate(s => { var r = s.For(adventure, mode); state = RetailProgressRules.StartShrineRun(rules, r.Progress, seed); r.Run = state; });
+                    Log?.Invoke(adventure + " new run shrine=" + state.Shrine + " class=" + state.Class + " seed=" + seed + " bosses=" + string.Join(",", state.Bosses));
+                }
+            }
+            catch (Exception failure) { return "The run could not start: " + failure.Message; }
         }
         lock (FightGate) { fightAdventure = adventure; fightMode = mode; }
         string refusal = LocalLadder.StartRetailRun();

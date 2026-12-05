@@ -21,6 +21,10 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 // HasDefeatedScenario: wing 1650 progress, GIL map §F.5). The Final Challenge (mode 6) is a session of its own on the same keys:
 // its BONUS_CHALLENGE screen's Play (AdventureBonusChallengeDisplay.OnPlayButton) starts the attempt's fight, and its card back
 // is shown on the visit after the win.
+// Rumble Run (TRL 432; client map docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md, "TRL map"): row 1168 skips
+// hero select and must pick a shrine. With no run the playmat shows the profile's shrine offer (SHRINE_OPTIONS, drawn before the
+// keys are written); the shrine pick (OptionType SHRINE_TREASURE) is taken in OnRewardOptionSelected as the other picks, and
+// Play (which the client would turn into a server game, TRL map §C) starts the picked shrine's run and its round 1.
 //   - Entry: from the HUB (Open: keys, ResetSubScene(DUNGEON_CRAWL), navigate to ADVENTURE) or from the Solo Adventures chooser
 //     already in ADVENTURE (OpenInScene: keys, ChangeSubScene(DUNGEON_CRAWL), as retail's ChangeSubSceneToSelectedAdventure).
 //   - The playmat's Play (OnPlayButtonPress) with a run: the round's match starts directly from the playmat (LocalLadder
@@ -166,6 +170,8 @@ internal static class NativeAdventureDriver
                 + " serverKey=" + serverKey + "(" + (int)serverKey + ") clientKey=" + clientKey + "(" + (int)clientKey + ")");
             RetailAdventureRuntime.RestageStale(adventureId, modeId);
             RetailAdventureRuntime.EnsureGranted(adventureId, modeId);
+            // TRL map §B.1: the shrine offer exists before the no-run keys are written (else the client's fallback shows).
+            RetailAdventureRuntime.EnsureShrineOffer(adventureId, modeId);
             ClearKeys();
             Set(Phase.Requesting);
             var config = AdventureConfig.Get();
@@ -268,7 +274,8 @@ internal static class NativeAdventureDriver
             foreach (var value in RetailKeys.Client(shared.Progress)) written.Add(Write(clientKey, value));
         var run = record.Run;
         Log("keys written " + serverKey + (only == null ? "" : " (" + string.Join(",", only) + ")") + ": run="
-            + (run == null ? "none" : run.Class + " " + run.Phase + " wins=" + run.Wins + " next=" + (run.Wins < run.Bosses.Count ? run.Bosses[run.Wins] : "-")
+            + (run == null ? "none" + (record.Progress?.ShrineOffer?.Count > 0 ? " shrineOffer=" + string.Join(",", record.Progress.ShrineOffer)
+                + " chosen=" + record.Progress.ShrineChosen : "") : run.Class + (run.Shrine == null ? "" : " shrine=" + run.Shrine) + " " + run.Phase + " wins=" + run.Wins + " next=" + (run.Wins < run.Bosses.Count ? run.Bosses[run.Wins] : "-")
                 + " treasureOffer=" + (run.PendingTreasure == null ? "-" : string.Join(",", run.PendingTreasure.Offered))
                 + " lootOffer=" + (run.PendingLoot.Count == 0 ? "-" : string.Join(" | ", run.PendingLoot.Select(b => b.Title + ":" + string.Join(",", b.Cards)))))
             + " :: " + string.Join("; ", written));
@@ -619,7 +626,9 @@ internal static class NativeAdventureDriver
 
     // AdventureDungeonCrawlDisplay.OnPlayButtonPress (map §B.3, §B.6): with an active run the round's match starts here (whatever
     // the bosses beaten, so the client's own first branch never sends a run to the class tray); with no run the client opens its
-    // class tray; an ended run (its graveyard showing) or an unpicked offer ignores the press.
+    // class tray (LOOT) or adventurer picker (GIL), and a shrine adventure (TRL map §C.3, which the client would send to a server
+    // game) starts the picked shrine's run here, or ignores the press with no shrine picked; an ended run (its graveyard showing)
+    // or an unpicked offer ignores the press.
     private static bool PlayPressed()
     {
         if (!InAdventure || !Ours(AdventureConfig.Get())) return true;
@@ -628,7 +637,17 @@ internal static class NativeAdventureDriver
             if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log("Play while " + phase + (fightStarted ? " (fight staged)" : "") + ": ignored"); return false; }
             var run = Record()?.Run;
             Log("PLAY pressed: playmat " + MatState() + " run=" + (run == null ? "none" : run.Phase + " wins=" + run.Wins));
-            if (run == null) return true; // no run: the client's class tray (map §B.3)
+            if (run == null)
+            {
+                var data = RetailAdventureRuntime.Rules(adventureId)?.Data;
+                int chosen = Record()?.Progress?.ShrineChosen ?? 0;
+                string decision = RetailDriverRules.PlayWithoutRun(data, chosen);
+                if (decision == RetailDriverRules.PlayClient) return true; // no run: the client's class tray (map §B.3) or adventurer picker
+                if (decision == RetailDriverRules.PlayIgnore) { Log("Play with no shrine picked: ignored (pick a shrine first)"); return false; }
+                Log("PLAY with shrine " + chosen + " picked: starting its run");
+                Fight(reenterOnRefusal: true);
+                return false;
+            }
             if (!run.Active) { Log("Play on an ended run: ignored"); return false; }
             if (run.Phase == RetailPhase.Picks) { Log("Play with an unpicked offer: ignored (pick first)"); return false; }
             Fight();
@@ -797,11 +816,15 @@ internal static class NativeAdventureDriver
             // As the original: no pick unless the playmat shows its options (its own checks then return before saving).
             if (mat == null || mat.GetPlayMatState() != AdventureDungeonCrawlPlayMat.PlayMatState.SHOWING_OPTIONS) { Log("pick outside SHOWING_OPTIONS: left to the client"); return; }
             string kind = __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.TREASURE ? RetailKeys.PickTreasure
-                : __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.LOOT ? RetailKeys.PickLoot : null;
+                : __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.LOOT ? RetailKeys.PickLoot
+                // TRL map §B.3: the shrine offer with no run (the client then saves PLAYER_CHOSEN_SHRINE and shows the shrine's deck).
+                : __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.SHRINE_TREASURE && RetailAdventureRuntime.Rules(adventureId)?.Data.HasShrines == true
+                    ? RetailKeys.PickShrine : null;
             Log("REWARD PICKED type=" + __0.optionType + " index=" + __0.index + " options=" + string.Join(",", (__0.options ?? new List<long>()).Select(v => v.ToString())));
             if (kind == null) { Abort("unexpected option type " + __0.optionType); return; }
             RetailAdventureRuntime.Pick(adventureId, modeId, kind, __0.index);
-            pickTaken = true;
+            // A run pick changes the run deck the client lists; the shrine pick's deck list is the client's own (TRL map §B.4).
+            pickTaken = kind != RetailKeys.PickShrine;
         }
         catch (Exception error) { Abort("pick: " + error.GetType().Name + ": " + error.Message); }
     }

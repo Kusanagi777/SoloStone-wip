@@ -775,6 +775,47 @@ Known deviations:
 - The card back popup is held in memory: a restart before the next visit loses the popup, but the card back stays owned.
 - Unverified (PLAUSIBLE): after the Final Challenge win the chest may show open without its unlock animation (live item 7).
 
+### 3.10 Retail Rumble Run (Rastakhan's Rumble, `wip/retail-trl`, 2026-12-05)
+
+Plan `docs/superpowers/plans/2026-12-05-rumble-run-retail.md`; client map
+`docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md` ("TRL map"). Owner rulings of 2026-12-05 (Q1-Q7) are
+binding; O1 (`championDecks.draw`), O2 (shrines land after the mulligans), O3 (`loot.weighting`) and O5 (`tie.deal`
+"reshuffle") are provisional entries in `trl-v1.json`. The close-out (Task 12) adds its results here.
+
+Driver hooks only a live test proves (Task 11). Each acts only inside a TRL session (or the chooser's, for its gate) and never
+inside a Dungeon Run or Monster Hunt session; no new client member is patched (`plugin/client-bindings.txt` unchanged). Run
+with `UnlockEverything` off, send back every `RETAIL_ADVENTURE` line:
+1. Chooser (TRL map §A): Modes -> Solo Adventures lists Rastakhan's Rumble with one mode button (Rumble Run); with a fresh
+   profile it may read locked ("Requires unlocking every class."): note it and retry with `UnlockEverything` on. Back and
+   Escape return to the HUB.
+2. The shrine offer (TRL map §B.1-§B.2; `RetailAdventureRuntime.EnsureShrineOffer`, `RetailKeys` SHRINE_OPTIONS): the first
+   visit logs `TRL shrine offer drawn seed=...` and `keys written ... run=none shrineOffer=<three ids> chosen=0`; after the
+   deck-selection tutorial popup (first time only) the playmat shows "Choose a shrine" with those three shrines, of three
+   classes, in that order. The client's fallback (Krag'wa's Grace, Shirvallah's Vengeance, Pirate's Mark together) is a failure
+   unless the log's offer is exactly that.
+3. The shrine pick (`OnRewardOptionSelected` prefix, SHRINE_TREASURE, TRL map §B.3): pick the second shrine: the log shows
+   `REWARD PICKED type=SHRINE_TREASURE index=1` and `TRL pick shrine 1 -> <id>`, the portrait turns to Rikkar of that class, the
+   deck list shows the shrine's 10 cards plus the shrine, and the Play button appears. A second pick is not offered. Leave to
+   the HUB (or restart the game) and enter again: the same Rikkar and deck show with Play, not the offer.
+4. Play (`OnPlayButtonPress` prefix, TRL map §C): `PLAY with shrine 2 picked: starting its run`, `TRL new run shrine=<id>
+   class=<CLASS>`, then a local match against round 1's champion (10 Health, Rikkar 20, both shrines on the board after the
+   mulligan, O2). No class tray, no adventurer picker, no server game (`tried to queue a server game` is a failure).
+5. In the run (TRL map §D-§F): after each win the playmat shows Rikkar of the shrine's class (from DECK_CLASS), the deck list
+   with the shrine after the run deck (TRL map §D.2: a missing or doubled shrine is a finding), Health 20 + 5 per win, the next
+   champion at 10 x round; after rounds 2 and 4 the companion offer comes first, then the bundles; after round 6 the shrine
+   passive offer (TRLA_801-809), which then shows in the deck list. The boss cards use the Trl frame and card back 153 on the
+   playmat and in the fights (TRL map §G).
+6. The kill counter (TRL map §E.1) shows the totals over all shrine classes (ALL_CLASSES_TOTAL_BOSS_WINS / _RUN_WINS).
+7. A tie: the playmat offers the same champion with the same Health; Play replays the round (O5: a fresh deal).
+8. A lost run: the graveyard with the champion you lost to; after the run-end dismissal Back to the HUB; the next visit offers
+   [the shrine you played, a third class's shrine, the shrine of the champion you lost to (its tier of that round)].
+9. A won run: the banner "Rastakhan's Rumble Cleared!", then the Rumble Runner card back popup once (also when owned from the
+   ladder: `card back 153 already owned through its receipt` or `granted`, no "Ownership differs" on reload); a second won
+   run shows nothing; the next offer is three random shrines.
+10. Wing answers (TRL map §I.2): the driver answers wing 1662 ownership and its event inside a TRL session (its classes have
+    guest heroes). Nothing on the TRL path should read locked or "coming soon"; note any such text.
+11. The Dungeon Run and Monster Hunt are unchanged: their playmat, class tray / adventurer picker and picks as in 3.7 and 3.9.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
