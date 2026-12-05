@@ -27,6 +27,10 @@ using System.Text.Json;
 //      step 9 (f62275b; verify/fixtures/p9/replay-v3, recorded there by verify/tools/gen/p9/record_replay_v3.sh with the frozen
 //      ReplayV3.cs) replay step for step as recorded, except lines that follow an offer a step-9 correctness fix changed: each
 //      such offer is redrawn exactly as recorded once the exclusions f62275b lacked (its exclusions.txt) are lifted
+//   L1/L4 and the 37.0 card data (owner, 2026-12-05): saves made before the upstream 0.4.0 merge's 37.0 card data change are
+//      not replayed step for step as they were before it (costs and stats reach the run state and the draft weights;
+//      handoff/integrate-upstream-0.4.0.md 5.1). Both replay.txt files were re-recorded on the 0.4.0 tree by their recorders
+//      (REPLAY_ONLY=1, the saves and exclusions.txt kept), so L1 and L4 now pin the replay of the same saves on the current engine.
 //   R  the reachability sweep: hundreds of new runs on the default roll; meetings per adventure, and every boss row that can
 //      never appear, each with its reason (tier, unlock, exclusion, finale-only)
 static object FromJson(JsonElement e)
@@ -357,7 +361,7 @@ Guard("L", () =>
     var expected = File.ReadAllLines(Path.Combine(fixtures, "replay.txt"));
     int differ = Enumerable.Range(0, Math.Max(lines.Count, expected.Length)).Count(i => i >= lines.Count || i >= expected.Length || lines[i] != expected[i]);
     int first = Enumerable.Range(0, Math.Max(lines.Count, expected.Length)).FirstOrDefault(i => i >= lines.Count || i >= expected.Length || lines[i] != expected[i]);
-    Check($"L1 {files.Count} runs saved before the close-out (2 version-5 golden saves, {Replay.Starts.Length} acts-v2 runs of the then default) load and replay to their end step for step as on the pre-close-out tree ({expected.Length} lines, the state's digest after every step)",
+    Check($"L1 {files.Count} runs saved before the close-out (2 version-5 golden saves, {Replay.Starts.Length} acts-v2 runs of the then default) load and replay to their end step for step as recorded on the 0.4.0 tree (re-recorded after the 37.0 card data; {expected.Length} lines, the state's digest after every step)",
         differ == 0 && expected.Length > 0, differ + " lines differ" + (differ > 0 ? "; first at " + first + ": " + (first < lines.Count ? lines[first] : "(none)") : ""));
     var starts = files.Skip(2).Select(Replay.Read).ToList();
     Check("L2 the eight version-6 saves are runs of the then default schedule, acts-v2 (stamp 2), with no recorded power choices",
