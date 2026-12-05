@@ -700,7 +700,7 @@ Guard("Rows", () =>
         // Evolvomancy and Greater Evolution say "a friendly minion" (the owner's rewording in 61921a8, matching their 36393 play requirements).
         string expectText = factById[power].GetProperty("text").GetString();
         if (power == "LOOTA_BOSS_06p" || power == "LOOTA_BOSS_29p") expectText = expectText.Replace("Transform a minion ", "Transform a friendly minion ");
-        Check("E3 " + power + " is a scripted clickable power of family 07 with the client's text (Evolvomancy and Greater Evolution: the owner's \"friendly\" rewording) and Cost", entry != null && entry.Kind == EncounterCardKind.Power && entry.Family == "07" && C(power).Implemented
+        Check("E3 " + power + " is a scripted clickable power of family 07 with the client's text and Cost", entry != null && entry.Kind == EncounterCardKind.Power && entry.Family == "07" && C(power).Implemented
             && C(power).Type == CardType.HERO_POWER && C(power).Text == expectText && C(power).Cost == FactTag(power, 48)
             && !DungeonRunEncounters.PassivePowers.Contains(power) && FactTag(hero, 380) == factById[power].GetProperty("dbf").GetInt32());
         var s = AtFloor("MAGE", 7000 + int.Parse(n), id);
