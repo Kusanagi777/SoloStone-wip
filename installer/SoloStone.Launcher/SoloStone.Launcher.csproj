@@ -10,6 +10,8 @@
   <PropertyGroup><AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects><GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType></PropertyGroup>
   <!-- Live-test builds only. A release build never passes TestHooks. -->
   <PropertyGroup Condition="'$(TestHooks)' == 'true'"><DefineConstants>$(DefineConstants);SOLOSTONE_TEST_HOOKS</DefineConstants></PropertyGroup>
+  <!-- The owner's developer builds only (build.ps1 -DevUpdate, stage.py with its dev-update switch): adds the dev-update command. A release build never passes DevUpdate. -->
+  <PropertyGroup Condition="'$(DevUpdate)' == 'true'"><DefineConstants>$(DefineConstants);SOLOSTONE_DEV_UPDATE</DefineConstants></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="BouncyCastle.Cryptography" Version="[2.6.2]" />

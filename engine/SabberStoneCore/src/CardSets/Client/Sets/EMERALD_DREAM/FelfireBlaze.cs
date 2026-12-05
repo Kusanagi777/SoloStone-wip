@@ -18,6 +18,9 @@ namespace SabberStoneCore.CardSets.Client.Sets
             1142, 2013, 2301, 2628, 40517, 46864, 50859, 52871, 53938, 54004, 54891, 54892,
             54893,
         };
+        /// <summary>A Fel spell: the Fel school or one of the spells that predate the school (cards wave 4, batch M5).</summary>
+        internal static bool IsFelCard(Card c) => c.Type == CardType.SPELL && (c[GameTag.SPELL_SCHOOL] == 7 || LegacyFelSpells.Contains(c.AssetId));
+
         internal static void Configure(Card card)
         {
             card.Implemented = true;

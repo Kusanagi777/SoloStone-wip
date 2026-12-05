@@ -178,7 +178,9 @@ Refused("B11 flag forms without forms", d => d.Boss("dala_21_whirt").Flags.Add("
 // Phase 8 family 13 admitted every board shrine for a boss: the TRLA_107 fixture (scripted, admitted for no side) stands for a shrine the table refuses.
 Refused("B12 a shrine variant the table does not admit for a boss", d => d.Boss("trl_200_voone").Variants[0].Shrine = "TRLA_107", "admission board-shrine-form");
 Refused("B13 an unscripted shrine", d => d.Boss("trl_200_voone").Variants[0].Shrine = "TRLA_200h", "not a scripted board shrine");
-Refused("B14 a hero card that is not scripted as one", d => d.Boss("gila_61_hagatha").HeroCards[0].Hero = "GILA_900h2", "not scripted as a fight-only hero card");
+// The retail Monster Hunt (plan 2026-12-05 Task 4) scripted Toki's GILA_900h2: the combined mode refuses it by its power's
+// admission row (GILA_900p Temporal Loop, turn-rewind: admitted for no side here) instead of as an unscripted card.
+Refused("B14 Toki's hero card, whose power the combined mode does not admit", d => d.Boss("gila_61_hagatha").HeroCards[0].Hero = "GILA_900h2", "GILA_900p: admission turn-rewind");
 Refused("B15 a hero card passive that is no passive treasure", d => d.Boss("gila_61_hagatha").HeroCards[0].Passives[0] = "CS2_029", "is not a passive treasure");
 Refused("B16 flag heroSwitch without hero cards", d => d.Boss("gila_61_hagatha").HeroCards.Clear(), "flag heroSwitch");
 Refused("B17 a relay on a row that is no finale", d => { var b = d.Boss("dala_21_whirt"); b.Flags.Add("relay"); b.Relay.Add(new DungeonRunRelayHero { Hero = "HERO_08", Power = "CS2_034", Deck = "enc-dala_21_whirt", Health = 30 }); }, "a relay belongs to a finale row");
@@ -780,25 +782,26 @@ Guard("J", () =>
     var pool = DungeonRunValidator.BossSecretPool(CardClass.MAGE);
     Check("J12 a Mage boss's generated-Secret pool is closed: scripted, boss-admitted Mage Secrets only", pool.Count >= 5 && pool.All(c => c.IsSecret && c.Implemented && c.Class == CardClass.MAGE
         && DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Boss, null, catalogRun: true).Admitted), pool.Count + " secrets");
-    Check("J13 the engine registry: 25 family slots (every card is of a family 01..25), family 01's cards, the passive list unchanged for the run content", DungeonRunEncounters.All.Any(e => e.Family == "01")
+    Check("J13 the engine registry: 25 family slots (every card is of a family 01..25), family 01's cards, the passive list unchanged for the run content, the 23 rule-cast powers clickable", DungeonRunEncounters.All.Any(e => e.Family == "01")
+        && DungeonRunEncounters.RuleCastPowers.Count() == 23 && DungeonRunEncounters.RuleCastPowers.All(id => DungeonRunEncounters.Find(id).Kind == EncounterCardKind.Power)
         && DungeonRunEncounters.All.All(e => e.Family.Length == 2 && string.CompareOrdinal(e.Family, "01") >= 0 && string.CompareOrdinal(e.Family, "25") <= 0)
         && DungeonRunEncounters.Find("ULDA_BOSS_40p2").NeedsActivation && DungeonRunEncounters.NeedsActivation("GIL_504h") && !DungeonRunEncounters.NeedsActivation("ULDA_BOSS_40p1")
         && DungeonRunEncounters.All.Where(e => e.Kind == EncounterCardKind.Rule && e.Family == "01").Select(e => e.Id).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(new[] { "DALA_850", "DALA_864", "DALA_866" })
         && DungeonRunGlobalRules.Scripted.SequenceEqual(DungeonRunGlobalRules.Scripted.OrderBy(id => id, StringComparer.Ordinal)) && DungeonRunGlobalRules.EffectOf("DALA_866") == "DALA_866e"
         && DungeonRunEncounters.PassivePowers.SequenceEqual(new[] { "LOOTA_BOSS_48p", "LOOTA_BOSS_16p", "LOOTA_BOSS_17p", "LOOTA_BOSS_38p", "LOOTA_BOSS_19p", "LOOTA_BOSS_33p", "LOOTA_BOSS_31p", "LOOTA_BOSS_47p",
-            "LOOTA_BOSS_20p", "LOOTA_BOSS_26p8", "LOOTA_BOSS_34p", "LOOTA_BOSS_52p", "LOOTA_BOSS_53p",
+            "LOOTA_BOSS_26p8",
             "GILA_BOSS_24p", "GILA_BOSS_30p", "GILA_BOSS_39p", "GILA_BOSS_45p", "GILA_BOSS_46p", "GILA_BOSS_47p", "GILA_BOSS_50p", "GILA_BOSS_63p", "GILA_BOSS_65p", "GILA_BOSS_67p",
             "DALA_BOSS_02p", "DALA_BOSS_07p", "DALA_BOSS_07p2", "DALA_BOSS_10p", "DALA_BOSS_11p", "DALA_BOSS_15p",
-            "DALA_BOSS_16p", "DALA_BOSS_17p", "DALA_BOSS_18p", "DALA_BOSS_20p", "DALA_BOSS_25p", "DALA_BOSS_26p", "DALA_BOSS_28p",
-            "DALA_BOSS_32p", "DALA_BOSS_33p", "DALA_BOSS_34p", "DALA_BOSS_35p", "DALA_BOSS_39p", "DALA_BOSS_40p",
-            "DALA_BOSS_49p", "DALA_BOSS_50p", "DALA_BOSS_54p", "DALA_BOSS_55p", "DALA_BOSS_56p", "DALA_BOSS_57p", "DALA_BOSS_59p",
-            "DALA_BOSS_65p", "DALA_BOSS_66p", "DALA_BOSS_68p", "DALA_BOSS_72p", "DALA_BOSS_43p",
-            "ULDA_BOSS_03p", "ULDA_BOSS_06p", "ULDA_BOSS_08p", "ULDA_BOSS_11p", "ULDA_BOSS_14p", "ULDA_BOSS_16p",
-            "ULDA_BOSS_20p", "ULDA_BOSS_21p", "ULDA_BOSS_22p", "ULDA_BOSS_28p", "ULDA_BOSS_29p", "ULDA_BOSS_30p", "ULDA_BOSS_33p",
-            "ULDA_BOSS_45p", "ULDA_BOSS_46p", "ULDA_BOSS_48p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p",
-            "ULDA_BOSS_62p", "ULDA_BOSS_63p", "ULDA_BOSS_69p", "ULDA_BOSS_72p", "ULDA_BOSS_73p", "ULDA_BOSS_78p",
-            "GILA_BOSS_49p", "GILA_BOSS_60p",
-            "ULDA_BOSS_37p2", "ULDA_BOSS_38p3", "ULDA_BOSS_39p1", "ULDA_BOSS_67p3" })); // Trapped Room's Alarm, the first passive registered here; then family 08's seven, family 09's five, family 12's ten, family 14's six, family 15's seven, family 16's six, family 17's seven, family 18's four, family 19's five, family 20's four, family 21's seven, family 22's six, family 23's two and family 24's four
+            "DALA_BOSS_17p", "DALA_BOSS_20p", "DALA_BOSS_25p", "DALA_BOSS_26p", "DALA_BOSS_28p",
+            "DALA_BOSS_33p", "DALA_BOSS_34p", "DALA_BOSS_35p", "DALA_BOSS_40p",
+            "DALA_BOSS_49p", "DALA_BOSS_54p", "DALA_BOSS_57p",
+            "DALA_BOSS_65p", "DALA_BOSS_68p", "DALA_BOSS_72p", "DALA_BOSS_43p",
+            "ULDA_BOSS_03p", "ULDA_BOSS_06p", "ULDA_BOSS_11p", "ULDA_BOSS_14p", "ULDA_BOSS_16p",
+            "ULDA_BOSS_20p", "ULDA_BOSS_21p", "ULDA_BOSS_29p", "ULDA_BOSS_30p",
+            "ULDA_BOSS_45p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p",
+            "ULDA_BOSS_63p", "ULDA_BOSS_69p", "ULDA_BOSS_73p",
+            "GILA_BOSS_49p",
+            "ULDA_BOSS_37p2", "ULDA_BOSS_38p3", "ULDA_BOSS_39p1", "ULDA_BOSS_67p3" })); // Trapped Room's Alarm, the first passive registered here; then family 08's seven, family 09's one, family 12's ten, family 14's six, family 15's five, family 16's four, family 17's three, family 18's four, family 19's five, family 20's four, family 21's five, family 22's three, family 23's one and family 24's four (D-4: the rule-cast powers are clickable ones, DungeonRunEncounters.RuleCastPowers)
     Check("J14 every scripted encounter card is implemented in the card database", DungeonRunEncounters.All.All(e => Cards.FromId(e.Id).Implemented), string.Join(",", DungeonRunEncounters.All.Where(e => !Cards.FromId(e.Id).Implemented).Select(e => e.Id)));
 });
 

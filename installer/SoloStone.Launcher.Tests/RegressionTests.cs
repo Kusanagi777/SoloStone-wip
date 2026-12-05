@@ -309,9 +309,10 @@ static partial class Program
         RejectsBecause(()=>Installer.Preflight(root,app,new string[0],false),"Linked folders","app descendant junction before extraction");
         RejectsBecause(()=>Installer.Preflight(root,app,new string[0],true),"Linked folders","app descendant junction before uninstall");
         Directory.Delete(Path.Combine(app,"nested"));
-        File.CreateSymbolicLink(Path.Combine(app,"linked.txt"),sentinel);
-        RejectsBecause(()=>Installer.Preflight(root,app,new string[0],false),"Linked folders","app linked file before extraction");
-        File.Delete(Path.Combine(app,"linked.txt"));
+        if(LinkFile(Path.Combine(app,"linked.txt"),sentinel,"app linked file before extraction")) {
+            RejectsBecause(()=>Installer.Preflight(root,app,new string[0],false),"Linked folders","app linked file before extraction");
+            File.Delete(Path.Combine(app,"linked.txt"));
+        }
         File.WriteAllText(Path.Combine(app,"foreign.txt"),"unowned");
         RejectsBecause(()=>Installer.Preflight(root,app,new string[0],false),"already contains","unowned app content before extraction");
         Check(File.ReadAllText(Path.Combine(app,"foreign.txt"))=="unowned","unowned app preserved");
@@ -406,9 +407,42 @@ static partial class Program
         policy=HealthyPolicy(installed); policy.Rules.Add(policy.Rules[0]);
         RejectsBecause(admit,"missing or duplicated","duplicate firewall rules rejected");
         policy=HealthyPolicy(installed); policy.ExcludedInterfaces[4]=new[]{"Ethernet"};
-        RejectsBecause(admit,"excludes a network interface","excluded firewall interface rejected");
+        // The live machine's registry may know an adapter named "Ethernet" and add its description, so the admit path checks the prefix only;
+        // the exact wording is checked against an empty registry (no adapter descriptions), whatever machine runs the tests.
+        RejectsBecause(admit,"switched off for the network adapter \"Ethernet\"","excluded firewall interface rejected");
+        RejectsBecause(()=>FirewallProtection.VerifyPolicy(installed,FirewallProtection.Executables(installed),policy,new NetworkAdapters((path,name)=>null,path=>new string[0])),
+            "switched off for the network adapter \"Ethernet\" in the Public profile","excluded firewall interface named without a registry description");
+        // As the registry check: an exclusion on a profile not in use refuses too. COM gives a disabled adapter's GUID.
+        policy=HealthyPolicy(installed); policy.ExcludedInterfaces[2]=new object[]{HamachiGuid}; policy.ExcludedInterfaces[4]=new object[]{HamachiGuid};
+        RejectsBecause(()=>FirewallProtection.VerifyPolicy(installed,FirewallProtection.Executables(installed),policy,SampleAdapters()),
+            "adapter \"Hamachi\" (LogMeIn Hamachi Virtual Ethernet Adapter, disabled) in the Private and Public profiles","exclusion on an inactive profile refused, adapter named");
+        policy=HealthyPolicy(installed); policy.ExcludedInterfaces[1]=new object[0]; policy.ExcludedInterfaces[2]=new object[]{""};
+        FirewallProtection.VerifyPolicy(installed,FirewallProtection.Executables(installed),policy);
+        Check(true,"empty exclusion lists accepted");
         policy=HealthyPolicy(installed); policy.LocalPolicyModifyState=1;
         RejectsBecause(admit,"Windows policy prevents","ineffective local policy rejected");
+        // State 1 from a Group Policy that blocks all incoming connections: SoloStone's outbound blocks still apply (issue #18).
+        int blockedProfiles=0;
+        Action<bool> policyState1=dropsLocalRules=>FirewallProtection.VerifyPolicy(installed,FirewallProtection.Executables(installed),policy,
+            null,active=>(active & ~blockedProfiles)==0,()=>dropsLocalRules);
+        policy=HealthyPolicy(installed); policy.LocalPolicyModifyState=1; blockedProfiles=4;
+        policyState1(false); Check(true,"state 1 accepted when policy blocks all inbound and keeps local rules");
+        RejectsBecause(()=>policyState1(true),"Windows policy prevents","state 1 refused when policy drops local rules, even with inbound blocked");
+        blockedProfiles=0;
+        RejectsBecause(()=>policyState1(false),"Windows policy prevents","state 1 with inbound allowed refused: its cause is not the inbound block");
+        policy.CurrentProfileTypes=6; blockedProfiles=4;
+        RejectsBecause(()=>policyState1(false),"Windows policy prevents","state 1 refused unless policy blocks inbound on every active profile");
+        blockedProfiles=6; policyState1(false); Check(true,"state 1 accepted when both active profiles block inbound");
+        policy=HealthyPolicy(installed); policy.LocalPolicyModifyState=3; blockedProfiles=7;
+        RejectsBecause(()=>policyState1(false),"Windows policy prevents","an unknown state stays refused with inbound blocked");
+        Check(FirewallRegistry.PolicyProfiles.Contains("PrivateProfile") && FirewallRegistry.PolicyProfiles.Contains("StandardProfile")
+            && FirewallRegistry.PolicyProfiles.Contains("DomainProfile") && FirewallRegistry.PolicyProfiles.Contains("PublicProfile"),"Group Policy is read under both names of the Private profile");
+        policy=HealthyPolicy(installed); policy.LocalPolicyModifyState=3;
+        RejectsBecause(admit,"Windows policy prevents","unknown local policy state rejected");
+        // "Block all incoming connections" reports 2, and outbound block rules still apply.
+        policy=HealthyPolicy(installed); policy.LocalPolicyModifyState=2;
+        FirewallProtection.VerifyPolicy(installed,FirewallProtection.Executables(installed),policy);
+        Check(true,"inbound-blocked profile accepted");
         policy=HealthyPolicy(installed); policy.CurrentProfileTypes=0;
         RejectsBecause(admit,"active profiles could not be verified","unknown active profiles rejected");
         // A changed client file must match its install record even though the compiled pin is gone.
@@ -429,7 +463,8 @@ static partial class Program
         RejectsBecause(()=>resolve(),"Linked folders","direct client linked reports directory rejected");
         Directory.Delete(reports); Directory.CreateDirectory(reports); File.WriteAllText(LaunchGrant.PathIn(reports),grant);
         foreach(string name in new[]{"plugin-loaded.txt","save-bound.txt.tmp","debug-scenario","pet-xp-pacing"}) {
-            string file=Path.Combine(reports,name); File.CreateSymbolicLink(file,Path.Combine(source,"Hearthstone.exe"));
+            string file=Path.Combine(reports,name);
+            if(!LinkFile(file,Path.Combine(source,"Hearthstone.exe"),"direct client linked report file rejected: "+name)) continue;
             RejectsBecause(()=>resolve(),"Linked folders","direct client linked report file rejected: "+name);
             File.Delete(file);
         }
@@ -437,8 +472,9 @@ static partial class Program
         RejectsBecause(()=>resolve(),"Linked folders","nested report directory rejected"); Directory.Delete(control);
         string clientReports=Path.Combine(installed.Client,"reports"); LinkDirectory(clientReports,source);
         RejectsBecause(()=>resolve(),"Linked folders","client report write path rejected"); Directory.Delete(clientReports);
-        string fixture=Path.Combine(installed.Root,"fixture.xml"); File.CreateSymbolicLink(fixture,Path.Combine(source,"Hearthstone.exe"));
-        RejectsBecause(()=>resolve(),"Linked folders","other runtime read/write path rejected"); File.Delete(fixture);
+        string fixture=Path.Combine(installed.Root,"fixture.xml"); if(LinkFile(fixture,Path.Combine(source,"Hearthstone.exe"),"other runtime read/write path rejected")) {
+            RejectsBecause(()=>resolve(),"Linked folders","other runtime read/write path rejected"); File.Delete(fixture);
+        }
         Check(File.Exists(Path.Combine(source,"Hearthstone.exe")),"runtime admission preserves link target");
     }
     static FirewallSnapshot RegistrySnapshot(InstallRecord record) => new FirewallSnapshot {

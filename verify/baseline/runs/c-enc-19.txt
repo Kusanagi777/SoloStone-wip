@@ -33,13 +33,13 @@ PASS F5 the run player's hero killing a minion gives the boss nothing
 PASS G1 Druid of the Rat costs (2); with no minion of the boss's it is not offered
 PASS G2 it gives each of the boss's minions +1/+1 (ULDA_BOSS_07e); the run player's get nothing
 PASS G3 untargeted
-PASS H1 Sand Surge costs (1): one Sand Trap joins the run player's deck; the boss's deck is unchanged
+PASS H1 Sand Surge costs (1) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY): at the boss's turn start one Sand Trap joins the run player's deck, (1) is paid; the boss's deck loses only its draw  (casts 1 deck 26->27 boss deck 26->25 used 1)
 PASS H2 the boss's fair view keeps the run player's deck masked, the Sand Trap too (the boss's search never learns where it is or what else is there): as long as the real deck, no card shown  (0 traps shown)
-PASS H3 used again: a second Sand Trap
+PASS H3 cast again at the boss's next turn start: a second Sand Trap
 PASS H4 the run player draws a Sand Trap: it is cast (not kept), the top 2 cards of the deck go to the graveyard, then a card is drawn  (deck 26->22 grave +2 hand +1)
 PASS H5 in the boss's view the two removed cards are known in the graveyard, the deck is as long as the real one
 PASS H6 with one card under it, that card is removed and the draw finds an empty deck (fatigue)  (fatigue 1)
-PASS H7 with the run player's deck full it is not offered
+PASS H7 with the run player's deck full it is not cast
 PASS H8 a Sand Trap in the boss's own deck works the same for the boss (its own top 2 cards)
 PASS H9 Sand Trap keeps the client's text and is a Casts When Drawn card
 PASS I1 Armor Repairs costs (2): 4 Armor from 0  (4)
@@ -53,9 +53,9 @@ PASS K1 Unstable Weaponry is passive: started at match start, never an option
 PASS K2 the boss plays a Mech: 2 damage to a random enemy (the run player's hero or a minion); a minion that is no Mech does nothing  (0>0>2)
 PASS K3 a Mech summoned (not played) counts too  (4)
 PASS K4 a Mech of the run player's does nothing
-PASS L1 Brick by Brick costs (3): a Discover of three distinct Elementals of the boss's class (Shaman) or neutral  (CFM_715,CS2_118,UNG_202)
-PASS L2 the boss picks: the card joins its hand with "Bricked" (ULDA_BOSS_12e) and costs (2) less  (CFM_715 2/4)
-PASS L3 ten more uses: many kinds offered, every one of the pool (scripted Shaman or neutral Elementals the generation filter allows)  (25 kinds, pool 62)
+PASS L1 Brick by Brick costs (3): a Discover of three distinct Elementals of the boss's class (Shaman) or neutral  (BRM_012,CS2_118,UNG_202)
+PASS L2 the boss picks: the card joins its hand with "Bricked" (ULDA_BOSS_12e) and costs (2) less  (BRM_012 2/4)
+PASS L3 ten more uses: many kinds offered, every one of the pool (scripted Shaman or neutral Elementals the generation filter allows)  (22 kinds, pool 65)
 PASS L4 with a full hand it is not offered
 PASS M1 Snakeshot costs (2): a 1/1 Snake (EX1_554t) with Poisonous (ULDA_BOSS_13e)
 PASS M2 the Snake attacks a 4/5: the Poisonous Snake destroys it
@@ -106,7 +106,7 @@ PASS S3 ulda_16_battrund: a Tombs row of tier 2 (wiki level 4, chapter 4) whose 
 PASS S3 ulda_17_ichabod: a Tombs row of tier 2 (wiki level 4, chapter 3) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended health 30 tier 2 level wiki-level-table:4 pools enc-t2)
 PASS S3 ulda_18_twizzleflux: a Tombs row of tier 2 (wiki level 4, chapter 1) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended health 30 tier 2 level wiki-level-table:4 pools enc-t2)
 PASS S4 every power, Sand Trap and every enchantment of the family is scripted by family 19 and keeps the client's text (18 powers, 1 card, 10 enchantments)
-PASS S5 the five passive powers are the registry's passive ones (never an option), the thirteen others clickable; each power's Cost is the client's
+PASS S5 the five passive powers and the rule-cast Sand Surge are the registry's passive ones (never an option), the twelve others clickable; each power's Cost is the client's
 PASS S6 each has its own admission row of its family: the powers a boss's only, Sand Trap a boss's and the run player's (it lives in the run player's deck); none is ever generated
 PASS S7 a family 19 power asked for the run player is refused with its row's reason
 PASS S8 the listed cards replaced are only cards the engine does not script (or Hunter's Pack, which could give a boss a Secret), each with its named replacement  (ULD_160>DAL_614:unscripted,ULD_170>DAL_606:unscripted,ULD_184>EX1_029:unscripted,ULD_708>DAL_739:unscripted | ULD_214>ULD_206:unscripted,ULD_723>ULD_217:unscripted | ULD_180>CS2_182:unscripted,ULD_184>EX1_029:unscripted,ULD_271>CS2_121:unscripted,ULD_429>NEW1_031:admission:secret-generated)

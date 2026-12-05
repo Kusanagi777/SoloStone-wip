@@ -506,7 +506,7 @@
     },
     {
      "kind": "power",
-     "note": "Plunder (0), \"Draw a weapon from your deck\", is auto-cast on the wiki (the client card carries AI_MUST_PLAY): it is used by rule, not by the AI's choice, at the start of his turn while his deck holds a weapon (a random one, by the game RNG): in practice Kingsbane after its Deathrattle. Not offered as a click (family 09's AutoCast rule)."
+     "note": "Plunder (0), \"Draw a weapon from your deck\", is auto-cast on the wiki (the client card carries AI_MUST_PLAY): it is used by rule, not by the AI's choice, at the start of his turn while his deck holds a weapon (a random one, by the game RNG): in practice Kingsbane after its Deathrattle. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI never presses it (family 09's AutoCast rule)."
     }
    ],
    "v4": {}

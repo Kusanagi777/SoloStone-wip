@@ -109,6 +109,11 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -146,9 +151,9 @@ Guard("MangyWolf", () =>
     var g = Fight("gila_20_mangy_wolf", bossDeck: Moonfire);
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool none = !Offered(g) && boss.HandZone.All(p => !(p is Minion));
+    bool none = Declined(g) && boss.HandZone.All(p => !(p is Minion));
     var yeti = (Minion)ToHand(g, boss, Yeti);
-    Check("A1 Guttural Howl costs (1), is clickable, and is offered only while the boss holds a minion", Cost("GILA_BOSS_20p") == 1 && boss.Hero.HeroPower.Cost == 1
+    Check("A1 Guttural Howl costs (1), is clickable, and is offered with no minion in hand too (36393: no requirement); the boss's AI presses it only while it holds one", Cost("GILA_BOSS_20p") == 1 && boss.Hero.HeroPower.Cost == 1
         && !boss.Hero.HeroPower.IsPassiveHeroPower && none && Offered(g) && PowerTargets(g).Count == 0);
     bool used = Power(g);
     Check("A2 it gives the one minion in the boss's hand +1/+1 (Howling); the spells it holds get nothing", used && yeti.AttackDamage == 5 && yeti.Health == 6 && Has(yeti, "GILA_BOSS_20e")
@@ -256,10 +261,10 @@ Guard("Gnomenapper", () =>
     ToBoss(g);
     var own = Board(g, boss, Raptor);
     var targets = PowerTargets(g);
-    Check("E1 Nab costs (2); its targets are the enemy minions only", Cost("GILA_BOSS_26p") == 2 && boss.Hero.HeroPower.Cost == 2 && targets.Count == 2 && targets.Contains(yeti) && targets.Contains(croc),
-        string.Join(",", targets.Select(t => t.Card.Id)));
-    Check("E2 the run player's board shrine is never a legal target (a shrine never enters a sack), and the store itself refuses one", shrine != null && shrine.Card.Id == Shrine && !shrine.IsDormant
-        && !targets.Contains(shrine) && !EncounterRules.CanStore(shrine) && !EncounterRules.Store(own, shrine) && shrine.Zone == player.BoardZone && own[EncounterRules.SetAsideStore] == 0);
+    Check("E1 Nab costs (2); its targets are the enemy minions only (36393: any enemy minion, the run player's shrine included)", Cost("GILA_BOSS_26p") == 2 && boss.Hero.HeroPower.Cost == 2 && targets.Count == 3
+        && targets.Contains(yeti) && targets.Contains(croc) && targets.Contains(shrine) && !targets.Contains(own), string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("E2 the run player's board shrine is a legal target, but the store refuses it (a shrine never enters a sack) and the boss's AI never aims Nab at it", shrine != null && shrine.Card.Id == Shrine && !shrine.IsDormant
+        && !AimsAt(g, shrine) && AimsAt(g, yeti) && !EncounterRules.CanStore(shrine) && !EncounterRules.Store(own, shrine) && shrine.Zone == player.BoardZone && own[EncounterRules.SetAsideStore] == 0);
     bool nabbed = Power(g, yeti);
     var sack = boss.BoardZone.FirstOrDefault(m => m.Card.Id == Sack);
     Check("E3 the minion leaves play for the set-aside zone of its own controller and a Stuffed Sack (0/3, Deathrattle) is summoned for the boss, holding it by one private tag", nabbed && sack != null
@@ -339,7 +344,9 @@ Guard("Gnomenapper", () =>
     var dormantTargets = PowerTargets(g2);
     Check("E13 a dormant shrine form is no target either", form != null && form.IsDormant && !dormantTargets.Contains(form) && dormantTargets.Contains(wisp));
     while (!boss.BoardZone.IsFull) Board(g2, boss, Yeti);
-    Check("E14 Nab needs a free slot for the sack: with the boss's board full it is not offered", !Offered(g2));
+    bool declined14 = Declined(g2);
+    Check("E14 with the boss's board full Nab is still offered (36393: no slot requirement), the boss's AI declines it, and the use takes nothing", declined14 && Power(g2, wisp) && wisp.Zone == player.BoardZone
+        && boss.BoardZone.IsFull);
 
     // Sack of Gnomes.
     var g3 = Fight("gila_26_gnomenapper");
@@ -405,7 +412,7 @@ Guard("Experiment3C", () =>
     Check("F7 the destroyed minions leave first (a full board has room again, Loot Hoarder's Deathrattle drew its card), then the Amalgamation enters: 2/1 and six 1/1s make an 8/7", cast2 && big != null
         && boss.BoardZone.Count == 1 && big.AttackDamage == 8 && big.Health == 7 && boss.HandZone.Count == 1, big?.AttackDamage + "/" + big?.Health + " hand " + boss.HandZone.Count);
     Kill(g2, big);
-    Check("F8 with no minion on a board Amalgamate summons nothing; in the run player's hands it summons the Amalgamation for the player", Cast(g2, Amalgamate) && boss.BoardZone.Count == 0 && player.BoardZone.Count == 0
+    Check("F8 with no minion on a board Amalgamate is not playable (36393: REQ_MINIMUM_TOTAL_MINIONS 1); in the run player's hands it summons the Amalgamation for the player", !Cast(g2, Amalgamate) && boss.BoardZone.Count == 0 && player.BoardZone.Count == 0
         && InOrder(() => { Board(g2, boss, Yeti); ToPlayer(g2); Board(g2, player, Croc); return Cast(g2, Amalgamate); })
         && boss.BoardZone.Count == 0 && player.BoardZone.Count == 1 && player.BoardZone[0].Card.Id == Amalgamation && player.BoardZone[0].AttackDamage == 6 && player.BoardZone[0].Health == 8);
 });
@@ -418,7 +425,7 @@ Guard("Sazzmi", () =>
     var shrine = ShrineRules.Of(player).First();
     var croc = Board(g, player, Croc);
     ToBoss(g);
-    Check("G2 with only a 2-Attack minion and the shrine (0 Attack, but it never changes sides) on the enemy board Infatuation is not offered", shrine.AttackDamage == 0 && !shrine.IsDormant && !Offered(g));
+    Check("G2 with only a 2-Attack minion and the shrine (0 Attack, but it never changes sides) on the enemy board Infatuation is still offered (36393: a board slot only) and the boss's AI declines it", shrine.AttackDamage == 0 && !shrine.IsDormant && Declined(g));
     var wisp = Board(g, player, Wisp); var wall = Board(g, player, Shieldbearer);
     bool offered = Offered(g) && PowerTargets(g).Count == 0;
     bool used = Power(g);
@@ -434,7 +441,7 @@ Guard("Sazzmi", () =>
     Kill(g, shrine);
     var form = ShrineRules.Of(player).FirstOrDefault();
     Round(g);
-    Check("G5 a dormant shrine form is not taken and does not make the power available", form != null && form.IsDormant && !Offered(g) && form.Controller == player);
+    Check("G5 a dormant shrine form is not taken; with the boss's board full the power is not offered (36393: REQ_NUM_MINION_SLOTS)", form != null && form.IsDormant && boss.BoardZone.IsFull && !Offered(g) && form.Controller == player);
     // Enchanting Tune.
     var g2 = Fight("gila_29_sazzmi", shrine: Shrine);
     boss = g2.Player2; player = g2.Player1;
@@ -493,7 +500,7 @@ Guard("Niira", () =>
     Kill(g, shrine);
     var form = ShrineRules.Of(player).First();
     ToBoss(g);
-    Check("I2 with no minion on a board (a dormant shrine form does not count) Unstable Growth is not offered", form.IsDormant && !Offered(g));
+    Check("I2 with no minion on a board (a dormant shrine form does not count) Unstable Growth is still offered (36393: no requirement) and the boss's AI declines it", form.IsDormant && Declined(g));
     var mine = Board(g, player, Croc);
     bool offered = Offered(g);
     var own = Board(g, boss, Yeti);
@@ -578,7 +585,7 @@ Guard("Havnixx", () =>
     Power(g); Round(g); Power(g); Round(g); Power(g);
     Check("K2 an odd Health keeps the larger half: 15 -> 8 -> 4 -> 2 -> 1", second == 8 && player.Hero.Health == 1 && !Over(g), second + " ... " + player.Hero.Health);
     Round(g);
-    Check("K3 it never kills: at 1 Health it is not offered", !Offered(g) && player.PlayState == PlayState.PLAYING);
+    Check("K3 it never kills: at 1 Health it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g) && player.PlayState == PlayState.PLAYING);
     player.Hero.Damage = 0;
     player.Hero.IsImmune = true;
     bool immune = Power(g);
@@ -604,9 +611,11 @@ Guard("Chupacabran", () =>
     Check("L2 the Lifesteal works: the minion's 4 damage to the enemy hero restores 4 Health to the boss's hero", hit && boss.Hero.Health == health + 4, "hp " + boss.Hero.Health + " from " + health);
     Round(g);
     var again = PowerTargets(g);
+    bool aims = AimsAt(g, b) && !AimsAt(g, a);
     Power(g, b);
     Round(g);
-    Check("L3 a minion that has Lifesteal is no target; once every minion of the boss has it the power is not offered", again.Count == 1 && again[0] == b && b.HasLifeSteal && !Offered(g));
+    Check("L3 a minion that has Lifesteal is still a target (36393: any friendly minion), the boss's AI aims only at one without; once every minion of the boss has it the AI declines every use",
+        again.Count == 2 && again.Contains(a) && again.Contains(b) && aims && b.HasLifeSteal && Declined(g));
     // Vampiric Fangs.
     theirs.Damage = 2;
     boss.Hero.Damage = 10;
@@ -641,7 +650,10 @@ Guard("Griselda", () =>
     Kill(g, shrine);
     var form = ShrineRules.Of(player).First();
     ToBoss(g);
-    Check("M2 with no minion on a board (a dormant shrine form does not count) Witch's Kiss is not offered", form.IsDormant && !Offered(g));
+    // Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, which counts the board as the engine does, the dormant
+    // form included); the boss's AI presses it only with a minion it can pick.
+    bool mineOnly = InOrder(() => { var g0 = Fight("gila_36_griselda"); ToBoss(g0); Board(g0, g0.Player2, Yeti); return !Offered(g0); });
+    Check("M2 with only a dormant shrine form on a board Witch's Kiss is offered (the form counts as an enemy minion) and the boss's AI declines it; with only the boss's own minion it is not offered", form.IsDormant && Declined(g) && mineOnly);
     var yeti = Board(g, player, Yeti);
     bool offered = Offered(g) && PowerTargets(g).Count == 0;
     bool used = Power(g);
@@ -705,7 +717,7 @@ Guard("Wharrgarbl", () =>
         && boss.DeckZone.Count == deck && boss.UsedMana == 2);
     Round(g);
     FillHand(g, boss);
-    Check("N3 with a full hand it is not offered", !Offered(g));
+    Check("N3 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
     EmptyHand(boss);
     ToDeck(boss, "GIL_681");
     bool amalgam = C("GIL_681").Implemented && Power(g) && boss.HandZone.Count == 1 && boss.HandZone[0].Card.Id == "GIL_681";
@@ -763,7 +775,7 @@ Guard("Cozzlewurt", () =>
     Check("O2 sixteen more uses: always a scripted collectible 1-Cost minion, of several kinds", allGood && kinds.Count >= 5, string.Join(",", kinds));
     Round(g);
     FillHand(g, boss);
-    Check("O3 with a full hand it is not offered", !Offered(g));
+    Check("O3 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ P  the rows, the admission rows, the validator
@@ -843,7 +855,7 @@ Guard("Rows", () =>
         && Subs("gila_34_havnixx") == "" && Subs("gila_38_cozzlewurt") == "EX1_154>AT_037:unscripted,GVG_092>CS2_147:unscripted"
         && Subs("gila_27_experiment_3c").StartsWith("CFM_344>-:over-size,") && !Subs("gila_27_experiment_3c").Contains("GILA_BOSS_99t2")
         && data.Boss("gila_27_experiment_3c").Source.Substitutions.Count(x => x.Reason == "over-size") == 15
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("gila_23_grubb") + " | " + Subs("gila_26_gnomenapper") + " | " + Subs("gila_38_cozzlewurt"));
     int In(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P9 the boss cards are where the wiki lists them: 4 Sacks of Gnomes, 3 Amalgamates, 2 Enchanting Tunes, 2 Vampiric Fangs, 2 Murloc Infestations; the Scarecrow's 30 cards are the wiki's unchanged",

@@ -141,6 +141,8 @@ namespace SabberStoneCore.Actions
 
 		public TaskState Process(in Game game, in Controller controller, in IEntity source, in IPlayable target, in TaskStack stack = null)
 		{
+			// Cards wave 4 (MAW_032 Tight-Lipped Witness): "Secrets can't be revealed" while an awake Witness is on either board.
+			if (CardSets.Standard.Wave4M8CardsGen.SecretsBlocked(game)) return TaskState.COMPLETE;
 			TaskStack current = stack ?? new TaskStack();
 			for (int i = 0; i < _effect.Length; i++)
 				if (_effect[i].Process(in game, in controller, in source, in target, in current) != TaskState.COMPLETE)

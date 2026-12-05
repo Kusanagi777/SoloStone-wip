@@ -23,6 +23,7 @@ the three porting groups of README.md section 7).
 | (new) | `verify/bin/build-all.sh` | plugin-free build of everything: engine, catalog tool, 67 suites, randplay, 39 hall projects |
 | (new) | `verify/lib/env.sh`, `verify/lib/suites.sh` | repo-relative locations; the suite registry (build, run, hall, pilot lists) |
 | (new) | `verify/Directory.Build.props`, `verify/lib/VerifyPaths.cs` | `$(SoloStoneRoot)`, `$(EngineDll)`, `$(EngineDir)` for every .csproj; how a Program.cs finds files |
+| (new) | `verify/Directory.Build.targets` | plugin/NpcDifficultyIds.cs, GrindTiers.cs, arena/ArenaMatchmaker.cs and arena/ArenaReplyTable.cs for every suite that compiles plugin/Npc/** (upstream 0.4.0 dependencies) |
 | (new) | `verify/tools/port_paths.py` | the mechanical part of porting a suite (path literals, csproj includes) |
 | `SP/p8lanes/hrun.sh` (copy in `handoff/phase8/hrun.sh`) | not moved | the cross-lane harness lock of the original PC; the runners do not call it (README.md section 5) |
 

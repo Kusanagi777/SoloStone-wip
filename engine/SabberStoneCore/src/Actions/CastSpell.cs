@@ -98,6 +98,7 @@ namespace SabberStoneCore.Actions
 
         internal static void RetireResolvedSpell(Controller owner, Spell spell)
         {
+            if (SigilRules.Install(owner, spell)) return;
             if (SupplierActive(spell))
             {
                 if (spell.Zone != null) spell.Zone.Remove(spell);
@@ -166,7 +167,7 @@ namespace SabberStoneCore.Actions
                 // Hand-play completion owns PLAY; automatic deck casts consume the original before any draw.
                 if (automatic && spell.Zone != null && spell.Zone != c.BoardZone && spell.Zone != c.SecretZone)
                     RemoveFromZone(c, spell);
-                bool failedSecret = spell.IsSecret && (c.SecretZone.IsFull || c.SecretZone.Any(p => p.Card.Id == spell.Card.Id));
+                bool failedSecret = spell.IsSecret && (c.SecretZone.IsFull || c.SecretZone.HasSameCard(spell.Card));
                 bool failedQuest = spell.IsQuest && !QuestRules.CanInstall(c, spell.Card);
                 var targeting = SpellTargetingProfile(spell, chooseOne);
                 if ((automatic || repeat) && (failedSecret || failedQuest
@@ -200,7 +201,9 @@ namespace SabberStoneCore.Actions
 			    {
 				    spell.Power.Trigger?.Activate(spell);
 				    c.SecretZone.Add(spell);
-				    spell.IsExhausted = true;
+				    // A secret is live on the opponent's turn. Cast on its owner's turn, it waits for that turn to end;
+				    // cast on the opponent's turn (Faceless Enigma), it is live at once, as with a secret put into play from the deck.
+				    if (c == game.CurrentPlayer) spell.IsExhausted = true;
                     if (revealFromHiddenZone && game.History) game.PowerHistory.Add(PowerHistoryBuilder.ShowEntity(spell));
 			    }
 			    else
@@ -214,8 +217,8 @@ namespace SabberStoneCore.Actions
                         game.TaskQueue.Execute(decision, c, spell, target,
                             subOption: spell.ChooseOne && chooseOne > 0 && !UsesChooseBoth(spell) ? chooseOne - 1 : -1);
                     else if (repeat && spell.ChooseOne && (chooseOne > 0 || spell[RepeatRules.ChooseBoth] != 0) &&
-                        spell.Card.Id != "EX1_165" && spell.Card.Id != "BRM_010" && spell.Card.Id != "AT_042" &&
-                        spell.Card.Id != "UNG_101" && spell.Card.Id != "ICC_051" && spell.Card.Id != "ICC_047")
+                        spell.Card.Id != "EX1_165" && spell.Card.Id != "CORE_EX1_165" && spell.Card.Id != "BRM_010" && spell.Card.Id != "AT_042" &&
+                        spell.Card.Id != "UNG_101" && spell.Card.Id != "ICC_051" && spell.Card.Id != "CORE_ICC_051" && spell.Card.Id != "ICC_047" && spell.Card.Id != "CORE_ICC_047")
                     {
                         if (spell[RepeatRules.ChooseBoth] != 0)
                             foreach (var option in spell.ChooseOnePlayables) option.ActivateTask(PowerActivation.POWER,target,chooseOne,spell);

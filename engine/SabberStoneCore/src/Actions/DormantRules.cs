@@ -250,7 +250,7 @@ namespace SabberStoneCore.Actions
             minion[GameTag.DORMANT] = 0; minion[GameTag.DORMANT_VISUAL] = 0; minion[GameTag.UNTOUCHABLE] = 0;
             // Publish before bounce/reset drops the override; native SHOW merges omitted tags.
             minion[GameTag.DORMANT_AWAKENED_THIS_TURN] = 0;
-            if (minion.Card.Dormant != null || minion.Card.Id == "CORE_BT_156" || minion.Card.Id == "EDR_469")
+            if (minion.Card.Dormant != null || minion.Card.Id == "CORE_BT_156" || minion.Card.Id == "BT_156" || minion.Card.Id == "EDR_469")
                 minion[GameTag.TAG_SCRIPT_DATA_NUM_1] = 0;
             minion[Mode] = 0; minion[Remaining] = 0; minion[Condition] = 0; minion[LastTick] = 0;
             minion.AttackableByRush = false;

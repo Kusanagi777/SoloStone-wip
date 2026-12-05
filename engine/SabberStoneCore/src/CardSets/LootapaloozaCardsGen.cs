@@ -197,7 +197,7 @@ namespace SabberStoneCore.CardSets
 			// [LOOT_392] Twig of the World Tree - COST:4 [ATK:1/HP:0]
 			// - Set: lootapalooza, Rarity: legendary
 			// --------------------------------------------------------
-			// Text: <b>Deathrattle:</b> Gain 10 Mana Crystals.
+			// Text: <b>Deathrattle:</b> Refresh your Mana Crystals.
 			// --------------------------------------------------------
 			// GameTag:
 			// - ELITE = 1
@@ -206,8 +206,8 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("LOOT_392", new CardDef(new Power
 			{
-				DeathrattleTask = new ManaCrystalFullTask(10)
-			}));
+				DeathrattleTask = new SetControllerGameTagTask(GameTag.RESOURCES_USED, 0)
+			}) { Configure = card => card.Text = "<b>Deathrattle:</b> Refresh your Mana Crystals." }); // current retail text; the card file keeps the 38377 base text
 
 		}
 
@@ -312,8 +312,11 @@ namespace SabberStoneCore.CardSets
 						{
 							//Minion target = (Minion)p.Game.IdEntityDic[p.Game.ProposedDefender];
 							Minion target = (Minion)p.Game.CurrentEventData.EventTarget;
-							foreach (Minion adjacent in target.GetAdjacentMinions())
-								adjacent.TakeDamage(p, ((Minion)p).AttackDamage);
+							Minion[] adjacents = target.GetAdjacentMinions();
+							// Both side hits land before a Poisonous Cave Hydra's kills (#93).
+							using (p.Game.History ? p.Game.PowerHistory.DamageWave(adjacents.Length) : null)
+								foreach (Minion adjacent in adjacents)
+									adjacent.TakeDamage(p, ((Minion)p).AttackDamage);
 							return 0;
 						}))
 				}
@@ -1308,7 +1311,7 @@ namespace SabberStoneCore.CardSets
 			{
 				PowerTask = ComplexTask.Create(
 					new IncludeTask(EntityType.ALLMINIONS),
-					new MoveToDeck(EntityType.STACK))
+					new MoveToDeck(EntityType.STACK, opponent: true))
 			}));
 
 			// ----------------------------------------- SPELL - PRIEST
@@ -1684,9 +1687,7 @@ namespace SabberStoneCore.CardSets
 			{
 				Trigger = new Trigger(TriggerType.ATTACK)
 				{
-					// Phase 8 wave 1: "When a minion attacks your hero": an enemy minion only. Without the source the Secret also
-					// answered a hero's attack (IncludeAdjacentTask then threw "Can't obtain adjacent minions of non-minion") and
-					// its owner's own minions attacking the enemy hero.
+					// "When a minion attacks": an attacking hero (Druid's Shapeshift) has no neighbors.
 					TriggerSource = TriggerSource.OP_MINIONS,
 					Condition = SelfCondition.IsProposedDefender(CardType.HERO),
 					SingleTask = ComplexTask.Create(

@@ -51,6 +51,9 @@ namespace SabberStoneCore.CardSets.Client
 
             StandardCardAttribute.Apply(RegisterStandard);
 
+            // Cards wave 2 (AddedCards): Wild cards, so Register and never RegisterStandard.
+            Sets.Wave2Cards.Apply(Register);
+
             // Components retain their data and legacy dynamic-card composition, not empty replacement powers.
             foreach (var component in BuildABeast.Components) Register(component.Key, component.Value);
         }

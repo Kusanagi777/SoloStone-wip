@@ -24,7 +24,7 @@ internal sealed class NativeCardDrift
 }
 
 // V1 (release plan 2a.3): does the running client still have what this plugin binds to? The rows come from plugin/client-bindings.txt, built
-// from the compiled plugin by `tool bindings` and held to it by the client-bindings gate node. Unity-free, so tests run it on planted rows.
+// from the compiled plugin by `tool bindings` and spot-checked by the launcher suite. Unity-free, so tests run it on planted rows.
 // Row: kind, assembly (* when the plugin only knows a name), type, member, signature. Kinds: A assembly, T type, M method, C constructor,
 // F field, P property, E iterator a transpiler patches. Signature: * for any, (params), return(params), or a field's type.
 internal static class ClientBindings
@@ -52,10 +52,8 @@ internal static class ClientBindings
         if (stream == null) throw new InvalidOperationException("This SoloStone build is missing its client binding list.");
         using (var reader = new StreamReader(stream))
         {
-            // A Windows checkout with core.autocrlf embeds the list with CRLF endings: without the normalisation every
-            // signature column ends in '\r' and no method or field row can match (a false "client no longer matches").
-            var rows = reader.ReadToEnd().Replace("\r\n", "\n").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(line => line[0] != '#').ToArray();
+            // '\r' too: a checkout with Windows line endings embeds the list with CRLF, and no row may keep the '\r'.
+            var rows = reader.ReadToEnd().Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Where(line => line[0] != '#').ToArray();
             if (rows.Length == 0) throw new InvalidOperationException("This SoloStone build has an empty client binding list.");
             return rows;
         }

@@ -184,6 +184,9 @@ namespace SabberStoneCore.Enchants
                 mega.IsExhausted = mega.NumAttacksThisTurn >= Actions.CombatRules.AttackLimit(mega);
             if (hadAttackKeyword && entity[Tag] == 0 && entity is Minion minion)
                 minion.UpdateAttackReadinessAfterKeywordLoss();
+            else if (!hadAttackKeyword && Operator == EffectOperator.ADD && (Tag == GameTag.CHARGE || Tag == GameTag.RUSH)
+                && entity[Tag] > 0 && entity is Minion gainer)
+                gainer.UpdateAttackReadinessAfterKeywordGain();
 		}
 
 		/// <summary>
@@ -195,7 +198,8 @@ namespace SabberStoneCore.Enchants
             int previousAttackLimit = windfuryHero?.AttackLimit ?? 1;
 
             if (Tag == GameTag.COST && playable is Playable costTarget)
-            { Actions.CostRules.Manager(costTarget).AddCostAura(Operator, Value, sourceId); return; }
+            { Actions.CostRules.Manager(costTarget).AddCostAura(Operator, Value, sourceId,
+                Operator == EffectOperator.SUB && Actions.CostRules.FloorsAtOne(costTarget.Game, sourceId)); return; }
 
             bool hadAttackKeyword = (Tag == GameTag.CHARGE || Tag == GameTag.RUSH || Tag == GameTag.WINDFURY)
                 && playable[Tag] > 0;
@@ -255,6 +259,9 @@ namespace SabberStoneCore.Enchants
 			}
             if (hadAttackKeyword && playable[Tag] == 0 && playable is Minion minion)
                 minion.UpdateAttackReadinessAfterKeywordLoss();
+            else if (!hadAttackKeyword && Operator == EffectOperator.ADD && (Tag == GameTag.CHARGE || Tag == GameTag.RUSH)
+                && playable[Tag] > 0 && playable is Minion gainer)
+                gainer.UpdateAttackReadinessAfterKeywordGain();
             windfuryHero?.UpdateAttackReadinessAfterAttackLimitChange(previousAttackLimit);
 		}
 

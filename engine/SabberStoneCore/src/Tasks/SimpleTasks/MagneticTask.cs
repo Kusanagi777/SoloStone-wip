@@ -12,6 +12,7 @@
 // GNU Affero General Public License for more details.
 #endregion
 using SabberStoneCore.Actions;
+using SabberStoneCore.CardSets.Client;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -21,6 +22,21 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 {
 	public class MagneticTask : SimpleTask
 	{
+		private readonly string _enchantmentId;
+
+		/// <summary>
+		/// Magnetizes the source to the Mech on its right with the enchantment row named the source's id plus "e". A reprint row
+		/// (<see cref="Reprints"/>, such as CORE_BOT_312) shares its original's power and has no such row of its own, so it
+		/// magnetizes with its original's (BOT_312e), the row the reprint's tag 2787 names.
+		/// </summary>
+		public MagneticTask() { }
+
+		/// <summary>Magnetizes the source with the named enchantment row, for a card whose row is not its id plus "e".</summary>
+		public MagneticTask(string enchantmentId)
+		{
+			_enchantmentId = enchantmentId;
+		}
+
 		public override TaskState Process(in Game game, in Controller controller, in IEntity source,
 			in IPlayable target,
 			in TaskStack stack = null)
@@ -40,13 +56,15 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			else
 				return TaskState.STOP;
 
-			if (t == null || !t.IsRace(Race.MECHANICAL))
+			// TTN_087 Absorbent Parasite (cards wave 6): the row's tag 2859 names a second race the card Magnetizes to (Beasts)
+			int extraRace = s.Card[(GameTag)2859];
+			if (t == null || !t.IsRace(Race.MECHANICAL) && !(extraRace != 0 && t.IsRace((Race)extraRace)))
 				return TaskState.STOP;
 
 			if (game.History)
 				s[GameTag.TAG_SCRIPT_DATA_NUM_1] = t.Id;
 
-			Generic.AddEnchantmentBlock(game, Cards.FromId(s.Card.Id + "e"), s, t, s.AttackDamage,
+			Generic.AddEnchantmentBlock(game, Cards.FromId(_enchantmentId ?? BehaviourId(s.Card) + "e"), s, t, s.AttackDamage,
 				s.BaseHealth, 0);
 
 			// Aggregate triggers
@@ -65,6 +83,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				}
 			}
 
+			Wave6Rules.AfterMagnetized(controller, t);
+
 			// Tag 871 ??
 			// Tag 1037 ??
 
@@ -73,5 +93,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			return TaskState.COMPLETE;
 		}
+
+		// The id of the card whose behaviour this is: a reprint's original, else the card itself.
+		private static string BehaviourId(Card card) =>
+			Reprints.ByDbfId.TryGetValue(card.AssetId, out int original) ? Cards.FromAssetId(original).Id : card.Id;
 	}
 }

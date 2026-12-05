@@ -116,6 +116,9 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -283,13 +286,13 @@ Guard("Kzrath", () =>
     var g = Fight(Kzrath);
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    bool empty = !Offered(g);
+    bool empty = Declined(g);
     var a = Board(g, player, Wisp); var b = Board(g, player, Yeti);
     var c = Board(g, boss, Croc); var d = Board(g, boss, Hoarder);
     bool used = Power(g);
     // Counter-clockwise as the run player sees it: its rightmost (Yeti) goes up to the boss's right end; the boss's leftmost
     // (Croc) comes down to the run player's left end.
-    Check("K1 Systematic Betrayal (0), K'zrath's first form: not offered with both boards empty; it rotates the minions counter-clockwise (the run player's rightmost to the boss's right end, the boss's leftmost to the run player's left end)",
+    Check("K1 Systematic Betrayal (0), K'zrath's first form: with both boards empty still offered (36393: no requirement) and the boss's AI declines it; it rotates the minions counter-clockwise (the run player's rightmost to the boss's right end, the boss's leftmost to the run player's left end)",
         empty && boss.Hero.HeroPower.Card.Id == "ULDA_BOSS_38p2" && used && b.Controller == boss && c.Controller == player && boss.BoardZone.Last() == b && player.BoardZone.First() == c
         && a.Controller == player && d.Controller == boss, "player " + Row(player) + " boss " + Row(boss));
     Check("K2 the two that switched sides gain +1/+1 (Chosen Betrayer); the others gain nothing", Has(b, "ULDA_BOSS_38p2e1") && Has(c, "ULDA_BOSS_38p2e1") && b.AttackDamage == 5 && b.Health == 6
@@ -316,7 +319,8 @@ Guard("Kzrath", () =>
         panic && wisp.Zone.Type != Zone.PLAY && (yeti.Damage == 1) != (croc.Damage == 1) && lone.Damage == 0, Row(player));
     foreach (var m in player.BoardZone.ToArray().Skip(1)) Kill(g2, m);
     EndTurn(g2); EndTurn(g2); Mana(boss);
-    Check("K5 it is not offered while no row holds two minions that can fight", player.BoardZone.Count <= 1 && boss.BoardZone.Count == 1 && !Offered(g2), Row(player) + " | " + Row(boss));
+    Check("K5 while no row holds two minions that can fight it is still offered (36393: no requirement) and the boss's AI declines it", player.BoardZone.Count <= 1 && boss.BoardZone.Count == 1
+        && Declined(g2), Row(player) + " | " + Row(boss));
 
     // Phase 3: Murmurs of Mortality.
     var g3 = Fight(Kzrath, Banked(Kzrath, 90));
@@ -428,14 +432,14 @@ Guard("Tekahn", () =>
     Controller boss = g.Player2, player = g.Player1;
     var py = Board(g, player, Yeti);
     ToBoss(g);
-    bool none = !Offered(g);
+    bool none = Declined(g);
     var golem = Board(g, boss, "ULDA_031");
     golem.Damage = 2;
     Generic.AddEnchantmentBlock(g, C("ULDA_BOSS_38p2e1"), boss.Hero, golem);
     var targets = PowerTargets(g);
-    bool awaken = Power(g, golem);
-    Check("T1 Awaken the Flame (2) aims only at a Sanctum Golem and turns it into an Enflamed Golem in place, keeping its damage and enchantments; not offered without one",
-        none && C("ULDA_BOSS_67p1").Cost == 2 && targets.Count == 1 && targets[0] == golem && awaken && golem.Card.Id == "ULDA_032" && golem.Damage == 2 && Has(golem, "ULDA_BOSS_38p2e1")
+    bool awaken = Power(g);
+    Check("T1 Awaken the Flame (2) is untargeted (36393: no requirement): it finds the Sanctum Golem and turns it into an Enflamed Golem in place, keeping its damage and enchantments; without one it is still offered and the boss's AI declines it",
+        none && C("ULDA_BOSS_67p1").Cost == 2 && targets.Count == 0 && awaken && golem.Card.Id == "ULDA_032" && golem.Damage == 2 && Has(golem, "ULDA_BOSS_38p2e1")
         && golem.Zone.Type == Zone.PLAY, string.Join(",", targets.Select(x => x.Card.Id)) + " " + golem.Card.Id);
     var sanctum = Board(g, boss, "ULDA_031");
     sanctum.IsExhausted = false;

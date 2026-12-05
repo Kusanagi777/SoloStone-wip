@@ -75,7 +75,13 @@ namespace SabberStoneCore.Actions
         public static bool CopiedFromOpponent(IPlayable card) => card[CopySourceController] == card.Controller.Opponent.PlayerId;
         private const int PlayEligibilityTagBase = 0x60000000;
         public static bool HeldOpponentCopy(IPlayable card) => card[HeldCopyPlayed] != 0;
-        public static void MarkCopy(IPlayable source, IPlayable copy) => MarkCopy(source.Controller, copy);
+        /// <summary>Cards wave 6 (batch L5): the entity a card copied from the opponent was copied from (The Harvester of Envy steals it).</summary>
+        public const GameTag CopyOriginal = (GameTag)35951;
+        public static void MarkCopy(IPlayable source, IPlayable copy)
+        {
+            MarkCopy(source.Controller, copy);
+            if ((copy.Game[Tracking] & 4) != 0 && source.Controller != copy.Controller) copy[CopyOriginal] = source.Id;
+        }
         public static void MarkCopy(Controller sourceController, IPlayable copy)
         {
             if ((copy.Game[Tracking] & 2) != 0) copy[CopySourceController] = sourceController.PlayerId;
@@ -91,8 +97,10 @@ namespace SabberStoneCore.Actions
                 var card = pending.Pop();
                 if (!seen.Add(card.Id)) continue;
                 if (card.Id == "EDR_491") tracking |= 1;
-                if (card.Id == "JAIL_430" || card.Id == "JAIL_432" || card.Id == "JAIL_433" || card.Id == "JAIL_434") tracking |= 2;
-                if (tracking == 3) break;
+                if (card.Id == "JAIL_430" || card.Id == "JAIL_432" || card.Id == "JAIL_433" || card.Id == "JAIL_434" || Wave6Rules.TracksOpponentCopies(card.Id)) tracking |= 2;
+                // Cards wave 6: only matches that can hold The Harvester of Envy record which entity a copy came from (no new tag elsewhere).
+                if (Wave6Rules.StealsCopyOriginals(card.Id)) tracking |= 4;
+                if (tracking == 7) break;
                 foreach (string id in card.Entourage) pending.Push(Cards.FromId(id));
                 if (game.LegacyPoolReplay) continue;
                 var declaration = OfflinePoolDeclarations.Cards.FirstOrDefault(source => source.CardId == card.Id);
@@ -256,6 +264,9 @@ namespace SabberStoneCore.Actions
             foreach(var actor in donor.AppliedEnchantments?.ToArray() ?? Array.Empty<Enchantment>())
                 if(actor.Power?.DeathrattleTask != null) CaptureEffect(recipient,donor,actor,helper);
         }
+        /// <summary>The recipient gains the Deathrattle of a card that died (cards wave 6, Boneshredder): the frozen definition and the dead entity's id.</summary>
+        public static void GainDeathrattleOfDead(IPlayable recipient, Card definition, int deadEntityId, string helper) =>
+            CaptureEffect(recipient, null, null, helper, definition, deadEntityId);
         private static void CaptureEffect(IPlayable recipient,IPlayable donor,Enchantment original,string helper,Card frozenDefinition = null,int deadDonor = 0)
         {
             // Client text "Copied Deathrattle from {0}" names the donor minion: a board minion (or one that died there), public to

@@ -57,6 +57,7 @@ namespace SabberStoneCore.Actions
                     ? PlayReq.REQ_TARGET_TO_PLAY : PlayReq.REQ_TARGET_IF_AVAILABLE] = 0;
             var result = Build(template, tags, dragon.Text + "\n" + undead.Text, requirements);
             result.UseGeneratedTargeting();
+            result.Dormant = dragon.Dormant ?? undead.Dormant; // Unpinned (owner ruling 2026-11-18, #181): a Dormant part makes the creation Dormant.
             result.Entourage = dragon.Entourage.Concat(undead.Entourage).Distinct().ToArray();
             var first = dragon.Power ?? new Power(); var second = undead.Power ?? new Power();
             var triggers = new[] { first.Trigger, second.Trigger }.Where(t => t != null).ToArray();
@@ -69,6 +70,8 @@ namespace SabberStoneCore.Actions
                 TopdeckTask = Chain(first.TopdeckTask, second.TopdeckTask),
                 HandEntryTask = Chain(first.HandEntryTask, second.HandEntryTask),
                 OverkillTask = Chain(first.OverkillTask, second.OverkillTask),
+                HonorableKillTask = Chain(first.HonorableKillTask, second.HonorableKillTask),
+                FrenzyTask = Chain(first.FrenzyTask, second.FrenzyTask),
                 Trigger = triggers.Length == 0 ? null : new MultiTrigger(triggers),
                 Aura = auras.Length == 0 ? null : auras.Length == 1 ? auras[0] : new MultiAura(auras),
                 RetainInHeldForm = first.RetainInHeldForm || second.RetainInHeldForm
@@ -96,8 +99,13 @@ namespace SabberStoneCore.Actions
 
         internal static void CaptureTags(IPlayable source, Dictionary<GameTag, int> tags)
         {
+            // Retail zilliax_deluxe_3000_friendly.195635.hsreplay.xml:11741-11763,11808-11828 freezes parts in SHOW/FULL.
+            foreach (var tag in new[] { GameTag.MODULAR_ENTITY_PART_1, GameTag.MODULAR_ENTITY_PART_2,
+                AssembleRules.FirstHalf, AssembleRules.SecondHalf })
+                if (source.Card[tag] != 0 && !tags.ContainsKey(tag)) tags[tag] = source[tag];
             bool watfin = source.Game.IdEntityDic.TryGetValue(source[GameTag.CREATOR],out var creator) && creator.Card.Id == "JAIL_EVENT_100";
-            if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t") return;
+            if (!watfin && source.Card.Id != "CATA_470t1" && source.Card.Id != "JAIL_504t3p" && source.Card.Id != "ICC_828t" && source.Card.Id != "JAIL_EVENT_100t"
+                && !ComposedWave8.Contains(source.Card.Id) && !ComposedWave9.Contains(source.Card.Id) && !ZilliaxArt.Contains(source.Card.Id)) return;
             if (!watfin && source.Card[GameTag.MODULAR_ENTITY_PART_1] == 0) return;
             // Historical snapshots cannot consult the later live object or the uncomposed registry token.
             foreach (var tag in source.Card.Tags.Keys)
@@ -106,7 +114,8 @@ namespace SabberStoneCore.Actions
 
         private static IEnumerable<IAura> AuraParts(IAura aura) => aura is MultiAura multi
             ? multi.SelectMany(AuraParts) : new[] { aura };
-        private static bool CompositeMinion(Card card) => card != null && (card.Id == "CATA_470t1" || card.Id == "ICC_828t" && card[GameTag.MODULAR_ENTITY_PART_2] != 0);
+        private static bool CompositeMinion(Card card) => card != null && (card.Id == "CATA_470t1" || card.Id == "ICC_828t" && card[GameTag.MODULAR_ENTITY_PART_2] != 0
+            || ZilliaxArt.Contains(card.Id) && card[GameTag.MODULAR_ENTITY_PART_2] != 0);
         internal static void ActivateHandAuras(IPlayable source)
         {
             if (CompositeMinion(source.Card) && source.Power?.Aura is MultiAura multi
@@ -177,13 +186,23 @@ namespace SabberStoneCore.Actions
                 option.Power?.PowerTask?.Process(g, c, s, ComponentTarget(option, (IPlayable)s, t), new TaskStack());
         }
 
-        public static Card Potion(Card first, Card second)
+        /// <summary>Cards wave 8: Mixologist's Special (VAC_523t) and Kazakus, Golem Shaper's three Golems, composed like the potions above.</summary>
+        private static readonly string[] ComposedWave8 = { "VAC_523t", "BAR_079_m1", "BAR_079_m2", "BAR_079_m3" };
+
+        public static Card Potion(Card first, Card second) => Potion(first, second, "JAIL_504t3p");
+
+        /// <summary>
+        /// A 1-Cost potion of two distinct Kazakus ingredients on the template (Aya's lesser potion JAIL_504t3p, Mixologist's Special
+        /// VAC_523t): their texts and effects in the given order; a Heart of Fire part makes it need a target.
+        /// </summary>
+        public static Card Potion(Card first, Card second, string templateId)
         {
             if (first == null || second == null || first.Id == second.Id ||
                 !CardSets.Client.Sets.AyaLotusKingpin.Ingredients.Contains(first.Id) ||
                 !CardSets.Client.Sets.AyaLotusKingpin.Ingredients.Contains(second.Id))
                 throw new ArgumentException("A lesser potion requires two distinct audited ingredients.");
-            var template = Cards.FromId("JAIL_504t3p");
+            if (templateId != "JAIL_504t3p" && templateId != "VAC_523t") throw new ArgumentException("Unknown potion template.");
+            var template = Cards.FromId(templateId);
             var tags = new Dictionary<GameTag, int>(template.Tags) {
                 [GameTag.MODULAR_ENTITY_PART_1] = first.AssetId,
                 [GameTag.MODULAR_ENTITY_PART_2] = second.AssetId,
@@ -194,6 +213,130 @@ namespace SabberStoneCore.Actions
             if (first.Id == "CFM_621t2" || second.Id == "CFM_621t2") requirements[PlayReq.REQ_TARGET_TO_PLAY] = 0;
             var result = Build(template, tags, first.Text + "\n" + second.Text, requirements);
             result.Power = new Power { PowerTask = Chain(first.Power.PowerTask, second.Power.PowerTask) };
+            return result;
+        }
+
+        /// <summary>The keyword each of Kazakus, Golem Shaper's second choices gives its Golem.</summary>
+        private static readonly (string Id, GameTag Keyword)[] GolemKeywords =
+        {
+            ("BAR_079t4", GameTag.RUSH), ("BAR_079t5", GameTag.TAUNT), ("BAR_079t6", GameTag.DIVINE_SHIELD),
+            ("BAR_079t7", GameTag.LIFESTEAL), ("BAR_079t8", GameTag.STEALTH), ("BAR_079t9", GameTag.POISONOUS)
+        };
+        /// <summary>The Spell Damage of the three Mageroyal tiers (the other third choices are Battlecries).</summary>
+        private static readonly (string Id, int SpellDamage)[] GolemSpellDamage = { ("BAR_079t14", 1), ("BAR_079t14b", 2), ("BAR_079t14c", 4) };
+        internal static bool IsGolemKeyword(string id) => GolemKeywords.Any(k => k.Id == id);
+
+        /// <summary>
+        /// Cards wave 8: the custom Golem of Kazakus, Golem Shaper (BAR_079): the chosen Golem (its Cost and stats) with the keyword of the
+        /// second choice and the effect of the third (a Battlecry, or Mageroyal's Spell Damage). Text "{keyword} {effect}".
+        /// </summary>
+        public static Card Golem(Card body, Card keyword, Card effect)
+        {
+            if (body == null || keyword == null || effect == null || body.Id != "BAR_079_m1" && body.Id != "BAR_079_m2" && body.Id != "BAR_079_m3"
+                || !IsGolemKeyword(keyword.Id))
+                throw new ArgumentException("A Golem requires a Golem body, a keyword and an effect of Kazakus, Golem Shaper.");
+            var tags = new Dictionary<GameTag, int>(body.Tags)
+            {
+                [GameTag.MODULAR_ENTITY_PART_1] = keyword.AssetId,
+                [GameTag.MODULAR_ENTITY_PART_2] = effect.AssetId,
+                [GolemKeywords.Single(k => k.Id == keyword.Id).Keyword] = 1
+            };
+            int spellDamage = GolemSpellDamage.Where(s => s.Id == effect.Id).Select(s => s.SpellDamage).FirstOrDefault();
+            if (spellDamage > 0) tags[GameTag.SPELLPOWER] = spellDamage;
+            else tags[GameTag.BATTLECRY] = 1;
+            var result = Build(body, tags, keyword.Text + " " + effect.Text, new Dictionary<PlayReq, int>());
+            result.Power = spellDamage > 0 ? null : new Power { PowerTask = effect.Power.PowerTask };
+            return result;
+        }
+
+        /// <summary>Cards wave 9: Ignis, the Eternal Flame's three Runic weapons (1, 5 and 10 Cost), composed like the Golems above.</summary>
+        internal static readonly string[] ComposedWave9 = { "TTN_060t", "TTN_060t1", "TTN_060t2" };
+
+        /// <summary>Ignis' first effects (the trait) and the weapon keyword or rule each gives (0: a trigger of the trait's own row).</summary>
+        private static readonly (string Id, GameTag Tag)[] IgnisTraitTags =
+        {
+            ("TTN_060t3", GameTag.POISONOUS), ("TTN_060t4", GameTag.LIFESTEAL), ("TTN_060t5", GameTag.WINDFURY),
+            ("TTN_060t6", CombatRules.Cleave), ("TTN_060t9", (GameTag)0)
+        };
+        internal static bool IsIgnisTrait(string id) => IgnisTraitTags.Any(k => k.Id == id);
+
+        /// <summary>
+        /// Cards wave 9: the custom weapon of Ignis, the Eternal Flame (TTN_751): the chosen Runic weapon (its Cost, Attack and Durability)
+        /// with the trait of the second choice (Poisonous, Lifesteal, Windfury, Flame of Odyn's Cleave or Spark of Ra-den's trigger) and the
+        /// special ability of the third (a trigger, a Battlecry or a Deathrattle of the weapon's tier). Text "{trait} {ability}".
+        /// </summary>
+        public static Card IgnisWeapon(Card body, Card trait, Card ability)
+        {
+            if (body == null || trait == null || ability == null || !ComposedWave9.Contains(body.Id) || !IsIgnisTrait(trait.Id)
+                || !ability.Id.StartsWith("TTN_060t", StringComparison.Ordinal) || ability.Power == null)
+                throw new ArgumentException("An Ignis weapon requires a Runic weapon, a trait and a special ability.");
+            var tags = new Dictionary<GameTag, int>(body.Tags)
+            {
+                [GameTag.MODULAR_ENTITY_PART_1] = trait.AssetId,
+                [GameTag.MODULAR_ENTITY_PART_2] = ability.AssetId
+            };
+            var keyword = IgnisTraitTags.Single(k => k.Id == trait.Id).Tag;
+            if (keyword != 0) tags[keyword] = 1;
+            var power = ability.Power;
+            if (power.PowerTask != null) tags[GameTag.BATTLECRY] = 1;
+            if (power.DeathrattleTask != null) tags[GameTag.DEATHRATTLE] = 1;
+            if (power.Trigger != null || trait.Power?.Trigger != null) tags[(GameTag)32] = 1; // TRIGGER_VISUAL
+            var requirements = new Dictionary<PlayReq, int>();
+            if (power.PowerTask != null) requirements[PlayReq.REQ_TARGET_IF_AVAILABLE] = 0;
+            var result = Build(body, tags, trait.Text + " " + ability.Text, requirements);
+            var triggers = new[] { trait.Power?.Trigger, power.Trigger }.Where(x => x != null).ToArray();
+            result.Power = new Power
+            {
+                PowerTask = power.PowerTask,
+                DeathrattleTask = power.DeathrattleTask,
+                Trigger = triggers.Length == 0 ? null : triggers.Length == 1 ? triggers[0] : new MultiTrigger(triggers)
+            };
+            return result;
+        }
+
+        /// <summary>Cards wave 9: the art pieces of Zilliax Deluxe 3000 (the collectible TOY_330 and the uncollectible TOY_330t5..t12).</summary>
+        public static readonly string[] ZilliaxArt =
+            { "TOY_330", "TOY_330t5", "TOY_330t6", "TOY_330t7", "TOY_330t8", "TOY_330t9", "TOY_330t10", "TOY_330t11", "TOY_330t12" };
+
+        /// <summary>Cards wave 9: Zilliax Deluxe 3000's eight Modules.</summary>
+        public static readonly string[] ZilliaxModules =
+            { "TOY_330t92", "TOY_330t93", "TOY_330t94", "TOY_330t95", "TOY_330t96", "TOY_330t97", "TOY_330t98", "TOY_330t99" };
+
+        private static readonly GameTag[] ZilliaxKeywords = {
+            GameTag.TAUNT, GameTag.RUSH, GameTag.DIVINE_SHIELD, GameTag.LIFESTEAL, GameTag.POISONOUS, BonusEffects.Elusive,
+            GameTag.BATTLECRY, GameTag.DEATHRATTLE, GameTag.AURA, (GameTag)32
+        };
+
+        /// <summary>
+        /// Cards wave 9: a customized Zilliax Deluxe 3000 (the owner's rules): the chosen art piece (cosmetic: the card's id) with the two
+        /// Modules combined, Cost, Attack and Health summed, every keyword and both texts and effects (triggers, auras, Battlecry,
+        /// Deathrattle). The Modules are its parts (MODULAR_ENTITY_PART_1/2), as a Kazakus potion's ingredients.
+        /// </summary>
+        public static Card Zilliax(Card art, Card first, Card second)
+        {
+            if (art == null || first == null || second == null || !ZilliaxArt.Contains(art.Id)
+                || !ZilliaxModules.Contains(first.Id) || !ZilliaxModules.Contains(second.Id) || first.Id == second.Id)
+                throw new ArgumentException("A Zilliax requires an art piece and two different Modules.");
+            var tags = new Dictionary<GameTag, int>(art.Tags);
+            tags.Remove(GameTag.HIDE_COST);
+            tags[GameTag.COST] = checked(first.Cost + second.Cost);
+            tags[GameTag.ATK] = checked(first.ATK + second.ATK);
+            tags[GameTag.HEALTH] = checked(first.Health + second.Health);
+            foreach (var tag in ZilliaxKeywords)
+                if (Math.Max(first[tag], second[tag]) is int value && value != 0) tags[tag] = value;
+            tags[GameTag.MODULAR_ENTITY_PART_1] = first.AssetId;
+            tags[GameTag.MODULAR_ENTITY_PART_2] = second.AssetId;
+            var result = Build(art, tags, first.Text + "\n" + second.Text, new Dictionary<PlayReq, int>());
+            var one = first.Power ?? new Power(); var two = second.Power ?? new Power();
+            var triggers = new[] { one.Trigger, two.Trigger }.Where(x => x != null).ToArray();
+            var auras = new[] { one.Aura, two.Aura }.Where(a => a != null).ToArray();
+            result.Power = new Power
+            {
+                PowerTask = Chain(one.PowerTask, two.PowerTask),
+                DeathrattleTask = Chain(one.DeathrattleTask, two.DeathrattleTask),
+                Trigger = triggers.Length == 0 ? null : triggers.Length == 1 ? triggers[0] : new MultiTrigger(triggers),
+                Aura = auras.Length == 0 ? null : auras.Length == 1 ? auras[0] : new MultiAura(auras)
+            };
             return result;
         }
 

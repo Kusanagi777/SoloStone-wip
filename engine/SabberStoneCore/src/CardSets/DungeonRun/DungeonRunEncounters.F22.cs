@@ -16,13 +16,14 @@ using SabberStoneCore.Triggers;
 namespace SabberStoneCore.CardSets.DungeonRun
 {
 	// Phase 8, family 22: Tombs of Terror bosses D (ULDA_BOSS_60 to ULDA_BOSS_79 without 64 and 67) and Siamat's Servant
-	// (ULDA_026). Twelve clickable powers, three passive ones (Plaguebringer, Mistress of Magic, Shockwave) and three the boss
-	// casts by rule, the wiki's "auto-cast" (Mirage; Lord of Destruction and Massive Tentacles through AutoCast). The texts are
+	// (ULDA_026). Twelve clickable powers, three passive ones (Plaguebringer, Mistress of Magic, Shockwave) and three clickable
+	// ones the encounter boss also casts by rule, the wiki's "auto-cast" (Mirage, Lord of Destruction, Massive Tentacles: AutoCast). The texts are
 	// the client's (facts/violet-hold-2026-09.json). A power works on public zones (the boards, the heroes) or on the boss's own
 	// hand; Ogre-Sized Thief takes a hidden card of the run player's deck by the deck-steal rule of TRLA_186 (the boss learns that
 	// card and nothing else), and Mirage copies a hidden card of the run player's hand into that same hand (the boss never learns
-	// it). A power that would do nothing is not offered, by a condition that reads only public zones or the boss's own hand
-	// (never a deck's cards). Every random choice uses the game RNG and is reported as a random event. State: the two growing
+	// it). A clickable power is legal exactly when retail's play requirements allow it (HearthstoneJSON 36393), also where it
+	// would do nothing; not pressing it then, or not aiming it where it would do nothing, is the boss's AI policy
+	// (DungeonRunEncounters.BossWouldUse), which reads only public zones or the boss's own hand (never a deck's cards). Every random choice uses the game RNG and is reported as a random event. State: the two growing
 	// powers keep their number in the power's own client script number (the @ of their text); Mirage marks its illusion with the
 	// private tag EncounterRules.MirageIllusion and keeps only the illusion's public hand position on the boss's power. A run
 	// shrine destroyed by a power goes dormant (ShrineRules).
@@ -281,7 +282,6 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static void F22()
 		{
 			var aMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET };
-			var anEnemyMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET };
 
 			// ---------------- Zaraam (ULDA_BOSS_60h)
 			// Forbidden Power (4): "Deal $@ damage to a random enemy (upgrades whenever a friendly minion dies)." N (the @) is the
@@ -310,37 +310,37 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Power("ULDA_BOSS_61p", aMinion, () => new CustomTask((g, c, s, t, stack) => TombsD.ChainLightning(g, (IPlayable)s, t as Minion)));
 
 			// ---------------- A Beautiful Oasis (ULDA_BOSS_62h)
-			// Mirage (0): "Give your opponent an illusion card. If played, they discard a random card." Auto-cast (the wiki), as
-			// AutoCast does: after the boss's turn-start draw (EncounterCard.AfterDraw, EncounterRules.AfterTurnStartDraw; a TURN_START
-			// trigger before the draw until the wave-6 merge review) while the run player's hand holds a card and has room. A copy of a
-			// random card of that hand joins it; one of the two is the illusion (marked by the private tag MirageIllusion; the power
-			// holds only its public hand position, TombsD.MirageSlot). Played, the
-			// illusion makes its player discard a random card; at the end of its player's turn it leaves the hand (both still
-			// there: the copy leaves).
-			Passive("ULDA_BOSS_62p", () => new Power
+			// Mirage (0): "Give your opponent an illusion card. If played, they discard a random card." No play requirement (36393):
+			// any holder may click it (TombsD.Mirage does nothing while the opponent's hand is empty or full). Auto-cast (the wiki),
+			// as AutoCast does for the encounter boss only: after its turn-start draw (EncounterCard.AfterDraw,
+			// EncounterRules.AfterTurnStartDraw) while the run player's hand holds a card and has room (TombsD.MirageReady, its
+			// policy). A copy of a random card of that hand joins it; one of the two is the illusion (marked by the private tag
+			// MirageIllusion; the power holds only its public hand position, TombsD.MirageSlot). Played, the illusion makes its
+			// player discard a random card; at the end of its player's turn it leaves the hand (both still there: the copy leaves).
+			// The illusion's two triggers are the encounter boss's only: for another holder (the run player after ULDA_306 Stolen
+			// Titan Secrets) its use makes the copy and nothing else of the illusion runs (what a stolen Mirage does is not
+			// documented; the boss's fair-view marks are the boss's). Owner decision, kept as is: the marked card a stolen Mirage
+			// puts in the boss's hand keeps its MirageIllusion mark (no discard, no fade) until the power's next use.
+			AutoCast("ULDA_BOSS_62p", TombsD.MirageReady, (g, c, s, stack) => TombsD.Mirage(g, c, (HeroPower)s), more: power =>
 			{
-				Aura = TombsD.MirageSlot(),
-				Trigger = new MultiTrigger(
+				power.Aura = TombsD.MirageSlot();
+				power.Trigger = new MultiTrigger(
 					new Trigger(TriggerType.AFTER_PLAY_CARD)
 					{
 						TriggerSource = TriggerSource.ENEMY,
-						SingleTask = new CustomTask((g, c, s, t, stack) => TombsD.IllusionPlayed(g, (HeroPower)s, t)),
+						SingleTask = new CustomTask((g, c, s, t, stack) =>
+						{
+							if (IsEncounterBoss(c)) TombsD.IllusionPlayed(g, (HeroPower)s, t);
+						}),
 					},
 					new Trigger(TriggerType.TURN_END)
 					{
 						EitherTurn = true,
 						SingleTask = new CustomTask((g, c, s, t, stack) =>
 						{
-							if (g.CurrentPlayer == c.Opponent) TombsD.IllusionFades((HeroPower)s);
+							if (IsEncounterBoss(c) && g.CurrentPlayer == c.Opponent) TombsD.IllusionFades((HeroPower)s);
 						}),
-					}),
-			}).AfterDraw = new CustomTask((g, c, s, t, stack) =>
-			{
-				int cost = (s as HeroPower)?.Cost ?? 0;
-				if (c.RemainingMana < cost || !TombsD.MirageReady(c)) return;
-				c.UsedMana += cost;
-				s[GameTag.TAG_SCRIPT_DATA_NUM_2] = s[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
-				TombsD.Mirage(g, c, (HeroPower)s);
+					});
 			});
 
 			// ---------------- Vessina (ULDA_BOSS_63h)
@@ -361,10 +361,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Thrud (ULDA_BOSS_65h)
 			// Ogre-Sized Thief (3): "Steal a card from your opponent's deck and put it into your hand." TRLA_186's deck-steal rule
-			// (DungeonRunShrines.TakeFromDeck: the boss learns exactly the card it took; a full hand burns it). Offered while the
-			// run player's deck holds a card (its count is public).
+			// (DungeonRunShrines.TakeFromDeck: the boss learns exactly the card it took; a full hand burns it). No play requirement
+			// (36393); the boss's AI presses it only while the run player's deck holds a card (its count is public).
 			Power("ULDA_BOSS_65p", null, () => new CustomTask((g, c, s, t, stack) => DungeonRunShrines.StealFromDeck(g, c, s, _ => true)),
-				usable: c => !c.Opponent.DeckZone.IsEmpty);
+				worth: c => !c.Opponent.DeckZone.IsEmpty);
 
 			// ---------------- Siamat (ULDA_BOSS_66h)
 			// Masterful Djinn (2): "Summon a 1/4 servant with Taunt, Rush, Windfury, or Divine Shield (at random)." Needs a free slot.
@@ -373,13 +373,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Token(TombsD.Servant);
 
 			// ---------------- Weaponized Wasp (ULDA_BOSS_68h)
-			// "Upgraded" Fauna (2): "Deal 1 damage to an enemy minion for each Beast you control." One hit of N, N the boss's Beasts.
-			// Offered while it controls one.
-			Power("ULDA_BOSS_68p", anEnemyMinion, () => new CustomTask((g, c, s, t, stack) =>
+			// "Upgraded" Fauna (2): "Deal 1 damage to an enemy minion for each Beast you control." One hit of N, N the boss's Beasts
+			// (none: nothing). Retail requires an enemy minion target (36393: TTP, MINION, ENEMY, REQ_MINIMUM_ENEMY_MINIONS 1); the
+			// boss's AI presses it only while it controls a Beast.
+			Add("ULDA_BOSS_68p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int>
 			{
-				int beasts = TombsD.Beasts(c);
-				if (beasts > 0 && t is Minion target) Generic.DamageCharFunc((IPlayable)s, target, beasts, false);
-			}), usable: c => TombsD.Beasts(c) > 0);
+				{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_ENEMY_TARGET, 0 }, { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 },
+			}, new Power
+			{
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					int beasts = TombsD.Beasts(c);
+					if (beasts > 0 && t is Minion target) Generic.DamageCharFunc((IPlayable)s, target, beasts, false);
+				}),
+			}));
+			Policy("ULDA_BOSS_68p", worth: c => TombsD.Beasts(c) > 0);
 
 			// ---------------- Isiset (ULDA_BOSS_69h)
 			// Mistress of Magic (passive): "Whenever a player casts their first spell, add a copy to their hand." Both players: the
@@ -400,26 +408,28 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Rajh (ULDA_BOSS_70h)
-			// Lord of the Sun (1): "Gain Spell Damage +3 this turn." (ULDA_BOSS_70e "Sunshine" on the boss's hero, one turn.) Offered
-			// while the boss's hand holds a spell.
-			Power("ULDA_BOSS_70p", null, () => new AddEnchantmentTask("ULDA_BOSS_70e", EntityType.HERO), usable: c => c.HandZone.Any(p => p is Spell));
+			// Lord of the Sun (1): "Gain Spell Damage +3 this turn." (ULDA_BOSS_70e "Sunshine" on the boss's hero, one turn.) No play
+			// requirement (36393); the boss's AI presses it only while its hand holds a spell.
+			Power("ULDA_BOSS_70p", null, () => new AddEnchantmentTask("ULDA_BOSS_70e", EntityType.HERO), worth: c => c.HandZone.Any(p => p is Spell));
 			Enchantment("ULDA_BOSS_70e", () => new Power { Enchant = new Enchant(GameTag.SPELLPOWER, EffectOperator.ADD, TombsD.SunSpellDamage) { IsOneTurnEffect = true } });
 
 			// ---------------- Ammunae (ULDA_BOSS_71h)
-			// Lord of Life (2): "Restore a minion's Health to full." A damaged minion.
-			Add("ULDA_BOSS_71p", EncounterCardKind.Power, () => new CardDef(Reqs(aMinion), new Power { PowerTask = new HealFullTask(EntityType.TARGET) }),
-				card => card.SourceTargetingPredicate = (source, target) => target is Minion m && m.Damage > 0);
+			// Lord of Life (2): "Restore a minion's Health to full." Any minion (36393: TTP, MINION; an undamaged one too); the boss's
+			// AI aims it only at a damaged one.
+			Power("ULDA_BOSS_71p", aMinion, () => new HealFullTask(EntityType.TARGET), worthTarget: (c, t) => t is Minion m && m.Damage > 0);
 
 			// ---------------- Setesh (ULDA_BOSS_72h)
-			// Lord of Destruction (0): "Curse a random enemy minion to damage its owner each turn." Auto-cast (the wiki): at the start
-			// of the boss's turn while the run player controls a minion. Cursed! (ULDA_BOSS_72e) stacks on one minion.
+			// Lord of Destruction (0): "Curse a random enemy minion to damage its owner each turn." Retail requires an enemy minion
+			// (36393: REQ_MINIMUM_ENEMY_MINIONS 1, the engine's count, a dormant one included, as for Burst of Light). Auto-cast (the
+			// wiki): at the start of the boss's turn while the run player controls a minion it can curse. Cursed! (ULDA_BOSS_72e)
+			// stacks on one minion.
 			AutoCast("ULDA_BOSS_72p", c => TombsD.Pickables(c.Opponent).Count > 0, (g, c, s, stack) =>
 			{
 				var minions = TombsD.Pickables(c.Opponent);
 				if (minions.Count == 0) return;
 				if (minions.Count > 1) g.OnRandomHappened(true);
 				Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_72e"), (IPlayable)s, minions[minions.Count == 1 ? 0 : g.Random.Next(minions.Count)]);
-			});
+			}, new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } });
 			// Cursed!: "Deal 2 damage to your hero at the end of your turn." "Your" is the cursed minion's controller (the enchantment's
 			// creator is the boss's power): its hero takes 2 at the end of each of its turns.
 			Enchantment("ULDA_BOSS_72e", () => new Power
@@ -442,11 +452,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- High Prophet Barim (ULDA_BOSS_74h)
 			// Burst of Light (3): "Lifesteal. Deal $1 damage to all enemy minions." The power's Lifesteal heals the boss's hero.
-			// Offered while the run player controls a minion.
-			Power("ULDA_BOSS_74p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1; the engine's count includes a dormant one, which
+			// the data does not settle); the boss's AI presses it only while the run player controls a minion it can hit.
+			Add("ULDA_BOSS_74p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 			{
-				foreach (Minion m in TombsD.Pickables(c.Opponent)) Generic.DamageCharFunc((IPlayable)s, m, 1, false);
-			}), usable: c => TombsD.Pickables(c.Opponent).Count > 0);
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					foreach (Minion m in TombsD.Pickables(c.Opponent)) Generic.DamageCharFunc((IPlayable)s, m, 1, false);
+				}),
+			}));
+			Policy("ULDA_BOSS_74p", worth: c => TombsD.Pickables(c.Opponent).Count > 0);
 
 			// ---------------- Avozu (ULDA_BOSS_75h)
 			// Hunt the Weak (2): "Deal $@ damage to a minion and gain 1 bonus damage. If it dies, lose all bonus damage." Any minion.
@@ -458,44 +473,55 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Tarkus (ULDA_BOSS_76h)
-			// Noble Champion (4): "Deal damage to a random enemy minion equal to its Attack." Offered while the run player controls a
-			// minion.
-			Power("ULDA_BOSS_76p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// Noble Champion (4): "Deal damage to a random enemy minion equal to its Attack." Retail requires an enemy minion (36393:
+			// REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted as for Burst of Light); the boss's AI presses it only while the run
+			// player controls a minion it can hit.
+			Add("ULDA_BOSS_76p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 			{
-				var minions = TombsD.Pickables(c.Opponent);
-				if (minions.Count == 0) return;
-				if (minions.Count > 1) g.OnRandomHappened(true);
-				Minion target = minions[minions.Count == 1 ? 0 : g.Random.Next(minions.Count)];
-				Generic.DamageCharFunc((IPlayable)s, target, target.AttackDamage, false);
-			}), usable: c => TombsD.Pickables(c.Opponent).Count > 0);
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					var minions = TombsD.Pickables(c.Opponent);
+					if (minions.Count == 0) return;
+					if (minions.Count > 1) g.OnRandomHappened(true);
+					Minion target = minions[minions.Count == 1 ? 0 : g.Random.Next(minions.Count)];
+					Generic.DamageCharFunc((IPlayable)s, target, target.AttackDamage, false);
+				}),
+			}));
+			Policy("ULDA_BOSS_76p", worth: c => TombsD.Pickables(c.Opponent).Count > 0);
 
 			// ---------------- Gorebite (ULDA_BOSS_77h)
 			// Snapping Jaw (2): "Double your hero's attack this turn." +N Attack this turn (ULDA_BOSS_77e "Strong Jaw"), N the hero's
-			// Attack now. Offered while the hero has Attack.
+			// Attack now (none: nothing). No play requirement (36393); the boss's AI presses it only while the hero has Attack.
 			Power("ULDA_BOSS_77p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				int attack = c.Hero.AttackDamage;
 				if (attack > 0) Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_77e"), (IPlayable)s, c.Hero, attack);
-			}), usable: c => c.Hero.AttackDamage > 0);
+			}), worth: c => c.Hero.AttackDamage > 0);
 			// The client's Strong Jaw has no one-turn tag (Sunshine and Auto Piloted do): the script marks it so the enchantment
 			// itself, not only its Attack, ends with the turn.
 			Add("ULDA_BOSS_77e", EncounterCardKind.Enchantment, () => new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) { UseScriptTag = true, IsOneTurnEffect = true } }),
 				card => card.Tags[GameTag.TAG_ONE_TURN_EFFECT] = 1);
 
 			// ---------------- Octosari (ULDA_BOSS_78h)
-			// Massive Tentacles (0): "If there are 8 or more minions on the battlefield, destroy them all." Auto-cast (the wiki): at
-			// the start of the boss's turn when the battlefield holds 8 or more minions (a dormant or permanent one does not count).
-			// A run shrine so destroyed goes dormant.
+			// Massive Tentacles (0): "If there are 8 or more minions on the battlefield, destroy them all." No play requirement
+			// (36393): any holder may use it at any count, and the 8-minion test is the effect's (fewer: nothing). Auto-cast (the
+			// wiki): at the start of the boss's turn when the battlefield holds 8 or more minions (a dormant or permanent one does
+			// not count). A run shrine so destroyed goes dormant.
 			AutoCast("ULDA_BOSS_78p", c => TombsD.Battlefield(c) >= TombsD.TentaclesAt, (g, c, s, stack) =>
 			{
+				if (TombsD.Battlefield(c) < TombsD.TentaclesAt) return;
 				foreach (Minion m in TombsD.Pickables(c).Concat(TombsD.Pickables(c.Opponent)).ToList())
 					new DestroyTask(EntityType.TARGET).Process(g, c, s, m, stack);
 			});
 
 			// ---------------- Armadillobot (ULDA_BOSS_79h)
-			// Mech "Pilot" (1): "Give a Mech +2 Attack this turn and force it to attack a random enemy minion." Any Mech; it attacks a
-			// random minion of its enemy at once (EncounterRules.ForcedAttack), if there is one that can fight.
-			Add("ULDA_BOSS_79p", EncounterCardKind.Power, () => new CardDef(Reqs(aMinion), new Power
+			// Mech "Pilot" (1): "Give a Mech +2 Attack this turn and force it to attack a random enemy minion." Any Mech (36393:
+			// TTP, MINION, REQ_TARGET_WITH_RACE 17, the engine's Mech test); it attacks a random minion of its enemy at once
+			// (EncounterRules.ForcedAttack), if there is one that can fight.
+			Add("ULDA_BOSS_79p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int>
+			{
+				{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_TARGET_WITH_RACE, (int)Race.MECHANICAL },
+			}, new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
@@ -506,7 +532,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					if (enemies.Count > 1) g.OnRandomHappened(true);
 					EncounterRules.ForcedAttack(mech, enemies[enemies.Count == 1 ? 0 : g.Random.Next(enemies.Count)]);
 				}),
-			}), card => card.SourceTargetingPredicate = (source, target) => target is Minion m && m.IsRace(Race.MECHANICAL));
+			}));
 			Enchantment("ULDA_BOSS_79e", () => new Power { Enchant = new Enchant(Effects.Attack_N(TombsD.PilotAttack)) { IsOneTurnEffect = true } });
 		}
 	}

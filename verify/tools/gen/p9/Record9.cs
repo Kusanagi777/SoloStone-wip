@@ -31,10 +31,19 @@ var data = DungeonRunData.Parse(R("dungeon-run/run-v1.json"), R("dungeon-run/poo
 var run = new DungeonRun(data);
 string outDir = args[0];
 Directory.CreateDirectory(outDir);
+// REPLAY_ONLY=1 keeps the eight saves and exclusions.txt already in <output folder> (recorded on f62275b) and writes replay.txt
+// alone: the replay of the same saves on the exported tree (used to re-record replay.txt on the 0.4.0 engine, owner 2026-12-05).
+bool replayOnly = Environment.GetEnvironmentVariable("REPLAY_ONLY") == "1";
 var files = new List<string>();
 for (int i = 0; i < ReplayV3.Stops.Length; i++)
 {
     string path = Path.Combine(outDir, ReplayV3.FileName(i));
+    if (replayOnly)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException("REPLAY_ONLY: no save " + path);
+        files.Add(path);
+        continue;
+    }
     var save = ReplayV3.Start(run, i);
     if (save.Active.Schedule != ReplayV3.Stops[i].Schedule || save.Active.ScheduleVersion != 3)
         throw new InvalidOperationException("not a stamp-3 run of " + ReplayV3.Stops[i].Schedule + ": " + save.Active.Schedule + " v" + save.Active.ScheduleVersion);
@@ -45,6 +54,7 @@ for (int i = 0; i < ReplayV3.Stops.Length; i++)
 var lines = new List<string>();
 foreach (string f in files) lines.AddRange(ReplayV3.Walk(run, f));
 File.WriteAllText(Path.Combine(outDir, "replay.txt"), string.Join("\n", lines) + "\n", new System.Text.UTF8Encoding(false));
+if (replayOnly) { Console.WriteLine($"replayed {files.Count} saves, {lines.Count} lines, in {outDir} (saves and exclusions.txt kept)"); return; }
 string J(IEnumerable<string> ids) => string.Join(",", ids.OrderBy(x => x, StringComparer.Ordinal));
 var table = new List<string>();
 foreach (var r in data.Schedules.Rules)

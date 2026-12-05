@@ -15,9 +15,11 @@ internal static partial class DungeonRunAdmission
                 + "(DALA_BOSS_06p), Apple Toss deals 1 damage to the lowest Health enemy and repeats while its target dies (DALA_BOSS_08p), "
                 + "Repeat History summons a new copy of a random friendly minion that died this turn, never a run shrine's corpse "
                 + "(DALA_BOSS_09p), Forbidden Love destroys a random minion of each board (DALA_BOSS_12p), Slice and Dice deals 1 to 3 "
-                + "damage to three random minions (DALA_BOSS_13p) and Order Up! summons a 2/2 Kind Waitress (DALA_BOSS_14p). A power that "
-                + "would do nothing is not offered, by a condition that reads only the public boards and graveyards, so an option of the "
-                + "search is always an option of the real game; every random pick uses the game RNG and is reported as a random event; a "
+                + "damage to three random minions (DALA_BOSS_13p) and Order Up! summons a 2/2 Kind Waitress (DALA_BOSS_14p). Each is legal "
+                + "exactly as retail's play requirements have it (HearthstoneJSON 36393: Repeat History a friendly minion that died this "
+                + "turn and a slot, Forbidden Love and Slice and Dice a minion on a board, a dormant one counted), also where it would do "
+                + "nothing; the boss's AI does not press it then (DungeonRunEncounters.BossWouldUse), by a condition that reads only the "
+                + "public boards and graveyards, so a move of the search is always an option of the real game; every random pick uses the game RNG and is reported as a random event; a "
                 + "run shrine is never picked once dormant and goes dormant when destroyed (c-enc-14 A1-A3, F1, H1-H5, I1-I6, L1-L5, "
                 + "M1-M4, N1; the enc14 and enc14-seeds bosspilot modes)",
             Ids = new[] { "DALA_BOSS_01p", "DALA_BOSS_06p", "DALA_BOSS_08p", "DALA_BOSS_09p", "DALA_BOSS_12p", "DALA_BOSS_13p", "DALA_BOSS_14p" },
@@ -27,7 +29,8 @@ internal static partial class DungeonRunAdmission
             Family = "heist-own-hand-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "The Great Akazamzarak's Prestidigitation, \"Add a random magical feat to your hand\": one of four known boss cards "
                 + "(the feats DALA_BOSS_03t to 03t4) joins the boss's own hand, which it knows exactly and the run player sees as a count; "
-                + "offered only while that hand has room (c-enc-14 C1-C3; the enc14 bosspilot mode)",
+                + "legal with a full hand too (36393: an inert requirement only), the boss's AI pressing it only while that hand has room "
+                + "(c-enc-14 C1-C3; the enc14 bosspilot mode)",
             Ids = new[] { "DALA_BOSS_03p" },
         },
         new AdmissionRule
@@ -49,8 +52,9 @@ internal static partial class DungeonRunAdmission
                 + "play rule (AutoPlayRules: random targets and choices). Never a Quest; a Secret only one the boss itself played (a card of "
                 + "its own deck, admitted for it; a run player's Secret would be a boss-generated Secret outside any closed boss pool) and "
                 + "only while its Secret zone has room and holds no copy of it; every other spell only as the run's generation filter "
-                + "allows for the boss. Offered only while an echo is possible, a condition on the public play history and the boss's "
-                + "own Secret zone, which its fair view holds exactly (c-enc-14 E1-E10; the enc14 bosspilot mode)",
+                + "allows for the boss. Legal always (36393: an inert requirement only); the boss's AI presses it only while an echo is "
+                + "possible, a condition on the public play history and the boss's own Secret zone, which its fair view holds exactly "
+                + "(c-enc-14 E1-E10; the enc14 bosspilot mode)",
             Ids = new[] { "DALA_BOSS_05p" },
         },
         new AdmissionRule

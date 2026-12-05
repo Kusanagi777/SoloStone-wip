@@ -98,24 +98,46 @@ namespace SabberStoneCore.Actions
                         Generic.AddEnchantmentBlock(g, Cards.FromId(part.Id + "e2"), (IPlayable)s, character);
                     break;
                 case 5:
-                    int position = SabberStoneCore.EffectSystem.EffectContext.DeathrattlePosition(c, s);
+                    var context = new SabberStoneCore.EffectSystem.EffectContext(g, c.Id, s.Id, stack: stack);
                     for (int i = 0; i < scale && !c.BoardZone.IsFull; i++)
-                        new SummonTask(SummonSide.NUMBER, Cards.FromId("TLC_101t")).Process(g, c, s, null, new TaskStack { Number = position + i + 1 });
+                        context.Summon("TLC_101t", LocationSummonPosition(g, c, s, stack));
                     break;
                 case 6: c.Hero.Armor += scale * 3; break;
                 case 7:
                     if (t == null || !FriendlyTarget(c, t) || c.BoardZone.IsFull) break;
-                    Generic.Copy(c, s, t, Zone.PLAY, preserveBoardMinionState: true,
+                    Generic.Copy(c, s, t, Zone.PLAY, zonePosition: LocationSummonPosition(g, c, s, stack), preserveBoardMinionState: true,
                         initialize: copy => Generic.AddEnchantmentBlock(copy.Game, Cards.FromId(part.Id + "e"), (IPlayable)s, copy));
                     break;
             }
+        }
+        private static int LocationSummonPosition(Game game, Controller controller, IEntity source, TaskStack stack)
+        {
+            if (source is not BoardObject location || location.Zone != controller.BoardZone)
+            {
+                int alternate = 0;
+                return SummonTask.GetPosition(source, SummonSide.LEFT, 0, ref alternate);
+            }
+            // Number4 is unused by this composite recipe; it retains the activation's original right neighbour across frames.
+            if (stack.Number4 == 0)
+            {
+                int right = location.ZonePosition + 1;
+                stack.Number4 = right < controller.BoardZone.SlotCount ? controller.BoardZone.GetSlot(right).Id : -1;
+            }
+            if (stack.Number4 > 0 && game.IdEntityDic.TryGetValue(stack.Number4, out var boundary)
+                && boundary is IPlayable playable && playable.Zone == controller.BoardZone)
+                return playable.ZonePosition;
+            return controller.BoardZone.SlotCount;
         }
         private static void Death(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack)
         {
             foreach (var part in new[] { Part(s, GameTag.MODULAR_ENTITY_PART_1), Part(s, GameTag.MODULAR_ENTITY_PART_2) })
                 if (Kind(part) == 1)
-                    foreach (var enemy in c.Opponent.BoardZone.GetAll().Cast<ICharacter>().Append(c.Opponent.Hero).ToArray())
+                {
+                    var enemies = c.Opponent.BoardZone.GetAll().Cast<ICharacter>().Append(c.Opponent.Hero).ToArray();
+                    using var wave = g.History ? g.PowerHistory.DamageWave(enemies.Length) : null;
+                    foreach (var enemy in enemies)
                         Generic.DamageCharFunc((IPlayable)s, enemy, Tier(s.Card) * 2 - 1, false);
+                }
         }
     }
 }

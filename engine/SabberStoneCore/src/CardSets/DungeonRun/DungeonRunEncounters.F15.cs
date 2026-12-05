@@ -21,9 +21,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Call), Jepetto Joybuzz (Assembly; Hoard of Toys), Dalaran Fountain Golem (Cold Water), Rasil Fireborne (Masterpiece!),
 	// Xur'ios (Scroll Savvy), Mama Diggs (Excavate) and The Rat King (A Tale of Kings; Underbelly Rat, whose hero replacement
 	// is Actions/EncounterRules.F15.cs). The texts are the client's (facts/violet-hold-2026-09.json); what a text leaves open
-	// is decided in the row's adaptation notes (reference/encounters/F15.json). A clickable power that would do nothing is not
-	// offered, by a condition that reads only what is exact in the boss's fair view (boards, heroes, its own hand, hand counts,
-	// its own player enchantments). Every random choice uses the game RNG and is reported as a random event. The only state is
+	// is decided in the row's adaptation notes (reference/encounters/F15.json). A clickable power or boss card is legal exactly
+	// when retail's play requirements allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing it then is
+	// the boss's AI policy (DungeonRunEncounters.BossWouldUse), which reads only what is exact in the boss's fair view (boards,
+	// heroes, its own hand, hand counts, its own player enchantments). Every random choice uses the game RNG and is reported as a random event. The only state is
 	// entity tags: the cast-by-rule count and Cold Water's last turn on the hero power (TAG_SCRIPT_DATA_NUM_2 / _NUM_1), the
 	// form index of the Rat King.
 	public static partial class DungeonRunEncounters
@@ -51,7 +52,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var pool = RuleMinions(g, c, source, "totem", card => card.IsRace(Race.TOTEM)).ToList();
 			using (g.GenerateFor(c))
 				foreach (Card basic in BasicTotems.Select(Cards.FromId))
-					if (basic != null && basic.Implemented && !g.BlocksGenerated(basic) && pool.All(p => p.Id != basic.Id)) pool.Add(basic);
+					if (basic != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(basic) && !g.BlocksGenerated(basic) && pool.All(p => p.Id != basic.Id)) pool.Add(basic);
 			return pool;
 		}
 
@@ -193,8 +194,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Disidra Stormglory (DALA_BOSS_18h)
 			// Totemic Summons (2): "Summon ANY random Totem." The wiki's auto-cast: cast by rule at the start of the boss's turn while
-			// its board has room; a random Totem of any class and set, the basic Totems included (TotemPool).
-			AutoCast("DALA_BOSS_18p", c => !c.BoardZone.IsFull, (g, c, s, stack) => SummonRandom(g, c, s, TotemPool(g, c, s)));
+			// its board has room; a random Totem of any class and set, the basic Totems included (TotemPool). Clickable for any
+			// holder with a free board slot (36393: REQ_NUM_MINION_SLOTS).
+			AutoCast("DALA_BOSS_18p", c => !c.BoardZone.IsFull, (g, c, s, stack) => SummonRandom(g, c, s, TotemPool(g, c, s)),
+				Reqs(PlayReq.REQ_NUM_MINION_SLOTS));
 
 			// ---------------- Linzi Redgrin (DALA_BOSS_19h)
 			// Lil' Eviscerate (2): "Deal 1 damage. Combo: 2 instead." Any character; Combo when the boss played a card this turn.
@@ -220,15 +223,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Bookmaster Bae Chao (DALA_BOSS_22h)
-			// Shhh! (3): "Silence ALL minions." Both boards; offered only while a minion is on a board.
+			// Shhh! (3): "Silence ALL minions." Both boards. No play requirement (36393); the boss's AI presses it only while a
+			// minion is on a board.
 			Power("DALA_BOSS_22p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion m in Touchable(c).Concat(Touchable(c.Opponent)).ToList())
 					new SilenceTask(EntityType.TARGET).Process(g, c, s, m, stack);
-			}), usable: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
+			}), worth: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
 
 			// ---------------- Sharky McFin (DALA_BOSS_23h)
-			// Sharkbite (2): "Destroy a random damaged minion." Either board; offered only while a minion is damaged.
+			// Sharkbite (2): "Destroy a random damaged minion." Either board. No play requirement (36393); the boss's AI presses it
+			// only while a minion is damaged.
 			Power("DALA_BOSS_23p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var damaged = Touchable(c).Concat(Touchable(c.Opponent)).Where(m => m.Damage > 0).ToList();
@@ -241,18 +246,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				}
 				DeathContextRules.RecordDestroy(victim, s);
 				victim.Destroy();
-			}), usable: c => Touchable(c).Concat(Touchable(c.Opponent)).Any(m => m.Damage > 0));
+			}), worth: c => Touchable(c).Concat(Touchable(c.Opponent)).Any(m => m.Damage > 0));
 
 			// ---------------- Ranger Ar'ha (DALA_BOSS_24h)
 			// Ar'ha's Call (2): "Your next Battlecry triggers an additional time." Its player enchantment adds one Battlecry resolution
-			// (EXTRA_BATTLECRIES_ADDITIONAL) until the boss's next Battlecry card (minion, weapon or hero card) is played, then removes itself. Not offered while
-			// one is waiting (its own player enchantments are public).
+			// (EXTRA_BATTLECRIES_ADDITIONAL) until the boss's next Battlecry card (minion, weapon or hero card) is played, then removes
+			// itself. No play requirement (36393): a second use while one is waiting is legal and adds no second resolution (the
+			// waiting enchantment's count rises, its aura still adds one; whether retail stacks two is not in the data, so the
+			// engine's behaviour is kept); the boss's AI does not press it while one is waiting (its own player enchantments are
+			// public).
 			Power("DALA_BOSS_24p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				QuestRules.AddPlayerEffect(c, (IPlayable)s, ArhasCall);
 				Enchantment call = c.AppliedEnchantments.Last(e => e.Card.Id == ArhasCall);
 				if (call.OngoingEffect == null) call.Card.Power.Aura?.Activate(call);
-			}), usable: c => c.AppliedEnchantments?.Any(e => e.Card.Id == ArhasCall) != true);
+			}), worth: c => c.AppliedEnchantments?.Any(e => e.Card.Id == ArhasCall) != true);
 			Enchantment(ArhasCall, () => new Power
 			{
 				Aura = new Aura(AuraType.CONTROLLER, new Effect(GameTag.EXTRA_BATTLECRIES_ADDITIONAL, EffectOperator.ADD, 1)),
@@ -280,8 +288,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 			Enchantment(Toyification, () => new Power { Enchant = new Enchant(Effects.SetAttackHealth(1)) });
 			// Hoard of Toys (4): "Summon 1/1 copies of five random minions." Five random scripted minions of any class the run's
-			// generation filter allows for the caster, each with Toyification; fewer with less board room.
-			BossCard("DALA_BOSS_25t", () => new CardDef(new Power
+			// generation filter allows for the caster, each with Toyification; fewer with less board room. Retail requires a board
+			// slot (36393: REQ_NUM_MINION_SLOTS 1).
+			BossCard("DALA_BOSS_25t", () => new CardDef(Reqs(PlayReq.REQ_NUM_MINION_SLOTS), new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
@@ -317,13 +326,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Rasil Fireborne (DALA_BOSS_27h)
 			// Masterpiece! (0): "Spend all your Mana. Summon a random minion that costs that much." All remaining Mana is spent; one
-			// random scripted minion of exactly that Cost the generation filter allows; needs a free board slot.
+			// random scripted minion of exactly that Cost the generation filter allows, nothing on a full board (the Mana is spent
+			// all the same). No play requirement (36393); the boss's AI presses it only while its board has room.
 			Power("DALA_BOSS_27p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				int mana = Math.Max(0, c.RemainingMana);
 				c.UsedMana += mana;
 				SummonRandom(g, c, s, RuleMinions(g, c, s, "cost" + mana, card => card.Cost == mana));
-			}), usable: c => !c.BoardZone.IsFull);
+			}), worth: c => !c.BoardZone.IsFull);
 
 			// ---------------- Xur'ios (DALA_BOSS_28h)
 			// Scroll Savvy: "Spells cost (0) the turn they are drawn." The text names no player, so both: a spell either player draws
@@ -361,8 +371,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				}));
 
 			// ---------------- The Rat King (DALA_BOSS_30h)
-			// A Tale of Kings (3): "Summon an Underbelly Rat." Needs a free board slot.
-			Power("DALA_BOSS_30p", null, () => new SummonTask(EncounterRules.UnderbellyRat), usable: c => !c.BoardZone.IsFull);
+			// A Tale of Kings (3): "Summon an Underbelly Rat." Needs a free board slot (36393: REQ_NUM_MINION_SLOTS 1).
+			Power("DALA_BOSS_30p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new SummonTask(EncounterRules.UnderbellyRat));
 			// Underbelly Rat (10/1): "When your hero dies, the eldest Underbelly Rat replaces your hero." No script of its own: the
 			// replacement is EncounterRules.ResolveUnderbellyRats, beside the hero forms.
 			BossCard(EncounterRules.UnderbellyRat, () => new CardDef());

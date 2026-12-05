@@ -36,6 +36,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>GILA_500p2 Scavenge's card when no class spell has been played this game ("A Small Rock").</summary>
 		public const string ScavengeFallback = "GILA_500p2t";
 
+		/// <summary>GILA_506t Bandage, a general Monster Hunt treasure card (the retail run's data lists it as a plain card).</summary>
+		public const string Bandage = "GILA_506t";
+
 		/// <summary>
 		/// H6: "You can use your Hero Power twice each turn. It costs (<paramref name="costDelta"/>) less." (GILA_513 Cult of the
 		/// Wolf; the Heist passive DALA_736 is the same rule). An aura on the owner's hero power, and the Garrison Commander
@@ -61,7 +64,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Game game = c.Game;
 			return game.Player1.PlayHistory.Concat(game.Player2.PlayHistory).Select(e => e.SourceCard)
 				.Where(card => card != null && card.Type == CardType.SPELL && card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID
-					&& card.Implemented && !(game.FiltersGenerated && game.BlocksGenerated(card)))
+					&& SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !(game.FiltersGenerated && game.BlocksGenerated(card)))
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(g => g.First())
 				.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
@@ -119,7 +122,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Only a weapon that broke: one replaced by a newly equipped weapon leaves the hero armed, and equipping over it
 			// would destroy that weapon in turn.
 			if (c.Hero.Weapon != null) return;
-			var pool = RandomCardTask.GetCardList(s, CardType.WEAPON).Where(card => card.Implemented && card.Type == CardType.WEAPON)
+			var pool = RandomCardTask.GetCardList(s, CardType.WEAPON).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.WEAPON)
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
 			if (pool.Count == 0) return;
 			stack.Playables = new[] { Entity.FromCard(c, pool[g.Random.Next(pool.Count)]) };
@@ -129,8 +132,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static void MonsterHuntTessDarius()
 		{
 			// ---------------- Tess Greymane: Scavenge, her weapons, her treasures
+			// Scavenge needs hand room (36393: REQ_HAND_NOT_FULL).
 			Power("GILA_500p2", "GILA_500p2", "Scavenge", "[x]<b>Hero Power</b>\n<b>Discover</b> a class spell\nthat has been played\nthis game.", 2,
-				null, () => new CustomTask((g, c, s, t, stack) => Scavenge(g, c, s, stack)));
+				HandRoom, () => new CustomTask((g, c, s, t, stack) => Scavenge(g, c, s, stack)));
 			Active(ScavengeFallback, "A Small Rock", "Deal $1 damage.", 0,
 				() => Def(new Power { PowerTask = new DamageTask(1, EntityType.TARGET, true) }, PlayReq.REQ_TARGET_TO_PLAY));
 			Active("GILA_500t", "Stake Thrower", "<b>Windfury</b>", 1, () => new CardDef(), card => card.Tags[GameTag.WINDFURY] = 1);
@@ -153,6 +157,24 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power { PowerTask = new AddEnchantmentTask("GILA_503e", EntityType.HAND) }));
 			Treasure("GILA_506", "First Aid Kit", "<b>Passive</b>\nAt the end of your turn, restore 2_Health to all friendly characters.",
 				effect: "fx_GILA_506", ownShell: true);
+			// Bandage (2), a general Monster Hunt treasure the combined mode never offered (retail run data: a plain card entry).
+			// Every friendly minion is restored to full Health; each that has attacked this turn may attack again (its attack
+			// count is reset and it is readied). A minion that has not attacked keeps its state: a sleeping one stays asleep
+			// (owner 2026-12-05).
+			Active(Bandage, "Bandage", "Restore all friendly minions to full Health. They can attack again this turn.", 2,
+				() => Def(new Power
+				{
+					PowerTask = ComplexTask.Create(
+						new HealFullTask(EntityType.MINIONS),
+						new CustomTask((g, c, s, t, stack) =>
+						{
+							foreach (Minion m in c.BoardZone.Where(m => m.NumAttacksThisTurn > 0).ToList())
+							{
+								m.NumAttacksThisTurn = 0;
+								m.IsExhausted = false;
+							}
+						})),
+				}));
 			Active("GILA_507", "Hunter of Old", "Whenever you cast a spell, gain <b>Spell Damage +2</b>.", 3,
 				() => Def(new Power
 				{
@@ -204,7 +226,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						SingleTask = new CustomTask((g, c, s, t, stack) => Cannons.Refresh(c)),
 					}
 				}), card => card.SetPrintedStats(0, 3));
-			// Darius's start of game: his two Cannons, one at each edge of the board (Cannons.StartOfGame).
+			// Darius's start of game: his two Cannons, one at each edge of the board, or the plan's count with no edge (Cannons.StartOfGame).
 			var darius = Get("GILA_600h");
 			var dariusShape = darius.Shape;
 			darius.Shape = card =>
@@ -279,6 +301,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const GameTag FiredTag = (GameTag)34601;
 		/// <summary>On a hero power: its last use fired Cannons that killed a minion (Fire!'s refresh, read by the Cannon trigger).</summary>
 		public const GameTag RefreshPending = (GameTag)34602;
+		/// <summary>On a controller: how many Cannons its Darius starts with (RunMatchPlan.PlayerStartCannons, placed with no edge);
+		/// 0 is one at each edge.</summary>
+		public const GameTag StartCountTag = (GameTag)34603;
 		public const int Left = 1, Right = 2;
 
 		internal const string VictoriousRally = "GILA_602e2", TacticalReinforcements = "GILA_603e2", ExtraPowder = "GILA_604e2", DragonfireAmmo = "GILA_605e2";
@@ -381,12 +406,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			power.IsExhausted = false;
 		}
 
-		/// <summary>Summons a Cannon at <paramref name="edge"/>; false when the board is full.</summary>
+		/// <summary>
+		/// Summons a Cannon at <paramref name="edge"/>, or, with edge 0, one with no edge mark, placed as a minion summoned to the
+		/// right end of the board is (between any edge Cannons); false when the board is full.
+		/// </summary>
 		public static bool Summon(Controller c, int edge, IPlayable source)
 		{
 			if (c.BoardZone.IsFull) return false;
 			var cannon = (Minion)Entity.FromCard(c, Cards.FromId(CannonId));
-			cannon[EdgeTag] = edge;
+			if (edge != 0) cannon[EdgeTag] = edge;
 			Generic.SummonBlock(c.Game, cannon, edge == Left ? 0 : -1, source ?? c.Hero);
 			return true;
 		}
@@ -399,10 +427,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Summon(c, left <= right ? Left : Right, source);
 		}
 
-		/// <summary>Darius's Start of Game (the hero portrait GILA_600h, marked by DungeonRunSetup.ApplyAfterStart): a Cannon at each edge.</summary>
+		/// <summary>
+		/// Darius's Start of Game (the hero portrait GILA_600h, marked by DungeonRunSetup.ApplyAfterStart): a Cannon at each edge,
+		/// or, with the controller's <see cref="StartCountTag"/> set (the retail Monster Hunt: 1, owner 2026-12-05), that many
+		/// with no edge mark: on the empty start board the single one stands in the middle and is placed like any minion after
+		/// it, and an edge Cannon (GILA_610's) still goes to an edge around it.
+		/// </summary>
 		internal static void StartOfGame(IPlayable hero)
 		{
 			var c = hero.Controller;
+			int count = c[StartCountTag];
+			if (count > 0)
+			{
+				for (int i = 0; i < count; i++) Summon(c, 0, hero);
+				return;
+			}
 			Summon(c, Left, hero);
 			Summon(c, Right, hero);
 		}

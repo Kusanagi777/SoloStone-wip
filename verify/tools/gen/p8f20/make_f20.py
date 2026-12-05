@@ -132,8 +132,9 @@ B.append(boss(23, "skarik", "Skarik", "Skarik", 2, "1", "aggro", [
     "Claw", "Spirit of the Raptor", "Bite", "Stampede", "Snake Trap", "Pit Snake", "Serpent Egg", "Emperor Cobra", "Golden Scarab"],
     heroic=["Acornbearer", "Dire Mole", "Enchanted Raven", "Mark of the Lotus", "BEEEES!!!", "Savage Roar", "Dire Wolf Alpha", "Haunted Creeper"],
     cards_=["ULDA_BOSS_23e"],
-    notes=[("power", "Hatching Time (2) reduces the Cost of each Beast in the boss's hand by (1) (enchantment ULDA_BOSS_23e). Offered "
-                     "while the boss holds a Beast."),
+    notes=[("power", "Hatching Time (2) reduces the Cost of each Beast in the boss's hand by (1) (enchantment ULDA_BOSS_23e). "
+                     "It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while"
+                     " the boss holds a Beast."),
            ("deck", "Skarik's page lists the possible cards of each table without the \"10; 15\" total line the other low-level pages "
                     "carry; the table has the same shape (nine possible cards, no counts), so the row takes the levels 1-2 band.")]))
 B.append(boss(24, "palm_tree", "Suspicious Palm Tree", "Suspicious_Palm_Tree", 2, "2", "midrange", [
@@ -166,7 +167,8 @@ B.append(boss(26, "thudd", "Thudd Lockspring", "Thudd_Lockspring", 4, "1", "temp
     heroic=["Goblin Blastmage", "Glow-Tron", "Micro Mummy", "Clockwork Goblin", "Mecharoo", "Annoy-o-Tron", "Galvanizer", "Mechwarper",
             "Tinkertown Technician"],
     notes=[("power", "Gatling Wand (2) deals 2 damage split among the run player's minions: two 1-damage hits, each on a random enemy "
-                     "minion still alive (Arcane Missiles' rule, minions only; a dormant run shrine is left out). Offered while the run "
+                     "minion still alive (Arcane Missiles' rule, minions only; a dormant run shrine is left out). It is legal "
+                     "as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the run "
                      "player has a minion.")]))
 B.append(boss(27, "toomba", "Ol' Toomba", "Ol'_Toomba_(Tombs_of_Terror)", 1, "4", "tempo", [
     ("Swashburglar", 2), ("Bloodsail Howler", 2), ("Clever Disguise", 2), ("Stolen Steel", 2), ("Edwin VanCleef", 1), ("Face Collector", 1),
@@ -180,8 +182,9 @@ B.append(boss(27, "toomba", "Ol' Toomba", "Ol'_Toomba_(Tombs_of_Terror)", 1, "4"
            ("power", "\"Retired\" Treasure Hunter (2) puts a copy of a random card of the run player's hand into the boss's hand, with the "
                      "card's in-hand enchantments (Mind Vision's rule, the power's template). The boss learns that one card: the copy is its own; the run player sees which card was copied. In the "
                      "boss's fair-view search the run player's hand holds only masked cards, so there the copy is made only from a card "
-                     "the boss already saw go into that hand (else nothing): the search never reads the hidden hand. Offered while the run "
-                     "player's hand (a public count) holds a card and the boss's hand has room.")]))
+                     "the boss already saw go into that hand (else nothing): the search never reads the hidden hand. It is "
+                     "legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the "
+                     "run player's hand (a public count) holds a card and the boss's hand has room.")]))
 B.append(boss(28, "sazin", "Sazin", "Sazin", 1, "4", "control", [
     ("Blazing Invocation", 2), ("Crackle", 2), ("Elementary Reaction", 2), ("Eternal Sentinel", 1), ("Murmuring Elemental", 2), ("Lightning Storm", 2),
     ("Unbound Elemental", 2), ("Hex", 1), ("Rumbling Elemental", 2), ("Thunderhead", 2), ("Earth Elemental", 2), ("Hallazeal the Ascended", 1),
@@ -227,7 +230,9 @@ B.append(boss(31, "drasar", "Pillager Drasar", "Pillager_Drasar", 4, "1", "midra
     cards_=["ULDA_BOSS_31e1"],
     replacements={"Injured Tol'vir": "Frostwolf Grunt", "Murmy": "Micro Mummy"},
     why="Injured Tol'vir by Frostwolf Grunt (a 2-Cost Taunt) and Murmy by Micro Mummy (a Reborn minion).",
-    notes=[("power", "Pillaged Relics (2): the boss chooses any minion; it gets, at random, +1/+1 (enchantment ULDA_BOSS_31e1), Divine Shield "
+    notes=[("power", "Pillaged Relics (2): the boss chooses a friendly minion, as retail has it (HearthstoneJSON 36393: a "
+                     'friendly target, although the text says "a minion"); it gets, at random, +1/+1 (enchantment '
+                     "ULDA_BOSS_31e1), Divine Shield "
                      "or Taunt.")]))
 B.append(boss(32, "edra", "Edra", "Edra", 4, "1", "midrange", [
     "Moonfire", "Acornbearer", "Forbidden Ancient", "Worthy Expedition", "Crystal Merchant", "Dreamway Guardians", "Druid of the Saber",
@@ -239,7 +244,9 @@ B.append(boss(32, "edra", "Edra", "Edra", 4, "1", "midrange", [
     replacements={"Crystal Merchant": "Enchanted Raven"},
     why="Crystal Merchant by Enchanted Raven (a 1-Cost Druid minion).",
     notes=[("power", "Whispering Sentinel (1) summons a 1/1 Wisp (CS2_231) for the boss and gives it Lifesteal (Lightforged Blessing's "
-                     "enchantment DAL_568e: the client has no enchantment of the power's own); it needs a free slot.")]))
+                     "enchantment DAL_568e: the client has no enchantment of the power's own). It is legal as retail has it "
+                     "(HearthstoneJSON 36393: no play requirement), also on a full board, where it summons nothing; the boss's "
+                     "AI presses it only while its board has room.")]))
 B.append(boss(33, "ruby", "Runaway Ruby", "Runaway_Ruby", 2, "3", "midrange", [
     ("Boommaster Flark", 1), ("Eternium Rover", 2), ("Omega Assembly", 2), ("Warbot", 2), ("Battle Rage", 2), ("Vicious Scraphound", 2), ("Brawl", 2),
     ("Security Rover", 2), ("Cogmaster", 2), ("Mechwarper", 2), ("Galvanizer", 2), ("Flying Machine", 2), ("SN1P-SN4P", 1), ("Spider Tank", 2),
@@ -265,8 +272,11 @@ B.append(boss(35, "ptah", "Earthrager Ptah", "Earthrager_Ptah", 4, "4", "control
     ("Unbound Elemental", 2), ("Fireguard Destroyer", 2), ("Earth Elemental", 2), ("Fire Elemental", 2), ("Earthquake", 1), ("Kalimos, Primal Lord", 1),
     ("The Runespear", 1), ("Vryghoul", 2), ("Bone Wraith", 2), ("Khartut Defender", 2), ("Troggzor the Earthinator", 1)],
     flags=["position"],
-    notes=[("power", "Vengeful Construct (3): the boss chooses a minion of either side with 2 or less Health; it and the minions next to "
-                     "it on its board are destroyed (a run shrine goes dormant, as from any destroy effect; a dormant one is left as it "
+    notes=[("power", "Vengeful Construct (3): any minion of either side is a choice, as retail has it (HearthstoneJSON 36393: "
+                     "no requirement names the Health); one with 2 or less Health is destroyed with the minions next to it on "
+                     "its board, and on one with more the use does nothing (the engine's reading of the text's test, flagged "
+                     "for the owner; the boss's AI aims it only at a minion with 2 or less Health) (a run shrine goes dormant, "
+                     "as from any destroy effect; a dormant one is left as it "
                      "is).")]))
 B.append(boss(36, "kasa", "Kasa Softspeaker", "Kasa_Softspeaker", 2, "2", "aggro", [
     ("Plague of Madness", 2), ("Cursed Blade", 1), ("Whirlwind", 1), ("Bring It On!", 1), ("Cleave", 2), ("Cornered Sentry", 1), ("Heroic Strike", 2),
@@ -284,7 +294,8 @@ B.append(boss(36, "kasa", "Kasa Softspeaker", "Kasa_Softspeaker", 2, "2", "aggro
                      "three different random enemy minions, one after another (forced attacks: a frozen or exhausted hero attacks too, a "
                      "Taunt does not redirect, a Stealthed or Immune minion is not picked, a minion that died is not picked; the hero "
                      "takes each minion's damage, an equipped weapon loses Durability, and the attacks stop when either hero dies). "
-                     "Offered while the run player has a minion it can attack.")]))
+                     "Retail requires an enemy minion (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one "
+                     "counted); the boss's AI presses it while the run player has a minion it can attack.")]))
 
 doc = {
     "schemaVersion": 1,

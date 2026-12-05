@@ -239,6 +239,13 @@ namespace SabberStoneCore.Actions
             return AddRule(controller, false, null, null, null, null, null, null, enchantmentId, true, reduction);
         }
 
+        /// <summary>Cards wave 6 (batch L4): the next card (of a type / race) costs this much less, until it is played (and until the end of the turn when a turn is given).</summary>
+        public static long AddNextReductionRule(Controller controller, int reduction, CardType? cardType = null, Race? race = null, int? expiryTurn = null, int enchantmentId = 0)
+        {
+            if (reduction < 0) throw new ArgumentOutOfRangeException(nameof(reduction));
+            return AddRule(controller, false, null, cardType, race, null, null, expiryTurn, enchantmentId, false, reduction);
+        }
+
         private static long AddRule(Controller controller, bool heroPower, CostPaymentKind? kind,
             CardType? cardType, Race? race, int? maxCost, int? setCost, int? expiryTurn, int enchantmentId, bool onlyTemporary = false, int reduction = 0)
         {
@@ -258,20 +265,31 @@ namespace SabberStoneCore.Actions
                 && (!rule.OnlyTemporary || TemporaryRules.IsTemporary(source))
                 && (!rule.CardType.HasValue || source.Card.Type == rule.CardType)
                 && (!rule.Race.HasValue || source.Card.IsRace(rule.Race.Value))
-                && (!rule.MaxCost.HasValue || numericCost <= rule.MaxCost);
+                && (!rule.MaxCost.HasValue || numericCost <= rule.MaxCost)
+                && Wave6Rules.RuleFits(source, rule.EnchantmentId);
 
-        internal static int AdjustCost(Playable source, int numericCost)
+        // Cards wave 8: Razorscale's floor of (2) comes after every other change (Wave8Rules.CostFloor).
+        internal static int AdjustCost(Playable source, int numericCost) => Wave8Rules.CostFloor(source, CostBeforeFloor(source, numericCost));
+
+        /// <summary>The Cost before Razorscale's floor (Wave8Rules.PublishCostFloor compares the two).</summary>
+        internal static int CostBeforeFloor(Playable source, int numericCost)
         {
             int amount = Math.Max(0, numericCost - CthunRules.CostReduction(source));
             foreach (var rule in source.Game.CostState.Rules)
                 if (Matches(rule, source, amount))
                 {
                     if (rule.SetCost.HasValue) amount = rule.SetCost.Value;
-                    if (rule.OnlyTemporary) amount = Math.Max(0, amount - rule.Reduction);
+                    if (rule.OnlyTemporary || rule.Reduction > 0) amount = Math.Max(0, amount - rule.Reduction);
                 }
             // An Echo copy never costs less than (1) (the client's Echo rule; phase 8 family 12, in every game since wave 4).
             return EncounterRules.EchoCopyFloor(source, amount);
         }
+
+        // Cost auras whose reduction stops at (1) where it applies in the aura order: CORE_UNG_034 Radiant Elemental, "Your spells
+        // cost (1) less (but not less than 1)", and BAR_545 Arcane Luminary. A card already costing (1) or less keeps its cost; later effects apply as usual.
+        private static readonly HashSet<string> FlooredCostAuras = new HashSet<string>(StringComparer.Ordinal) { "CORE_UNG_034", "BAR_545", "WW_430" };
+        internal static bool FloorsAtOne(Game game, int sourceId) => sourceId != 0 && game != null
+            && game.IdEntityDic.TryGetValue(sourceId, out var source) && FlooredCostAuras.Contains(source.Card.Id);
 
         internal static int AfterExternalCostAuras(Playable source, int amount)
         {
@@ -314,10 +332,10 @@ namespace SabberStoneCore.Actions
             var applied = new System.Collections.Generic.List<CostOneUseRule>();
             int running = numeric;
             foreach (var rule in payer.Game.CostState.Rules)
-                if ((rule.SetCost.HasValue || rule.OnlyTemporary) && Matches(rule, source, running))
+                if ((rule.SetCost.HasValue || rule.OnlyTemporary || rule.Reduction > 0) && Matches(rule, source, running))
                 {
                     if (rule.SetCost.HasValue) running = rule.SetCost.Value;
-                    if (rule.OnlyTemporary) running = Math.Max(0, running - rule.Reduction);
+                    if (rule.OnlyTemporary || rule.Reduction > 0) running = Math.Max(0, running - rule.Reduction);
                     applied.Add(rule);
                 }
             foreach (var rule in payer.Game.CostState.Rules)

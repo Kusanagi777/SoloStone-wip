@@ -12,10 +12,24 @@ namespace SabberStoneCore.Actions
     public static class DeckbuildingRules
     {
         public const string Beatrix = "JAIL_397", Underbelly = "JAIL_831";
-        public static bool HasSideboard(string source) => source == Beatrix || source == Underbelly;
-        public static int SlotCount(string source) => source == Beatrix ? 1 : source == Underbelly ? 3 : 0;
+        /// <summary>ETC_080 E.T.C., Band Manager (cards wave 6): "While building your deck, assemble a band of 3 cards" (any collectible cards).</summary>
+        public const string Band = "ETC_080";
+        /// <summary>
+        /// TOY_330 Zilliax Deluxe 3000 (cards wave 9, the owner's rules): "While building your deck, customize your very own Zilliax Deluxe
+        /// 3000!" Its sideboard is two different Modules and one art piece (cosmetic); in the game each Zilliax of the deck is the combined
+        /// card (GeneratedDefinitionRules.Zilliax). A deck with a Zilliax that is not customized is refused (Validate).
+        /// </summary>
+        public const string Zilliax = "TOY_330";
+        public static bool HasSideboard(string source) => source == Beatrix || source == Underbelly || source == Band || source == Zilliax;
+        public static int SlotCount(string source) => source == Beatrix ? 1 : source == Underbelly || source == Band || source == Zilliax ? 3 : 0;
         public static bool Eligible(string source, Card card, FormatType format)
         {
+            if (source == Zilliax)
+                return card != null && card.Implemented && (GeneratedDefinitionRules.ZilliaxModules.Contains(card.Id) || GeneratedDefinitionRules.ZilliaxArt.Contains(card.Id));
+            if (source == Band)
+                // Cards wave 9: Zilliax Deluxe 3000 is on E.T.C.'s blacklist (the owner's rules).
+                return card != null && card.Collectible && card.Implemented && card.Type != CardType.HERO_POWER && card.Type != CardType.ENCHANTMENT && card.Id != Zilliax && card.Id != "BOT_914"
+                    && (format == FormatType.FT_WILD || format == FormatType.FT_STANDARD && StandardSets.CollectibleIds.Contains(card.Id));
             if (card == null || !card.Collectible || !card.Implemented || card.Type != CardType.MINION) return false;
             if (format != FormatType.FT_WILD && (format != FormatType.FT_STANDARD || !StandardSets.CollectibleIds.Contains(card.Id))) return false;
             if (source == Beatrix) return card.Cost == 2 && CardClassRules.IsAllowedInDeck(card, CardClass.PALADIN);
@@ -37,6 +51,10 @@ namespace SabberStoneCore.Actions
                     throw new InvalidOperationException("Sideboard exceeds copy limit.");
                 if (row.Key == Beatrix && row.Value.Any(ids.Contains))
                     throw new InvalidOperationException("Beatrix selection cannot also appear in the main deck.");
+                if (row.Key == Zilliax && (complete || row.Value.Length == SlotCount(Zilliax))
+                    && (row.Value.Count(GeneratedDefinitionRules.ZilliaxModules.Contains) != 2
+                        || row.Value.Where(GeneratedDefinitionRules.ZilliaxModules.Contains).Distinct().Count() != 2 || row.Value.Count(GeneratedDefinitionRules.ZilliaxArt.Contains) != 1))
+                    throw new InvalidOperationException("A Zilliax needs two different Modules and one art piece.");
             }
             if (complete)
                 foreach (string source in ids.Where(HasSideboard).Distinct())
@@ -48,8 +66,23 @@ namespace SabberStoneCore.Actions
             Validate(owner.DeckCards.Select(c => c.Id), sideboards, format);
             if (sideboards == null) return;
             foreach (var row in sideboards.OrderBy(row => row.Key, StringComparer.Ordinal))
+            {
+                if (row.Key == Zilliax) continue; // the deck cards were made combined (DeckCard)
                 foreach (string id in row.Value)
                     PayloadRules.StoreCard(owner, Cards.FromId(row.Key).AssetId, Cards.FromId(id), 0);
+            }
+        }
+        /// <summary>
+        /// The card a starting deck's entry is made of: a Zilliax becomes the combined card of the art piece and the two Modules of its
+        /// sideboard, in the sideboard's order (an invalid or missing selection leaves it as it is: Bind's validation refuses the deck).
+        /// </summary>
+        internal static Card DeckCard(Card card, IReadOnlyDictionary<string, string[]> sideboards)
+        {
+            if (card?.Id != Zilliax || sideboards == null || !sideboards.TryGetValue(Zilliax, out var selection) || selection == null) return card;
+            var modules = selection.Where(GeneratedDefinitionRules.ZilliaxModules.Contains).Distinct().Select(Cards.FromId).ToArray();
+            var art = selection.Where(GeneratedDefinitionRules.ZilliaxArt.Contains).Select(Cards.FromId).ToArray();
+            if (modules.Length != 2 || art.Length != 1 || selection.Length != SlotCount(Zilliax)) return card;
+            return GeneratedDefinitionRules.Zilliax(art[0], modules[0], modules[1]);
         }
         public static IPlayable[] Remaining(Controller owner, string source) => PayloadRules.Entries(owner, Cards.FromId(source).AssetId);
         internal static void Prepare(Game game)

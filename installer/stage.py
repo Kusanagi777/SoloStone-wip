@@ -6,11 +6,12 @@ Builds the launcher and the plugin on this machine, fetches the loader files nam
 leaves a folder that installer/build.ps1 -Staged finishes on Windows (payload list, update zip, Inno Setup).
 No Windows access, no private keys.
 
-    python3 installer/stage.py --out ~/solostone-stage [--hooks] [--version 0.1.0] \
+    python3 installer/stage.py --out ~/solostone-stage [--hooks] [--dev-update] [--version 0.1.0] \
         [--root-key RW... --signing-key RW... --repo owner/name --seq-floor N] [--tested-file FILE] [--loader-cache DIR]
 
 Release builds never get --hooks. After building, the launcher is scanned for any trace of the live-test hooks and the
-stage stops if a release build has one, or if a hook build lacks them.
+stage stops if a release build has one, or if a hook build lacks them. --dev-update (the owner's developer build, docs/BUILDING.md) adds the
+launcher's developer update command; the same scan stops a release build that has it, or a developer build that lacks it.
 """
 import argparse
 import json
@@ -27,18 +28,17 @@ INSTALLER = Path(__file__).resolve().parent
 sys.path.insert(0, str(INSTALLER))
 import loader_inputs  # noqa: E402
 PRODUCT = INSTALLER.parent
-LAB_DOTNET = '/tmp/hs-prototype-tools/dotnet/dotnet'
 
 
 def git_toplevel():
-    """The work tree this product sits in: the private checkout (product is a subfolder) or a public export (product is the root)."""
+    """The git work tree that holds this repository, or PRODUCT when it is not a git checkout."""
     result = subprocess.run(['git', '-C', str(PRODUCT), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
     return Path(result.stdout.strip()).resolve() if result.returncode == 0 and result.stdout.strip() else PRODUCT
 
 
 CHECKOUT = git_toplevel()
-# An explicit DOTNET wins; then the maintainers' tool folder when it exists; then whatever `dotnet` is on the PATH.
-DEFAULT_DOTNET = os.environ.get('DOTNET') or (LAB_DOTNET if Path(LAB_DOTNET).exists() else shutil.which('dotnet') or 'dotnet')
+# An explicit DOTNET wins; otherwise whatever `dotnet` is on the PATH.
+DEFAULT_DOTNET = os.environ.get('DOTNET') or (shutil.which('dotnet') or 'dotnet')
 # Licence texts that ride with every download (stage folder `legal/`, then the app folder). SOURCE.txt is made from SOURCE.template.txt.
 LEGAL_FILES = ('NOTICE', 'LICENSE', 'LICENSE-ADDITIONAL-PERMISSION.md')
 LEGAL_FOLDER = 'LICENSES'
@@ -47,6 +47,8 @@ HOOK_MARKERS = [b'SOLOSTONE_TEST_CONTROL', b'SOLOSTONE_TEST_DISCOVERY', b'SOLOST
 PLUGIN_MARKERS = [b'enable-test-control', b'TcpListener', b'HS test control', b'Battle' b'Net\\Hearthstone', b'HSOffline' b'Probe', b'enable-playtest',
                   b'benchmark-ranks', b'playtest-opponent', b'guide-cards-fail.txt', b'test-loaner-group', b'screenshot-request', b'restore-request',
                   b'hs-native-ui-' b'prototype', b'HSNative' b'UIProbe', b'HearthstoneOffline', b'local.hs.native.ui.probe', b'local.hs.offline.probe']
+# The launcher's developer update command (-p:DevUpdate=true). A release launcher never has it; tools/release_scan.py checks for it too.
+DEV_UPDATE_MARKERS = [b'dev-' b'update']
 KEY_SHAPE = re.compile(r'^(RW[A-Za-z0-9+/=]{54})?$')
 
 
@@ -114,6 +116,9 @@ def build_launcher(dotnet, work, out, args):
         inputs.append('-p:TestHooks=true')
     else:
         inputs += no_machine_paths()
+    dev_update = getattr(args, 'dev_update', False)
+    if dev_update:
+        inputs.append('-p:DevUpdate=true')
     if args.tested_file:
         inputs.append('-p:TestedClientFile=' + str(Path(args.tested_file).resolve()))
     run([dotnet, 'build', str(project / 'SoloStone.Launcher.csproj'), '-c', 'Release', '--output', str(work / 'raw')] + inputs)
@@ -124,10 +129,17 @@ def build_launcher(dotnet, work, out, args):
             shutil.copy2(item, out / item.name)
     exe = out / 'SoloStone.exe'
     traces = has_hook_traces(exe)
+    # A hook build must trip several markers. A scan that finds almost none means HOOK_MARKERS no longer matches the code, and the
+    # "release build has no traces" check below would then pass for nothing.
     if args.hooks and len(traces) < 3:
         fail('A hook build should carry the test hooks, but the scan found %s' % traces)
     if not args.hooks and traces:
         fail('A RELEASE build carries traces of the live-test hooks: %s' % traces)
+    developer = has_hook_traces(exe, DEV_UPDATE_MARKERS)
+    if dev_update and not developer:
+        fail('A developer build should carry the developer update command, but the scan did not find it')
+    if not dev_update and developer:
+        fail('A RELEASE build carries the developer update command: %s' % developer)
     return traces
 
 
@@ -172,16 +184,15 @@ def build_plugin(dotnet, work, out, hooks=False, references=None):
 
 
 def legal_root():
-    """Where the public licence files are: `public/` in the private checkout, the product root in a public export."""
-    for candidate in (PRODUCT / 'public', PRODUCT):
-        if all((candidate / name).is_file() for name in LEGAL_FILES) and (candidate / LEGAL_FOLDER).is_dir():
-            return candidate
-    fail('The licence files (%s and %s/) are not in %s or %s' % (', '.join(LEGAL_FILES), LEGAL_FOLDER, PRODUCT / 'public', PRODUCT))
+    """The licence files at the repository root: NOTICE, LICENSE, LICENSE-ADDITIONAL-PERMISSION.md and LICENSES/."""
+    if all((PRODUCT / name).is_file() for name in LEGAL_FILES) and (PRODUCT / LEGAL_FOLDER).is_dir():
+        return PRODUCT
+    fail('The licence files (%s and %s/) are not in %s' % (', '.join(LEGAL_FILES), LEGAL_FOLDER, PRODUCT))
 
 
 def source_text(version, revision, repo):
     """SOURCE.txt for the download: where the source of this build is. Without a repository name the line says so; a release
-    build always has one (tools/release_build.py insists)."""
+    build always has one (a release build always passes --repo)."""
     line = 'https://github.com/' + repo if repo else '(the repository address was not set when this was built)'
     template = (INSTALLER / 'SOURCE.template.txt').read_text(encoding='utf-8')
     return template.replace('@VERSION@', version).replace('@SOURCE_LINE@', line).replace('@REVISION@', revision)
@@ -239,7 +250,7 @@ def stage_folder(dotnet, out, args, plugin_dir=None):
             print(run([dotnet, str(tests), 'tool', 'check-app', str(probe)]).strip())
         finally:
             shutil.rmtree(probe)
-    return {'out': str(out), 'release': release, 'hookTraces': traces}
+    return {'out': str(out), 'release': release, 'hookTraces': traces, 'devUpdate': bool(getattr(args, 'dev_update', False))}
 
 
 def main():
@@ -248,6 +259,7 @@ def main():
     parser.add_argument('--dotnet', default=DEFAULT_DOTNET)
     parser.add_argument('--version', default='0.1.0')
     parser.add_argument('--hooks', action='store_true', help='live-test build only; never for a release')
+    parser.add_argument('--dev-update', action='store_true', help='the owner\'s developer build (SoloStone.exe dev-update); never for a release')
     parser.add_argument('--root-key', default='')
     parser.add_argument('--signing-key', default='')
     parser.add_argument('--repo', default='')

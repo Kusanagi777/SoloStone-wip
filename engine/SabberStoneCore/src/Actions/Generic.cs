@@ -53,10 +53,8 @@ namespace SabberStoneCore.Actions
 		public static Func<Controller, int, bool> AddTempMana
 			=> delegate (Controller c, int amount)
 			{
-				if (c.RemainingMana + amount > c[GameTag.MAXRESOURCES])
-					c.TemporaryMana += c[GameTag.MAXRESOURCES] - c.RemainingMana;
-				else
-					c.TemporaryMana += amount;
+				// Patch 29.0: temporary Mana may go above maximum Mana (The Coin at 10/10 gives 11/10).
+				c.TemporaryMana += amount;
 				return true;
 			};
 
@@ -65,7 +63,19 @@ namespace SabberStoneCore.Actions
 			{
 				int baseMana = c.BaseMana;
 				int total = baseMana + amount;
-				if (total > c[GameTag.MAXRESOURCES])
+				if (fill && amount > 0)
+				{
+					// A filled gain of N raises Mana by N in total: max rises up to the cap, and the part over the cap
+					// refills spent crystals (never Overloaded ones, never temporary Mana above max).
+					int rise = Math.Min(amount, Math.Max(0, c[GameTag.MAXRESOURCES] - baseMana));
+					c.BaseMana = baseMana + rise;
+					if (rise < amount)
+					{
+						c.Game.Log(LogLevel.INFO, BlockType.PLAY, "ChangeManaCrystal", !c.Game.Logging ? "" : $"{c.Name} is capped in {c[GameTag.MAXRESOURCES]} mana crystals; the overflow refills spent crystals.");
+						c.UsedMana = Math.Max(0, c.UsedMana - (amount - rise));
+					}
+				}
+				else if (total > c[GameTag.MAXRESOURCES])
 				{
 					c.Game.Log(LogLevel.INFO, BlockType.PLAY, "ChangeManaCrystal", !c.Game.Logging ? "" : $"{c.Name} is already capped in {c[GameTag.MAXRESOURCES]} mana crystals.");
 					if (!fill)
@@ -121,19 +131,22 @@ namespace SabberStoneCore.Actions
 		public static Func<Controller, IPlayable, bool> AddHandPhase
 			=> delegate (Controller c, IPlayable playable)
 			{
+				var entryKind = playable == null ? HistoryHandEntryKind.Other : c.Game.Facts.HandEntryKind(playable);
 				if (c.HandZone.IsFull)
 				{
 					c.Game.Log(LogLevel.INFO, BlockType.PLAY, "AddHandPhase", !c.Game.Logging ? "" : $"Hand ist full. Card {playable} drawn is burnt to graveyard.");
 					c.Game.Facts.CardBurned(playable);
 					c.GraveyardZone.Add(playable);
+					if (c.Game.History && (entryKind == HistoryHandEntryKind.Draw || entryKind == HistoryHandEntryKind.TurnStartDraw))
+						c.Game.PowerHistory.BurnedCard(playable.Id);
 					return false;
 				}
 
-				var entryKind = playable == null ? HistoryHandEntryKind.Other : c.Game.Facts.HandEntryKind(playable);
 				using var visual = c.Game.History && entryKind != HistoryHandEntryKind.Other
 					? c.Game.PowerHistory.Visual(c.Game, entryKind == HistoryHandEntryKind.Draw
 						? Presentation.VisualPhase.Draw : Presentation.VisualPhase.Create, target: playable) : null;
-				// Retail ordinary draws SHOW HAND; automatic draws SHOW DECK before HAND and the TOPDECK trigger.
+				// Retail ordinary draws SHOW HAND; automatic draws SHOW DECK before HAND and the TOPDECK trigger. A when-drawn
+				// card that then leaves the hand gets REVEALED on this SHOW from CompleteDraw (PowerHistory.RevealDrawShow).
 				if (c.Game.History && playable != null)
 				{
 					var show = PowerHistoryBuilder.ShowEntity(playable);
@@ -144,6 +157,8 @@ namespace SabberStoneCore.Actions
 
 				c.Game.Log(LogLevel.INFO, BlockType.PLAY, "AddHandPhase", !c.Game.Logging ? "" : $"adding to hand {playable}.");
 				c.HandZone.Add(playable);
+				StarshipRules.OnHandEntered(c, playable);
+				InvokeRules.OnHandEntered(c, playable);
 
 				return true;
 			};
@@ -247,7 +262,48 @@ namespace SabberStoneCore.Actions
 				return success ? card : null;
 			};
 
-		public static bool ShuffleIntoDeck(Controller c, IEntity sender, IPlayable playable, bool revealGenerated = false)
+		/// <summary>
+		/// Shuffles a minion that was just taken out of play (removed from its board, Reset, controller already set) into
+		/// <paramref name="c"/>'s deck, with retail's rows: ZONE_POSITION=0, HIDE_ENTITY zone=DECK, then ZONE=DECK, all in the
+		/// block of the effect that does it (Psychic Scream, Entomb, Recycle traces). The client hides the card before it
+		/// flies it into the deck; ZONE first lets the flight start on a revealed entity (King Llane jerked and vanished).
+		/// Returns false, sending nothing, when the deck is full.
+		/// </summary>
+		public static bool ShuffleFromBoardIntoDeck(Controller c, IEntity sender, IPlayable minion)
+		{
+			if (c.DeckZone.IsFull) return false;
+			if (c.Game.History)
+			{
+				// Reset() has already zeroed the engine's tag without a row; the client still holds the board slot.
+				minion[GameTag.ZONE_POSITION] = 0;
+				c.Game.PowerHistory.Add(PowerHistoryBuilder.TagChange(minion.Id, GameTag.ZONE_POSITION, 0));
+				c.Game.PowerHistory.Add(PowerHistoryBuilder.HideEntity(minion.Id, Zone.DECK));
+			}
+			return ShuffleIntoDeck(c, sender, minion, alreadyHidden: true);
+		}
+
+		/// <summary>
+		/// Takes a minion out of the game for good (Escape Artist): off its board, Reset, ZONE_POSITION=0, HIDE_ENTITY, then
+		/// ZONE=REMOVEDFROMGAME, in the block of the effect that does it. The client has no zone for it and hides it at
+		/// once. The engine keeps it in its setaside zone, where nothing can return it.
+		/// </summary>
+		public static void RemoveMinionFromGame(Minion minion)
+		{
+			var owner = minion.Controller;
+			owner.BoardZone.Remove(minion);
+			minion.Reset();
+			if (owner.Game.History)
+			{
+				// Reset() has already zeroed the engine's tag without a row; the client still holds the board slot.
+				minion[GameTag.ZONE_POSITION] = 0;
+				owner.Game.PowerHistory.Add(PowerHistoryBuilder.TagChange(minion.Id, GameTag.ZONE_POSITION, 0));
+				owner.Game.PowerHistory.Add(PowerHistoryBuilder.HideEntity(minion.Id, Zone.REMOVEDFROMGAME));
+			}
+			owner.SetasideZone.AddWithoutZoneTag(minion);
+			minion[GameTag.ZONE] = (int)Zone.REMOVEDFROMGAME;
+		}
+
+		public static bool ShuffleIntoDeck(Controller c, IEntity sender, IPlayable playable, bool revealGenerated = false, bool alreadyHidden = false)
 			{
 				using var operation = c.Game.Facts.EnsureShuffle(sender?.Controller.Id ?? 0);
 				if (c.DeckZone.IsFull)
@@ -277,11 +333,23 @@ namespace SabberStoneCore.Actions
 				}
 
 				// add hide entity 
-				if (c.Game.History && !presented)
+				if (c.Game.History && !presented && !alreadyHidden)
 					c.Game.PowerHistory.Add(PowerHistoryBuilder.HideEntity(playable));
 
 				return true;
 			}
+
+		/// <summary>
+		/// Puts a freshly created card at a fixed deck position (0 is the bottom) with the same spawn-to-deck presentation a
+		/// shuffle gets. Not a shuffle: no RNG, no shuffle fact and no shuffle-into-deck listeners.
+		/// </summary>
+		public static bool InsertIntoDeck(Controller c, IPlayable playable, int position, bool reveal = false)
+		{
+			if (c.DeckZone.IsFull) return false;
+			c.DeckZone.Add(playable, position);
+			if (c.Game.History) c.Game.PowerHistory.GeneratedShuffle(playable, reveal);
+			return true;
+		}
 
 		public static Func<Controller, Card, Minion, bool> TransformBlock
 			=> delegate (Controller c, Card card, Minion oldMinion)
@@ -324,6 +392,9 @@ namespace SabberStoneCore.Actions
 		public static void AddEnchantmentBlock(in Game g, in Card enchantmentCard, in IPlayable creator, IEntity target, int num1 = -1, int num2 = -1, int entityId = 0)
 		{
 			Power power = enchantmentCard.Power;
+            // Cards wave 10: Eyestalk of C'Thun follows a C'Thun in play that a plain buff raises (Wave10Rules.CthunEnchanted).
+            var cthun = target is Minion maybeCthun && Wave10Rules.IsCthun(maybeCthun.Card) ? maybeCthun : null;
+            int cthunAttack = cthun?.AttackDamage ?? 0, cthunHealth = cthun?.BaseHealth ?? 0;
             using var statGain = StatGainRules.Begin(target, creator, enchantmentCard);
             // A fair-view simulation cannot see a hidden card, so its buff is unknowable (e.g. draw-then-buff).
             if (target is Unknown && g.HistoryFacts.IsProjected) return;
@@ -349,7 +420,7 @@ namespace SabberStoneCore.Actions
                 ? g.PowerHistory.Visual(g, Presentation.VisualPhase.BoardBuff, creator, target) : null;
             int costEnchantmentId = 0;
             // Jailbird's retained discount needs its actor even without presentation history.
-			if (g.History || spellPower || StatGainRules.RetainActor(enchantmentCard) || LifecycleRules.RetainActor(enchantmentCard) || BonusEffects.RetainActor(enchantmentCard) || target.Card.Shatter != null || target.Card.HandProgress != null || target.Card.Id == "CATA_615" || target.Card.Id == "CATA_615t" || power.Aura != null || power.Trigger != null || power.DeathrattleTask != null || enchantmentCard.Modular || enchantmentCard[GameTag.IS_NIGHTMARE_BONUS] == 1 || enchantmentCard.Id == "JAIL_453e" || enchantmentCard.Id == "DINO_407e2")
+			if (g.History || spellPower || StatGainRules.RetainActor(enchantmentCard) || LifecycleRules.RetainActor(enchantmentCard) || CastWhenDrawnRules.RetainActor(enchantmentCard) || CounterRules.RetainActor(enchantmentCard) || BonusEffects.RetainActor(enchantmentCard) || target.Card.Shatter != null || target.Card.HandProgress != null || CorruptRules.IsCorruptRelated(target.Card) || ForgeRules.HasForge(target.Card) || target.Card.Id == "CATA_615" || target.Card.Id == "CATA_615t" || power.Aura != null || power.Trigger != null || power.DeathrattleTask != null || enchantmentCard.Modular || enchantmentCard[GameTag.IS_NIGHTMARE_BONUS] == 1 || enchantmentCard.Id == "JAIL_453e" || enchantmentCard.Id == "DINO_407e2")
 			{	// Create Enchantment instance Only when it is needed.
 				// As an owner entity for Auras, Triggers or Deathrattle tasks.
 				// We also maintain Modular (Magnetic) Enchantments for Kangor's Endless Army.
@@ -377,6 +448,8 @@ namespace SabberStoneCore.Actions
 			power.Enchant?.ActivateBoundTo(target, num1, num2, costEnchantmentId, enchantmentCard[GameTag.TAG_ONE_TURN_EFFECT] == 1);
             if (spellPower && g.History && previousSpellPower != target[GameTag.SPELLPOWER])
                 g.PowerHistory.Add(PowerHistoryBuilder.TagChange(target.Id, GameTag.SPELLPOWER, target[GameTag.SPELLPOWER]));
+            if (target is Hero || target is Weapon) HeroAttackRules.Enchanted(enchantmentCard, target, num1);
+            if (cthun != null) Wave10Rules.CthunEnchanted(g, enchantmentCard, creator, cthun, cthunAttack, cthunHealth);
 		}
 
 		public static Func<Controller, IPlayable, Card, bool, IPlayable> ChangeEntityBlock
@@ -427,7 +500,11 @@ namespace SabberStoneCore.Actions
                             else p.AppliedEnchantments[i].Remove();
 
 					if (p is Minion m)
+					{
+						// Same-type transform of a mortally wounded minion: unchanged from main, it still dies (retail rule unsettled).
+						m.NativeTags.Remove(HealingRules.DamageWound);
 						m.ResetAttributes();
+					}
 					else
 						((Playable) p).ResetCost();
 				}
@@ -505,6 +582,8 @@ namespace SabberStoneCore.Actions
 
 					c.Game.Facts.AdmitDefinition(newCard);
 					p.Card = newCard;
+					// Detaching the old auras above read Attack and Health, which cached the old card's printed values.
+					if (removeEnchantments && p is Minion fresh) fresh.DropCachedStats();
 					Playable pp = (Playable)p;
 					if (pp._costManager != null)
 						pp._modifiedCost = pp._costManager.EntityChanged(newCard.Cost);
@@ -512,6 +591,7 @@ namespace SabberStoneCore.Actions
 				else
 				{
 					Playable entity;
+					p.NativeTags.Remove(HealingRules.DamageWound); // a changed-type entity is a fresh one, never mortally wounded
 					switch (newCard.Type)
 					{
                         case CardType.LOCATION:
@@ -724,6 +804,10 @@ namespace SabberStoneCore.Actions
 				return;
 
 			if (source is Spell s && s.IsCountered)
+				return;
+
+			// WON_090 Pebbly Page: you can't be Overloaded this turn
+			if (controller.Hero?.AppliedEnchantments != null && System.Linq.Enumerable.Any(controller.Hero.AppliedEnchantments, e => e.Card.Id == "WON_090e"))
 				return;
 
 			if (history)

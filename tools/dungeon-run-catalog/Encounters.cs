@@ -84,7 +84,8 @@ namespace DungeonRunCatalogTool
             var card = Engine(id);
             if (card == null) return "unknown";
             if (!ClientIds.Contains(id)) return "client-unknown";
-            if (!card.Implemented) return "unscripted";
+            // The wave gate (cards waves 1-3): a wave card a frozen legacy list holds stays out, as the stub it was.
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) return "unscripted";
             var verdict = DungeonRunAdmission.Classify(card, id, scope, null, catalogRun: true);
             return verdict.Admitted ? null : "admission:" + verdict.Family;
         }

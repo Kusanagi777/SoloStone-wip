@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Enums;
+using SabberStoneCore.Actions;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 
@@ -111,7 +112,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			using (game.GenerateFor(_opposite ? controller.Opponent : null))
 				cardsList = GetCardList(source, _cardType, cardClass, _cardSet, _race, _rarity, _gameTagFilter);
 
-			if ((cardClass == CardClass.DEMONHUNTER || cardClass == CardClass.DEATHKNIGHT || game.FiltersGenerated) && cardsList.Count == 0)
+			// The match pool can hold no card for a filter (the frozen lists never did, except for DH/DK and run games
+			// that filter generation): nothing to generate.
+			if (cardsList.Count == 0)
 			{
 				stack.Playables = Array.Empty<IPlayable>();
 				return TaskState.STOP;
@@ -130,12 +133,34 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			CardClass cardClass = CardClass.INVALID, CardSet cardSet = CardSet.INVALID, Race race = Race.INVALID,
 			Rarity rarity = Rarity.INVALID, GameTag[] gameTagFilter = null)
 		{
+			// Run games never generate a Secret for a side that excludes them (Game.BlocksGenerated) or a listed id
+			// (ExcludedGeneratedIds), whichever pool the match draws from: every branch below applies the run filter.
+			Game game = source.Game;
+			bool filtered = game.FiltersGenerated;
+			var pool = Cards.RandomPool(game, PoolDestination.Hand, source);
+			if (!pool.Legacy)
+			{
+				bool startedWithInvoke = InvokeRules.StartedWithInvoke(source.Controller);
+				bool startedWithCthun = Wave10Rules.StartedWithCthun(source.Controller);
+				// The match's pool: a multi-class card counts for every class it lists, a dual-type minion for both
+				// types, and the generated card is never its own source. Both filters keep the pool's order.
+				var matches = (cardClass == CardClass.INVALID ? pool.All : pool.ClassOnly(cardClass)).Where(p =>
+					(cardType == CardType.INVALID || p.Type == cardType) &&
+					(cardSet == CardSet.INVALID || p.Set == cardSet) &&
+					(race == Race.INVALID || p.IsRace(race)) &&
+					(rarity == Rarity.INVALID || p.Rarity == rarity) &&
+					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, gameTag => p.Tags.ContainsKey(gameTag))) &&
+					!p.IsUngeneratedQuest && p[GameTag.QUEST] == 0 && !(filtered && game.BlocksGenerated(p))
+					// Cards wave 5: Invoke cards only for a player who started with one or a Galakrond (Titans: the pool has none).
+					&& InvokeRules.Generatable(p, startedWithInvoke)
+					// Cards wave 10: the C'Thun group only for a player who started with one of its cards (the owner's rule).
+					&& Wave10Rules.CthunGeneratable(p, startedWithCthun)).ToArray();
+				return pool.WithoutSource(matches, source);
+			}
+
 			IEnumerable<Card> cards = source.Game.FormatType == FormatType.FT_STANDARD
 				? Cards.AllStandard
 				: Cards.AllWild;
-			// Run games never generate a Secret for a side that excludes them (Game.BlocksGenerated) or a listed id (ExcludedGeneratedIds).
-			Game game = source.Game;
-			bool filtered = game.FiltersGenerated;
 
 			// DH/DK format pools is independent of the legacy global random pools and cache.
 			if (cardClass == CardClass.DEMONHUNTER || cardClass == CardClass.DEATHKNIGHT)
@@ -143,7 +168,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					(p.Class == cardClass || cardClass == CardClass.DEATHKNIGHT && p[GameTag.MULTIPLE_CLASSES] != 0) && (cardType == CardType.INVALID || p.Type == cardType) &&
 					(cardSet == CardSet.INVALID || p.Set == cardSet) &&
 					(race == Race.INVALID || p.IsRace(race)) && (rarity == Rarity.INVALID || p.Rarity == rarity) &&
-					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, tag => p.Tags.ContainsKey(tag))) && !p.IsQuest && !(filtered && game.BlocksGenerated(p))).ToArray();
+					(gameTagFilter == null || Array.TrueForAll(gameTagFilter, tag => p.Tags.ContainsKey(tag))) && !p.IsUngeneratedQuest && !(filtered && game.BlocksGenerated(p))).ToArray();
 
 			// Uncached: a source-keyed process cache leaked the first game's format and filters.
 			return cards.Where(p =>

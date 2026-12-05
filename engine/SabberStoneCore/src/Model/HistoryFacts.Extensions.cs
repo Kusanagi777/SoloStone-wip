@@ -12,7 +12,7 @@ namespace SabberStoneCore.Model
     public enum HistoryBurnReason { FullHand }
     public enum HistoryKeyword { Frozen }
     public enum HistoryBoardLeaveReason { Other }
-    public enum HistoryPlayerActionKind { PlayCard, MinionAttack, HeroAttack, HeroPower, TradeCard, PrepareCard, ActivateLocation, ActivateOldGod }
+    public enum HistoryPlayerActionKind { PlayCard, MinionAttack, HeroAttack, HeroPower, TradeCard, PrepareCard, ActivateLocation, ActivateOldGod, ForgeCard }
 
     public sealed class CardDiscardedFact : HistoryCardFact
     {
@@ -277,6 +277,7 @@ namespace SabberStoneCore.Model
             if(sourceIdentity==null || returnedIdentity==null) Store.InvalidateEvidence("Missing returned Reborn incarnation.");
             Store.Append(new MinionRebornFact(Seq,Turn,entity.Controller.Id,Active,source.Id,
                 Store.Definition(source.Card),source.Card,Store.Origin(source.Id,entity.Controller.Id),sourceIdentity?.Incarnation??0,entity.Id,returnedIdentity?.Incarnation??0));
+            Actions.Wave6Rules.AfterReborn(entity);
         }
         internal void PlayCompleted(IPlayable source)
         {
@@ -376,6 +377,7 @@ namespace SabberStoneCore.Model
         internal void BaseManaChanged(Controller controller,int oldMaximum,IEntity source=null)
         {
             if(oldMaximum==controller.BaseMana) return;
+            Actions.RankRules.Refresh(controller);
             var actual=HistorySource(source);Store.Append(new MaxManaChangedFact(Seq,Turn,controller.Id,Active,oldMaximum,controller.BaseMana,false,
                 actual?.Id??0,actual?.Controller?.Id??0,_game.Resolution.Current.SequenceId));
         }
@@ -436,7 +438,7 @@ namespace SabberStoneCore.Model
                 PlayCardTask=>HistoryPlayerActionKind.PlayCard,MinionAttackTask=>HistoryPlayerActionKind.MinionAttack,
                 HeroAttackTask=>HistoryPlayerActionKind.HeroAttack,HeroPowerTask=>HistoryPlayerActionKind.HeroPower,
                 TradeCardTask=>HistoryPlayerActionKind.TradeCard,PrepareCardTask=>HistoryPlayerActionKind.PrepareCard,
-                ActivateLocationTask=>HistoryPlayerActionKind.ActivateLocation,ActivateOldGodTask=>HistoryPlayerActionKind.ActivateOldGod,_=>null } : null;
+                ActivateLocationTask=>HistoryPlayerActionKind.ActivateLocation,ActivateOldGodTask=>HistoryPlayerActionKind.ActivateOldGod,ForgeCardTask=>HistoryPlayerActionKind.ForgeCard,_=>null } : null;
                 _controller=task.Controller.Id;
                 _source=(task switch { HeroAttackTask=>task.Controller.Hero,HeroPowerTask=>task.Source??task.Controller.Hero.HeroPower,_=>task.Source })?.Id??0;
                 _target=task.ActionTarget?.Id??0;

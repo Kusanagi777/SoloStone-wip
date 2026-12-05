@@ -365,6 +365,16 @@ internal static class DungeonRunRuntime
     internal static void EndMatch() { lock (Gate) matchNames = null; }
 
     /// <summary>
+    /// A retail adventure fight (RetailAdventureRuntime): run names and shell texts show as in a run match, from these names
+    /// (boss heroes and forms); <see cref="EndMatch"/> stops it. The combined run is not touched.
+    /// </summary>
+    internal static void BeginMatchNames(IDictionary<string, string> names)
+    {
+        var copy = new Dictionary<string, string>(names ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+        lock (Gate) matchNames = copy;
+    }
+
+    /// <summary>
     /// Records the active run's fight outcome and commits the sidecar (design R10). Called once per fight, BEFORE the
     /// flagged Pending is dropped: a crash in between leaves a Pending that boot recovery drops, never a lost outcome.
     /// Always ends the in-match name overrides. Returns the run state after the outcome.

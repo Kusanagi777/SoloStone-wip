@@ -142,7 +142,9 @@ ROWS = [
                 ("power", "Makeover is auto-cast (the wiki's Hero Power table: 'Auto-cast'), as family 09's rule-cast powers: at the start "
                  "of her turn, with (1) Mana and a friendly minion, the Mana is paid and a random friendly minion gets one of the four "
                  "haircuts, each with the same chance: Nondescript Fade (Stealth), Intrusive Pompadour (Taunt), Incredible Quiff (+2 "
-                 "Health), Aggressive Mohawk (+2 Attack) (DALA_BOSS_32e1 to 32e4). Never an option of the boss's AI.")]),
+                 "Health), Aggressive Mohawk (+2 Attack) (DALA_BOSS_32e1 to 32e4). The power itself is an ordinary clickable "
+                 "one for any holder, legal as retail has it (HearthstoneJSON 36393: a friendly minion target); the boss's AI "
+                 "never presses it.")]),
     dict(n="33", key="gold_elemental", page="Gold_Elemental", tier="2", level=4, archetype="midrange", flags=["passive"], total="25",
          extend=True, fillers=[], cards=["GAME_005"],
          notes=[("schedule", "Gold Elemental's pool table gives 25 cards (levels 4-5; the page places him in Chapter 1 and his hero card is "
@@ -186,14 +188,15 @@ ROWS = [
                  "each admitted for a boss on catalog runs. Two of the wiki's 22 are left out: Gloves of Mugging (LOOTA_834, steals "
                  "three cards of the run player's hidden hand) and Aleatoric Cube (LOOTA_820, deals both hidden decks anew) read or "
                  "rewrite a hidden zone of the run player, which a boss's fair view cannot hold yet (rows run-treasure-hand-steal and "
-                 "run-treasure-belief-reset stay the run player's only); twenty remain, each with the same chance. Not offered with a "
-                 "full deck.")]),
+                 "run-treasure-belief-reset stay the run player's only); twenty remain, each with the same chance. It is legal "
+                 "as retail has it (HearthstoneJSON 36393: no play requirement), also with a full deck, where it shuffles "
+                 "nothing; the boss's AI presses it only while the deck has room.")]),
     dict(n="38", key="tipsi", page="Tipsi_Wobblerune", tier="2", level=4, archetype="tempo", flags=[], total="20; 25", extend=True,
          fillers=[], ids={"PARTY PORTAL! (Dalaran Heist)": "DALA_BOSS_38t"}, cards=[p for p in PORTALS if p != "DALA_BOSS_38t"] + PARTYGOERS,
          notes=[("schedule", "Tipsi Wobblerune's pool table gives 20 and 25 cards (levels 3-5). Level 4: tier 2."),
                 ("power", "Portal Party adds one of the seven Portals the wiki lists as its generated cards (Maelstrom Portal, Unstable "
-                 "Portal, PARTY PORTAL!, Silvermoon Portal, Ironforge Portal, Moonglade Portal, Firelands Portal), each with the same "
-                 "chance; not offered with a full hand."),
+                 "Portal, PARTY PORTAL!, Silvermoon Portal, Ironforge Portal, Moonglade Portal, Firelands Portal), each with "
+                 "the same chance; it needs hand room, as retail has it (HearthstoneJSON 36393: REQ_HAND_NOT_FULL)."),
                 ("power", "PARTY PORTAL! (DALA_BOSS_38t, the boss card of her Normal pool) summons one 'random Partygoer': the client text "
                  "names none; the wiki's PARTY PORTAL! page lists its five summoned minions (Gadgetzan Socialite, Grim Patron, Mime, "
                  "Coffin Crasher, Catrina Muerte), each with the same chance. Mime (KARA_13_22, One Night in Karazhan's 'Always "
@@ -204,7 +207,8 @@ ROWS = [
                  "other Heist pages. Level 6: tier 3."),
                 ("power", "For The Light! is auto-cast (the wiki's Hero Power table: 'Auto-cast'), as family 09's rule-cast powers: at the "
                  "start of her turn, with (2) Mana and a minion in her hand, the Mana is paid and each minion in her hand gets "
-                 "Light-imbued (DALA_BOSS_39e, +1/+1). Never an option of the boss's AI.")]),
+                 "Light-imbued (DALA_BOSS_39e, +1/+1). The power itself is an ordinary clickable one for any holder, legal as "
+                 "retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI never presses it.")]),
     dict(n="40", key="oxana", page="Oxana_Demonslay", tier="3", level=6, archetype="control", flags=["passive"], quantity=30,
          notes=[("schedule", "The page's note: the deck is the deck of levels 6-8 (level 5: five cards fewer). Level 6: tier 3."),
                 ("power", "Immolation Aura: after a minion attacks her hero (the run player's minions; the attack has resolved), it takes "
@@ -213,7 +217,9 @@ ROWS = [
          cards=["NEW1_032", "NEW1_033", "NEW1_034"],
          notes=[("schedule", "The page's note: the deck is the level-6 deck (level 5: five cards fewer). Level 6: tier 3."),
                 ("power", "Summon Companion summons one of Animal Companion's three (Huffer, Leokk, Misha: the wiki's summoned minions), "
-                 "each with the same chance; needs a free board slot.")]),
+                 "each with the same chance. It is legal as retail has it (HearthstoneJSON 36393: no live play requirement, no "
+                 "slot requirement), also on a full board, where it summons nothing; the boss's AI presses it only while its "
+                 "board has room.")]),
     dict(n="42", key="pogo", page="P.O.G.O.", tier="3", level=6, archetype="tempo", flags=[], quantity=30,
          replacements={"Fel Reaver": "Fel Cannon"},
          notes=[("schedule", "The page's note: the deck is the level-6 deck of Chapter 5 (levels 4-5: five cards fewer). Level 6: tier 3."),
@@ -230,7 +236,8 @@ ROWS = [
                 ("power", "Dark Tidings picks a random minion of the boss's own deck (the game RNG), reveals it to both players, gives it "
                  "Forseen (DALA_BOSS_44e, +2/+2) and moves it to the top of the deck, where it is the next card drawn; the top card is "
                  "recorded for the own-deck ledger (EncounterRules.DeckTopKnown). With no minion in the deck nothing happens: whether "
-                 "one is left is the boss's own estimate, so the power is offered while the deck holds a card.")]),
+                 "one is left is the boss's own estimate, so the power is legal as retail has it (HearthstoneJSON 36393: no "
+                 "play requirement) and the boss's AI presses it while the deck holds a card.")]),
     dict(n="45", key="moragg", page="Moragg_(boss)", name="Moragg", tier="4", level=8, archetype="control", flags=[], quantity=30,
          notes=[("schedule", "The page: 'the final boss that can be encountered in Chapter 2' (a chapter's level 8; his quantity list is "
                  "the 30-card deck). Level 8: tier 4."),

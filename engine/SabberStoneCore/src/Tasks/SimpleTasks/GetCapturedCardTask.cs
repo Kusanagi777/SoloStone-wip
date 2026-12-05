@@ -63,7 +63,9 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			if (c == null)
 				throw new Exception($"{e} does not have any captured Card.");
 
-			ISimpleTask task = c.Power.DeathrattleTask;
+			// A captured card with no Power (a vanilla minion whose only Deathrattle was granted, e.g. by Corpse Raiser) copies
+			// nothing, as one with a Power but no Deathrattle does.
+			ISimpleTask task = c.Power?.DeathrattleTask;
 
 			if (task == null)
 			{ 

@@ -229,7 +229,8 @@ Check("T1 DALA_736 Stargazing is GILA_513 Cult of the Wolf's rule: both effects 
     && C("GILA_513e").Power.Aura != null && C("GILA_513e").Power.Trigger?.Type == TriggerType.INSPIRE);
 Check("T1 tokens: Scroll of Wonder (LOOT_106t, Casts When Drawn), Cursed! (LOE_007t), Boom Bot (GVG_110t) are scripted client cards",
     new[] { DungeonRunContent.ScrollOfWonder, DungeonRunContent.RafaamCurse, DungeonRunContent.BoomBot }.All(x => C(x).Implemented && clientIds.Contains(x))
-    && C(DungeonRunContent.ScrollOfWonder)[GameTag.TOPDECK] == 1 && C(DungeonRunContent.ScrollOfWonder).Power.TopdeckTask != null
+    // 37.0 card data: Scroll of Wonder carries CASTSWHENDRAWN (1077) where it had TOPDECK (377); the engine casts it from its TopdeckTask.
+    && C(DungeonRunContent.ScrollOfWonder)[GameTag.CASTSWHENDRAWN] == 1 && C(DungeonRunContent.ScrollOfWonder).Power.TopdeckTask != null
     && C(DungeonRunContent.RafaamCurse).Power.Trigger != null && C(DungeonRunContent.BoomBot)[GameTag.DEATHRATTLE] == 1
     && FactText(DungeonRunContent.ScrollOfWonder).Contains("Casts When Drawn") && factById[DungeonRunContent.RafaamCurse].GetProperty("name").GetString() == "Cursed!"
     && factById[DungeonRunContent.BoomBot].GetProperty("name").GetString() == "Boom Bot" && C(DungeonRunContent.BoomBot).ATK == 1 && C(DungeonRunContent.BoomBot).Health == 1);

@@ -177,6 +177,10 @@ namespace SabberStoneCore.Model.Entities
 			{
 				if (_logging)
 					Game.Log(LogLevel.DEBUG, BlockType.TRIGGER, "Entity", !Game.Logging ? "" : $"{this} set data {t} to {value}");
+				// Only a fixed set of controller tags is written to the client-facing history: everything below
+				// 1000 plus the few higher ones the client reads. Other controller tags, including all engine-private
+				// state stored here, must not be published. 4806 is the Silver Hand Recruit health bonus (MEND_801)
+				// that the client's card-text builder reads.
 				if (_history && ((int)t < 1000 || t == Actions.HeraldRules.Progress || t == Actions.HeraldRules.Profile || t == GameTag.IMBUE ||
 					t == GameTag.CORPSES || t == GameTag.CORPSES_SPENT_THIS_GAME || t == (GameTag)4806 || t == Actions.BasicHeroPowerRules.SecondaryEntity))
 					if (value + ControllerAuraEffects[t] != this[t])
@@ -303,6 +307,9 @@ namespace SabberStoneCore.Model.Entities
 			_cardsPlayedPreviousTurn = CardsPlayedThisTurn.ToArray();
 		}
 
+		/// <summary>True when this player cast a spell during their previous turn (cards wave 4: Torrent, Shattered Rumbler, Marshspawn).</summary>
+		public bool SpellCastLastTurn => _cardsPlayedPreviousTurn.Any(previous => previous.Type == CardType.SPELL);
+
 		internal bool HasKindredMatch(Card card)
 		{
 			return _cardsPlayedPreviousTurn.Any(previous => Actions.KindredRules.SharesKindredType(card, previous));
@@ -318,8 +325,10 @@ namespace SabberStoneCore.Model.Entities
 		public void AddHeroAndPower(in Card heroCard, in Card powerCard = null, in IDictionary<GameTag, int> tags = null, in int id = -1)
 		{
 			// remove hero and place it to the setaside zone
+			int[] playerbound = Hero == null ? null : Actions.PlayerboundHeroTags.Take(Hero);
 			Weapon weapon = null;
 			AuraEffects auraEffects = null;
+			Hero previousHero = Hero;
 			if  (Hero != null)
 			{
 				SetasideZone.MoveTo(Hero, SetasideZone.Count);
@@ -340,10 +349,12 @@ namespace SabberStoneCore.Model.Entities
 			Hero = (Hero) FromCard(this, in heroCard, tags, null, id);
 			Hero[GameTag.ZONE] = (int) Enums.Zone.PLAY;
 			HeroId = Hero.Id;
+            if (playerbound != null) Actions.PlayerboundHeroTags.Give(Hero, playerbound);
 			Hero.HeroPower = FromCard(this, powerCard ?? Cards.FromAssetId(Hero[GameTag.HERO_POWER]),
 				new EntityData { [GameTag.CREATOR] = Hero.Id }) as HeroPower;
 			Hero.Weapon = weapon;
 			Hero.AuraEffects = auraEffects;
+			Actions.CorpseRules.CarryPlayerDeathrattle(previousHero, Hero);
 		}
 
 		/// <summary>
@@ -424,6 +435,8 @@ namespace SabberStoneCore.Model.Entities
 			{
                 if (PrepareCardTask.IsValid(this, handSpan[i]))
                     allOptions.Add(PrepareCardTask.Any(this, handSpan[i]));
+                if (ForgeCardTask.IsValid(this, handSpan[i]))
+                    allOptions.Add(ForgeCardTask.Any(this, handSpan[i]));
 				if (TradeCardTask.IsValid(this, handSpan[i]))
 					allOptions.Add(TradeCardTask.Any(this, handSpan[i]));
 				if (!handSpan[i].ChooseOne || Actions.Generic.UsesChooseBoth(handSpan[i]))
@@ -460,7 +473,10 @@ namespace SabberStoneCore.Model.Entities
 					if (heroPowerCard.IsPlayableByCardReq(this))
 					{
 						Character[] targets = GetTargets(heroPowerCard);
-						// A hero power's own target rule (phase 8 family 10: Nab never aims at a run shrine), as a hand card's below and as Playable.TargetingRequirements.
+						// DRG_253 / GVG_087 (cards wave 6): a Hunter shot is aimed at the enemy hero or a minion.
+						if (targets == null && heroPowerCard.Class == CardClass.HUNTER && Actions.Wave6Rules.ShotTargets(this, power).Any())
+							targets = Actions.Wave6Rules.ShotTargets(this, power).Concat(Opponent.Hero.HasStealth || Opponent.Hero.IsImmune ? Array.Empty<Character>() : new Character[] { Opponent.Hero }).ToArray();
+						// A hero power's own target rule (its card's SourceTargetingPredicate), as a hand card's below and as Playable.TargetingRequirements.
 						if (targets != null && heroPowerCard.SourceTargetingPredicate != null)
 						{
 							var source = power;
@@ -578,7 +594,7 @@ namespace SabberStoneCore.Model.Entities
 						{
 							if (SecretZone.IsFull) // REQ_SECRET_CAP
 								return;
-							if (SecretZone.Any(p => p.Card.AssetId == card.AssetId)) // REQ_UNIQUE_SECRET
+							if (SecretZone.HasSameCard(card)) // REQ_UNIQUE_SECRET, a reprint counts as the same Secret (#225)
 								return;
 						}
 
@@ -606,6 +622,7 @@ namespace SabberStoneCore.Model.Entities
                         return;
                     }
 					Character[] targets = GetTargets(card);
+					if (targets != null && card.Id == "GDB_340") targets = Actions.StarshipRules.WithShips(this, targets);
                     if (playable.ChooseOne && playable[GameTag.CHOOSE_BOTH] > 0)
                         targets = playable.ValidPlayTargets.Cast<Character>().ToArray();
                     if (targets != null && card.SourceTargetingPredicate != null)
@@ -730,6 +747,10 @@ namespace SabberStoneCore.Model.Entities
 					default:
 						throw new ArgumentOutOfRangeException();
 				}
+
+				// RLK_218 Silvermoon Arcanist (cards wave 6): the spells of this controller cannot target heroes this turn.
+				if (card.Type == CardType.SPELL && Actions.Wave6Rules.SpellsCannotTargetHeroes(this))
+					targets = targets.Where(t => !(t is Hero)).ToArray();
 
 				if (card.Type == CardType.SPELL && card[GameTag.SPELL_SCHOOL] == 2)
                     targets = targets.Where(t => t.Controller == this || !Actions.CombatRules.PreventsFire(

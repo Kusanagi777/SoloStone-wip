@@ -79,8 +79,8 @@ PASS R3 the boss's Leper Gnome: once (2 to the run player)  (30->28)
 PASS R4 a Haunted Creeper: three Deathrattles, six Spiders (the board holds them beside the shrine)  (7)
 PASS R5 the Sanctum dormant: Deathrattles trigger once
 PASS R6 Bwonsamdi's Tome lands: 0/5
-PASS R7 after the owner casts a spell, one random Priest spell joins the hand  (DS1_233)
-PASS R8 six more casts, six more Priest spells; none the run's generation filter rejects  (UNG_854,ICC_235,KAR_013,EX1_334,GVG_012,BOT_529)
+PASS R7 after the owner casts a spell, one random Priest spell joins the hand  (EX1_332)
+PASS R8 six more casts, six more Priest spells; none the run's generation filter rejects  (CORE_AT_055,ICC_802,LOE_104,EX1_345,ICC_207,BOT_517)
 PASS R9 deterministic: the same run seed yields the same spell
 PASS R10 the boss casting a spell adds nothing for the boss
 PASS R11 Bwonsamdi's Covenant lands: 0/8

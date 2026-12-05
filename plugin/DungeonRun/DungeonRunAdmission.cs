@@ -411,9 +411,10 @@ internal static partial class DungeonRunAdmission
             Family = "start-of-game-draw", Admit = AdmitScope.Player, Lift = RunTreasureLift,
             Reason = "treasure: only the player can hold it (a tuned run's, run-v1.json runs v4); drawn at the start of the game "
                 + "(StartOfGameRules, a self-drawing source never dealt in an opening hand), so it is public to both players; playable "
-                + "only while the match allows an escape (RunMatchPlan.EscapeAllowed: the deck above deckMin, not a finale act, not the "
-                + "last node), and its cast ends the fight as an escape (Actions.EncounterRules.EscapeToTavern: the boss leaves the table "
-                + "alive, the run layer records no kill or major credit, removes the card and opens an escape tavern; step 9 D14)",
+                + "in every match (36393: no play requirement); its cast ends the fight as an escape only while the match allows one "
+                + "(RunMatchPlan.EscapeAllowed: the deck above deckMin, not a finale act, not the last node; elsewhere it does nothing) "
+                + "(Actions.EncounterRules.EscapeToTavern: the boss leaves the table alive, the run layer records no kill or major "
+                + "credit, removes the card and opens an escape tavern; step 9 D14)",
             Ids = new[] { "ULDA_111" },
         },
         new AdmissionRule
@@ -1090,7 +1091,12 @@ internal static partial class DungeonRunAdmission
     {
         var all = new SortedSet<string>(StringComparer.Ordinal);
         var boss = new SortedSet<string>(StringComparer.Ordinal);
-        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null).Select(c => c.Id), StringComparer.Ordinal);
+        // A card or support row a wave added (AddedCards.WaveOf) is in no pool a run generates from (the frozen legacy lists, the pinned Demon Hunter and
+        // Death Knight lists): it needs no verdict, and the run's exclusion lists stay what they were before the wave. A card the
+        // wave gate holds (WaveGate: a frozen list holds it, as the stub it was) keeps its verdict from before its wave.
+        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0
+            || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
+            .Select(c => c.Id), StringComparer.Ordinal);
         ids.UnionWith(ById.Keys);
         var unscripted = new HashSet<string>(UnscriptedGenerated(), StringComparer.Ordinal);
         foreach (string id in ids)
@@ -1100,14 +1106,14 @@ internal static partial class DungeonRunAdmission
             if (card == null) continue;
             // A catalog run's player may generate Secrets, and the engine's Secret generation does not check Implemented
             // (Pressure Plate ULD_152 was generated for a Hunter): an unscripted Secret is never generated, by either side.
-            if (catalogRun && card.IsSecret && !card.Implemented) { all.Add(id); continue; }
+            if (catalogRun && card.IsSecret && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) { all.Add(id); continue; }
             // Step 9 (generation hygiene): an engine generation pool's card that does nothing its text says is never generated,
             // by either side, in either kind of run (UnscriptedGenerated).
             if (unscripted.Contains(id)) { all.Add(id); continue; }
             // A catalog lift admits scripted cards only: an unscripted card (Hunter's Pack ULD_429) keeps its legacy verdict, so
             // a catalog run never generates one the legacy lists keep out (GeneratedRejects(true) holds every unscripted id of
             // GeneratedRejects(false)).
-            bool lifts = catalogRun && card.Implemented;
+            bool lifts = catalogRun && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card);
             var generated = Classify(card, id, AdmitScope.Generated, null, lifts);
             if (generated.Rule?.NeverGenerated == true) { all.Add(id); continue; }
             // A catalog lift admits the run player's generation only: the boss side keeps generated Secrets off, so the
@@ -1191,7 +1197,7 @@ internal static partial class DungeonRunAdmission
         {
             EngineCard card;
             try { card = Cards.FromId(id); } catch { card = null; }
-            if (card == null || card.Implemented || mechanism.Contains(id) || PlaysFromTags(card)) continue;
+            if (card == null || SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || mechanism.Contains(id) || PlaysFromTags(card)) continue;
             result.Add(id);
         }
         return result.ToArray();

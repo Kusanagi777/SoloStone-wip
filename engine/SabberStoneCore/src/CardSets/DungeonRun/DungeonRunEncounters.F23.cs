@@ -83,8 +83,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 			// Alternate Timeline (10): "Start a new game, but your opponent's Health stays the same." Step 9 (lane X, D13): its cast
 			// ends the fight as a restart (EncounterRules.RestartGame); the run layer restages the floor with the run player's
-			// damage carried (DungeonRunState.RestartCarriedDamage). Playable only while the match lists it (RunMatchPlan.Restarts:
-			// a tuned run, once per floor). Not in any boss deck and not admitted until the stage-3 gate passes.
+			// damage carried (DungeonRunState.RestartCarriedDamage). 36393 lists no play requirement, but here a restart exists only
+			// while the match lists it (RunMatchPlan.Restarts: a tuned run, once per floor). Owner's decision (2026-11-30): where
+			// the fight cannot restart the card is not playable, rather than a 10-Mana cast that does nothing. Not in any boss deck
+			// and not admitted until the stage-3 gate passes.
 			BossCard(RunMatchEnds.AlternateTimeline,
 				() => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.RestartGame(c)) }),
 				card => card.PlayAvailabilityPredicate += (c, _) => EncounterRules.RestartAllowed(c.Game, RunMatchEnds.AlternateTimeline));
@@ -108,16 +110,18 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Lord Godfrey (GILA_BOSS_59h, 60 Health)
-			// Pistol Barrage (1): "Deal 2 damage to a minion and the minions next to it." A hero power: no Spell Damage; the three
-			// hits are one damage event (Cone of Cold's rule).
-			Power("GILA_BOSS_59p", aMinion, () => ComplexTask.Create(
+			// Pistol Barrage (1): "Deal 2 damage to a minion and the minions next to it." An enemy minion (36393: TTP, MINION, ENEMY,
+			// although the text says "a minion"; its own array, as aMinion is Crowskin Pact's). A hero power: no Spell Damage; the
+			// three hits are one damage event (Cone of Cold's rule).
+			Power("GILA_BOSS_59p", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET }, () => ComplexTask.Create(
 				new IncludeAdjacentTask(EntityType.TARGET, true),
 				new DamageTask(2, EntityType.STACK)));
 
 			// ---------------- Captain Shivers (GILA_BOSS_60h, 75 Health; he starts with Kingsbane equipped: the row's start block)
 			// Plunder (0): "Draw a weapon from your deck." Auto-cast (the client card carries AI_MUST_PLAY; the wiki marks it so):
-			// used by rule at the start of his turn while his deck holds a weapon and his hand has room (family 09's AutoCast;
-			// never offered as a click). In practice it draws Kingsbane back after its Deathrattle shuffled it in.
+			// used by rule at the start of his turn while his deck holds a weapon and his hand has room (family 09's AutoCast; his
+			// AI never presses it besides). No play requirement (36393: no hand-room one either), so any other holder may click it.
+			// In practice it draws Kingsbane back after its Deathrattle shuffled it in.
 			AutoCast("GILA_BOSS_60p", c => !c.HandZone.IsFull && c.DeckZone.Any(p => p is Weapon), (g, c, s, stack) => Plunder(c));
 			// Cursed Crewmember (2 Mana 2/1 Pirate): "Battlecry: Draw 2 cards, then shuffle a copy of your hand into your deck."
 			// Dead Man's Hand's rule for the copies (a copy of each card in hand, the cards just drawn included).

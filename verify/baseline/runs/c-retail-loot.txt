@@ -1,0 +1,107 @@
+NOTE loot-v1.json: 9 classes, 8 rounds, 108 buckets, 45 treasures, 29 sources, 85 source references
+PASS RL1.1 identity: LOOT, AdventureDbId 414, mode 5, AdventureData 1158, boss card back 119
+PASS RL1.2 exactly the nine classes in the client's order (TAG_CLASS 2..10), no DEMONHUNTER or DEATHKNIGHT, every starter 10 ids  (DRUID:10,HUNTER:10,MAGE:10,PALADIN:10,PRIEST:10,ROGUE:10,SHAMAN:10,WARLOCK:10,WARRIOR:10)
+PASS RL1.3 each class's power is its basic Hero Power and the upgraded form is the owner's (Q6) Justicar's Ring form  (CS2_017>AT_132_DRUID,DS1h_292>AT_132_HUNTER,CS2_034>AT_132_MAGE,CS2_101>AT_132_PALADIN,CS1h_001>AT_132_PRIEST,CS2_083b>AT_132_ROGUE,CS2_049>AT_132_SHAMAN,CS2_056>AT_132_WARLOCK,CS2_102>AT_132_WARRIOR)
+PASS RL1.4 Health 15, +5 per win
+PASS RL1.5 picks are exactly (1,passive) (3,treasure) (5,passive) (7,treasure)
+PASS RL1.6 eight rounds; round 8's bossManaBonus is 2, rounds 1-7 are 0
+PASS RL1.7 every pool id is a LOOT encounter; the union of the pools is all 48 LOOT encounters (research section 1)  (union 48, LOOT encounters 48)
+PASS RL1.8 the round pools: 3 / 7 / 7 (rounds 2 and 3 the same) / 15 / 15 (4 and 5 the same) / 15 (with Tad) / 14 / 5  (3,7,7,15,15,15,14,5)
+PASS RL1.9 owner rulings: uniform boss draw with no weights (Q1), no repeats (Q5), tie is a loss (Q5), client entry gate (Q5a)
+PASS RL1.10 boss Health (Q3): rounds 2 and 3 are 20, round 5 is 40, rounds 1, 4, 6, 7, 8 printed
+PASS RL1.11 tie is "loss" or "retry"
+PASS RL1.12 treasure pools: 14 passives, 31 treasures; offers of 3 distinct, owned excluded (Q9)
+PASS RL1.13 loot (Q8): 3 distinct crates of 3 cards, duplicates allowed, synergy weight 1 + 1 per shared card, no neutral crates, no round scaling
+PASS RL1.14 rewards (Q10): a crown per class, the Candle King card back 119 for all classes won, nothing owed
+PASS RL1.15 every source reference resolves, and every source is a URL, a client row or an owner ruling
+PASS RL1.16 the owner's rulings are recorded as sources "owner 2026-12-04 ..." (Q1-Q10 and the Treasure Vault)  (owner-q1,owner-q10,owner-q2,owner-q3,owner-q4,owner-q5,owner-q6,owner-q7,owner-q8,owner-q9,owner-vault)
+PASS RL1.17 provisional entries equal the open questions (1)  (loot.weighting)
+PASS RL1.18 the buckets are 108: 12 per class, from buckets.json's "Dungeon Run" block, titles LOOTA_<Class>_*
+PASS RL1.20 Validate with clientKnows = _ => true returns no errors
+PASS RL1.21 a pool naming loot_99_none gives an error containing "loot_99_none"  (round 1: loot_99_none is not a LOOT encounter | boss deck loot_45_bink: not an encounter of any round)
+PASS RL1.22 a 9-card starter gives an error naming the class  (class PRIEST: starter has 9 cards, not 10)
+PASS RL1.23 an encounter with flag persistentDamage gives an error  (round 1: loot_45_bink has flag persistentDamage, which the retail plan does not carry)
+PASS RL1.24 a bucket title the client does not know gives an error naming it  (bucket LOOTA_Mage_24 title: LOOTA_Mage_24 is not a card the client knows)
+PASS RL1.27 a room encounter (the Treasure Vault) whose row lacks the room flag gives an error (its deck would be played)  (encounter rule loot_52_vault: the encounter has no room flag, so its deck would be played)
+PASS RL1.25 an unresolved source key gives an error naming it  (rounds[0]: source nowhere is not a key of sources)
+PASS RL1.26 Parse of a file without "health" throws InvalidDataException naming the key  (retail adventure data: health: missing)
+PASS RL2.1 bossDecks restores exactly the eleven non-authentic LOOT decks the research lists; the Treasure Vault has none (owner: it plays nothing, a room)  (loot_18_giant_rat,loot_44_wee_whelp,loot_45_bink,loot_06_blackseed,loot_29_blackseed,loot_42_jari,loot_36_ixlid,loot_43_jeeru,loot_54_kay,loot_41_whompwhisker,loot_10_graves)
+PASS RL2.2 loot_06_blackseed: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_10_graves: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_18_giant_rat: 10 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_29_blackseed: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_36_ixlid: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_41_whompwhisker: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_42_jari: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_43_jeeru: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_44_wee_whelp: 10 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_45_bink: 10 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.2 loot_54_kay: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
+PASS RL2.3 the round-1 decks are exactly 10 distinct cards (owner Q2); the others 30
+PASS RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base (the combined mode's decks are unchanged)  (5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5)
+PASS RL3.1 NewRun(MAGE, 7): the MAGE starter in order, the data's hero and power, PreMatch at 0 wins
+PASS RL3.2 eight bosses, boss r in round r's pool, all distinct (owner Q5: no repeats)  (loot_45_bink,loot_05_hamm,loot_11_mogark,loot_04_sturmi,loot_39_kraxx,loot_23_bristlesnarl,loot_31_candlebeard,loot_25_vustrasz)
+PASS RL3.3 the same seed gives the same bosses; some seed of 1-20 differs
+PASS RL3.4 NewRun(DEMONHUNTER) throws ArgumentException
+PASS RL3.5 hero Health for wins 0..7 is 15..50 by 5; the boss mana bonus is 2 at wins 7 and 0 before  (15,20,25,30,35,40,45,50 / 0,0,0,0,0,0,0,2)
+NOTE RL3 printed boss Health by round: 1: 45_bink=10,18_giant_rat=10,44_wee_whelp=10 | 2: 12_candlebeard=20,35_brandlemar=20,09_frostfur=20,10_graves=20,11_mogark=20,05_hamm=20,40_seriona=20 | 3: 12_candlebeard=20,35_brandlemar=20,09_frostfur=20,10_graves=20,11_mogark=20,05_hamm=20,40_seriona=20 | 4: 54_kay=40,17_jinzo=40,06_blackseed=40,20_brimstone=30,42_jari=30,46_flurgl=30,19_gutmook=30,39_kraxx=30,37_lyris=40,50_max=40,51_russell=30,16_azun=40,13_thaddock=40,04_sturmi=30,41_whompwhisker=40 | 5: 54_kay=40,17_jinzo=40,06_blackseed=40,20_brimstone=30,42_jari=30,46_flurgl=30,19_gutmook=30,39_kraxx=30,37_lyris=40,50_max=40,51_russell=30,16_azun=40,13_thaddock=40,04_sturmi=30,41_whompwhisker=40 | 6: 29_blackseed=60,23_bristlesnarl=50,31_candlebeard=60,15_george_karl=30,21_gnosh=40,33_gutmook=50,36_ixlid=20,47_lava_chamber=50,30_mogark=60,28_hamm=60,48_trapped_room=40,52_vault=60,38_vex=50,27_sturmi=50,22_tad=20 | 7: 29_blackseed=60,23_bristlesnarl=50,31_candlebeard=60,53_inara=50,33_gutmook=50,43_jeeru=40,47_lava_chamber=50,30_mogark=60,28_hamm=60,24_mothergloop=50,48_trapped_room=40,52_vault=60,38_vex=50,27_sturmi=50 | 8: 34_azari=70,99_togwaggle=70,49_darkness=70,25_vustrasz=70,26_xol=70
+PASS RL3.6 boss Health per pool boss: rounds 2 and 3 are 20, round 5 is 40 (owner Q3), the other rounds the encounter's printed Health
+PASS RL3.7 a round-1 win: Picks with a passive offer of 3 distinct passives  (LOOTA_803,LOOTA_824,LOOTA_802)
+PASS RL3.8 the same win offers 3 crates with distinct MAGE titles, each card a member of its crate  (LOOTA_Mage_31:FP1_012,LOE_119,CS2_028 | LOOTA_Mage_32:CFM_687,CFM_687,CFM_687 | LOOTA_Mage_27:LOOT_106,LOOT_535,LOOT_130)
+PASS RL3.9 PickLoot before PickTreasure throws InvalidOperationException
+PASS RL3.10 PickTreasure(3) throws ArgumentOutOfRangeException; PickTreasure(1) adds Offered[1] to Passives
+PASS RL3.11 PickLoot(3) throws ArgumentOutOfRangeException; PickLoot(0) adds its 3 cards; the run is PreMatch
+PASS RL3.12 a round-2 win offers loot only
+PASS RL3.13 a round-3 win offers 3 distinct treasures of the 31, none held  (LOOTA_847,LOOTA_829,LOOTA_841)
+PASS RL3.14 an active treasure adds its run shell to the deck and its id to Treasures  (LOOTA_847 -> LOOTA_847)
+PASS RL3.15 after rounds 5 and 7 a second passive and treasure were offered without anything already held  (passives LOOTA_824,LOOTA_818 treasures LOOTA_847,LOOTA_806)
+PASS RL3.16 the final round's plan: hero Health 50, boss mana bonus 2
+PASS RL3.17 a round-8 win: Won with no offers
+PASS RL3.18 a loss at round 4: Lost, LostTo the round-4 boss, BeginMatch then throws
+PASS RL3.19 concede, turn limit and a tie (owner Q5: a loss) end the run as a loss  (Concede=Lost:loot_35_brandlemar TurnLimit=Lost:loot_35_brandlemar Tie=Lost:loot_35_brandlemar)
+PASS RL3.20 a fault restages the round: PreMatch, the same boss, wins and deck
+PASS RL3.21 a match's deck add applies on a win and is ignored on a loss
+PASS RL3.29 the Vault's retail plan: 60 Health, seven Treasure Coffers in play, an empty hand, a deck it never draws or plays, the run player first  (7 coffers, pool 31)
+PASS RL3.30 at 5 Mana the Vault's power ends the level in the run player's victory (no loss); it drew and played nothing  (COMPLETE mana 5 hand 0)
+PASS RL3.31 the two destroyed Coffers' treasures (of the 31) reach the run deck; the round is won and the offers open  (LOOTA_813,LOOTA_805)
+PASS RL3.22 BuildPlan: hero Health, boss mana bonus and boss Health from the rules; encounter id; the run deck and passives
+PASS RL3.23 BuildPlan: the power through Justicar's Ring (PlanPower), the catalog generation lists, player Secrets on
+PASS RL3.24 BuildPlan: RunContext bosses defeated = wins, run deck ids = deck, classes = [MAGE]
+PASS RL3.25 BuildPlan: the boss deck is the bossDecks override when there is one, else the encounter's  (loot_16_azun)
+PASS RL3.26 Bink plays the restored 10-card deck; Mothergloop (no override) its encounters-v1 deck
+PASS RL3.27 BuildPlan builds for every class against every pool boss, boss decks 10 to 60 cards
+PASS RL3.28 the run's treasure pool (Coffers, owner Q9) is the 31 treasures' deck cards  (31)
+PASS RL3.32 loot crate weight (Q8 reading): 1 + the distinct crate cards already in the deck, a doubled copy counting once  (3,1,3,3,2,1,2,2,1,1,3,1)
+PASS RL4.1 a won MAGE run: crown MAGE, MAGE run wins 1, nothing granted
+PASS RL4.2 a second won MAGE run keeps one crown with run wins 2; a lost run crowns nothing; boss wins count per class
+PASS RL4.3 won runs with the nine classes: the ninth grants the card back 119 exactly once; a tenth win grants nothing  (DRUID: HUNTER: MAGE: PALADIN: PRIEST: ROGUE: SHAMAN: WARLOCK: WARRIOR:cardback119)
+PASS RL4.4 EntryOpen: the switch opens it, the client gate opens it, neither keeps it shut; the switch changes no progress
+PASS RL4.5 an owed reward is recorded once at its qualifying run end, never again
+PASS RL4.6 a missing file loads an empty save of the current version
+PASS RL4.7 a run in Picks with a pending passive and loot plus client keys round-trips field-equal
+PASS RL4.8 Clone and Restore roll a change back exactly
+PASS RL4.9 list fields are omitted at their defaults (no empty Passives, Treasures or CardBackGranted)
+PASS RL4.10 version 2 on disk throws InvalidDataException and leaves the file's bytes unchanged  (retail-adventures.xml: version 2, expected 1 to 1)
+PASS RL4.11 a run saved InMatch resumes PreMatch with the same boss, hero Health and boss Health
+PASS RL4.12 two profile directories are independent
+PASS RL5.1 an active run at 2 wins with loot pending: run active, deck class and selected class 4 (Mage), no hero card dbId (map §B.7), its power
+PASS RL5.2 DECK_CARD_LIST is the run deck then the passive held (map §E)
+PASS RL5.3 bosses defeated and fought = the first two bosses' hero cards; the next boss eight times; its Health 20 (round 3); hero Health 25
+PASS RL5.4 LOOT_OPTION_A/B/C = [title, three cards]; no TREASURE_OPTION, no PLAYER_CHOSEN_*
+PASS RL5.5 a run with no pending offer writes no option keys
+PASS RL5.6 progress keys (map §D): MAGE run wins 1, boss wins 2, other classes 0, the totals
+PASS RL5.7 a pending treasure offer writes TREASURE_OPTION = the three treasure cards
+PASS RL5.8 a lost run writes the map §C set: run inactive, one boss defeated, BOSS_LOST_TO its boss's hero, the end screen unseen, no next boss
+PASS RL5.9 no run writes the map §B no-run set: no run active, nothing defeated or lost, the end screen seen, the counters
+PASS RL5.10 every subkey the projection writes is a GameSaveKeySubkeyId name of the client (map §B-§F)
+PASS RL5.11 the client key replays the kept client writes by number
+PASS RL5.12 PickFromWrite: CHOSEN_TREASURE [2] is (treasure, 1); [0] is null; CHOSEN_LOOT [3] is (loot, 2); another subkey is null
+PASS RL5.13 the kept-write tables: server picks, the run-end dismissal and the hero class kept, the deck list and retire denied; client marks kept
+PASS RL5.14 after a fight: Picks and PreMatch reopen the playmat, Won and Lost the run end; every abort goes to the HUB keeping the run; the playmat comes first; a profile switch ends an active session
+PASS RL6.1 a retail fight returns to the adventure, a combined fight to the run hub
+PASS RL6.2 retail outcomes write retail-adventures.xml only: dungeon-run.xml keeps its bytes, no other file appears  (dungeon-run.xml,retail-adventures.xml)
+PASS RL6.3 RecordFight counts a boss win per win and the run end once: two MAGE boss wins, no run win, lost to round 3's boss, nothing granted
+PASS RL6.4 a fault restages the round with no progress change
+PASS RL6.5 an eight-win run is Won: PRIEST crowned once, eight boss wins, one run win, and no further match starts
+PASS RL6.6 a second outcome for the same fight is refused: one boss win, the run and progress unchanged
+RESULT 104 passed, 0 failed

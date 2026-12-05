@@ -279,14 +279,17 @@ Guard("E", () =>
     Check("E4 refused at deckMin (10 cards, the card one of them), without the card, and on a released schedule (acts-v3h)", atMin.Deck.Count == 10 && HoldsHearthstone(atMin)
         && !run.EscapeAllowed(atMin) && !run.BuildPlan(atMin, All()).EscapeAllowed && !run.EscapeAllowed(noCard) && !run.EscapeAllowed(v3));
 
-    // Real games: the card is drawn at the start of the game; it is playable only when the plan allows the escape.
+    // Real games: the card is drawn at the start of the game; it is playable in every match (36393: no play requirement), and
+    // its cast escapes only when the plan allows the escape (EncounterRules.EscapeToTavern; elsewhere it does nothing).
     var minPlan = run.BuildPlan(atMin, All());
     var gMin = Ready(minPlan);
     var heldMin = InHand(gMin.Player1, HearthShell);
+    bool playableMin = Playable(gMin.Player1, HearthShell);
     bool castMin = heldMin != null && gMin.Process(PlayCardTask.Any(gMin.Player1, heldMin));
-    Check("E5 at deckMin the drawn Hearthstone is unplayable: not among the options, a forced play is refused and the game goes on", heldMin != null
-        && !Playable(gMin.Player1, HearthShell) && !castMin && gMin.State != State.COMPLETE && gMin[EncounterRules.Escape] == 0 && gMin.Player1.HandZone.Contains(heldMin),
-        "in hand " + (heldMin != null) + " cast " + castMin);
+    Check("E5 at deckMin the drawn Hearthstone is playable (36393: no requirement); its cast does nothing: no escape, the card not used up, the game goes on", heldMin != null
+        && playableMin && castMin && gMin.State != State.COMPLETE && gMin[EncounterRules.Escape] == 0 && !gMin.Player1.HandZone.Contains(heldMin)
+        && (gMin.RunResult == null || !gMin.RunResult.ConsumedTreasures.Contains(Hearthstone)),
+        "in hand " + (heldMin != null) + " playable " + playableMin + " cast " + castMin);
     // The deck at deckMin + 1 -> escape -> the card gone (combat fight, a real game, then the run layer).
     var profile = All();
     int bossHealth = run.BuildPlan(combat, profile).BossHealth;
@@ -546,6 +549,7 @@ Guard("R", () =>
     var gr = Ready(trPlan);
     EndTurn(gr); Mana(gr.Player2);
     var tl = ToHand(gr, gr.Player2, Timeline);
+    // The owner's rule (61921a8): Alternate Timeline is playable only while the fight can restart (36393 lists no requirement).
     bool trCast = gr.Process(PlayCardTask.Any(gr.Player2, tl));
     Check("R17 on a released schedule (acts-v3h, Toki's deck holding it) Alternate Timeline is unplayable: no restart listed, a forced cast refused",
         trPlan.Restarts.Count == 0 && !Playable(gr.Player2, Timeline) && !trCast && gr.State != State.COMPLETE && gr[EncounterRules.Restart] == 0);

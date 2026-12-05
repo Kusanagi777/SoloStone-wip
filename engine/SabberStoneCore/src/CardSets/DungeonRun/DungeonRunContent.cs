@@ -118,6 +118,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static readonly PlayReq[] AnyMinion = { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET };
 		// A summoning power needs a free board slot; the engine checks BoardZone.IsFull for this requirement, not its value.
 		private static readonly PlayReq[] Summon = { PlayReq.REQ_NUM_MINION_SLOTS };
+		// A power that adds a card to its owner's hand needs hand room where retail lists it (36393 REQ_HAND_NOT_FULL).
+		private static readonly PlayReq[] HandRoom = { PlayReq.REQ_HAND_NOT_FULL };
 
 		/// <summary>A clickable hero power; <paramref name="tokens"/> lists the minion cards it summons.</summary>
 		private static RunContent Power(string key, string shell, string name, string text, int cost, PlayReq[] reqs, Func<ISimpleTask> task,
@@ -660,7 +662,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (game.ExcludesGeneratedSecretsFor(c.PlayerId)) return Array.Empty<Card>();
 			if (!Cards.FormatTypeClassCards(game.FormatType).TryGetValue(cardClass, out var classCards)) return Array.Empty<Card>();
 			var excluded = game.ExcludedGeneratedIds;
-			return classCards.Where(card => card != null && card.IsSecret && card.Implemented && (excluded == null || !excluded.Contains(card.Id)))
+			return classCards.Where(card => card != null && card.IsSecret && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && (excluded == null || !excluded.Contains(card.Id)))
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(g => g.First())
 				.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}

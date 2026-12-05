@@ -78,6 +78,7 @@ namespace SabberStoneCore.Actions
 			g.OnRandomHappened(true);
 			IPlayable left = c.HandZone[0];
 			IPlayable taken = c.DeckZone.Remove(pick);
+			c.HandZone.ShrinkHold++;
 			IPlayable back = c.HandZone.Remove(left);
 			back.Reset();
 			// An Echo copy (a ghostly card, removed from the hand at the end of the turn) that goes into the deck is an ordinary
@@ -94,6 +95,7 @@ namespace SabberStoneCore.Actions
 				}
 				c.HandZone.Add(taken, 0);
 			}
+			c.HandZone.ShrinkHold--;
 			RunHelpers.BeliefReset(c, RunBeliefZones.HandAndDeck);
 			return true;
 		}

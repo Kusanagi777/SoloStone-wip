@@ -26,7 +26,7 @@ namespace SabberStoneCore.Actions
 		// One allocation table for every encounter family: a family that needs a counter adds a constant here (32636-32659; family NN's
 		// reserved number is 32635 + NN: taken 32637 by family 02, 32641 by family 06, 32643 by family 08, 32644 by family 09,
 		// 32645 by family 10, 32646 by family 11, 32652 by family 17, 32653 by family 18, 32657 by family 22 and 32659 by family 24;
-		// families 12-16, 19-21 and 23 took none; step 9 reserves 32638-32640, free since families 03-05 took none: 32638
+		// 32658 by family 23 (the Final Challenge's opening passives, EncounterRules.HeroCards.cs); families 12-16 and 19-21 took none; step 9 reserves 32638-32640, free since families 03-05 took none: 32638
 		// ULDA_111 Hearthstone's escape, 32639 GILA_911 Rewind's restart, 32640 spare for the restart family),
 		// never a number in its own file, so two families cannot collide. 32660-32699 are the global rules'
 		// (DungeonRunGlobalRules: 32660-32662 taken by family 05 and the wave 2 integration, 32680 by family 06, whose
@@ -64,7 +64,7 @@ namespace SabberStoneCore.Actions
 		public const GameTag TagTeamBench = (GameTag)32643;
 		/// <summary>
 		/// On a controller: the special-room rules it plays by, as bits (EncounterRules.RoomEntered, RoomNoDraw, RoomNoPlay).
-		/// Family 09 (Tad and the Treasure Vault hold no cards, A. F. Kay is idle; rules in EncounterRules.F09.cs).
+		/// Family 09 (Tad and the Treasure Vault hold no cards; rules in EncounterRules.F09.cs).
 		/// </summary>
 		public const GameTag RoomRules = (GameTag)32644;
 		/// <summary>
@@ -164,16 +164,20 @@ namespace SabberStoneCore.Actions
 		}
 
 		/// <summary>
-		/// Game.MainStart, right after the turn-start draw and before the death and aura pass: the current player's rule-cast
+		/// Game.MainStart, right after the turn-start draw and before the death and aura pass: the encounter boss's rule-cast
 		/// power (DungeonRunEncounters.AutoCast; the wiki's auto-cast is "the boss's first action each turn", after the
-		/// start-of-turn triggered effects) is used, so a card drawn this turn counts (For The Light! buffs it). Only a started
-		/// power (<see cref="PowerActive"/>) of a living hero; one dictionary lookup in every other game.
+		/// start-of-turn triggered effects) is used, so a card drawn this turn counts (For The Light! buffs it). Only for the
+		/// encounter boss (DungeonRunEncounters.IsEncounterBoss: any other holder, the run player after ULDA_306 Stolen Titan
+		/// Secrets, only clicks the power) and a started power (<see cref="PowerActive"/>) of a living hero; one dictionary
+		/// lookup in every other game.
 		/// </summary>
 		internal static void AfterTurnStartDraw(Game game)
 		{
+			OfferOpeningPassives(game);
 			Controller c = game.CurrentPlayer;
 			HeroPower power = c?.Hero?.HeroPower;
 			if (power == null || power[PowerActive] == 0 || game.State == State.COMPLETE || c.Hero.ToBeDestroyed) return;
+			if (!DungeonRunEncounters.IsEncounterBoss(c)) return;
 			Tasks.ISimpleTask cast = DungeonRunEncounters.Find(power.Card.Id)?.AfterDraw;
 			if (cast == null) return;
 			game.TaskQueue.Execute(cast, c, power, null, historyTrigger: true);
@@ -513,5 +517,8 @@ namespace SabberStoneCore.Model
 
 		/// <summary>The encounter rules of this match (GameConfig.Encounter), or null outside an encounter match.</summary>
 		public RunEncounter EncounterOrNull => _gameConfig?.Encounter;
+
+		/// <summary>The PlayerId of this run match's encounter boss (GameConfig.RunBossPlayerId), 0 outside a run match.</summary>
+		public int RunBossPlayerId => _gameConfig?.RunBossPlayerId ?? 0;
 	}
 }

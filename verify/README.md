@@ -4,8 +4,10 @@ The headless suites, fixtures, recorded baselines and runners that verify the un
 They used to live in a session scratchpad on one Windows PC, with absolute paths; here they build and run from any
 clone, on Linux or Windows, with only the .NET SDK pinned in `global.json` (10.0.402) and bash.
 
-The current baseline is the wave-6 integration (`handoff/phase8/reports/integrate-wave6.md`), recorded on Linux. Every
-number a runner prints must equal it (section 4 below). `MANIFEST.md` maps every file here to where it came from.
+The current baseline is the upstream 0.4.0 landing (`handoff/integrate-upstream-0.4.0.md`, section 7), recorded on Linux:
+the final tree's suite logs and bosspilot results, except the few that section lists as left out. The hall is still
+wave 3's. Section 4 below gives the landing's numbers first, then the wave-6 numbers it replaced. `MANIFEST.md` maps
+every file here to where it came from.
 
 ## 1. Quick start
 
@@ -34,6 +36,7 @@ suites check that repository data files are LF only. `verify/.gitattributes` kee
 verify/
   README.md  MANIFEST.md  .gitignore  .gitattributes
   Directory.Build.props        imported by every suite .csproj: $(SoloStoneRoot) $(VerifyRoot) $(EngineDll) $(EngineDir)
+  Directory.Build.targets      imported after each suite's items: the four non-Npc files plugin/Npc/** needs (upstream 0.4.0)
   lib/env.sh                   sourced by every runner: VERIFY ROOT SUITES FIX BASE OUT ENGINE_DLL UP
   lib/suites.sh                the suite registry: BUILD_LIST (83), RUN_LIST (70), HALL_BASE + HALL_LIST (38), PILOT_LIST
   lib/VerifyPaths.cs           compiled into every suite: VerifyPaths.Root/Repo/Data/Fixture/Out/ReadText/WindowsText
@@ -42,8 +45,8 @@ verify/
   suites/<origin>/<name>/      one folder per suite: Program.cs (+ other .cs), the .csproj; <origin> = the scratchpad
                                folder it came from (audit-verify, p6f15, p7, p8f01, ...); the hall is suites/hall/<name>
   fixtures/<old path>/         inputs the suites read, at the path they had under the old scratchpad
-  baseline/runs/<name>.txt     the wave-6 log of each run entry (selfplay, selfplay-games, randplay), Linux
-  baseline/bp/bp-<mode>-a.txt  the wave-6 bosspilot results, every mode (196 files), Linux
+  baseline/runs/<name>.txt     the 0.4.0 landing's log of each run entry (selfplay, selfplay-games, randplay), Linux
+  baseline/bp/bp-<mode>-a.txt  the 0.4.0 landing's bosspilot results (236 files: 233 recorded, 3 left on wave 6), Linux
   baseline/bp-port/            history: the modes wave 3 did not rerun, recorded by the port on the wave-3 tree
   baseline/bp-w1/ bp-w2/       history: the wave-1 and wave-2 records (section 6); bp.sh reads them only for a mode
                                baseline/bp does not hold
@@ -92,7 +95,32 @@ from a suite folder; runners use it for paths they hand to a harness.
 8. **Never change what a test asserts**, only how it finds files. If a number moves after porting, find out why and
    fix the port. `tools/port_paths.py` does the mechanical rewrites and lists every line left to look at.
 
-## 4. The baseline (wave 6, recorded on Linux; every number must match)
+## 4. The baseline (the upstream 0.4.0 landing, recorded on Linux)
+
+Recorded 2026-11-30 from the final tree of `wip/land040` (upstream 0.4.0, cards waves 1 and 2, the DAL_774 fix; the
+comparison with the tree before the merge, with every moved line's cause, is `handoff/integrate-upstream-0.4.0.md`):
+- `baseline/runs`: 75 of the 77 run entries, from their second run (run 1 = run 2 except c-secretsearch's timing lines
+  and c-longrun-9's TIME line). Not recorded: c-enc-25 (L1 and L4 fail on purpose: saves made before the merge replay
+  differently; the owner decides) and c-dkdh-play (EDR_421 is never playable; left failing). Expect `same.sh` to print
+  "1 vs 2 identical; vs baseline: 0 differing lines" for every other entry, except c-secretsearch (only its timing lines
+  differ, run to run and from the baseline), c-longrun-9 ("identical (TIME excepted)", 0 lines) and selfplay ("games
+  identical to the baseline; summary equal"). Results: c-runlayer 244, c-catalog 127,
+  c-content 907, c-admission 4117, c-acts 181, c-deferrals 150, c-deckops 182, c-enc-model 155, c-secretsearch 692 / 0,
+  c-collectibles-B 108, c-enc-09 166, c-enc-11 109, c-sched-9 74, c-econ-9 27, c-ends-9 65, c-gen-9 111, c-longrun-9 10,
+  all 0 failed; known failures c-enc-18 108 / 1 (R2), c-rules-9 56 / 2 (T2, K1), c-enc-25 39 / 3, c-dkdh-play 4 / 1;
+  selfplay digest B79E3FAF857F2844; randplay digest BDA5B49253AC50A6 (cards 11976, regkeys 2678). Engine 0 warnings,
+  0 errors (Linux md5 62df7d2c6b6f838ddb8c306a9da49ef2).
+- `baseline/bp`: 233 bosspilot results (every `final.sh` mode, with the close-out's c25 modes and step 9's p9 modes now
+  recorded too). Left on their wave-6 records, and expected to differ until each is fixed or decided:
+  `rules06 ULDA_709` (a failed check: Angelic Presence during a pending Discover), `enc22-seeds-a` (exit 134, a stack
+  overflow in the boss search), `seeds07 19000` (a FAULT: a no-op hero power loop), and with no record `pairs9 7` (a
+  FAULT: NullReferenceException). sweep25-c is recorded with its FAULT line (identical before the merge). `bp.sh` still
+  labels the comparison "vs wave-6 baseline"; it reads `baseline/bp`, which is now the landing's.
+- `baseline/hall.txt`: unchanged (wave 3). 16 harnesses differ from it since the merge (the 37.0 card rows and three
+  upstream rules: the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target); it is
+  re-recorded once the owner confirms those rules.
+
+## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 
 The baseline is the wave-6 integration (families 20-24; `handoff/phase8/reports/integrate-wave6.md`), run on Linux
 (the cloud container, .NET SDK 10.0.402) on 2026-11-16/17: every suite twice, every bosspilot mode twice, the hall.

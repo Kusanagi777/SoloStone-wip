@@ -94,7 +94,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			using (g.GenerateFor(c))
 				return RandomCardTask.GetCardList(source, CardType.SPELL)
-					.Where(card => card.Implemented && card.Type == CardType.SPELL && !card.IsSecret && !card.IsQuest
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsSecret && !card.IsUngeneratedQuest
 						&& card.Text != null && card.Text.IndexOf("Restore", StringComparison.Ordinal) >= 0)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
@@ -120,7 +120,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			IReadOnlyList<Card> pool;
 			using (g.GenerateFor(c))
 				pool = RandomCardTask.GetCardList(s, CardType.MINION, rarity: Rarity.LEGENDARY)
-					.Where(card => card.Implemented && card.Type == CardType.MINION)
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 			if (pool.Count == 0) return;
 			var pick = pool[g.Random.Next(pool.Count)];
@@ -330,7 +330,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>
 		/// ULDA_306 Stolen Titan Secrets: the owner's hero power becomes a copy of the opponent's (a start-of-game passive runs
 		/// now, as it would have at the start); for the run player it stays for the rest of the run (RunHelpers.OverridePower,
-		/// kept after a won fight). A boss that came to hold it copies for this match only.
+		/// kept after a won fight). A boss that came to hold it copies for this match only. A power the encounter boss uses by
+		/// rule (DungeonRunEncounters.AutoCast, Mirage, Doors Are Closing) is an ordinary clickable power for the copier: its
+		/// automatic use, room and illusion triggers stay the encounter boss's (EncounterRules.AfterTurnStartDraw).
 		/// </summary>
 		private static void StolenTitanSecrets(Game g, Controller c, IEntity s)
 		{
@@ -380,7 +382,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			IReadOnlyList<Card> pool;
 			using (g.GenerateFor(c))
-				pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => card.Implemented && card.Type == CardType.MINION && card.IsRace(Race.MURLOC))
+				pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION && card.IsRace(Race.MURLOC))
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 			if (pool.Count == 0) return;
 			var rush = new AddEnchantmentTask("ULDA_406e", EntityType.TARGET);
@@ -518,8 +520,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					Aura = new AdaptiveCostEffect(p => MinionsDiedThisGame(p.Controller)),
 				}),
 				card => card.ConsumesHistory = true);
+			// Requirements are retail's (HearthstoneJSON build 36393): Staff of Scales needs a board slot; LOCUUUUSTS!!! (both
+			// stages) an enemy target and a board slot; Bob's Bouncer a minion target and two minions on the boards; Bauble of
+			// Beetles (both stages) a friendly minion that died this game and a board slot.
 			Active("ULDA_008", "Staff of Scales", "Summon three 1/1 Snakes with <b>Rush</b>, <b>Poisonous</b> and <b>Reborn</b>.", 5,
-				() => Def(new Power { PowerTask = new SummonTask(AncientSnake, StaffOfScalesSnakes) }), null, AncientSnake);
+				() => Def(new Power { PowerTask = new SummonTask(AncientSnake, StaffOfScalesSnakes) }, PlayReq.REQ_NUM_MINION_SLOTS), null, AncientSnake);
 			Active("ULDA_012", "Stone Fox Statue", "Choose a minion and add 2 copies of it to your hand that cost (0).", 5,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => StoneFox(g, c, s, t)) }, PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET));
 			Active("ULDA_035", "Mystical Mirage", "<b>Twinspell</b>\nRefresh your Mana Crystals and get a new hand this turn.", 0,
@@ -527,17 +532,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Active("ULDA_035ts", "Mystical Mirage", "Refresh your Mana Crystals and get a new hand this turn.", 0,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Mirage(g, c, s, stack)) }));
 			Active("ULDA_036", "LOCUUUUSTS!!!", "<b>Twinspell</b>.\nChoose an enemy.\nFill your board with 2/2 Locusts that attack it.", 3,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Locusts(g, c, s, t)) }, PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_ENEMY_TARGET),
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Locusts(g, c, s, t)) },
+					PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_ENEMY_TARGET, PlayReq.REQ_NUM_MINION_SLOTS),
 				null, "ULDA_036ts", GiantLocust);
 			Active("ULDA_036ts", "LOCUUUUSTS!!!", "Choose an enemy.\nFill your board with 2/2 Locusts that attack it.", 3,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Locusts(g, c, s, t)) }, PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_ENEMY_TARGET),
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Locusts(g, c, s, t)) },
+					PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_ENEMY_TARGET, PlayReq.REQ_NUM_MINION_SLOTS),
 				null, GiantLocust);
 			Active("ULDA_041", "Staff of Ammunae", "<b>Twinspell</b>.\nYour minions have <b>Windfury</b> and <b>Immune</b> this turn.", 4,
 				() => Def(new Power { PowerTask = new AddEnchantmentTask("ULDA_041e2", EntityType.CONTROLLER) }), null, "ULDA_041ts");
 			Active("ULDA_041ts", "Staff of Ammunae", "Your minions have <b>Windfury</b> and <b>Immune</b> this turn.", 4,
 				() => Def(new Power { PowerTask = new AddEnchantmentTask("ULDA_041e2", EntityType.CONTROLLER) }));
 			Active("ULDA_112", "Bob's Bouncer", "[x]Choose a minion\nand then cast 'Brawl.'\nIf that minion survives, fill\nyour board with copies of it.", 4,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => BobsBouncer(g, c, s, t, stack)) }, PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET));
+				() => new CardDef(new Dictionary<PlayReq, int>
+				{
+					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 2 },
+				}, new Power { PowerTask = new CustomTask((g, c, s, t, stack) => BobsBouncer(g, c, s, t, stack)) }));
 			Active("ULDA_118", "Flex-plosion", "Blow up half your opponent's stuff.", 7,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => FlexPlosion(g, c, s, stack)) }));
 			Active("ULDA_301", "Map of Uldum",
@@ -546,10 +556,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Active("ULDA_306", "Stolen Titan Secrets", "Copy the <b>Boss's</b> Hero Power for the rest of this run.", 1,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => StolenTitanSecrets(g, c, s)) }));
 			Active("ULDA_307", "Bauble of Beetles", "[x]<b>Twinspell</b>. Resurrect\nthe first 4 friendly minions\nthat died this game.\nGive them <b>Reborn</b>.", 4,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => BaubleOfBeetles(g, c, s)) }),
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => BaubleOfBeetles(g, c, s)) },
+					PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_GAME, PlayReq.REQ_NUM_MINION_SLOTS),
 				card => card.ConsumesHistory = true, "ULDA_307ts");
 			Active("ULDA_307ts", "Bauble of Beetles", "[x]Resurrect the first\n4 friendly minions\nthat died this game.\nGive them <b>Reborn</b>.", 4,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => BaubleOfBeetles(g, c, s)) }),
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => BaubleOfBeetles(g, c, s)) },
+					PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_GAME, PlayReq.REQ_NUM_MINION_SLOTS),
 				card => card.ConsumesHistory = true);
 			Active("ULDA_403", "Ancient Reflections", "Choose a minion.\nFill your board with 1/1 copies of it.", 5,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => AncientReflections(g, c, s, t)) }, PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET));

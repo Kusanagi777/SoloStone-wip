@@ -115,7 +115,13 @@ bool Play(Game g, IPlayable card, ICharacter target = null, bool refill = true) 
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
+// Legal and pressed by the encounter boss's AI policy.
+bool Pressed(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
 void ToPlayer(Game g) { if (g.CurrentPlayer == g.Player2) EndTurn(g); Mana(g.Player1); }
@@ -124,7 +130,6 @@ void KillAll(Game g, params Minion[] ms) { foreach (var m in ms) { DeathContextR
 int Count(Controller c, string id) => c.BoardZone.Count(m => m.Card.Id == id);
 int InDeck(Controller c, string id) => c.DeckZone.Count(p => p.Card.Id == id);
 bool Has(IPlayable p, string enchantmentId) => p.AppliedEnchantments?.Any(e => e.Card.Id == enchantmentId) == true;
-int Enchants(IPlayable p, string enchantmentId) => p.AppliedEnchantments?.Count(e => e.Card.Id == enchantmentId) ?? 0;
 int Cost(string id) => C(id).Cost;
 bool PassiveStarted(Controller boss, string power) => boss.Hero.HeroPower.Card.Id == power && boss.Hero.HeroPower.IsPassiveHeroPower
     && boss.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.PassivePowers.Contains(power) && DungeonRunEncounters.Find(power)?.Kind == EncounterCardKind.Passive;
@@ -415,9 +420,12 @@ Guard("Winslow", () =>
     var g2 = Fight("gila_64_winslow");
     ToBoss(g2);
     EmptyHand(g2.Player1); EmptyHand(g2.Player2);
-    Check("I7 with both hands empty it is not offered", !Offered(g2));
+    Check("I7 with both hands empty it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g2));
     ToHand(g2, g2.Player1, Wisp);
-    Check("I8 one card in the run player's hand is enough", Offered(g2));
+    Check("I8 one card in the run player's hand is enough for the boss's AI to press it", Pressed(g2));
+    EmptyHand(g2.Player1);
+    ToHand(g2, g2.Player2, Wisp);
+    Check("I8b so is one card in the boss's own hand", Pressed(g2));
     var g3 = Fight("gila_64_winslow", history: false);
     ToBoss(g3);
     EmptyDeck(g3.Player1);
@@ -638,7 +646,7 @@ Guard("Rows", () =>
         && Subs("gila_63_sephira") == "EX1_154>LOOT_051:unscripted,EX1_160>CFM_614:unscripted"
         && Subs("gila_50_whisperer") == "EX1_154>LOOT_051:unscripted" && Subs("gila_47_shudderwock") == "UNG_088>-:over-size"
         && rows.Where(r => r.kind == "authentic").All(r => data.Boss(r.id).Source.Substitutions.Count == 0)
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("gila_24_groddo") + " | " + Subs("gila_63_sephira") + " | " + Subs("gila_50_whisperer") + " | " + Subs("gila_47_shudderwock"));
     int In(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P8 the boss cards are where the wiki lists them: three Infected Quillflingers in Rancel's deck; the Bloated Zombie only rises (in no deck)",

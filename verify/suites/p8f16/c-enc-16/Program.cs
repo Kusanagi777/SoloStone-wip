@@ -115,6 +115,16 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -212,15 +222,15 @@ Guard("Kizi", () =>
     var g = Fight("dala_32_kizi");
     Controller boss = g.Player2, player = g.Player1;
     var makeover = boss.Hero.HeroPower;
-    Check("B1 Makeover (1) is cast by rule (a registered passive, started at match start), never an option of the boss", makeover.Card.Id == "DALA_BOSS_32p" && makeover.IsPassiveHeroPower
-        && makeover[EncounterRules.PowerActive] == 1 && Cost("DALA_BOSS_32p") == 1 && DungeonRunEncounters.PassivePowers.Contains("DALA_BOSS_32p"));
+    Check("B1 Makeover (1) is cast by rule (a clickable power, started at match start), never pressed by the boss's AI", makeover.Card.Id == "DALA_BOSS_32p"
+        && RuleCastStarted(g, "DALA_BOSS_32p") && Cost("DALA_BOSS_32p") == 1);
     BossTurnWith(g, 3);
     Check("B2 with no friendly minion nothing is cast and no Mana is paid", Casts(boss) == 0 && boss.UsedMana == 0 && !Offered(g));
     var croc = Board(g, boss, Croc);
     var yeti = Board(g, player, Yeti);
     BossTurnWith(g, 3);
     var cut = croc.AppliedEnchantments?.Select(e => e.Card.Id).Where(id => DungeonRunEncounters.KiziHaircuts.Contains(id)).ToList() ?? new List<string>();
-    Check("B3 at the start of her turn with a friendly minion: (1) Mana is paid and it gets one of the four haircuts", Casts(boss) == 1 && boss.UsedMana == 1 && cut.Count == 1 && !Offered(g),
+    Check("B3 at the start of her turn with a friendly minion: (1) Mana is paid and it gets one of the four haircuts", Casts(boss) == 1 && boss.UsedMana == 1 && cut.Count == 1 && NoPress(g),
         string.Join(",", cut));
     Check("B4 the run player's minions never get a haircut", yeti.AppliedEnchantments == null || !yeti.AppliedEnchantments.Any(e => DungeonRunEncounters.KiziHaircuts.Contains(e.Card.Id)));
     var seen = new HashSet<string>();
@@ -476,7 +486,9 @@ Guard("Tipsi", () =>
     for (int i = 0; i < 7; i++) Board(g2, boss, Wisp);
     var portal = ToHand(g2, boss, Portal);
     Mana(boss);
-    Check("H6 with a full board PARTY PORTAL! cannot be played", !boss.Options().OfType<PlayCardTask>().Any(o => o.Source == portal));
+    var portalPlays = boss.Options().OfType<PlayCardTask>().Where(o => o.Source == portal).ToList();
+    Check("H6 with a full board PARTY PORTAL! is still playable (36393: only an inert requirement, no slot) and Tipsi's AI declines the play", portalPlays.Count > 0
+        && !portalPlays.Any(DungeonRunEncounters.BossWouldUse));
     ToPlayer(g2);
     ClearBoard(g2, player);
     Cast(g2, Portal);
@@ -492,8 +504,8 @@ Guard("Aki", () =>
     var g = Fight("dala_39_aki");
     Controller boss = g.Player2, player = g.Player1;
     var power = boss.Hero.HeroPower;
-    Check("I1 For The Light! (2) is cast by rule (a registered passive, started at match start), never an option of the boss", power.Card.Id == "DALA_BOSS_39p" && power.IsPassiveHeroPower
-        && power[EncounterRules.PowerActive] == 1 && Cost("DALA_BOSS_39p") == 2);
+    Check("I1 For The Light! (2) is cast by rule (a clickable power, started at match start), never pressed by the boss's AI", power.Card.Id == "DALA_BOSS_39p"
+        && RuleCastStarted(g, "DALA_BOSS_39p") && Cost("DALA_BOSS_39p") == 2);
     EmptyHand(boss);
     var spell = ToHand(g, boss, Moonfire);
     // The cast comes after her turn-start draw (I6, I7), so for I2 her deck holds spells only: the card she draws is no minion.
@@ -568,7 +580,7 @@ Guard("Ungan", () =>
     ClearBoard(g, boss);
     for (int i = 0; i < 7; i++) Board(g, boss, Wisp);
     Round(g);
-    Check("K3 with a full board it is not offered", !Offered(g));
+    Check("K3 with a full board it is still offered (36393: only an inert requirement, no slot) and the boss's AI declines it", Declined(g));
     ClearBoard(g, boss);
     Generic.SummonBlock(g, (Minion)Entity.FromCard(boss, C("NEW1_034")), -1, boss.Hero);
     Check("K4 Huffer has Charge: it can attack at once", boss.Options().OfType<MinionAttackTask>().Any());
@@ -635,7 +647,7 @@ Guard("Erekem", () =>
         && !g2.RunDeckFacts.Any());
     EmptyDeck(boss);
     Round(g2);
-    Check("M7 with an empty deck it is not offered", !Offered(g2));
+    Check("M7 with an empty deck it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g2));
 });
 
 // ============================================================ N  Moragg: Ray of Suffering
@@ -712,14 +724,14 @@ Guard("Rows", () =>
     var rows = new (string id, string n, string name, string tier, int level, string kind, string[] flags, bool passive)[]
     {
         ("dala_31_timothy", "31", "Timothy Jones", "2", 4, "extended", new string[0], false),
-        ("dala_32_kizi", "32", "Kizi Copperclip", "1", 1, "extended", new[] { "passive" }, true),
+        ("dala_32_kizi", "32", "Kizi Copperclip", "1", 1, "extended", new[] { "passive" }, false), // D-4: Makeover, a clickable power the boss uses by rule
         ("dala_33_gold_elemental", "33", "Gold Elemental", "2", 4, "extended", new[] { "passive" }, true),
         ("dala_34_carousel", "34", "Carousel Gryphon", "2", 3, "extended", new[] { "passive", "bothPlayers", "position" }, true),
         ("dala_35_zoie", "35", "Soothsayer Zoie", "2", 3, "extended", new[] { "passive" }, true),
         ("dala_36_draemus", "36", "Draemus", "3", 6, "authentic", new string[0], false),
         ("dala_37_toomba", "37", "Ol' Toomba", "3", 6, "authentic", new string[0], false),
         ("dala_38_tipsi", "38", "Tipsi Wobblerune", "2", 4, "extended", new string[0], false),
-        ("dala_39_aki", "39", "Aki the Brilliant", "3", 6, "authentic", new[] { "passive" }, true),
+        ("dala_39_aki", "39", "Aki the Brilliant", "3", 6, "authentic", new[] { "passive" }, false), // D-4: For The Light!, a clickable power the boss uses by rule
         ("dala_40_oxana", "40", "Oxana Demonslay", "3", 6, "authentic", new[] { "passive" }, true),
         ("dala_41_ungan", "41", "Ungan Oddkind", "3", 6, "authentic", new string[0], false),
         ("dala_42_pogo", "42", "P.O.G.O.", "3", 6, "substituted", new string[0], false),
@@ -775,7 +787,7 @@ Guard("Rows", () =>
         Subs("dala_31_timothy") == "KAR_096>-:admission:unclassified,PRO_001>-:unscripted" && Subs("dala_34_carousel") == "GIL_130>-:admission:unclassified"
         && Subs("dala_42_pogo") == "GVG_016>GVG_020:unscripted"
         && rows.Where(r => !new[] { "dala_31_timothy", "dala_34_carousel", "dala_42_pogo" }.Contains(r.id)).All(r => Subs(r.id) == "")
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("dala_31_timothy") + " | " + Subs("dala_34_carousel") + " | " + Subs("dala_42_pogo"));
     int Deck(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P8 the quantity lists are the wiki's: P.O.G.O. holds four Pogo-Hoppers and two Fel Cannons, Moragg one DOOM!, Draemus one Oondasta; Tipsi's pool holds PARTY PORTAL!; the Carousel's Hyena is EX1_534t",

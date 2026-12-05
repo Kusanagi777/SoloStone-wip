@@ -19,10 +19,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Devourer, The Darkness, King Togwaggle), the special rooms (Treasure Vault, Tad, Brimstone Warden, A. F. Kay,
 	// Chronomancer Inara) and Mushhuckster Max, with the cards they bring. The texts are the client's
 	// (facts/violet-hold-2026-09.json); what the client text does not say is the wiki's (hearthstone.wiki.gg, recorded per row
-	// in data/dungeon-run/reference/encounters/F09.json). A clickable power that would do nothing is not offered, by a condition
-	// that reads only public boards, public counts or the boss's own hand count. Every random choice uses the game RNG and
-	// reports a random event; every piece of state is an entity tag (the room rules: EncounterRules.RoomRules; a power's own
-	// counters: TAG_SCRIPT_DATA_NUM_1 / _2 on the hero power entity), so clones and AI simulations replay it.
+	// in data/dungeon-run/reference/encounters/F09.json). A clickable power is legal exactly when retail's play requirements
+	// allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing it then is the boss's AI policy
+	// (DungeonRunEncounters.BossWouldUse), which reads only public boards, public counts or the boss's own hand count. Every
+	// random choice uses the game RNG and reports a random event; every piece of state is an entity tag (the room rules:
+	// EncounterRules.RoomRules; a power's own counters: TAG_SCRIPT_DATA_NUM_1 / _2 on the hero power entity), so clones and AI
+	// simulations replay it.
 	public static partial class DungeonRunEncounters
 	{
 		/// <summary>Vustrasz starts with this many Master Chests (LOOT_357l); Vindictive Breath counts the ones that are missing.</summary>
@@ -30,7 +32,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const string MasterChest = "LOOT_357l";
 		/// <summary>The Treasure Vault closes when it has this many Mana Crystals at the start of its turn.</summary>
 		public const int VaultClosesAtMana = 5;
-		/// <summary>A. F. Kay plays no card before her turn of this number.</summary>
+		/// <summary>A. F. Kay's AI plays no card from her hand before her turn of this number (its policy, not a game rule).</summary>
 		public const int KayFirstActiveTurn = 6;
 		/// <summary>Tad summons the Sunken Chest at the start of his turn of this number, if he has taken no damage.</summary>
 		public const int TadChestTurn = 11;
@@ -111,13 +113,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>
 		/// A special room's rules, on its hero power: at the first turn start of the match (either player's) the room's rules land
 		/// on the power's owner (EncounterRules.EnterRoom), and at the start of each of its owner's turns <paramref name="ownTurn"/>
-		/// runs with that turn's number (the power's TAG_SCRIPT_DATA_NUM_1 counts them).
+		/// runs with that turn's number (the power's TAG_SCRIPT_DATA_NUM_1 counts them). <paramref name="bossOnly"/>: the room is
+		/// the encounter boss's alone (<see cref="IsEncounterBoss"/>; the Treasure Vault's), so the trigger does nothing for any
+		/// other holder of the power (the run player after ULDA_306 Stolen Titan Secrets).
 		/// </summary>
-		private static Trigger Room(int rules, Action<Game, Controller, IEntity, int> ownTurn = null) => new Trigger(TriggerType.TURN_START)
+		private static Trigger Room(int rules, Action<Game, Controller, IEntity, int> ownTurn = null, bool bossOnly = false) => new Trigger(TriggerType.TURN_START)
 		{
 			EitherTurn = true,
 			SingleTask = new CustomTask((g, c, s, t, stack) =>
 			{
+				if (bossOnly && !IsEncounterBoss(c)) return;
 				EncounterRules.EnterRoom(c, rules);
 				if (g.CurrentPlayer != c) return;
 				int turn = s[GameTag.TAG_SCRIPT_DATA_NUM_1] + 1;
@@ -127,24 +132,66 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		};
 
 		/// <summary>
-		/// A hero power the boss uses by rule, not by a choice of its AI (the wiki's "auto-cast", for the powers whose worth the
-		/// AI's evaluation cannot see: burning unknown cards, an extra turn, a Silence of its own minions): at the start of its
-		/// owner's turn, when the owner can pay its Cost and <paramref name="when"/> holds, the Cost is paid and
-		/// <paramref name="effect"/> runs. The wiki's Hero Power page has auto-cast powers used "as the boss's first action each
-		/// turn" and its Auto-cast page after the start-of-turn triggered effects, so the use comes after the turn-start draw:
-		/// EncounterRules.AfterTurnStartDraw runs it from Game.MainStart (wave 5 integration; until then it was a TURN_START
-		/// trigger, before the draw). The engine never offers it (it is registered with the passive powers); the power's
-		/// TAG_SCRIPT_DATA_NUM_2 counts its uses.
+		/// A boss power the wiki marks auto-cast (for the powers whose worth the AI's evaluation cannot see: burning unknown cards,
+		/// an extra turn, a Silence of its own minions). For every holder it is an ordinary clickable hero power: legal by its
+		/// Cost, once per turn and exactly its retail play requirements (<paramref name="reqs"/>, HearthstoneJSON build 36393
+		/// playRequirements with their values; none for most), its use running <paramref name="effect"/> (on the chosen target for
+		/// a targeted power, else on none). Only the encounter boss (<see cref="IsEncounterBoss"/>) also uses it by rule, not by
+		/// a choice of its AI: the wiki's Hero Power page has auto-cast powers used "as the boss's first action each turn" and its
+		/// Auto-cast page after the start-of-turn triggered effects, so right after the boss's turn-start draw
+		/// (EncounterRules.AfterTurnStartDraw from Game.MainStart), when it can pay the Cost, the power is legal for it
+		/// (<see cref="RuleLegal"/>: retail would let it be used) and <paramref name="when"/> holds (the boss's policy: the old
+		/// auto-cast condition), the Cost is paid and the effect runs, on <paramref name="pick"/>'s target for a targeted power
+		/// (no use when it finds none). The boss's AI never presses it besides (its <see cref="EncounterCard.Worth"/> declines
+		/// every press), so the boss uses it once per turn by rule only, as before; any other holder (the run player after ULDA_306
+		/// Stolen Titan Secrets, also in a later fight) only clicks it and nothing fires by itself. <paramref name="more"/> adds
+		/// the power's own trigger or aura (Mirage's). The power's TAG_SCRIPT_DATA_NUM_2 counts the uses by rule.
+		/// Owner decision, kept as is: the use by rule does not mark the power used this turn (no exhaustion, no hero power
+		/// activation counted), so the power stays offered and a client may show it as ready; only the boss AI's ByRuleOnly policy
+		/// keeps a second use from happening. How retail shows an auto-cast power after its use is not in the data.
 		/// </summary>
-		private static void AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, TaskStack> effect) =>
-			Passive(id, () => new Power()).AfterDraw = new CustomTask((g, c, s, t, stack) =>
+		private static EncounterCard AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, TaskStack> effect,
+			Dictionary<PlayReq, int> reqs = null, Action<Power> more = null) =>
+			AutoCast(id, when, (g, c, s, t, stack) => effect(g, c, s, stack), reqs, null, more);
+
+		private static EncounterCard AutoCast(string id, Func<Controller, bool> when, Action<Game, Controller, IEntity, IPlayable, TaskStack> effect,
+			Dictionary<PlayReq, int> reqs, Func<Controller, HeroPower, IPlayable> pick, Action<Power> more = null)
+		{
+			EncounterCard entry = Add(id, EncounterCardKind.Power, () =>
 			{
-				int cost = (s as HeroPower)?.Cost ?? 0;
-				if (c.RemainingMana < cost || !when(c)) return;
-				c.UsedMana += cost;
-				s[GameTag.TAG_SCRIPT_DATA_NUM_2] = s[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
-				effect(g, c, s, stack);
+				var power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => effect(g, c, s, t as IPlayable, stack)) };
+				more?.Invoke(power);
+				return reqs == null || reqs.Count == 0 ? new CardDef(power) : new CardDef(new Dictionary<PlayReq, int>(reqs), power);
+			}, activate: true);
+			entry.Worth = ByRuleOnly;
+			entry.RuleCast = true;
+			entry.AfterDraw = new CustomTask((g, c, s, t, stack) =>
+			{
+				if (!(s is HeroPower power) || c.RemainingMana < power.Cost || !RuleLegal(c, power) || !when(c)) return;
+				IPlayable target = pick?.Invoke(c, power);
+				if (pick != null && target == null) return;
+				c.UsedMana += power.Cost;
+				power[GameTag.TAG_SCRIPT_DATA_NUM_2] = power[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
+				effect(g, c, power, target, stack);
 			});
+			return entry;
+		}
+
+		/// <summary>
+		/// The boss's policy for a power it uses by rule only (<see cref="AutoCast"/>, Doors Are Closing): its AI never presses
+		/// it, so the rule's use stays the boss's only one.
+		/// </summary>
+		private static bool ByRuleOnly(Controller c) => false;
+
+		/// <summary>
+		/// A use by rule of <paramref name="power"/> is one retail would allow its owner now: hero powers are not disabled
+		/// (Mindbreaker) and the power's play requirements hold (Playable.IsPlayableByCardReq), as Controller.Options asks of a
+		/// click. The Cost is the caller's (a rule that pays it checks the Mana itself).
+		/// Owner decision, kept as is: honouring HeroPowerDisabled is the engine's reading (a boss's auto-cast is its hero power's
+		/// use, and Mindbreaker disables hero powers); the data names only the play requirements. With hero powers disabled the
+		/// Treasure Vault never closes by rule.
+		/// </summary>
+		internal static bool RuleLegal(Controller c, HeroPower power) => power != null && !c.HeroPowerDisabled && power.IsPlayableByCardReq;
 
 		/// <summary>How often a rule-cast power (<see cref="AutoCast"/>) was used this match.</summary>
 		public static int AutoCasts(HeroPower power) => power == null ? 0 : power[GameTag.TAG_SCRIPT_DATA_NUM_2];
@@ -294,8 +341,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Tad (LOOTA_BOSS_22h): no hand, no draw, no Fatigue; ten minions in his deck
-			// Catch and Release (0): "Summon a random minion from your deck." The room: Tad holds no cards and plays none; at the
-			// start of his eleventh turn, if he has taken no damage, he summons the Sunken Chest (once).
+			// Catch and Release (0): "Summon a random minion from your deck." No live play requirement (36393: its FRIENDLY /
+			// MINION targets are inert on an untargeted power; no slot requirement): with a full board it summons nothing, and the
+			// boss's AI does not press it then (its policy reads the board, never the deck). The room: Tad holds no cards and plays
+			// none; at the start of his eleventh turn, if he has taken no damage, he summons the Sunken Chest (once). Owner decision,
+			// kept as is: the room is not the encounter boss's only (Room without bossOnly), so a run player holding a stolen copy in
+			// a later fight (ULDA_306 Stolen Titan Secrets) gets the room's no-draw / no-play rule and the chest turn too.
 			Add("LOOTA_BOSS_22p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => CatchAndRelease(c, s)),
@@ -305,7 +356,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					s[GameTag.TAG_SCRIPT_DATA_NUM_2] = 1;
 					new SummonTask("LOOTA_103").Process(g, c, s, null, null);
 				}),
-			}), card => card.PlayAvailabilityPredicate += (c, _) => !c.BoardZone.IsFull, activate: true);
+			}), activate: true);
+			Policy("LOOTA_BOSS_22p", worth: c => !c.BoardZone.IsFull);
 			// Sunken Chest (0/1): "Deathrattle: Add Tad's Pole to your opponent's Dungeon Deck and lose the game." Its owner
 			// loses; the Pole joins the run deck when that opponent is the run player.
 			BossCard("LOOTA_103", () => new CardDef(new Power
@@ -323,12 +375,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Vustrasz the Ancient (LOOTA_BOSS_25h): starts with five Master Chests (the row's start block)
-			// Vindictive Breath (0): "Deal 1 damage to all enemies for each missing Master Chest." Not offered while none is missing.
+			// Vindictive Breath (0): "Deal 1 damage to all enemies for each missing Master Chest." No live play requirement (36393:
+			// inert target filters); with none missing it does nothing, and the boss's AI does not press it then.
 			Power("LOOTA_BOSS_25p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				int missing = MissingChests(c);
 				if (missing > 0) new DamageTask(missing, EntityType.ENEMIES).Process(g, c, s, t, stack);
-			}), usable: c => MissingChests(c) > 0);
+			}), worth: c => MissingChests(c) > 0);
 			// Chromatic Dragonkin (a Blackrock Mountain adventure card his deck lists): "Whenever your opponent casts a spell,
 			// gain +2/+2." (Draconic Lineage, BRMA12_8te)
 			BossCard("BRMA12_8t", () => new CardDef(new Power
@@ -415,8 +468,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- The Darkness (LOOTA_BOSS_49h): the run player starts with three Luminous Candles (the row's start block)
-			// Encroaching Darkness (0): "Summon a 5/5 Darkspawn."
-			Power("LOOTA_BOSS_49p", null, () => new SummonTask("LOOTA_BOSS_49t"), usable: c => !c.BoardZone.IsFull);
+			// Encroaching Darkness (0): "Summon a 5/5 Darkspawn." It needs a free board slot (36393: REQ_NUM_MINION_SLOTS).
+			Power("LOOTA_BOSS_49p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new SummonTask("LOOTA_BOSS_49t"));
 			Token("LOOTA_BOSS_49t");
 			// Luminous Candle (0): "Destroy all Darkspawns." Every Darkspawn in play, on either board.
 			BossCard("LOOTA_BOSS_49t2", () => new CardDef(new Power
@@ -432,8 +485,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Mushhuckster Max (LOOTA_BOSS_50h)
-			// Mushroom, Mushroom (2): "Craft a custom Mushroom Potion." Not offered with a full hand.
-			Power("LOOTA_BOSS_50p", null, () => MushroomCraft, usable: c => !c.HandZone.IsFull);
+			// Mushroom, Mushroom (2): "Craft a custom Mushroom Potion." Retail requires a free board slot (36393:
+			// REQ_NUM_MINION_SLOTS, although the potion goes to the hand), not hand room: with a full hand nothing is crafted, and
+			// the boss's AI does not press it then.
+			Power("LOOTA_BOSS_50p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => MushroomCraft, worth: c => !c.HandZone.IsFull);
 			// Mushroom Potion (1): "{0} {1}", its two ingredients in order. It takes a target when one of them is Heart of Fire.
 			BossCard(MushroomPotion, () => new CardDef(Reqs(PlayReq.REQ_TARGET_IF_AVAILABLE), new Power
 			{
@@ -449,19 +504,28 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}), card => card.SourceTargetingPredicate = (source, target) => PotionParts(source).Contains(HeartOfFire));
 
 			// ---------------- Treasure Vault (LOOTA_BOSS_52h): starts with seven Treasure Coffers (the row's start block)
-			// Doors Are Closing (5): "End the game." Auto-cast, as the wiki states it ("when the boss reaches 5 mana, it activates
-			// its Hero Power, and the level ends in the player's victory"): no choice of the boss's AI, so it is registered as a
-			// power the engine never offers; its trigger closes the Vault at the start of its turn once it has 5 Mana Crystals.
-			// The room: the Vault holds no cards and plays none.
-			Passive("LOOTA_BOSS_52p", () => new Power
+			// Doors Are Closing (5): "End the game." No play requirement (36393). Its use ends the fight as the Vault's ending
+			// does (EncounterRules.EndWithNoLoss: its holder leaves the table, the game marked no-loss); any holder may click it.
+			// For the Vault it is auto-cast, as the wiki states it ("when the boss reaches 5 mana, it activates its Hero Power, and
+			// the level ends in the player's victory"): no choice of the boss's AI (its policy declines every press), its room
+			// trigger closes the Vault at the start of its turn once it has 5 Mana Crystals and retail would let it use the power
+			// (RuleLegal). The room: the Vault holds no cards and plays none. The room and the 5-Mana end are the encounter boss's
+			// only: another holder (the run player after ULDA_306 Stolen Titan Secrets) gets neither. What a run player's click of
+			// a stolen copy means for the run is not documented; the engine keeps the effect as the card has it. Owner decision,
+			// kept as is: that click ends the fight with no loss, which the run records as a Win with no kill credit, in this fight
+			// and (the copy stays for the run) in every later one, for 5 Mana.
+			EncounterCard vault = Add("LOOTA_BOSS_52p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
+				PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.EndWithNoLoss(c)),
 				Trigger = Room(EncounterRules.RoomNoDraw | EncounterRules.RoomNoPlay, (g, c, s, turn) =>
 				{
-					if (c.BaseMana < VaultClosesAtMana) return;
+					if (c.BaseMana < VaultClosesAtMana || !RuleLegal(c, s as HeroPower)) return;
 					s[GameTag.TAG_SCRIPT_DATA_NUM_2] = s[GameTag.TAG_SCRIPT_DATA_NUM_2] + 1;
 					EncounterRules.EndWithNoLoss(c);
-				}),
-			});
+				}, bossOnly: true),
+			}), activate: true);
+			Policy("LOOTA_BOSS_52p", worth: ByRuleOnly);
+			vault.RuleCast = true;
 			// Treasure Coffer (0/10): "Deathrattle: Add a random Treasure to the Player's Dungeon Deck."
 			BossCard("LOOTA_BOSS_52t", () => new CardDef(new Power { DeathrattleTask = new CustomTask((g, c, s, t, stack) => CofferTreasure(g)) }));
 
@@ -506,21 +570,23 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- A. F. Kay (LOOTA_BOSS_54h)
-			// Idle (2): "Do nothing." The room: she plays no card from her hand before her sixth turn (the wiki: "her AI prevents
-			// her from playing any of her cards until turn 6", but "it won't stop her from attacking"); her hero power and her
-			// attacks stay.
+			// Idle (2): "Do nothing." No play requirement (36393). Her idle turns are her AI's, not a game rule (the wiki: "her AI
+			// prevents her from playing any of her cards until turn 6", but "it won't stop her from attacking"): her hand cards
+			// stay legal, and her policy declines every hand play before her sixth turn (the turn count is her power's
+			// TAG_SCRIPT_DATA_NUM_1, which her room trigger keeps; her room puts no rule on her). Her hero power and her attacks
+			// stay. Owner decision, kept as is: the room trigger (Room(0), not bossOnly) also counts the turns of a run player
+			// holding a stolen copy; it adds no rule, and her policy is read only for the encounter boss.
 			Add("LOOTA_BOSS_54p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) => { }),
-				Trigger = Room(EncounterRules.RoomNoPlay, (g, c, s, turn) =>
-				{
-					if (turn >= KayFirstActiveTurn) EncounterRules.SetRoomRule(c, EncounterRules.RoomNoPlay, false);
-				}),
+				Trigger = Room(0),
 			}), activate: true);
+			Policy("LOOTA_BOSS_54p", worthPlay: (c, card) => c.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] >= KayFirstActiveTurn);
 
 			// ---------------- King Togwaggle (LOOTA_BOSS_99h)
-			// Magic Candle (3): "Find a Treasure!" One of his sixteen Treasures at random into his hand; not offered with a full
-			// hand. At the start of his turn he "occasionally" (the wiki) casts Rakanishu: here with a chance of 1 in 4.
+			// Magic Candle (3): "Find a Treasure!" One of his sixteen Treasures at random into his hand. No play requirement
+			// (36393): with a full hand it finds nothing, and the boss's AI does not press it then. At the start of his turn he
+			// "occasionally" (the wiki) casts Rakanishu: here with a chance of 1 in 4.
 			Add("LOOTA_BOSS_99p", EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
@@ -541,7 +607,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						new EffectContext(g, c.Id, s.Id, stack: stack).CastSpell(spell.Id, HistoryCastKind.Effect);
 					}),
 				},
-			}), card => card.PlayAvailabilityPredicate += (c, _) => !c.HandZone.IsFull, activate: true);
+			}), activate: true);
+			Policy("LOOTA_BOSS_99p", worth: c => !c.HandZone.IsFull);
 			// Rakanishu (0): "Deal $4 damage to a random enemy."
 			BossCard("LOOTA_BOSS_99t", () => new CardDef(new Power { PowerTask = ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 4, true) }));
 		}

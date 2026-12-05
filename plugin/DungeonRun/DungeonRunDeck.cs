@@ -334,7 +334,8 @@ internal static class DungeonRunDeck
     /// Why a card id may not be added to (or replace a card of) this run's deck, or null: the drafted-card predicate
     /// (DungeonRunValidator.PoolCardFailures: client, scripting, meta, deck size, sideboards, seat order, admission for the
     /// player deck, and the run's class set unless <paramref name="classWaived"/>), plus the run's generation exclusions.
-    /// Returns the error code (<see cref="ErrUnknownId"/>, <see cref="ErrClass"/>, <see cref="ErrInadmissible"/>:code).
+    /// Returns the error code (<see cref="ErrUnknownId"/>, <see cref="ErrClass"/>, <see cref="ErrInadmissible"/>:code). A card a
+    /// wave added (AddedCards) is <see cref="ErrInadmissible"/>:<see cref="DungeonRunValidator.WaveCardCode"/>, whatever else holds.
     /// </summary>
     internal static string AddError(DungeonRun run, DungeonRunState state, string id, bool classWaived, out string message)
     {

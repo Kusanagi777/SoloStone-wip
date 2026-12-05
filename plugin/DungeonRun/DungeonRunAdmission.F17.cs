@@ -12,13 +12,15 @@ internal static partial class DungeonRunAdmission
         {
             Family = "heist-d-board-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable Dalaran Heist boss hero power whose whole effect is public board state the engine resolves: Protective "
-                + "Bubble gives a minion of the boss Divine Shield (DALA_BOSS_46p; only one without it), Lava Belch summons a 0/3 Molten "
-                + "Rock (DALA_BOSS_47p), Tinker summons a 0/4 Elementium Squirrel Bomb (DALA_BOSS_51p), Hold the Gates! gives a minion "
-                + "+2 Health and Taunt (DALA_BOSS_52p), Boogie Woogie gives a minion of the boss \"Deathrattle: Resummon this minion\" "
-                + "(DALA_BOSS_53p, Ancestral Spirit's rule) and Blast Powder coats a minion so that it is destroyed when it takes damage "
-                + "(DALA_BOSS_58p; only one not coated yet; a run shrine destroyed so goes dormant). A power that would do nothing is not "
-                + "offered, by a condition on the public boards; no hidden zone is read (c-enc-17 sections A, B, F, G, H, M; the enc17 "
-                + "bosspilot modes)",
+                + "Bubble gives a minion of the boss Divine Shield (DALA_BOSS_46p), Lava Belch summons a 0/3 Molten Rock (DALA_BOSS_47p), "
+                + "Tinker summons a 0/4 Elementium Squirrel Bomb (DALA_BOSS_51p), Hold the Gates! gives a minion +2 Health and Taunt "
+                + "(DALA_BOSS_52p), Boogie Woogie gives a minion \"Deathrattle: Resummon this minion\" (DALA_BOSS_53p, Ancestral "
+                + "Spirit's rule; any minion, as retail's requirements have it) and Blast Powder coats a minion so that it is destroyed "
+                + "when it takes damage (DALA_BOSS_58p; a run shrine destroyed so goes dormant). Each is legal exactly as retail's play "
+                + "requirements have it (HearthstoneJSON 36393), also where it would do nothing (a shielded or coated target, a full "
+                + "board); the boss's AI does not press or aim it there (DungeonRunEncounters.BossWouldUse: Protective Bubble only at a "
+                + "minion without Divine Shield, Boogie Woogie only at its own, Blast Powder only at one not coated yet), by a condition "
+                + "on the public boards; no hidden zone is read (c-enc-17 sections A, B, F, G, H, M; the enc17 bosspilot modes)",
             Ids = new[] { "DALA_BOSS_46p", "DALA_BOSS_47p", "DALA_BOSS_51p", "DALA_BOSS_52p", "DALA_BOSS_53p", "DALA_BOSS_58p" },
         },
         new AdmissionRule
@@ -28,8 +30,8 @@ internal static partial class DungeonRunAdmission
                 + "no death and no Deathrattle for its own controller's set-aside zone, held by its Voided enchantment (DALA_BOSS_48e) "
                 + "through family 10's set-aside store (EncounterRules.Banish on EncounterRules.Store: the store's private link tag, "
                 + "which game clones and the boss's fair view carry; the banished minion was public and stays known to both sides). A "
-                + "run shrine is never a legal target and never enters the Void; nothing hidden is read (c-enc-17 section C; the enc17 "
-                + "bosspilot modes)",
+                + "run shrine may be chosen (36393: any minion) but never enters the Void (the use then does nothing, and the boss's AI "
+                + "never aims it there); nothing hidden is read (c-enc-17 section C; the enc17 bosspilot modes)",
             Ids = new[] { "DALA_BOSS_48p" },
         },
         new AdmissionRule

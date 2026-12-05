@@ -402,8 +402,7 @@ namespace SabberStoneCore.CardSets
 					new IncludeTask(EntityType.OP_DECK),
 					new FilterStackTask(SelfCondition.IsMinion),
 					new RandomTask(1, EntityType.STACK),
-					// Phase 8 wave 1: the minion leaves the opponent's deck (removeFromZone). Without it the entity stayed listed in
-					// the deck while on the board, and the fair search and the Rewind baseline faulted on the doubled entity.
+					// The minion leaves the opponent's deck, as with every other summon from a deck.
 					new SummonStackTask(true))
 			}));
 

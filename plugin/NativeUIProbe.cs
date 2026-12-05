@@ -155,11 +155,7 @@ internal static partial class NativeUIProbe
     {
         if (!ReferenceEquals(selectedProfile, LocalLadder.Profile))
             throw new InvalidOperationException("Native and ladder profiles differ");
-#if STANDARD_PROOF
-        CraftingLedgerRegistry.Current = null;
-#else
-        CraftingLedgerRegistry.Current = selectedProfile == null ? null : new LocalCraftingLedger(selectedProfile);
-#endif
+        BindSave(selectedProfile);
         Reports = reports ?? Reports;
         log = logger; runId = launchId;
         NativeShop.Initialize(harmony, logger);
@@ -173,7 +169,12 @@ internal static partial class NativeUIProbe
         NativeAchievements.Initialize(harmony, logger);
         NativeDungeonRunUI.Initialize(harmony, logger);
         NativeDungeonRunPicker.Initialize(harmony, logger);
+        NativeAdventureDriver.Initialize(harmony, logger);
+        NativeAdventureChooser.Initialize(harmony, logger);
+        NativeDungeonRunEditor.Initialize(harmony, logger);
         Hook(harmony, typeof(Options), "GetBoolImpl", nameof(OnboardingOption), new[] { typeof(Option), typeof(bool).MakeByRefType() });
+        Hook(harmony, typeof(TutorialDeathKnightDeckBuilding), "HasSeenTutorial", nameof(DeathKnightTipSeen), new[] { typeof(GameSaveKeySubkeyId) });
+        Hook(harmony, typeof(TutorialDeathKnightDeckBuilding), "SetTutorialSeen", nameof(MarkDeathKnightTipSeen), new[] { typeof(GameSaveKeySubkeyId) });
         Hook(harmony, typeof(BnetBarMenuButton), "UpdateHighlight", nameof(HiddenMenuHighlight), Type.EmptyTypes);
         publisher = NativeUIProjection.ResolvePublisher(typeof(NetCache));
         InitializeCosmetics(harmony);
@@ -269,8 +270,16 @@ internal static partial class NativeUIProbe
             finalizer: new HarmonyMethod(typeof(NativeUIProbe), nameof(FinishLocalReorder)));
         foreach (string name in new[] { "AddPendingDeckRename", "AddPendingDeckEdit" })
             Hook(harmony, typeof(CollectionManager), name, nameof(ReadOnly));
-        Hook(harmony, typeof(CollectionManagerDisplay), "CreateDeckFromClipboard", nameof(BlockDeckImport));
-        Hook(harmony, typeof(CollectionInputMgr), "PasteDeckInEditModeFromShareableDeck", nameof(BlockDeckImport));
+        Hook(harmony, typeof(CollectionManagerDisplay), "CreateDeckFromClipboard", nameof(PlanDeckCodeImport));
+        Hook(harmony, typeof(CollectionManagerDisplay), "OnDeckCreatedFromClipboard", nameof(ProjectImportedDeck));
+        harmony.Patch(Required(typeof(CollectionManagerDisplay), "CreateDeckFromClipboard"),
+            postfix: new HarmonyMethod(typeof(NativeUIProbe), nameof(TidyRefusedImport)));
+        harmony.Patch(Required(typeof(CollectionManagerDisplay), "Exit"),
+            prefix: new HarmonyMethod(typeof(NativeUIProbe), nameof(LeaveCollectionImportState)));
+        Hook(harmony, typeof(CollectionInputMgr), "PasteDeckInEditModeFromShareableDeck", nameof(BlockDeckEditPaste));
+        Hook(harmony, typeof(ShareableDeck), "ParseDataFromDeckString", nameof(FindPastedDeckCode));
+        harmony.Patch(Required(typeof(DeckOptionsMenu), "OnCopyButtonReleased"),
+            finalizer: new HarmonyMethod(typeof(NativeUIProbe), nameof(ObserveDeckCopy)));
         harmony.Patch(Required(typeof(DeckTrayDeckListContent), "ShouldDeckBoxesBeLocked"),
             prefix: new HarmonyMethod(typeof(NativeUIProbe), nameof(UnlockLocalDeckBoxSlots)));
         harmony.Patch(Required(typeof(CollectionDeckBoxVisual), "SetDeckID"),
@@ -290,6 +299,8 @@ internal static partial class NativeUIProbe
         Hook(harmony, typeof(CollectionDeckTray), "CompleteMyDeckButtonPress", nameof(BlockPersonalDeckCompletion), Type.EmptyTypes);
         foreach (string name in new[] { "DeleteDeck", "RenameDeck" }) Hook(harmony, typeof(Network), name, nameof(ReadOnly));
         NativeCrafting.Initialize(harmony, logger, Publish);
+        try { NativeArena.Initialize(harmony, logger); }
+        catch (Exception error) { NativeArena.Disable("patching failed", error); }
         NativeCollectionStatus.Initialize(harmony, logger);
         foreach (string name in new[] { "DeleteDeck", "RenameDeck" }) Hook(harmony, typeof(OfflineDataCache), name, nameof(ReadOnly));
         NativeRewardUI.Initialize(harmony, logger);
@@ -307,17 +318,25 @@ internal static partial class NativeUIProbe
         if (selectedProfile == null || !ReferenceEquals(selectedProfile, LocalLadder.Profile))
             throw new InvalidOperationException("Native and ladder profiles differ");
         if (active || attempted || ready) throw new InvalidOperationException("Native save bootstrap already started.");
-#if STANDARD_PROOF
-        CraftingLedgerRegistry.Current = null;
-#else
-        CraftingLedgerRegistry.Current = new LocalCraftingLedger(selectedProfile);
-#endif
+        BindSave(selectedProfile);
     }
 
     internal static void ResetStartupProfile()
     {
         if (active || attempted || ready) return;
+        BindSave(null);
+    }
+
+    // The crafting ledger and the Arena service act on the bound save: both are set and cleared together, here only.
+    private static void BindSave(LocalProfile selectedProfile)
+    {
+#if STANDARD_PROOF
         CraftingLedgerRegistry.Current = null;
+        ArenaServiceRegistry.Current = null;
+#else
+        CraftingLedgerRegistry.Current = selectedProfile == null ? null : new LocalCraftingLedger(selectedProfile);
+        ArenaServiceRegistry.Current = selectedProfile == null ? null : new ArenaService(selectedProfile, () => NpcWorldRuntime.Arena != null);
+#endif
     }
 
     private static MethodInfo Required(Type type, string name, Type[] args = null) =>
@@ -357,9 +376,15 @@ internal static partial class NativeUIProbe
         if (failure.Length != 0) return;
         // A block on the Dungeon Run picker's own path (entering, in ADVENTURE, on the way back) becomes its fallback to the HUB menu.
         if (NativeDungeonRunPicker.Recover(error)) { sceneWaiting = false; return; }
+        // The same for the retail adventure screens (the Solo Adventures chooser, the adventure driver).
+        if (NativeAdventureDriver.Recover(error) || NativeAdventureChooser.Recover(error)) { sceneWaiting = false; return; }
+        // A failure while a Build Deck editor session exists recovers it once (NativeDungeonRunEditor, design L).
+        if (NativeDungeonRunEditor.Recover(error)) { sceneWaiting = false; return; }
         failure = error.ToString(); ready = false; sceneWaiting = false;
         log.LogError("NATIVE_UI_BLOCKED " + failure); State("Blocked");
         NativeDungeonRunPicker.Blocked(); // the UI stops ticking: an open picker session (at the HUB) stands down
+        NativeAdventureDriver.Blocked();
+        NativeAdventureChooser.Blocked();
         ScreenCapture.CaptureScreenshot(Path.Combine(Reports, "native-ui-blocked.png"));
     }
     public static void Update(bool bridgeReady)
@@ -372,7 +397,7 @@ internal static partial class NativeUIProbe
             if (!active) { active = true; began = Time.realtimeSinceStartup; State("WaitingServices"); }
             if (!attempted)
             {
-                var required = new[] { "NetCache", "LoginManager", "Options", "Box", "AssetLoader", "EventTimingManager", "TrialCardManager", "CardBackManager", "CosmeticCoinManager", "GameSaveDataManager" };
+                var required = new[] { "NetCache", "LoginManager", "Options", "Box", "AssetLoader", "EventTimingManager", "TrialCardManager", "CardBackManager", "CosmeticCoinManager", "GameSaveDataManager" }; // DraftManager is Arena-only: never block startup on it
                 missing = string.Join(",", required.Where(name => Service(name) == null));
                 if (missing.Length != 0)
                 {
@@ -385,6 +410,12 @@ internal static partial class NativeUIProbe
             if (!ready) return;
             // First, so a subsystem below that throws every frame (each one recovered by the picker) cannot stop the way back.
             NativeDungeonRunPicker.Update();
+            NativeAdventureChooser.Update();
+            NativeAdventureDriver.Update();
+            // The Build Deck editor session: its recovery throws here (Fail) only when it cannot recover again.
+            NativeDungeonRunEditor.Update();
+            NativeArena.Update();
+            NativeArena.WatchSceneLoad();
             if (AtHome()) NativeHomeUI.UpdateJournal(Box.Get(), message => log.LogInfo(message), NativeHiddenEntries.Active);
             if (sceneWaiting && SplashScreen.Get() == null && !SceneMgr.Get().IsTransitioning() && SceneMgr.Get().GetMode() == target)
             {
@@ -459,8 +490,12 @@ internal static partial class NativeUIProbe
         bool stable = active && ready && !sceneWaiting && !SceneMgr.Get().IsTransitioning() && !NativeRewardUI.Active;
         if (LocalRewardPresentation.ShouldRouteFinishedToPicker(stable, Profile?.PendingRewardPresentation != null,
             Profile?.Pending != null, LocalLadder.Screen, SceneMgr.Get().GetMode() == SceneMgr.Mode.GAMEPLAY))
-            // A finished Dungeon Run fight returns to the hub, where the run screen reopens; ladder matches go to the picker.
-            Navigate(DungeonRunRuntime.TakeReturnToRunHub() ? SceneMgr.Mode.HUB : SceneMgr.Mode.TOURNAMENT);
+        {
+            // A finished Dungeon Run fight returns to the hub, where the run screen reopens (a retail adventure fight: where the
+            // adventure driver re-enters its playmat); ladder matches go to the picker. Both one-shots are taken.
+            bool combined = DungeonRunRuntime.TakeReturnToRunHub(), retail = RetailAdventureRuntime.TakeReturnToAdventure();
+            Navigate(combined || retail ? SceneMgr.Mode.HUB : SceneMgr.Mode.TOURNAMENT);
+        }
     }
 
     // The picker opens on the deck just played, also after a restart (lastSelectedId is session-only).
@@ -514,11 +549,13 @@ internal static partial class NativeUIProbe
             DuelsCardDenylist = new List<int>(), TavernBrawlCardDenylist = new List<int>(), ArenaCardDenylist = new List<int>(),
             VFXDenylist = new List<string>(), PetSkinsDenylist = new List<int>(), PetEventDenylist = new List<int>(),
             PetSkinsHSEnabled = true,
+            // Retail's packet default is on: Arena's header (choose your hero / card) and phase messages. The popups are marked seen (NativeArena).
+            EnableArenaPhaseMessages = true, EnableArenaPhaseMessageFTUXTracking = true,
             // Retail inferred 2 (medium confidence, docs/design/pet-xp.md). NativeMatch answers packets 68/67 and enforces the cap.
             MaxPetTreatsAllowedPerGame = NativeMatch.MaxPetTreatsPerGame
         };
         // Standard ranked and Standard Casual are playable (GameUtils.IsFormatPlayable); Wild stays visible but disabled.
-        features.Games.Tournament = true; features.Games.Casual = true; features.Games.RankedStandard = true; features.Games.RankedWild = false;
+        features.Games.Forge = true; features.Games.Tournament = true; features.Games.Casual = true; features.Games.RankedStandard = true; features.Games.RankedWild = false;
         features.Collection.Manager = true; features.Collection.Crafting = CraftingLedgerRegistry.Current != null;
         // Upgrades consume Normal copies through the same atomic crafting ledger.
         features.EnableUpgradeToGolden = CraftingLedgerRegistry.Current != null;
@@ -557,6 +594,8 @@ internal static partial class NativeUIProbe
         }
         Publish(headers);
         EnsurePreference(GameSaveKeyId.COLLECTION_MANAGER); EnsurePreference(GameSaveKeyId.PLAYER_FLAGS);
+        NativeArena.TryBootstrap();
+        SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_HAS_UNLOCKED_ARENA, 1L));
         SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_UNLOCKED_WILD, 1L));
         SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_HAS_SEEN_MASS_PACK_OPENING_TOOLTIP, Profile.SeenMassPackTooltip ? 1L : 0L));
         SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_HAS_COMPLETED_APPRENTICE, 1L));
@@ -571,6 +610,8 @@ internal static partial class NativeUIProbe
         if (!CollectionManager.Get().IsFullyLoaded()) throw new InvalidOperationException("Collection real ready callbacks did not complete");
         AddSupportedDisplayableSets(CollectionManager.Get(), own);
         CollectionManager.Get().OnInitialClientStateDeckContents(headers, contents);
+        // Build Deck's temporary ids are never projected; any band deck is a failed leave's (design B4, K6).
+        NativeDungeonRunEditor.Sweep("bootstrap");
         foreach (var pair in decks)
         {
             var native = CollectionManager.Get().GetDeck(pair.Key);
@@ -602,7 +643,7 @@ internal static partial class NativeUIProbe
             if (!active || auditingOriginal || !SceneMgr.IsInitialized() || LocalLadder.Screen == "Starting" || LocalLadder.Screen == "Playing") return false;
             var mode = SceneMgr.Get().GetMode();
             return mode == SceneMgr.Mode.LOGIN || mode == SceneMgr.Mode.COLLECTIONMANAGER
-                || mode == SceneMgr.Mode.PACKOPENING || mode == SceneMgr.Mode.TOURNAMENT;
+                || mode == SceneMgr.Mode.PACKOPENING || mode == SceneMgr.Mode.TOURNAMENT || mode == SceneMgr.Mode.DRAFT;
         }
     }
     internal static bool PreviewDefinitionContext
@@ -618,7 +659,8 @@ internal static partial class NativeUIProbe
     private static bool CorePlayable(string __0, ref bool __result)
     {
         if (!NativeUIProjection.ForcesCorePlayability(active, __0)
-            && !NativeUIProjection.ForcesTestPlayability(active, __0)) return true;
+            && !NativeUIProjection.ForcesTestPlayability(active, __0)
+            && !NativeUIProjection.ForcesHeroPlayability(active, __0)) return true;
         __result = true; return false;
     }
     private static bool CorePlayableDef(EntityDef __0, ref bool __result) => CorePlayable(__0?.GetCardId(), ref __result);
@@ -989,26 +1031,34 @@ internal static partial class NativeUIProbe
         displayable.Clear();
         displayable.AddRange(union);
         var wild = new HashSet<TAG_CARD_SET>(GameUtils.GetAllWildPlayableSets());
-        // Local decks are Standard (LocalDeckFormat): without server set-rotation timings no set is rotated offline, so
-        // every displayable set is Standard. An owned card outside it would read as Wild-only, so stop at boot instead.
+        // #87: the client must agree with the engine's Standard rule (NativeFormatWild hooks). An owned Standard card has to sit
+        // in a native Standard set and read Standard; an owned Wild (Basic/Classic) card in a native Wild set and read Wild.
+        // Any disagreement would let a Wild card into a Standard deck (or lock a Standard one out), so stop at boot instead.
         var standard = new HashSet<TAG_CARD_SET>(GameUtils.GetStandardSets());
-        var audit = new List<string> { "id\tsetInt\tsetName\tnativeFormat\trotated\tlegacy\tdisplayable\tallWildMembership\tstandardMembership" };
+        var audit = new List<string> { "id\tsetInt\tsetName\tnativeFormat\trotated\tlegacy\tdisplayable\tallWildMembership\tstandardMembership\tengineStandard\tnativeWildCard" };
         var missingOwned = new List<string>();
         foreach (string id in supportedIds)
         {
-            TAG_CARD_SET set = DefLoader.Get().GetEntityDef(id).GetCardSet();
+            EntityDef def = DefLoader.Get().GetEntityDef(id);
+            TAG_CARD_SET set = def.GetCardSet();
             bool inDisplayable = displayable.Contains(set), inWild = wild.Contains(set), inStandard = standard.Contains(set);
+            bool engineStandard = LocalCardCatalog.IsStandardId(id), nativeWildCard = GameUtils.IsWildCard(def);
             audit.Add(id + "\t" + (int)set + "\t" + set + "\t" + GameUtils.GetCardSetFormat(set) + "\t"
-                + GameUtils.IsSetRotated(set) + "\t" + GameUtils.IsLegacySet(set) + "\t" + inDisplayable + "\t" + inWild + "\t" + inStandard);
-            if (owned.TryGetValue(id, out int count) && count > 0 && !inStandard)
-                missingOwned.Add(id + " set=" + set);
+                + GameUtils.IsSetRotated(set) + "\t" + GameUtils.IsLegacySet(set) + "\t" + inDisplayable + "\t" + inWild + "\t" + inStandard
+                + "\t" + engineStandard + "\t" + nativeWildCard);
+            // A Standard card the client calls Wild would lock it out of decks: stop at boot. A Wild card the client calls
+            // Standard only weakens the native editor's refusal (the save still refuses it at Play), so it is logged.
+            if (owned.TryGetValue(id, out int count) && count > 0 && engineStandard && (!inStandard || nativeWildCard))
+                missingOwned.Add(id + " set=" + set + " standard");
+            else if (count > 0 && !engineStandard && (!inWild || inStandard || !nativeWildCard))
+                log.LogWarning("NATIVE_FORMAT_WILD_MISMATCH id=" + id + " set=" + set + " inWild=" + inWild + " inStandard=" + inStandard + " nativeWild=" + nativeWildCard);
         }
         audit.Add("#displayableSets\t" + string.Join(",", displayable.Select(set => (int)set + ":" + set)));
         audit.Add("#allWildSets\t" + string.Join(",", wild.OrderBy(set => (int)set).Select(set => (int)set + ":" + set)));
         audit.Add("#standardSets\t" + string.Join(",", standard.OrderBy(set => (int)set).Select(set => (int)set + ":" + set)));
         File.WriteAllLines(Path.Combine(Reports, "native-card-set-audit.tsv"), audit);
         if (missingOwned.Count != 0)
-            throw new InvalidOperationException("Owned supported cards absent from native Standard aggregate: " + string.Join(",", missingOwned));
+            throw new InvalidOperationException("Owned cards whose native format disagrees with the engine (#87): " + string.Join(",", missingOwned));
     }
 
     internal static void PublishResultsMedal() => PublishMedal();
@@ -1204,7 +1254,7 @@ internal static partial class NativeUIProbe
             if (!NativeUIProjection.AllowedCache(type.Name))
             {
                 // During the Dungeon Run picker an unknown batch is its fallback to the HUB menu, not a block.
-                if (!NativeDungeonRunPicker.RefuseCache(type))
+                if (!NativeDungeonRunPicker.RefuseCache(type) && !NativeAdventureDriver.RefuseCache(type) && !NativeAdventureChooser.RefuseCache(type))
                     Fail(new InvalidOperationException("Unknown cache batch: " + type.FullName + "\n" + Environment.StackTrace));
                 return false;
             }
@@ -1217,7 +1267,8 @@ internal static partial class NativeUIProbe
         if (!active) return true;
         if (cache.TryGetValue(__0, out object dto)) Publish(dto);
         // On the Dungeon Run picker's path a missing cache is its fallback to the HUB menu, as for an unknown batch.
-        else if ((__0 != typeof(NetCache.NetCacheCollection) || ready) && !NativeDungeonRunPicker.RefuseCache(__0))
+        else if ((__0 != typeof(NetCache.NetCacheCollection) || ready) && !NativeDungeonRunPicker.RefuseCache(__0)
+            && !NativeAdventureDriver.RefuseCache(__0) && !NativeAdventureChooser.RefuseCache(__0))
             Fail(new InvalidOperationException("Missing local cache: " + __0.FullName));
         return false;
     }
@@ -1229,7 +1280,11 @@ internal static partial class NativeUIProbe
         if (!ready) return false;
         try
         {
-            if (CollectionManager.Get().GetDecks().Count != decks.Count) return false;
+            // Build Deck (design B2): the temporary deck is native only; a band deck with no session is a failed leave's.
+            if (!NativeDungeonRunEditor.Active) NativeDungeonRunEditor.Sweep("collection deck check");
+            if (DungeonRunEditor.NonBandCount(CollectionManager.Get().GetDecks().Keys) != decks.Count) return false;
+            long runBuild = NativeDungeonRunEditor.TempId;
+            if (runBuild != 0 && CollectionManager.Get().GetDeck(runBuild)?.NetworkContentsLoaded() != true) return false;
             foreach (long id in decks.Keys) ValidateNative(CollectionManager.Get().GetDeck(id));
             __result = true;
         }
@@ -1444,9 +1499,27 @@ internal static partial class NativeUIProbe
             var local = ValidateNative(native);
             selected = native.ID + "|" + native.Name + "|" + native.HeroCardID + "|" + string.Join(",", native.GetCardsWithCardID().OrderBy(id => id));
             LocalCustomDeck custom = Profile.GetDraft(native.ID);
+            var wild = custom == null ? Array.Empty<string>() : Profile.WildCards(custom.Id);
+            string format = custom?.Format ?? LocalProfile.StandardFormat;
+            if (format != LocalProfile.StandardFormat) {
+                log.LogInfo("NATIVE_PICKER_FORMAT_REFUSED deck=" + custom.Id + " format=" + format);
+                DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
+                    m_headerText = NativeStandardText.FormatDeckHeader, m_text = NativeStandardText.FormatDeckBody(format),
+                    m_responseDisplay = AlertPopup.ResponseDisplay.OK
+                });
+                return;
+            }
+            if (wild.Count != 0) {
+                log.LogInfo("NATIVE_PICKER_WILD_REFUSED deck=" + custom.Id + " cards=" + string.Join(",", wild));
+                DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
+                    m_headerText = NativeStandardText.WildDeckHeader, m_text = NativeStandardText.WildDeckBody(wild),
+                    m_responseDisplay = AlertPopup.ResponseDisplay.OK
+                });
+                return;
+            }
             if (custom != null && !Profile.IsDeckComplete(custom.Id)) {
                 DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
-                    m_headerText = "Incomplete deck", m_text = "Acquire missing cards and complete this deck before playing.",
+                    m_headerText = NativeStrings.Get("GLUE_INCOMPLETE_DECK_HEADER", "Incomplete deck"), m_text = "Acquire missing cards and complete this deck before playing.",
                     m_responseDisplay = AlertPopup.ResponseDisplay.OK
                 });
                 return;
@@ -1475,6 +1548,14 @@ internal static partial class NativeUIProbe
         {
             if (__instance.IsInStateWithButtons() && DialogManager.Get()?.ShowingDialog() != true)
                 NativeDungeonRunPicker.Open(); // the native class picker with no run, else the dialog over the HUB
+            return false;
+        }
+        // Solo Adventures on the Modes face: routed here the same way, so home.modes keeps every retail route blocked.
+        if (AtHome() && __instance != null && __0 != null && __instance.m_GameModesButton != null
+            && __0.GetElement() == __instance.m_GameModesButton && NativeAdventureChooser.HomeReady)
+        {
+            if (__instance.IsInStateWithButtons() && DialogManager.Get()?.ShowingDialog() != true)
+                NativeAdventureChooser.Open();
             return false;
         }
         return true;
@@ -1541,6 +1622,7 @@ internal static partial class NativeUIProbe
         NativeHomeControl control = button == Box.ButtonType.TRADITIONAL ? NativeHomeControl.Traditional
             : button == Box.ButtonType.COLLECTION ? NativeHomeControl.Collection
             : button == Box.ButtonType.OPEN_PACKS ? NativeHomeControl.OpenPacks
+            : button == Box.ButtonType.ARENA ? NativeHomeControl.Arena
             : button == Box.ButtonType.STORE ? NativeHomeControl.Store
             : NativeHomeControl.Unsupported;
         NativeMenuTarget route = NativeMenuFlow.HomeRoute(control);
@@ -1550,6 +1632,7 @@ internal static partial class NativeUIProbe
             CollectionManager.Get().NotifyOfBoxTransitionStart();
             Navigate(SceneMgr.Mode.COLLECTIONMANAGER);
         }
+        else if (route == NativeMenuTarget.Arena) Navigate(SceneMgr.Mode.DRAFT);
         else if (route == NativeMenuTarget.Pack) Navigate(SceneMgr.Mode.PACKOPENING);
         else if (route == NativeMenuTarget.LocalShop) { } // NativeShop raised this press after opening the local shop.
         else if (route == NativeMenuTarget.DungeonRun) NativeDungeonRunPicker.Open(); // native class picker, or the HUB dialog
@@ -1572,7 +1655,7 @@ internal static partial class NativeUIProbe
         return code;
     }
     private static bool CollectionExitLoggedIn() => NativeMenuFlow.CollectionExitAllowed(
-        Network.IsLoggedIn(), active, SceneMgr.Get().GetPrevMode() == SceneMgr.Mode.TOURNAMENT);
+        Network.IsLoggedIn(), active, SceneMgr.Get().GetPrevMode() == SceneMgr.Mode.TOURNAMENT, NativeDungeonRunEditor.Leaving);
     private static bool PackDisconnect()
     {
         if (!active) return true;
@@ -1586,13 +1669,15 @@ internal static partial class NativeUIProbe
         if (!AtHome() || __instance == null) return;
         __instance.DisableAllButtons();
         __instance.SetBoxButtonInteractions(true, __instance.m_PlayButton, true);
+        __instance.SetBoxButtonInteractions(NativeArena.HomeEntryAvailable, __instance.m_ArenaButton, true);
         __instance.SetButtonEnabled(true, __instance.m_OpenPacksButton);
         __instance.SetButtonEnabled(true, __instance.m_CollectionButton);
         NativeHiddenEntries.Apply(__instance);
         NativeHomeUI.EnableDungeonRun(__instance); // after Apply's DisableMode: frees only the Fan-made modes press
+        NativeHomeUI.EnableSoloAdventures(__instance); // the Modes face opens Solo Adventures (retail adventures available)
         NativeHomeUI.RefreshDrawer(__instance, Profile.UnopenedPacks, message => log.LogInfo(message));
         NativeShop.RefreshHomeStore();
-        if (report) log.LogInfo("NATIVE_MENU home enabled=TRADITIONAL,OPEN_PACKS,COLLECTION; unsupported modes disabled with backlog tooltips; journal hidden");
+        if (report) log.LogInfo("NATIVE_MENU home enabled=TRADITIONAL,ARENA,OPEN_PACKS,COLLECTION; unsupported modes disabled with backlog tooltips; journal hidden");
     }
 
     public static void Navigate(SceneMgr.Mode mode)
@@ -1600,12 +1685,20 @@ internal static partial class NativeUIProbe
         try
         {
             if (!ready || sceneWaiting || replayRunning || LocalLadder.Screen == "Playing" || LocalLadder.Screen == "Starting") return;
+            mode = NativeArena.NavigationTarget(mode);
             if (!NativeResultsUI.CanNavigate(mode == SceneMgr.Mode.HUB)) return;
             // ADVENTURE only for the Dungeon Run picker's own entry (borrowed dungeon-crawl screens, NativeDungeonRunPicker).
-            bool adventure = mode == SceneMgr.Mode.ADVENTURE && NativeDungeonRunPicker.Entering;
+            bool adventure = mode == SceneMgr.Mode.ADVENTURE
+                && (NativeDungeonRunPicker.Entering || NativeAdventureDriver.Entering || NativeAdventureChooser.Entering);
             if (mode != SceneMgr.Mode.HUB && mode != SceneMgr.Mode.PACKOPENING && mode != SceneMgr.Mode.COLLECTIONMANAGER
-                && mode != SceneMgr.Mode.TOURNAMENT && !adventure)
+                && mode != SceneMgr.Mode.TOURNAMENT && mode != SceneMgr.Mode.DRAFT && !adventure)
                 throw new ArgumentException("Unsupported native UI target");
+            // Arena refused (its notice is up): from HUB stay put; from anywhere else (the post-game route) go home, never strand.
+            if (mode == SceneMgr.Mode.DRAFT && !NativeArena.PrepareScene())
+            {
+                if (SceneMgr.Get().GetMode() == SceneMgr.Mode.HUB) return;
+                mode = SceneMgr.Mode.HUB;
+            }
             if (mode == SceneMgr.Mode.PACKOPENING)
             {
                 if (Profile.PackRevealPending) RememberPendingReceipt();
@@ -1617,6 +1710,8 @@ internal static partial class NativeUIProbe
             else replayArmed = false;
             if (mode == SceneMgr.Mode.TOURNAMENT)
             {
+                // No Build Deck temporary deck can be selected there (design B3, K6).
+                NativeDungeonRunEditor.Sweep("before TOURNAMENT");
                 PublishMedal();
                 if (lastSelectedId != 0) Options.Get().SetLong(Option.LAST_CUSTOM_DECK_CHOSEN, lastSelectedId);
             }
@@ -1628,6 +1723,21 @@ internal static partial class NativeUIProbe
             else Processor.QueueJob(transition);
         }
         catch (Exception error) { Fail(error); }
+    }
+    // Leaves a scene that never finished loading through the client's own navigation: retail itself calls SetNextMode(HUB)
+    // mid-load when Arena turns out disabled (DraftDisplay.OnNetCacheReady, DraftManager.OnError). Null, or why it cannot.
+    internal static string LeaveStuckScene(SceneMgr.Mode stuck, SceneMgr.Mode destination)
+    {
+        if (!ready || failure.Length != 0) return "native UI is not ready";
+        if (!SceneMgr.IsInitialized()) return "SceneMgr is missing";
+        var scene = SceneMgr.Get();
+        if (scene.GetMode() != stuck) return "the scene is " + scene.GetMode();
+        if (scene.IsModeRequested(SceneMgr.Mode.FATAL_ERROR)) return "a fatal error is pending";
+        if (scene.GetNextMode() != SceneMgr.Mode.INVALID) return "the client already requested " + scene.GetNextMode();
+        target = destination; sceneWaiting = true; sceneBegan = Time.realtimeSinceStartup;
+        State("Leaving:" + stuck + "->" + destination);
+        scene.SetNextMode(destination);
+        return null;
     }
     private static IEnumerator<IAsyncJobResult> StageScene(SceneMgr.Mode mode)
     {
@@ -2045,9 +2155,40 @@ internal static partial class NativeUIProbe
         PublishBoosters();
         State("RevealComplete:ready for next pack");
     }
+    private static int onboardingReads, onboardingUnseen, dkReads;
+    private static string lastUnseen;
+    private static readonly List<string> dkShown = new List<string>();
+    internal static object TipsState() => new Dictionary<string, object>
+    {
+        ["onboardingReads"] = onboardingReads, ["onboardingUnseen"] = onboardingUnseen,
+        ["lastUnseen"] = lastUnseen, ["dkReads"] = dkReads, ["dkShown"] = dkShown.ToArray(), ["dkSeenMask"] = Profile?.SeenDeathKnightTips ?? 0
+    };
+    private static bool DeathKnightTipSeen(GameSaveKeySubkeyId __0, ref bool __result)
+    {
+        if (!IsolatedLaunch || Profile == null) return true;
+        string name = __0.ToString();
+        int bit = NativeUIProjection.DeathKnightTipBit(name);
+        if (bit < 0) return true;
+        dkReads++;
+        __result = Profile.SeenDeathKnightTip(bit);
+        if (!__result && !dkShown.Contains(name)) dkShown.Add(name);
+        return false;
+    }
+    private static bool MarkDeathKnightTipSeen(GameSaveKeySubkeyId __0)
+    {
+        if (!IsolatedLaunch || Profile == null) return true;
+        int bit = NativeUIProjection.DeathKnightTipBit(__0.ToString());
+        if (bit < 0) return true;
+        try { Profile.MarkDeathKnightTipSeen(bit); }
+        catch (Exception error) { log.LogWarning("NATIVE_UI DK tutorial flag not saved: " + error.Message); }
+        return false;
+    }
     private static bool OnboardingOption(Option option, ref bool val, ref bool __result)
     {
-        if (!NativeUIProjection.TryGetOnboardingOption(IsolatedLaunch, option.ToString(), out bool value)) return true;
+        string name = option.ToString();
+        if (!NativeUIProjection.TryGetOnboardingOption(IsolatedLaunch, name, out bool value)) return true;
+        onboardingReads++;
+        if (!value && name != "IN_RANKED_PLAY_MODE") { onboardingUnseen++; lastUnseen = name; }
         val = value;
         __result = true;
         return false;
@@ -2064,8 +2205,11 @@ internal static partial class NativeUIProbe
         // The Dungeon Run picker's two borrowed adventure keys are answered too, only while it requests them or is on its
         // borrowed screens (empty: a new run).
         bool valid = __0 != null && __0.Count > 0
-            && __0.All(k => NativeUIProjection.AllowedPreference(k.ToString()) || NativeDungeonRunPicker.AllowsKey(k));
+            && __0.All(k => NativeUIProjection.AllowedPreference(k.ToString()) || NativeDungeonRunPicker.AllowsKey(k)
+                || NativeAdventureDriver.AllowsKey(k) || NativeAdventureChooser.AllowsKey(k));
         bool picker = NativeDungeonRunPicker.ClaimRequest(__0, valid); // the picker's own request: a refusal is its fallback
+        picker |= NativeAdventureDriver.ClaimRequest(__0, valid);
+        picker |= NativeAdventureChooser.ClaimRequest(__0, valid);
         if (valid) foreach (var key in __0) EnsurePreference(key);
         else if (!picker)
             Fail(new InvalidOperationException("Unknown preference request: " + string.Join(",", __0 ?? new List<GameSaveKeyId>())));
@@ -2076,15 +2220,15 @@ internal static partial class NativeUIProbe
         if (!active) return true;
         bool valid = __0 != null && __0.Count > 0 && __0.All(r => r != null
             && (NativeUIProjection.AllowedPreferenceSave(r.Key.ToString(), r.Subkey.ToString(), r.Long_Values)
-                || NativeDungeonRunPicker.AllowsSave(r.Key, r.Subkey)));
-        if (__0 != null) foreach (var request in __0) NativeDungeonRunPicker.NoteSave(request, valid);
+                || NativeDungeonRunPicker.AllowsSave(r.Key, r.Subkey) || NativeAdventureDriver.AllowsSave(r.Key, r.Subkey)));
+        if (__0 != null) foreach (var request in __0) { NativeDungeonRunPicker.NoteSave(request, valid); NativeAdventureDriver.NoteSave(request, valid); }
         try
         {
             if (valid) foreach (var request in __0)
             {
                 EnsurePreference(request.Key);
                 // The mass-opening tooltip's "seen" flag lives in this save; a failed write only means it shows again next start.
-                if (request.Key == GameSaveKeyId.PLAYER_FLAGS)
+                if (request.Key == GameSaveKeyId.PLAYER_FLAGS && request.Subkey == GameSaveKeySubkeyId.PLAYER_FLAGS_HAS_SEEN_MASS_PACK_OPENING_TOOLTIP)
                     try { Profile.MarkMassPackTooltipSeen(); }
                     catch (Exception error) { log.LogWarning("NATIVE_UI mass pack tooltip flag not saved: " + error.Message); }
                 SaveLocal(request);
@@ -2229,6 +2373,7 @@ internal static partial class NativeUIProbe
             string card = entity.GetCardId();
             int zone = entity.GetTag(GAME_TAG.ZONE);
             if (string.IsNullOrEmpty(card) || (zone != 1 && zone != 4 && !(zone == 3 && entity.GetControllerId() == 1))) continue;
+            if (match.IsGhostActor(entity.GetEntityId())) continue; // a retired or burned card's old actor: its engine card has a fresh actor
             if (!NativeUIProjection.TryResolveVisibleEngineEntity(card, match.EngineReturnId(entity.GetEntityId()), id =>
                 match.Game.IdEntityDic.ContainsKey(id) ? match.Game.IdEntityDic[id] : null,
                 id => match.TransportCardId(entity.GetEntityId(), id), out SabberStoneCore.Model.Entities.IPlayable engine))
@@ -2295,6 +2440,7 @@ internal static partial class NativeUIProbe
         {
             string cardId = entity.GetCardId();
             if (string.IsNullOrEmpty(cardId)) { hiddenSkipped++; continue; }
+            if (match.IsGhostActor(entity.GetEntityId())) { hiddenSkipped++; continue; } // a retired or burned card's old actor
             if (!NativeUIProjection.TryResolveVisibleEngineEntity(cardId, match.EngineReturnId(entity.GetEntityId()), id =>
                 match.Game.IdEntityDic.ContainsKey(id) ? match.Game.IdEntityDic[id] : null,
                 id => match.TransportCardId(entity.GetEntityId(), id), out SabberStoneCore.Model.Entities.IPlayable engineEntity))

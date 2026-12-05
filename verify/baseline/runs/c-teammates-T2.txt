@@ -63,11 +63,11 @@ PASS A8 a new WARLOCK Rikkar run's teammate pool is its five scripted teammates 
 PASS A8 a new WARRIOR Rikkar run's teammate pool is its five scripted teammates and its companion TRLA_172 (phase 7 D: start-of-game-draw, admitted)  (TRLA_172,TRLA_173,TRLA_174,TRLA_175,TRLA_176,TRLA_177)
 PASS A9 no teammate is still unscripted (phase 7 D scripted the nine companions); every one is admitted for the run player
 PASS A10 the validator passes the shipped data (teammate table, registry)
-PASS E1 TRLA_149 Ghastcoiler: its Deathrattle summons 2 random Deathrattle minions (scripted, through the run's generation filter)  (CFM_120,ICC_025)
+PASS E1 TRLA_149 Ghastcoiler: its Deathrattle summons 2 random Deathrattle minions (scripted, through the run's generation filter)  (BRM_027,ICC_027)
 PASS E2 deterministic: the same run seed summons the same two
 PASS E3 with TRLA_114 (Deathrattles two extra times) three Deathrattles summon 6: the board (shrine + 6) is full  (7)
 PASS E4 a full board at its death: its own slot is the only one free, one minion is summoned
-PASS E5 TRLA_150 Bloodwash Medic: Rush; its Overkill adds 3 healing spells (spells that restore Health, through the run's generation filter)  (AT_048,ULD_272,DAL_350)
+PASS E5 TRLA_150 Bloodwash Medic: Rush; its Overkill adds 3 healing spells (spells that restore Health, through the run's generation filter)  (AT_048,ULD_135,CS2_089)
 PASS E6 no kill, no Overkill: nothing is added
 PASS E7 TRLA_151 Bwonsamdi's Keeper: every minion (both sides, the run shrine included) is restored to full Health; heroes are not  (0 0 0)
 PASS E8 with TRLA_147 the friendly Yeti is healed, the damaged enemy Yeti takes its missing 2 instead (1 left), the undamaged Ogre takes nothing  (0 1 0)
@@ -103,7 +103,7 @@ PASS O15 no spell left in the deck: nothing is drawn
 PASS O16 the boss's spell draws nothing for the owner
 PASS O17 with TRLA_187 a Frostbolt is cast twice (6 to the boss's hero) and one spell is drawn  (30->24 deck 2)
 PASS O18 TRLA_193 Raging Contender: Rush (it attacks the Ogre the turn it is played; 8 kills it, the Ogre's 6 kills it)
-PASS O19 its Deathrattle fills the board with random Pirates (scripted, the run's generation filter): shrine + 6  (GVG_025,CORE_NEW1_022,GIL_681,TRL_126,NEW1_024,GVG_025)
+PASS O19 its Deathrattle fills the board with random Pirates (scripted, the run's generation filter): shrine + 6  (ICC_018,CORE_NEW1_022,GVG_070,TRL_126,NEW1_025,ICC_018)
 PASS O20 with TRLA_106 Bottled Terror the Pirates have Stealth (the shrine's aura), the shrine does not
 PASS O21 with Totem of the Dead the second Deathrattle meets a full board: still shrine + 6
 PASS S1 TRLA_157 Leap Frog: 3 to a random enemy minion, repeated on each kill: three 1-Health minions all die
@@ -115,7 +115,7 @@ PASS S6 TRLA_158 Overcharged Totem: after the owner Overloads, 2 to every enemy 
 PASS S7 with Krag'wa's Lure (TRLA_109) the same Overload gives the owner's minions +1 Attack (the Totem 0 -> 1)
 PASS S8 the boss's Overload does nothing for the Totem
 PASS S9 TRLA_160's Overload on the boss does not set off the owner's Totem
-PASS S10 TRLA_159 Croak Jouster: not Overloaded, a Discover of 3 spells  (UNG_817,FP1_025,LOOT_344)
+PASS S10 TRLA_159 Croak Jouster: not Overloaded, a Discover of 3 spells  (UNG_817,GIL_586,LOOT_344)
 PASS S11 one is kept
 PASS S12 Overloaded (Overload owed this turn): all 3 spells are kept, no choice  (3)
 PASS S13 with TRLA_154 three Discovers, each picked  (3 3)
@@ -123,7 +123,7 @@ PASS S14 with TRLA_154 and locked Overloaded crystals, 3 Battlecries keep 9 spel
 PASS S15 TRLA_160 Naga Tonguelasher: the boss owes 3 Overload
 PASS S16 on the boss's next turn 3 of its Mana Crystals are locked  (locked 3 remaining 7/10)
 PASS S17 with Battle Totem two Battlecries: the boss owes 6
-PASS S18 TRLA_161 War Heralder: Rush; Overkill adds 3 random Shaman spells (scripted, the run's generation filter)  (CFM_313,ULD_181,GVG_029)
+PASS S18 TRLA_161 War Heralder: Rush; Overkill adds 3 random Shaman spells (scripted, the run's generation filter)  (CFM_310,ULD_181,GVG_038)
 PASS S19 with Krag'wa's Grace (TRLA_155) they cost (2) less, floor (0)
 PASS W1 TRLA_181 Ravenous Familiar: Rush; Overkill discards the lowest-Cost card (Frostbolt 2) and draws a card (the Wisp)  (GRAVEYARD)
 PASS W2 with TRLA_178 the Overkill's discard summons a random Demon  (AT_021)
@@ -135,16 +135,16 @@ PASS W7 TRLA_183 Warp Stalker: Stealth; played after the Hero Power (Life Tap) w
 PASS W8 the Hero Power is used four more times this turn (4 Life Taps: 8 damage, 4 draws)  (4 28->20)
 PASS W9 Silenced, the next use spends it
 PASS W10 with TRLA_179 three Life Taps on the owner's turn hit the boss's hero (6), not the owner's: no Blood Portal spell  (30->30 boss 30->24)
-PASS W11 TRLA_184 Dark Diviner: the hand is filled with random spells (8 beside the two Wisps; scripted, the run's generation filter)  (DRG_219,LOE_115,CORE_CS1_130,GVG_047,AT_061,LOOT_204,EX1_345,DRG_311)
+PASS W11 TRLA_184 Dark Diviner: the hand is filled with random spells (8 beside the two Wisps; scripted, the run's generation filter)  (DAL_769,LOOT_060,CORE_CS2_009,ICC_054,AT_060,LOOT_333,EX1_533,EX1_137)
 PASS W12 spells of more than one class (the text names none)
 PASS W13 deterministic: the same run seed fills the same spells
-PASS W14 TRLA_185 Blood Portal: the owner's hero takes damage (Life Tap) -> a random Warlock spell (scripted, the run's generation filter)  (OG_114)
-PASS W15 Hellfire hits both heroes: one spell (the owner's hero), none for the boss's  (CS2_063)
+PASS W14 TRLA_185 Blood Portal: the owner's hero takes damage (Life Tap) -> a random Warlock spell (scripted, the run's generation filter)  (NEW1_003)
+PASS W15 Hellfire hits both heroes: one spell (the owner's hero), none for the boss's  (CS2_062)
 PASS W16 on the boss's turn its Fireball on the owner's hero adds one
-PASS W17 with TRLA_113 a Frostbolt paid with 2 Health adds nothing (paying Health is not damage)  (15->13 hand 0)
+PASS W17 with TRLA_113 a Frostbolt paid with 2 Health adds nothing (paying Health is not damage)  (16->14 hand 0)
 PASS W18 with TRLA_179 dormant the Life Tap hits the owner's hero: a spell
 PASS W19 revived, Hir'eek's Hunger sends the Life Tap to the boss: no spell  (28->28 CS2_231)
-PASS X1 TRLA_173 Redcrest Rocker: Rush; Overkill Discovers a Dragon (3 Dragons offered)  (TIME_045,BRM_024,EX1_561)
+PASS X1 TRLA_173 Redcrest Rocker: Rush; Overkill Discovers a Dragon (3 Dragons offered)  (TIME_045,BRM_020,EX1_572)
 PASS X2 one is kept
 PASS X3 with TRLA_171 the Rocker can attack again after its Overkill; now beside a Dragon, all 3 Dragons are kept  (True 3)
 PASS X4 TRLA_174 Ironhorn Drummer: on the owner's turn the owner's minions stop at 1 Health (Wisp 1, Yeti 2, the 2-Health shrine 1, awake); the boss's Wisp dies  (1 2 1)

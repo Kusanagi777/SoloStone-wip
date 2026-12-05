@@ -46,6 +46,12 @@ namespace SabberStoneCore.Enchants
 
 		public ISimpleTask OverkillTask { get; set; }
 
+		/// <summary>Honorable Kill (cards wave 5, Actions/HonorableKillRules): runs when this deals exactly lethal damage to a minion.</summary>
+		public ISimpleTask HonorableKillTask { get; set; }
+
+		/// <summary>Frenzy (cards wave 5, Actions/FrenzyRules): runs the first time the minion survives damage.</summary>
+		public ISimpleTask FrenzyTask { get; set; }
+
 		internal static Power OneTurnStealthEnchantmentPower =>
 			new Power
 			{

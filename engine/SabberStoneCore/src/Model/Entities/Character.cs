@@ -344,11 +344,12 @@ namespace SabberStoneCore.Model.Entities
 		public int TakeDamage(IPlayable source, int damage, bool combat = false, bool outgoingApplied = false)
 		{
 			Game game = Game;
+			using var damageHit = _history ? game.PowerHistory.DamageHit() : null;
 			var hero = this as Hero;
             bool lightcaller = combat && source is Hero attackingHero && attackingHero.Weapon?.Card.Id == "BE_000"
                 || source is Weapon weaponSource && weaponSource.Card.Id == "BE_000";
 			var minion = this as Minion;
-            if (!outgoingApplied) damage = Actions.CombatRules.Outgoing(source, damage);
+            if (!outgoingApplied) damage = Actions.Wave6Rules.Outgoing(source, this, Actions.CombatRules.Outgoing(source, damage));
             if (Actions.CombatRules.PreventsFire(source.Card.Type, source.Card[GameTag.SPELL_SCHOOL], this)) return 0;
 
 			if (minion != null && (minion.Zone.Type != Enums.Zone.PLAY || minion.Untouchable))
@@ -365,11 +366,29 @@ namespace SabberStoneCore.Model.Entities
 			if (hero != null && damage > 0 && !IsImmune && CardSets.DungeonRun.DungeonRunShrines.HungerRedirect(hero) is Hero enemy)
 				return CardSets.DungeonRun.DungeonRunShrines.Redirect(enemy, source, damage);
 
+			// VAC_501 Aranna (cards wave 5): damage her owner's hero takes on that turn goes to a random enemy (TouristRules).
+			if (hero != null && damage > 0 && !IsImmune && Actions.TouristRules.AranaRedirect(hero) is ICharacter aranaTarget)
+				return Actions.TouristRules.Redirect(aranaTarget, source, damage);
+
+			// SW_091t4 Blightborn Tamsin (cards wave 5): damage her owner's hero takes on its owner's turn damages the enemy hero instead.
+			if (hero != null && damage > 0 && !IsImmune && Actions.QuestlineRules.BlightbornRedirect(hero) is Hero blightborn)
+				return Actions.TouristRules.Redirect(blightborn, source, damage);
+
 			// ULDA_714 In the Face (phase 8 family 06): "Heroes take double damage" (EncounterRules.HeroDamageDouble), before the cap below.
-			if (hero != null && damage > 0) damage = Actions.EncounterRules.HeroDamageTaken(hero, damage);
+			if (hero != null && damage > 0) damage = Actions.EncounterRules.HeroDamageTaken(hero, Actions.EncounterRules.VoidtouchedExtra(hero, damage));
 
 			// LOE_119 Animated Armor (phase 8 family 02): "Your hero can only take 1 damage at a time" (EncounterRules.HeroDamageCap).
 			if (hero != null && damage > 1) damage = Actions.EncounterRules.CapHeroDamage(hero, damage);
+			// YOP_035 Moonfang (cards wave 4): "Can only take 1 damage at a time."
+			if (minion != null && damage > 1 && minion.Card.Id == "YOP_035" && !minion.IsSilenced) damage = 1;
+			// TTN_858 Amitus, the Peacekeeper (cards wave 5): "Your minions can't take more than 2 damage at a time."
+			if (minion != null && damage > 2 && Actions.TitanRules.CapsDamage(minion)) damage = 2;
+			// AV_146 The Immovable Object (cards wave 6): the hero takes half damage, rounded up.
+			if (hero != null && damage > 0 && Actions.Wave6Rules.HalvesHeroDamage(hero)) damage = (damage + 1) / 2;
+			// VAC_527 Draconic Delicacy (cards wave 6): "Can only take 1 damage at a time."
+			if (minion != null && damage > 1 && Actions.Wave6Rules.CapsDamage(minion)) damage = 1;
+			// REV_337 Riot! (cards wave 6): the minions of its controller cannot be reduced below 1 Health this turn.
+			if (minion != null && damage > 0 && Actions.Wave6Rules.FloorsHealth(minion)) damage = System.Math.Min(damage, System.Math.Max(0, minion.Health - 1));
 
 			using var damageHistory = _history ? game.PowerHistory.EffectSource(source, this) : null;
             using var visual = _history && !combat ? game.PowerHistory.Visual(game,
@@ -412,6 +431,7 @@ namespace SabberStoneCore.Model.Entities
 			// Predamage triggers (e.g. Ice Block)
 			if (Events.HasSubscribers<PreDamageEvent>())
 			{
+                using var preReactionHistory = _history ? game.PowerHistory.DamageReaction() : null;
 				Events.Raise(new PreDamageEvent(this));
 				game.ProcessTasks();
 				amount = game.CurrentEventData.EventNumber;
@@ -470,7 +490,10 @@ namespace SabberStoneCore.Model.Entities
             bool healthReplaced = Actions.HealingRules.ReplaceHealthLoss(hero, amount);
             int healthBefore = Health;
             bool fatalCandidate = !ToBeDestroyed && Health > 0;
-            var poisonSource = minion != null && amount > 0 && !ToBeDestroyed
+            bool woundMarked = minion != null && NativeTags.ContainsKey(Actions.HealingRules.DamageWound);
+            // A rescue may be followed by another hit before the death check settles the old wound.
+            if (woundMarked && fatalCandidate) minion.ClearPendingDeathCause();
+            var poisonSource = minion != null && amount > 0 && (!ToBeDestroyed || woundMarked)
                 ? PoisonousDamageSource(source, combat) : null;
             if (!healthReplaced)
                 using (game.Facts.SuppressHealth()) SetDamage(Actions.DamageArithmetic.Add(Damage, amount), poisonSource == null);
@@ -485,7 +508,8 @@ namespace SabberStoneCore.Model.Entities
 				Actions.QuestRules.DamageResolved(source.Controller, new DamageResolvedFact(source, this, dealt));
 
             // Resolve the keyword before damage reactions can silence the source or test survival.
-            if (minion != null && Damage - damageBefore > 0 && !ToBeDestroyed
+            // A Poisonous hit also ends a damage-only wound (clears the mark): the death becomes final.
+            if (minion != null && Damage - damageBefore > 0 && (!ToBeDestroyed || woundMarked)
                 && minion.Zone.Type == Enums.Zone.PLAY && poisonSource != null)
             {
                 using (_history ? game.PowerHistory.PoisonousSource(poisonSource, this) : null)
@@ -499,6 +523,7 @@ namespace SabberStoneCore.Model.Entities
                     combat?HistoryDeathCause.Combat:HistoryDeathCause.SpellOrEffect,historyDamageSequence);
 			if (fatalCandidate) Actions.DeathContextRules.RecordFatal(minion, source, combat);
 
+            using var reactionHistory = _history ? game.PowerHistory.DamageReaction() : null;
             Actions.SwapRules.DamageResolved(this, dealt);
             Actions.NativeTailRules.DamageResolved(this, dealt);
             Actions.StatDamageRules.Resolved(source, dealt);
@@ -523,6 +548,13 @@ namespace SabberStoneCore.Model.Entities
 					game.TaskQueue.Enqueue(granted, source.Controller, source, null);
 			}
 
+			// Honorable Kill (exactly lethal damage to a minion) and Frenzy (the minion survived): cards wave 5
+			if (minion != null && !healthReplaced)
+			{
+				Actions.HonorableKillRules.OnDamage(game, source, minion, healthBefore, amount, combat);
+				Actions.FrenzyRules.OnDamage(game, minion, amount);
+			}
+
 			game.ProcessTasks();
 			game.TaskQueue.EndEvent();
 			game.CurrentEventData = temp;
@@ -542,6 +574,9 @@ namespace SabberStoneCore.Model.Entities
         private static IPlayable PoisonousDamageSource(IPlayable source, bool combat)
         {
             if (combat && source is Hero hero && hero.Weapon?.Poisonous == true) return hero.Weapon;
+            // Professor Slate (SCH_539): a controller aura of POISONOUS makes the spells of its controller Poisonous
+            if (source is Spell && (source.Controller.ControllerAuraEffects[GameTag.POISONOUS] > 0
+                || source.Controller.AppliedEnchantments?.Any(e => e.Card.Id == "TSC_946e") == true)) return source;
             return (source is Minion minion ? minion.Poisonous : source[GameTag.POISONOUS] == 1) ? source : null;
         }
 
@@ -578,7 +613,7 @@ namespace SabberStoneCore.Model.Entities
                 Presentation.VisualPhase.Heal, source, this) : null;
             if (_history && amount > 0)
             {
-                Game.PowerHistory.HitTarget(Id);
+                Game.PowerHistory.HealTarget(Id);
                 Game.PowerHistory.Add(new PowerHistoryMetaData { Type = MetaDataType.HEALING,
                     Data = amount, Info = new List<int> { Id } });
             }
@@ -838,7 +873,14 @@ namespace SabberStoneCore.Model.Entities
 			if (value < 0)
 				value = 0;
 			else if (destroyOnLethal && BaseHealth <= value)
+			{
+				// A death that comes only from damage is marked (an entity tag, so clones and snapshots keep it): until the
+				// death check, healing, a Health buff or an aura that lifts Health above 0 rescues the minion. An explicit
+				// Destroy or a Poisonous hit is not marked and stays final.
+				bool pending = ToBeDestroyed, marked = this is Minion && NativeTags.ContainsKey(Actions.HealingRules.DamageWound);
 				ToBeDestroyed = true;
+				if (this is Minion && ToBeDestroyed && (!pending || marked)) NativeTags[Actions.HealingRules.DamageWound] = 1;
+			}
 
 			if (_logging)
 				Game.Log(LogLevel.DEBUG, BlockType.TRIGGER, "Entity", !Game.Logging ? "" : $"{this} set data {GameTag.DAMAGE} to {value}");
@@ -901,7 +943,7 @@ namespace SabberStoneCore.Model.Entities
 			get
 			{
 				_data.TryGetValue(GameTag.CANNOT_ATTACK_HEROES, out int value);
-				return value > 0;
+				return value > 0 || Actions.Wave6Rules.SecondStrikeAtMinionsOnly(this);
 			}
 			set => this[GameTag.CANNOT_ATTACK_HEROES] = value ? 1 : 0;
 		}
@@ -987,6 +1029,7 @@ namespace SabberStoneCore.Model.Entities
 			}
 			set
 			{
+				if (value && Actions.Wave6Rules.CannotBeFrozen(this)) return;
 				if (value)
 				{
 					Game.TriggerManager.OnFreezeTrigger(this);

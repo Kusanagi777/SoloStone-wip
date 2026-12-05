@@ -53,7 +53,8 @@ internal static partial class DungeonRunAdmission
                 + "(RunHelpers.BeliefReset: what the boss learned about the run player's hand before is dropped, FairBotState.ForgetResetHand) "
                 + "and the boss's own-deck ledger follows the moves themselves (its own hand cards going back, its draws; no deck fact, so "
                 + "copies of the run player's hidden deck in the boss's deck stay unknown to it). The boss learns only the counts of the run "
-                + "player's cards; it is offered while either hand holds a card, which is public "
+                + "player's cards; it is legal always (HearthstoneJSON 36393), and the boss's AI presses it only while either hand holds "
+                + "a card, which is public "
                 + "(c-enc-12 I1-I11; the enc12 and enc12-hidden bosspilot modes)",
             Ids = new[] { "GILA_BOSS_64p" },
         },

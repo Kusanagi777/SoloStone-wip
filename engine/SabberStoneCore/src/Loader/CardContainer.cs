@@ -11,6 +11,7 @@
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 #endregion
+using SabberStoneCore.Identity;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -65,6 +66,8 @@ namespace SabberStoneCore.Loader
 									cardDef.Power.ComboTask != null ||
 									cardDef.Power.TopdeckTask != null ||
 									cardDef.Power.OverkillTask != null ||
+									cardDef.Power.HonorableKillTask != null ||
+									cardDef.Power.FrenzyTask != null ||
 									cardDef.Power.Aura != null ||
 									cardDef.Power.Trigger != null ||
 									cardDef.Power.Enchant != null;
@@ -74,6 +77,10 @@ namespace SabberStoneCore.Loader
 			CardSets.Client.Reprints.Apply(Cards);
             CardSets.Client.RebalancedCore2026.Apply(Cards);
             LegacyPoweredUpRules.Apply(Cards);
+            // Cards a wave added (AddedCards): their originals are complete only now.
+            CardSets.Client.Reprints.ApplyAdded(Cards);
+            CardSets.Client.AddedCards.Validate(Cards);
+            CardIdentity.Build(Cards.Values, Cards);
 		}
 
 		/// <summary>Returns an enumerator that iterates through the collection.</summary>

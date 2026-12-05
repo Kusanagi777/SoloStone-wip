@@ -15,7 +15,9 @@ namespace SabberStoneCore.Actions
         private const GameTag LifestealTotal = (GameTag)31281;
         private const GameTag ConvertedHeal = (GameTag)31282;
         private const GameTag MinionHealingTurn = (GameTag)31283, MinionHealingAmount = (GameTag)31284, RestorationTurn = (GameTag)31285, RestorationAmount = (GameTag)31286;
-        public static bool IsInternalTag(GameTag tag) => (int)tag >= 31280 && (int)tag <= 31289;
+        // Marks a minion whose pending death comes from damage alone; the death check spares it when Health is above 0 again.
+        internal const GameTag DamageWound = (GameTag)31420;
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 31280 && (int)tag <= 31289 || tag == DamageWound;
         public static int MinionHealingThisTurn(Controller owner) => owner[MinionHealingTurn]==owner.Game.Turn+1 ? owner[MinionHealingAmount] : 0;
         internal static void RecordMinionHealing(Controller owner,int amount)
         {
@@ -23,6 +25,8 @@ namespace SabberStoneCore.Actions
             owner[MinionHealingTurn]=owner.Game.Turn+1;
             owner[MinionHealingAmount]=DamageArithmetic.Add(previous,amount);
         }
+        /// <summary>The Health the owner's effects restored this turn (Xyrella).</summary>
+        public static int RestoredAmountThisTurn(Controller owner) => RestoredHealthThisTurn(owner) ? owner[RestorationAmount] : 0;
         public static bool RestoredHealthThisTurn(Controller owner) => owner[RestorationTurn]==owner.Game.Turn+1 && owner[RestorationAmount]>0;
         private static void RecordHealing(IPlayable source,ICharacter target,int amount)
         {
@@ -32,6 +36,25 @@ namespace SabberStoneCore.Actions
             int previous=RestoredHealthThisTurn(owner)?owner[RestorationAmount]:0;
             owner[RestorationTurn]=owner.Game.Turn+1;
             owner[RestorationAmount]=DamageArithmetic.Add(previous,amount);
+        }
+        /// <summary>WON_336 Hallazeal the Ascended: "Your spells have Lifesteal." while it is on its owner's board, awake and not
+        /// silenced (an aura of the minion, as its Spell Damage: CurrentSpellPower).</summary>
+        public const string SpellLifesteal = "WON_336";
+        public static bool SpellsHaveLifesteal(Controller owner)
+        {
+            if (owner == null) return false;
+            foreach (var m in owner.BoardZone)
+                if (m.Card.Id == SpellLifesteal && !m.IsSilenced && !m.Untouchable) return true;
+            return false;
+        }
+        /// <summary>WW_091 Pop'gar the Putrid: "Your Fel spells have Lifesteal" while it is on its owner's board, awake and not silenced.</summary>
+        public static bool FelSpellsHaveLifesteal(Spell spell)
+        {
+            var owner = spell?.Controller;
+            if (owner == null || !SabberStoneCore.CardSets.Client.Sets.FelfireBlaze.IsFelCard(spell.Card)) return false;
+            foreach (var m in owner.BoardZone)
+                if (m.Card.Id == "WW_091" && !m.IsSilenced && !m.Untouchable) return true;
+            return false;
         }
         public static bool ReplacesHealthLoss(Controller owner) => owner.Game.CurrentPlayer == owner
             && owner.BoardZone.Any(m => m.Card.Id == "CATA_155" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed);
@@ -77,7 +100,7 @@ namespace SabberStoneCore.Actions
             var recipients = targets.Where(t => t != null).ToArray();
             if (recipients.Length == 0) return;
             var owner = modifiers ?? source.Controller;
-            var grants = owner.AppliedEnchantments?.Where(e => e.Card.Id == "CATA_301e").ToArray()
+            var grants = owner.AppliedEnchantments?.Where(e => e.Card.Id == "CATA_301e" || e.Card.Id == "YOG_300e").ToArray()
                 ?? Array.Empty<Enchantment>();
             bool converted = owner.RestoreToDamage || grants.Length > 0;
             // Snapshot and consume before any recipient reactions; prevented/full-health attempts still consume.
@@ -108,9 +131,14 @@ namespace SabberStoneCore.Actions
                     if (game.State == State.COMPLETE || target is Hero h && h.ToBeDestroyed
                         || target is Minion m && m.Zone.Type != Zone.PLAY) continue;
                 }
+                // LEG_RLK_115 Repulsive Gargantuan (cards wave 4): "Enemy characters can't be healed."
+                if (target.Controller.Opponent.BoardZone.Any(m => (m.Card.Id == "LEG_RLK_115" || m.Card.Id == "RLK_115") && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed && !m.Untouchable)) continue;
                 if (SpellDamageRules.PreventsHealing(target)) continue;
                 RecordHealing(source,target,Math.Min(target.Damage,heal));
                 ((Character)target).ApplyHeal(source, heal);
+                // YOP_012 -> YOP_008 Lightsteed (cards wave 4): "Your healing effects also give affected minions +2 Health."
+                if (heal > 0 && target is Minion healed && healed.Zone?.Type == Zone.PLAY && owner.BoardZone.Any(m => m.Card.Id == "YOP_008" && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed))
+                    Generic.AddEnchantmentBlock(source.Game, Cards.FromId("YOP_008e"), source, healed);
             }
         }
 
@@ -165,8 +193,18 @@ namespace SabberStoneCore.Actions
             if (amount <= 0 || IsConvertedHeal(source)) return;
             if (source[LifestealDepth] > 0) { source[LifestealTotal] = DamageArithmetic.Add(source[LifestealTotal], amount); return; }
             var game = source.Game;
+            // Cards wave 4 (DMF_230 Il'gynoth): "Your Lifesteal damages the enemy hero instead of healing you."
+            if (source.Controller.BoardZone.Any(m => m.Card.Id == "DMF_230" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed && !m.IsDormant))
+            {
+                source[ConvertedHeal] = 1;
+                try { source.Controller.Opponent.Hero.TakeDamage(source, amount); }
+                finally { source.NativeTags.Remove(ConvertedHeal); }
+                return;
+            }
+            // Retail: EffectIndex -1 and no effect card. Left unset, EffectIndex went out as 0, so the client played the card's
+            // first trigger effect: Obsidian Statue shot its Deathrattle Shadow Bolt at its own hero on every Lifesteal heal.
             if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER,
-                source.Id, source.Card.Id, -1, 0, triggerKeyword: (int)GameTag.LIFESTEAL));
+                source.Id, "", -1, 0, effectIndex: -1, triggerKeyword: (int)GameTag.LIFESTEAL));
             try
             {
                 Heal(source, new[] { source.Controller.Hero }, amount);

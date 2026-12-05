@@ -447,7 +447,7 @@ string[] grantHeroes = { "Houndmaster Shaw", "Tess Greymane" };
     // A catalog stale against the engine or admission rules fails validation (a hard error, not a silent drop).
     var bad = DungeonRunData.Parse(runJson, poolJson, npcJson, catalogJson);
     var e1 = bad.Bundles.First(b => b.Id == "dr.mage.unique");
-    e1.Candidates.Add(new DungeonRunCandidate { Id = "BOT_914", WikiId = "BOT_914" });   // unscripted (Whizbang; Zephrys is scripted since phase 6 F15, Pressure Plate since phase 8 family 01)
+    e1.Candidates.Add(new DungeonRunCandidate { Id = "BRMA01_3", WikiId = "BRMA01_3" }); // unscripted (Whizbang BOT_914 is a wave card since cards wave 9, 584a643, refused as "a card a wave added"; Zephrys is scripted since phase 6 F15, Pressure Plate since phase 8 family 01)
     e1.Candidates.Add(new DungeonRunCandidate { Id = "GILA_900p", WikiId = "GILA_900p" }); // admission turn-rewind (step 9 admitted ULDA_111; GILA_900p stays rejected for good)
     var e2 = bad.Bundles.First(b => b.IsPool && b.Offerable && b.Id != e1.Id && b.Classes.SequenceEqual(new[] { "DRUID" }));
     e2.Candidates.Add(new DungeonRunCandidate { Id = "CS2_024", WikiId = "CS2_024" });   // Frostbolt in a Druid entry
@@ -460,8 +460,8 @@ string[] grantHeroes = { "Houndmaster Shaw", "Tess Greymane" };
     var e6 = bad.Bundles.First(b => b.IsPool && b.Offerable && !new[] { e1, e2, e3, e4, e5 }.Contains(b));
     e6.Candidates.Add(new DungeonRunCandidate { Id = "RLK_024", WikiId = "RLK_024" });  // Death Strike: a rune cost
     var berrs = DungeonRunValidator.Validate(bad, null);
-    Check("stale catalog: an unscripted candidate and a candidate the table rejects are validation errors", berrs.Any(e => e.StartsWith("BOT_914: not scripted (dr.mage.unique)"))
-        && berrs.Any(e => e.StartsWith("GILA_900p: admission turn-rewind")), string.Join(" | ", berrs.Where(e => e.Contains("BOT_914") || e.Contains("GILA_900p")).Take(4)));
+    Check("stale catalog: an unscripted candidate and a candidate the table rejects are validation errors", berrs.Any(e => e.StartsWith("BRMA01_3: not scripted (dr.mage.unique)"))
+        && berrs.Any(e => e.StartsWith("GILA_900p: admission turn-rewind")), string.Join(" | ", berrs.Where(e => e.Contains("BRMA01_3") || e.Contains("GILA_900p")).Take(4)));
     Check("stale catalog: an off-class candidate is a validation error", berrs.Any(e => e.StartsWith("CS2_024: class MAGE, not allowed in DRUID (" + e2.Id + ")")), string.Join(" | ", berrs.Where(e => e.Contains("CS2_024")).Take(3)));
     Check("stale catalog: a wrong avgCost is a validation error", berrs.Any(e => e.StartsWith(e3.Id + ": avgCost")));
     Check("stale catalog: an offerable entry with 2 candidates is a validation error", berrs.Any(e => e == e4.Id + ": has 2 candidates, needs at least 3"), string.Join(" | ", berrs.Where(e => e.StartsWith(e4.Id)).Take(2)));
@@ -755,10 +755,12 @@ string[] grantHeroes = { "Houndmaster Shaw", "Tess Greymane" };
     // Step 9: the eight twists roll on the v4 defaults (partial -> implemented), ULDA_111 and GILA_911 are v4 treasures (missing ->
     // implemented), GILA_BOSS_48t's restart path is scripted (missing -> partial, its deck role waits for the gate): implemented
     // 3880 -> 3890, partial 10 -> 3 (GILA_BOSS_43t, GILA_BOSS_48t, GILA_BOSS_99t), missing 13 -> 10.
+    // The retail Monster Hunt (plan 2026-12-05 Task 4): GILA_900p Temporal Loop is scripted (missing -> partial: no combined-mode
+    // row offers it), partial 3 -> 4, missing 10 -> 9.
     // Build Deck: + 24 rows, all "implemented" (the run:starter rows of the 11 class and 13 hero build decks; they hold no cards):
     // implemented 3890 -> 3914, 4970 -> 4994 rows.
-    Check("ledger golden (phase 8 wave 3: families 06, 09, 10; wave 4: families 11, 12, 13; wave 5: families 14-19; wave 6: families 20-24; the close-out; step 9; Build Deck): 4994 rows; 3914 implemented, 3 partial, 10 missing, 1067 duplicate/support, 0 intentionally adapted",
-        rows.Count == 4994 && classes.GetValueOrDefault("implemented") == 3914 && classes.GetValueOrDefault("partial") == 3 && classes.GetValueOrDefault("missing") == 10
+    Check("ledger golden (phase 8 wave 3: families 06, 09, 10; wave 4: families 11, 12, 13; wave 5: families 14-19; wave 6: families 20-24; the close-out; step 9; Build Deck; retail Monster Hunt): 4994 rows; 3914 implemented, 4 partial, 9 missing, 1067 duplicate/support, 0 intentionally adapted",
+        rows.Count == 4994 && classes.GetValueOrDefault("implemented") == 3914 && classes.GetValueOrDefault("partial") == 4 && classes.GetValueOrDefault("missing") == 9
         && classes.GetValueOrDefault("duplicate/support") == 1067 && classes.GetValueOrDefault("intentionally adapted") == 0, string.Join(",", classes.Select(p => p.Key + "=" + p.Value)));
 }
 

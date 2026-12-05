@@ -116,6 +116,18 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -266,8 +278,8 @@ Guard("Colossus", () =>
     var theirs = Board(g, player, Yeti); var fresh = Board(g, player, Croc);
     ToPlayer(g);
     EndTurn(g);
-    Check("D1 Power of Wrath costs (0) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY); with no damaged minion it is not cast",
-        Cost("ULDA_BOSS_22p") == 0 && FactCost("ULDA_BOSS_22p") == 0 && PassiveStarted(g, "ULDA_BOSS_22p") && C("ULDA_BOSS_22p")[(GameTag)367] == 1 && !Offered(g)
+    Check("D1 Power of Wrath costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with no damaged minion it is not cast",
+        Cost("ULDA_BOSS_22p") == 0 && FactCost("ULDA_BOSS_22p") == 0 && RuleCastStarted(g, "ULDA_BOSS_22p") && C("ULDA_BOSS_22p")[(GameTag)367] == 1 && NoPress(g)
         && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 0 && theirs.Damage == 0 && fresh.Damage == 0);
     var own = Board(g, boss, Yeti); var weak = Board(g, boss, Raptor);
     Hit(g, theirs, 1); Hit(g, own, 2); Hit(g, weak, 1);
@@ -275,7 +287,7 @@ Guard("Colossus", () =>
     Check("D2 at the boss's next turn start it deals 1 damage to every damaged minion of both boards (each once), the boss's own too; the undamaged ones are untouched",
         DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && theirs.Damage == 2 && own.Damage == 3 && fresh.Damage == 0 && weak.Zone != boss.BoardZone,
         theirs.Damage + "/" + own.Damage + "/" + fresh.Damage + " casts " + DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower));
-    Check("D3 once per turn, never a click: not offered after the cast", !Offered(g) && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1);
+    Check("D3 once per turn by rule: the boss's AI does not press it after the cast", NoPress(g) && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1);
 });
 
 // ============================================================ E  Skarik: Hatching Time
@@ -287,7 +299,7 @@ Guard("Skarik", () =>
     ToBoss(g);
     EmptyHand(boss);
     var yeti = ToHand(g, boss, Yeti);
-    Check("E1 Hatching Time costs (2); with no Beast in the boss's hand (a Beast of the run player's does not count) it is not offered", Cost("ULDA_BOSS_23p") == 2 && !Offered(g));
+    Check("E1 Hatching Time costs (2); with no Beast in the boss's hand (a Beast of the run player's does not count) it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_23p") == 2 && Declined(g));
     var raptor = ToHand(g, boss, Raptor); var croc = ToHand(g, boss, Croc);
     bool used = Power(g);
     Check("E2 each Beast in the boss's hand costs (1) less (ULDA_BOSS_23e); the other cards and the run player's Beast are unchanged", used && raptor.Cost == 1 && croc.Cost == 1
@@ -339,7 +351,7 @@ Guard("Thudd", () =>
     var g = Fight("ulda_26_thudd");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("H1 Gatling Wand costs (2); with no enemy minion it is not offered", Cost("ULDA_BOSS_26p") == 2 && !Offered(g));
+    Check("H1 Gatling Wand costs (2); with no enemy minion it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_26p") == 2 && Declined(g));
     ToPlayer(g);
     Board(g, player, Yeti); Board(g, player, Yeti);
     ToBoss(g);
@@ -363,7 +375,7 @@ Guard("Toomba", () =>
     EmptyHand(player);
     ToBoss(g);
     EmptyHand(player);
-    Check("I1 \"Retired\" Treasure Hunter costs (2); with the run player's hand empty it is not offered", Cost("ULDA_BOSS_27p") == 2 && !Offered(g));
+    Check("I1 \"Retired\" Treasure Hunter costs (2); with the run player's hand empty it is still offered (36393: no requirement) and the boss's AI declines it", Cost("ULDA_BOSS_27p") == 2 && Declined(g));
     ToHand(g, player, Moonfire); ToHand(g, player, Archer);
     EmptyHand(boss);
     var (view, viewBoss, viewPlayer) = FairView(g);
@@ -388,7 +400,7 @@ Guard("Toomba", () =>
     Check("I5 over seven uses both cards of the run player's hand were copied (the game RNG picks)", seen.SetEquals(new[] { Moonfire, Archer }), string.Join(",", seen));
     Round(g);
     FillHand(g, boss);
-    Check("I6 with the boss's hand full it is not offered", !Offered(g));
+    Check("I6 with the boss's hand full it is still offered and the boss's AI declines it", Declined(g));
     var g2 = Fight("ulda_27_toomba");
     ToBoss(g2);
     EmptyHand(g2.Player1); EmptyHand(g2.Player2);
@@ -415,8 +427,8 @@ Guard("Sazin", () =>
     EmptyHand(boss); EmptyHand(player);
     var croc = (Minion)Entity.FromCard(player, C(Croc));
     Generic.AddHandPhase.Invoke(player, croc); Generic.AddHandPhase.Invoke(player, Entity.FromCard(player, C(Moonfire)));
-    Check("J1 Mighty Windstorm costs (0) and is cast by rule (passive in the registry; the card carries AI_MUST_PLAY); with no minion in the boss's hand a cast is still due while the run player can swap (a board minion and a card in hand, public counts)",
-        Cost("ULDA_BOSS_28p") == 0 && FactCost("ULDA_BOSS_28p") == 0 && boss.Hero.HeroPower.IsPassiveHeroPower && DungeonRunEncounters.PassivePowers.Contains("ULDA_BOSS_28p")
+    Check("J1 Mighty Windstorm costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with no minion in the boss's hand a cast is still due while the run player can swap (a board minion and a card in hand, public counts)",
+        Cost("ULDA_BOSS_28p") == 0 && FactCost("ULDA_BOSS_28p") == 0 && RuleCastStarted(g, "ULDA_BOSS_28p")
         && C("ULDA_BOSS_28p")[(GameTag)367] == 1 && TombsB.WindstormUsable(boss));
     var yeti = Board(g, boss, Yeti);
     Hit(g, yeti, 2);
@@ -428,7 +440,7 @@ Guard("Sazin", () =>
         && TombsB.SwappableHand(player).Count == 1 && viewPlayer.HandZone.Count == player.HandZone.Count);
     int hp = player.Hero.Health, bossHp = boss.Hero.Health;
     EndTurn(g);
-    bool used = DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && !Offered(g);
+    bool used = DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && NoPress(g);
     Check("J3 at the boss's turn start each player swaps: the boss's hand minion (Elven Archer) is put onto the board in the place of its board minion (the damaged Yeti), which returns to the boss's hand as a fresh, undamaged card",
         used && archer.Zone == boss.BoardZone && boss.BoardZone.Count == 1 && yeti.Zone == boss.HandZone && yeti.Damage == 0 && boss.HandZone.Any(p => p.Card.Id == Moonfire),
         string.Join(",", boss.BoardZone.Select(m => m.Card.Id)) + " | " + string.Join(",", boss.HandZone.Select(p => p.Card.Id)));
@@ -442,7 +454,7 @@ Guard("Sazin", () =>
     Generic.AddHandPhase.Invoke(g2.Player1, Entity.FromCard(g2.Player1, C(Croc)));
     EndTurn(g2);
     Check("J6 the run player's board holds only the shrine and the boss has no minion in hand (it drew a Moonfire): not cast", ShrineRules.Of(g2.Player1).Count == 1 && g2.Player1.BoardZone.Count == 1
-        && DungeonRunEncounters.AutoCasts(g2.Player2.Hero.HeroPower) == 0 && !Offered(g2));
+        && DungeonRunEncounters.AutoCasts(g2.Player2.Hero.HeroPower) == 0 && NoPress(g2));
     Board(g2, g2.Player2, Yeti); ToHand(g2, g2.Player2, Raptor);
     EndTurn(g2);
     int playerHand = g2.Player1.HandZone.Count;
@@ -502,7 +514,8 @@ Guard("Drasar", () =>
     ToBoss(g);
     var own = Board(g, boss, Yeti);
     var targets = PowerTargets(g);
-    Check("M1 Pillaged Relics costs (2); any minion is a target, never a hero", Cost("ULDA_BOSS_31p") == 2 && targets.Count == 2 && targets.Contains(own) && targets.Contains(theirs));
+    Check("M1 Pillaged Relics costs (2); a friendly minion is the only target (36393: REQ_FRIENDLY_TARGET, although the text says \"a minion\"), never an enemy or a hero",
+        Cost("ULDA_BOSS_31p") == 2 && targets.Count == 1 && targets[0] == own);
     var outcomes = new HashSet<string>();
     bool single = true;
     for (int i = 0; i < 16; i++)
@@ -517,8 +530,8 @@ Guard("Drasar", () =>
     }
     Check("M2 each use gives exactly one of +1/+1 (ULDA_BOSS_31e1), Divine Shield or Taunt; over sixteen uses all three come up", single && outcomes.SetEquals(new[] { "stats", "shield", "taunt" }),
         string.Join(",", outcomes));
-    Power(g, theirs);
-    Check("M3 on the run player's minion too", theirs.HasDivineShield || theirs.HasTaunt || Has(theirs, "ULDA_BOSS_31e1"));
+    bool enemyUse = g.Process(HeroPowerTask.Any(boss, theirs));
+    Check("M3 never on the run player's minion: a use aimed there is refused and changes nothing", !enemyUse && !theirs.HasDivineShield && !theirs.HasTaunt && !Has(theirs, "ULDA_BOSS_31e1"));
 });
 
 // ============================================================ N  Edra: Whispering Sentinel
@@ -536,7 +549,7 @@ Guard("Edra", () =>
     Attack(g, wisp, player.Hero);
     Check("N2 its attack heals the boss's hero for the damage it deals", player.Hero.Health == hp - 1 && boss.Hero.Damage == 4);
     FillBoard(g, boss);
-    Check("N3 with a full board it is not offered", !Offered(g));
+    Check("N3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ O  Runaway Ruby: Out of Control
@@ -548,8 +561,8 @@ Guard("Ruby", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToPlayer(g);
     EndTurn(g);
-    Check("O1 Out of Control costs (1) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY); with both boards empty it is not cast",
-        Cost("ULDA_BOSS_33p") == 1 && PassiveStarted(g, "ULDA_BOSS_33p") && C("ULDA_BOSS_33p")[(GameTag)367] == 1 && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 0);
+    Check("O1 Out of Control costs (1) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with both boards empty it is not cast",
+        Cost("ULDA_BOSS_33p") == 1 && RuleCastStarted(g, "ULDA_BOSS_33p") && C("ULDA_BOSS_33p")[(GameTag)367] == 1 && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 0);
     ToPlayer(g);
     var p1 = Board(g, player, Yeti); var p2 = Board(g, player, Yeti); var p3 = Board(g, player, Yeti);
     var b = Enumerable.Range(0, 4).Select(_ => Board(g, boss, Yeti)).ToList();
@@ -605,8 +618,9 @@ Guard("Ptah", () =>
     ToBoss(g);
     var raptor = Board(g, boss, Raptor); var own = Board(g, boss, Yeti);
     var targets = PowerTargets(g);
-    Check("Q1 Vengeful Construct costs (3); its targets are the minions of either side with 2 or less Health (the Wisp, the Raptor), never a hero", Cost("ULDA_BOSS_35p") == 3 && FactCost("ULDA_BOSS_35p") == 3
-        && targets.Count == 2 && targets.Contains(wisp) && targets.Contains(raptor), string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("Q1 Vengeful Construct costs (3); its targets are the minions of either side (36393: any minion, no Health requirement), never a hero; the boss's AI aims it only at those with 2 or less Health (the Wisp, the Raptor)",
+        Cost("ULDA_BOSS_35p") == 3 && FactCost("ULDA_BOSS_35p") == 3 && targets.Count == 6 && targets.Contains(left) && targets.Contains(own)
+        && AimsAt(g, wisp) && AimsAt(g, raptor) && !AimsAt(g, left) && !AimsAt(g, right) && !AimsAt(g, own), string.Join(",", targets.Select(t => t.Card.Id)));
     bool used = Power(g, wisp);
     Check("Q2 it destroys the chosen minion and its two neighbours; the others stay", used && wisp.Zone != player.BoardZone && left.Zone != player.BoardZone && right.Zone != player.BoardZone
         && far.Zone == player.BoardZone && raptor.Zone == boss.BoardZone && own.Zone == boss.BoardZone);
@@ -725,9 +739,9 @@ Guard("Rows", () =>
     var retexted = powers.Concat(enchantments).Concat(new[] { Cultist, Ra }).Where(id => C(id).Text.Replace(" @spelldmg", "") != Text(id)).ToList();
     Check("S4 every power and enchantment of the family is scripted by family 20, and they, Mogu Cultist and Highkeeper Ra keep the client's text (18 powers, 4 enchantments)",
         unscripted.Count == 0 && retexted.Count == 0 && powers.Length == 18, string.Join(",", unscripted.Concat(retexted)));
-    Check("S5 the four passive powers and the three rule-cast ones are the registry's passive ones (never an option), the eleven others clickable; each power's Cost is the client's",
-        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == (passives.Contains(p) || ruleCast.Contains(p))
-            && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) || ruleCast.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
+    Check("S5 the four passive powers are the registry's passive ones (never an option), the fourteen others clickable, the three rule-cast ones among them (D-4); each power's Cost is the client's",
+        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).RuleCast == ruleCast.Contains(p)
+            && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
             && C(p).Cost == FactCost(p)));
     var expectFamily = new Dictionary<string, string>();
     foreach (var p in new[] { "19", "25", "26", "31", "32", "34", "35" }) expectFamily["ULDA_BOSS_" + p + "p"] = "boss-tombs-b-board-power";
@@ -752,7 +766,7 @@ Guard("Rows", () =>
     string Subs(string id) => string.Join(",", data.Boss(id).Source.Substitutions.Where(x => x.Listed != null).Select(x => x.Listed + ">" + (x.Used ?? "-") + ":" + x.Reason).Distinct().OrderBy(x => x, StringComparer.Ordinal));
     var replaced = rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Listed != null).ToList();
     Check("S8 the listed cards replaced are only cards the engine does not script (or Hydrologist, whose Discover offers Secrets), each with its named replacement",
-        replaced.Count > 0 && replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !C(x.Listed).Implemented || x.Listed == "UNG_011" && x.Reason.StartsWith("admission:")))
+        replaced.Count > 0 && replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed)) || x.Listed == "UNG_011" && x.Reason.StartsWith("admission:")))
         && Subs("ulda_36_kasa") == "LOE_118>CS2_091:unscripted,ULD_715>EX1_409:unscripted" && Subs("ulda_21_illidara") == "UNG_011>LOE_029:admission:secret-generated"
         && Subs("ulda_19_sothis") == "ULD_198>CS2_179:unscripted" && Subs("ulda_22_colossus") == "" && Subs("ulda_33_ruby") == "" && Subs("ulda_35_ptah") == "",
         Subs("ulda_36_kasa") + " | " + Subs("ulda_21_illidara") + " | " + Subs("ulda_19_sothis"));

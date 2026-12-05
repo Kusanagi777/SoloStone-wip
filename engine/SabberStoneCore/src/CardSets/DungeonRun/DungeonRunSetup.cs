@@ -117,12 +117,29 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// played, its Passives the passive treasures its Battlecry offers.
 		/// </summary>
 		public IList<RunFightHero> PlayerHeroCards { get; set; } = new List<RunFightHero>();
+		/// <summary>
+		/// Passive treasures (DungeonRunContent keys) the run player chooses one of at the start of its first turn, after the draw
+		/// (the retail Monster Hunt's Final Challenge: Shaw's three; owner 2026-12-05 O6). The pick is attached for this match only
+		/// (EncounterRules.AttachPassive), never a run treasure. Empty, the default, offers nothing.
+		/// </summary>
+		public IList<string> PlayerOpeningPassives { get; set; } = new List<string>();
 		/// <summary>The run player's relay heroes (the Tombs finale), in the order they enter when the hero before dies.</summary>
 		public IList<RunFightHero> PlayerRelay { get; set; } = new List<RunFightHero>();
 		/// <summary>The boss is an imported encounter: its deck may hold 10 to 60 cards (NativeMatch's 30-card check is relaxed).</summary>
 		public bool EncounterDeck { get; set; }
 		/// <summary>The encounter's run id (DungeonRunBoss.Id), for logs and the harvest; null on a custom boss.</summary>
 		public string EncounterId { get; set; }
+		/// <summary>
+		/// The boss is not dealt The Coin (a retail Dungeon Run, research section 6: the player always goes first and nobody gets
+		/// the Coin); copied into <see cref="GameConfig.NoCoin"/>. False, as on every combined-mode run, deals it as always.
+		/// </summary>
+		public bool NoCoin { get; set; }
+		/// <summary>
+		/// How many Cannons Darius Crowley (GILA_600h) starts the game with (the retail Monster Hunt: 1, owner 2026-12-05 Q8
+		/// revised), with no edge mark: the single one stands in the middle of the board (<see cref="Cannons.StartOfGame"/>).
+		/// 0, the default and the combined mode's, keeps the hero's own start: two Cannons, one at each edge.
+		/// </summary>
+		public int PlayerStartCannons { get; set; }
 
 		// ---- step 9: match ends (the defaults on every run before step 9, which then plays exactly as before; the run layer
 		// sets them only on a schedule of stamp 4 and above)
@@ -133,7 +150,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// threshold (step 9 D11, Tekahn on acts-v4t). False keeps every form change as before.
 		/// </summary>
 		public bool FormRatchet { get; set; }
-		/// <summary>ULDA_111 Hearthstone may be cast this fight (step 9 D14); false makes it unplayable.</summary>
+		/// <summary>
+		/// ULDA_111 Hearthstone's cast escapes this fight (step 9 D14). False: the card stays playable as retail has it
+		/// (HearthstoneJSON 36393 lists no play requirement), and its cast escapes nothing (the card is spent, the run deck keeps it).
+		/// </summary>
 		public bool EscapeAllowed { get; set; }
 		/// <summary>
 		/// The restart sources this fight may still use (step 9 D13: <see cref="RunMatchEnds.Rewind"/> while the run holds it,
@@ -158,7 +178,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>GILA_BOSS_48t Alternate Timeline (Infinite Toki): "Start a new game, but your opponent's Health stays the same."</summary>
 		public const string AlternateTimeline = "GILA_BOSS_48t";
 
-		/// <summary>The run player may cast ULDA_111 Hearthstone (<see cref="RunMatchPlan.EscapeAllowed"/>).</summary>
+		/// <summary>ULDA_111 Hearthstone's cast escapes the fight (<see cref="RunMatchPlan.EscapeAllowed"/>); the card is playable either way.</summary>
 		public bool EscapeAllowed { get; }
 		/// <summary>A boss form with a Health threshold and no Health of its own clamps the boss's maximum Health (<see cref="RunMatchPlan.FormRatchet"/>).</summary>
 		public bool FormRatchet { get; }
@@ -226,6 +246,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IReadOnlyList<Card> Deck { get; set; } = new Card[0];
 		/// <summary>A hero card's passive treasure offer (DungeonRunContent passive treasure keys); empty for a relay hero.</summary>
 		public IReadOnlyList<string> Passives { get; set; } = new string[0];
+		/// <summary>
+		/// Cannons (GILA_601) a hero card summons when played, after its damage (the retail Monster Hunt's Final Challenge: Darius's
+		/// card GILA_600h2 summons 1, owner 2026-12-05 O5); 0, the default and the combined mode's, summons none.
+		/// </summary>
+		public int Cannons { get; set; }
 	}
 
 	/// <summary>
@@ -241,6 +266,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IReadOnlyList<Card> PlayerHeroCards { get; }
 		public IReadOnlyList<RunFightHero> HeroCardOptions { get; }
 		public IReadOnlyList<RunFightHero> PlayerRelay { get; }
+		/// <summary>The passives the run player picks one of at its first turn's start (<see cref="RunMatchPlan.PlayerOpeningPassives"/>).</summary>
+		public IReadOnlyList<string> PlayerOpeningPassives { get; }
 		public IReadOnlyList<string> GlobalRules { get; }
 		/// <summary>The start block or the hero cards hold something to place after the mulligan.</summary>
 		public bool HasStart => (Start != null && !Start.IsEmpty) || PlayerHeroCards.Count > 0 || GlobalRules.Any(DungeonRunGlobalRules.HasStart);
@@ -253,13 +280,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			HeroCardOptions = (plan.PlayerHeroCards ?? new List<RunFightHero>()).ToArray();
 			PlayerHeroCards = HeroCardOptions.Select(o => o.Hero).ToArray();
 			PlayerRelay = (plan.PlayerRelay ?? new List<RunFightHero>()).ToArray();
+			PlayerOpeningPassives = (plan.PlayerOpeningPassives ?? new List<string>()).ToArray();
 			GlobalRules = (plan.GlobalRules ?? new List<string>()).ToArray();
 		}
 
 		/// <summary>The plan needs encounter rules at all (false on every run before phase 8: the config field stays null).</summary>
 		internal static bool Needed(RunMatchPlan plan) =>
 			(plan.BossForms?.Count ?? 0) > 1 || plan.Start != null && !plan.Start.IsEmpty || (plan.PlayerHeroCards?.Count ?? 0) > 0
-			|| (plan.PlayerRelay?.Count ?? 0) > 0 || (plan.GlobalRules?.Count ?? 0) > 0;
+			|| (plan.PlayerRelay?.Count ?? 0) > 0 || (plan.GlobalRules?.Count ?? 0) > 0 || (plan.PlayerOpeningPassives?.Count ?? 0) > 0;
 	}
 
 	/// <summary>What a fight leaves for the run layer (Actions.EncounterRules.Harvest; DungeonRun.RecordOutcome's "end").</summary>
@@ -377,6 +405,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				throw new ArgumentException("Run plan treasure list holds a non-passive entry.");
 
 			config.StartPlayer = 1; // the run player always goes first (design R9)
+			if (plan.NoCoin) config.NoCoin = true;
 			// A legacy run keeps generated Secrets off for both sides: its boss's closed Secret prior lists only the run
 			// pool's Secrets. A catalog run lets the run player generate Secrets; its boss's prior adds every Secret that
 			// generation can yield (DungeonRunAdmission.CatalogSecretPrior). The boss side keeps generated Secrets off (the
@@ -387,6 +416,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			config.Player2ExcludeGeneratedSecrets = !plan.BossGeneratedSecrets;
 			config.ExcludedGeneratedIds = plan.ExcludedGenerated;
 			config.Player2ExcludedGeneratedIds = plan.ExcludedGeneratedBoss;
+			// Owner decision "a" (upstream 0.4.0 integration): run generation keeps the frozen Wild legacy lists it was built and
+			// tested on (Cards.AllWild and friends, LegacyGenerationV1; run matches are FT_WILD), not upstream's match random
+			// pool. Every pool-policy site reads it through Game.LegacyRandomPools or MatchRandomPool.Legacy: the generic random
+			// tasks, Discover (Choice included), DeckZone.Fill, GIL_694, Glimmerroot, Madame Lazul, Arcane Keysmith,
+			// CastRandomSecret, Renounce Darkness and Build-A-Beast; the client-set recipes that pick a manifest scope by policy
+			// (BuildABeast.BeginStorm, TimeTravelPastPools.EternalHoldOffers) read the FormatType again, as before. The offline
+			// manifest stays available (OfflineCardPools, PastConflux and the other client recipes draw from it as before the
+			// merge). Upstream's card identity rule (#225: a reprint is the same card) still applies to run games where upstream
+			// does not gate it on the pool policy, as a rules fix: DeckZone.Fill's and RandomMinionTask's copies-in-deck count
+			// (IsSameCardAs), the resurrect pick (Distinct by identity), Glimmerroot's actual cards and decoys, Madame Lazul's
+			// deck-card set, Arcane Keysmith's and CastRandomSecret's "not already in play" test (SecretZone.HasSameCard) and
+			// Arcane Keysmith's three different Secrets, Secret uniqueness on play, the offline pools' source exclusion and
+			// 3-of draw (OfflineCardPools.IsSource, SampleDistinct) and Dark Gift offers. The identity rules upstream gates on the
+			// match pool (Discover's dedup and choices, EffectContext.SampleDistinct, the Build-A-Beast part lists,
+			// MatchRandomPool.WithoutSource) do not apply here.
+			config.RunPoolsLegacy = true;
 			// Death Knight decks gain and spend Corpses; the live match already enables them (NativeMatch), and every run
 			// match, headless ones included, plays by the same rule.
 			config.EnableCorpses = true;
@@ -412,6 +457,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (plan.PlayerShrineCopies < 1 || plan.PlayerShrineCopies > 2) throw new ArgumentException("Run plan shrine copies must be 1 or 2.");
 
 			config.Player2HeroCard = plan.BossHero;
+			// The boss is player 2: its AI reads the encounter powers' policies (DungeonRunEncounters.BossWouldUse), the run
+			// player's never does.
+			config.RunBossPlayerId = 2;
 			config.Player2HeroClass = plan.BossHero.Class;
 			config.Player2Deck = plan.BossDeck;
 			config.Player2HeroPower = PowerCard(plan.BossHeroPowerId);
@@ -440,11 +488,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Family 06: a rule that states the opening hand's size (ULDA_715 Bountiful: 9 cards each). The run player goes first
 			// (3 cards before the bonus). The boss goes second (4 cards and The Coin): The Coin, which the engine deals before the
 			// mulligan, is one of its nine, because a full hand cannot take a mulligan's replacement card. A larger bonus stays.
+			// With NoCoin the boss's four cards are all of its base hand.
 			int ruleHand = DungeonRunGlobalRules.OpeningHand(plan.GlobalRules);
 			if (ruleHand > 0)
 			{
 				config.Player1OpeningHandBonus = Math.Max(config.Player1OpeningHandBonus, Math.Min(GameConfig.MaxFirstOpeningHandBonus, ruleHand - 3));
-				config.Player2OpeningHandBonus = Math.Max(config.Player2OpeningHandBonus, Math.Max(0, Math.Min(GameConfig.MaxOpeningHandBonus, ruleHand - 5)));
+				config.Player2OpeningHandBonus = Math.Max(config.Player2OpeningHandBonus, Math.Max(0, Math.Min(GameConfig.MaxOpeningHandBonus, ruleHand - (plan.NoCoin ? 4 : 5))));
 			}
 			if (RunEncounter.Needed(plan)) config.Encounter = new RunEncounter(plan);
 			// Step 9: the escape, the restarts and the form ratchet. Nothing is set for a plan with the defaults (every run before
@@ -461,6 +510,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			Controller player = game.Player1;
 			ApplyDeckMods(game, plan);
+			if (plan.PlayerStartCannons > 0) player[Cannons.StartCountTag] = plan.PlayerStartCannons;
 			if (plan.NextFight != null && plan.NextFight.Mana > 0)
 				player.BaseMana = Math.Min(player.BaseMana + plan.NextFight.Mana, Controller.MaxResources);
 			if (plan.BossStartManaBonus > 0)

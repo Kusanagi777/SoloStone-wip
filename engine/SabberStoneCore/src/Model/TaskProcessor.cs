@@ -44,11 +44,14 @@ namespace SabberStoneCore.Model
             public readonly bool HistoryTrigger;
             public readonly int? TriggerKeyword;
             public readonly int SubOption;
+            // History only: the source's own block that queued this task, which its rows rejoin (PowerHistory.JoinQueuedContinuation).
+            public readonly PowerHistoryBlockStart HistoryParent;
 
 			public TaskInstance(in ISimpleTask task, in Controller controller, in IEntity source, in IPlayable target, ShadowResponse observation,
                 int deathId = 0, bool orderDeathByPlay = false, int? deathOrder = null, Trigger deathTrigger = null, QueuedSpellActivation historyCast = null,
-                bool historyTrigger = false, int? triggerKeyword = null, int subOption = -1)
+                bool historyTrigger = false, int? triggerKeyword = null, int subOption = -1, PowerHistoryBlockStart historyParent = null)
 			{
+                HistoryParent = historyParent;
 				Task = task;
 				Controller = controller;
 				Source = source;
@@ -156,9 +159,10 @@ namespace SabberStoneCore.Model
 			CurrentQueue = _eventStack.Pop();
 		}
 
+		// History only: separateActivation keeps a queued repeat wave separate even when aura rows precede its DEATHS block.
 		public void Enqueue(in ISimpleTask task, in Controller controller, in IEntity source, in IPlayable target,
             int deathId = 0, bool orderDeathByPlay = false, int? deathOrder = null, Trigger deathTrigger = null, QueuedSpellActivation historyCast = null,
-            bool historyTrigger = false, int? triggerKeyword = null, int subOption = -1)
+            bool historyTrigger = false, int? triggerKeyword = null, int subOption = -1, bool separateActivation = false)
 		{
 			//if (_eventFlag)	// flag = true means Event starts and no tasks queue yet
 			//{
@@ -179,9 +183,18 @@ namespace SabberStoneCore.Model
 
 			var capturedTarget = target ?? Actions.PayloadRules.ExecutionCapture(source);
             int repeats = triggerKeyword == (int)GameTag.DEATHRATTLE ? Actions.DeathrattleRules.Repeats(controller,source) : 1;
+            // A task queued by its source's own running effect rejoins that block (PowerHistory.JoinQueuedContinuation): any
+            // same-source enqueue while its POWER or TRIGGER block is open (EnqueueTask, EnqueueNumberTask, ActivatePowerTask, a
+            // captured Deathrattle, Overkill). Never a PLAY block, whose own lists' card zone changes the client ignores (R7), nor
+            // an ATTACK block. A cast-again recast (HistoryCastKind.Repeat) or separateActivation keeps its own activation block.
+            PowerHistoryBlockStart historyParent = null;
+            if (_game.History && !separateActivation && historyCast?.Kind != HistoryCastKind.Repeat && !historyTrigger && !triggerKeyword.HasValue && !task.IsTrigger
+                && _game.PowerHistory.CurrentBlock is PowerHistoryBlockStart open
+                && (open.BlockType == BlockType.POWER || open.BlockType == BlockType.TRIGGER) && open.Source == source?.Id)
+                historyParent = open;
             for (int i = 0; i < repeats; i++)
                 queue.Enqueue(new TaskInstance(task, controller, source, capturedTarget, _game.Resolution.Queued(task), deathId, orderDeathByPlay, deathOrder, deathTrigger, historyCast,
-                    historyTrigger, triggerKeyword, subOption));
+                    historyTrigger, triggerKeyword, subOption, historyParent));
 		}
 
 		public void EnqueueBase(in ISimpleTask task, in Controller controller, in IEntity source, in IPlayable target)
@@ -213,7 +226,9 @@ namespace SabberStoneCore.Model
 
 		public void ResumePendingTasks()
 		{
-			if (!_hasPendingTask) return;
+			// A drain in a fresh event that no task has opened owns no queue (StartEvent leaves CurrentQueue null): Spellbender's
+			// summon inside the TARGET event after Zentimo parked its copies. The copies wait for a drain that owns a queue.
+			if (!_hasPendingTask || CurrentQueue == null) return;
 			_hasPendingTask = false;
 
 			do CurrentQueue.Enqueue(_pendingTasks.Dequeue());
@@ -290,6 +305,7 @@ namespace SabberStoneCore.Model
             bool spellBody = _game.History && !CurrentQueue.Peek().HistoryTrigger
                 && Actions.Generic.IsTrackedSpellBody(_game, source) && !_game.PowerHistory.HasPowerAncestor(source.Id);
             bool historyTrigger = CurrentQueue.Peek().HistoryTrigger;
+            var historyParent = CurrentQueue.Peek().HistoryParent;
             PowerHistoryBlockStart historyStart = null;
             bool parentHadEffects = false;
 			if (_game.History)
@@ -308,12 +324,14 @@ namespace SabberStoneCore.Model
 #endif
                 // A granted Deathrattle runs as the recipient's own block with the enchantment as target; presentation recipes need it.
                 if (_game.History) _game.PowerHistory.GrantedDeathrattle = CurrentQueue.Peek().TriggerKeyword == (int)GameTag.DEATHRATTLE ? target as Enchantment : null;
+                bool previousFromDeath = _game.History && _game.PowerHistory.DeathrattleFromDeath;
+                if (_game.History) _game.PowerHistory.DeathrattleFromDeath = CurrentQueue.Peek().TriggerKeyword == (int)GameTag.DEATHRATTLE && CurrentQueue.Peek().DeathId > 0;
                 try
                 {
 				using (_game.History ? _game.PowerHistory.Visual(_game, Presentation.VisualPhase.BoardBuff) : null)
                     success = task.Process(in _game, in controller, in source, in target);
                 }
-                finally { if (_game.History) _game.PowerHistory.GrantedDeathrattle = null; }
+                finally { if (_game.History) { _game.PowerHistory.GrantedDeathrattle = null; _game.PowerHistory.DeathrattleFromDeath = previousFromDeath; } }
 #if DEBUG
 			}
 			catch (Exception e)
@@ -327,7 +345,11 @@ namespace SabberStoneCore.Model
             // A human choice suspends this activation's history, not the invocation-local task queue.
             if (_game.History && !(spellBody && Actions.Generic.SpellBodyPending(_game))
                 && !DiscardUnfiredSecret(historyTrigger, source, historyStart, parentHadEffects))
+            {
                 _game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
+                if (historyParent != null)
+                    _game.PowerHistory.JoinQueuedContinuation(historyStart, historyParent);
+            }
 
 			// reset between task execution
 			//_game.TaskStack.Reset();
@@ -342,7 +364,7 @@ namespace SabberStoneCore.Model
 		}
 
 		public void Execute(in ISimpleTask task, in Controller controller, in IPlayable source, in IPlayable target, int number = 0,
-            bool historyTrigger = false, int subOption = -1)
+            bool historyTrigger = false, int subOption = -1, int? triggerKeyword = null)
 		{
             var observation = _game.Resolution.Queued(task);
             using var resolution = _game.Resolution.Enter(observation.Id != 0 ? ResolutionKind.TriggerResolution : ResolutionKind.TaskResolution, source?.Id ?? 0);
@@ -357,7 +379,8 @@ namespace SabberStoneCore.Model
 			if (controller.Game.History)
             {
                 parentHadEffects = _game.PowerHistory.CurrentBlockHasEffects;
-				historyStart = PowerHistoryBuilder.BlockStart(historyTrigger || task.IsTrigger ? BlockType.TRIGGER : BlockType.POWER, source.Id, "", historyTrigger || task.IsTrigger ? -1 : subOption, target?.Id ?? 0);
+				historyStart = PowerHistoryBuilder.BlockStart(historyTrigger || task.IsTrigger ? BlockType.TRIGGER : BlockType.POWER, source.Id, "", historyTrigger || task.IsTrigger ? -1 : subOption, target?.Id ?? 0,
+                    triggerKeyword: triggerKeyword);
 				controller.Game.PowerHistory.Add(historyStart);
                 if (!historyTrigger && !task.IsTrigger) _game.PowerHistory.TargetHeader(source, target);
             }

@@ -8,6 +8,10 @@
 # writes the eight saves v3-<n>-<stop>.xml, replay.txt and exclusions.txt (the export's exclusion data) into <output
 # folder> (default verify/fixtures/p9/replay-v3 of THIS checkout; never p8f25). Run it through the harness lock.
 # Deterministic: a second run writes the same bytes.
+# REPLAY_ONLY=1 BASE=<commit> keeps the saves and exclusions.txt in <output folder> and re-records replay.txt alone on that
+# commit's tree. replay.txt was re-recorded so on the 0.4.0 tree (owner, 2026-12-05): saves made before the merge's 37.0 card
+# data replay differently from how they did before it, so the replay is pinned on the current engine; the saves and
+# exclusions.txt are still f62275b's.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; V="$(cd "$HERE/../../.." && pwd)"; REPO="$(dirname "$V")"
 BASE=${BASE:-f62275b}

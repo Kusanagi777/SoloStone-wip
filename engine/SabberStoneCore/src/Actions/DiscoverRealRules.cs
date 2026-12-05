@@ -7,7 +7,7 @@ using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Actions
 {
-    public enum DiscoverEntitySource { Deck, EnemyDeckMinions, EnemyHand, EnemyHandGuess, EnemyDeck }
+    public enum DiscoverEntitySource { Deck, EnemyDeckMinions, EnemyHand, EnemyHandGuess, EnemyDeck, DeckMinions, DeckSpells }
     public enum DiscoverEntityAction { Select, Draw, PutOnTop }
     public enum RejectedOfferAction { Keep, Bottom, Destroy }
 
@@ -202,12 +202,15 @@ namespace SabberStoneCore.Actions
         internal static IPlayable[] Sample(Controller chooser, DiscoverEntitySource source, int count)
         {
             var cards = (source == DiscoverEntitySource.Deck ? chooser.DeckZone.AsEnumerable() :
+                source == DiscoverEntitySource.DeckMinions ? chooser.DeckZone.Where(p => p is Minion) :
+                source == DiscoverEntitySource.DeckSpells ? chooser.DeckZone.Where(p => p is Spell) :
                 source == DiscoverEntitySource.EnemyDeckMinions ? chooser.Opponent.DeckZone.Where(p => p is Minion) :
                 source == DiscoverEntitySource.EnemyDeck ? chooser.Opponent.DeckZone.AsEnumerable() :
                 chooser.Opponent.HandZone.AsEnumerable()).ToList();
-            bool distinct = source == DiscoverEntitySource.Deck || source == DiscoverEntitySource.EnemyDeckMinions || source == DiscoverEntitySource.EnemyDeck;
+            bool distinct = source == DiscoverEntitySource.Deck || source == DiscoverEntitySource.DeckMinions || source == DiscoverEntitySource.DeckSpells
+                || source == DiscoverEntitySource.EnemyDeckMinions || source == DiscoverEntitySource.EnemyDeck;
             if (!distinct) return Take(cards, count, chooser.Game).ToArray();
-            var groups = cards.GroupBy(p => p.Card.Id, StringComparer.Ordinal).Select(g => g.ToList()).ToList();
+            var groups = cards.GroupBy(p => p.Card.Identity).Select(g => g.ToList()).ToList();
             return Take(groups, count, chooser.Game).Select(g => g.Count == 1 ? g[0] : g[chooser.Game.Random.Next(g.Count)]).ToArray();
         }
 
@@ -228,6 +231,9 @@ namespace SabberStoneCore.Actions
             OfflinePoolFilter? fallback, int? recipeDbfId)
         {
             var game = chooser.Game;
+            // YOD_013 Cleric of Scales (cards wave 4): "If you're holding a Dragon, Discover a spell from your deck."
+            if (origin == DiscoverEntitySource.DeckSpells && source.Card.Id == "YOD_013"
+                && !chooser.HandZone.Any(p => p is ICharacter held && held.IsRace(Race.DRAGON))) return false;
             using var offersScope = game.Facts.ChoiceOffers();
             var candidates = new List<(Card Card, int Bound, bool Correct, IPlayable Display)>();
             var originals = Sample(chooser, origin, origin == DiscoverEntitySource.EnemyHandGuess ? 1 : count);
@@ -257,7 +263,8 @@ namespace SabberStoneCore.Actions
             if (candidates.Count == 0) return false;
             var offers = candidates.Select(p => Proxy(chooser, source, p.Card, p.Bound, p.Correct, p.Display)).ToList();
             Generic.CreateChoice(chooser, source, ChoiceType.GENERAL, ChoiceAction.STACK, offers.Select(p => p.Id).ToList());
-            if (origin == DiscoverEntitySource.Deck || origin == DiscoverEntitySource.EnemyDeckMinions || origin == DiscoverEntitySource.EnemyDeck)
+            if (origin == DiscoverEntitySource.Deck || origin == DiscoverEntitySource.DeckMinions || origin == DiscoverEntitySource.DeckSpells
+                || origin == DiscoverEntitySource.EnemyDeckMinions || origin == DiscoverEntitySource.EnemyDeck)
                 game.Facts.MarkDiscover(chooser.Choice);
             return true;
         }
@@ -297,6 +304,8 @@ namespace SabberStoneCore.Actions
             if (origin == DiscoverEntitySource.EnemyHandGuess) return true;
             if (!chooser.Game.IdEntityDic.TryGetValue(proxy[BoundEntity], out var real)) return false;
             return origin == DiscoverEntitySource.Deck ? real.Zone == chooser.DeckZone :
+                origin == DiscoverEntitySource.DeckMinions ? real.Zone == chooser.DeckZone && real is Minion :
+                origin == DiscoverEntitySource.DeckSpells ? real.Zone == chooser.DeckZone && real is Spell :
                 origin == DiscoverEntitySource.EnemyDeck ? real.Zone == chooser.Opponent.DeckZone :
                 origin == DiscoverEntitySource.EnemyDeckMinions ? real.Zone == chooser.Opponent.DeckZone && real is Minion :
                 real.Zone == chooser.Opponent.HandZone;

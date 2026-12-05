@@ -132,6 +132,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					break;
 			}
 
+			// Cards wave 10: Eyestalk of C'Thun gains what C'Thun gains (wherever it is).
+			if (_type == RitualType.Buff)
+				Actions.Wave10Rules.RitualGain(game, controller, (IPlayable) source, _amount, _amount);
+			else if (_type == RitualType.Blade)
+				Actions.Wave10Rules.RitualGain(game, controller, (IPlayable) source, stack.Number, stack.Number1);
+
 			return TaskState.COMPLETE;
 		}
 	}

@@ -631,7 +631,13 @@ Check("GeneratedRejects() and GeneratedRejectsBoss() are sorted ordinal, distinc
 // The whole generatable pool: no card that Classify rejects in the Generated scope is missing from the lists.
 var rejectSet = new HashSet<string>(rejects, StringComparer.Ordinal); var bossSet = new HashSet<string>(bossRejects, StringComparer.Ordinal);
 var missing = new List<string>(); var wrongSide = new List<string>(); var extra = new List<string>();
-foreach (var card in Cards.All.Where(c => c?.Id != null).GroupBy(c => c.Id).Select(g => g.First()))
+// The pool BuildGeneratedLists classifies: a card or support row a wave added (AddedCards.WaveOf; wave 4 has support rows that
+// Classify rejects, such as Improved Secrets) is in no pool a run generates from, so it is left out unless the admission table
+// lists it (the lists union the table's ids back in), and the lists stay what they were. A card the wave gate holds (a frozen
+// list holds it) stays in, read through the gate as the stub it was.
+foreach (var card in Cards.All.Where(c => c?.Id != null && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0 || DungeonRunAdmission.RuleFor(c.Id) != null
+    || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
+    .GroupBy(c => c.Id).Select(g => g.First()))
 {
     bool rejected = !DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Generated).Admitted;
     bool player = DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Player).Admitted;
@@ -647,11 +653,11 @@ Check("no card of the engine pool is rejected by Classify(Generated) without bei
 // rejects although Classify admits those cards (Classify reads the table, not the script): every other listed card is rejected.
 var unscriptedGenerated = new HashSet<string>(DungeonRunAdmission.UnscriptedGenerated(), StringComparer.Ordinal);
 Check("no listed card is admitted in the Generated scope, except the unscripted generated cards (step 9), each listed for both sides and unscripted",
-    extra.All(id => unscriptedGenerated.Contains(id) && rejectSet.Contains(id) && !bossSet.Contains(id) && !Cards.FromId(id).Implemented)
+    extra.All(id => unscriptedGenerated.Contains(id) && rejectSet.Contains(id) && !bossSet.Contains(id) && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(Cards.FromId(id)))
     && unscriptedGenerated.All(id => rejectSet.Contains(id)) && extra.Count > 0,
     extra.Count + " extra; not unscripted-generated: " + string.Join(",", extra.Where(id => !unscriptedGenerated.Contains(id)).Take(20)));
 Check("player-admitted rejects are boss-only, the rest apply to both sides", wrongSide.Count == 0, string.Join(",", wrongSide.Take(20)));
-var collectibleRejects = Cards.All.Where(c => c.Collectible && c.Implemented && !c.IsSecret && rejectSet.Contains(c.Id)).Select(c => c.Id).Distinct().Count();
+var collectibleRejects = Cards.All.Where(c => c.Collectible && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !c.IsSecret && rejectSet.Contains(c.Id)).Select(c => c.Id).Distinct().Count();
 Note("Generated lists: " + rejects.Count + " for both sides (" + collectibleRejects + " collectible, scripted, non-Secret), " + bossRejects.Count + " boss-only");
 Check("the reviewed unclassified cards are blocked for both sides (ICC_851, KAR_096, GIL_692, GIL_826, EX1_186, GIL_648, KAR_037, OG_254, ICC_086)",
     new[] { "ICC_851", "KAR_096", "GIL_692", "GIL_826", "EX1_186", "GIL_648", "KAR_037", "OG_254", "ICC_086" }.All(rejectSet.Contains),
@@ -684,12 +690,12 @@ Check("DungeonRun.BuildPlan source carries both lists, per run kind, and the pla
     var added = crej.Except(rejects).OrderBy(x => x, StringComparer.Ordinal).ToList();
     // The lifts admit scripted cards only: the unscripted lifted ids (Hunter's Pack ULD_429 and four adventure cards) stay in
     // the shared list.
-    var liftedScripted = lifted.Where(id => Cards.FromId(id)?.Implemented == true).ToList();
+    var liftedScripted = lifted.Where(id => SabberStoneCore.CardSets.Client.WaveGate.Implemented(Cards.FromId(id))).ToList();
     Check("catalog generation lists: exactly the scripted lifted ids leave the shared list for the boss's; unscripted Secrets join the shared list",
         moved.SequenceEqual(liftedScripted) && added.All(id => unscriptedSecrets.Contains(id) && bossRejects.Contains(id)) && unscriptedSecrets.All(crej.Contains)
         && cboss.Except(bossRejects).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(liftedScripted) && bossRejects.Except(cboss).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(added),
         "moved " + string.Join(",", moved) + "; added " + string.Join(",", added));
-    var unscriptedLegacy = rejects.Where(id => Cards.FromId(id) is var c && c != null && !c.Implemented).ToList();
+    var unscriptedLegacy = rejects.Where(id => Cards.FromId(id) is var c && c != null && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(c)).ToList();
     Check("GeneratedRejects(true) holds every unscripted id of GeneratedRejects(false); ULD_429, scripted since phase 6 F10, is on the boss-only list",
         unscriptedLegacy.Count > 0 && unscriptedLegacy.All(crej.Contains) && !crej.Contains("ULD_429") && cboss.Contains("ULD_429"),
         string.Join(",", unscriptedLegacy.Where(id => !crej.Contains(id))));
@@ -724,8 +730,12 @@ Check("DungeonRun.BuildPlan source carries both lists, per run kind, and the pla
     var plainGame = new Game(new GameConfig { FormatType = FormatType.FT_WILD, RandomSeed = 5, StartPlayer = 1, Player1HeroClass = CardClass.MAGE, Player2HeroClass = CardClass.MAGE,
         Player1Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(), Player2Deck = Enumerable.Repeat(Cards.FromId("CS2_182"), 30).ToList(), Shuffle = false, SkipMulligan = true, History = false });
     plainGame.StartGame();
-    Check("engine: a non-run game filters nothing", !plainGame.FiltersGenerated && !plainGame.BlocksGenerated(Cards.FromId("ICC_851")) && !plainGame.BlocksGenerated(Cards.FromId("BOT_257"))
-        && RandomCardTask.GetCardList(plainGame.Player1.Hero, CardType.SPELL, CardClass.MAGE).Any(x => x.Id == "BOT_257"));
+    // Upstream 0.4.0: a non-run game draws from the match pool (GameConfig.PoolFormat, Standard by default), which has no
+    // Wild-only BOT_257; only run matches keep the frozen Wild lists (RunPoolsLegacy). So the generation side of the check
+    // looks for what a run filter would take out of that pool: Secrets (a legacy run match blocks every generated Secret).
+    var plainMage = RandomCardTask.GetCardList(plainGame.Player1.Hero, CardType.SPELL, CardClass.MAGE);
+    Check("engine: a non-run game filters nothing (no filter flag, nothing blocked, its generated Mage spells keep their Secrets)", !plainGame.FiltersGenerated && !plainGame.BlocksGenerated(Cards.FromId("ICC_851")) && !plainGame.BlocksGenerated(Cards.FromId("BOT_257"))
+        && !plainGame.ExcludeGeneratedSecrets && plainMage.Any(x => x.IsSecret), "pool " + plainMage.Count() + " secrets " + plainMage.Count(x => x.IsSecret));
 }
 
 // ---------------------------------------------------------------- 8. validator coverage: passive treasures, legacy powers, content shells
