@@ -105,7 +105,7 @@ game restart, phase 9) and Enhance-a-matic left out of Toki's deck.
 |---|---|---|
 | 11 Monster Hunt bosses B | GILA_BOSS_40, 41, 42, 43, 44, 51, 52, 54, 55, 56, 57, 58, 62 (h+p each); GILA_BOSS_52h2, 52p2, 41t, 43t, 55t, 55t2, 57t | 13 encounters. Crooked Pete 52 becomes Beastly Pete when he would die: first use of the model's `forms` inside a match. Forced attacks (41), double Deathrattles (43), Wisps and control (55), Raeth 57 must exclude shrine corpses (`ShrineRules.IsCorpse`), Grum 58 shuffle into owner's deck. |
 | 12 Monster Hunt bosses C | GILA_BOSS_24, 30, 39, 45, 46, 47, 50, 63, 64, 65, 66, 67, 68 (h+p); 24t, 68t | 13 encounters, 10 passive. Global Echo (50), both-player draw damage (45), boss own-deck ledger (39), adjacency (67), Hypnotize 64: both hands into decks and redrawn (hidden-zone belief reset for both sides). |
-| 13 Rumble Run opponents + boss shrines | TRLA_200h-208h, TRLA_065p, TRLA_107, the 27 shrines TRLA_104-116, 128/129, 137/138, 146/147, 154/155, 162/163, 170/171, 178/179, 186/187 | 9 champions x 3 shrines. Lift `BossShrineLift` per shrine with a boss-scope admission row and a boss-side test each; `RunMatchPlan` has only `PlayerShrine` today; TRLA_110 needs boss-side generated Secrets, TRLA_186 boss-side hidden steal, TRLA_146 boss generation filter, TRLA_147/137/179 hero-damage redirection. Only TRLA_065p Steady Throw is unscripted. |
+| 13 Rumble Run opponents + boss shrines | TRLA_200h-208h, TRLA_065p, TRLA_107, the 27 shrines TRLA_104-116, 128/129, 137/138, 146/147, 154/155, 162/163, 170/171, 178/179, 186/187 | 9 champions x 3 shrines. Lift `BossShrineLift` per shrine with a boss-scope admission row and a boss-side test each; `RunMatchPlan` has only `PlayerShrine` today; TRLA_110 needs boss-side generated Secrets, TRLA_186 boss-side hidden steal, TRLA_146 boss generation filter, TRLA_147/137/179 hero-damage redirection. TRLA_065p Steady Throw is scripted (`DungeonRunEncounters.F13.cs`; corrected by the Rumble Run close-out, research E7). |
 | 14 Dalaran Heist A | DALA_BOSS_01-15 (h+p); 03t-03t4, 06dk, 07p2, 14t | 15 encounters. Forms (Dazzik 06, Belnaara 07p -> 07p2), Akazamzarak feats changing both decks, Nici 15 doubles healing. Heist heroes print 30 (10 at level 1): tier from the wiki level tables. |
 | 15 Dalaran Heist B | DALA_BOSS_16-20, 22-30 (h+p); 25t, 30t | 14 encounters. Hand swap (16), Choose-One-both (17, no engine hook yet), Overload recast (20), hero replacement on death (Rat King 30). Mama Diggs 29 has no result table in client text. |
 | 16 Dalaran Heist C | DALA_BOSS_31-42, 44, 45 (h+p); 36t, 38t | 14 encounters. Board rotation (34; shrines never change controller), Golden tag (31), crafted pet (36t has no text), old Treasures into the boss deck (37), Partygoer list not in client text (38). |
@@ -815,6 +815,41 @@ with `UnlockEverything` off, send back every `RETAIL_ADVENTURE` line:
 10. Wing answers (TRL map §I.2): the driver answers wing 1662 ownership and its event inside a TRL session (its classes have
     guest heroes). Nothing on the TRL path should read locked or "coming soon"; note any such text.
 11. The Dungeon Run and Monster Hunt are unchanged: their playmat, class tray / adventurer picker and picks as in 3.7 and 3.9.
+
+Close-out (Task 12, 2026-12-05; review 0 Critical, 0 Important, 5 Minor, 1 of them PLAUSIBLE; not pushed). Fixed:
+- A class tray or adventurer picker Choose on a Rumble Run session would have started a run with no shrine and no starter
+  (later trashed as unbuildable); `RetailAdventureRuntime.NewRun` now refuses it for a shrine adventure: its runs start
+  from the picked shrine only (`27784f0`). PLAUSIBLE: the client skips hero select for row 1168.
+- HANDOFF 3.1 row 13: TRLA_065p Steady Throw is scripted (research E7).
+
+Kept and flagged (no ruling either way): `tie.deal` "reshuffle" (O5) names `owner-q1` as its source, but Q1 does not
+settle the deal and the plan's own reading was "same"; it is a provisional entry. The deck list's shrine position (live
+item 5) is the TRL map's reading.
+
+Results:
+- `tests/run.py`: 36 passed and 7 skipped, all for the environment (`progression-standard-batches` needs local carddb data,
+  `fx-harmony` needs mono, five are client tier). `progression` failed only because the session runs as root, which reads
+  a mode-000 folder (ProfileCatalogChecks "an unreadable profiles folder drops nothing", unchanged since 0.4.0); rerun
+  without root's DAC override (`setpriv --bounding-set -dac_override,-dac_read_search`) it passes, TRL card back case
+  included.
+- Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS.
+- `build-all`: 140 builds, 0 errors. `runs.sh 1 all`: every entry passes (c-retail-trl 94/0, c-retail-loot 111/0,
+  c-retail-gil 115/0).
+- `same.sh` against `verify/baseline`: the same picture as 3.9's close-out (every difference is 3.8's open drift,
+  c-retail-loot's RL3.33-36/RL4.13-15, c-rules-9 T2/K1 KNOWN, c-enc-model J13, c-review-F18 R8), except c-secretsearch
+  (20 differing detail lines, 16 at 3.9; its detail lines differ between any two runs, the SUMMARY 692/0 is equal). No
+  line changed because of this branch (the DiscoverTask change reaches no combined-mode boss deck). Nothing for Open O4.
+
+Baselines to record: c-retail-trl (new entry 80, 94/0) and c-retail-gil (entry 79, 115/0, from 3.9). To re-record when
+the owner agrees: c-retail-loot (RL3.33-36, RL4.13-15), c-rules-9 (T2/K1 KNOWN), and 3.8's drifted entries.
+
+Not run here (client tier, the owner's PC): native-match with R7 and a live mouse drag of a played companion, native-bindings
+(no new member patched, `plugin/client-bindings.txt` unchanged), engine-proof-client, standard-native-client,
+transport-invariants; `bp.sh` and the Task 8 harness with N=3 were not part of this close-out's set.
+
+Provisional (owner's answer needed): O1 `championDecks.draw`, O2 shrines after the mulligans, O3 `loot.weighting`, O5
+`tie.deal`. Known deviations: the HUB hop at a run's start and end (as 3.7/3.9), the shrines landing after the mulligans
+(O2).
 
 ## 4. Build and test in the cloud
 
