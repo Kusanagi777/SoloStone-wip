@@ -20,6 +20,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 //        longer builds is deleted (not a loss), one form per boss
 //   RG5  the Final Challenge (Task 8): the gate, the attempt and its plan, Hagatha's Mana, the card back once, a loss, the
 //        attempt's record in a save; Open O3 (a fresh attempt after a loss) provisional
+//   RG6  the GIL save-key projection and driver decisions (Task 11; GIL client map §B-§F): an active Tess run's keys, a boss
+//        drop as a titleless crate, the hunters' crowns, the Final Challenge's keys, the entry subscenes, the wing 1650 progress
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string gilJson = R("retail-adventures/gil-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -741,6 +743,88 @@ Guard("RG5", () =>
         kept.Count == 0 && save.For("GIL", 6).Run != null && save.For("GIL", 5).Run != null && droppedBad.Count == 1 && droppedBad[0].StartsWith("GIL mode 6", StringComparison.Ordinal)
             && droppedBad[0].Contains("NOT_A_CARD_Z") && back.For("GIL", 6).Run.Bosses.SequenceEqual(new[] { "gila_61_hagatha" }) && back.For("GIL", 5).Run.Class == "ROGUE",
         string.Join(" | ", kept.Concat(droppedBad)));
+});
+
+// ------------------------------------------------------------ RG6 the GIL save-key projection and driver decisions (Task 11)
+Guard("RG6", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var fc = new RetailFinalChallenge(run);
+    // A stand-in for the client's dbIds: distinct and stable per card id within the check.
+    var ids = new Dictionary<string, long>(StringComparer.Ordinal);
+    long Db(string id) => string.IsNullOrEmpty(id) ? 0 : ids.TryGetValue(id, out var v) ? v : ids[id] = 1000 + ids.Count;
+    Dictionary<string, long[]> Map(IEnumerable<RetailKeyValue> keys) => keys.ToDictionary(k => k.Subkey, k => k.Values);
+    void Win(RetailRunState s) { run.BeginMatch(s); run.RecordOutcome(s, DungeonRunOutcome.Win, null); }
+    void TakeFirst(RetailRunState s)
+    {
+        if (s.Phase != RetailPhase.Picks) return;
+        if (s.PendingTreasure != null) run.PickTreasure(s, 0);
+        if (s.PendingLoot.Count > 0) run.PickLoot(s, 0);
+    }
+    // An active Tess run at Wins 2 whose second boss was Sazzmi: the loot offer's third crate is her drop.
+    var tess = run.NewRun("ROGUE", 61);
+    if (tess.Bosses[0] == "gila_29_sazzmi") tess.Bosses[0] = "gila_20_mangy_wolf";
+    tess.Bosses[1] = "gila_29_sazzmi";
+    Win(tess); TakeFirst(tess); Win(tess);
+    var p = new RetailProgress();
+    RetailProgressRules.RecordBossWin(p, "ROGUE"); RetailProgressRules.RecordBossWin(p, "ROGUE");
+    var k = Map(RetailKeys.Server(run, tess, p, Db));
+    long[] V(string key) => k.TryGetValue(key, out var v) ? v : null;
+    bool Is(string key, params long[] want) => V(key) != null && V(key).SequenceEqual(want);
+    Check("RG6.1 the hunter by class (GIL map §B.6): DECK_CLASS and PLAYER_SELECTED_HERO_CLASS are Rogue 7; HERO_CARD_DB_ID is not written",
+        tess.Wins == 2 && Is(RetailKeys.DeckClass, 7) && Is(RetailKeys.SelectedHeroClass, 7) && V(RetailKeys.HeroCardDbId) == null);
+    Check("RG6.2 HERO_POWER is Tess's Scavenge (GILA_500p2); the run is active",
+        Is(RetailKeys.HeroPower, Db("GILA_500p2")) && Is(RetailKeys.IsRunActive, 1));
+    Check("RG6.3 Health 20 at two wins (10 + 2 x 5), the next boss's printed Health, NEXT_BOSS_FIGHT in all 8 slots; two bosses defeated",
+        Is(RetailKeys.HeroHealth, 20) && Is(RetailKeys.NextBossHealth, printed[tess.Bosses[2]]) && V(RetailKeys.NextBossFight)?.Length == 8
+            && V(RetailKeys.BossesDefeated)?.Length == 2, "next " + tess.Bosses[2]);
+    var titled = tess.PendingLoot.Take(2).ToList();
+    Check("RG6.4 the drop crate (GIL map §E): LOOT_OPTION_C is [0, Sazzmi's card]; A and B lead with their title cards",
+        tess.Phase == RetailPhase.Picks && tess.PendingLoot.Count == 3 && tess.PendingLoot[2].IsDrop && Is(RetailKeys.LootOptionC, 0, Db("GILA_BOSS_29t"))
+            && Is(RetailKeys.LootOptionA, new[] { Db(titled[0].Title) }.Concat(titled[0].Cards.Select(Db)).ToArray())
+            && Is(RetailKeys.LootOptionB, new[] { Db(titled[1].Title) }.Concat(titled[1].Cards.Select(Db)).ToArray())
+            && V(RetailKeys.TreasureOption) == null, string.Join(" | ", new[] { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC }
+                .Select(x => string.Join(",", V(x) ?? new long[0]))));
+    string[] counters = hunters.SelectMany(c => new[] { RetailKeys.BossWinsKey(c), RetailKeys.RunWinsKey(c) }).Concat(new[] { RetailKeys.TotalBossWins, RetailKeys.TotalRunWins }).ToArray();
+    var classCounters = k.Keys.Where(x => x.EndsWith("_BOSS_WINS", StringComparison.Ordinal) || x.EndsWith("_RUN_WINS", StringComparison.Ordinal)).ToList();
+    Check("RG6.5 the counters (GIL map §D.1): BOSS_WINS/RUN_WINS of Rogue, Warrior, Hunter and Mage and the two totals, no other class; Rogue 2 boss wins",
+        classCounters.OrderBy(x => x).SequenceEqual(counters.OrderBy(x => x)) && Is(RetailKeys.BossWinsKey("ROGUE"), 2) && Is(RetailKeys.RunWinsKey("ROGUE"), 0),
+        string.Join(",", classCounters));
+    // Crowns (GIL map §D.2-§D.3): a crown per hunter is <CLASS>_RUN_WINS > 0; the Hagatha sign needs all four.
+    var crowns = new RetailProgress();
+    bool AllFour(RetailProgress pr)
+    {
+        var m = Map(RetailKeys.Server(run, null, pr, Db));
+        return hunters.All(c => m[RetailKeys.RunWinsKey(c)][0] > 0);
+    }
+    var steps = new List<bool>();
+    foreach (var c in hunters)
+    {
+        var w = run.NewRun(c, 62); w.Phase = RetailPhase.Won; w.Wins = 8;
+        RetailProgressRules.RecordRunEnd(d, crowns, w);
+        steps.Add(AllFour(crowns));
+    }
+    var mc = Map(RetailKeys.Server(run, null, crowns, Db));
+    Check("RG6.6 a won run crowns its hunter (RUN_WINS 1); the all-hunters condition holds only after the fourth (the Hagatha sign) and equals the Final Challenge gate",
+        steps.SequenceEqual(new[] { false, false, false, true }) && hunters.All(c => mc[RetailKeys.RunWinsKey(c)].SequenceEqual(new long[] { 1 })) && fc.GateMet(crowns)
+            && !fc.GateMet(new RetailProgress()));
+    var f = RetailKeys.FinalChallenge(fc, p);
+    var fm = Map(f);
+    string[] runKeys = { RetailKeys.IsRunActive, RetailKeys.DeckClass, RetailKeys.SelectedHeroClass, RetailKeys.HeroPower, RetailKeys.DeckCardList,
+        RetailKeys.BossesDefeated, RetailKeys.BossesFought, RetailKeys.NextBossFight, RetailKeys.NextBossHealth, RetailKeys.HeroHealth, RetailKeys.TreasureOption,
+        RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.BossLostTo, RetailKeys.SeenRunComplete, RetailKeys.HeroCardDbId };
+    Check("RG6.7 the Final Challenge's keys (GIL map §F.6): exactly the shared counters from the mode-5 record, no deck, option or run subkey",
+        fm.Keys.OrderBy(x => x).SequenceEqual(counters.OrderBy(x => x)) && !runKeys.Any(fm.ContainsKey) && fm[RetailKeys.BossWinsKey("ROGUE")].SequenceEqual(new long[] { 2 }),
+        string.Join(",", fm.Keys));
+    var lootData = RetailAdventureData.Parse(lootJson, bucketsJson);
+    Check("RG6.8 the mode-5 projection holds no key only the Final Challenge writes, and the entry subscenes: GIL 5 the playmat, GIL 6 BONUS_CHALLENGE, LOOT 5 the playmat (LOOT has no mode 6)",
+        fm.Keys.All(k.ContainsKey) && RetailDriverRules.EntrySubscene(d, 5, tess) == "DUNGEON_CRAWL" && RetailDriverRules.EntrySubscene(d, 5, null) == "DUNGEON_CRAWL"
+            && RetailDriverRules.EntrySubscene(d, 6, null) == "BONUS_CHALLENGE" && RetailDriverRules.EntrySubscene(lootData, 5, null) == "DUNGEON_CRAWL"
+            && RetailDriverRules.EntrySubscene(lootData, 6, null) == "DUNGEON_CRAWL" && d.FinalChallenge.ModeId == 6);
+    Check("RG6.9 wing 1650 progress (GIL map §F.5): 0 closed, 1 open, 2 after the win (mission 349 requires 1, grants 2)",
+        RetailDriverRules.WingProgress(false, false) == 0 && RetailDriverRules.WingProgress(true, false) == 1 && RetailDriverRules.WingProgress(true, true) == 2
+            && RetailDriverRules.WingProgress(false, true) == 2);
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

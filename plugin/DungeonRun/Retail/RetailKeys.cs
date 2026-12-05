@@ -4,7 +4,8 @@ using System.Linq;
 using SabberStoneCore.CardSets.DungeonRun;
 
 // The projection of a retail run and its progress onto the client's adventure save keys (plan Task 7; client map
-// docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md §B-§F), the picks the client's own writes carry, and the
+// docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md §B-§F; Monster Hunt: the GIL addendum
+// docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md, "GIL map"), the picks the client's own writes carry, and the
 // driver's decisions. Subkeys are named by their GameSaveKeySubkeyId member name: this layer has no client type, and the
 // driver parses each name (a name its client lacks aborts the session). Values are written to the client's memory cache
 // only (SaveSubkeyToLocalCache); nothing here touches the client's retail save data.
@@ -54,14 +55,7 @@ internal static class RetailKeys
         IEnumerable<long> Ids(IEnumerable<string> ids) => ids.Select(id => id == null ? 0 : dbId(id)).Where(v => v > 0);
         p = p ?? new RetailProgress();
 
-        // §D: per-class counters (the class tray's crowns, the playmat's kill counter) and the totals nothing reads in this build.
-        foreach (var c in d.Classes)
-        {
-            W(BossWinsKey(c.Class), new long[] { p.BossWinsOf(c.Class) });
-            W(RunWinsKey(c.Class), new long[] { p.RunWinsOf(c.Class) });
-        }
-        W(TotalBossWins, new long[] { p.BossWins.Sum(c => c.Count) });
-        W(TotalRunWins, new long[] { p.RunWins.Sum(c => c.Count) });
+        Counters(d, p, keys);
 
         if (run == null)
         {
@@ -104,7 +98,38 @@ internal static class RetailKeys
         if (run.PendingTreasure != null && run.PendingTreasure.Offered.Count > 0) W(TreasureOption, Ids(run.PendingTreasure.Offered));
         string[] lootKeys = { LootOptionA, LootOptionB, LootOptionC };
         for (int i = 0; i < run.PendingLoot.Count && i < lootKeys.Length; i++)
-            W(lootKeys[i], Ids(new[] { run.PendingLoot[i].Title }.Concat(run.PendingLoot[i].Cards)));
+        {
+            var bundle = run.PendingLoot[i];
+            // GIL map §E: entry 0 is the crate's title card and 0 is "no title"; a boss drop (no title) keeps that slot as 0, or
+            // the client would read the drop card as the title and show an empty crate. A titled bundle is written as before.
+            W(lootKeys[i], bundle.IsDrop ? new long[] { 0 }.Concat(Ids(bundle.Cards)) : Ids(new[] { bundle.Title }.Concat(bundle.Cards)));
+        }
+        return keys;
+    }
+
+    // §D (GIL map §D.1): per-class counters (the class tray's and the adventurer picker's crowns, the playmat's kill counter) and
+    // the totals nothing reads in this build.
+    private static void Counters(RetailAdventureData d, RetailProgress p, List<RetailKeyValue> keys)
+    {
+        void W(string subkey, long value) => keys.Add(new RetailKeyValue { Subkey = subkey, Values = new[] { value } });
+        foreach (var c in d.Classes)
+        {
+            W(BossWinsKey(c.Class), p.BossWinsOf(c.Class));
+            W(RunWinsKey(c.Class), p.RunWinsOf(c.Class));
+        }
+        W(TotalBossWins, p.BossWins.Sum(c => c.Count));
+        W(TotalRunWins, p.RunWins.Sum(c => c.Count));
+    }
+
+    /// <summary>
+    /// The server key's values for a Final Challenge session (GIL map §F.6): the Final Challenge's subscene reads no save key, and
+    /// the key is the mode-5 run's too (31/43), so only the shared progress counters of the mode-5 record
+    /// (<paramref name="runProgress"/>) are written: no run, deck, offer or run-end subkey of either mode.
+    /// </summary>
+    internal static IReadOnlyList<RetailKeyValue> FinalChallenge(RetailFinalChallenge fc, RetailProgress runProgress)
+    {
+        var keys = new List<RetailKeyValue>();
+        Counters(fc.Run.Data, runProgress ?? new RetailProgress(), keys);
         return keys;
     }
 
@@ -154,6 +179,20 @@ internal static class RetailDriverRules
 
     /// <summary>Map §B: the playmat (DUNGEON_CRAWL) always comes first, with or without a run (row 1158).</summary>
     internal static string EntrySubscene(RetailRunState run) => "DUNGEON_CRAWL";
+
+    /// <summary>
+    /// The subscene a session of (<paramref name="d"/>, <paramref name="mode"/>) enters: the data's Final Challenge mode its
+    /// row's BONUS_CHALLENGE (GIL map §A.4, §F.1), any other mode the playmat as <see cref="EntrySubscene(RetailRunState)"/>
+    /// (row 1159 neither picks the hero first nor selects a chapter, GIL map §B.1).
+    /// </summary>
+    internal static string EntrySubscene(RetailAdventureData d, int mode, RetailRunState run) =>
+        d?.FinalChallenge != null && mode == d.FinalChallenge.ModeId ? "BONUS_CHALLENGE" : EntrySubscene(run);
+
+    /// <summary>
+    /// The Final Challenge wing's progress the driver answers (GIL map §F.5; mission 349 requires 1 and grants 2): 2 once the
+    /// fight was won, 1 while its gate is open, else 0.
+    /// </summary>
+    internal static int WingProgress(bool gateMet, bool fcWon) => fcWon ? 2 : gateMet ? 1 : 0;
 
     internal enum AfterFight { ReopenPlaymat, ReopenRunEnd }
 
