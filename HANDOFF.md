@@ -540,23 +540,43 @@ plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
   Vault is a room (seven Coffers, the boss plays nothing, its Hero Power at 5 Mana ends the level in the player's win).
 - Open owner question and provisional entry (1, `provisional` in the data file; c-retail-loot's `OpenQuestions` pins
   the count): `loot.weighting`, the reading of Q8: crate weight = 1 + the number of distinct cards of the crate's pool
-  already in the deck, three crates drawn without replacement, each crate's three cards drawn with replacement.
+  already in the deck, three crates drawn without replacement, each crate's three cards drawn with replacement (pinned by
+  RL3.32).
+- Open owner questions from the review (2026-12-04; nothing in the data changed for them):
+  - "A boss never repeats" (Q5b) is applied per encounter, so one boss's rank-1 and rank-2 forms (Candlebeard 12/31, Hamm
+    05/28, Mogark 11/30, Sturmi 04/27, Blackseed 06/29, Gutmook 19/33) can both come up in one run (rounds 2-5, then 6-7).
+    Do the two forms count as the same boss?
+  - The boss gets The Coin (see the deviations). Retail: no Coin [W-DR]. Removing it needs an engine opening flag
+    (GameConfig + RunMatchPlan, default unchanged so the combined mode stays as it is) and a live check of the client
+    mulligan, which treats the last opposing card as the Coin while the game option HANDLE_COIN is on.
+  - A stored run that can no longer be built (a hand-edited or damaged run, or a later data/engine change that drops one of
+    its bosses or cards) blocks the adventure: Play is refused, a new run is refused while it is active, and 1158 has no
+    retire. An abandon rule is needed before such a change ships.
+  - With Potion of Vitality the playmat's `HERO_HEALTH` key shows the undoubled Health (the match doubles it); what
+    retail's playmat showed is not sourced.
 - Owed rewards: none (Q10).
 - Known deviations from retail:
   - after a fight the result routes to the HUB and the driver re-enters the playmat from there (retail returns to the
     adventure directly); Back on the playmat goes to the HUB (retail: to the chooser);
   - `IsAdventureEventActive` reads true for retail-ruled adventures during a chooser or driver session (map §H.3);
   - the retail run deck cap is max(40, deck size) (retail has none; the native match needs one);
-  - the player always goes first, without the Coin (research §6);
+  - the player always goes first (research §6), but the boss still gets The Coin (retail: no Coin; open question above);
   - the reward popup is in memory: a restart before the run-end screen is dismissed shows the graveyard again but not
     the card-back popup (the card back is owned either way);
   - the client's own all-classes popup counts Demon Hunter and never fires for nine classes (map §H.6); the no-run
     playmat shows the placeholder Giant Rat card (map §H.4); Tad's Sunken Chest / Tad's Pole drops are not in the data.
+- Roll back (dev-update): a profile that holds the Candle King has an `<AdventureGrants>` receipt row. An older plugin
+  drops that element and then refuses the profile ("Ownership differs from purchase receipts."); the file is not changed
+  and opens again once this build is back. Roll back only before the ninth class's win, or roll forward again.
+- One adventure-screen session at a time: Solo Adventures and its driver refuse while Fan-made modes' picker is open. An
+  unreadable `retail-adventures.xml` is refused with a message naming it; the file is never overwritten.
 - Not run here (client tier, for the owner's PC): `native-bindings` and `engine-proof-client` (`python tests/run.py
   --client <Hearthstone folder>`).
 - The owner's live test (`SoloStone.exe dev-update <folder>` with `SoloStone.Plugin.dll` and `SabberStoneCore.dll` from
   the Installer build; start with `UnlockEverything` off; send back every `RETAIL_ADVENTURE` line):
-  1. The HUB's Modes face shows and opens Solo Adventures; Dungeon Run is listed and choosable. On a fresh profile the
+  1. The HUB's Modes face shows and opens Solo Adventures; Dungeon Run is listed and choosable; Back (and Escape) on the
+     chooser return to the HUB (both are hooked on the tray's own handlers; a `chooser fallback to HUB` line saying the
+     client left the chooser without the driver means a Choose hook was bypassed: send it). On a fresh profile the
      client's own gate (every class, Demon Hunter and Death Knight included, at hero level > 0; map §H.2) may read
      locked: note it, then retry with `UnlockEverything` on. LOOT's events read active (map §H.3).
   2. With no run: the playmat comes first; Play opens the class tray with 9 classes (no Demon Hunter, no Death
@@ -579,8 +599,18 @@ plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
   (c-enc-model 2 lines, c-sched-9 6, the c-enc-07..25 families, c-catalog's stale-catalog failure, ...), and every one
   of them prints exactly the same at the base 144fb9b (rebuilt and rerun in a worktree): they come from the card waves
   after the 0.4.0 baseline, not from this branch, and the baselines were not re-recorded. The plugin check (Installer
-  and default builds against the owner's references, Mono guard) passes at 76 warnings (Task 1's count). Not run:
-  `bp.sh` for the LOOT encounter modes and Task 8's harness with N=3.
+  and default builds against the owner's references, Mono guard) passes at 76 warnings (Task 1's count).
+- Review and fixes (2026-12-04/05, commit "fix(adventures): review findings"): 0 Critical, 2 Important (the Solo
+  Adventures Choose/Back hooks moved to members Mono cannot inline, fixed; the boss's Coin, open question above), 8 Minor
+  (unreadable sidecar message, chooser key cleanup, one session at a time with Fan-made modes, two rule pins RL3.32 and
+  RL6.6, fixed; roll-back, form repeats, abandon rule, Potion Health display, flagged). After the fixes: c-retail-loot 104 /
+  0 (baseline gained exactly the two new lines); Task 8's harness with N=3: 27 runs, 82 fights, faults=0 fallbacks=0
+  failed=0; `bp.sh` for the LOOT modes (enc01, enc07a, enc07b, shrine07, seeds07 19000, enc08, enc08-tag, enc08-cards,
+  enc08-trapped, enc08-seeds, enc09, enc09-seeds, enc09-auto, enc09-finals, enc09-rooms, enc09-cards): every mode
+  identical twice, 0 faults / fallbacks / failed checks; 11 at 0 lines vs the wave-6 records, and the other five (enc07a 6,
+  enc07b 6, shrine07 8, seeds07 60, enc08-seeds 2) print exactly the same at 144fb9b (0 lines base vs branch); tests
+  cards, goldens, native-bindings-logic, native-match-logic, progression (root-only check skipped locally) pass; plugin
+  check 0 errors, 76 warnings, Mono guard PASS.
 
 ## 4. Build and test in the cloud
 
