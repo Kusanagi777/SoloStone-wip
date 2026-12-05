@@ -31,8 +31,8 @@ void Guard(string name, Action body)
 
 // The number of open owner questions the file still carries as provisional entries (plan Open O2, O4). Lowered as rulings land.
 const int OpenQuestions = 2;
-// The cards Task 4 scripts: until then the validator reports exactly these (Task 4 empties the list; Task 3 scripted GILA_506t).
-string[] unscripted = { "GILA_900p", "GILA_900h2" };
+// The data's cards the engine does not script: Task 3 scripted GILA_506t, Task 4 GILA_900p and GILA_900h2, so none is left.
+string[] unscripted = { };
 string[] hunters = { "ROGUE", "WARRIOR", "HUNTER", "MAGE" };
 var nemesis = new Dictionary<string, string>
 {
@@ -151,7 +151,7 @@ Guard("RG1", () =>
         d.Provisional.Count == OpenQuestions && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bossDrops" }),
         string.Join(" | ", d.Provisional.Select(p => p.Path)));
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
-    Check("RG1.23 Validate with clientKnows = _ => true reports only the cards Tasks 3-4 script (" + string.Join(", ", unscripted) + "), one error each",
+    Check("RG1.23 Validate with clientKnows = _ => true reports no error (every card is scripted" + (unscripted.Length == 0 ? "" : " but " + string.Join(", ", unscripted)) + ")",
         errors.Count == unscripted.Length && unscripted.All(id => errors.Count(e => e.Contains(id + " ")) == 1),
         string.Join(" | ", errors.Take(12)) + (errors.Count > 12 ? " | ... " + errors.Count : ""));
 

@@ -44,8 +44,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		//     match (36393: no play requirement) and escapes only when the match allows it (RunMatchPlan.EscapeAllowed), Rewind
 		//     restarts only when the match lists it (RunMatchPlan.Restarts); the run layer records both (plugin
 		//     DungeonRun.Outcomes.cs).
-		// GILA_900p Temporal Loop ships no content: a final rejection (a SoloStone adaptation: Toki keeps the Mage basic power;
-		// NativeMatch has no client history re-sync for a restarted turn).
+		// GILA_900p Temporal Loop, rejected in step 9, is scripted for the retail Monster Hunt (plan 2026-12-05 Task 4: a turn
+		// restart, Model/TurnLoop/Game.TurnLoop.cs, written to the client as Rewind's GAME_RESET block); the combined mode's
+		// Toki keeps the Mage basic power.
 
 		/// <summary>The 9 family F15 ids that ship content, in id order (ULD_003 is scripted in UldumCardsGen).</summary>
 		public static readonly IReadOnlyList<string> DeferralIds = new[]
@@ -54,10 +55,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		};
 
 		/// <summary>
-		/// The family F15 ids that stay rejected (no content): GILA_900p Temporal Loop's turn restart, a final rejection (step 9).
-		/// The name is kept from phase 6, when ULDA_111 and GILA_911 were here too; step 9 scripts them (<see cref="MatchEndIds"/>).
+		/// The family F15 ids that stay rejected (no content): none. The name is kept from phase 6, when ULDA_111 and GILA_911
+		/// were here too (step 9 scripts them, <see cref="MatchEndIds"/>); GILA_900p left it with the retail Monster Hunt (Task 4).
 		/// </summary>
-		public static readonly IReadOnlyList<string> DeferredToPhase9Ids = new[] { "GILA_900p" };
+		public static readonly IReadOnlyList<string> DeferredToPhase9Ids = Array.Empty<string>();
 
 		/// <summary>Step 9: the family F15 ids scripted as match ends (the GILA_911 restart, the ULDA_111 escape), in id order.</summary>
 		public static readonly IReadOnlyList<string> MatchEndIds = new[] { "GILA_911", "ULDA_111" };

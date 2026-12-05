@@ -145,10 +145,19 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			BossCard("GILA_BOSS_61t3", () => new CardDef(new Power { PowerTask = new AddEnchantmentTask("UNG_831e", EntityType.OP_MINIONS) }));
 			// The monster hunters' hero cards the run player is given for this fight: "Battlecry: Deal N damage to all minions and
 			// choose a Passive Treasure." The passive is chosen first, then the damage is dealt, and the hunter's own cards join the
-			// deck (Actions.EncounterRules.PlayHunterCard reads them from the match's encounter rules). Toki's card (GILA_900h2) is
-			// not scripted: her power GILA_900p Temporal Loop restarts the turn, rejected for good in step 9 (no client history re-sync).
+			// deck (Actions.EncounterRules.PlayHunterCard reads them from the match's encounter rules). Toki's card (GILA_900h2, 3
+			// damage) gives her power GILA_900p Temporal Loop (a turn restart, Model/TurnLoop/Game.TurnLoop.cs); the retail Monster
+			// Hunt's Final Challenge offers it, the combined mode's Hagatha encounter leaves it out (DungeonRunAdmission.F01.cs).
 			PlayerHeroCard("GILA_500h4", () => new CustomTask((g, c, s, t, stack) => EncounterRules.PlayHunterCard(g, c, (IPlayable)s, 8, stack)));
 			PlayerHeroCard("GILA_600h2", () => new CustomTask((g, c, s, t, stack) => EncounterRules.PlayHunterCard(g, c, (IPlayable)s, 5, stack)));
+			PlayerHeroCard("GILA_900h2", () => new CustomTask((g, c, s, t, stack) => EncounterRules.PlayHunterCard(g, c, (IPlayable)s, 3, stack)));
+			// Toki's power, Temporal Loop (0): "Start your turn over." (owner 2026-12-05 Q5; Model/TurnLoop/Game.TurnLoop.cs). Usable
+			// once in a turn that began with it, while that turn's baseline exists (its availability, not a play requirement the
+			// client lists); pressing it marks its owner and the game restores the turn's start when the action completes. Only the
+			// run player holds it (the retail Monster Hunt's Toki and her hero card), never a boss: its boss policy is never worth it,
+			// and a simulation clone (the fair AI's view) has no baseline, so no bot sees it playable.
+			Power(TurnLoopRules.PowerId, null, () => new CustomTask((g, c, s, t, stack) => TurnLoopRules.Press(c)), worth: c => false,
+				configure: card => card.PlayAvailabilityPredicate += (c, _) => TurnLoopRules.Usable(c));
 
 			// ---------------- Dalaran Heist anomalies (symmetric: the player enchantment lands on both players)
 			// Rejuvenating: "At the start of each player's turn, that player restores 2 Health to their hero."

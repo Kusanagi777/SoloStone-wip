@@ -571,6 +571,7 @@ namespace SabberStoneCore.Model
             SpellCompletion = game.SpellCompletion?.Clone();
             RewindDisabled = derivedSeed.HasValue || game.RewindDisabled;
             Rewind = RewindDisabled ? null : game.Rewind?.Clone();
+            CopyTurnLoop(game, RewindDisabled);
             ClearWeapons = game.ClearWeapons == null ? null : new List<int>(game.ClearWeapons);
 
 			Seed = derivedSeed ?? game.Seed;
@@ -765,6 +766,7 @@ namespace SabberStoneCore.Model
                 DrawReplacementRules.DeliverBacklog(Player1);
                 DrawReplacementRules.DeliverBacklog(Player2);
                 RewindRules.TrySettle(this);
+                TurnLoopRules.Settle(this);
             }
             return result;
 		}
@@ -1223,6 +1225,8 @@ namespace SabberStoneCore.Model
             if (Player2.HandZone.Any(card => card.Card.Shatter != null)) ShatterRules.SettleOpening(Player2);
             TurnQueueRules.CaptureOpening(this);
 			NextStep = Step.MAIN_READY;
+			// The first turn's Temporal Loop baseline (later turns take theirs after the end-turn action that started them).
+			if (_snapshotOperationDepth == 0) TurnLoopRules.Settle(this);
 		}
 
 		/// <summary>

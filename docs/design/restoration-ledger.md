@@ -21,11 +21,11 @@ The reference CSV has 2,050 records and every one is a row. 0 bucket labels with
 | Classification | Rows | Original (non-SoloStone) rows | SoloStone rows |
 | --- | ---: | ---: | ---: |
 | implemented | 3,914 | 2,832 | 2,859 |
-| partial | 3 | 3 | 0 |
-| missing | 10 | 10 | 0 |
-| duplicate/support | 1,067 | 974 | 228 |
+| partial | 4 | 4 | 0 |
+| missing | 9 | 9 | 0 |
+| duplicate/support | 1,067 | 974 | 229 |
 | intentionally adapted | 0 | 0 | 0 |
-| **Total** | 4,994 | 3,819 | 3,087 |
+| **Total** | 4,994 | 3,819 | 3,088 |
 
 A row with several adventures counts once in each column it belongs to, so the last two columns can overlap.
 
@@ -34,11 +34,11 @@ A row with several adventures counts once in each column it belongs to, so the l
 | Adventure | implemented | partial | missing | duplicate/support | intentionally adapted | Rows |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Dungeon Run | 1,059 | 0 | 0 | 133 | 0 | 1,192 |
-| Monster Hunt | 630 | 3 | 1 | 109 | 0 | 743 |
+| Monster Hunt | 630 | 4 | 0 | 109 | 0 | 743 |
 | Rumble Run | 989 | 0 | 0 | 163 | 0 | 1,152 |
 | The Dalaran Heist | 1,627 | 0 | 6 | 291 | 0 | 1,924 |
 | Tombs of Terror | 1,328 | 0 | 3 | 278 | 0 | 1,609 |
-| SoloStone | 2,859 | 0 | 0 | 228 | 0 | 3,087 |
+| SoloStone | 2,859 | 0 | 0 | 229 | 0 | 3,088 |
 
 ### Classification by role
 
@@ -53,9 +53,9 @@ A row with several adventures counts once in each column it belongs to, so the l
 | boss hero | 257 | 0 | 2 | 32 | 0 | 291 |
 | boss | 275 | 0 | 0 | 0 | 0 | 275 |
 | finale deck | 234 | 0 | 0 | 0 | 0 | 234 |
-| treasure | 197 | 0 | 0 | 19 | 0 | 216 |
+| treasure | 197 | 0 | 0 | 20 | 0 | 217 |
 | bundle member | 156 | 0 | 0 | 0 | 0 | 156 |
-| hero power | 76 | 0 | 1 | 0 | 0 | 77 |
+| hero power | 76 | 1 | 0 | 0 | 0 | 77 |
 | passive treasure | 76 | 0 | 1 | 0 | 0 | 77 |
 | boss card | 60 | 3 | 1 | 0 | 0 | 64 |
 | teammate | 54 | 0 | 0 | 0 | 0 | 54 |
@@ -99,7 +99,7 @@ A row is counted under every role it has (a card can be a bucket member and a st
 | Monster Hunt | boss power | 47 |  |  |  |  | 47 |
 | Monster Hunt | boss hero | 47 |  |  | 4 |  | 51 |
 | Monster Hunt | treasure | 55 |  |  |  |  | 55 |
-| Monster Hunt | hero power | 3 |  | 1 |  |  | 4 |
+| Monster Hunt | hero power | 3 | 1 |  |  |  | 4 |
 | Monster Hunt | passive treasure | 14 |  |  |  |  | 14 |
 | Monster Hunt | boss card | 22 | 3 |  |  |  | 25 |
 | Monster Hunt | hero | 4 |  |  |  |  | 4 |
@@ -168,7 +168,7 @@ A row is counted under every role it has (a card can be a bucket member and a st
 | SoloStone | boss power | 20 |  |  |  |  | 20 |
 | SoloStone | boss hero |  |  |  | 18 |  | 18 |
 | SoloStone | boss | 275 |  |  |  |  | 275 |
-| SoloStone | treasure | 197 |  |  | 19 |  | 216 |
+| SoloStone | treasure | 197 |  |  | 20 |  | 217 |
 | SoloStone | bundle member | 156 |  |  |  |  | 156 |
 | SoloStone | hero power | 67 |  |  |  |  | 67 |
 | SoloStone | passive treasure | 75 |  |  |  |  | 75 |
@@ -186,8 +186,8 @@ Empty cells are zero. A row is counted under each adventure-role pair it carries
 
 | gaps | partial rows | of which original (non-SoloStone) |
 | --- | ---: | ---: |
+| reach,ai,validation | 2 | 2 |
 | reach | 2 | 2 |
-| reach,ai,validation | 1 | 1 |
 
 0 partial rows are collectible cards that only need a place in the draft catalog (engine, AI and admission already pass).
 
@@ -204,7 +204,7 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | `ai:nemesis-rejected-restart` | 1 | 0 | 0 | Admission family `nemesis-rejected-restart`: Infinite Toki's Alternate Timeline, "Start a new game, but your opponent's Health stays the same": a game restart inside a fight, scripted in step 9 as a run-owned restart (the floor restaged under a new match seed, the run player's damage carried); left out of her deck until the step-9 gate shows the boss AI plays it soundly (data/dungeon-run/reference/encounters/F23.json "rejected") (admitted: none; lifted by step 9 stage-3 gate (real games): Alternate Timeline is scripted as a run-owned game restart (Actions.EncounterRules.RestartGame; DungeonRun.Outcomes.cs restages the floor under a new match seed with the run player's damage carried); it is admitted and re-added to Infinite Toki's deck (make_f23.py) once 40 fair games show 0 faults, at most 1 restart per floor and cumulative turns of at most twice the fight's turn cap, and is otherwise rejected for good (the AI cannot value a game restart); GILA_BOSS_48t). |
 | `ai:treasure-data-gap` | 1 | 0 | 0 | Admission family `treasure-data-gap`, rejected for good (no phase owns a lift): rejected (data-gap: hidden random effects (DALA_740ts-ts5, DALA_740e2, DALA_740e3) whose triggers and chances the client data does not state; a no-op passive would waste a draft and misstate the card) (c-treasures-F8 T19) (admitted: none; none: a data gap no phase owns; the client data does not state the hidden effects' triggers or chances; DALA_740). |
 | `ai:turn-rewind` | 1 | 0 | 0 | Admission family `turn-rewind`, rejected for good (no phase owns a lift): restarts the turn, which rebuilds the controllers mid-game; bot state and plan cache must restart (admitted: none; none: a final rejection (step 9, a SoloStone adaptation): restarting a turn needs a rewind or a full re-sync of the client's history stream and a rebuilt bot state, and NativeMatch has no client history re-sync; Toki keeps the Mage basic power (CS2_034) as a stand-in (a later Windows lane may reopen it with Game.CloneExact and a NativeMatch re-sync); GILA_900p). |
-| `engine:unscripted` | 8 | 0 | 0 | No engine script for the card id (CardDefs has no implemented entry). |
+| `engine:unscripted` | 7 | 0 | 0 | No engine script for the card id (CardDefs has no implemented entry). |
 | `validation:encounter-rejected` | 3 | 0 | 0 | Current DungeonRunValidator admission rule `encounter-rejected` rejects the card. |
 | `validation:rule-rejected` | 1 | 0 | 0 | Current DungeonRunValidator admission rule `rule-rejected` rejects the card. |
 | `run:encounter-roster` | 6 | 0 | 0 | Original encounters: boss heroes, powers, special cards and setups in the encounter pool. |
@@ -678,11 +678,11 @@ Client entity checks ran against the CARD table in `data/dungeon-run/reference/c
 
 | Validation | Rows |
 | --- | ---: |
-| passes (all forms) | 4,009 |
+| passes (all forms) | 4,010 |
 | rejected (one rule or more) | 14 |
-| not applicable | 971 |
+| not applicable | 970 |
 | rejected: `encounter-rejected` | 9 |
-| rejected: `not-scripted` | 4 |
+| rejected: `not-scripted` | 3 |
 | rejected: `admission:unused-card` | 1 |
 | rejected: `rule-rejected` | 1 |
 | rejected: `admission:boss-rejected-data` | 1 |
@@ -769,6 +769,6 @@ It builds the engine (`engine/SabberStoneCore`, net10.0) and compiles `plugin/Du
 | `data/dungeon-run/tavern-v1.json` | `82e90c87679c8e30` |
 | `data/npc/decks-v1.json` | `6c94aa100d51468f` |
 | `plugin/NativeMatch.cs TransportCardId map` | `18 ids` |
-| `tools/restoration-ledger/curation.json` | `1f2e51754204e599` |
+| `tools/restoration-ledger/curation.json` | `4156f173caed22ca` |
 
 Plus the engine card data and DungeonRunContent compiled from the working tree.

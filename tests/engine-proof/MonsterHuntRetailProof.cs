@@ -10,7 +10,9 @@ using static Core2026Proof;
 // The retail Monster Hunt's engine cards (plan docs/superpowers/plans/2026-12-05-monster-hunt-retail.md, Task 3):
 // B1 GILA_506t Bandage plays its client text; E1 Enhance-a-matic (GILA_903) cast by the boss (Infinite Toki's restored deck)
 // adds one spell of each class the engine lists to the boss's hand; D1-D9 each of the nine boss drops, played by the run player
-// in a run fight, resolves its client text for that side without a fault.
+// in a run fight, resolves its client text for that side without a fault. Group "temporal-loop" (Task 4): TL1-TL7 GILA_900p
+// Temporal Loop restores the turn's start (Model/TurnLoop/Game.TurnLoop.cs), TL8 Toki's hero card GILA_900h2 and the provisional
+// O8 reading, TL9 the restore's history (one GAME_RESET block; the client side is live item 6, no transport proof here).
 internal static class MonsterHuntRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Leper = "EX1_029";
@@ -38,28 +40,47 @@ internal static class MonsterHuntRetailProof
         Console.WriteLine("PASS Monster Hunt retail cards: Bandage, Enhance-a-matic for the boss and the nine boss drops for the run player");
     }
 
+    [GroupProof("temporal-loop")]
+    internal static void RunTemporalLoop()
+    {
+        Failures.Clear();
+        Case("TL1 the loop restores both boards, hands, deck order, Mana, Health, Armor, Secrets and attack counts of the turn's start", LoopRestores);
+        Case("TL2 the turn's drawn card is the same card, and the deck is in the same order", LoopSameDraw);
+        Case("TL3 a random effect replayed after the loop can differ (seeds 1-20); the same seed replays the same", LoopRerolls);
+        Case("TL4 a second press that turn is not playable, and pressing is not offered to a simulation clone", LoopOncePerTurn);
+        Case("TL5 the next turn takes a new baseline and the power is usable again", LoopNextTurn);
+        Case("TL6 an end-of-turn effect does not fire on the restore", LoopNoEndOfTurn);
+        Case("TL7 an exact clone taken mid-turn restores identically", LoopClone);
+        Case("TL8 Toki's hero card: passive Discover, then 3 damage to all minions, +5 Armor, Temporal Loop, 12 cards in; the loop waits for her next turn", TokiHeroCard);
+        Case("TL9 the restore writes one GAME_RESET block (the power its source) with a reset entity for every entity; no id is reused", LoopHistory);
+        if (Failures.Count != 0)
+            throw new Exception($"Temporal Loop: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Temporal Loop: the turn restart, its once-per-turn use, its reseed, its history and Toki's hero card");
+    }
+
     private static void Case(string name, Action body)
     {
         try { body(); }
-        catch (Exception e) { Failures.Add($"{name}: {e.Message}"); }
+        catch (Exception e) { Failures.Add($"{name}: {e.Message}" + (e is ArgumentException || e is NullReferenceException || e is InvalidOperationException ? " at " + e.StackTrace?.Trim().Split('\n').Take(3).Aggregate((a, b) => a + " / " + b.Trim()) : "")); }
     }
 
     // ------------------------------------------------------------------ fixture
 
     // A run fight through the run setup with the retail plan's generation lists: the run player (player 1, Mage) and Infinite
     // Toki (player 2), both decks Yetis; `bossActs` passes the first turn so the boss acts. The actor has 10 Mana and an empty hand.
-    internal static Game Fight(bool bossActs = false, int seed = 7)
+    internal static Game Fight(bool bossActs = false, int seed = 7, string power = "CS2_034", Action<RunMatchPlan> tweak = null, bool clearHand = true)
     {
         var yetis = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList();
         var plan = new RunMatchPlan
         {
-            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = yetis,
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = power, PlayerDeck = yetis,
             BossHero = Cards.FromId("GILA_BOSS_48h"), BossHeroPowerId = "GILA_BOSS_48p", BossHealth = 60, BossDeck = yetis.ToList(),
             EncounterId = "gila_48_infinite_toki", EncounterDeck = true,
             ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(true),
             ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
             PlayerGeneratedSecrets = true,
         };
+        tweak?.Invoke(plan);
         var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
         DungeonRunSetup.Configure(cfg, plan);
         var g = new Game(cfg);
@@ -70,7 +91,8 @@ internal static class MonsterHuntRetailProof
         g.MainBegin();
         if (bossActs) End(g);
         Check(g.CurrentPlayer == (bossActs ? g.Player2 : g.Player1), "fixture: the expected side acts");
-        foreach (var p in g.CurrentPlayer.HandZone.ToArray()) g.CurrentPlayer.SetasideZone.Add(g.CurrentPlayer.HandZone.Remove(p));
+        if (clearHand)
+            foreach (var p in g.CurrentPlayer.HandZone.ToArray()) g.CurrentPlayer.SetasideZone.Add(g.CurrentPlayer.HandZone.Remove(p));
         return g;
     }
 
@@ -219,5 +241,230 @@ internal static class MonsterHuntRetailProof
         var ids = p1.BoardZone.Select(m => m.Card.Id).OrderBy(x => x).ToList();
         Check(ids.SequenceEqual(new[] { Yeti, Wisp }.OrderBy(x => x)), "the Wisp and the Yeti return for the run player: " + string.Join(",", ids));
         Check(g.Player2.BoardZone.Count == 0, "none for the boss");
+    }
+    // ------------------------------------------------------------------ Temporal Loop (Task 4)
+
+    private const string Missiles = "EX1_277", MirrorEntity = "EX1_294", Imp = "EX1_597";
+
+    // The run player holds Temporal Loop. Turn 1 sets the board (a Yeti against two boss Yetis), Arcane Missiles and Mirror
+    // Entity in hand and 9 Mana Crystals; both sides end their turns through Process, so the run player's turn 3 starts with its
+    // draw and the game takes the turn's baseline after the boss's end-turn action.
+    private static Game LoopTurn(int seed = 7, params string[] hand)
+    {
+        var g = Fight(seed: seed, power: TurnLoopRules.PowerId);
+        var p1 = g.Player1;
+        Summon(p1, Yeti);
+        Summon(g.Player2, Yeti);
+        Summon(g.Player2, Yeti);
+        foreach (string id in hand.Length == 0 ? new[] { Missiles, MirrorEntity } : hand) InHand(p1, id);
+        p1.BaseMana = 9;
+        End(g);
+        End(g);
+        Check(g.CurrentPlayer == p1 && g.Turn == 3, "fixture: the run player's second turn");
+        Check(g.TurnLoopBaseline != null && g.TurnLoopBaselineTurn == g.Turn, "fixture: the turn's baseline is taken");
+        Check(TurnLoopRules.Usable(p1) && Press(g, dryRun: true), "fixture: Temporal Loop is playable");
+        return g;
+    }
+
+    private static bool Press(Game g, bool dryRun = false)
+    {
+        var p = g.CurrentPlayer;
+        var task = p.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER);
+        if (task == null) return false;
+        return dryRun || g.Process(task);
+    }
+
+    private static string Describe(Game g)
+    {
+        string Side(Controller c) =>
+            $"hero {c.Hero.Card.Id} {c.Hero.Health}/{c.Hero.BaseHealth} armor {c.Hero.Armor} attacks {c.Hero.NumAttacksThisTurn}; "
+            + $"mana {c.BaseMana}/{c.UsedMana}/{c.TemporaryMana}/{c.OverloadLocked}; "
+            + "board " + string.Join(",", c.BoardZone.Select(m => $"{m.Id}:{m.Card.Id}:{m.AttackDamage}/{m.Health}:{m.NumAttacksThisTurn}:{(m.IsExhausted ? 1 : 0)}")) + "; "
+            + "hand " + string.Join(",", c.HandZone.Select(p => p.Id + ":" + p.Card.Id + ":" + p.Cost)) + "; "
+            + "deck " + string.Join(",", c.DeckZone.Select(p => p.Id + ":" + p.Card.Id)) + "; "
+            + "secrets " + string.Join(",", c.SecretZone.Select(p => p.Id + ":" + p.Card.Id)) + "; "
+            + "graveyard " + string.Join(",", c.GraveyardZone.Select(p => p.Id)) + "; "
+            + $"played {c.NumCardsPlayedThisTurn} drawn {c.NumCardsDrawnThisTurn}";
+        return $"turn {g.Turn} step {g.Step} current {g.CurrentPlayer.PlayerId}\n  " + Side(g.Player1) + "\n  " + Side(g.Player2);
+    }
+
+    private static void LoopRestores()
+    {
+        var g = LoopTurn();
+        var p1 = g.Player1;
+        string start = Describe(g);
+        var yeti = p1.BoardZone[0];
+        Attack(g, yeti, g.Player2.BoardZone[0]);
+        PlayEntity(g, p1, p1.HandZone.First(p => p.Card.Id == MirrorEntity));
+        Play(g, p1, Missiles);
+        p1.Hero.Armor = 4;
+        Check(Describe(g) != start && p1.SecretZone.Count == 1, "setup: the turn changed the game (an attack, a Secret, a spell)");
+        int mana = p1.RemainingMana;
+        Check(Press(g), "Temporal Loop is pressed");
+        string after = Describe(g);
+        Check(after == start, "the turn's start is restored:\n  was " + start + "\n  now " + after);
+        Check(p1 != g.Player1 || g.Player1.Hero.HeroPower.IsExhausted, "the restored power is spent");
+        Check(g.Player1.Hero.HeroPower.Card.Id == TurnLoopRules.PowerId && mana >= 0, "the power is still Temporal Loop");
+    }
+
+    private static void LoopSameDraw()
+    {
+        var g = LoopTurn();
+        var p1 = g.Player1;
+        var drawn = p1.HandZone.Last();
+        string deck = string.Join(",", p1.DeckZone.Select(p => p.Id));
+        Check(drawn.Card.Id == Yeti && p1.NumCardsDrawnThisTurn == 1, "setup: the turn drew a Yeti");
+        Play(g, p1, Missiles);
+        PlayEntity(g, p1, drawn);
+        Check(Press(g), "Temporal Loop is pressed");
+        var q = g.Player1;
+        Check(q.HandZone.Last().Id == drawn.Id && q.HandZone.Last().Card.Id == drawn.Card.Id, "the drawn card is back in hand, the same entity");
+        Check(string.Join(",", q.DeckZone.Select(p => p.Id)) == deck, "the deck is in the same order (no redraw, no shuffle)");
+        Check(q.NumCardsDrawnThisTurn == 1, "one card drawn this turn");
+    }
+
+    // Arcane Missiles against two boss Yetis and the boss hero: the damage each of the three takes.
+    private static string Missile(Game g)
+    {
+        var p1 = g.Player1;
+        var m = p1.HandZone.First(p => p.Card.Id == Missiles);
+        var before = new[] { g.Player2.Hero.Health }.Concat(g.Player2.BoardZone.Select(x => x.Health)).ToArray();
+        PlayEntity(g, p1, m);
+        var now = new[] { g.Player2.Hero.Health }.Concat(g.Player2.BoardZone.Select(x => x.Health)).ToArray();
+        return string.Join(",", before.Zip(now, (a, b) => a - b));
+    }
+
+    private static void LoopRerolls()
+    {
+        int differs = 0;
+        var runs = new List<string>();
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            string Once()
+            {
+                var g = LoopTurn(seed);
+                string first = Missile(g);
+                Check(Press(g), "Temporal Loop is pressed (seed " + seed + ")");
+                Check(g.Player1.HandZone.Any(p => p.Card.Id == Missiles), "the Missiles are back in hand");
+                return first + " | " + Missile(g);
+            }
+            string a = Once(), b = Once();
+            Check(a == b, "seed " + seed + " replays the same: " + a + " vs " + b);
+            var parts = a.Split(" | ");
+            if (parts[0] != parts[1]) differs++;
+            runs.Add(a);
+        }
+        Check(differs > 0, "a re-rolled Arcane Missiles differs for at least one seed of 20: " + string.Join("; ", runs));
+    }
+
+    private static void LoopOncePerTurn()
+    {
+        var g = LoopTurn();
+        Check(Press(g), "Temporal Loop is pressed");
+        Check(!Press(g, dryRun: true) && !TurnLoopRules.Usable(g.Player1), "a second press that turn is not playable");
+        Play(g, g.Player1, Missiles);
+        Check(!Press(g, dryRun: true), "nor after another play");
+        var g2 = LoopTurn();
+        var sim = g2.CloneForSimulation(99);
+        Check(sim.TurnLoopBaseline == null && !sim.Player1.Options().Any(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER),
+            "a simulation clone (the AI's fair view) has no baseline and offers no press");
+    }
+
+    private static void LoopNextTurn()
+    {
+        var g = LoopTurn();
+        Check(Press(g), "Temporal Loop is pressed");
+        int turn = g.Turn;
+        End(g);
+        Check(g.TurnLoopBaselineTurn == turn, "the boss's turn takes no baseline (the boss does not hold the power)");
+        End(g);
+        Check(g.Turn == turn + 2 && g.TurnLoopBaselineTurn == g.Turn && TurnLoopRules.Usable(g.Player1) && Press(g, dryRun: true),
+            "the run player's next turn takes a new baseline and the power is usable");
+        string start = Describe(g);
+        Play(g, g.Player1, Missiles);
+        Check(Press(g) && Describe(g) == start, "and it restores that turn's start");
+    }
+
+    private static void LoopNoEndOfTurn()
+    {
+        var g = Fight(power: TurnLoopRules.PowerId);
+        Summon(g.Player1, Imp);
+        InHand(g.Player1, Missiles);
+        End(g);
+        End(g);
+        var imp = g.Player1.BoardZone.First(m => m.Card.Id == Imp);
+        int damage = imp.Damage, board = g.Player1.BoardZone.Count;
+        Play(g, g.Player1, Missiles);
+        Check(Press(g), "Temporal Loop is pressed");
+        var restored = g.Player1.BoardZone.First(m => m.Card.Id == Imp);
+        Check(restored.Damage == damage && g.Player1.BoardZone.Count == board && g.CurrentPlayer == g.Player1 && g.Step == Step.MAIN_ACTION,
+            "Imp Master did not trigger: no damage, no Imp, the run player still acts");
+    }
+
+    private static void LoopClone()
+    {
+        var g = LoopTurn();
+        Play(g, g.Player1, Missiles);
+        var clone = g.CloneExact(history: true);
+        Check(clone.TurnLoopBaseline == g.TurnLoopBaseline && clone.TurnLoopBaselineTurn == g.TurnLoopBaselineTurn, "the clone shares the baseline");
+        Check(Press(g) && Press(clone), "both press Temporal Loop");
+        Check(Describe(g) == Describe(clone), "the clone restores identically:\n  " + Describe(g) + "\n  " + Describe(clone));
+        Check(Missile(g) == Missile(clone), "and re-rolls identically");
+    }
+
+    private static void LoopHistory()
+    {
+        var g = LoopTurn();
+        Play(g, g.Player1, Missiles);
+        int maxId = g.IdEntityDic.Select(p => p.Key).Max();
+        int from = g.PowerHistory.Full.Count;
+        int power = g.Player1.Hero.HeroPower.Id;
+        Check(Press(g), "Temporal Loop is pressed");
+        var added = g.PowerHistory.Full.Skip(from).ToList();
+        var resets = added.Select((e, i) => (e, i)).Where(x => x.e is SabberStoneCore.Kettle.PowerHistoryBlockStart b && b.BlockType == BlockType.GAME_RESET).ToList();
+        Check(resets.Count == 1, "one GAME_RESET block (" + resets.Count + ")");
+        int at = resets[0].i;
+        var start = (SabberStoneCore.Kettle.PowerHistoryBlockStart)added[at];
+        Check(start.Source == power, "its source is the power");
+        Check(added[at + 1] is SabberStoneCore.Kettle.PowerHistoryResetGame reset && reset.SourceIsRewind, "a reset payload NativeMatch accepts (as Rewind's)");
+        int end = added.FindIndex(at + 2, e => e is SabberStoneCore.Kettle.PowerHistoryBlockEnd);
+        var fulls = added.Skip(at + 2).Take(end - at - 2).ToList();
+        Check(end > at && fulls.All(e => e is SabberStoneCore.Kettle.PowerHistoryFullEntity), "one complete snapshot block");
+        var ids = fulls.Cast<SabberStoneCore.Kettle.PowerHistoryFullEntity>().Select(f => f.Entity.Id).ToList();
+        Check(ids.SequenceEqual(g.IdEntityDic.Select(p => p.Key).OrderBy(x => x)), "a reset entity for every entity, in id order");
+        Play(g, g.Player1, Wisp);
+        Check(g.IdEntityDic.Select(p => p.Key).Max() > maxId, "a new entity after the restore takes an id never used before (" + g.IdEntityDic.Select(p => p.Key).Max() + " > " + maxId + ")");
+    }
+
+    private static void TokiHeroCard()
+    {
+        var hunterDeck = Enumerable.Repeat(Cards.FromId(Wisp), 12).ToList();
+        var g = Fight(power: "CS2_034", clearHand: false, tweak: plan => plan.PlayerHeroCards = new List<RunFightHero>
+        {
+            new RunFightHero { Hero = Cards.FromId("GILA_900h2"), Deck = hunterDeck, Passives = new[] { "GILA_603", "GILA_607", "GILA_805" } },
+        });
+        var p = g.Player1;
+        var toki = p.HandZone.FirstOrDefault(c => c.Card.Id == "GILA_900h2");
+        Check(Cards.FromId("GILA_900h2").Implemented && toki != null, "Toki's card is scripted and in the run player's hand");
+        Check(!TurnLoopRules.Usable(p) && g.TurnLoopBaseline == null, "no baseline while the power is the Mage's (O8: BaselineForHeroCards = " + TurnLoopRules.BaselineForHeroCards + ")");
+        var mine = Summon(p, Yeti);
+        var theirs = Summon(g.Player2, Yeti);
+        int deck = p.DeckZone.Count;
+        p.BaseMana = 10; p.UsedMana = 0;
+        var task = p.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == toki.Id);
+        Check(task != null && g.Process(task), "Toki's card is played");
+        var choice = p.Choice;
+        Check(choice != null && choice.Choices.Select(id => g.IdEntityDic[id].Card.Id).OrderBy(x => x).SequenceEqual(new[] { "GILA_603", "GILA_607", "GILA_805" })
+            && mine.Health == 5 && theirs.Health == 5, "its Battlecry first offers the three passives, before any damage");
+        var decision = g.GetPendingDecisions().Single(d => d.ControllerId == p.Id);
+        int pick = choice.Choices.First(id => g.IdEntityDic[id].Card.Id == "GILA_607");
+        Check(g.TryAnswer(new SabberStoneCore.Model.Decisions.DecisionAnswer(decision.Id, decision.ControllerId, new[] { pick }), out _), "the pick is accepted");
+        Check(mine.Health == 2 && theirs.Health == 2, "then 3 damage to all minions (" + mine.Health + ", " + theirs.Health + ")");
+        Check(p.Hero.Card.Id == "GILA_900h2" && p.Hero.Armor == 5 && p.Hero.HeroPower.Card.Id == TurnLoopRules.PowerId, "Toki with +5 Armor and Temporal Loop");
+        Check(p.DeckZone.Count == deck + 12 && p.DeckZone.Count(c => c.Card.Id == Wisp) == 12, "her 12 cards are shuffled in");
+        Check(!TurnLoopRules.Usable(p) && !Press(g, dryRun: true), "O8 (provisional): the power is not usable on the turn the card is played");
+        End(g);
+        End(g);
+        Check(g.CurrentPlayer == p && TurnLoopRules.Usable(p) && Press(g, dryRun: true), "it is usable from her next turn");
     }
 }

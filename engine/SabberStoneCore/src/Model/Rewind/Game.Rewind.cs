@@ -41,6 +41,8 @@ namespace SabberStoneCore.Model
             var encounter = runConfig.Encounter;
             int runBoss = runConfig.RunBossPlayerId;
             var matchEnds = runConfig.MatchEnds;
+            // Temporal Loop's baseline is runtime state of the live game (Game.TurnLoop.cs): a restore keeps it.
+            var turnLoop = SaveTurnLoop();
             var cycleDiagnostic = CycleBudgetExhaustedDiagnostic;
             string evidence = HistoryFacts.EvidenceFailure ?? validated.HistoryFacts.EvidenceFailure;
             try
@@ -57,6 +59,7 @@ namespace SabberStoneCore.Model
                 _gameConfig.Encounter = encounter;
                 _gameConfig.RunBossPlayerId = runBoss;
                 _gameConfig.MatchEnds = matchEnds;
+                LoadTurnLoop(turnLoop);
                 // Even an unexpected failure must not reuse decision or entity IDs already sent to the client.
                 _nextDecisionId = Math.Max(_nextDecisionId, next);
                 _optionsDecisionId = Math.Max(_optionsDecisionId, options);

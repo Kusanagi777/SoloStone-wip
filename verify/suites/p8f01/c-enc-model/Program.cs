@@ -178,7 +178,9 @@ Refused("B11 flag forms without forms", d => d.Boss("dala_21_whirt").Flags.Add("
 // Phase 8 family 13 admitted every board shrine for a boss: the TRLA_107 fixture (scripted, admitted for no side) stands for a shrine the table refuses.
 Refused("B12 a shrine variant the table does not admit for a boss", d => d.Boss("trl_200_voone").Variants[0].Shrine = "TRLA_107", "admission board-shrine-form");
 Refused("B13 an unscripted shrine", d => d.Boss("trl_200_voone").Variants[0].Shrine = "TRLA_200h", "not a scripted board shrine");
-Refused("B14 a hero card that is not scripted as one", d => d.Boss("gila_61_hagatha").HeroCards[0].Hero = "GILA_900h2", "not scripted as a fight-only hero card");
+// The retail Monster Hunt (plan 2026-12-05 Task 4) scripted Toki's GILA_900h2: the combined mode refuses it by its power's
+// admission row (GILA_900p Temporal Loop, turn-rewind: admitted for no side here) instead of as an unscripted card.
+Refused("B14 Toki's hero card, whose power the combined mode does not admit", d => d.Boss("gila_61_hagatha").HeroCards[0].Hero = "GILA_900h2", "GILA_900p: admission turn-rewind");
 Refused("B15 a hero card passive that is no passive treasure", d => d.Boss("gila_61_hagatha").HeroCards[0].Passives[0] = "CS2_029", "is not a passive treasure");
 Refused("B16 flag heroSwitch without hero cards", d => d.Boss("gila_61_hagatha").HeroCards.Clear(), "flag heroSwitch");
 Refused("B17 a relay on a row that is no finale", d => { var b = d.Boss("dala_21_whirt"); b.Flags.Add("relay"); b.Relay.Add(new DungeonRunRelayHero { Hero = "HERO_08", Power = "CS2_034", Deck = "enc-dala_21_whirt", Health = 30 }); }, "a relay belongs to a finale row");

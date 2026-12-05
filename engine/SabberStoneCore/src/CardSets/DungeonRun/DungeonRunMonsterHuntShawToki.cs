@@ -20,8 +20,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		// ---------------------------------------------------------------- MonsterHuntShawToki
 		// The Witchwood Monster Hunt heroes Houndmaster Shaw and Toki, Time-Tinker (phase 6, family F4): Shaw's power GILA_400p
 		// Dog Whistle with its Bloodhound (GILA_400t), and the hero treasures of both. Toki plays the Mage basic power as a
-		// stand-in for Temporal Loop (GILA_900p), whose turn restart step 9 rejects for good (NativeMatch has no client history
-		// re-sync); Rewind (GILA_911), a game restart, is scripted by step 9 (DungeonRunDeferrals.cs, EncounterRules.S9.cs).
+		// stand-in for Temporal Loop (GILA_900p), a turn restart only the retail Monster Hunt gives her (DungeonRunEncounters.F01.cs,
+		// Model/TurnLoop/Game.TurnLoop.cs); Rewind (GILA_911), a game restart, is scripted by step 9 (DungeonRunDeferrals.cs, EncounterRules.S9.cs).
 		// Every id is keyed and shelled by its own client id, so the run deck, the treasure picker and the match show the real
 		// card; every name and text is the client's own, word for word (facts/violet-hold-2026-09.json). The treasures are the
 		// run player's cards (DungeonRunAdmission); none enters a boss deck. Every random choice uses the game RNG; every piece
@@ -327,7 +327,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Treasure("GILA_415", "Lunar Signet", "<b>Passive</b>\nAfter you play a minion, trigger its <b>Deathrattle</b> effect.",
 				effect: "fx_GILA_415", ownShell: true);
 
-			// ---------------- Toki, Time-Tinker: her treasures (her power is the Mage basic power, a stand-in)
+			// ---------------- Toki, Time-Tinker: her treasures (her power is the Mage basic power, a stand-in; the retail Monster
+			// Hunt's Toki has Temporal Loop, DungeonRunEncounters.F01.cs)
 			Effect("fx_GILA_913", "GILA_913e", "Double Time Player Enchant", null,
 				() => new Power { Trigger = Trig(TriggerType.AFTER_CAST, new CustomTask((g, c, s, t, stack) => DoubleTime(g, c, s, t))) });
 

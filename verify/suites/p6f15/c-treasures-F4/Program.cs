@@ -116,9 +116,10 @@ foreach (var fx in effectShells)
 Check("T1 tokens: Dog Whistle and Bubba list the Bloodhound",
     DungeonRunContent.Get("GILA_400p").Tokens.SequenceEqual(new[] { Hound }) && DungeonRunContent.Get("GILA_410").Tokens.SequenceEqual(new[] { Hound }));
 // Both were F15's, rejected until phase 9. Step 9 (lane X, D13) scripted Rewind (GILA_911) as a run-owned restart with content;
-// Temporal Loop (GILA_900p) stays unscripted, a final rejection.
-Check("T1 Temporal Loop (GILA_900p) stays unscripted (a final rejection, step 9); Rewind (GILA_911) is scripted with content (step 9's restart)",
-    !C("GILA_900p").Implemented && C("GILA_911").Implemented && !DungeonRunContent.TryGet("GILA_900p", out _) && DungeonRunContent.TryGet("GILA_911", out _));
+// the retail Monster Hunt (plan 2026-12-05 Task 4) scripted Temporal Loop (GILA_900p) as an encounter power, no run content:
+// the combined mode's Toki keeps the Mage basic power.
+Check("T1 Temporal Loop (GILA_900p) is scripted for the retail Monster Hunt with no run content; Rewind (GILA_911) is scripted with content (step 9's restart)",
+    C("GILA_900p").Implemented && C("GILA_911").Implemented && !DungeonRunContent.TryGet("GILA_900p", out _) && DungeonRunContent.TryGet("GILA_911", out _));
 
 // ---------------------------------------------------------------- T2 data, validator, admission
 var transport = new Dictionary<string, string>
