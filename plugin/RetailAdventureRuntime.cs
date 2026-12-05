@@ -231,6 +231,9 @@ internal static class RetailAdventureRuntime
     {
         var run = Rules(adventure);
         if (run == null) return "This adventure is unavailable.";
+        // A shrine adventure (Rumble Run) starts its runs from the picked shrine (StartFight, TRL map §C.3), never from a class
+        // tray or adventurer picker: such a run would hold no shrine and no starter.
+        if (run.Data.HasShrines) return "Choose a shrine first.";
         try
         {
             var record = Record(adventure, mode);
