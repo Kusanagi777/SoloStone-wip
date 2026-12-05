@@ -226,7 +226,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						SingleTask = new CustomTask((g, c, s, t, stack) => Cannons.Refresh(c)),
 					}
 				}), card => card.SetPrintedStats(0, 3));
-			// Darius's start of game: his two Cannons, one at each edge of the board, or the plan's count (Cannons.StartOfGame).
+			// Darius's start of game: his two Cannons, one at each edge of the board, or the plan's count with no edge (Cannons.StartOfGame).
 			var darius = Get("GILA_600h");
 			var dariusShape = darius.Shape;
 			darius.Shape = card =>
@@ -301,7 +301,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const GameTag FiredTag = (GameTag)34601;
 		/// <summary>On a hero power: its last use fired Cannons that killed a minion (Fire!'s refresh, read by the Cannon trigger).</summary>
 		public const GameTag RefreshPending = (GameTag)34602;
-		/// <summary>On a controller: how many Cannons its Darius starts with (RunMatchPlan.PlayerStartCannons); 0 is one at each edge.</summary>
+		/// <summary>On a controller: how many Cannons its Darius starts with (RunMatchPlan.PlayerStartCannons, placed with no edge);
+		/// 0 is one at each edge.</summary>
 		public const GameTag StartCountTag = (GameTag)34603;
 		public const int Left = 1, Right = 2;
 
@@ -405,12 +406,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			power.IsExhausted = false;
 		}
 
-		/// <summary>Summons a Cannon at <paramref name="edge"/>; false when the board is full.</summary>
+		/// <summary>
+		/// Summons a Cannon at <paramref name="edge"/>, or, with edge 0, one with no edge mark, placed as a minion summoned to the
+		/// right end of the board is (between any edge Cannons); false when the board is full.
+		/// </summary>
 		public static bool Summon(Controller c, int edge, IPlayable source)
 		{
 			if (c.BoardZone.IsFull) return false;
 			var cannon = (Minion)Entity.FromCard(c, Cards.FromId(CannonId));
-			cannon[EdgeTag] = edge;
+			if (edge != 0) cannon[EdgeTag] = edge;
 			Generic.SummonBlock(c.Game, cannon, edge == Left ? 0 : -1, source ?? c.Hero);
 			return true;
 		}
@@ -425,8 +429,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// Darius's Start of Game (the hero portrait GILA_600h, marked by DungeonRunSetup.ApplyAfterStart): a Cannon at each edge,
-		/// or, with the controller's <see cref="StartCountTag"/> set (the retail Monster Hunt: 1), that many placed as
-		/// <see cref="SummonExtra"/> places them (the first on the left edge).
+		/// or, with the controller's <see cref="StartCountTag"/> set (the retail Monster Hunt: 1, owner 2026-12-05), that many
+		/// with no edge mark: on the empty start board the single one stands in the middle and is placed like any minion after
+		/// it, and an edge Cannon (GILA_610's) still goes to an edge around it.
 		/// </summary>
 		internal static void StartOfGame(IPlayable hero)
 		{
@@ -434,7 +439,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			int count = c[StartCountTag];
 			if (count > 0)
 			{
-				for (int i = 0; i < count; i++) SummonExtra(c, hero);
+				for (int i = 0; i < count; i++) Summon(c, 0, hero);
 				return;
 			}
 			Summon(c, Left, hero);

@@ -25,7 +25,8 @@ internal sealed class RetailClass
     internal List<string> Starter = new List<string>();
     /// <summary>
     /// The Cannons the class's hero starts with ("startCannons", optional; 0 keeps the engine's start: Darius's two, one at each
-    /// edge). The retail Monster Hunt's Darius: 1 (owner 2026-12-05 Q8 revised); RunMatchPlan.PlayerStartCannons.
+    /// edge). The retail Monster Hunt's Darius: 1, in the middle of the board with no edge mark (owner 2026-12-05 Q8 revised:
+    /// "the cannon starts in the middle"); RunMatchPlan.PlayerStartCannons.
     /// </summary>
     internal int StartCannons;
     internal string Source;

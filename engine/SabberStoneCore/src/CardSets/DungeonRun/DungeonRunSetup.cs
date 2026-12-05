@@ -136,8 +136,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public bool NoCoin { get; set; }
 		/// <summary>
 		/// How many Cannons Darius Crowley (GILA_600h) starts the game with (the retail Monster Hunt: 1, owner 2026-12-05 Q8
-		/// revised), placed as Grizzled Reinforcement places one (<see cref="Cannons.SummonExtra"/>). 0, the default and the
-		/// combined mode's, keeps the hero's own start: two Cannons, one at each edge.
+		/// revised), with no edge mark: the single one stands in the middle of the board (<see cref="Cannons.StartOfGame"/>).
+		/// 0, the default and the combined mode's, keeps the hero's own start: two Cannons, one at each edge.
 		/// </summary>
 		public int PlayerStartCannons { get; set; }
 

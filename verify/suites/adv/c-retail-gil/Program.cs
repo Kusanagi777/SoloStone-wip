@@ -15,7 +15,7 @@ using SabberStoneCore.CardSets.DungeonRun;
 //        round under a new match seed, Rewind leaving the passives, Alternate Timeline carrying the hero's damage, once per fight
 //        (owner 2026-12-05 O1); a restart the fight could not use is a loss; a save round-trips and a LOOT save is unchanged
 //   RG3.1-RG3.19 (Task 7) the run rules: hunters' starts, the boss draw (class pools, round 8, no repeats), Health, Mana,
-//        hunter-only offers, boss drops (Open O2 reading), run ends and crowns, the match plan, Darius's Cannon (owner Q8 revised: 1)
+//        hunter-only offers, boss drops (Open O2 reading), run ends and crowns, the match plan, Darius's Cannon (owner Q8 revised: 1, in the middle)
 //   RG4  shared run behaviour (owner 2026-12-05 I1, M5, M7; the Dungeon Run follow-up's code): no Coin, a stored run that no
 //        longer builds is deleted (not a loss), one form per boss
 //   RG5  the Final Challenge (Task 8): the gate, the attempt and its plan, Hagatha's Mana, the card back once, a loss, the
@@ -549,7 +549,8 @@ Guard("RG3 rules", () =>
     r8.Wins = 7;
     var p8 = run.BuildPlan(r8);
     Check("RG3.17 the round-8 plan: Health 45, the boss 2 extra Mana", p8.PlayerHeroHealth == 45 && p8.BossStartManaBonus == 2);
-    // Darius starts with one Cannon (owner 2026-12-05 Q8 revised; the combined mode keeps two), placed on the left edge.
+    // Darius starts with one Cannon (owner 2026-12-05 Q8 revised; the combined mode keeps two), in the middle: it carries no
+    // edge mark, so a minion played left of it stays there, and Grizzled Reinforcement's (GILA_610) Cannon still takes an edge.
     var ds = run.NewRun("WARRIOR", 19);
     var dp = run.BuildPlan(ds);
     var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = RetailRun.MatchSeed(ds), Shuffle = true, SkipMulligan = false, History = false, Logging = false,
@@ -563,11 +564,18 @@ Guard("RG3 rules", () =>
     g.MainBegin();
     var board = g.Player1.BoardZone.Select(x => x.Card.Id).ToList();
     var startCannons = hunters.Select(h => h + "=" + run.BuildPlan(run.NewRun(h, 21)).PlayerStartCannons).ToList();
-    Check("RG3.18 a Darius game starts with one Cannon (GILA_601) on the left edge (owner Q8 revised; data startCannons 1, plan PlayerStartCannons 1, other hunters 0), and his power Fire!",
-        board.Count == 1 && board[0] == "GILA_601" && g.Player1.BoardZone[0][Cannons.EdgeTag] == Cannons.Left
+    bool unmarked = g.Player1.BoardZone.Count == 1 && g.Player1.BoardZone[0][Cannons.EdgeTag] == 0;
+    var grizzled = SabberStoneCore.Model.Entities.Entity.FromCard(g.Player1, SabberStoneCore.Model.Cards.FromId("GILA_610"));
+    SabberStoneCore.Actions.Generic.AddHandPhase.Invoke(g.Player1, grizzled);
+    g.Player1.BaseMana = 10; g.Player1.UsedMana = 0;
+    g.Process(SabberStoneCore.Tasks.PlayerTasks.PlayCardTask.Any(g.Player1, grizzled, null, 0));
+    var after = g.Player1.BoardZone.Select(x => x.Card.Id + ":" + x[Cannons.EdgeTag]).ToList();
+    Check("RG3.18 a Darius game starts with one Cannon (GILA_601) in the middle, with no edge mark (owner Q8 revised, \"the cannon starts in the middle\"; data startCannons 1, plan PlayerStartCannons 1, other hunters 0), and his power Fire!; GILA_610 played left of it stays left of it and its Cannon takes the left edge",
+        board.Count == 1 && board[0] == "GILA_601" && unmarked
+            && after.SequenceEqual(new[] { "GILA_601:" + Cannons.Left, "GILA_610:0", "GILA_601:0" })
             && d.FindClass("WARRIOR").StartCannons == 1 && dp.PlayerStartCannons == 1
             && startCannons.SequenceEqual(new[] { "ROGUE=0", "WARRIOR=1", "HUNTER=0", "MAGE=0" })
-            && g.Player1.Hero.HeroPower.Card.Id == "GILA_600p", string.Join(",", board) + "; " + string.Join(",", startCannons));
+            && g.Player1.Hero.HeroPower.Card.Id == "GILA_600p", string.Join(",", board) + "; " + string.Join(",", after) + "; " + string.Join(",", startCannons));
     var toki = run.NewRun("MAGE", 20);
     var tp = run.BuildPlan(toki);
     Check("RG3.19 a Toki plan: hero GILA_900h with Temporal Loop GILA_900p (no upgrade)",

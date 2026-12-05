@@ -672,9 +672,10 @@ Owner answers, 2026-12-05 (binding; the provisional marks are removed from the d
 - O3: Final Challenge retries are unlimited (RG5.6).
 - O5: playing Darius's hero card in the Final Challenge summons 1 Cannon, after its damage (`heroCards[].cannons`,
   `RunFightHero.Cannons`; engine-proof FC2, c-retail-gil RG5.2b). The combined mode's Hagatha fight adds none (FC5).
-- Q8 revised: Darius starts a retail Monster Hunt fight with 1 Cannon, on the left edge (`classes[].startCannons`,
-  `RunMatchPlan.PlayerStartCannons`; RG3.18). The edge is ours: no source places a single Cannon. The combined mode keeps
-  two, one at each edge.
+- Q8 revised: Darius starts a retail Monster Hunt fight with 1 Cannon, in the middle of the board ("the cannon starts in
+  the middle"; `classes[].startCannons`, `RunMatchPlan.PlayerStartCannons`; RG3.18). It carries no edge mark, so it is placed
+  like any minion, and a Cannon added at an edge (GILA_610) still goes to an edge around it. The combined mode keeps two,
+  one at each edge.
 - O6: Shaw picks his passive at the start of his first turn, after the draw (FC1).
 - O7: the baselines whose only changes come from the scripted GILA_900p / GILA_506t / GILA_900h2 are re-recorded (below).
 - O8: Temporal Loop is usable only from the turn after Toki's hero card is played (FC3, TL8).
@@ -692,8 +693,8 @@ never inside a Dungeon Run session). Run the owner's live test with `UnlockEvery
    locked, no "coming soon" or "locked" tooltip.
 3. `GuestHeroPickerTrayDisplay.PlayGame` prefix (GIL map §B.5): pick each hunter in turn (start a run, concede, dismiss
    the run end): the log shows `HUNTER chosen guest=<1-4> ... -> <CLASS>: run started` and a local match starts against
-   round 1's boss with that hunter's portrait (from DECK_CLASS, GIL map §B.6), power and 10 cards (Darius: one Cannon, on
-   the left edge); no server game
+   round 1's boss with that hunter's portrait (from DECK_CLASS, GIL map §B.6), power and 10 cards (Darius: one Cannon, in
+   the middle of the board; a minion dropped left of it stays left of it); no server game
    (`tried to queue a server game` is a failure). Back on the picker returns to the playmat.
 4. Boss drop crate (GIL map §E, `RetailKeys` writes `[0, card]`): after a win over Sazzmi, Wharrgarbl, Damph or Grubb
    the third loot crate shows the drop card with an empty title; pick it: the deck list gains that card once.
@@ -764,7 +765,7 @@ Not run here (client tier, needs the owner's PC):
 - There is no TemporalLoopTransportProof; live item 10 covers the reset.
 
 Provisional: O2 (the boss drop replaces the last loot offer) and O4 (the crate weighting reading), as `gil-v1.json`'s
-provisional entries. Our own choice, flagged: a single Darius Cannon stands on the left edge.
+provisional entries.
 
 Known deviations:
 - The HUB hop at a run's start and end, and also after a Rewind or Alternate Timeline restart, which waits for Play on the
