@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SabberStoneCore.Actions;
 using SabberStoneCore.CardSets.DungeonRun;
+using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 // The client assembly has a global Card type that shadows the engine's (see LocalNativeText.cs).
 using EngineCard = SabberStoneCore.Model.Card;
@@ -22,6 +24,7 @@ internal static class RetailAdventureValidator
         if (d == null) { errors.Add("no data"); return errors; }
         if (shared == null) { errors.Add("no shared Dungeon Run data"); return errors; }
         clientKnows = clientKnows ?? (_ => true);
+        bool shrines = d.HasShrines;
         var checkedCards = new Dictionary<string, string>(StringComparer.Ordinal);
 
         // A card the engine and the client both know. Each id is checked once; the first place it is named is reported.
@@ -49,7 +52,9 @@ internal static class RetailAdventureValidator
                 if (!DungeonRunContent.HeroPowerUpgrades.TryGetValue(c.Power, out string engineForm) || engineForm != c.UpgradedPower)
                     errors.Add(at + ": upgraded power " + c.UpgradedPower + " is not the engine's Justicar's Ring form of " + c.Power + " (" + (engineForm ?? "none") + ")");
             }
-            if (c.Starter.Count != StarterSize) errors.Add(at + ": starter has " + c.Starter.Count + " cards, not " + StarterSize);
+            // A shrine adventure's starters are the shrines' (its class rows may list none).
+            if (c.Starter.Count != StarterSize && !(shrines && c.Starter.Count == 0))
+                errors.Add(at + ": starter has " + c.Starter.Count + " cards, not " + StarterSize);
             foreach (var id in c.Starter) Card(id, at + " starter", implemented: true);
         }
 
@@ -64,7 +69,7 @@ internal static class RetailAdventureValidator
                 errors.Add(at + ": " + id + " is not a " + d.Id + " encounter");
                 return;
             }
-            foreach (string flag in UnsupportedFlags(boss)) errors.Add(at + ": " + id + " has " + flag + ", which the retail plan does not carry");
+            foreach (string flag in UnsupportedFlags(boss, shrines)) errors.Add(at + ": " + id + " has " + flag + ", which the retail plan does not carry");
             Card(boss.HeroCard, at + " " + id + " hero");
         }
         foreach (var r in d.Rounds)
@@ -87,6 +92,13 @@ internal static class RetailAdventureValidator
                 if (w.Value <= 0) errors.Add(at + ": weight for " + w.Key + " is not positive");
             }
             if (r.BossManaBonus < 0) errors.Add(at + ": negative boss mana bonus");
+            // A shrine adventure's round names its boss shrine tier and its champion deck rule; any other round names neither.
+            if (shrines)
+            {
+                if (!RetailAdventureData.Tiers.Contains(r.ShrineTier)) errors.Add(at + ": shrine tier " + (r.ShrineTier ?? "(none)") + " is not low, med or high");
+                if (!RetailAdventureData.DeckRules.Contains(r.DeckRule)) errors.Add(at + ": deck rule " + (r.DeckRule ?? "(none)") + " is not a champion deck rule");
+            }
+            else if (r.ShrineTier != null || r.DeckRule != null) errors.Add(at + ": a shrine tier or deck rule in an adventure without shrines");
         }
 
         // Treasures: a run treasure of the shared data with its run content, or an ordinary engine card.
@@ -97,6 +109,13 @@ internal static class RetailAdventureValidator
                 if (t.Card)
                 {
                     Card(t.Id, at, implemented: true);
+                    continue;
+                }
+                // A shrine adventure's shrine upgrades (TRLA_801-809): the shared data's upgrade table and the engine's script.
+                if (shrines && shared.ShrineUpgrades.Contains(t.Id))
+                {
+                    if (!DungeonRunShrines.ScriptedUpgrades.ContainsKey(t.Id)) errors.Add(at + ": a shrine upgrade the engine does not script");
+                    Card(t.Id, at);
                     continue;
                 }
                 if (shared.FindTreasure(t.Id) == null) errors.Add(at + ": not a treasure of the shared Dungeon Run data");
@@ -148,6 +167,89 @@ internal static class RetailAdventureValidator
             }
             foreach (var e in SabberStoneCore.Actions.FabledRules.DeckErrors(deck.Value.Cards)) errors.Add(at + ": " + e);
         }
+
+        // Shrines: each a scripted run shrine of a data class with a 10-card implemented starter; every class has one of each tier.
+        foreach (var x in d.Shrines)
+        {
+            string at = "shrine " + x.Id;
+            Card(x.Id, at);
+            if (!ShrineRules.IsScripted(x.Id)) errors.Add(at + ": not a run shrine the engine scripts");
+            if (d.FindClass(x.Class) == null) errors.Add(at + ": class " + x.Class + " is not a class of the adventure");
+            if (!RetailAdventureData.Tiers.Contains(x.Tier)) errors.Add(at + ": tier " + (x.Tier ?? "(none)") + " is not low, med or high");
+            if (x.StarterDeckId <= 0) errors.Add(at + ": no starter DECK row");
+            if (x.Starter.Count != StarterSize) errors.Add(at + ": starter has " + x.Starter.Count + " cards, not " + StarterSize);
+            foreach (var id in x.Starter) Card(id, at + " starter", implemented: true);
+        }
+        if (shrines)
+            foreach (var c in d.Classes)
+                foreach (string tier in RetailAdventureData.Tiers)
+                {
+                    int n = d.Shrines.Count(x => x.Class == c.Class && x.Tier == tier);
+                    if (n != 1) errors.Add("class " + c.Class + ": " + n + " shrines of tier " + tier + ", not 1");
+                }
+
+        // Champions: one per class, each an encounter of a round whose row carries the shrine flag, with its retail deck lists.
+        foreach (var champion in d.Champions)
+        {
+            string at = "champion " + champion.Key;
+            if (d.FindClass(champion.Key) == null) errors.Add(at + ": " + champion.Key + " is not a class of the adventure");
+            if (!encounters.TryGetValue(champion.Value, out var boss) || boss.Provenance != d.Id) errors.Add(at + ": " + champion.Value + " is not a " + d.Id + " encounter");
+            else if (!boss.HasFlag(DungeonRunEncounterData.ShrineFlag)) errors.Add(at + ": " + champion.Value + " has no shrine flag");
+            if (!InAnyRound(champion.Value)) errors.Add(at + ": " + champion.Value + " is not an encounter of any round");
+            if (d.Champions.Count(p => p.Value == champion.Value) > 1) errors.Add(at + ": " + champion.Value + " is the champion of two classes");
+            if (shrines && !d.ChampionDecks.ContainsKey(champion.Value)) errors.Add(at + ": " + champion.Value + " has no championDecks entry");
+        }
+        if (shrines)
+            foreach (var c in d.Classes)
+                if (!d.Champions.ContainsKey(c.Class)) errors.Add("class " + c.Class + ": no champion");
+        foreach (var deck in d.ChampionDecks)
+        {
+            string at = "champion deck " + deck.Key;
+            var cd = deck.Value;
+            if (d.ChampionClassOf(deck.Key) == null) errors.Add(at + ": not a champion");
+            // Copy limits of the low draw: 2 of a card, 1 of a Legendary.
+            int lowCopies = 0;
+            foreach (var id in cd.LowPool.Distinct(StringComparer.Ordinal))
+            {
+                EngineCard card = null;
+                try { card = Cards.FromId(id); } catch (Exception) { }
+                lowCopies += card != null && card.Rarity == Rarity.LEGENDARY ? 1 : 2;
+            }
+            if (cd.LowPool.Distinct(StringComparer.Ordinal).Count() != cd.LowPool.Count) errors.Add(at + ": a low pool card is listed twice");
+            foreach (var size in cd.LowSizes)
+                if (size.Value <= 0 || size.Value > lowCopies) errors.Add(at + ": round " + size.Key + " size " + size.Value + " is not 1 to " + lowCopies + " (the low pool's copy limits)");
+            foreach (var c in cd.Med.Concat(cd.High))
+                if (c.Count <= 0) errors.Add(at + ": " + c.Id + " has count " + c.Count);
+            foreach (var id in cd.Round5Only.Concat(cd.Round3Excluded))
+                if (!cd.Med.Any(c => c.Id == id)) errors.Add(at + ": " + id + " is excluded from a round but not in the med list");
+            int round3 = cd.Med.Where(c => !cd.Round5Only.Contains(c.Id) && !cd.Round3Excluded.Contains(c.Id)).Sum(c => cd.Round3Singles ? 1 : c.Count);
+            if (cd.Round3Size < 0 || cd.Round3Size > round3) errors.Add(at + ": round-3 size " + cd.Round3Size + " is more than the " + round3 + " eligible copies");
+            var ids = cd.LowPool.Concat(cd.Med.Select(c => c.Id)).Concat(cd.High.Select(c => c.Id)).ToList();
+            foreach (var id in ids) Card(id, at, implemented: true);
+            foreach (var id in ids.Distinct(StringComparer.Ordinal))
+            {
+                if (bossLifts.Contains(id)) continue;
+                EngineCard card = null;
+                try { card = Cards.FromId(id); } catch (Exception) { }
+                if (card == null) continue;
+                var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Boss, null, true);
+                if (!verdict.Admitted) errors.Add(at + ": " + id + " is not admitted for a boss (" + verdict.Reason + ") and not lifted");
+            }
+        }
+
+        // The shrine offer: three shrines; after a loss the played, a random and the lost-to shrine.
+        if (d.ShrineOffer != null)
+        {
+            const string at = "shrine offer";
+            if (!shrines) errors.Add(at + ": the adventure has no shrines");
+            if (d.ShrineOffer.Options != 3) errors.Add(at + ": " + d.ShrineOffer.Options + " options, not 3");
+            if (d.ShrineOffer.AfterLoss.Count > 0 && d.ShrineOffer.AfterLoss.Count != d.ShrineOffer.Options)
+                errors.Add(at + ": afterLoss has " + d.ShrineOffer.AfterLoss.Count + " entries, not " + d.ShrineOffer.Options);
+            foreach (var e in d.ShrineOffer.AfterLoss)
+                if (e != RetailAdventureData.OfferPlayed && e != RetailAdventureData.OfferRandom && e != RetailAdventureData.OfferLostTo)
+                    errors.Add(at + ": unknown afterLoss entry " + e);
+        }
+        else if (shrines) errors.Add("shrine offer: a shrine adventure has no shrineOffer");
 
         // Encounter rulings: a "room" encounter's row must carry the engine's room rule, so its deck is never drawn or played.
         foreach (var rule in d.EncounterRules)
@@ -217,11 +319,15 @@ internal static class RetailAdventureValidator
         return errors;
     }
 
-    /// <summary>The encounter's flags that a retail plan does not carry: persistent damage, a shrine variant, a relay.</summary>
-    internal static IEnumerable<string> UnsupportedFlags(DungeonRunBoss boss)
+    /// <summary>
+    /// The encounter's flags that a retail plan does not carry: persistent damage, a shrine variant (unless
+    /// <paramref name="shrineAdventure"/>: a shrine adventure plays its champions from their championDecks with the round's
+    /// shrine), a relay.
+    /// </summary>
+    internal static IEnumerable<string> UnsupportedFlags(DungeonRunBoss boss, bool shrineAdventure = false)
     {
         if (boss.HasFlag(DungeonRunEncounterData.PersistentDamage)) yield return "flag " + DungeonRunEncounterData.PersistentDamage;
-        if (boss.Variants.Count > 0 || boss.HasFlag(DungeonRunEncounterData.ShrineFlag)) yield return "a shrine variant";
+        if (!shrineAdventure && (boss.Variants.Count > 0 || boss.HasFlag(DungeonRunEncounterData.ShrineFlag))) yield return "a shrine variant";
         if (boss.Relay.Count > 0 || boss.HasFlag(DungeonRunEncounterData.Relay)) yield return "a relay";
     }
 

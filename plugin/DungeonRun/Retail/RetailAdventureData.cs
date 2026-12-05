@@ -36,6 +36,17 @@ internal sealed class RetailClass
 internal sealed class RetailRound
 {
     internal int Round;
+    /// <summary>
+    /// The tier of the boss's shrine this round ("shrineTier", optional: "low", "med" or "high"; null in an adventure without
+    /// shrines). A shrine adventure's boss plays its class's shrine of this tier (<see cref="RetailAdventureData.ShrineAt"/>).
+    /// </summary>
+    internal string ShrineTier;
+    /// <summary>
+    /// How this round's champion deck is built ("deckRule", optional: <see cref="RetailAdventureData.DeckLowDraw"/>,
+    /// <see cref="RetailAdventureData.DeckMedDraw"/>, <see cref="RetailAdventureData.DeckMedNoRound5"/>,
+    /// <see cref="RetailAdventureData.DeckMed"/> or <see cref="RetailAdventureData.DeckHigh"/>; null: the encounter's own deck).
+    /// </summary>
+    internal string DeckRule;
     internal List<string> Pool = new List<string>();
     /// <summary>
     /// Extra encounters a run of one class adds to <see cref="Pool"/> ("classPools", optional: class -&gt; encounter ids, e.g.
@@ -97,6 +108,61 @@ internal sealed class RetailLoot
     /// (the engine class name, so two classes' buckets of the same label stay apart) or the plain label.
     /// </summary>
     internal Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal);
+    /// <summary>
+    /// Whether buckets.json rows with no members are left out ("skipEmptyBuckets", optional, false by default: such a row is
+    /// loaded and the validator reports it). Rumble Run: the client's Shaman labels Jade Lotus and Mechanized have no wiki bucket.
+    /// </summary>
+    internal bool SkipEmptyBuckets;
+    internal string Source;
+}
+
+/// <summary>
+/// One shrine a shrine adventure offers ("shrines", optional): the TRLA_ shrine card, its class and tier, the client's DECK row
+/// of its starter and that row's 10 cards (the run's starter deck; the shrine itself starts on the board).
+/// </summary>
+internal sealed class RetailShrine
+{
+    internal string Id, Class, Tier, Name, Source;
+    internal int StarterDeckId;
+    internal List<string> Starter = new List<string>();
+}
+
+/// <summary>A card and its number of copies in a champion deck list.</summary>
+internal sealed class RetailDeckCard
+{
+    internal string Id;
+    internal int Count = 1;
+}
+
+/// <summary>
+/// One champion's retail deck lists ("championDecks": encounter id -&gt; object): the low pool rounds 1-2 draw from
+/// (<see cref="LowSizes"/>: round -&gt; deck size), the med list (round 5; round 4 without <see cref="Round5Only"/>; round 3
+/// draws <see cref="Round3Size"/> copies of it without <see cref="Round5Only"/> and <see cref="Round3Excluded"/>, one copy of
+/// each card when <see cref="Round3Singles"/>) and the high list (rounds 6-8).
+/// </summary>
+internal sealed class RetailChampionDeck
+{
+    internal List<string> LowPool = new List<string>();
+    internal Dictionary<int, int> LowSizes = new Dictionary<int, int>();
+    internal List<RetailDeckCard> Med = new List<RetailDeckCard>();
+    internal List<string> Round5Only = new List<string>();
+    internal List<string> Round3Excluded = new List<string>();
+    internal int Round3Size;
+    internal bool Round3Singles;
+    internal List<RetailDeckCard> High = new List<RetailDeckCard>();
+    internal string Source;
+}
+
+/// <summary>
+/// The shrine offer before a run ("shrineOffer", optional): <see cref="Options"/> shrines, of distinct classes when
+/// <see cref="DistinctClasses"/>; after a lost run the offer is <see cref="AfterLoss"/> in that order ("played", "random",
+/// "lost-to"; empty: a random offer after every run).
+/// </summary>
+internal sealed class RetailShrineOffer
+{
+    internal int Options;
+    internal bool DistinctClasses;
+    internal List<string> AfterLoss = new List<string>();
     internal string Source;
 }
 
@@ -220,6 +286,14 @@ internal sealed class RetailAdventureData
     internal const string CoinNone = "none";
     internal const string UnbuildableTrash = "trash";
     internal const string LiftBoss = "boss", LiftPlayer = "player";
+    /// <summary>A shrine's tier, and a round's boss shrine tier (a shrine adventure: rounds 1-2 low, 3-5 med, 6-8 high).</summary>
+    internal const string TierLow = "low", TierMed = "med", TierHigh = "high";
+    internal static readonly string[] Tiers = { TierLow, TierMed, TierHigh };
+    /// <summary>A round's champion deck rule (<see cref="RetailRound.DeckRule"/>).</summary>
+    internal const string DeckLowDraw = "low-draw", DeckMedDraw = "med-draw", DeckMedNoRound5 = "med-no-round5", DeckMed = "med", DeckHigh = "high";
+    internal static readonly string[] DeckRules = { DeckLowDraw, DeckMedDraw, DeckMedNoRound5, DeckMed, DeckHigh };
+    /// <summary>The entries of <see cref="RetailShrineOffer.AfterLoss"/>.</summary>
+    internal const string OfferPlayed = "played", OfferRandom = "random", OfferLostTo = "lost-to";
 
     internal string Id;
     internal int AdventureDbId, ModeId, AdventureDataId, BossCardBack;
@@ -255,6 +329,14 @@ internal sealed class RetailAdventureData
     internal RetailFinalChallengeData FinalChallenge;
     /// <summary>Shared run behaviour ("runRules"); never null (absent: "none" and "trash", the shared rules).</summary>
     internal RetailRunRules RunRules = new RetailRunRules();
+    /// <summary>The shrines of a shrine adventure ("shrines", optional; empty: no shrines, the class rows carry the starters).</summary>
+    internal List<RetailShrine> Shrines = new List<RetailShrine>();
+    /// <summary>Class -&gt; the encounter that is that class's champion ("champions", optional).</summary>
+    internal Dictionary<string, string> Champions = new Dictionary<string, string>(StringComparer.Ordinal);
+    /// <summary>Encounter id -&gt; the champion's retail deck lists ("championDecks", optional).</summary>
+    internal Dictionary<string, RetailChampionDeck> ChampionDecks = new Dictionary<string, RetailChampionDeck>(StringComparer.Ordinal);
+    /// <summary>The shrine offer ("shrineOffer"), null when absent.</summary>
+    internal RetailShrineOffer ShrineOffer;
     internal List<RetailProvisional> Provisional = new List<RetailProvisional>();
     internal Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Every source reference in the file: (JSON path, source key). The validator resolves each.</summary>
@@ -265,6 +347,14 @@ internal sealed class RetailAdventureData
     internal IEnumerable<RetailBucket> BucketsOf(string cls) => Buckets.Where(b => b.Class == cls);
     internal RetailTreasureEntry FindTreasureEntry(string id) =>
         id == null ? null : TreasurePools.Values.SelectMany(p => p).FirstOrDefault(t => t.Id == id);
+    /// <summary>Whether the adventure is played with shrines (it lists any).</summary>
+    internal bool HasShrines => Shrines.Count > 0;
+    internal RetailShrine ShrineOf(string id) => id == null ? null : Shrines.FirstOrDefault(x => x.Id == id);
+    internal IEnumerable<RetailShrine> ShrinesOf(string cls) => Shrines.Where(x => x.Class == cls);
+    internal RetailShrine ShrineAt(string cls, string tier) => Shrines.FirstOrDefault(x => x.Class == cls && x.Tier == tier);
+    /// <summary>The class whose champion the encounter is, or null.</summary>
+    internal string ChampionClassOf(string encounter) =>
+        encounter == null ? null : Champions.Where(p => p.Value == encounter).Select(p => p.Key).FirstOrDefault();
 
     /// <summary>
     /// Parses the adventure's data file and its bucket file. Throws <see cref="InvalidDataException"/> naming the key at fault.
@@ -322,7 +412,7 @@ internal sealed class RetailAdventureData
             var r = new RetailRound
             {
                 Round = Int(row, "round", at), Pool = Strings(row, "pool", at), BossManaBonus = Int(row, "bossManaBonus", at),
-                Source = SourceOf(d, row, at),
+                ShrineTier = Text(row, "shrineTier", at, false), DeckRule = Text(row, "deckRule", at, false), Source = SourceOf(d, row, at),
             };
             if (r.Round != i + 1) throw Bad(at + ".round", "rounds must be numbered 1, 2, ... in order");
             if (row.TryGetValue("weights", out object w) && w != null)
@@ -396,8 +486,9 @@ internal sealed class RetailAdventureData
             NeutralBuckets = NpcWorldJson.Boolean(loot, "neutralBuckets"), RoundScaling = NpcWorldJson.Boolean(loot, "roundScaling"),
             BucketSource = Text(loot, "bucketSource", "loot"), Weighting = Text(loot, "weighting", "loot"),
             SynergyBase = Int(loot, "synergyBase", "loot", 1), SynergyPerSharedCard = Int(loot, "synergyPerSharedCard", "loot", 0),
-            Source = SourceOf(d, loot, "loot"),
+            SkipEmptyBuckets = NpcWorldJson.Boolean(loot, "skipEmptyBuckets"), Source = SourceOf(d, loot, "loot"),
         };
+        if (loot.ContainsKey("skipEmptyBucketsSource")) d.Ref("loot.skipEmptyBucketsSource", Text(loot, "skipEmptyBucketsSource", "loot"));
         if (loot.ContainsKey("duplicatesSource")) d.Ref("loot.duplicatesSource", Text(loot, "duplicatesSource", "loot"));
         if (loot.TryGetValue("titles", out object titles) && titles != null)
         {
@@ -526,6 +617,69 @@ internal sealed class RetailAdventureData
                 throw Bad("runRules.unbuildableRun", "expected \"trash\" (owner 2026-12-05 M5, every retail run)");
         }
 
+        if (root.TryGetValue("shrines", out object shrines) && shrines != null)
+        {
+            i = 0;
+            foreach (var row in Rows(root, "shrines", ""))
+            {
+                string at = "shrines[" + i++ + "]";
+                var x = new RetailShrine
+                {
+                    Id = Text(row, "id", at), Class = Text(row, "class", at), Tier = Text(row, "tier", at), Name = Text(row, "name", at, false),
+                    StarterDeckId = Int(row, "starterDeckId", at), Starter = Strings(row, "starter", at), Source = SourceOf(d, row, at),
+                };
+                ExtraSources(d, row, at);
+                if (d.ShrineOf(x.Id) != null) throw Bad(at + ".id", "shrine " + x.Id + " listed twice");
+                d.Shrines.Add(x);
+            }
+        }
+
+        if (root.TryGetValue("champions", out object champions) && champions != null)
+        {
+            var row = Obj(champions, "champions");
+            SourceOf(d, row, "champions");
+            foreach (var pair in row)
+            {
+                if (pair.Key == "source") continue;
+                d.Champions[pair.Key] = pair.Value as string ?? throw Bad("champions." + pair.Key, "expected a string");
+            }
+        }
+
+        if (root.TryGetValue("championDecks", out object championDecks) && championDecks != null)
+            foreach (var pair in Obj(championDecks, "championDecks"))
+            {
+                string at = "championDecks." + pair.Key;
+                var row = Obj(pair.Value, at);
+                var cd = new RetailChampionDeck
+                {
+                    LowPool = Strings(row, "lowPool", at), Med = DeckCards(row, "med", at), High = DeckCards(row, "high", at),
+                    Round5Only = row.ContainsKey("round5Only") ? Strings(row, "round5Only", at) : new List<string>(),
+                    Round3Excluded = row.ContainsKey("round3Excluded") ? Strings(row, "round3Excluded", at) : new List<string>(),
+                    Round3Size = Int(row, "round3Size", at, 0), Round3Singles = NpcWorldJson.Boolean(row, "round3Singles"),
+                    Source = SourceOf(d, row, at),
+                };
+                foreach (var size in Obj(Get(row, "lowSizes", at), at + ".lowSizes"))
+                {
+                    if (!int.TryParse(size.Key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int round))
+                        throw Bad(at + ".lowSizes." + size.Key, "expected a round number as the key");
+                    cd.LowSizes[round] = ToInt(size.Value, at + ".lowSizes." + size.Key);
+                }
+                ExtraSources(d, row, at);
+                d.ChampionDecks[pair.Key] = cd;
+            }
+
+        if (root.TryGetValue("shrineOffer", out object shrineOffer) && shrineOffer != null)
+        {
+            var row = Obj(shrineOffer, "shrineOffer");
+            d.ShrineOffer = new RetailShrineOffer
+            {
+                Options = Int(row, "options", "shrineOffer"), DistinctClasses = NpcWorldJson.Boolean(row, "distinctClasses"),
+                AfterLoss = row.ContainsKey("afterLoss") ? Strings(row, "afterLoss", "shrineOffer") : new List<string>(),
+                Source = SourceOf(d, row, "shrineOffer"),
+            };
+            ExtraSources(d, row, "shrineOffer");
+        }
+
         i = 0;
         foreach (var row in Rows(root, "provisional", ""))
         {
@@ -536,16 +690,17 @@ internal sealed class RetailAdventureData
         foreach (var pair in Obj(Get(root, "sources", ""), "sources"))
             d.Sources[pair.Key] = pair.Value as string ?? throw Bad("sources." + pair.Key, "expected a string");
 
-        d.Buckets = ParseBuckets(bucketsJson, d.Loot.BucketSource, d.Loot.Titles);
+        d.Buckets = ParseBuckets(bucketsJson, d.Loot.BucketSource, d.Loot.Titles, d.Loot.SkipEmptyBuckets);
         return d;
     }
 
     /// <summary>
     /// The buckets of one adventure block of buckets.json ("buckets.json#&lt;adventure&gt;"): title = the label card id, or, when
     /// the row has none, <paramref name="titles"/>["&lt;CLASS&gt;:&lt;label&gt;"] or [label] (a bucket with neither throws naming
-    /// its label); class = the engine class name (upper case); members = the resolved card ids.
+    /// its label); class = the engine class name (upper case); members = the resolved card ids. With
+    /// <paramref name="skipEmpty"/> a row with no members is left out.
     /// </summary>
-    internal static List<RetailBucket> ParseBuckets(string bucketsJson, string bucketSource, IReadOnlyDictionary<string, string> titles = null)
+    internal static List<RetailBucket> ParseBuckets(string bucketsJson, string bucketSource, IReadOnlyDictionary<string, string> titles = null, bool skipEmpty = false)
     {
         int hash = bucketSource == null ? -1 : bucketSource.IndexOf('#');
         if (hash < 0 || bucketSource.Substring(0, hash) != "buckets.json") throw Bad("loot.bucketSource", "expected \"buckets.json#<adventure>\"");
@@ -558,6 +713,7 @@ internal sealed class RetailAdventureData
         foreach (var row in Rows(block, "buckets", "buckets.json#" + adventure))
         {
             string at = "buckets.json#" + adventure + ".buckets[" + i++ + "]";
+            if (skipEmpty && List(row, "members", at).Count == 0) continue;
             var b = new RetailBucket
             {
                 Title = Text(row, "labelCardId", at, false), Class = Text(row, "class", at).ToUpperInvariant(), Label = Text(row, "label", at, false),
@@ -637,6 +793,21 @@ internal sealed class RetailAdventureData
             throw Bad(Join(at, key), "missing");
         }
         return ToInt(v, Join(at, key));
+    }
+
+    // A deck list: each item an id (one copy) or { "id", "count" }.
+    private static List<RetailDeckCard> DeckCards(IDictionary<string, object> row, string key, string at)
+    {
+        var result = new List<RetailDeckCard>();
+        int i = 0;
+        foreach (object item in List(row, key, at))
+        {
+            string iat = Join(at, key) + "[" + i++ + "]";
+            if (item is string id) { result.Add(new RetailDeckCard { Id = id }); continue; }
+            var card = Obj(item, iat);
+            result.Add(new RetailDeckCard { Id = Text(card, "id", iat), Count = Int(card, "count", iat, 1) });
+        }
+        return result;
     }
 
     private static List<string> Strings(IDictionary<string, object> row, string key, string at)
