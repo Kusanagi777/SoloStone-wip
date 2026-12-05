@@ -18,4 +18,4 @@ T20 GILA_910    boss turns 20 played-turn 1 power-uses 0 decisions 44 fallbacks 
 T20 GILA_913    boss turns 16 played-turn 0 power-uses 0 decisions 33 fallbacks 0 boss-gila [] boss lantern_thief
 T19 GILA_906/261 player turns 7 played-turn 1 power-uses 0 decisions 6 fallbacks 0 boss-gila [GILA_903,GILA_904] boss hedge_witch
 T19 GILA_906/262 boss turns 10 played-turn 1 power-uses 0 decisions 18 fallbacks 0 boss-gila [GILA_901] boss bog_croaker
-236 passed, 0 failed
+237 passed, 0 failed

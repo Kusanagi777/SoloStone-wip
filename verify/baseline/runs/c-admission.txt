@@ -1,2 +1,2 @@
 NOTE Generated lists: 883 for both sides (61 collectible, scripted, non-Secret), 312 boss-only
-4117 passed, 0 failed
+4118 passed, 0 failed
