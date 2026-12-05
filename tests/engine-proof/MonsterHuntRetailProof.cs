@@ -13,6 +13,8 @@ using static Core2026Proof;
 // in a run fight, resolves its client text for that side without a fault. Group "temporal-loop" (Task 4): TL1-TL7 GILA_900p
 // Temporal Loop restores the turn's start (Model/TurnLoop/Game.TurnLoop.cs), TL8 Toki's hero card GILA_900h2 and the provisional
 // O8 reading, TL9 the restore's history (one GAME_RESET block; the client side is live item 6, no transport proof here).
+// Group "final-challenge" (Task 8): FC1-FC5 the Final Challenge's engine half (Shaw's opening passives, the three hero cards,
+// Toki's Temporal Loop, Hagatha's Bewitch, the combined mode's Hagatha plan unchanged).
 internal static class MonsterHuntRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Leper = "EX1_029";
@@ -56,6 +58,20 @@ internal static class MonsterHuntRetailProof
         if (Failures.Count != 0)
             throw new Exception($"Temporal Loop: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Temporal Loop: the turn restart, its once-per-turn use, its reseed, its history and Toki's hero card");
+    }
+
+    [GroupProof("final-challenge")]
+    internal static void RunFinalChallenge()
+    {
+        Failures.Clear();
+        Case("FC1 Shaw's first turn, after its draw, offers Crystal Gem, Lunar Signet and First Aid Kit once and attaches the pick for the match (O6, provisional)", OpeningPassives);
+        Case("FC2 each hero card: its passive first, then 3/5/8 damage to all minions, +5 Armor, its power, its 12 cards; Darius's adds no Cannons (O5, provisional)", HeroCards);
+        Case("FC3 Toki's card gives Temporal Loop at once; it waits for her next turn (O8, provisional) and then restores that turn's start", TokiInFinal);
+        Case("FC4 Hagatha's Bewitch adds a Shaman spell to her hand after she plays a minion", Bewitch);
+        Case("FC5 a combined-mode Hagatha plan (no opening passives, two hero cards) offers no choice at the first turn and gives both cards", CombinedHagatha);
+        if (Failures.Count != 0)
+            throw new Exception($"Final Challenge: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Final Challenge: Shaw's opening passives, the three hero cards, Temporal Loop, Bewitch and the combined Hagatha plan");
     }
 
     private static void Case(string name, Action body)
@@ -466,5 +482,143 @@ internal static class MonsterHuntRetailProof
         End(g);
         End(g);
         Check(g.CurrentPlayer == p && TurnLoopRules.Usable(p) && Press(g, dryRun: true), "it is usable from her next turn");
+    }
+
+    // ------------------------------------------------------------------ the Final Challenge (Task 8)
+
+    private const string Croc = "CS2_120", Bloodfen = "CS2_172", Golem = "CS2_186";
+    private static readonly string[] ShawPassives = { "LOOTA_801", "GILA_415", "GILA_506" };
+
+    // The Final Challenge's plan as RetailFinalChallenge.BuildPlan writes it (the data's values; decks of plain minions): Shaw at
+    // 20 Health with 12 Yetis, Hagatha (100, Bewitch, 2 extra Mana, 40 Yetis), the three hero cards (Toki 12 Wisps, Darius 12
+    // River Crocolisks, Tess 12 Bloodfen Raptors), Shaw's opening passives, no Coin. Played to the start of the run player's turn 1.
+    internal static Game FinalFight(int seed = 7, bool opening = true, bool allThree = true)
+    {
+        IReadOnlyList<Card> Twelve(string id) => Enumerable.Repeat(Cards.FromId(id), 12).ToList();
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("GILA_400h"), PlayerHeroPowerId = "GILA_400p", PlayerHeroHealth = 20, PlayerDeck = Twelve(Yeti).ToList(),
+            BossHero = Cards.FromId("GILA_BOSS_61h"), BossHeroPowerId = "GIL_504h", BossHealth = 100, BossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 40).ToList(),
+            BossStartManaBonus = 2, EncounterId = "gila_61_hagatha", EncounterDeck = true, NoCoin = true,
+            ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(true),
+            ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
+            PlayerGeneratedSecrets = true,
+        };
+        if (allThree) plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_900h2"), Deck = Twelve(Wisp), Passives = new[] { "GILA_913", "GILA_813", "LOOTA_825" } });
+        plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_600h2"), Deck = Twelve(Croc), Passives = new[] { "GILA_603", "GILA_607", "GILA_805" } });
+        plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId("GILA_500h4"), Deck = Twelve(Bloodfen), Passives = new[] { "GILA_513", "GILA_511", "LOOTA_832" } });
+        if (opening) plan.PlayerOpeningPassives = ShawPassives.ToList();
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        Check(g.CurrentPlayer == g.Player1 && g.Turn == 1, "fixture: the run player's first turn");
+        return g;
+    }
+
+    private static string[] Offered(Game g, Controller p) => p.Choice == null ? new string[0] : p.Choice.Choices.Select(id => g.IdEntityDic[id].Card.Id).ToArray();
+
+    private static void Answer(Game g, Controller p, string cardId)
+    {
+        int pick = p.Choice.Choices.First(id => g.IdEntityDic[id].Card.Id == cardId);
+        var decision = g.GetPendingDecisions().Single(d => d.ControllerId == p.Id);
+        Check(g.TryAnswer(new SabberStoneCore.Model.Decisions.DecisionAnswer(decision.Id, decision.ControllerId, new[] { pick }), out _), "the pick " + cardId + " is accepted");
+    }
+
+    private static void PlayHeroCard(Game g, Controller p, string id)
+    {
+        p.BaseMana = 10; p.UsedMana = 0; p.TemporaryMana = 0;
+        var card = p.HandZone.FirstOrDefault(c => c.Card.Id == id);
+        var task = card == null ? null : p.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id);
+        Check(task != null && g.Process(task), id + " is played");
+    }
+
+    private static void OpeningPassives()
+    {
+        var g = FinalFight();
+        var p = g.Player1;
+        Check(Offered(g, p).SequenceEqual(ShawPassives), "the choice offers Shaw's three passives in order: " + string.Join(",", Offered(g, p)));
+        Check(p.DeckZone.Count == 8 && p.HandZone.Count == 7 && p.Hero.Card.Id == "GILA_400h" && p.Hero.Health == 20,
+            "after the turn's draw (deck 8, hand 3 + 1 + the 3 hero cards = 7): deck " + p.DeckZone.Count + ", hand " + p.HandZone.Count);
+        Check(new[] { "GILA_900h2", "GILA_600h2", "GILA_500h4" }.All(id => p.HandZone.Any(c => c.Card.Id == id)), "the three hero cards are in hand");
+        Check(g[EncounterRules.OpeningPassivesDone] == 1 && g.Player2.HandZone.All(c => c.Card.Id != "GAME_005"), "offered once; no Coin");
+        Answer(g, p, "GILA_506");
+        Check(p.Choice == null, "the choice is closed");
+        p.Hero.Damage = 5;
+        End(g);
+        Check(p.Hero.Damage == 3, "First Aid Kit is in force: 2 Health restored at the end of the turn (damage " + p.Hero.Damage + ")");
+        End(g);
+        Check(g.CurrentPlayer == p && p.Choice == null, "no second offer on the next turn");
+    }
+
+    private static void HeroCards()
+    {
+        var g = FinalFight();
+        var p = g.Player1;
+        Answer(g, p, "LOOTA_801");
+        var steps = new[] { ("GILA_900h2", 3, "GILA_900p", Wisp, "GILA_913"), ("GILA_600h2", 5, "GILA_600p", Croc, "GILA_603"), ("GILA_500h4", 8, "GILA_500p2", Bloodfen, "GILA_513") };
+        int armor = p.Hero.Armor;
+        foreach (var (hero, damage, power, deckCard, passive) in steps)
+        {
+            var golem = Summon(g.Player2, Golem);
+            int deck = p.DeckZone.Count;
+            PlayHeroCard(g, p, hero);
+            Check(Offered(g, p).Length == 3 && Offered(g, p).Contains(passive) && golem.Damage == 0, hero + ": its passives are offered before any damage");
+            Answer(g, p, passive);
+            Check(damage >= 7 ? golem.Zone != g.Player2.BoardZone : golem.Damage == damage, hero + ": " + damage + " damage to all minions");
+            Check(p.Hero.Card.Id == hero && p.Hero.HeroPower.Card.Id == power, hero + ": the hero and its power " + power + " (" + p.Hero.HeroPower.Card.Id + ")");
+            Check(p.Hero.Armor == armor + 5, hero + ": +5 Armor (" + armor + " -> " + p.Hero.Armor + ")");
+            Check(p.DeckZone.Count == deck + 12 && p.DeckZone.Count(c => c.Card.Id == deckCard) == 12, hero + ": its 12 cards are shuffled in");
+            if (hero == "GILA_600h2") Check(p.BoardZone.All(m => m.Card.Id != "GILA_601"), "O5 (provisional): Darius's card adds no Cannons");
+            armor = p.Hero.Armor;
+            End(g);
+            End(g);
+        }
+    }
+
+    private static void TokiInFinal()
+    {
+        var g = FinalFight();
+        var p = g.Player1;
+        Answer(g, p, "GILA_415");
+        PlayHeroCard(g, p, "GILA_900h2");
+        Answer(g, p, "LOOTA_825");
+        Check(p.Hero.HeroPower.Card.Id == TurnLoopRules.PowerId, "Temporal Loop at once");
+        Check(!TurnLoopRules.Usable(p) && !Press(g, dryRun: true), "O8 (provisional): not usable on the turn the card is played");
+        End(g);
+        End(g);
+        Check(g.CurrentPlayer == p && TurnLoopRules.Usable(p) && Press(g, dryRun: true), "usable from her next turn");
+        var handIds = p.HandZone.Select(c => c.Card.Id).ToList();
+        Summon(p, Yeti);
+        Check(Press(g), "the press is accepted");
+        p = g.CurrentPlayer;
+        Check(p.Hero.Card.Id == "GILA_900h2" && p.BoardZone.Count == 0 && p.HandZone.Select(c => c.Card.Id).SequenceEqual(handIds) && !TurnLoopRules.Usable(p),
+            "the turn's start is restored (Toki, the same hand, the summoned Yeti gone) and the loop is spent: hero " + p.Hero.Card.Id + ", board "
+            + p.BoardZone.Count + ", hand " + string.Join(",", p.HandZone.Select(c => c.Card.Id)) + " vs " + string.Join(",", handIds) + ", usable " + TurnLoopRules.Usable(p));
+    }
+
+    private static void Bewitch()
+    {
+        var g = FinalFight();
+        Answer(g, g.Player1, "GILA_506");
+        End(g);
+        var boss = g.Player2;
+        Check(boss.Hero.HeroPower.Card.Id == "GIL_504h" && boss.BaseMana == 3, "Hagatha with Bewitch and 3 Mana on her first turn (2 extra): " + boss.BaseMana);
+        int spells = boss.HandZone.Count(c => c.Card.Type == CardType.SPELL && c.Card.Class == CardClass.SHAMAN);
+        Play(g, boss, Yeti);
+        Check(boss.HandZone.Count(c => c.Card.Type == CardType.SPELL && c.Card.Class == CardClass.SHAMAN) == spells + 1, "a Shaman spell joins her hand");
+    }
+
+    private static void CombinedHagatha()
+    {
+        var g = FinalFight(opening: false, allThree: false);
+        var p = g.Player1;
+        Check(p.Choice == null && g[EncounterRules.OpeningPassivesDone] == 0, "no choice at the first turn");
+        Check(p.HandZone.Count(c => c.Card.Type == CardType.HERO) == 2 && p.HandZone.Any(c => c.Card.Id == "GILA_600h2") && p.HandZone.Any(c => c.Card.Id == "GILA_500h4"),
+            "Darius's and Tess's cards are in hand");
     }
 }

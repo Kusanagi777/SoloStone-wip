@@ -117,6 +117,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// played, its Passives the passive treasures its Battlecry offers.
 		/// </summary>
 		public IList<RunFightHero> PlayerHeroCards { get; set; } = new List<RunFightHero>();
+		/// <summary>
+		/// Passive treasures (DungeonRunContent keys) the run player chooses one of at the start of its first turn, after the draw
+		/// (the retail Monster Hunt's Final Challenge: Shaw's three; Open O6 reading). The pick is attached for this match only
+		/// (EncounterRules.AttachPassive), never a run treasure. Empty, the default, offers nothing.
+		/// </summary>
+		public IList<string> PlayerOpeningPassives { get; set; } = new List<string>();
 		/// <summary>The run player's relay heroes (the Tombs finale), in the order they enter when the hero before dies.</summary>
 		public IList<RunFightHero> PlayerRelay { get; set; } = new List<RunFightHero>();
 		/// <summary>The boss is an imported encounter: its deck may hold 10 to 60 cards (NativeMatch's 30-card check is relaxed).</summary>
@@ -249,6 +255,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IReadOnlyList<Card> PlayerHeroCards { get; }
 		public IReadOnlyList<RunFightHero> HeroCardOptions { get; }
 		public IReadOnlyList<RunFightHero> PlayerRelay { get; }
+		/// <summary>The passives the run player picks one of at its first turn's start (<see cref="RunMatchPlan.PlayerOpeningPassives"/>).</summary>
+		public IReadOnlyList<string> PlayerOpeningPassives { get; }
 		public IReadOnlyList<string> GlobalRules { get; }
 		/// <summary>The start block or the hero cards hold something to place after the mulligan.</summary>
 		public bool HasStart => (Start != null && !Start.IsEmpty) || PlayerHeroCards.Count > 0 || GlobalRules.Any(DungeonRunGlobalRules.HasStart);
@@ -261,13 +269,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			HeroCardOptions = (plan.PlayerHeroCards ?? new List<RunFightHero>()).ToArray();
 			PlayerHeroCards = HeroCardOptions.Select(o => o.Hero).ToArray();
 			PlayerRelay = (plan.PlayerRelay ?? new List<RunFightHero>()).ToArray();
+			PlayerOpeningPassives = (plan.PlayerOpeningPassives ?? new List<string>()).ToArray();
 			GlobalRules = (plan.GlobalRules ?? new List<string>()).ToArray();
 		}
 
 		/// <summary>The plan needs encounter rules at all (false on every run before phase 8: the config field stays null).</summary>
 		internal static bool Needed(RunMatchPlan plan) =>
 			(plan.BossForms?.Count ?? 0) > 1 || plan.Start != null && !plan.Start.IsEmpty || (plan.PlayerHeroCards?.Count ?? 0) > 0
-			|| (plan.PlayerRelay?.Count ?? 0) > 0 || (plan.GlobalRules?.Count ?? 0) > 0;
+			|| (plan.PlayerRelay?.Count ?? 0) > 0 || (plan.GlobalRules?.Count ?? 0) > 0 || (plan.PlayerOpeningPassives?.Count ?? 0) > 0;
 	}
 
 	/// <summary>What a fight leaves for the run layer (Actions.EncounterRules.Harvest; DungeonRun.RecordOutcome's "end").</summary>

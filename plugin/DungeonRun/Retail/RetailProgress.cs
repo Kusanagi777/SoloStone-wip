@@ -130,6 +130,21 @@ internal static class RetailProgressRules
     }
 
     /// <summary>
+    /// Records the end of a final challenge attempt on the final challenge's own record <paramref name="fc"/> (Monster Hunt: the
+    /// record of (GIL, 6)): a win grants the card back whose condition is "final-challenge-won" once (CardBackGranted), then
+    /// nothing; a loss changes nothing (owner Q10: no packs owed). Returns what was granted now.
+    /// </summary>
+    internal static IReadOnlyList<RetailGrant> RecordFinalChallengeEnd(RetailAdventureData d, RetailProgress fc, bool won)
+    {
+        var grants = new List<RetailGrant>();
+        var back = d.Rewards?.CardBack;
+        if (!won || fc == null || back == null || back.Condition != RetailAdventureData.ConditionFinalChallengeWon || fc.CardBackGranted) return grants;
+        fc.CardBackGranted = true;
+        grants.Add(new RetailGrant { Kind = RetailGrant.KindCardBack, CardBackId = back.Id });
+        return grants;
+    }
+
+    /// <summary>
     /// Whether the adventure opens: the client's own gate (owner Q5a), or the owner's UnlockEverything switch. The switch
     /// changes no progress (it grants nothing).
     /// </summary>

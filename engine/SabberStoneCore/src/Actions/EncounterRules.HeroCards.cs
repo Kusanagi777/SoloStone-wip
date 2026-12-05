@@ -47,6 +47,37 @@ namespace SabberStoneCore.Actions
 			game.TaskQueue.Enqueue(aoe, c, source, null);
 		}
 
+		/// <summary>On the game: 1 once the run player was offered its opening passives (<see cref="OfferOpeningPassives"/>, family 23).</summary>
+		public const GameTag OpeningPassivesDone = (GameTag)32658;
+
+		/// <summary>
+		/// The start of the run player's first turn, after its draw (Game.MainStart, before a boss's auto-cast power): a Discover
+		/// over <see cref="RunEncounter.PlayerOpeningPassives"/> (the Final Challenge: Shaw's three; Open O6 reading, provisional)
+		/// whose pick is attached for this match (<see cref="AttachPassive"/>). Once per match; nothing without opening passives.
+		/// </summary>
+		internal static void OfferOpeningPassives(Game game)
+		{
+			RunEncounter enc = Of(game);
+			if (enc == null || enc.PlayerOpeningPassives.Count == 0 || game[OpeningPassivesDone] != 0) return;
+			Controller c = game.CurrentPlayer;
+			if (c != game.Player1 || game.State == State.COMPLETE || c.Hero == null) return;
+			game[OpeningPassivesDone] = 1;
+			Card[] passives = enc.PlayerOpeningPassives.Select(Cards.FromId).ToArray();
+			var offer = new CustomTask((g, owner, s, t, st) =>
+			{
+				var attach = new CustomTask((g2, owner2, s2, t2, st2) =>
+				{
+					IPlayable chosen = st2?.Playables?.FirstOrDefault();
+					if (chosen == null) return;
+					AttachPassive(owner2, chosen.Card.Id);
+					g2.AuraUpdate();
+				});
+				new EffectContext(g, owner.Id, s.Id, stack: st).Discover(passives, ChoiceAction.STACK, attach);
+			});
+			game.TaskQueue.Execute(offer, c, c.Hero, null, historyTrigger: true);
+			game.ProcessTasks();
+		}
+
 		/// <summary>
 		/// Attaches passive treasure <paramref name="key"/> (a DungeonRunContent passive treasure) to <paramref name="c"/> for the
 		/// rest of this match: its one-off start change and its player effect, as DungeonRunSetup.ApplyAfterStart does for a run

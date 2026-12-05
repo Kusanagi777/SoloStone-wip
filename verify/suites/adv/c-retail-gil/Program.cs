@@ -18,6 +18,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 //        hunter-only offers, boss drops (Open O2 reading), run ends and crowns, the match plan, Darius's Cannons
 //   RG4  shared run behaviour (owner 2026-12-05 I1, M5, M7; the Dungeon Run follow-up's code): no Coin, a stored run that no
 //        longer builds is deleted (not a loss), one form per boss
+//   RG5  the Final Challenge (Task 8): the gate, the attempt and its plan, Hagatha's Mana, the card back once, a loss, the
+//        attempt's record in a save; Open O3 (a fresh attempt after a loss) provisional
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string gilJson = R("retail-adventures/gil-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -642,6 +644,103 @@ Guard("RG4", () =>
         }
     Check("RG4.8 no false deletion: 4 hunters x 2 seeds walked through eight wins, Unplayable is null at every step", falseDrops.Count == 0,
         string.Join("; ", falseDrops.Take(4)));
+});
+
+// ------------------------------------------------------------ RG5 the Final Challenge (Task 8)
+Guard("RG5", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var fc = new RetailFinalChallenge(run);
+    RetailProgress Won(params string[] classes)
+    {
+        var p = new RetailProgress();
+        foreach (var c in classes)
+        {
+            var w = run.NewRun(c, 30);
+            w.Phase = RetailPhase.Won;
+            w.Wins = 8;
+            RetailProgressRules.RecordRunEnd(d, p, w);
+        }
+        return p;
+    }
+    var three = Won("ROGUE", "WARRIOR", "HUNTER");
+    var four = Won("ROGUE", "WARRIOR", "HUNTER", "MAGE");
+    var text3 = RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "GIL", Mode = 5, Progress = three } } });
+    bool open = RetailProgressRules.EntryOpen(fc.GateMet(three), true);
+    var after3 = RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "GIL", Mode = 5, Progress = three } } });
+    Check("RG5.1 the gate (owner Q7): three hunters won is closed, four open; EntryOpen with the switch is open and changes no field",
+        !fc.GateMet(three) && fc.GateMet(four) && !fc.GateMet(new RetailProgress()) && open && !RetailProgressRules.EntryOpen(fc.GateMet(three), false) && text3 == after3);
+    var a = fc.NewAttempt(41);
+    var plan = fc.BuildPlan(a);
+    var heroCards = plan.PlayerHeroCards.Select(h => h.Hero.Id).ToList();
+    Check("RG5.2 the attempt and its plan: Shaw (GILA_400h, GILA_400p, HUNTER) at 20 Health with his 12 cards, no treasures; Hagatha; three hero cards Toki, Darius, Tess with 12 cards and 3 passives each (none skipped); Shaw's three opening passives; no Coin",
+        a.Class == "HUNTER" && a.Bosses.SequenceEqual(new[] { "gila_61_hagatha" }) && a.Phase == RetailPhase.PreMatch
+            && plan.PlayerHero.Id == "GILA_400h" && plan.PlayerHeroPowerId == "GILA_400p" && plan.PlayerHeroHealth == 20 && plan.PlayerDeck.Count == 12
+            && plan.PlayerDeck.Select(c => c.Id).SequenceEqual(d.FinalChallenge.Deck) && plan.PlayerTreasures.Count == 0
+            && plan.BossHero.Id == "GILA_BOSS_61h" && plan.BossHealth == 100 && plan.BossDeck.Count == 40 && plan.EncounterId == "gila_61_hagatha"
+            && heroCards.SequenceEqual(new[] { "GILA_900h2", "GILA_600h2", "GILA_500h4" }) && plan.PlayerHeroCards.All(h => h.Deck.Count == 12 && h.Passives.Count == 3)
+            && plan.PlayerOpeningPassives.SequenceEqual(new[] { "LOOTA_801", "GILA_415", "GILA_506" }) && plan.NoCoin,
+        string.Join(",", heroCards) + "; Health " + plan.PlayerHeroHealth + "; boss deck " + plan.BossDeck.Count);
+    int BossMana(RunMatchPlan pl)
+    {
+        var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 3, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+            FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, pl);
+        var g = new SabberStoneCore.Model.Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, pl);
+        g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        // The run player's first turn may open a choice (the opening passives): answer it with its first option.
+        if (g.Player1.Choice != null) g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Pick(g.Player1, g.Player1.Choice.Choices[0]));
+        g.Process(SabberStoneCore.Tasks.PlayerTasks.EndTurnTask.Any(g.Player1));
+        return g.CurrentPlayer == g.Player2 ? g.Player2.BaseMana : -1;
+    }
+    var r8 = run.NewRun("HUNTER", 42);
+    r8.Wins = 7;
+    var r8plan = run.BuildPlan(r8);
+    int hagMana = BossMana(plan), r8Mana = BossMana(r8plan);
+    Check("RG5.3 Hagatha's first turn has the Mana of a round-8 run boss (2 extra, not 4): BossStartManaBonus 2",
+        plan.BossStartManaBonus == 2 && r8plan.BossStartManaBonus == 2 && hagMana == r8Mana && hagMana == 3, "Hagatha " + hagMana + ", round 8 " + r8Mana);
+    var fcp = new RetailProgress();
+    var g1 = RetailProgressRules.RecordFinalChallengeEnd(d, fcp, true);
+    var g2 = RetailProgressRules.RecordFinalChallengeEnd(d, fcp, true);
+    var runP = new RetailProgress();
+    var wonRun = run.NewRun("MAGE", 43); wonRun.Phase = RetailPhase.Won; wonRun.Wins = 8;
+    var g3 = RetailProgressRules.RecordRunEnd(d, four, wonRun);
+    Check("RG5.4 a win grants the Monster Hunter card back 131 once; a second win nothing; a mode-5 run end never (even with all four won)",
+        g1.Count == 1 && g1[0].Kind == RetailGrant.KindCardBack && g1[0].CardBackId == 131 && fcp.CardBackGranted && g2.Count == 0 && g3.Count == 0 && !four.CardBackGranted);
+    var lossP = new RetailProgress();
+    string beforeLoss = RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "GIL", Mode = 6, Progress = lossP } } });
+    var lossGrants = RetailProgressRules.RecordFinalChallengeEnd(d, lossP, false);
+    Check("RG5.5 a loss grants nothing and leaves the attempt's progress and the gate as they were",
+        lossGrants.Count == 0 && beforeLoss == RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "GIL", Mode = 6, Progress = lossP } } })
+            && fc.GateMet(four));
+    RetailPhase Outcome(DungeonRunOutcome o) { var s = fc.NewAttempt(44); run.BeginMatch(s); fc.RecordOutcome(s, o, null); return s.Phase; }
+    var lost = fc.NewAttempt(45); run.BeginMatch(lost); fc.RecordOutcome(lost, DungeonRunOutcome.Loss, null);
+    var again = fc.NewAttempt(46);
+    Check("RG5.6 an attempt: a win is Won, a loss, tie or concession Lost (LostTo Hagatha), a fault pre-match; after a loss a fresh attempt builds (Open O3, provisional)",
+        Outcome(DungeonRunOutcome.Win) == RetailPhase.Won && Outcome(DungeonRunOutcome.Loss) == RetailPhase.Lost && Outcome(DungeonRunOutcome.Tie) == RetailPhase.Lost
+            && Outcome(DungeonRunOutcome.Concede) == RetailPhase.Lost && Outcome(DungeonRunOutcome.Fault) == RetailPhase.PreMatch
+            && lost.LostTo == "gila_61_hagatha" && fc.Unplayable(again) == null && fc.BuildPlan(again).PlayerDeck.Count == 12);
+    var save = new RetailAdventureSave();
+    save.For("GIL", 5).Run = run.NewRun("ROGUE", 47);
+    var fcRec = save.For("GIL", 6);
+    fcRec.Run = fc.NewAttempt(48);
+    var badSave = new RetailAdventureSave();
+    var bad = fc.NewAttempt(49);
+    bad.Deck.Add("NOT_A_CARD_Z");
+    badSave.For("GIL", 6).Run = bad;
+    var kept = RetailRun.DropUnplayable(save, x => x == "GIL" ? run : null);
+    var droppedBad = RetailRun.DropUnplayable(badSave, x => x == "GIL" ? run : null);
+    string text = RetailAdventureStore.Text(save);
+    var back = (RetailAdventureSave)new System.Xml.Serialization.XmlSerializer(typeof(RetailAdventureSave)).Deserialize(new StringReader(text));
+    Check("RG5.7 the attempt lives in the (GIL, 6) record beside the mode-5 run: a healthy attempt is kept, an unbuildable one deleted (M5); both round-trip a save",
+        kept.Count == 0 && save.For("GIL", 6).Run != null && save.For("GIL", 5).Run != null && droppedBad.Count == 1 && droppedBad[0].StartsWith("GIL mode 6", StringComparison.Ordinal)
+            && droppedBad[0].Contains("NOT_A_CARD_Z") && back.For("GIL", 6).Run.Bosses.SequenceEqual(new[] { "gila_61_hagatha" }) && back.For("GIL", 5).Run.Class == "ROGUE",
+        string.Join(" | ", kept.Concat(droppedBad)));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

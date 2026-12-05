@@ -278,7 +278,8 @@ internal sealed class RetailRun
     /// <summary>
     /// Deletes every active run of <paramref name="save"/> that no longer builds (owner 2026-12-05, review M5): the record keeps
     /// its progress (nothing is counted, the run is not a loss) and the player starts a new run. Adventures with no rules
-    /// (<paramref name="rulesOf"/> null: disabled or unknown) keep their runs. Returns one line per deleted run.
+    /// (<paramref name="rulesOf"/> null: disabled or unknown) keep their runs. A record of the adventure's final challenge mode
+    /// holds an attempt, checked by <see cref="RetailFinalChallenge.Unplayable"/>. Returns one line per deleted run.
     /// </summary>
     internal static List<string> DropUnplayable(RetailAdventureSave save, Func<string, RetailRun> rulesOf)
     {
@@ -287,7 +288,8 @@ internal sealed class RetailRun
         {
             if (record.Run == null || !record.Run.Active) continue;
             var rules = rulesOf(record.Adventure);
-            string why = rules?.Unplayable(record.Run);
+            var final = rules?.Data.FinalChallenge;
+            string why = final != null && record.Mode == final.ModeId ? new RetailFinalChallenge(rules).Unplayable(record.Run) : rules?.Unplayable(record.Run);
             if (why == null) continue;
             dropped.Add(record.Adventure + " mode " + record.Mode + ": the stored " + record.Run.Class + " run at round "
                 + (record.Run.Wins + 1) + " no longer builds and was deleted (" + why + ")");
