@@ -682,7 +682,7 @@ Guard("Rows", () =>
     Check("M10 the listed cards replaced are only cards the engine does not script, each recorded: Biggs's two Ogre Brutes, Hesutu's Whirlwind Tempest",
         Subs("dala_64_biggs") == "GVG_065>-:unscripted" && Subs("dala_73_hesutu") == "DAL_742>-:unscripted"
         && rows.Where(r => r.id != "dala_64_biggs" && r.id != "dala_73_hesutu").All(r => Subs(r.id) == "")
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("dala_64_biggs") + " | " + Subs("dala_73_hesutu"));
     int In(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("M11 Khadgar's deck holds the wiki's two Archmage's Apprentices (family 09's card); the four finale decks keep the wiki's counts (35, 35, 40, 40)",

@@ -787,7 +787,7 @@ Guard("Rows", () =>
         Subs("dala_31_timothy") == "KAR_096>-:admission:unclassified,PRO_001>-:unscripted" && Subs("dala_34_carousel") == "GIL_130>-:admission:unclassified"
         && Subs("dala_42_pogo") == "GVG_016>GVG_020:unscripted"
         && rows.Where(r => !new[] { "dala_31_timothy", "dala_34_carousel", "dala_42_pogo" }.Contains(r.id)).All(r => Subs(r.id) == "")
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("dala_31_timothy") + " | " + Subs("dala_34_carousel") + " | " + Subs("dala_42_pogo"));
     int Deck(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P8 the quantity lists are the wiki's: P.O.G.O. holds four Pogo-Hoppers and two Fel Cannons, Moragg one DOOM!, Draemus one Oondasta; Tipsi's pool holds PARTY PORTAL!; the Carousel's Hyena is EX1_534t",

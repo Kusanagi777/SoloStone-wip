@@ -782,7 +782,7 @@ Guard("Kay", () =>
     Check("J1 the row's plan: A. F. Kay with Idle (2), the wiki's 30 cards with Bag of Stuffing and Boots of Haste (2 each); the two Fel Reavers the engine does not script are Bittertide Hydras",
         plan.BossHero.Id == "LOOTA_BOSS_54h" && plan.BossHeroPowerId == "LOOTA_BOSS_54p" && plan.BossDeck.Count == 30 && plan.BossDeck.Count(c => c.Id == "LOOTA_823") == 2
         && plan.BossDeck.Count(c => c.Id == "LOOTA_812") == 2 && plan.BossDeck.Count(c => c.Id == "UNG_087") == 4 && row.Source.Kind == "substituted"
-        && row.Source.Substitutions.Count == 2 && row.Source.Substitutions.All(s => s.Listed == "GVG_016" && s.Used == "UNG_087" && s.Reason == "unscripted") && !C("GVG_016").Implemented);
+        && row.Source.Substitutions.Count == 2 && row.Source.Substitutions.All(s => s.Listed == "GVG_016" && s.Used == "UNG_087" && s.Reason == "unscripted") && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C("GVG_016")));
     var g = Fight("loot_54_kay");
     Controller boss = g.Player2, player = g.Player1;
     int hand = boss.HandZone.Count;

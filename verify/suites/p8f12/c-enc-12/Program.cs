@@ -646,7 +646,7 @@ Guard("Rows", () =>
         && Subs("gila_63_sephira") == "EX1_154>LOOT_051:unscripted,EX1_160>CFM_614:unscripted"
         && Subs("gila_50_whisperer") == "EX1_154>LOOT_051:unscripted" && Subs("gila_47_shudderwock") == "UNG_088>-:over-size"
         && rows.Where(r => r.kind == "authentic").All(r => data.Boss(r.id).Source.Substitutions.Count == 0)
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("gila_24_groddo") + " | " + Subs("gila_63_sephira") + " | " + Subs("gila_50_whisperer") + " | " + Subs("gila_47_shudderwock"));
     int In(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P8 the boss cards are where the wiki lists them: three Infected Quillflingers in Rancel's deck; the Bloated Zombie only rises (in no deck)",

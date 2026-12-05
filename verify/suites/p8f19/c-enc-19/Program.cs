@@ -800,7 +800,7 @@ Guard("Rows", () =>
     string Subs(string id) => string.Join(",", data.Boss(id).Source.Substitutions.Where(x => x.Listed != null).Select(x => x.Listed + ">" + (x.Used ?? "-") + ":" + x.Reason).Distinct().OrderBy(x => x, StringComparer.Ordinal));
     var replaced = rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Listed != null).ToList();
     Check("S8 the listed cards replaced are only cards the engine does not script (or Hunter's Pack, which could give a boss a Secret), each with its named replacement",
-        replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !C(x.Listed).Implemented || x.Listed == "ULD_429" && x.Reason.StartsWith("admission:")))
+        replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed)) || x.Listed == "ULD_429" && x.Reason.StartsWith("admission:")))
         && Subs("ulda_03_vera") == "ULD_160>DAL_614:unscripted,ULD_170>DAL_606:unscripted,ULD_184>EX1_029:unscripted,ULD_708>DAL_739:unscripted"
         && Subs("ulda_02_zafarr") == "ULD_214>ULD_206:unscripted,ULD_723>ULD_217:unscripted" && Subs("ulda_04_nash") == "" && Subs("ulda_14_sirinell") == "",
         Subs("ulda_03_vera") + " | " + Subs("ulda_02_zafarr") + " | " + Subs("ulda_01_cardish"));

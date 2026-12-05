@@ -762,7 +762,7 @@ Guard("Rows", () =>
         Subs("gila_58_grum") == "AT_088>LOOT_383:unscripted,GVG_065>CS2_197:unscripted,GVG_088>EX1_028:unscripted" && Subs("gila_54_cragtorr") == ""
         && Subs("gila_55_azalina") == "" && Subs("gila_62_gustave") == ""
         && In7("gila_54_cragtorr", "GILA_BOSS_99t2") == 2 && In7("gila_55_azalina", "GILA_BOSS_99t2") == 1 && In7("gila_62_gustave", "GILA_BOSS_99t2") == 2
-        && data.Encounters.Where(b => b.Family == "11").SelectMany(b => b.Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented)
+        && data.Encounters.Where(b => b.Family == "11").SelectMany(b => b.Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed)))
         && data.BossDecks[pete.Forms[0].Deck].Count(id => id == "EX1_606") == 0 && data.BossDecks[pete.Forms[0].Deck].Count(id => id == "GILA_BOSS_99t2") == 2
         && formSubs == "enc-gila_52_pete-f1",
         Subs("gila_58_grum") + " | " + Subs("gila_54_cragtorr") + " | " + Subs("gila_55_azalina") + " | " + Subs("gila_62_gustave"));

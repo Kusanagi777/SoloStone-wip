@@ -712,7 +712,7 @@ Guard("Rows", () =>
     string Subs(string id) => string.Join(",", data.Boss(id).Source.Substitutions.Where(x => x.Listed != null).Select(x => x.Listed + ">" + (x.Used ?? "-") + ":" + x.Reason).Distinct().OrderBy(x => x, StringComparer.Ordinal));
     var replaced = rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Listed != null && x.Reason != "over-size").ToList();
     Check("S8 the listed cards replaced are only cards the engine does not script (or Secret generators, or Gral, the Shark, whose deck pull no boss row admits), each with its named replacement",
-        replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !C(x.Listed).Implemented || x.Reason.StartsWith("admission:")))
+        replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed)) || x.Reason.StartsWith("admission:")))
         && Subs("ulda_43_jolene") == "ULD_160>DAL_614:unscripted,ULD_162>BRM_006:unscripted,ULD_163>CS2_065:unscripted"
         && Subs("ulda_47_jar") == "ULD_163>OG_241:unscripted,ULD_184>EX1_029:unscripted,ULD_703>FP1_007:unscripted" && Subs("ulda_52_bazhial") == "",
         Subs("ulda_43_jolene") + " | " + Subs("ulda_47_jar"));

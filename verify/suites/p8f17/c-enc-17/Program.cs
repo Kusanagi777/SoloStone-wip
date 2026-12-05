@@ -755,7 +755,7 @@ Guard("Rows", () =>
         && rows.Where(r => r.id != zur.Id && r.id != wag.Id && r.id != fla.Id).All(r => data.Boss(r.id).Start == null));
     string Subs(string id) => string.Join(",", data.Boss(id).Source.Substitutions.Where(x => x.Listed != null || x.Wiki != null).Select(x => (x.Listed ?? x.Wiki) + ">" + (x.Used ?? "-") + ":" + x.Reason).Distinct().OrderBy(x => x, StringComparer.Ordinal));
     Check("P8 the listed cards that are replaced or left out are only Xavius (not in the client data; filled from the Heroic list) and Fel Reaver (unscripted; the bank's Infuriated Banker), each recorded",
-        Subs("dala_47_lavanthor") == "Xavius>-:unknown" && Subs("dala_57_gallywix") == "GVG_016>DALA_502:unscripted" && !C("GVG_016").Implemented
+        Subs("dala_47_lavanthor") == "Xavius>-:unknown" && Subs("dala_57_gallywix") == "GVG_016>DALA_502:unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C("GVG_016"))
         && rows.Where(r => r.id != "dala_47_lavanthor" && r.id != "dala_57_gallywix").All(r => Subs(r.id) == ""),
         Subs("dala_47_lavanthor") + " | " + Subs("dala_57_gallywix"));
     int Deck(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);

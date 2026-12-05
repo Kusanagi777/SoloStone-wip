@@ -814,7 +814,7 @@ Guard("Rows", () =>
         && Subs("dala_07_belnaara") == "KAR_037>-:admission:unclassified" && Subs("dala_11_noz") == "GVG_088>EX1_028:unscripted,GVG_112>CS2_200:unscripted"
         && Subs("dala_14_tierra") == "BRMA01_3>-:unscripted"
         && rows.Where(r => !new[] { "dala_01_chomper", "dala_04_kaye", "dala_07_belnaara", "dala_11_noz", "dala_14_tierra" }.Contains(r.id)).All(r => Subs(r.id) == "")
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("dala_01_chomper") + " | " + Subs("dala_04_kaye") + " | " + Subs("dala_07_belnaara") + " | " + Subs("dala_11_noz") + " | " + Subs("dala_14_tierra"));
     int Deck(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P9 the quantity lists are the wiki's: Oshi and Albin unchanged (Prophet Velen x1, Kingsbane x1), Belnaara's King Krush x1; Mo's deck holds Counterfeit Coins; Noz's Stranglethorn Tigers",

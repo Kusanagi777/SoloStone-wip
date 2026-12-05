@@ -855,7 +855,7 @@ Guard("Rows", () =>
         && Subs("gila_34_havnixx") == "" && Subs("gila_38_cozzlewurt") == "EX1_154>AT_037:unscripted,GVG_092>CS2_147:unscripted"
         && Subs("gila_27_experiment_3c").StartsWith("CFM_344>-:over-size,") && !Subs("gila_27_experiment_3c").Contains("GILA_BOSS_99t2")
         && data.Boss("gila_27_experiment_3c").Source.Substitutions.Count(x => x.Reason == "over-size") == 15
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !C(x.Listed).Implemented),
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("gila_23_grubb") + " | " + Subs("gila_26_gnomenapper") + " | " + Subs("gila_38_cozzlewurt"));
     int In(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P9 the boss cards are where the wiki lists them: 4 Sacks of Gnomes, 3 Amalgamates, 2 Enchanting Tunes, 2 Vampiric Fangs, 2 Murloc Infestations; the Scarecrow's 30 cards are the wiki's unchanged",
