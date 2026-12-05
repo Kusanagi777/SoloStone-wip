@@ -634,8 +634,10 @@ the entries that pass with changed output were not investigated and no baseline 
 - Result: c-catalog 127/0 and c-enc-13 equal to the baseline; c-enc-07 170/0, c-enc-09..22 and c-ends-9 65/0 pass with
   only the post-landing retail-rule texts differing (`6423ace..61921a8`, documented in those commits). cards and goldens
   pass.
-- Still failing, pre-existing, owner decisions recorded elsewhere: c-dkdh-play EDR_421 (5.7 of the 0.4.0 record),
-  c-enc-25 L1/L4 (5.1), c-rules-9 T2/K1 (calibration, `handoff/phase9/tests.md` section 6).
+- The three pre-existing failures, owner's decisions of 2026-12-05:
+  - c-dkdh-play EDR_421 (0.4.0 record 5.7): a card held but never affordable gets up to ten games, then passes with a "never affordable: max N Mana" line; Omen is played in its fourth game, 5/0 (`571a804`).
+  - c-enc-25 L1/L4 (5.1): saves made before the 37.0 data change are not replayed step for step; both replay.txt re-recorded on the 0.4.0 tree (recorders' REPLAY_ONLY=1, saves kept), 42/0 (`cccf7eb`).
+  - c-rules-9 T2/K1 (calibration, `handoff/phase9/tests.md` section 6): open until a balance pass; they run as KNOWN, "56 passed, 0 failed, 2 known (T2, K1)" (`2e79d13`).
 - Open, drifted but passing, not investigated (owner scope): c-admission, c-heroes-F6, c-treasures-F4/F5/F12, c-enc-model,
   c-enc-secrets, c-enc-08, c-enc-15, c-enc-23, c-enc-24, c-secretsearch, randplay, c-sched-9, c-gen-9, and the passing
   text drift of the fixed entries. Their baselines still hold the landing's output. Not rerun: the other `runs.sh`
