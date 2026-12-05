@@ -14,6 +14,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RG3  run-level restarts (Task 5): Rewind (GILA_911) and Infinite Toki's Alternate Timeline (GILA_BOSS_48t) restage the
 //        round under a new match seed, Rewind leaving the passives, Alternate Timeline carrying the hero's damage, once per fight
 //        (provisional, Open O1); a restart the fight could not use is a loss; a save round-trips and a LOOT save is unchanged
+//   RG4  shared run behaviour (owner 2026-12-05 I1, M5, M7; the Dungeon Run follow-up's code): no Coin, a stored run that no
+//        longer builds is deleted (not a loss), one form per boss
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string gilJson = R("retail-adventures/gil-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -190,10 +192,10 @@ Guard("RG1", () =>
 
     // The Dungeon Run's file under the same parser: every new key absent means today's behaviour.
     var loot = RetailAdventureData.Parse(lootJson, bucketsJson);
-    Check("RG1.31 loot-v1.json: no class pools, titles, drops, lifts, restarts or final challenge; run rules default and block; PoolFor is the pool",
+    Check("RG1.31 loot-v1.json: no class pools, titles, drops, lifts, restarts or final challenge; run rules the shared none and trash (I1, M5); PoolFor is the pool",
         loot.Rounds.All(r => r.ClassPools.Count == 0 && RetailRun.PoolFor(r, "MAGE").SequenceEqual(r.Pool)) && loot.Loot.Titles.Count == 0
             && loot.BossDrops.Count == 0 && loot.AdmissionLifts.Count == 0 && loot.Restarts == null && loot.FinalChallenge == null
-            && loot.RunRules.Coin == RetailAdventureData.CoinDefault && loot.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableBlock
+            && loot.RunRules.Coin == RetailAdventureData.CoinNone && loot.RunRules.UnbuildableRun == RetailAdventureData.UnbuildableTrash
             && loot.Classes.All(c => c.GuestHero == 0 && c.Name == null));
 });
 
@@ -382,6 +384,86 @@ Guard("RG3", () =>
         lr.RecordOutcome(ls, DungeonRunOutcome.Win, null);
         yield return RetailAdventureStore.Text(ss);
     }
+});
+
+// ------------------------------------------------------------ RG4 shared run behaviour (I1, M5, M7)
+Guard("RG4", () =>
+{
+    var d = Load();
+    var run = new RetailRun(d, new DungeonRun(shared));
+    var lootRun = new RetailRun(RetailAdventureData.Parse(lootJson, bucketsJson), new DungeonRun(shared));
+    SabberStoneCore.Model.Game Started(RunMatchPlan pl)
+    {
+        var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 5, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+            FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, pl);
+        var g = new SabberStoneCore.Model.Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, pl);
+        return g;
+    }
+    bool HasCoin(SabberStoneCore.Model.Entities.Controller c) => c.HandZone.Any(x => x.Card.Id == "GAME_005") || c.DeckZone.Any(x => x.Card.Id == "GAME_005");
+    var plan = run.BuildPlan(run.NewRun("HUNTER", 21));
+    Check("RG4.1 a GIL plan has NoCoin; so has a LOOT plan (I1 holds for every retail run: one implementation)",
+        plan.NoCoin && lootRun.BuildPlan(lootRun.NewRun("MAGE", 21)).NoCoin);
+    var g1 = Started(plan);
+    Check("RG4.2 a GIL game with NoCoin: the player first with 3 cards, no Coin in any hand or deck, the boss's 4 cards all its own",
+        g1.FirstPlayer == g1.Player1 && g1.Player1.HandZone.Count == 3 && !HasCoin(g1.Player1) && !HasCoin(g1.Player2) && g1.Player2.HandZone.Count == 4,
+        "boss hand " + string.Join(",", g1.Player2.HandZone.Select(x => x.Card.Id)));
+    plan.NoCoin = false;
+    var g0 = Started(plan);
+    Check("RG4.3 the same plan with NoCoin off deals the boss The Coin (today's opening for every other game)",
+        g0.Player2.HandZone.Count(x => x.Card.Id == "GAME_005") == 1 && !HasCoin(g0.Player1));
+
+    // M5: a stored run that no longer builds is deleted; nothing is counted; the other records stay.
+    var save = new RetailAdventureSave();
+    var bad = run.NewRun("ROGUE", 22);
+    bad.Bosses[2] = "gila_99_none";
+    var badRec = save.For("GIL", 5);
+    badRec.Run = bad;
+    RetailProgressRules.RecordBossWin(badRec.Progress, "WARRIOR");
+    var lootState = lootRun.NewRun("PRIEST", 23);
+    var lootRec = save.For("LOOT", 5);
+    lootRec.Run = lootState;
+    string lootBefore = RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { lootRec } });
+    string why = run.Unplayable(bad);
+    var dropped = RetailRun.DropUnplayable(save, a => a == "GIL" ? run : a == "LOOT" ? lootRun : null);
+    Check("RG4.4 a GIL run naming gila_99_none gives a reason naming it and is deleted (one line)",
+        why != null && why.Contains("gila_99_none") && dropped.Count == 1 && dropped[0].StartsWith("GIL mode 5", StringComparison.Ordinal)
+            && dropped[0].Contains("gila_99_none") && badRec.Run == null, why + " | " + string.Join(" | ", dropped));
+    Check("RG4.5 no loss, crown or count is recorded for it (the record keeps its one boss win, no run win, no crown)",
+        badRec.Progress.BossWinsOf("WARRIOR") == 1 && badRec.Progress.BossWins.Count == 1 && badRec.Progress.RunWins.Count == 0 && badRec.Progress.Crowns.Count == 0);
+    Check("RG4.6 the LOOT record in the same save is untouched",
+        lootRec.Run == lootState && RetailAdventureStore.Text(new RetailAdventureSave { Adventures = { lootRec } }) == lootBefore);
+    var gilEnc = shared.Bosses.Where(b => b.IsEncounter && b.Provenance == "GIL").ToList();
+    string Base(string hero) { var m = System.Text.RegularExpressions.Regex.Match(hero ?? "", "^(GILA_BOSS_\\d+)"); return m.Success ? m.Groups[1].Value : hero; }
+    Check("RG4.7 no two GIL encounters share a boss (BossOf and their hero cards' base ids all differ): M7 needs no GIL data",
+        gilEnc.Count == 47 && gilEnc.Select(b => run.BossOf(b.Id)).Distinct().Count() == 47 && gilEnc.Select(b => Base(b.HeroCard)).Distinct().Count() == 47,
+        string.Join(",", gilEnc.GroupBy(b => Base(b.HeroCard)).Where(gp => gp.Count() > 1).Select(gp => gp.Key)));
+    // No false deletion: healthy runs of every hunter walked through eight wins (offers taken in turn) build at every step.
+    var falseDrops = new List<string>();
+    foreach (var cls in hunters)
+        for (long seed = 1; seed <= 2; seed++)
+        {
+            var w = run.NewRun(cls, seed);
+            int k = 0;
+            while (w.Active)
+            {
+                string reason = run.Unplayable(w);
+                if (reason != null) { falseDrops.Add(cls + "/" + seed + " " + w.Phase + " wins " + w.Wins + ": " + reason); break; }
+                if (w.Phase == RetailPhase.Picks)
+                {
+                    if (w.PendingTreasure != null) run.PickTreasure(w, k % w.PendingTreasure.Offered.Count);
+                    if (w.PendingLoot.Count > 0) run.PickLoot(w, k % w.PendingLoot.Count);
+                    k++;
+                    continue;
+                }
+                run.BeginMatch(w);
+                run.RecordOutcome(w, DungeonRunOutcome.Win, null);
+            }
+        }
+    Check("RG4.8 no false deletion: 4 hunters x 2 seeds walked through eight wins, Unplayable is null at every step", falseDrops.Count == 0,
+        string.Join("; ", falseDrops.Take(4)));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

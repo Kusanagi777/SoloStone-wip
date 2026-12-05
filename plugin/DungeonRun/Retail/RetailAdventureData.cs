@@ -180,13 +180,15 @@ internal sealed class RetailFinalChallengeData
 }
 
 /// <summary>
-/// Run behaviour shared by retail adventures ("runRules", optional): <see cref="Coin"/> "default" (the engine's opening) or
-/// "none" (the player goes first, nobody gets The Coin); <see cref="UnbuildableRun"/> "block" (a stored run that no longer
-/// builds is refused) or "trash" (it is deleted and the player starts fresh). Absent: "default" and "block".
+/// Run behaviour shared by every retail adventure ("runRules", optional; it records the rulings and their sources):
+/// <see cref="Coin"/> "none" (the player goes first, nobody gets The Coin: owner 2026-12-05 I1, RetailRun.BuildPlan's NoCoin);
+/// <see cref="UnbuildableRun"/> "trash" (a stored run that no longer builds is deleted and the player starts fresh: owner
+/// 2026-12-05 M5, RetailRun.DropUnplayable). One implementation for every retail adventure, so these are the only values
+/// and the defaults.
 /// </summary>
 internal sealed class RetailRunRules
 {
-    internal string Coin = RetailAdventureData.CoinDefault, UnbuildableRun = RetailAdventureData.UnbuildableBlock, Source;
+    internal string Coin = RetailAdventureData.CoinNone, UnbuildableRun = RetailAdventureData.UnbuildableTrash, Source;
 }
 
 /// <summary>A value used until the owner rules: its JSON path and the question.</summary>
@@ -207,8 +209,8 @@ internal sealed class RetailAdventureData
     internal const string ConditionFinalChallengeWon = "final-challenge-won";
     /// <summary>The Final Challenge gate: a won run with every class of the data.</summary>
     internal const string GateAllClassesWon = "all-classes-won";
-    internal const string CoinDefault = "default", CoinNone = "none";
-    internal const string UnbuildableBlock = "block", UnbuildableTrash = "trash";
+    internal const string CoinNone = "none";
+    internal const string UnbuildableTrash = "trash";
     internal const string LiftBoss = "boss", LiftPlayer = "player";
 
     internal string Id;
@@ -243,7 +245,7 @@ internal sealed class RetailAdventureData
     internal RetailRestarts Restarts;
     /// <summary>The bonus fight ("finalChallenge"), null when absent.</summary>
     internal RetailFinalChallengeData FinalChallenge;
-    /// <summary>Shared run behaviour ("runRules"); never null (absent: "default" and "block").</summary>
+    /// <summary>Shared run behaviour ("runRules"); never null (absent: "none" and "trash", the shared rules).</summary>
     internal RetailRunRules RunRules = new RetailRunRules();
     internal List<RetailProvisional> Provisional = new List<RetailProvisional>();
     internal Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -500,14 +502,15 @@ internal sealed class RetailAdventureData
             var row = Obj(runRules, "runRules");
             d.RunRules = new RetailRunRules
             {
-                Coin = Text(row, "coin", "runRules", false) ?? CoinDefault,
-                UnbuildableRun = Text(row, "unbuildableRun", "runRules", false) ?? UnbuildableBlock,
+                Coin = Text(row, "coin", "runRules", false) ?? CoinNone,
+                UnbuildableRun = Text(row, "unbuildableRun", "runRules", false) ?? UnbuildableTrash,
                 Source = SourceOf(d, row, "runRules"),
             };
             ExtraSources(d, row, "runRules");
-            if (d.RunRules.Coin != CoinDefault && d.RunRules.Coin != CoinNone) throw Bad("runRules.coin", "expected \"default\" or \"none\"");
-            if (d.RunRules.UnbuildableRun != UnbuildableBlock && d.RunRules.UnbuildableRun != UnbuildableTrash)
-                throw Bad("runRules.unbuildableRun", "expected \"block\" or \"trash\"");
+            // The shared rules hold for every retail adventure (one implementation): the keys can only state them.
+            if (d.RunRules.Coin != CoinNone) throw Bad("runRules.coin", "expected \"none\" (owner 2026-12-05 I1, every retail run)");
+            if (d.RunRules.UnbuildableRun != UnbuildableTrash)
+                throw Bad("runRules.unbuildableRun", "expected \"trash\" (owner 2026-12-05 M5, every retail run)");
         }
 
         i = 0;
