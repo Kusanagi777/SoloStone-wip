@@ -612,6 +612,35 @@ plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
   cards, goldens, native-bindings-logic, native-match-logic, progression (root-only check skipped locally) pass; plugin
   check 0 errors, 76 warnings, Mono guard PASS.
 
+### 3.8 The verify drift after the 0.4.0 baseline (`wip/verify-fix`, 2026-12-05)
+
+The retail close-out found 33 of 78 `runs.sh` entries differing from `verify/baseline/runs` (recorded at `6cffa2d`, the
+0.4.0 landing), all identical at 144fb9b. A rebuild at `6cffa2d` reproduces the baseline (0 lines) except c-dkdh-play and
+c-enc-25, whose output there already equals today's. By the owner's scope (2026-12-05) only the failing checks were fixed;
+the entries that pass with changed output were not investigated and no baseline was re-recorded.
+- Card waves 3-6 scripted cards that boss decks list as replaced "unscripted" (AT_088, GVG_016, GVG_065, PRO_001, DAL_742,
+  the Uldum and Rastakhan cards, ...; first waves 3 `f4b659f`/`bf65b1c`, 4 `c419d66`/`ea2abdd`, 5 `b4e708e`, 6 `3dc7e17`).
+  The boss decks stay frozen (WaveGate keeps those cards unimplemented for the frozen lists), so the checks c-enc-09 J1,
+  c-enc-10 P8, c-enc-11 P7, c-enc-12 P7, c-enc-13 A12, c-enc-14 P8, c-enc-16 P7, c-enc-17 P8, c-enc-18 M10 and
+  c-enc-19..22 S8 now read `WaveGate.Implemented`, as wave 3's review did for c-enc-08 P7 (`3705f1b`).
+- `61921a8` (owner's decisions): Evolvomancy and Greater Evolution say "a friendly minion"; Alternate Timeline is playable
+  only while the fight can restart. c-enc-07 E3 expects the reworded text for those two powers, c-ends-9 R17 is back to
+  "unplayable, a forced cast refused" (`653b5bb`, label kept by `163835b`).
+- c-catalog's stale-catalog check used Whizbang (BOT_914), a wave card since wave 9 (`584a643`, now refused as "a card a
+  wave added"); it uses BRMA01_3, still unscripted (`4414a30`).
+- c-enc-18 R2 (failing since before the baseline): `136bf1a`, the owner's boss Health and deck size per round (acts-v4h),
+  changed the shipped schedule without regenerating its byte copy `verify/fixtures/p8f18/fixtures/schedule-finale18.json`;
+  regenerated with `verify/tools/gen/p8f18/make_fixture.py` (acts-v3h unchanged) (`a024d80`).
+- Result: c-catalog 127/0 and c-enc-13 equal to the baseline; c-enc-07 170/0, c-enc-09..22 and c-ends-9 65/0 pass with
+  only the post-landing retail-rule texts differing (`6423ace..61921a8`, documented in those commits). cards and goldens
+  pass.
+- Still failing, pre-existing, owner decisions recorded elsewhere: c-dkdh-play EDR_421 (5.7 of the 0.4.0 record),
+  c-enc-25 L1/L4 (5.1), c-rules-9 T2/K1 (calibration, `handoff/phase9/tests.md` section 6).
+- Open, drifted but passing, not investigated (owner scope): c-admission, c-heroes-F6, c-treasures-F4/F5/F12, c-enc-model,
+  c-enc-secrets, c-enc-08, c-enc-15, c-enc-23, c-enc-24, c-secretsearch, randplay, c-sched-9, c-gen-9, and the passing
+  text drift of the fixed entries. Their baselines still hold the landing's output. Not rerun: the other `runs.sh`
+  entries, `bp.sh`, the hall. Record: the session scratchpad's `vfix/report.md`.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
