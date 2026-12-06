@@ -48,6 +48,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>DALA_BOSS_10p Street Smarts: the Coins ("Gain 1 Mana Crystal this turn only.": The Coin, Counterfeit Coin).</summary>
 		public static readonly IReadOnlyList<string> Coins = new[] { "GAME_005", "CFM_630" };
 
+		/// <summary>BRMA01_3 Dark Iron Bouncer (Tierra Blythe's Normal pool): "Always wins Brawls."</summary>
+		public const string DarkIronBouncer = "BRMA01_3";
+
+		/// <summary>
+		/// EX1_407 Brawl's survivor rule for <see cref="DarkIronBouncer"/>: after Brawl's random pick (the task stack), when a
+		/// Bouncer is on either board and the pick is not one, the survivor becomes a Bouncer (a random one of several, by the game
+		/// RNG). With no Bouncer on a board nothing changes, so every other Brawl draws exactly as before.
+		/// </summary>
+		internal static ISimpleTask BrawlSurvivor => new CustomTask((g, c, s, t, stack) =>
+		{
+			if (stack?.Playables == null) return;
+			var bouncers = c.BoardZone.Concat(c.Opponent.BoardZone).Where(m => m.Card.Id == DarkIronBouncer && !m.ToBeDestroyed).ToList();
+			if (bouncers.Count == 0 || stack.Playables.Count == 1 && bouncers.Contains(stack.Playables[0] as Minion)) return;
+			stack.Playables = new List<IPlayable> { Pick(g, bouncers) };
+		});
+
 		/// <summary>DALA_BOSS_10p Street Smarts: the card is a Coin.</summary>
 		public static bool IsCoin(Card card) => card != null && Coins.Contains(card.Id);
 
@@ -179,11 +195,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Prestidigitation (1): "Add a random magical feat to your hand." One of the four feats, each with the same chance;
 			// nothing with a full hand. No live play requirement (36393: REQ_MINION_OR_ENEMY_HERO, inert on an untargeted power);
 			// the boss's AI presses it only while the hand has room.
-			Power("DALA_BOSS_03p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void Prestidigitation(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, Cards.FromId(Pick(g, MagicalFeats))));
 			}), worth: c => !c.HandZone.IsFull);
+			Prestidigitation("DALA_BOSS_03p");
 			// Reductomara (1): "Reduce the cost of all spells in both player's hand and deck by (1)." Reductomara'd on each spell
 			// of the caster's hand and deck, then the opponent's; each owner's deck is recorded as rewritten (its own-deck ledger).
 			BossCard("DALA_BOSS_03t", () => new CardDef(new Power
@@ -294,17 +311,18 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Apple Toss (2): "Deal 1 damage to the lowest Health enemy. If it dies, repeat this." The lowest Health among the enemy
 			// hero and minions, a tie broken by the game RNG; a hero power's damage (no Spell Damage). It repeats while its target
 			// dies (Health 0 or less, or destroyed), at most AppleTossMax hits.
-			Power("DALA_BOSS_08p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void AppleToss(string id, int damage) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				for (int i = 0; i < AppleTossMax && g.State != State.COMPLETE; i++)
 				{
 					var lowest = LowestEnemies(c);
 					if (lowest.Count == 0) return;
 					ICharacter target = Pick(g, lowest);
-					Generic.DamageCharFunc.Invoke((IPlayable)s, target, 1, false);
+					Generic.DamageCharFunc.Invoke((IPlayable)s, target, damage, false);
 					if (!(target.ToBeDestroyed || target.Health <= 0) || target is Hero) return;
 				}
 			}));
+			AppleToss("DALA_BOSS_08p", 1);
 
 			// ---------------- Archivist Oshi (DALA_BOSS_09h)
 			// Repeat History (2): "Summon a random friendly minion that died this turn." A new copy of one of them (a run shrine's
@@ -321,27 +339,29 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Mo Eniwhiskers (DALA_BOSS_10h)
 			// Street Smarts (passive): "Whenever you play a Coin, draw a card."
-			Passive("DALA_BOSS_10p", () => new Power
+			void StreetSmarts(string id, TriggerSource whose) => Passive(id, () => new Power
 			{
 				Trigger = new Trigger(TriggerType.PLAY_CARD)
 				{
-					TriggerSource = TriggerSource.FRIENDLY,
+					TriggerSource = whose,
 					Condition = new SelfCondition(p => IsCoin(p.Card)),
 					SingleTask = new DrawTask(),
 				},
 			});
+			StreetSmarts("DALA_BOSS_10p", TriggerSource.FRIENDLY);
 
 			// ---------------- Noz Timbertail (DALA_BOSS_11h)
 			// Backstabber (passive): "Whenever a Stealthed minion is summoned, give it +1 Attack." Either side's (Backstabby).
-			Passive("DALA_BOSS_11p", () => new Power
+			void Backstabber(string id, string backstabby) => Passive(id, () => new Power
 			{
 				Trigger = new Trigger(TriggerType.SUMMON)
 				{
 					TriggerSource = TriggerSource.ALL_MINIONS,
 					Condition = new SelfCondition(p => p is Minion m && m.HasStealth && !m.Untouchable),
-					SingleTask = new AddEnchantmentTask("DALA_BOSS_11e", EntityType.TARGET),
+					SingleTask = new AddEnchantmentTask(backstabby, EntityType.TARGET),
 				},
 			});
+			Backstabber("DALA_BOSS_11p", "DALA_BOSS_11e");
 			Enchantment("DALA_BOSS_11e", () => new Power { Enchant = new Enchant(Effects.Attack_N(1)) });
 
 			// ---------------- Cravitz Lorent (DALA_BOSS_12h)
@@ -349,21 +369,25 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// boss's first); a board with none loses nothing. Retail requires a minion on a board (36393: REQ_MINIMUM_TOTAL_MINIONS
 			// 1; the engine's count includes a dormant one, which retail's data does not settle); the boss's AI presses it only
 			// while a minion it can pick is on a board.
-			Add("DALA_BOSS_12p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 1 } }, new Power
+			void ForbiddenLove(string id)
 			{
-				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				Add(id, EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 1 } }, new Power
 				{
-					foreach (Controller side in new[] { c, c.Opponent })
+					PowerTask = new CustomTask((g, c, s, t, stack) =>
 					{
-						var minions = Touchable(side).ToList();
-						if (minions.Count == 0) continue;
-						Minion victim = Pick(g, minions);
-						DeathContextRules.RecordDestroy(victim, s);
-						victim.Destroy();
-					}
-				}),
-			}));
-			Policy("DALA_BOSS_12p", worth: AnyMinion);
+						foreach (Controller side in new[] { c, c.Opponent })
+						{
+							var minions = Touchable(side).ToList();
+							if (minions.Count == 0) continue;
+							Minion victim = Pick(g, minions);
+							DeathContextRules.RecordDestroy(victim, s);
+							victim.Destroy();
+						}
+					}),
+				}));
+				Policy(id, worth: AnyMinion);
+			}
+			ForbiddenLove("DALA_BOSS_12p");
 
 			// ---------------- Albin Eastoft (DALA_BOSS_13h)
 			// Slice and Dice (2): "Deal $1-$3 damage to three random minions." Three different minions of both boards (all of them
@@ -410,6 +434,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			{
 				Trigger = new Trigger(TriggerType.ATTACK) { TriggerSource = TriggerSource.SELF_AS_TARGET, FastExecution = true, SingleTask = EncounterRules.WrongTargetTask },
 			}));
+			// Dark Iron Bouncer (6, 4/8; the Blackrock Mountain card her retail Normal pool holds, plan Task 3, research E3): "Always
+			// wins Brawls." No script of its own: Brawl's survivor rule (BrawlSurvivor) picks it.
+			BossCard(DarkIronBouncer, () => new CardDef());
 
 			// ---------------- Moon Priestess Nici (DALA_BOSS_15h)
 			// Blessing of Elune (passive): "All healing is doubled." Both players' (Crystalsmith Kangor's ALL_HEALING_DOUBLE, a
@@ -419,6 +446,43 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			{
 				Aura = new Aura(AuraType.CONTROLLERS, new Effect(GameTag.ALL_HEALING_DOUBLE, EffectOperator.ADD, 1)),
 			});
+
+			// ================================================================ Heroic (Dalaran Heist Heroic mode, plan Task 3, research E1)
+			// The px powers the Heroic bosses hold instead of their Normal power: each beside its Normal power's script, with the
+			// client's px text and Cost (facts/violet-hold-2026-09.json; a px with no COST tag costs 0). The repository holds no
+			// play requirements of a px power, so a px whose text targets as its Normal power's does keeps the Normal power's
+			// (36393) requirements; one whose target changed takes the requirement its text names.
+			// Chomp (3): "Lifesteal. Deal 2 damage to a minion."
+			Power("DALA_BOSS_01px", aMinion, () => new DamageTask(2, EntityType.TARGET));
+			// The Feast (passive): "After you cast a spell, restore 5 Health to your hero."
+			Passive("DALA_BOSS_02px", () => new Power
+			{
+				Trigger = new Trigger(TriggerType.AFTER_CAST) { TriggerSource = TriggerSource.FRIENDLY, SingleTask = new HealTask(5, EntityType.HERO) },
+			});
+			// Prestidigitation (0): the Normal text.
+			Prestidigitation("DALA_BOSS_03px");
+			// "Tank Up!" (2): "Hero Power. Gain 4 Armor."
+			Power("DALA_BOSS_06px", null, () => new ArmorTask(4));
+			// Apple Toss (3): "Deal 2 damage to the lowest Health enemy. If it dies, repeat this."
+			AppleToss("DALA_BOSS_08px", 2);
+			// Repeat History (2): "Summon a random friendly minion that died this game." A new copy of one of them (the boss's
+			// graveyard's minions that died, never a run shrine's corpse: family 19's TombsA.DiedThisGame); the requirements of its text (REQ_FRIENDLY_MINION_DIED_THIS_GAME, a board slot); the boss's AI
+			// presses it only while a minion the effect can bring back died this game.
+			Power("DALA_BOSS_09px", new[] { PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_GAME, PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
+			{
+				var died = TombsA.DiedThisGame(c);
+				if (died.Count == 0 || c.BoardZone.IsFull) return;
+				Generic.SummonBlock(g, (Minion)Entity.FromCard(c, Pick(g, died).Card), -1, s);
+			}), worth: c => TombsA.DiedThisGame(c).Count > 0);
+			// Street Smarts (passive): "Whenever a player plays a Coin, draw a card." Either player's Coin; the boss draws.
+			StreetSmarts("DALA_BOSS_10px", TriggerSource.ALL);
+			// Backstabber (passive): "Whenever a Stealthed minion is summoned, give it +2 Attack." (Backstabby, DALA_BOSS_11ex)
+			Backstabber("DALA_BOSS_11px", "DALA_BOSS_11ex");
+			Enchantment("DALA_BOSS_11ex", () => new Power { Enchant = new Enchant(Effects.Attack_N(2)) });
+			// Forbidden Love (2): the Normal text.
+			ForbiddenLove("DALA_BOSS_12px");
+			// Order Up! (2): "Summon two 2/2 Kind Waitresses." The second only while the board has room.
+			Power("DALA_BOSS_14px", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => ComplexTask.Create(new SummonTask(KindWaitress), new SummonTask(KindWaitress)));
 		}
 	}
 }

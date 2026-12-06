@@ -46,6 +46,7 @@ internal static class RetailAdventureValidator
             string at = "class " + c.Class;
             Card(c.Hero, at + " hero");
             Card(c.Power, at + " power", implemented: true);
+            if (c.ClientPower != null && !clientKnows(c.ClientPower)) errors.Add(at + " power: client power " + c.ClientPower + " is not a card the client knows");
             if (c.UpgradedPower != null)
             {
                 Card(c.UpgradedPower, at + " upgraded power");
@@ -310,7 +311,7 @@ internal static class RetailAdventureValidator
             }
         }
 
-        ValidateChapterKeys(d, shared, errors, Card, Encounter, bossLifts);
+        ValidateChapterKeys(d, shared, errors, Card, Encounter, bossLifts, clientKnows);
 
         // Sources: every reference resolves to a source of an accepted kind.
         foreach (var reference in d.SourceRefs)
@@ -335,7 +336,7 @@ internal static class RetailAdventureValidator
     // The keys of a chapter adventure with a Heroic mode (RetailAdventureData.ParseChapterKeys). An adventure without them
     // gets no error from here.
     private static void ValidateChapterKeys(RetailAdventureData d, DungeonRunData shared, List<string> errors, Action<string, string, bool> card,
-        Action<string, string> encounter, HashSet<string> bossLifts)
+        Action<string, string> encounter, HashSet<string> bossLifts, Func<string, bool> clientKnows)
     {
         // A card a boss may hold: an implemented engine card the combined mode's table admits for a boss, or one this adventure lifts.
         var bossChecked = new HashSet<string>(StringComparer.Ordinal);
@@ -432,7 +433,9 @@ internal static class RetailAdventureValidator
                     if (x.Count <= 0) errors.Add(at + ": " + mode + " " + x.Id + " has count " + x.Count);
                     BossCard(x.Id, at);
                 }
-                int copies = list.Sum(x => Math.Max(x.Count, 0));
+                // A pool's copies: one of each card unless its count is listed; a pool shorter than a size may give up to 2 copies
+                // of a non-Legendary and 1 of a Legendary, a listed count still the cap (owner 2026-12-06, chunk 1 O16).
+                int copies = list.Sum(x => x.Count <= 0 ? 0 : RetailRun.PoolLimit(x, extended: true));
                 foreach (var size in ld.Value.PoolSizes.Concat(ld.Value.SizeOverrides))
                     if (size.Value <= 0 || ld.Value.Kind == RetailAdventureData.DeckPool && size.Value > copies)
                         errors.Add(at + ": round " + size.Key + " size " + size.Value + " is not 1 to the " + copies + " copies of the " + mode + " pool");
@@ -476,6 +479,7 @@ internal static class RetailAdventureValidator
             {
                 string pat = at + " power " + power.Power;
                 card(power.Power, pat, true);
+                if (power.ClientPower != null && !clientKnows(power.ClientPower)) errors.Add(pat + ": client power " + power.ClientPower + " is not a card the client knows");
                 if (power.Subkey == 0) continue;
                 if (!subkeys.Add(power.Subkey)) errors.Add(pat + ": subkey " + power.Subkey + " is another power's");
                 if (power.Counter == null || !d.Counters.ContainsKey(power.Counter)) errors.Add(pat + ": counter " + (power.Counter ?? "(none)") + " is not a key of counters");

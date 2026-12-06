@@ -1,0 +1,284 @@
+using System.Text.RegularExpressions;
+using SabberStoneCore.Actions;
+using SabberStoneCore.CardSets.DungeonRun;
+using SabberStoneCore.Config;
+using SabberStoneCore.Enums;
+using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.PlayerTasks;
+using static Core2026Proof;
+
+// The retail Dalaran Heist (plan docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md). Group "heist-heroic-powers"
+// (Task 3): the 47 Heroic boss powers (DALA_BOSS_NNpx) and Dark Iron Bouncer.
+// HP1 each px power, held by a boss in a run fight, is usable (or casts by its rule, or is a Passive) and resolves for the
+//     boss's side without a fault through a boss turn, a run player's turn and the next boss turn; its cost is the CardDefs cost
+//     (no COST tag: 0);
+// HP2 a px that differs from its Normal power only in numbers shows the px numbers (01px deals 2 with Lifesteal, ...);
+// HP3 Dark Iron Bouncer (BRMA01_3) survives Brawl (EX1_407) with three other minions on the board, on either side;
+// HP4 the boss's fair view after a px power that reveals, swaps or steals cards (16px, 42px, 44px, 59px) holds none of the run
+//     player's hidden cards.
+internal static class HeistRetailProof
+{
+    private const string Yeti = "CS2_182", Wisp = "CS2_231", Missiles = "EX1_277", Golem = "CS2_186", Worgen = "EX1_010";
+    private const string Brawl = "EX1_407", Bouncer = "BRMA01_3";
+    // A card only the run player holds (hand and deck): the boss's fair view must never name it.
+    private const string Marker = "EX1_062";
+    private static readonly List<string> Failures = new();
+
+    private static void Check(bool condition, string message) => Core2026Proof.Check(condition, message);
+
+    [GroupProof("heist-heroic-powers")]
+    internal static void Run()
+    {
+        Failures.Clear();
+        var px = Cards.All.Where(c => Regex.IsMatch(c.Id, @"^DALA_BOSS_\d\dpx$")).Select(c => c.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        Case("HP0 the client data holds 47 px powers and each is scripted", () =>
+        {
+            Check(px.Count == 47, "px powers in the card data: " + px.Count);
+            var missing = px.Where(id => !DungeonRunEncounters.IsScripted(id)).ToList();
+            Check(missing.Count == 0, "not scripted: " + string.Join(", ", missing));
+        });
+        foreach (string id in px)
+            Case("HP1 " + id + " " + Cards.FromId(id).Name + " for the boss", () => Exercise(id, leak: false));
+        Case("HP2 01px Chomp deals 2 with Lifesteal", Chomp);
+        Case("HP2 06px \"Tank Up!\" gains 4 Armor", () => { var g = Fight("DALA_BOSS_06px"); int a = g.Player2.Hero.Armor; Press(g); Check(g.Player2.Hero.Armor == a + 4, "armor " + a + " -> " + g.Player2.Hero.Armor); });
+        Case("HP2 08px Apple Toss deals 2 to the lowest Health enemy", () => { var g = Fight("DALA_BOSS_08px"); var y = Summon(g.Player1, Yeti); Press(g); Check(y.Damage == 2, "damage " + y.Damage); });
+        Case("HP2 11px Backstabber gives a summoned Stealth minion +2 Attack", Backstabber);
+        Case("HP2 14px Order Up! summons two Kind Waitresses", () => { var g = Fight("DALA_BOSS_14px"); int n = g.Player2.BoardZone.Count; Press(g); Check(g.Player2.BoardZone.Count == n + 2, "board " + n + " -> " + g.Player2.BoardZone.Count); });
+        Case("HP2 35px Healing Hands restores friendly minions to full Health at the start of the boss's turn", HealingHands);
+        Case("HP2 40px Immolation Aura deals 3 to a minion that attacks the boss", ImmolationAura);
+        Case("HP2 44px Dark Tidings gives a deck minion +4/+4", DarkTidings);
+        Case("HP2 50px Sand Breath deals 4 to a random enemy", () => { var g = Fight("DALA_BOSS_50px"); int d = g.Player1.Hero.Damage; Press(g); Check(g.Player1.Hero.Damage == d + 4, "hero damage " + d + " -> " + g.Player1.Hero.Damage); });
+        Case("HP2 52px Hold the Gates! gives +4 Health and Taunt", HoldTheGates);
+        Case("HP2 63px Bully deals 4 to a damaged minion", () => { var g = Fight("DALA_BOSS_63px"); var m = Summon(g.Player1, Golem); m.Damage = 1; Press(g, m); Check(m.Damage == 5, "damage " + m.Damage); });
+        Case("HP2 70px Bombardment deals 3 to every enemy minion and none of the boss's", Bombardment);
+        Case("HP2 71px Summon Protectors summons two Taunt Treants", () => { var g = Fight("DALA_BOSS_71px"); int n = g.Player2.BoardZone.Count; Press(g); Check(g.Player2.BoardZone.Count == n + 2 && g.Player2.BoardZone.All(m => m.HasTaunt), "board " + n + " -> " + g.Player2.BoardZone.Count); });
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            int s = seed;
+            Case("HP3 Dark Iron Bouncer on the boss's board survives the run player's Brawl, seed " + s, () => BrawlCase(s, bouncerSide: 2));
+            Case("HP3 Dark Iron Bouncer on the run player's board survives the run player's Brawl, seed " + s, () => BrawlCase(s, bouncerSide: 1));
+        }
+        Case("HP3 Brawl without Dark Iron Bouncer still leaves one minion", () => BrawlCase(3, bouncerSide: 0));
+        foreach (string id in new[] { "DALA_BOSS_16px", "DALA_BOSS_42px", "DALA_BOSS_44px", "DALA_BOSS_59px" })
+            Case("HP4 " + id + " " + Cards.FromId(id).Name + ": the boss's fair view holds no hidden card of the run player", () => Exercise(id, leak: true));
+        if (Failures.Count != 0)
+            throw new Exception($"Heist Heroic powers: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Heist Heroic powers: the 47 px powers resolve for the boss at their costs and numbers, Dark Iron Bouncer wins Brawls, no leak");
+    }
+
+    private static void Case(string name, Action body)
+    {
+        try { body(); }
+        catch (Exception e) { Failures.Add($"{name}: {e.Message}" + (e is ArgumentException || e is NullReferenceException || e is InvalidOperationException || e is InvalidCastException ? " at " + e.StackTrace?.Trim().Split('\n').Take(3).Aggregate((a, b) => a + " / " + b.Trim()) : "")); }
+    }
+
+    // ------------------------------------------------------------------ fixture
+
+    // A run fight through the run setup: the run player (player 1, Mage, Yetis and the marker in hand and deck) and the boss
+    // (player 2, its Heist hero holding `power`, a Yeti deck); the boss to act with 10 Mana and an empty hand.
+    private static Game Fight(string power, int seed = 7)
+    {
+        var playerDeck = Enumerable.Repeat(Yeti, 29).Append(Marker).Select(Cards.FromId).ToList();
+        var bossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList();
+        var hero = Cards.FromId(power.Substring(0, power.Length - 2) + "h") ?? Cards.FromId("LOOTA_BOSS_35h");
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = playerDeck,
+            BossHero = hero, BossHeroPowerId = power, BossHealth = 30, BossDeck = bossDeck,
+            EncounterId = "proof", EncounterDeck = true,
+        };
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        if (!g.Player1.HandZone.Any(p => p.Card.Id == Marker)) InHand(g.Player1, Marker);
+        End(g);
+        Check(g.CurrentPlayer == g.Player2 && g.Player2.Hero.HeroPower.Card.Id == power, "fixture: the boss acts with " + power);
+        foreach (var p in g.Player2.HandZone.ToArray()) g.Player2.SetasideZone.Add(g.Player2.HandZone.Remove(p));
+        Mana(g.Player2);
+        return g;
+    }
+
+    private static IPlayable InHand(Controller c, string id)
+    {
+        if (c.HandZone.IsFull) c.SetasideZone.Add(c.HandZone.Remove(c.HandZone[0]));
+        var e = Entity.FromCard(c, Cards.FromId(id));
+        Generic.AddHandPhase.Invoke(c, e);
+        c.Game.DeathProcessingAndAuraUpdate();
+        return e;
+    }
+
+    private static void Mana(Controller c) { c.BaseMana = 10; c.UsedMana = 0; c.TemporaryMana = 0; c.OverloadLocked = 0; c.OverloadOwed = 0; }
+
+    private static List<PlayerTask> Powers(Controller c) => c.Options().Where(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER).ToList();
+
+    // The boss presses its power (at `target` when given, else a use its AI would make, else the first legal one) and pays it.
+    private static void Press(Game g, ICharacter target = null)
+    {
+        var boss = g.Player2;
+        Mana(boss);
+        var uses = Powers(boss);
+        var use = target != null ? uses.FirstOrDefault(t => t.ActionTarget == target) : uses.FirstOrDefault(DungeonRunEncounters.BossWouldUse) ?? uses.FirstOrDefault();
+        Check(use != null, "the power is not offered (" + uses.Count + " uses)");
+        int cost = boss.Hero.HeroPower.Cost;
+        Check(g.Process(use), "the press was refused");
+        Check(boss.UsedMana == cost, "paid " + boss.UsedMana + ", cost " + cost);
+        Choices(g);
+    }
+
+    private static void PlayFrom(Game g, IPlayable card)
+    {
+        var c = g.CurrentPlayer;
+        Mana(c);
+        var task = c.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id);
+        Check(task != null, "legal play missing: " + card.Card.Id);
+        Check(g.Process(task), "play rejected: " + card.Card.Id);
+        Choices(g);
+    }
+
+    private static void Choices(Game g)
+    {
+        for (int i = 0; i < 5 && g.CurrentPlayer.Choice != null; i++)
+            Check(g.Process(ChooseTask.Pick(g.CurrentPlayer, g.CurrentPlayer.Choice.Choices[0])), "choice accepted");
+    }
+
+    private static void Ready(Minion m) { m.IsExhausted = false; m.NumAttacksThisTurn = 0; }
+
+    // The boss's fair view (as the boss's pilot builds it) never names the marker in the run player's hand or deck.
+    private static void NoLeak(Game g)
+    {
+        var bot = FairBotState.Create(g, g.Player2.PlayerId, 1, DeckStyle.Tempo, new FairOptions { TrackOwnDeck = true });
+        var view = bot.FingerprintGame;
+        var player = view.Player1.PlayerId == g.Player1.PlayerId ? view.Player1 : view.Player2;
+        Check(player.HandZone.All(p => p.Card.Id != Marker) && player.DeckZone.All(p => p.Card.Id != Marker), "the boss's fair view names the run player's hidden marker card");
+    }
+
+    // ------------------------------------------------------------------ HP1 / HP4
+
+    // Both boards hold a damaged Yeti and a Wisp, the boss holds a spell and a minion and a friendly minion of it died this game;
+    // the boss casts the spell and uses its power, the run player attacks the boss's hero, and the boss starts its next turn.
+    private static void Exercise(string id, bool leak)
+    {
+        var card = Cards.FromId(id);
+        var g = Fight(id);
+        var boss = g.Player2;
+        var player = g.Player1;
+        var hp = boss.Hero.HeroPower;
+        int cost = card.Tags.TryGetValue(GameTag.COST, out int c) ? c : 0;
+        Check(hp.Cost == cost, "cost " + hp.Cost + ", CardDefs " + cost);
+        Kill(g, Summon(boss, Wisp));
+        Summon(boss, Yeti).Damage = 1;
+        Summon(boss, Wisp);
+        var attacker = Summon(player, Yeti);
+        attacker.Damage = 1;
+        Summon(player, Wisp);
+        InHand(boss, Yeti);
+        var spell = InHand(boss, Missiles);
+        PlayFrom(g, spell);
+        bool pressed = false;
+        if (g.State == State.RUNNING && Powers(boss).Count > 0) { Press(g); pressed = true; }
+        if (g.State == State.RUNNING) End(g);
+        if (g.State == State.RUNNING && attacker.Zone == player.BoardZone && !attacker.IsFrozen)
+        {
+            Ready(attacker);
+            var attack = player.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.MINION_ATTACK && t.Source == attacker && t.Target == boss.Hero);
+            if (attack != null) Check(g.Process(attack), "the run player's attack was refused");
+        }
+        if (g.State == State.RUNNING) End(g);
+        Check(g.State == State.RUNNING || g.State == State.COMPLETE, "game state " + g.State);
+        bool passive = card.Text?.Contains("Passive") == true;
+        Check(pressed || passive || DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) > 0, "neither pressed, Passive nor cast by its rule");
+        if (leak) NoLeak(g);
+    }
+
+    // ------------------------------------------------------------------ HP2
+
+    private static void Chomp()
+    {
+        var g = Fight("DALA_BOSS_01px");
+        g.Player2.Hero.Damage = 5;
+        var y = Summon(g.Player1, Yeti);
+        Press(g, y);
+        Check(y.Damage == 2, "Yeti damage " + y.Damage);
+        Check(g.Player2.Hero.Damage == 3, "boss hero damage " + g.Player2.Hero.Damage + " (Lifesteal 2 expected 3)");
+    }
+
+    private static void Backstabber()
+    {
+        var g = Fight("DALA_BOSS_11px");
+        PlayFrom(g, InHand(g.Player2, Worgen));
+        var w = g.Player2.BoardZone.First(m => m.Card.Id == Worgen);
+        Check(w.AttackDamage == w.Card.ATK + 2, "Worgen Infiltrator attack " + w.AttackDamage);
+    }
+
+    private static void HealingHands()
+    {
+        var g = Fight("DALA_BOSS_35px");
+        var y = Summon(g.Player2, Golem);
+        y.Damage = 5;
+        End(g);
+        End(g);
+        Check(g.CurrentPlayer == g.Player2 && y.Damage == 0, "War Golem damage " + y.Damage);
+    }
+
+    private static void ImmolationAura()
+    {
+        var g = Fight("DALA_BOSS_40px");
+        var a = Summon(g.Player1, Golem);
+        End(g);
+        Ready(a);
+        Check(g.Process(MinionAttackTask.Any(g.Player1, a, g.Player2.Hero)), "attack accepted");
+        Check(a.Damage == 3, "attacker damage " + a.Damage);
+    }
+
+    private static void DarkTidings()
+    {
+        var g = Fight("DALA_BOSS_44px");
+        Press(g);
+        var top = g.Player2.DeckZone.TopCard;
+        Check(top.Card.Id == Yeti && ((Minion)top).AttackDamage == 8 && ((Minion)top).Health == 9, "top card " + top.Card.Id + " " + ((Minion)top).AttackDamage + "/" + ((Minion)top).Health);
+    }
+
+    private static void HoldTheGates()
+    {
+        var g = Fight("DALA_BOSS_52px");
+        var y = Summon(g.Player2, Yeti);
+        Press(g, y);
+        Check(y.Health == 9 && y.HasTaunt, "Yeti " + y.AttackDamage + "/" + y.Health + " taunt " + y.HasTaunt);
+    }
+
+    private static void Bombardment()
+    {
+        var g = Fight("DALA_BOSS_70px");
+        var mine = Summon(g.Player2, Golem);
+        var theirs = Summon(g.Player1, Golem);
+        Press(g);
+        Check(theirs.Damage == 3 && mine.Damage == 0, "run player's Golem " + theirs.Damage + ", boss's " + mine.Damage);
+    }
+
+    // ------------------------------------------------------------------ HP3
+
+    // The run player plays Brawl on its turn with four minions on the board; with the Bouncer on side 1 or 2, the Bouncer is the
+    // one left; with none (side 0), exactly one is left.
+    private static void BrawlCase(int seed, int bouncerSide)
+    {
+        var g = Fight("DALA_BOSS_01px", seed);
+        End(g);
+        var player = g.Player1;
+        var boss = g.Player2;
+        Summon(player, Yeti);
+        Summon(boss, Yeti);
+        Summon(boss, Wisp);
+        Minion bouncer = bouncerSide == 1 ? Summon(player, Bouncer) : bouncerSide == 2 ? Summon(boss, Bouncer) : Summon(player, Golem);
+        Check(player.BoardZone.Count + boss.BoardZone.Count == 4, "four minions on the board");
+        PlayFrom(g, InHand(player, Brawl));
+        var left = player.BoardZone.Concat(boss.BoardZone).ToList();
+        Check(left.Count == 1, "minions left " + left.Count);
+        if (bouncerSide != 0) Check(left[0] == bouncer, "survivor " + left[0].Card.Id);
+    }
+}

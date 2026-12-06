@@ -40,6 +40,9 @@ internal static class RetailPlayReqRuleCastProof
         ("ULDA_BOSS_08p", R()), ("ULDA_BOSS_22p", R()), ("ULDA_BOSS_28p", R()), ("ULDA_BOSS_33p", R()),
         ("ULDA_BOSS_46p", R()), ("ULDA_BOSS_48p", R()), (Mirage, R()), (Destruction, new Dictionary<PlayReq, int> { { MIN_ENEMY, 1 } }),
         (Tentacles, R()), ("GILA_BOSS_60p", R()),
+        // The Heroic Heist powers cast by rule as their Normal powers are (plan 2026-12-06-dalaran-heist-retail Task 3): build
+        // 36393 has no px requirements, so each carries its Normal power's.
+        ("DALA_BOSS_16px", R()), ("DALA_BOSS_18px", R(SLOTS)), ("DALA_BOSS_50px", R()), ("DALA_BOSS_55px", R()), ("DALA_BOSS_59px", R()),
     };
     private static readonly HashSet<PlayReq> Valued = new() { MIN_ENEMY };
 

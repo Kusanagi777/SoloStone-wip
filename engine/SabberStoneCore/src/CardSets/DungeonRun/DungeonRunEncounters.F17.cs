@@ -128,7 +128,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Lavanthor (DALA_BOSS_47h)
 			// Lava Belch (1): "Summon a 0/3 Molten Rock." Nothing on a full board. No play requirement (36393); the boss's AI presses
 			// it only while its board has room.
-			Power("DALA_BOSS_47p", null, () => new SummonTask(MoltenRock), worth: c => !c.BoardZone.IsFull);
+			void LavaBelch(string id) => Power(id, null, () => new SummonTask(MoltenRock), worth: c => !c.BoardZone.IsFull);
+			LavaBelch("DALA_BOSS_47p");
 			// Molten Rock (0/3): "At the end of your turn, deal 1 damage to all characters." Both heroes and every minion, itself too.
 			BossCard(MoltenRock, () => new CardDef(new Power
 			{
@@ -151,19 +152,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Cyanigosa (DALA_BOSS_49h)
 			// Uncontrollable Energy (passive): "After you cast a spell, deal $1 damage to all enemies." A hero power's damage.
-			Passive("DALA_BOSS_49p", () => new Power
+			void UncontrollableEnergy(string id, int damage) => Passive(id, () => new Power
 			{
-				Trigger = new Trigger(TriggerType.AFTER_CAST) { TriggerSource = TriggerSource.FRIENDLY, SingleTask = new DamageTask(1, EntityType.ENEMIES) },
+				Trigger = new Trigger(TriggerType.AFTER_CAST) { TriggerSource = TriggerSource.FRIENDLY, SingleTask = new DamageTask(damage, EntityType.ENEMIES) },
 			});
+			UncontrollableEnergy("DALA_BOSS_49p", 1);
 
 			// ---------------- Nozari (DALA_BOSS_50h)
 			// Sand Breath (2): "Deal $2 damage to a random enemy." The wiki's auto-cast: cast by rule at the start of the boss's
 			// turn when it can pay; the enemy hero or an enemy minion, by the game RNG. A hero power's damage.
-			AutoCast("DALA_BOSS_50p", c => SandBreathTargets(c).Count > 0, (g, c, s, stack) =>
+			void SandBreath(string id, int damage) => AutoCast(id, c => SandBreathTargets(c).Count > 0, (g, c, s, stack) =>
 			{
 				var targets = SandBreathTargets(c);
-				if (targets.Count > 0) Generic.DamageCharFunc.Invoke((IPlayable)s, HeistDPick(g, targets), 2, false);
+				if (targets.Count > 0) Generic.DamageCharFunc.Invoke((IPlayable)s, HeistDPick(g, targets), damage, false);
 			});
+			SandBreath("DALA_BOSS_50p", 2);
 
 			// ---------------- Millificent Manastorm (DALA_BOSS_51h)
 			// Tinker (2): "Summon a 0/4 Squirrel Bomb." Needs a free board slot.
@@ -197,7 +200,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Boogie Woogie (3): "Give a friendly minion 'Deathrattle: Resummon this minion.'" (Boogie Beyond, Ancestral Spirit's rule.)
 			// Retail lets it aim at any minion (36393: TTP, MINION, no friendly requirement, despite the text; the Heroic DALA_BOSS_53px
 			// agrees); the boss's AI aims it at its own minions only.
-			Power("DALA_BOSS_53p", aMinion, () => new AddEnchantmentTask(BoogieBeyond, EntityType.TARGET), worthTarget: (c, t) => t.Controller == c);
+			void BoogieWoogie(string id) => Power(id, aMinion, () => new AddEnchantmentTask(BoogieBeyond, EntityType.TARGET), worthTarget: (c, t) => t.Controller == c);
+			BoogieWoogie("DALA_BOSS_53p");
 			Enchantment(BoogieBeyond, () => new Power { DeathrattleTask = new CopyTask(EntityType.SOURCE, Zone.PLAY) });
 
 			// ---------------- Locksmith Zibb (DALA_BOSS_54h)
@@ -218,10 +222,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Captain Hannigan (DALA_BOSS_55h)
 			// Raise the Alarm (2): "Summon a 1/4 Kirin Tor Guard." The wiki's auto-cast: cast by rule at the start of the boss's
 			// turn when it can pay and its board has room.
-			AutoCast("DALA_BOSS_55p", c => !c.BoardZone.IsFull, (g, c, s, stack) =>
+			void RaiseTheAlarm(string id) => AutoCast(id, c => !c.BoardZone.IsFull, (g, c, s, stack) =>
 			{
 				if (!c.BoardZone.IsFull) Generic.SummonBlock(g, (Minion)Entity.FromCard(c, Cards.FromId(KirinTorGuard)), -1, s);
 			});
+			RaiseTheAlarm("DALA_BOSS_55p");
 
 			// ---------------- Queen Wagtoggle (DALA_BOSS_56h)
 			// Bribery (3): "Summon a minion from your opponent's deck. When it dies, give it back." Cast by rule at the start of the
@@ -292,7 +297,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Blackmail (2): "Replace a random card in your opponent's hand with an 'Extortion.'" Cast by rule at the start of the
 			// boss's turn when it can pay and the run player holds a card: what it takes is hidden from the boss (family 09's rule
 			// for such powers; Actions.EncounterRules.Blackmail).
-			AutoCast("DALA_BOSS_59p", c => c.Opponent.HandZone.Count > 0, (g, c, s, stack) => EncounterRules.Blackmail(c, s));
+			void Blackmail(string id) => AutoCast(id, c => c.Opponent.HandZone.Count > 0, (g, c, s, stack) => EncounterRules.Blackmail(c, s));
+			Blackmail("DALA_BOSS_59p");
 			// Extortion (2): "Return your '{0}' to your hand." The card it holds, itself.
 			BossCard(EncounterRules.ExtortionCard, () => new CardDef(new Power
 			{
@@ -331,6 +337,27 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				},
 			}));
 			Enchantment(BankerRich, () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
+
+			// ================================================================ Heroic (the px powers; family 14's Heroic note)
+			// Protective Bubble (1): "Give all your minions Divine Shield." No target (the text names none, so no requirement); every
+			// friendly minion an effect can pick; the boss's AI presses it only while one of them has no Divine Shield.
+			Power("DALA_BOSS_46px", null, () => new CustomTask((g, c, s, t, stack) =>
+			{
+				foreach (Minion m in Touchable(c).ToList()) new SetGameTagTask(GameTag.DIVINE_SHIELD, 1, EntityType.TARGET).Process(g, c, s, m, stack);
+			}), worth: c => Touchable(c).Any(m => !m.HasDivineShield));
+			// Lava Belch (0): the Normal text.
+			LavaBelch("DALA_BOSS_47px");
+			// Uncontrollable Energy (passive): "After you cast a spell, deal 2 damage to all enemies."
+			UncontrollableEnergy("DALA_BOSS_49px", 2);
+			// Sand Breath (1): "Deal 4 damage to a random enemy." Cast by rule as the Normal power.
+			SandBreath("DALA_BOSS_50px", 4);
+			// Hold the Gates! (2): "Give a minion +4 Health and Taunt." (Hold Fast!, DALA_BOSS_52ex)
+			Power("DALA_BOSS_52px", aMinion, () => new AddEnchantmentTask("DALA_BOSS_52ex", EntityType.TARGET));
+			Enchantment("DALA_BOSS_52ex", () => new Power { Enchant = new Enchant(Effects.Health_N(4), Effects.TauntEff) });
+			// Boogie Woogie (2), Raise the Alarm (1), Blackmail (0): the Normal texts.
+			BoogieWoogie("DALA_BOSS_53px");
+			RaiseTheAlarm("DALA_BOSS_55px");
+			Blackmail("DALA_BOSS_59px");
 		}
 	}
 }

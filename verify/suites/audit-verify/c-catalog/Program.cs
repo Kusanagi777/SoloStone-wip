@@ -447,7 +447,7 @@ string[] grantHeroes = { "Houndmaster Shaw", "Tess Greymane" };
     // A catalog stale against the engine or admission rules fails validation (a hard error, not a silent drop).
     var bad = DungeonRunData.Parse(runJson, poolJson, npcJson, catalogJson);
     var e1 = bad.Bundles.First(b => b.Id == "dr.mage.unique");
-    e1.Candidates.Add(new DungeonRunCandidate { Id = "BRMA01_3", WikiId = "BRMA01_3" }); // unscripted (Whizbang BOT_914 is a wave card since cards wave 9, 584a643, refused as "a card a wave added"; Zephrys is scripted since phase 6 F15, Pressure Plate since phase 8 family 01)
+    e1.Candidates.Add(new DungeonRunCandidate { Id = "BRMA01_4", WikiId = "BRMA01_4" }); // unscripted (Dark Iron Bouncer BRMA01_3 is scripted since the Heist boss admission; Whizbang BOT_914 is a wave card since cards wave 9, 584a643, refused as "a card a wave added"; Zephrys is scripted since phase 6 F15, Pressure Plate since phase 8 family 01)
     e1.Candidates.Add(new DungeonRunCandidate { Id = "GILA_900p", WikiId = "GILA_900p" }); // admission turn-rewind (step 9 admitted ULDA_111; GILA_900p stays rejected for good)
     var e2 = bad.Bundles.First(b => b.IsPool && b.Offerable && b.Id != e1.Id && b.Classes.SequenceEqual(new[] { "DRUID" }));
     e2.Candidates.Add(new DungeonRunCandidate { Id = "CS2_024", WikiId = "CS2_024" });   // Frostbolt in a Druid entry
@@ -460,8 +460,8 @@ string[] grantHeroes = { "Houndmaster Shaw", "Tess Greymane" };
     var e6 = bad.Bundles.First(b => b.IsPool && b.Offerable && !new[] { e1, e2, e3, e4, e5 }.Contains(b));
     e6.Candidates.Add(new DungeonRunCandidate { Id = "RLK_024", WikiId = "RLK_024" });  // Death Strike: a rune cost
     var berrs = DungeonRunValidator.Validate(bad, null);
-    Check("stale catalog: an unscripted candidate and a candidate the table rejects are validation errors", berrs.Any(e => e.StartsWith("BRMA01_3: not scripted (dr.mage.unique)"))
-        && berrs.Any(e => e.StartsWith("GILA_900p: admission turn-rewind")), string.Join(" | ", berrs.Where(e => e.Contains("BRMA01_3") || e.Contains("GILA_900p")).Take(4)));
+    Check("stale catalog: an unscripted candidate and a candidate the table rejects are validation errors", berrs.Any(e => e.StartsWith("BRMA01_4: not scripted (dr.mage.unique)"))
+        && berrs.Any(e => e.StartsWith("GILA_900p: admission turn-rewind")), string.Join(" | ", berrs.Where(e => e.Contains("BRMA01_4") || e.Contains("GILA_900p")).Take(4)));
     Check("stale catalog: an off-class candidate is a validation error", berrs.Any(e => e.StartsWith("CS2_024: class MAGE, not allowed in DRUID (" + e2.Id + ")")), string.Join(" | ", berrs.Where(e => e.Contains("CS2_024")).Take(3)));
     Check("stale catalog: a wrong avgCost is a validation error", berrs.Any(e => e.StartsWith(e3.Id + ": avgCost")));
     Check("stale catalog: an offerable entry with 2 candidates is a validation error", berrs.Any(e => e == e4.Id + ": has 2 candidates, needs at least 3"), string.Join(" | ", berrs.Where(e => e.StartsWith(e4.Id)).Take(2)));

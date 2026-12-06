@@ -91,7 +91,9 @@
       "tagClass": 2,
       "hero": "DALA_Squeamlish",
       "name": "Squeamlish",
-      "power": "HERO_06bp",
+      "power": "CS2_017",
+      "clientPower": "HERO_06bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 32,
       "starter": [
         "UNG_108",
@@ -180,7 +182,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_06bp",
+          "power": "CS2_017",
+          "clientPower": "HERO_06bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -210,7 +214,9 @@
       "tagClass": 3,
       "hero": "DALA_Barkeye",
       "name": "Ol' Barkeye",
-      "power": "HERO_05bp",
+      "power": "DS1h_292",
+      "clientPower": "HERO_05bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 31,
       "starter": [
         "TRL_348",
@@ -299,7 +305,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_05bp",
+          "power": "DS1h_292",
+          "clientPower": "HERO_05bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -329,7 +337,9 @@
       "tagClass": 4,
       "hero": "DALA_Rakanishu",
       "name": "Rakanishu",
-      "power": "HERO_08bp",
+      "power": "CS2_034",
+      "clientPower": "HERO_08bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 34,
       "starter": [
         "KAR_036",
@@ -418,7 +428,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_08bp",
+          "power": "CS2_034",
+          "clientPower": "HERO_08bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -448,7 +460,9 @@
       "tagClass": 5,
       "hero": "DALA_George",
       "name": "George the Fallen",
-      "power": "HERO_04bp",
+      "power": "CS2_101",
+      "clientPower": "HERO_04bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 30,
       "starter": [
         "CS2_087",
@@ -537,7 +551,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_04bp",
+          "power": "CS2_101",
+          "clientPower": "HERO_04bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -567,7 +583,9 @@
       "tagClass": 6,
       "hero": "DALA_Kriziki",
       "name": "Kriziki",
-      "power": "HERO_09bp",
+      "power": "CS1h_001",
+      "clientPower": "HERO_09bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 35,
       "starter": [
         "KAR_036",
@@ -656,7 +674,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_09bp",
+          "power": "CS1h_001",
+          "clientPower": "HERO_09bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -686,7 +706,9 @@
       "tagClass": 7,
       "hero": "DALA_Eudora",
       "name": "Captain Eudora",
-      "power": "HERO_03bp",
+      "power": "CS2_083b",
+      "clientPower": "HERO_03bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 29,
       "starter": [
         "CS2_072",
@@ -775,7 +797,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_03bp",
+          "power": "CS2_083b",
+          "clientPower": "HERO_03bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -805,7 +829,9 @@
       "tagClass": 8,
       "hero": "DALA_Vessina",
       "name": "Vessina",
-      "power": "HERO_02bp",
+      "power": "CS2_049",
+      "clientPower": "HERO_02bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 28,
       "starter": [
         "UNG_019",
@@ -894,7 +920,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_02bp",
+          "power": "CS2_049",
+          "clientPower": "HERO_02bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -924,7 +952,9 @@
       "tagClass": 9,
       "hero": "DALA_Tekahn",
       "name": "Tekahn",
-      "power": "HERO_07bp",
+      "power": "CS2_056",
+      "clientPower": "HERO_07bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 33,
       "starter": [
         "CS2_065",
@@ -1013,7 +1043,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_07bp",
+          "power": "CS2_056",
+          "clientPower": "HERO_07bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -1043,7 +1075,9 @@
       "tagClass": 10,
       "hero": "DALA_Chu",
       "name": "Mr. Chu",
-      "power": "HERO_01bp",
+      "power": "CS2_102",
+      "clientPower": "HERO_01bp",
+      "clientPowerSource": "owner-o17",
       "guestHero": 27,
       "starter": [
         "OG_312",
@@ -1132,7 +1166,9 @@
       ],
       "powers": [
         {
-          "power": "HERO_01bp",
+          "power": "CS2_102",
+          "clientPower": "HERO_01bp",
+          "clientPowerSource": "owner-o17",
           "source": "client-hero-powers"
         },
         {
@@ -2342,7 +2378,8 @@
         "1": 10,
         "2": 15
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_01_chomper"
     },
     "dala_02_awilo": {
@@ -2382,7 +2419,8 @@
         "4": 20
       },
       "sizeOverridesSource": "w-dala_02_awilo",
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_02_awilo"
     },
     "dala_03_akazamzarak": {
@@ -2423,10 +2461,12 @@
         "GVG_093"
       ],
       "poolSizes": {
+        "1": 10,
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_03_akazamzarak"
     },
     "dala_04_kaye": {
@@ -2484,7 +2524,8 @@
       "poolSizes": {
         "4": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_04_kaye"
     },
     "dala_05_bonepaw": {
@@ -2536,7 +2577,8 @@
         "3": 20,
         "4": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_05_bonepaw"
     },
     "dala_06_dazzik": {
@@ -2589,7 +2631,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_06_dazzik"
     },
     "dala_07_belnaara": {
@@ -2751,7 +2794,8 @@
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_08_applebough"
     },
     "dala_09_oshi": {
@@ -2910,7 +2954,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_10_mo"
     },
     "dala_11_noz": {
@@ -3080,7 +3125,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_12_cravitz"
     },
     "dala_13_albin": {
@@ -3238,7 +3284,8 @@
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_14_tierra"
     },
     "dala_15_nici": {
@@ -3278,7 +3325,8 @@
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_15_nici"
     },
     "dala_16_wendy": {
@@ -3317,7 +3365,8 @@
         "1": 10,
         "2": 15
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_16_wendy"
     },
     "dala_17_tala": {
@@ -3563,7 +3612,8 @@
         "1": 10,
         "2": 15
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_19_linzi"
     },
     "dala_20_vasno": {
@@ -3722,7 +3772,8 @@
         "3": 20,
         "4": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_22_bae_chao"
     },
     "dala_23_sharky": {
@@ -3771,7 +3822,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_23_sharky"
     },
     "dala_24_arha": {
@@ -4321,7 +4373,8 @@
         "3": 20,
         "4": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_29_mama_diggs"
     },
     "dala_30_rat_king": {
@@ -4553,7 +4606,8 @@
         "1": 10,
         "2": 15
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_32_kizi"
     },
     "dala_33_gold_elemental": {
@@ -4600,7 +4654,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_33_gold_elemental"
     },
     "dala_34_carousel": {
@@ -4660,7 +4715,8 @@
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_34_carousel"
     },
     "dala_35_zoie": {
@@ -4703,7 +4759,8 @@
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_35_zoie"
     },
     "dala_36_draemus": {
@@ -4956,7 +5013,8 @@
         "3": 20,
         "4": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_38_tipsi"
     },
     "dala_39_aki": {
@@ -6383,7 +6441,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_53_deryl"
     },
     "dala_54_zibb": {
@@ -6431,7 +6490,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_54_zibb"
     },
     "dala_55_hannigan": {
@@ -7226,7 +7286,8 @@
         "4": 25,
         "5": 25
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_63_dagg"
     },
     "dala_64_biggs": {
@@ -7480,7 +7541,8 @@
         "1": 10,
         "2": 15
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_66_marei"
     },
     "dala_68_lilayell": {
@@ -7987,7 +8049,8 @@
         "2": 15,
         "3": 20
       },
-      "poolSizesSource": "owner-provisional",
+      "poolSizesSource": "owner-o15",
+      "copiesSource": "owner-o16",
       "source": "w-dala_73_hesutu"
     },
     "dala_74_kara": {
@@ -9012,95 +9075,381 @@
   },
   "counters": {
     "choose-one-played": {
-      "reading": "Choose One cards the run player plays; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Choose One cards the run player plays; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "attack-gained": {
-      "reading": "Attack the run player's hero gains (each gain's amount); counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Attack the run player's hero gains (each gain's amount); counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "secrets-played": {
-      "reading": "Secrets the run player plays; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Secrets the run player plays; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "beasts-summoned": {
-      "reading": "Beasts summoned on the run player's side; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Beasts summoned on the run player's side; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "elementals-summoned": {
-      "reading": "Elementals summoned on the run player's side; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Elementals summoned on the run player's side; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "minions-frozen": {
-      "reading": "minions the run player's effects freeze; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "minions the run player's effects freeze; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "weapons-equipped": {
-      "reading": "weapons the run player's hero equips; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "weapons the run player's hero equips; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "divine-shields-lost": {
-      "reading": "Divine Shields the run player's minions lose; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Divine Shields the run player's minions lose; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "health-restored": {
-      "reading": "Health the run player's effects restore (each restore's amount); counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Health the run player's effects restore (each restore's amount); counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "spells-cast": {
-      "reading": "spells the run player casts; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "spells the run player casts; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "pirates-summoned": {
-      "reading": "Pirates summoned on the run player's side; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Pirates summoned on the run player's side; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "cards-drawn": {
-      "reading": "cards the run player draws; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "cards the run player draws; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "totems-summoned": {
-      "reading": "Totems summoned on the run player's side; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Totems summoned on the run player's side; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "mana-overloaded": {
-      "reading": "Mana Crystals the run player Overloads (each Overload's amount); counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Mana Crystals the run player Overloads (each Overload's amount); counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "hero-power-used": {
-      "reading": "times the run player uses the Hero Power; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "times the run player uses the Hero Power; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "demons-summoned": {
-      "reading": "Demons summoned on the run player's side; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Demons summoned on the run player's side; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "minions-damaged": {
-      "reading": "damage events on any minion from the run player's sources; counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "damage events on any minion from the run player's sources; counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     },
     "armor-gained": {
-      "reading": "Armor the run player's hero gains (each gain's amount); counted in every boss fight whatever its outcome, never in the tavern, per mode (plan Open O2, provisional)",
-      "source": "client-hero-powers"
+      "reading": "Armor the run player's hero gains (each gain's amount); counted on the run player's side in every boss fight whatever its outcome (a loss too), never in the tavern, Normal and Heroic separately",
+      "source": "client-hero-powers",
+      "readingSource": "owner-o2"
     }
   },
-  "admissionLifts": [],
+  "admissionLifts": [
+    {
+      "id": "DALA_BOSS_01px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_02px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_03px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_06px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_08px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_09px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_10px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_11px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_12px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_14px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_16px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_18px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_19px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_20px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_22px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_23px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_24px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_25px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_26px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_31px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_35px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_36px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_37px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_38px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_40px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_41px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_42px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_44px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_45px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_46px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_47px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_49px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_50px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_52px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_53px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_55px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_59px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_60px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_62px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_63px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_64px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_68px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_69px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_70px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_71px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_73px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_BOSS_74px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "BOT_402",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DAL_554",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "GIL_116",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "GIL_130",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ICC_086",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "KAR_037",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "KAR_096",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "LOOT_217",
+      "scope": "boss",
+      "source": "owner-lifts"
+    }
+  ],
   "provisional": [
     {
       "path": "loot.weighting",
       "question": "Owner Q11 ruled offers as the other adventures; the reading applied is the Dungeon Run Q8 synergy reading (bucket weight = 1 + distinct cards of the bucket's pool already in the deck, three buckets drawn without replacement). Confirm the reading (plan Open O1)."
     },
     {
-      "path": "counters.reading",
-      "question": "Which events count for each of the 18 Hero Power counters: the readings in counters (e.g. Gain Attack = the run player's hero's Attack gains; Freeze Minions = minions the run player's effects freeze; Damage Minions = damage events on any minion from the run player's sources), counted in every boss fight whatever its outcome, never in the tavern, per mode. Confirm or correct per counter (plan Open O2)."
-    },
-    {
       "path": "bolan.missingRoom",
       "question": "A Bolan summon with no room: a boss-side summon with a full board is skipped; the Snapjaw (player side) waits for the next Bolan turn with room and its turns count from when it lands. Confirm (plan Open O6)."
-    },
-    {
-      "path": "levelDecks.poolSizes",
-      "question": "A pool boss's wiki \"Total cards\" values (e.g. \"15; 20\") are placed on the boss's levels whose owner Q2b level size they equal (L1 10, L2 15, L3 20, L4-5 25), not on its first and second level: The Great Akazamzarak (levels 1-3) gets 15 at level 2 and 20 at level 3 and no size at level 1 (Chapter V), Dagg Cruelmight (levels 3-5) 20 / 25 / 25. Confirm, and give Akazamzarak's level-1 size (chunk 1 report O15)."
     }
   ],
   "sources": {
@@ -9136,7 +9485,11 @@
     "owner-f2-15": "owner 2026-12-06 F-2..F-15: the addendum's recommendations accepted (tavern ending, hosts and boards, Bartendotron 1 in 10 per visit; Bolan the June-2019 design, one quest drawn uniformly, the addendum Q11 summons table, Immune, empty deck, rewards 3 distinct unowned of the 11, base card ids)",
     "owner-carried": "owner 2026-12-05 carried over: no Coin (the player goes first), a stored run that no longer builds is trashed (M5)",
     "owner-q10-zayle": "owner 2026-12-04 design 5.4: golden Zayle (DAL_800) for owning all five Heist chapters, granted only if the profile can hold it, else owed",
-    "owner-provisional": "owner 2026-12-06 plan Open items: values used provisionally until the owner rules (see provisional)",
+    "owner-o2": "owner 2026-12-06 answers, plan Open O2: the counter readings as the plan reads them; the run player's side only, losses count too, Normal and Heroic counted separately",
+    "owner-o15": "owner 2026-12-06 answers, chunk 1 O15: each pool size on the boss's levels whose Q2b level size matches it; a level with no wiki size takes Q2b's size for that level (Akazamzarak Chapter V level 1 = 10)",
+    "owner-o16": "owner 2026-12-06 answers, chunk 1 O16: a pool with fewer cards than its level's size draws up to 2 copies of a non-Legendary and 1 of a Legendary, uniform (the Rumble Run Q3 rule); a listed quantity still caps",
+    "owner-o17": "owner 2026-12-06 answers, chunk 1 O17 (controller ruling, no behaviour change): the client's basic powers HERO_02/03/04/05/06/07/09bp (and HERO_01bp, HERO_08bp alike) map to the engine's basic powers as loot-v1.json; the client id is kept beside it for the driver",
+    "owner-lifts": "owner 2026-12-04: boss decks restored to the retail lists (the px Heroic powers and the retail list cards the combined mode's table refuses for a boss are lifted for this adventure's bosses)",
     "w-dala_21_whirt": "https://hearthstone.wiki.gg/wiki/Whirt_the_All-Knowing",
     "w-dala_01_chomper": "https://hearthstone.wiki.gg/wiki/Chomper",
     "w-dala_02_awilo": "https://hearthstone.wiki.gg/wiki/Awilo,_Cooking_Trainer",

@@ -18,6 +18,12 @@ internal sealed class RetailClass
     /// <summary>The client's TAG_CLASS number (DUNGEON_CRAWL_DECK_CLASS, PLAYER_SELECTED_HERO_CLASS).</summary>
     internal int TagClass;
     internal string Hero, Power, UpgradedPower;
+    /// <summary>
+    /// The client's id of <see cref="Power"/> ("clientPower", optional; null: the same id): where the client's loadout names a
+    /// power the engine has no card for (the Heist's HERO_02bp ... HERO_09bp), the data maps it to the engine's power, as
+    /// loot-v1.json's basic powers, and keeps the client's id for the driver.
+    /// </summary>
+    internal string ClientPower;
     /// <summary>The class row's display name ("name", optional: a guest hero's name, e.g. Tess Greymane).</summary>
     internal string Name;
     /// <summary>The client's ADVENTURE_GUEST_HEROES.guestHeroId of this class row ("guestHero", optional; 0 when none).</summary>
@@ -57,6 +63,8 @@ internal sealed class RetailClassDeck
 /// </summary>
 internal sealed class RetailClassPower
 {
+    /// <summary>The client's id of <see cref="Power"/> ("clientPower", optional; null: the same id; RetailClass.ClientPower).</summary>
+    internal string ClientPower;
     internal string Power, Counter, Source;
     internal int Subkey, Value;
 }
@@ -272,6 +280,8 @@ internal sealed class RetailDeckCard
 {
     internal string Id;
     internal int Count = 1;
+    /// <summary>The list states the count ({ "id", "count" }); a bare id is one copy the list does not state (a Heist pool's cap rule).</summary>
+    internal bool Listed;
 }
 
 /// <summary>
@@ -581,7 +591,7 @@ internal sealed class RetailAdventureData
             var c = new RetailClass
             {
                 Class = Text(row, "class", at), TagClass = Int(row, "tagClass", at), Hero = Text(row, "hero", at),
-                Power = Text(row, "power", at), UpgradedPower = Text(row, "upgradedPower", at, false),
+                Power = Text(row, "power", at), UpgradedPower = Text(row, "upgradedPower", at, false), ClientPower = Text(row, "clientPower", at, false),
                 Name = Text(row, "name", at, false), GuestHero = Int(row, "guestHero", at, 0),
                 Starter = Strings(row, "starter", at), StartCannons = Int(row, "startCannons", at, 0), Source = SourceOf(d, row, at),
             };
@@ -609,7 +619,8 @@ internal sealed class RetailAdventureData
                     string pat = at + ".powers[" + k++ + "]";
                     c.Powers.Add(new RetailClassPower
                     {
-                        Power = Text(power, "power", pat), Counter = Text(power, "counter", pat, false), Subkey = Int(power, "subkey", pat, 0),
+                        Power = Text(power, "power", pat), ClientPower = Text(power, "clientPower", pat, false),
+                        Counter = Text(power, "counter", pat, false), Subkey = Int(power, "subkey", pat, 0),
                         Value = Int(power, "value", pat, 0), Source = SourceOf(d, power, pat),
                     });
                     ExtraSources(d, power, pat);
@@ -1276,7 +1287,7 @@ internal sealed class RetailAdventureData
             string iat = Join(at, key) + "[" + i++ + "]";
             if (item is string id) { result.Add(new RetailDeckCard { Id = id }); continue; }
             var card = Obj(item, iat);
-            result.Add(new RetailDeckCard { Id = Text(card, "id", iat), Count = Int(card, "count", iat, 1) });
+            result.Add(new RetailDeckCard { Id = Text(card, "id", iat), Count = Int(card, "count", iat, 1), Listed = card.ContainsKey("count") });
         }
         return result;
     }

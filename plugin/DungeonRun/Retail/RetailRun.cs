@@ -354,6 +354,14 @@ internal sealed class RetailRun
         }
     }
 
+    /// <summary>
+    /// The copies of <paramref name="c"/> a Heist pool boss's deck may hold: its listed count when the pool states one; else one
+    /// (owner 2026-12-05 Q2a), or, in a pool with fewer copies than the level's size (<paramref name="extended"/>), up to 2 of a
+    /// non-Legendary and 1 of a Legendary (owner 2026-12-06, chunk 1 O16, the Rumble Run Q3 rule).
+    /// </summary>
+    internal static int PoolLimit(RetailDeckCard c, bool extended) =>
+        c.Listed ? c.Count : !extended ? 1 : Cards.FromId(c.Id)?.Rarity == SabberStoneCore.Enums.Rarity.LEGENDARY ? 1 : 2;
+
     // ------------------------------------------------------------------ the match plan
 
     /// <summary>The current round's match plan (PreMatch only).</summary>

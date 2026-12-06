@@ -3433,8 +3433,11 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_407", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_MINIMUM_TOTAL_MINIONS,2}}, new Power
 			{
+				// BRMA01_3 Dark Iron Bouncer "Always wins Brawls.": with one on a board the survivor is a Bouncer
+				// (DungeonRunEncounters.BrawlSurvivor; the first random pick is kept when there is none).
 				PowerTask = ComplexTask.Create(
 					new RandomTask(1, EntityType.ALLMINIONS),
+					DungeonRun.DungeonRunEncounters.BrawlSurvivor,
 					new IncludeTask(EntityType.ALLMINIONS, new[] { EntityType.STACK }),
 					new DestroyTask(EntityType.STACK))
 			}));

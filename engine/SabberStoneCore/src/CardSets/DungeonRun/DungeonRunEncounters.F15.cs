@@ -182,8 +182,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Alchemist Wendy (DALA_BOSS_16h)
 			// Equivalent Exchange (1): "Swap a random card in each player's hand." The wiki's auto-cast: cast by rule at the start of
 			// the boss's turn while both hands hold a card (AutoCast); one random card of each hand changes sides.
-			AutoCast("DALA_BOSS_16p", c => c.HandZone.Count > 0 && c.Opponent.HandZone.Count > 0,
+			void EquivalentExchange(string id) => AutoCast(id, c => c.HandZone.Count > 0 && c.Opponent.HandZone.Count > 0,
 				(g, c, s, stack) => ExchangeRandomCards(g, c, s));
+			EquivalentExchange("DALA_BOSS_16p");
 
 			// ---------------- Tala Stonerage (DALA_BOSS_17h)
 			// Twin Paths: "Your Choose One cards and powers have both effects combined." Fandral Staghelm's controller aura.
@@ -196,18 +197,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Totemic Summons (2): "Summon ANY random Totem." The wiki's auto-cast: cast by rule at the start of the boss's turn while
 			// its board has room; a random Totem of any class and set, the basic Totems included (TotemPool). Clickable for any
 			// holder with a free board slot (36393: REQ_NUM_MINION_SLOTS).
-			AutoCast("DALA_BOSS_18p", c => !c.BoardZone.IsFull, (g, c, s, stack) => SummonRandom(g, c, s, TotemPool(g, c, s)),
+			void TotemicSummons(string id) => AutoCast(id, c => !c.BoardZone.IsFull, (g, c, s, stack) => SummonRandom(g, c, s, TotemPool(g, c, s)),
 				Reqs(PlayReq.REQ_NUM_MINION_SLOTS));
+			TotemicSummons("DALA_BOSS_18p");
 
 			// ---------------- Linzi Redgrin (DALA_BOSS_19h)
 			// Lil' Eviscerate (2): "Deal 1 damage. Combo: 2 instead." Any character; Combo when the boss played a card this turn.
-			Power("DALA_BOSS_19p", new[] { PlayReq.REQ_TARGET_TO_PLAY }, () => new CustomTask((g, c, s, t, stack) =>
+			void LilEviscerate(string id) => Power(id, new[] { PlayReq.REQ_TARGET_TO_PLAY }, () => new CustomTask((g, c, s, t, stack) =>
 				new DamageTask(c.IsComboActive ? 2 : 1, EntityType.TARGET).Process(g, c, s, t, stack)));
+			LilEviscerate("DALA_BOSS_19p");
 
 			// ---------------- Vas'no (DALA_BOSS_20h)
 			// Stormswell: "Your spells with Overload cast twice." After the boss casts a spell with Overload, a copy is cast again on
 			// the same target (Pirate's Mark's recast: the target locked, the Choose One option kept, a copy never casts again).
-			Passive("DALA_BOSS_20p", () => new Power
+			void Stormswell(string id, int casts) => Passive(id, () => new Power
 			{
 				Trigger = new Trigger(TriggerType.AFTER_CAST)
 				{
@@ -217,10 +220,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 						if (!(t is Spell spell) || spell.Card[GameTag.OVERLOAD] <= 0 || RecastRules.IsRecast(spell) || spell.Card.IsSecret
 							|| spell.Card.IsQuest || g.State == State.COMPLETE) return;
 						ICharacter target = spell.CardTarget != 0 && g.IdEntityDic.TryGetValue(spell.CardTarget, out var e) ? e as ICharacter : null;
-						RecastRules.Recast(spell, target, RecastRules.ChosenOption(spell));
+						for (int i = 1; i < casts && g.State != State.COMPLETE; i++)
+							RecastRules.Recast(spell, target, RecastRules.ChosenOption(spell));
 					}),
 				},
 			});
+			Stormswell("DALA_BOSS_20p", 2);
 
 			// ---------------- Bookmaster Bae Chao (DALA_BOSS_22h)
 			// Shhh! (3): "Silence ALL minions." Both boards. No play requirement (36393); the boss's AI presses it only while a
@@ -234,19 +239,24 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Sharky McFin (DALA_BOSS_23h)
 			// Sharkbite (2): "Destroy a random damaged minion." Either board. No play requirement (36393); the boss's AI presses it
 			// only while a minion is damaged.
-			Power("DALA_BOSS_23p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void Sharkbite(string id, bool enemyOnly)
 			{
-				var damaged = Touchable(c).Concat(Touchable(c.Opponent)).Where(m => m.Damage > 0).ToList();
-				if (damaged.Count == 0) return;
-				Minion victim = damaged[0];
-				if (damaged.Count > 1)
+				IEnumerable<Minion> Candidates(Controller c) => (enemyOnly ? Touchable(c.Opponent) : Touchable(c).Concat(Touchable(c.Opponent))).Where(m => m.Damage > 0);
+				Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 				{
-					victim = damaged[g.Random.Next(damaged.Count)];
-					g.OnRandomHappened(true);
-				}
-				DeathContextRules.RecordDestroy(victim, s);
-				victim.Destroy();
-			}), worth: c => Touchable(c).Concat(Touchable(c.Opponent)).Any(m => m.Damage > 0));
+					var damaged = Candidates(c).ToList();
+					if (damaged.Count == 0) return;
+					Minion victim = damaged[0];
+					if (damaged.Count > 1)
+					{
+						victim = damaged[g.Random.Next(damaged.Count)];
+						g.OnRandomHappened(true);
+					}
+					DeathContextRules.RecordDestroy(victim, s);
+					victim.Destroy();
+				}), worth: c => Candidates(c).Any());
+			}
+			Sharkbite("DALA_BOSS_23p", enemyOnly: false);
 
 			// ---------------- Ranger Ar'ha (DALA_BOSS_24h)
 			// Ar'ha's Call (2): "Your next Battlecry triggers an additional time." Its player enchantment adds one Battlecry resolution
@@ -255,12 +265,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// waiting enchantment's count rises, its aura still adds one; whether retail stacks two is not in the data, so the
 			// engine's behaviour is kept); the boss's AI does not press it while one is waiting (its own player enchantments are
 			// public).
-			Power("DALA_BOSS_24p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void ArhasCallPower(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				QuestRules.AddPlayerEffect(c, (IPlayable)s, ArhasCall);
 				Enchantment call = c.AppliedEnchantments.Last(e => e.Card.Id == ArhasCall);
 				if (call.OngoingEffect == null) call.Card.Power.Aura?.Activate(call);
 			}), worth: c => c.AppliedEnchantments?.Any(e => e.Card.Id == ArhasCall) != true);
+			ArhasCallPower("DALA_BOSS_24p");
 			Enchantment(ArhasCall, () => new Power
 			{
 				Aura = new Aura(AuraType.CONTROLLER, new Effect(GameTag.EXTRA_BATTLECRIES_ADDITIONAL, EffectOperator.ADD, 1)),
@@ -277,15 +288,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Jepetto Joybuzz (DALA_BOSS_25h)
 			// Assembly: "After a player draws a minion, they summon a 1/1 copy of it." Either player's draws of the game (mulligan
 			// replacements are not); the drawer summons the copy (Dollmaster Dorian's rule, with Toyification).
-			Passive("DALA_BOSS_25p", () => new Power
+			void AssemblyPassive(string id, TriggerSource whose) => Passive(id, () => new Power
 			{
 				Trigger = new Trigger(TriggerType.DRAW)
 				{
-					TriggerSource = TriggerSource.ALL,
+					TriggerSource = whose,
 					Condition = new SelfCondition(p => p is Minion && p.Game.Step != Step.BEGIN_MULLIGAN),
 					SingleTask = new CustomTask((g, c, s, t, stack) => Assemble(t, s)),
 				},
 			});
+			AssemblyPassive("DALA_BOSS_25p", TriggerSource.ALL);
 			Enchantment(Toyification, () => new Power { Enchant = new Enchant(Effects.SetAttackHealth(1)) });
 			// Hoard of Toys (4): "Summon 1/1 copies of five random minions." Five random scripted minions of any class the run's
 			// generation filter allows for the caster, each with Toyification; fewer with less board room. Retail requires a board
@@ -376,6 +388,47 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Underbelly Rat (10/1): "When your hero dies, the eldest Underbelly Rat replaces your hero." No script of its own: the
 			// replacement is EncounterRules.ResolveUnderbellyRats, beside the hero forms.
 			BossCard(EncounterRules.UnderbellyRat, () => new CardDef());
+
+			// ================================================================ Heroic (the px powers; family 14's Heroic note)
+			// Equivalent Exchange (0) and Totemic Summons (1): the Normal text, cast by rule as the Normal power.
+			EquivalentExchange("DALA_BOSS_16px");
+			TotemicSummons("DALA_BOSS_18px");
+			// Lil' Eviscerate (1): the Normal text.
+			LilEviscerate("DALA_BOSS_19px");
+			// Stormswell (passive): "Your spells with Overload cast thrice." Two copies cast again on the same target.
+			Stormswell("DALA_BOSS_20px", 3);
+			// Shhh! (passive): "After a minion is summoned, Silence it." Either side's minion (the text names no side), never a
+			// permanent (an untouchable card), while it is still on its board.
+			Passive("DALA_BOSS_22px", () => new Power
+			{
+				Trigger = new Trigger(TriggerType.AFTER_SUMMON)
+				{
+					TriggerSource = TriggerSource.ALL_MINIONS,
+					Condition = new SelfCondition(p => p is Minion m && !m.Untouchable && !m.ToBeDestroyed && m.Zone == m.Controller.BoardZone),
+					SingleTask = new SilenceTask(EntityType.TARGET),
+				},
+			});
+			// Sharkbite (2): "Destroy a random damaged enemy minion."
+			Sharkbite("DALA_BOSS_23px", enemyOnly: true);
+			// Ar'ha's Call (0): the Normal text.
+			ArhasCallPower("DALA_BOSS_24px");
+			// Assembly (passive): "After you draw a minion, summon a 1/1 copy of it." The boss's own draws only.
+			AssemblyPassive("DALA_BOSS_25px", TriggerSource.FRIENDLY);
+			// Cold Water (passive): "After a minion attacks you, Freeze it." Every enemy minion whose attack on the boss's hero
+			// resolved, while it is still on its board (no once-a-turn limit).
+			Passive("DALA_BOSS_26px", () => new Power
+			{
+				Trigger = new Trigger(TriggerType.AFTER_ATTACK)
+				{
+					TriggerSource = TriggerSource.OP_MINIONS,
+					Condition = new SelfCondition(p => p.Game.CurrentEventData?.EventTarget is Hero h && h.Controller != p.Controller),
+					SingleTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						if (t is Minion m && m.Zone == m.Controller.BoardZone && !m.ToBeDestroyed && !m.IsDead)
+							ComplexTask.Freeze(EntityType.TARGET).Process(g, c, s, m, stack);
+					}),
+				},
+			});
 		}
 	}
 }

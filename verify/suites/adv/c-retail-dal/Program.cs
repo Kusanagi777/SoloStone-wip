@@ -8,7 +8,9 @@ using System.Text.Json;
 // (plan docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md).
 //   RD1  the shipped run definition (data/retail-adventures/dal-v1.json + buckets.json "The Dalaran Heist") parses, carries the
 //        research values and the owner's rulings of 2026-12-05 (Q1-Q14) and 2026-12-06 (F-1..F-15), and validates against the
-//        shared encounters with the errors Task 3 removes (Task 2)
+//        shared encounters (Task 2)
+//   RD2  boss content (Task 3): the data validates with no error, every admission lift is used and needed, and the shared data
+//        and the LOOT, GIL and TRL files are byte for byte the branch base's
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string dalJson = R("retail-adventures/dal-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -28,12 +30,9 @@ void Guard(string name, Action body)
     catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
 }
 
-// The open owner questions the file carries as provisional entries: plan Open O1 loot.weighting, O2 counters.reading, O6
-// bolan.missingRoom, and chunk 1's levelDecks.poolSizes (the placement of a pool boss's wiki sizes on its levels). Lowered
-// as rulings land.
-const int OpenQuestions = 4;
-// Validate's pool-size errors (a level's "Total cards" above the copies of the wiki pool, per mode): chunk 1 report O16.
-const int PoolSizeErrors = 76;
+// The open owner questions the file carries as provisional entries: plan Open O1 loot.weighting and O6 bolan.missingRoom
+// (O2's counter readings and chunk 1's O15 / O16 pool sizes were ruled by the owner on 2026-12-06). Lowered as rulings land.
+const int OpenQuestions = 2;
 string[] classes = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" };
 // Research section 1: the guest heroes (client GUEST_HERO) per class.
 var guest = new Dictionary<string, (int Id, string Hero)>
@@ -135,12 +134,13 @@ Guard("RD1", () =>
     {
         var u = unlocks[c.Class];
         string title = c.Class.Substring(0, 1) + c.Class.Substring(1).ToLowerInvariant();
-        return c.Power != basic[c.Class] || c.Powers.Count != 3
-            || c.Powers[0].Power != basic[c.Class] || c.Powers[0].Subkey != 0 || c.Powers[0].Value != 0
+        string engine = loot.FindClass(c.Class).Power;
+        return c.Power != engine || c.ClientPower != basic[c.Class] || c.Powers.Count != 3
+            || c.Powers[0].Power != engine || c.Powers[0].ClientPower != basic[c.Class] || c.Powers[0].Subkey != 0 || c.Powers[0].Value != 0
             || c.Powers[1].Power != "DALA_" + title + "_HP1" || c.Powers[1].Subkey != u.Item1 || c.Powers[1].Value != u.Item2 || c.Powers[1].Counter == null
             || c.Powers[2].Power != "DALA_" + title + "_HP2" || c.Powers[2].Subkey != u.Item3 || c.Powers[2].Value != u.Item4 || c.Powers[2].Counter == null;
     }).Select(c => c.Class).ToList();
-    Check("RD1.4 powers: the basic power free (subkey 0), DALA_<Class>_HP1 / HP2 on subkeys 314-331 at research section 3's values; 18 counters, each with a reading",
+    Check("RD1.4 powers: the basic power free (subkey 0; the engine's power as loot-v1.json, the client's HERO_xxbp beside it: owner 2026-12-06 O17), DALA_<Class>_HP1 / HP2 on subkeys 314-331 at research section 3's values; 18 counters, each with a reading",
         badPowers.Count == 0 && d.Counters.Count == 18 && d.Classes.SelectMany(c => c.Powers).Where(p => p.Subkey != 0).Select(p => p.Counter).Distinct().Count() == 18
             && d.Counters.Values.All(x => !string.IsNullOrEmpty(x.Reading)),
         string.Join(",", badPowers));
@@ -272,36 +272,11 @@ Guard("RD1", () =>
         string.Join(",", owed.Select(o => o.Id)));
 
     var unresolved = d.SourceRefs.Where(r => r.Value == null || !d.Sources.ContainsKey(r.Value)).Select(r => r.Key + "->" + r.Value).ToList();
-    Check("RD1.11 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, counters.reading, bolan.missingRoom, levelDecks.poolSizes); every source reference resolves to a URL, a client row or an owner ruling",
+    Check("RD1.11 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bolan.missingRoom); every source reference resolves to a URL, a client row or an owner ruling",
         d.Provisional.Count == OpenQuestions
-            && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "counters.reading", "bolan.missingRoom", "levelDecks.poolSizes" })
+            && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bolan.missingRoom" })
             && unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource),
         string.Join(" | ", d.Provisional.Select(p => p.Path)) + " " + string.Join("; ", unresolved));
-
-    // RD1.12: Validate's errors, pinned by kind. Task 3 removes the first group (scripts the px powers and BRMA01_3, lifts the
-    // retail and Heroic list cards the combined mode's table refuses for a boss). The second group needs an owner ruling
-    // (chunk 1 report O15-O17): pool sizes above the wiki pool's copies, Akazamzarak's level-1 size, the client's basic
-    // Hero Power ids the engine lacks.
-    var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
-    var notImplemented = errors.Select(e => System.Text.RegularExpressions.Regex.Match(e, @": (\S+) is not implemented in the engine$"))
-        .Where(m => m.Success).Select(m => m.Groups[1].Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
-    var notAdmitted = errors.Select(e => System.Text.RegularExpressions.Regex.Match(e, @": (\S+) is not admitted for a boss "))
-        .Where(m => m.Success).Select(m => m.Groups[1].Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
-    var poolSizes = errors.Where(e => e.Contains(" copies of the ")).ToList();
-    var noSize = errors.Where(e => e.Contains(": a pool with no size for its level ")).ToList();
-    var noCard = errors.Select(e => System.Text.RegularExpressions.Regex.Match(e, @"^class \w+ power: (\S+) is not an engine card$"))
-        .Where(m => m.Success).Select(m => m.Groups[1].Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
-    var other = errors.Where(e => !e.EndsWith(" is not implemented in the engine", StringComparison.Ordinal) && !e.Contains(" is not admitted for a boss ")
-        && !e.Contains(" copies of the ") && !e.Contains(": a pool with no size for its level ") && !e.EndsWith(" is not an engine card", StringComparison.Ordinal)).ToList();
-    var wantNotImplemented = px.Values.Concat(new[] { "BRMA01_3" }).OrderBy(x => x, StringComparer.Ordinal).ToList();
-    var wantNotAdmitted = new[] { "BOT_402", "DAL_554", "GIL_116", "GIL_130", "ICC_086", "KAR_037", "KAR_096", "LOOT_217" };
-    Check("RD1.12 Validate (clientKnows _ => true) reports, for Task 3, the 47 px powers and BRMA01_3 as not implemented and 8 list cards as not admitted for a boss; for the owner (O15-O17), "
-        + PoolSizeErrors + " pool sizes above the wiki pool's copies, Akazamzarak's level 1 without a size and the basic powers HERO_02/03/04/05/06/07/09bp; nothing else",
-        notImplemented.SequenceEqual(wantNotImplemented) && notAdmitted.SequenceEqual(wantNotAdmitted) && poolSizes.Count == PoolSizeErrors
-            && noSize.Count == 1 && noSize[0].StartsWith("level deck dala_03_akazamzarak: ", StringComparison.Ordinal) && noSize[0].EndsWith(" level 1", StringComparison.Ordinal)
-            && noCard.SequenceEqual(new[] { "HERO_02bp", "HERO_03bp", "HERO_04bp", "HERO_05bp", "HERO_06bp", "HERO_07bp", "HERO_09bp" }) && other.Count == 0,
-        "not implemented " + notImplemented.Count + ", not admitted " + string.Join(",", notAdmitted) + ", pool sizes " + poolSizes.Count + ", no size "
-            + string.Join(",", noSize) + ", no card " + string.Join(",", noCard) + ", other: " + string.Join(" | ", other.Take(8)));
 
     // RD1.13 negatives, each on its own in-memory copy; LOOT, GIL and TRL validate as their own suites pin (no error).
     var bad1 = Load();
@@ -321,6 +296,56 @@ Guard("RD1", () =>
                 && x.ExtraEncounters.Count == 0 && x.Counters.Count == 0 && x.Provenance == null && x.SaveKeys == null
                 && x.ServerKeyName(x.ModeId) == "ADVENTURE_DATA_SERVER_" + x.Id && x.ClientKeyName(x.ModeId) == "ADVENTURE_DATA_CLIENT_" + x.Id),
         string.Join(" | ", others.Select(x => x.Item1 + ": " + string.Join("; ", x.Errors.Take(3)))));
+});
+
+// ------------------------------------------------------------ RD2 boss content (Task 3)
+Guard("RD2", () =>
+{
+    var d = Load();
+    var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
+    Check("RD2.1 Validate (clientKnows _ => true) reports no error: the 47 px powers and BRMA01_3 scripted, the refused list cards lifted, the pool sizes of owner 2026-12-06 O15 / O16, the basic powers mapped (O17)",
+        errors.Count == 0, errors.Count + ": " + string.Join(" | ", errors.Take(8)));
+
+    // Every lift is used (a card of a level deck or a Heroic boss power) and scoped to the boss; the px powers are all lifted;
+    // a lift is needed or a px power: without the lifts, the not-admitted errors name exactly the lifted cards that are not px.
+    var used = new HashSet<string>(d.LevelDecks.Values.SelectMany(x => x.Normal.Concat(x.Heroic)).Select(x => x.Id).Concat(d.Heroic.BossPowers.Values), StringComparer.Ordinal);
+    var lifts = d.AdmissionLifts.Select(l => l.Id).ToList();
+    var unused = lifts.Where(id => !used.Contains(id)).ToList();
+    var bare = Load();
+    bare.AdmissionLifts.Clear();
+    var refused = RetailAdventureValidator.Validate(bare, shared, _ => true)
+        .Select(e => System.Text.RegularExpressions.Regex.Match(e, @": (\S+) is not admitted for a boss ")).Where(m => m.Success).Select(m => m.Groups[1].Value)
+        .Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
+    var pxLifts = d.Heroic.BossPowers.Values.OrderBy(x => x, StringComparer.Ordinal).ToList();
+    var otherLifts = lifts.Where(id => !pxLifts.Contains(id)).OrderBy(x => x, StringComparer.Ordinal).ToList();
+    Check("RD2.2 every admission lift is a boss lift used by a level deck or a Heroic boss power; the 47 px powers are lifted; the other lifts are exactly the list cards the combined mode's table refuses for a boss",
+        unused.Count == 0 && d.AdmissionLifts.All(l => l.Scope == RetailAdventureData.LiftBoss) && pxLifts.Count == 47 && pxLifts.All(lifts.Contains)
+            && lifts.Distinct().Count() == lifts.Count && refused.Where(id => !pxLifts.Contains(id)).SequenceEqual(otherLifts),
+        "unused " + string.Join(",", unused) + "; refused without lifts " + string.Join(",", refused.Where(id => !pxLifts.Contains(id))) + "; lifted " + string.Join(",", otherLifts));
+
+    // The branch base's bytes (wip/retail-dal 669d3d5), line ends normalized: the combined mode's data and the other retail files.
+    var baseHashes = new Dictionary<string, string>
+    {
+        ["dungeon-run/catalog-v1.json"] = "bb6d82a90fbd5ce890764a249790770b65d90e3bf530923b6c85b74bf1a2474a",
+        ["dungeon-run/encounters-v1.json"] = "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5",
+        ["dungeon-run/pool-v1.json"] = "a7c7a59a6b39b8344e884306454c93dd7ac092c22e2189a1a0fde8e31c0100d2",
+        ["dungeon-run/run-v1.json"] = "06aff301eb5cc86521ccf0e6b223d23f582f4f8a16222343fbf50457c8d11d7a",
+        ["dungeon-run/schedule-v1.json"] = "834914a6503247fc17fe5ed3f1c585c4cfaea9c6ea284272ad408942ae2ff851",
+        ["dungeon-run/tavern-v1.json"] = "82e90c87679c8e306c5e0f491c7401adff5921c53cac39db06cb59028dcf03ae",
+        ["retail-adventures/loot-v1.json"] = "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a",
+        ["retail-adventures/gil-v1.json"] = "a315cf8db3bc7399a5a6cb793b2552b2e001dc8868cbc9778071512adde51045",
+        ["retail-adventures/trl-v1.json"] = "f2fc8614b4e70a961a1bfc5d533f350cd84dea079d0eb0be91557eb355659d78",
+    };
+    string Sha(string f)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(VerifyPaths.Data, f)).Where(b => b != (byte)'\r').ToArray();
+        return string.Concat(System.Security.Cryptography.SHA256.HashData(bytes).Select(b => b.ToString("x2")));
+    }
+    var files = Directory.GetFiles(Path.Combine(VerifyPaths.Data, "dungeon-run"), "*.json").Select(f => "dungeon-run/" + Path.GetFileName(f))
+        .Concat(new[] { "retail-adventures/loot-v1.json", "retail-adventures/gil-v1.json", "retail-adventures/trl-v1.json" }).OrderBy(f => f, StringComparer.Ordinal).ToList();
+    var changed = files.Where(f => !baseHashes.TryGetValue(f, out var want) || Sha(f) != want).ToList();
+    Check("RD2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json and trl-v1.json are the branch base's bytes (SHA-256)",
+        changed.Count == 0 && files.Count == baseHashes.Count, string.Join(",", changed));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

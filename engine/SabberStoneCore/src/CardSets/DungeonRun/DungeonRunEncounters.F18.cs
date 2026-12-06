@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Actions;
+using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
@@ -161,8 +163,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Dagg Cruelmight (DALA_BOSS_63h)
 			// Bully (2): "Deal $2 damage to a damaged minion." Either board; a hero power, so no Spell Damage.
-			Power("DALA_BOSS_63p", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_DAMAGED_TARGET },
-				() => new DamageTask(2, EntityType.TARGET));
+			void Bully(string id, int damage) => Power(id, new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_DAMAGED_TARGET },
+				() => new DamageTask(damage, EntityType.TARGET));
+			Bully("DALA_BOSS_63p", 2);
 
 			// ---------------- Banker Biggs (DALA_BOSS_64h)
 			// Invest! (4): "Return a friendly minion to your hand. Give it +4/+4." The bounce is the engine's (its enchantments are
@@ -195,7 +198,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Lilayell Suntear (DALA_BOSS_68h)
 			// Mini Portal (passive): "After you cast a spell, summon a random 1-cost minion." Any class, behind the run's generation
 			// filter for the boss; nothing with a full board.
-			Passive("DALA_BOSS_68p", () => new Power
+			void MiniPortal(string id) => Passive(id, () => new Power
 			{
 				Trigger = new Trigger(TriggerType.AFTER_CAST)
 				{
@@ -207,6 +210,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					}),
 				},
 			});
+			MiniPortal("DALA_BOSS_68p");
 
 			// ---------------- Sky Captain Smiggs (DALA_BOSS_70h)
 			// Bombardment (2): "Deal $2 damage to all minions. Takes 2 turns to reload." Both boards, no Spell Damage. No play
@@ -215,20 +219,27 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// (the boss's turn after next). That length is the engine's reading of "2 turns" (no data settles it), and the reload
 			// holds only this power, not every hero power of its holder as a player enchantment would (the engine's choice, kept;
 			// it differs only for a holder of two powers). The boss's AI presses it only while a minion is on a board.
-			Add("DALA_BOSS_70p", EncounterCardKind.Power, () => new CardDef(new Power
+			void Bombardment(string id, int damage, bool enemyOnly)
 			{
-				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				IEnumerable<Minion> Hit(Controller c) => enemyOnly ? Touchable(c.Opponent) : Touchable(c).Concat(Touchable(c.Opponent));
+				Add(id, EncounterCardKind.Power, () => new CardDef(new Power
 				{
-					if (s is HeroPower power) power[GameTag.TAG_SCRIPT_DATA_NUM_1] = g.Turn;
-					foreach (Minion m in Touchable(c).Concat(Touchable(c.Opponent)).ToList())
-						new DamageTask(2, EntityType.TARGET).Process(g, c, s, m, stack);
-				}),
-			}), card => card.PlayAvailabilityPredicate += BombardmentLoaded);
-			Policy("DALA_BOSS_70p", worth: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
+					PowerTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						if (s is HeroPower power) power[GameTag.TAG_SCRIPT_DATA_NUM_1] = g.Turn;
+						foreach (Minion m in Hit(c).ToList())
+							new DamageTask(damage, EntityType.TARGET).Process(g, c, s, m, stack);
+					}),
+				}), card => card.PlayAvailabilityPredicate += BombardmentLoaded);
+				Policy(id, worth: c => Hit(c).Any());
+			}
+			Bombardment("DALA_BOSS_70p", 2, enemyOnly: false);
 
 			// ---------------- Anarii Duskgrove (DALA_BOSS_71h)
 			// Summon Protectors (2): "Summon a 2/2 Treant with Taunt." It needs a free board slot (36393: REQ_NUM_MINION_SLOTS 1).
-			Power("DALA_BOSS_71p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new SummonTask(ProtectorTreant));
+			void SummonProtectors(string id, int count) => Power(id, new[] { PlayReq.REQ_NUM_MINION_SLOTS },
+				() => count == 1 ? new SummonTask(ProtectorTreant) : ComplexTask.Create(Enumerable.Range(0, count).Select(_ => (ISimpleTask)new SummonTask(ProtectorTreant)).ToArray()));
+			SummonProtectors("DALA_BOSS_71p", 1);
 
 			// ---------------- Kazamon Steelskin (DALA_BOSS_72h)
 			// Steelskin (passive): "You can't damage yourself." The power's SelfDamageImmune tag (EncounterRules.PreventsSelfDamage).
@@ -242,8 +253,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Kara Stamper (DALA_BOSS_74h)
 			// Soul Weave (3): "Discard a card. Summon a random minion of the same cost." Needs a free board slot (36393:
 			// REQ_NUM_MINION_SLOTS 1); with an empty hand it does nothing, and the boss's AI presses it only while it holds a card.
-			Power("DALA_BOSS_74p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) => SoulWeave(g, c, s)),
+			void SoulWeavePower(string id) => Power(id, new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) => SoulWeave(g, c, s)),
 				worth: c => c.HandZone.Count > 0);
+			SoulWeavePower("DALA_BOSS_74p");
 
 			// ================================================================ the Heist finale
 			// ---------------- Magistrix Norroa (DALA_BOSS_43h)
@@ -275,18 +287,66 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Archmage Kalec (DALA_BOSS_69h)
 			// Dragonwrath (2): "Give your Hero Spell Damage +1." The hero's own Spell Damage (the controller's Spell Damage counts
 			// it), for the rest of the match, cumulative.
-			Power("DALA_BOSS_69p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void Dragonwrath(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				int own = c.Hero.NativeTags.TryGetValue(GameTag.SPELLPOWER, out int v) ? v : 0;
 				c.Hero[GameTag.SPELLPOWER] = own + 1;
 			}));
+			Dragonwrath("DALA_BOSS_69p");
 
 			// ---------------- Archmage Khadgar (DALA_BOSS_60h)
 			// Summon Elemental (3): "Summon a 2/3 Elemental. It copies your spells." The Kirin Tor Elemental; a free slot needed
 			// (36393: REQ_NUM_MINION_SLOTS 1).
-			Power("DALA_BOSS_60p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new SummonTask(KirinTorElemental));
+			void SummonElemental(string id) => Power(id, new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new SummonTask(KirinTorElemental));
+			SummonElemental("DALA_BOSS_60p");
 			// Kirin Tor Elemental: "Your spells cast an additional time." (its controller's spells: RecastRules).
 			BossCard(KirinTorElemental, () => new CardDef(new Power { Trigger = ElementalRecast() }));
+
+			// ================================================================ Heroic (the px powers; family 14's Heroic note)
+			// Summon Elemental (2): the Normal text.
+			SummonElemental("DALA_BOSS_60px");
+			// Darken (passive): "Your opponent's minions have -1 Attack." An aura on the opponent's board (Darkened, DALA_BOSS_62ex).
+			Passive("DALA_BOSS_62px", () => new Power { Aura = new Aura(AuraType.OP_BOARD, "DALA_BOSS_62ex") });
+			Enchantment("DALA_BOSS_62ex", () => new Power { Enchant = new Enchant(Effects.Attack_N(-1)) });
+			// Bully (2): "Deal 4 damage to a damaged minion."
+			Bully("DALA_BOSS_63px", 4);
+			// Invest! (2): "Return a friendly minion to your hand, then give it +4/+4 and copy it." The bounce, Capital Gains in hand,
+			// then a copy of the buffed card added to the hand (nothing with a full hand); the boss's AI presses it only while its
+			// hand has room.
+			Power("DALA_BOSS_64px", aFriendlyMinion, () => new CustomTask((g, c, s, t, stack) =>
+			{
+				if (!(t is Minion m) || m.Controller != c) return;
+				new ReturnHandTask(EntityType.TARGET).Process(g, c, s, m, stack);
+				if (m.Zone != c.HandZone) return;
+				Generic.AddEnchantmentBlock(g, Cards.FromId(CapitalGains), (IPlayable)s, m);
+				new CopyTask(EntityType.TARGET, Zone.HAND).Process(g, c, s, m, stack);
+			}), worth: c => !c.HandZone.IsFull);
+			// Mega Portal (passive): "After you cast a spell, summon a random minion of the same Cost." The Cost the spell had in hand
+			// when it was cast (the Summons anomaly's reading, DALA_851); any class, behind the run's generation filter for the boss.
+			Passive("DALA_BOSS_68px", () => new Power
+			{
+				Trigger = new Trigger(TriggerType.AFTER_CAST)
+				{
+					TriggerSource = TriggerSource.FRIENDLY,
+					SingleTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						if (!(t is Spell spell) || g.State == State.COMPLETE) return;
+						int cost = Math.Max(0, spell[GameTag.TAG_LAST_KNOWN_COST_IN_HAND]);
+						SummonRandom(g, c, s, RuleMinions(g, c, s, "cost" + cost, card => card.Cost == cost));
+					}),
+				},
+			});
+			// Dragonwrath (1): the Normal text.
+			Dragonwrath("DALA_BOSS_69px");
+			// Bombardment (2): "Deal 3 damage to all enemy minions. Takes 2 turns to reload." The Normal reload.
+			Bombardment("DALA_BOSS_70px", 3, enemyOnly: true);
+			// Summon Protectors (3): "Summon two 2/2 Treants with Taunt."
+			SummonProtectors("DALA_BOSS_71px", 2);
+			// Earthmother's Rage (2): "Give a friendly minion Mega-Windfury." (Earthmother's Rancor, DALA_BOSS_73ex)
+			Power("DALA_BOSS_73px", aFriendlyMinion, () => new AddEnchantmentTask("DALA_BOSS_73ex", EntityType.TARGET));
+			Enchantment("DALA_BOSS_73ex", () => new Power { Enchant = new Enchant(new Effect(GameTag.MEGA_WINDFURY, EffectOperator.SET, 1)) });
+			// Soul Weave (0): the Normal text.
+			SoulWeavePower("DALA_BOSS_74px");
 		}
 	}
 }
