@@ -578,6 +578,12 @@ public sealed class NativeMatch
     // A retail adventure fight's boss card back (AdventureData.BossCardBack, client map §G), or null: the usual choice.
     private readonly int? runBossCardBack;
 
+    /// <summary>
+    /// The client mission (SCENARIO id) the staged match reports (GameMgr m_nextMissionId), or 0 for none: the retail Heist's tavern
+    /// visit reports its tavern scenario so the client builds its DALA_Tavern mission (DAL map section G.2); every other match 0.
+    /// </summary>
+    internal int RunMissionId { get; set; }
+
     internal NativeMatch(Action<int, IProtoBuf> send, RunMatchPlan plan, DungeonRunBossPilot boss, int seed, int deckMax = DungeonRun.LegacyDeckMax,
         int? bossCardBack = null) : this(send)
     {
@@ -590,7 +596,9 @@ public sealed class NativeMatch
         // A schedule's "bossDeck" (DungeonRun.SizeBossDeck) cuts a boss deck to its floor's size, so a run boss holds 10 to 30.
         // The retail Heist: Commander Bolan (a plan with quests) holds no deck at all (owner 2026-12-06; DAL map section H).
         bool questBoss = (plan.BossQuests?.Count ?? 0) > 0;
-        if (plan.BossDeck == null || plan.BossDeck.Any(card => card == null)
+        // Bob's tavern (the retail Heist, DAL map section G): the host has no deck and the plan no boss (RunMatchPlan.Tavern).
+        bool tavern = plan.Tavern != null;
+        if (tavern ? plan.Tavern.Host == null : plan.BossDeck == null || plan.BossDeck.Any(card => card == null)
             || (questBoss ? plan.BossDeck.Count != 0
                 : plan.EncounterDeck ? plan.BossDeck.Count < 10 || plan.BossDeck.Count > 60 : plan.BossDeck.Count < DungeonRun.MinBossDeck || plan.BossDeck.Count > 30))
             throw new ArgumentException(questBoss ? "A quest boss's deck must be empty." : plan.EncounterDeck ? "An encounter's deck must hold 10 to 60 cards." : "Boss deck must hold " + DungeonRun.MinBossDeck + " to 30 cards.", nameof(plan));
@@ -850,7 +858,7 @@ public sealed class NativeMatch
         EngineCard botHero = ResolveHero(DebugScenario?.NpcSkin != null ? HeroSkinData.All[DebugScenario.NpcSkin].BaseHero
             : ordinaryBotHero.Id);
         var humanCards = playerCards == null ? BuildDeck() : new List<EngineCard>(playerCards);
-        var botCards = runPlan != null ? new List<EngineCard>(runPlan.BossDeck) : opponentDeck == null ? BuildDeck() : opponentDeck.Build();
+        var botCards = runPlan != null ? new List<EngineCard>(runPlan.BossDeck ?? new List<EngineCard>()) : opponentDeck == null ? BuildDeck() : opponentDeck.Build();
         int firstPlayer = StartingPlayer ?? StableSeed.MatchFirstPlayer(seed);
 #if MATCH_TESTS
         // Preserve legacy fixtures' exact raw StartPlayer; production-path seat tests clear the fixture override.
@@ -954,6 +962,18 @@ public sealed class NativeMatch
         EngineStartCount = initialCards.Length;
         ObserveRewardHistory(Game.PowerHistory.Last);
         SendHistory(Game.PowerHistory.Last);
+
+        if (runPlan?.Tavern != null)
+        {
+            // Bob's tavern (DAL map section G; engine DungeonRunSetup.ConfigureTavern): no mulligan, the game already began its
+            // main phase with the run player to act (the client's tavern mission shows its own intro instead of a mulligan).
+            if (Game.Player1.Choice != null || Game.Player2.Choice != null || Game.CurrentPlayer != Game.Player1)
+                throw new InvalidOperationException("The tavern visit did not start with the run player to act.");
+            rewardPlayStartedAt = RewardClock();
+            RecordedAction("main-begin");
+            DriveUntilHumanInput();
+            return;
+        }
 
         if (Game.Player2.Choice == null || Game.Player2.Choice.ChoiceType != ChoiceType.MULLIGAN)
             throw new InvalidOperationException("Bot mulligan was not created.");

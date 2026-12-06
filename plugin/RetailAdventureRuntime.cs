@@ -26,6 +26,9 @@ internal static class RetailAdventureRuntime
         // Rumble Run (plan docs/superpowers/plans/2026-12-05-rumble-run-retail.md Task 11; TRL client map
         // docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md).
         ["TRL"] = "SoloStone.Retail.trl-v1.json",
+        // The Dalaran Heist, Normal (mode 5) and Heroic (mode 7) (plan docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md
+        // Task 16; DAL client map docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md).
+        ["DALARAN"] = "SoloStone.Retail.dal-v1.json",
     };
     internal const string BucketsResource = "SoloStone.Retail.buckets.json";
 
@@ -94,6 +97,11 @@ internal static class RetailAdventureRuntime
                         if (!ClientBridge.NativeCardBackKnown(data.BossCardBack)) errors.Add("boss card back " + data.BossCardBack + " is unknown to the client");
                         if (data.Rewards?.CardBack != null && !ClientBridge.NativeCardBackKnown(data.Rewards.CardBack.Id))
                             errors.Add("reward card back " + data.Rewards.CardBack.Id + " is unknown to the client");
+                        // The Heist's Heroic mode: its own boss card back (169) and reward card back (DAL map §J).
+                        if (data.Heroic != null && !ClientBridge.NativeCardBackKnown(data.Heroic.BossCardBack))
+                            errors.Add("Heroic boss card back " + data.Heroic.BossCardBack + " is unknown to the client");
+                        if (data.Heroic?.CardBack != null && !ClientBridge.NativeCardBackKnown(data.Heroic.CardBack.Id))
+                            errors.Add("Heroic reward card back " + data.Heroic.CardBack.Id + " is unknown to the client");
                         if (errors.Count == 0) loadedRules[entry.Key] = new RetailRun(data, shared);
                     }
                 }
@@ -234,6 +242,8 @@ internal static class RetailAdventureRuntime
         // A shrine adventure (Rumble Run) starts its runs from the picked shrine (StartFight, TRL map §C.3), never from a class
         // tray or adventurer picker: such a run would hold no shrine and no starter.
         if (run.Data.HasShrines) return "Choose a shrine first.";
+        // A chapter adventure (the Heist) starts its runs from the locked-in loadout (StartFight, DAL map §B-§D).
+        if (run.Data.HasChapters) return "Choose a chapter, a deck and a Hero Power first.";
         try
         {
             var record = Record(adventure, mode);
@@ -268,7 +278,8 @@ internal static class RetailAdventureRuntime
                 return;
             }
             var state = record.Run ?? throw new InvalidOperationException("No run in progress.");
-            if (kind == RetailKeys.PickTreasure) run.PickTreasure(state, index);
+            if (kind == RetailKeys.PickReward) run.PickReward(state, index);
+            else if (kind == RetailKeys.PickTreasure) run.PickTreasure(state, index);
             else if (kind == RetailKeys.PickLoot) run.PickLoot(state, index);
             else throw new ArgumentException("Unknown pick kind " + kind + ".");
         });
@@ -294,6 +305,101 @@ internal static class RetailAdventureRuntime
             if (r.Run == null || !r.Run.Active) RetailProgressRules.EnsureShrineOffer(run.Data, r.Progress, seed);
         });
         Log?.Invoke(adventure + " shrine offer drawn seed=" + seed + ": " + string.Join(",", Record(adventure, mode)?.Progress?.ShrineOffer ?? new List<string>()));
+    }
+
+    // ------------------------------------------------------------------ the Heist's loadout (DAL map §B-§E)
+
+    /// <summary>
+    /// A chapter adventure with no run in progress: the anomaly preview the chapter book shows (DAL map §E.3, subkey 392), drawn on a
+    /// random seed and committed when the record holds none, before the driver writes the no-run keys. The client saves its toggle
+    /// (246) only at lock-in, so the preview is drawn whatever the stored toggle says (Open O9, provisional: it is kept until a run
+    /// with the toggle on uses it). Nothing for any other adventure.
+    /// </summary>
+    internal static void EnsureAnomalyPreview(string adventure, int mode)
+    {
+        var run = Rules(adventure);
+        if (run?.Data.HasChapters != true || run.Data.Anomaly == null) return;
+        var record = Record(adventure, mode);
+        if (record == null || record.Run != null && record.Run.Active || record.Progress?.AnomalyPreview != null) return;
+        long seed = DungeonRunRuntime.RandomSeed();
+        Mutate(s =>
+        {
+            var r = s.For(adventure, mode);
+            if (r.Run != null && r.Run.Active) return;
+            if (r.Progress == null) r.Progress = new RetailProgress();
+            bool on = r.Progress.AnomalyOn;
+            r.Progress.AnomalyOn = true;
+            try { RetailProgressRules.EnsureAnomaly(run.Data, r.Progress, seed); }
+            finally { r.Progress.AnomalyOn = on; }
+        });
+        Log?.Invoke(adventure + "/" + mode + " anomaly preview drawn seed=" + seed + ": " + Record(adventure, mode)?.Progress?.AnomalyPreview);
+    }
+
+    /// <summary>
+    /// Keeps one of a chapter adventure's lock-in writes (RetailDriverRules.KeepSelection: 239, 238, 237, 236, 246) on the mode's
+    /// record, committed; returns what changed ("" for nothing). <paramref name="cardIdOf"/> names a Hero Power's dbId.
+    /// </summary>
+    internal static string KeepSelection(string adventure, int mode, string subkey, long value, Func<long, string> cardIdOf)
+    {
+        var run = Rules(adventure);
+        if (run?.Data.HasChapters != true) return "";
+        string changed = "";
+        Mutate(s =>
+        {
+            var r = s.For(adventure, mode);
+            if (r.Progress == null) r.Progress = new RetailProgress();
+            changed = RetailDriverRules.KeepSelection(run.Data, mode, r.Progress, subkey, value, cardIdOf);
+        });
+        if (changed.Length > 0) Log?.Invoke(adventure + "/" + mode + " loadout " + changed);
+        return changed;
+    }
+
+    /// <summary>The Normal record's progress of a chapter adventure (the Heroic gate reads it), or null.</summary>
+    internal static RetailProgress NormalProgress(string adventure)
+    {
+        var run = Rules(adventure);
+        return run == null ? null : Record(adventure, run.Data.ModeId)?.Progress;
+    }
+
+    /// <summary>The Heroic record's progress of a chapter adventure, or null.</summary>
+    internal static RetailProgress HeroicProgress(string adventure)
+    {
+        var run = Rules(adventure);
+        return run?.Data.Heroic == null ? null : Record(adventure, run.Data.Heroic.ModeId)?.Progress;
+    }
+
+    /// <summary>Whether the mode's locked-in loadout starts a run (RetailDriverRules.LoadoutReady; Heroic reads the Normal record's chapters).</summary>
+    internal static bool LoadoutReady(string adventure, int mode)
+    {
+        var run = Rules(adventure);
+        if (run?.Data.HasChapters != true) return false;
+        return RetailDriverRules.LoadoutReady(run.Data, mode, Record(adventure, mode)?.Progress, NormalProgress(adventure), UnlockEverythingOn);
+    }
+
+    /// <summary>
+    /// Whether the Heroic mode of a chapter adventure opens (DAL map §A.2: a Heroic chapter needs its wing at progress 2): a chapter
+    /// won in Normal, or [Adventures] UnlockEverything. False for an adventure without a Heroic mode.
+    /// </summary>
+    internal static bool HeroicOpen(string adventure)
+    {
+        var run = Rules(adventure);
+        if (run?.Data.Heroic == null || !run.Data.HasChapters) return false;
+        var normal = NormalProgress(adventure);
+        return run.Data.Chapters.Any(c => RetailProgressRules.HeroicChapterOpen(normal, c.Chapter, UnlockEverythingOn));
+    }
+
+    /// <summary>The adventure's save key names of every mode it carries (the Heist's Heroic mode has its own pair, DAL map facts).</summary>
+    internal static IEnumerable<string> KeyNames(string adventure)
+    {
+        var d = Rules(adventure)?.Data;
+        var names = new List<string> { "ADVENTURE_DATA_SERVER_" + adventure, "ADVENTURE_DATA_CLIENT_" + adventure };
+        if (d != null)
+            foreach (int mode in new[] { d.ModeId, d.Heroic?.ModeId ?? d.ModeId })
+            {
+                names.Add(d.ServerKeyName(mode));
+                names.Add(d.ClientKeyName(mode));
+            }
+        return names.Distinct(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -334,8 +440,16 @@ internal static class RetailAdventureRuntime
         return run?.Data.FinalChallenge != null && run.Data.FinalChallenge.ModeId == mode ? new RetailFinalChallenge(run) : null;
     }
 
-    /// <summary>The record mode that holds the adventure's run, progress and client writes: the data's own mode.</summary>
-    internal static int RunMode(string adventure, int mode) => Rules(adventure)?.Data.ModeId ?? mode;
+    /// <summary>
+    /// The record mode that holds the adventure's run, progress and client writes: the data's own mode (GIL's Final Challenge shares
+    /// the run mode's client key); the Heist's Heroic mode has its own record and client key (DAL map facts: keys 344 / 345).
+    /// </summary>
+    internal static int RunMode(string adventure, int mode)
+    {
+        var d = Rules(adventure)?.Data;
+        if (d == null) return mode;
+        return d.IsHeroicMode(mode) ? mode : d.ModeId;
+    }
 
     /// <summary>
     /// Whether the adventure's Final Challenge opens: its gate on the run record's progress (owner Q7: a won run with every
@@ -373,6 +487,8 @@ internal static class RetailAdventureRuntime
         internal DungeonRunBossPilot Boss;
         internal int Seed, DeckMax;
         internal int? BossCardBack;
+        // The client mission the match reports (NativeMatch.RunMissionId): a Heist tavern visit's scenario, else 0.
+        internal int MissionId;
         internal Action OnStaged;
     }
 
@@ -420,6 +536,40 @@ internal static class RetailAdventureRuntime
             }
             catch (Exception failure) { return "The run could not start: " + failure.Message; }
         }
+        else if (Rules(adventure)?.Data.HasChapters == true)
+        {
+            // A chapter adventure (the Heist, DAL map §B-§D): Play with no run and a complete loadout starts its run
+            // (RetailProgressRules.StartHeistRun: the chapter, deck, power and anomaly), then round 1 below. The loadout is cleared
+            // with it, so the visit after the run opens the chapter book again (DAL map §B.2). A refusal below leaves the new run at
+            // its pre-match, which the next Play reuses.
+            try
+            {
+                var rules = Rules(adventure);
+                var record = Record(adventure, mode) ?? throw new InvalidOperationException("No profile is open.");
+                if (record.Run == null)
+                {
+                    if (!LoadoutReady(adventure, mode))
+                        return rules.Data.IsHeroicMode(mode) && record.Progress?.Loadout != null
+                            && !RetailProgressRules.HeroicChapterOpen(NormalProgress(adventure), record.Progress.Loadout.Chapter, UnlockEverythingOn)
+                            ? "This Heroic chapter is locked: win it in Normal first."
+                            : "Choose a chapter, an unlocked deck and an unlocked Hero Power first.";
+                    long seed = DungeonRunRuntime.RandomSeed();
+                    bool heroic = rules.Data.IsHeroicMode(mode);
+                    RetailRunState state = null;
+                    Mutate(s =>
+                    {
+                        var r = s.For(adventure, mode);
+                        state = RetailProgressRules.StartHeistRun(rules, r.Progress, heroic, seed);
+                        r.Progress.Loadout = null;
+                        r.Run = state;
+                    });
+                    Log?.Invoke(adventure + "/" + mode + " new run class=" + state.Class + " chapter=" + state.Chapter + " deck=" + state.DeckId
+                        + " power=" + state.Power + " anomaly=" + (state.Anomaly ?? "none") + " seed=" + seed + " bosses=" + string.Join(",", state.Bosses));
+                }
+                else if (!record.Run.Active) return "This run has ended.";
+            }
+            catch (Exception failure) { return "The run could not start: " + failure.Message; }
+        }
         lock (FightGate) { fightAdventure = adventure; fightMode = mode; }
         string refusal = LocalLadder.StartRetailRun();
         if (refusal != null) Log?.Invoke(adventure + " fight refused: " + refusal);
@@ -436,8 +586,10 @@ internal static class RetailAdventureRuntime
         var state = Record(adventure, mode)?.Run ?? throw new InvalidOperationException("No run in progress.");
         if (state.Phase != RetailPhase.PreMatch) throw new InvalidOperationException("The run is not ready for a fight (" + state.Phase + ").");
         var fc = FinalChallenge(adventure, mode);
+        // A Heist tavern visit (RetailRun.BuildPlan routes it to BuildTavernPlan; DAL map §G): the host stands in for the boss.
+        var tavern = fc == null ? state.Tavern : null;
         var plan = fc != null ? fc.BuildPlan(state) : run.BuildPlan(state);
-        var boss = fc != null ? run.Shared.Data.Boss(fc.Data.Encounter) : run.CurrentBossRow(state);
+        var boss = fc != null ? run.Shared.Data.Boss(fc.Data.Encounter) : tavern != null ? TavernHost(tavern) : run.CurrentBossRow(state);
         var pilot = DungeonRunBossPilot.Build(boss, plan, run.Shared.Data, runClasses: new[] { state.Class });
         int seed = RetailRun.MatchSeed(state);
         // Retail has no run-deck cap: the match takes the deck as it is (10 at the start).
@@ -447,7 +599,11 @@ internal static class RetailAdventureRuntime
         return new StagedFight
         {
             // GIL map §G.2: the Final Challenge's row (1162) has no boss card back, so its fight sends none.
-            Plan = plan, Boss = pilot, Seed = seed, DeckMax = deckMax, BossCardBack = fc != null ? (int?)null : run.Data.BossCardBack,
+            // The Heist's Heroic mode sends its own boss card back (169, DAL map §J); a tavern visit reports its scenario as the
+            // client mission (3236 / 3359, DAL map §G.2: the client's DALA_Tavern, no end screen).
+            Plan = plan, Boss = pilot, Seed = seed, DeckMax = deckMax,
+            BossCardBack = fc != null ? (int?)null : state.Heroic && run.Data.Heroic != null ? run.Data.Heroic.BossCardBack : run.Data.BossCardBack,
+            MissionId = tavern != null && run.Data.Tavern != null ? (state.Heroic ? run.Data.Tavern.HeroicScenario : run.Data.Tavern.Scenario) : 0,
             OnStaged = () =>
             {
                 // Only once the fight is staged: a refusal before leaves the run at pre-match with nothing to undo. The match is
@@ -464,11 +620,20 @@ internal static class RetailAdventureRuntime
                 }
                 catch (Exception failure) { Log?.Invoke(adventure + " commit failed at fight start: " + failure.Message); }
                 DungeonRunRuntime.BeginMatchNames(names);
-                Log?.Invoke(adventure + " fight round=" + RetailRun.Round(state) + " boss=" + boss.Id + " seed=" + seed + " attempt=" + state.Attempt
+                Log?.Invoke(adventure + (tavern != null ? " tavern visit after round " + tavern.AfterRound + " host=" + tavern.Host + " (" + tavern.Name + ")" : "")
+                    + " fight round=" + RetailRun.Round(state) + " boss=" + boss.Id + " seed=" + seed + " attempt=" + state.Attempt
                     + " heroHealth=" + plan.PlayerHeroHealth + " bossHealth=" + plan.BossHealth + " manaBonus=" + plan.BossStartManaBonus
                     + " deck=" + state.Deck.Count + " passives=" + state.Passives.Count);
             },
         };
+    }
+
+    // A tavern visit's host as the match's boss row (DungeonRunBossPilot): no deck, the control style (he takes no turn).
+    private static DungeonRunBoss TavernHost(RetailTavernVisit visit)
+    {
+        string name;
+        try { name = SabberStoneCore.Model.Cards.FromId(visit.Host)?.Name; } catch (Exception) { name = null; }
+        return new DungeonRunBoss { Id = "tavern_" + visit.Host, Name = name ?? visit.Name ?? visit.Host, HeroCard = visit.Host, Archetype = "control", Provenance = "DALA" };
     }
 
     /// <summary>A fight that was not staged, or whose record failed every attempt: the match names end; nothing is recorded.</summary>
@@ -526,7 +691,7 @@ internal static class RetailAdventureRuntime
             if (grant.Kind == RetailGrant.KindCardBack)
             {
                 bool granted = false;
-                try { granted = LocalLadder.Profile?.GrantAdventureCardBack(adventure, RewardKey(run), grant.CardBackId) == true; }
+                try { granted = LocalLadder.Profile?.GrantAdventureCardBack(adventure, RewardKey(run, grant.CardBackId), grant.CardBackId) == true; }
                 catch (Exception failure) { Log?.Invoke(adventure + " card back " + grant.CardBackId + " grant failed (retried on the next visit): " + failure.Message); }
                 Log?.Invoke(adventure + " card back " + grant.CardBackId + (granted ? " granted" : " already owned through its receipt"));
                 if (granted) lock (FightGate) pendingRewards.Add(grant);
@@ -543,21 +708,43 @@ internal static class RetailAdventureRuntime
     /// The sidecar says the card back was granted but the profile has no receipt row (a failure between the two commits): grant
     /// it now. Called on each driver visit.
     /// </summary>
-    internal static void EnsureGranted(string adventure, int mode)
+    /// <returns>True when a reward was queued now (the driver shows it on this visit).</returns>
+    internal static bool EnsureGranted(string adventure, int mode)
     {
         var run = Rules(adventure);
         var record = Record(adventure, mode);
-        var back = run?.Data.Rewards?.CardBack;
+        bool queued = false;
+        // A chapter adventure (the Heist): the owed rewards whose condition is met on entry (golden Zayle for owning every chapter,
+        // Open O10, provisional), once each on the Normal record.
+        if (run?.Data.HasChapters == true && record != null && !run.Data.IsHeroicMode(mode))
+        {
+            var owed = new List<RetailGrant>();
+            Mutate(s =>
+            {
+                var r = s.For(adventure, mode);
+                if (r.Progress == null) r.Progress = new RetailProgress();
+                owed.AddRange(RetailProgressRules.EnsureGranted(run.Data, r.Progress, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)));
+            });
+            if (owed.Count > 0) { GrantRewards(adventure, mode, run, owed); queued = true; }
+            record = Record(adventure, mode);
+        }
+        // The mode's card back: the Heist's Heroic mode has its own (169); every other mode the data's reward card back.
+        var back = run?.Data.IsHeroicMode(mode) == true ? run.Data.Heroic.CardBack : run?.Data.Rewards?.CardBack;
         var profile = LocalLadder.Profile;
-        if (back == null || record?.Progress?.CardBackGranted != true || profile == null) return;
-        string reward = RewardKey(run);
-        if (profile.AdventureGrants.Any(g => g.Adventure == adventure && g.Reward == reward)) return;
+        if (back == null || record?.Progress?.CardBackGranted != true || profile == null) return queued;
+        string reward = RewardKey(run, back.Id);
+        if (profile.AdventureGrants.Any(g => g.Adventure == adventure && g.Reward == reward)) return queued;
         GrantRewards(adventure, mode, run, new[] { new RetailGrant { Kind = RetailGrant.KindCardBack, CardBackId = back.Id } });
+        return true;
     }
 
-    // The profile receipt's reward name: the data's card-back name as a key ("Candle King" -> "candle-king").
-    private static string RewardKey(RetailRun run) =>
-        (run.Data.Rewards.CardBack.Name ?? "card-back").Trim().ToLowerInvariant().Replace(' ', '-');
+    // The profile receipt's reward name: the card back's name as a key ("Candle King" -> "candle-king"; RetailDriverRules.RewardKey),
+    // the Heist's Heroic card back by its own name.
+    private static string RewardKey(RetailRun run, int cardBackId)
+    {
+        var back = run.Data.Heroic?.CardBack != null && run.Data.Heroic.CardBack.Id == cardBackId ? run.Data.Heroic.CardBack : run.Data.Rewards.CardBack;
+        return RetailDriverRules.RewardKey(back?.Name);
+    }
 
     /// <summary>LocalLadder.FinishDungeonRun, once the fight is closed: route the result to the HUB and re-enter the adventure.</summary>
     internal static void FightClosed()

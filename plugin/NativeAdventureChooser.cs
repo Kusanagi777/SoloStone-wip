@@ -13,7 +13,8 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 // ADVENTURE). While a chooser session is open:
 //   - ShouldDisplayAdventure lists exactly the adventures RetailAdventureRuntime makes available (the retail Dungeon Run,
 //     Monster Hunt, The Witchwood, with its Final Challenge as a second mode: GIL client map §A, and Rastakhan's Rumble with its
-//     one mode, Rumble Run: TRL client map §A; an adventure whose data fails validation is not listed);
+//     one mode, Rumble Run: TRL client map §A; The Dalaran Heist with its Normal and Heroic modes: DAL client map §A; an adventure
+//     whose data fails validation is not listed);
 //   - their event check reads active (offline event timings), and their lock is the client's own (CanPlayMode: "Requires
 //     unlocking every class.") unless [Adventures] UnlockEverything is on (RetailProgressRules.EntryOpen);
 //   - Choose (AdventureConfig.ChangeSubSceneToSelectedAdventure) hands the adventure to NativeAdventureDriver in the same scene;
@@ -173,7 +174,7 @@ internal static class NativeAdventureChooser
         var manager = GameSaveDataManager.Get();
         if (manager == null || NativeAdventureDriver.Active) return;
         foreach (string a in RetailAdventureRuntime.Adventures)
-            foreach (string name in new[] { "ADVENTURE_DATA_SERVER_" + a, "ADVENTURE_DATA_CLIENT_" + a })
+            foreach (string name in RetailAdventureRuntime.KeyNames(a))
                 if (Enum.IsDefined(typeof(GameSaveKeyId), name)) manager.ClearLocalData((GameSaveKeyId)Enum.Parse(typeof(GameSaveKeyId), name));
     }
 
@@ -212,7 +213,7 @@ internal static class NativeAdventureChooser
 
     // The chooser may ask for a listed adventure's save keys (answered empty; the driver writes them when it is chosen).
     internal static bool AllowsKey(GameSaveKeyId key) => OnPath && !handedOff && RetailAdventureRuntime.Adventures.Any(a =>
-        key.ToString() == "ADVENTURE_DATA_SERVER_" + a || key.ToString() == "ADVENTURE_DATA_CLIENT_" + a);
+        RetailAdventureRuntime.KeyNames(a).Contains(key.ToString()));
 
     internal static bool ClaimRequest(ICollection<GameSaveKeyId> keys, bool valid)
     {
@@ -279,6 +280,9 @@ internal static class NativeAdventureChooser
             var rules = RetailAdventureRuntime.Rules(id);
             if (rules == null) return;
             if (rules.Data.ModeId == (int)modeId) __result = RetailProgressRules.EntryOpen(__result, RetailAdventureRuntime.UnlockEverythingOn);
+            // The Heist's Heroic mode (DAL map §A.2: the client walks its chapters' CanPlayScenario, which offline never holds): open
+            // once a chapter was won in Normal, or UnlockEverything; the locked text stays the client's own.
+            else if (rules.Data.IsHeroicMode((int)modeId)) __result = RetailAdventureRuntime.HeroicOpen(id);
             else if (rules.Data.FinalChallenge != null && rules.Data.FinalChallenge.ModeId == (int)modeId) __result = RetailAdventureRuntime.FinalChallengeOpen(id);
         }
         catch (Exception) { }

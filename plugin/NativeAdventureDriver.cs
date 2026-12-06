@@ -34,6 +34,15 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 //   - After a fight: the result routes to the HUB, and there the playmat is entered again on the next state (a run end: the
 //     client's own graveyard; its dismissal clears the run, then the reward card back is shown).
 //   - Back on the playmat, a refused request, a failed load or any fault on the path: to the HUB, the run kept (RetailDriverRules).
+// The Dalaran Heist (DALARAN 438, Normal 5 and Heroic 7; client map docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md,
+// "DAL map"): rows 1169 / 1247 select a chapter and pick the hero first. With no run and no locked-in loadout the session opens the
+// chapter book (LOCATION_SELECT, §C, its anomaly button §E), whose Play goes to the adventurer picker (§B: its Choose saves the hero
+// class and goes on to the playmat, the client's own path); the playmat's power and deck options and their lock-in (§D) are the
+// client's, their writes (236-239, 246) kept on the mode's record (RetailAdventureRuntime.KeepSelection); the next Play starts the
+// loadout's run and its round 1. The Heroic mode has its own keys (344 / 345) and record; its chapters open per chapter won in Normal
+// (CanPlayScenario / HasDefeatedScenario answered from RetailDriverRules.ChapterWingProgress). Commander Bolan's reward is the
+// treasure pick while it is open (§H); a tavern visit (§G) is the next fight after rounds 3 and 5 (the playmat is entered again
+// when the round's last pick draws it).
 // Every hook acts only inside its own session and never throws into Harmony. Log lines: LogWarning, prefix RETAIL_ADVENTURE.
 internal static class NativeAdventureDriver
 {
@@ -164,12 +173,16 @@ internal static class NativeAdventureDriver
             // Only an adventure with guest heroes or a Final Challenge (GIL) gets the wing answers: the Dungeon Run reads its
             // client's own wing answers, as before.
             var data = RetailAdventureRuntime.Rules(adventureName).Data;
-            wingAnswers = data.FinalChallenge != null || data.Classes.Any(c => c.GuestHero > 0);
+            // The Heist's guest heroes and chapter wings (DAL map §B.3, §C.2) get the same answers.
+            wingAnswers = data.FinalChallenge != null || data.Classes.Any(c => c.GuestHero > 0) || data.HasChapters;
             left = fromChooser; // from the chooser the session is already in ADVENTURE: a fallback goes to the HUB
             Log("open " + adventureName + "/" + modeValue + (fromChooser ? " from the chooser" : " from the HUB") + ": adventure-data id=" + record.ID
                 + " serverKey=" + serverKey + "(" + (int)serverKey + ") clientKey=" + clientKey + "(" + (int)clientKey + ")");
             RetailAdventureRuntime.RestageStale(adventureId, modeId);
-            RetailAdventureRuntime.EnsureGranted(adventureId, modeId);
+            // A chapter adventure shows on this visit what was owed on entry (golden Zayle, Open O10); the others as before.
+            if (RetailAdventureRuntime.EnsureGranted(adventureId, modeId) && data.HasChapters) rewardsDue = true;
+            // DAL map §E.3: the chapter book's anomaly preview exists before the no-run keys are written.
+            RetailAdventureRuntime.EnsureAnomalyPreview(adventureId, modeId);
             // TRL map §B.1: the shrine offer exists before the no-run keys are written (else the client's fallback shows).
             RetailAdventureRuntime.EnsureShrineOffer(adventureId, modeId);
             ClearKeys();
@@ -190,8 +203,10 @@ internal static class NativeAdventureDriver
         var rules = RetailAdventureRuntime.Rules(adventureName);
         if (rules == null) return "This adventure is unavailable: " + string.Join("; ", RetailAdventureRuntime.DisabledReasons(adventureName).Take(3));
         var fc = rules.Data.FinalChallenge != null && rules.Data.FinalChallenge.ModeId == modeValue ? rules.Data.FinalChallenge : null;
-        if (rules.Data.ModeId != modeValue && fc == null) return "This adventure has no mode " + modeValue + ".";
-        int rowId = fc != null ? fc.AdventureDataId : rules.Data.AdventureDataId;
+        // The Heist's Heroic mode (DAL map facts: row 1247, keys ADVENTURE_DATA_SERVER/CLIENT_DALARAN_HEROIC).
+        bool heroic = rules.Data.IsHeroicMode(modeValue);
+        if (rules.Data.ModeId != modeValue && fc == null && !heroic) return "This adventure has no mode " + modeValue + ".";
+        int rowId = fc != null ? fc.AdventureDataId : heroic ? rules.Data.Heroic.AdventureDataId : rules.Data.AdventureDataId;
         if (LocalLadder.Screen == "Starting" || LocalLadder.Screen == "Playing" || LocalLadder.Profile?.HasPendingMatch != false)
             return "Finish the current match first.";
         // The combined mode's picker borrows the same adventure screens and hooks: one session at a time.
@@ -211,9 +226,10 @@ internal static class NativeAdventureDriver
         if (record == null) return "The client has no AdventureData row for " + adventureName + "/" + modeValue + ".";
         if (record.ID != rowId) return "The client's AdventureData row is " + record.ID + ", not " + rowId + ".";
         string server = ((GameSaveKeyId)record.GameSaveDataServerKey).ToString(), client = ((GameSaveKeyId)record.GameSaveDataClientKey).ToString();
-        if (server != "ADVENTURE_DATA_SERVER_" + adventureName || client != "ADVENTURE_DATA_CLIENT_" + adventureName)
-            return "The client's save keys for " + adventureName + " are " + server + "/" + client + ".";
+        if (server != rules.Data.ServerKeyName(modeValue) || client != rules.Data.ClientKeyName(modeValue))
+            return "The client's save keys for " + adventureName + "/" + modeValue + " are " + server + "/" + client + ".";
         if (fc != null && !RetailAdventureRuntime.FinalChallengeOpen(adventureName)) return "The Final Challenge is locked: win a run with each hunter first.";
+        if (heroic && !RetailAdventureRuntime.HeroicOpen(adventureName)) return "Heroic is locked: complete a Chapter in Normal mode first.";
         return null;
     }
 
@@ -227,7 +243,8 @@ internal static class NativeAdventureDriver
             if (!manager.IsDataReady(serverKey) || !manager.IsDataReady(clientKey)) { Abort("save keys answered but not ready"); return; }
             WriteKeys();
             var config = AdventureConfig.Get();
-            var entry = (Subscene)Enum.Parse(typeof(Subscene), RetailDriverRules.EntrySubscene(RetailAdventureRuntime.Rules(adventureId)?.Data, modeId, Record()?.Run));
+            var entry = (Subscene)Enum.Parse(typeof(Subscene), RetailDriverRules.EntrySubscene(RetailAdventureRuntime.Rules(adventureId)?.Data, modeId, Record()?.Run,
+                RetailAdventureRuntime.LoadoutReady(adventureId, modeId)));
             if (inScene)
             {
                 // From the chooser, as retail's ChangeSubSceneToSelectedAdventure callback: the playmat in the same scene.
@@ -268,8 +285,9 @@ internal static class NativeAdventureDriver
         // The keys are the adventure's, shared by its modes: the run record's progress and client writes (GIL map §F.6).
         var shared = RetailAdventureRuntime.Record(adventureId, RetailAdventureRuntime.RunMode(adventureId, modeId)) ?? record;
         var fc = RetailAdventureRuntime.FinalChallenge(adventureId, modeId);
-        foreach (var value in fc != null ? RetailKeys.FinalChallenge(fc, shared.Progress) : RetailKeys.Server(rules, record.Run, record.Progress, Db))
-            if (only == null || only.Contains(value.Subkey)) written.Add(Write(serverKey, value));
+        foreach (var value in fc != null ? RetailKeys.FinalChallenge(fc, shared.Progress)
+            : RetailKeys.Server(rules, record.Run, record.Progress, Db, modeId, RetailAdventureRuntime.UnlockEverythingOn))
+            if (only == null || only.Contains(value.Subkey ?? "#" + value.Id)) written.Add(Write(serverKey, value));
         if (only == null)
             foreach (var value in RetailKeys.Client(shared.Progress)) written.Add(Write(clientKey, value));
         var run = record.Run;
@@ -287,6 +305,16 @@ internal static class NativeAdventureDriver
         var values = value.Values ?? new long[0];
         saveToCache.Invoke(GameSaveDataManager.Get(), new object[] { new GameSaveDataManager.SubkeySaveRequest(key, subkey, values) });
         return subkey + "(" + (int)subkey + ")=" + string.Join(",", values.Select(v => v.ToString()));
+    }
+
+    // One server subkey written as given (a chapter adventure's pick follow-up: an emptied offer, a cleared pick).
+    private static string WriteRaw(string subkey, params long[] values) => Write(serverKey, new RetailKeyValue { Subkey = subkey, Values = values });
+
+    // A client dbId -> its card id (a kept Hero Power selection, RetailDriverRules.KeepSelection); null when unknown.
+    private static string CardIdOf(long dbId)
+    {
+        try { return dbId > 0 && dbId <= int.MaxValue ? GameUtils.TranslateDbIdToCardId((int)dbId, false) : null; }
+        catch (Exception) { return null; }
     }
 
     // An engine card id -> the client's dbId (through the id a match sends, NativeMatch.TransportCardId); 0 when unknown.
@@ -361,7 +389,7 @@ internal static class NativeAdventureDriver
             case Phase.InAdventure:
                 if (busy) break;
                 if (now != SceneMgr.Mode.ADVENTURE) { End(fightStarted && now == SceneMgr.Mode.GAMEPLAY ? "the fight began" : "left ADVENTURE for " + now); break; }
-                if (rewardsDue && AdventureConfig.Get()?.CurrentSubScene == Subscene.BONUS_CHALLENGE && DialogManager.Get()?.ShowingDialog() != true)
+                if (rewardsDue && (!finalChallenge || AdventureConfig.Get()?.CurrentSubScene == Subscene.BONUS_CHALLENGE) && DialogManager.Get()?.ShowingDialog() != true)
                 {
                     rewardsDue = false;
                     PresentRewards();
@@ -511,7 +539,11 @@ internal static class NativeAdventureDriver
 
     /// <summary>Map §F: the kept server writes (RetailDriverRules.KeepServerWrite) and client marks; every other is denied.</summary>
     internal static bool AllowsSave(GameSaveKeyId key, GameSaveKeySubkeyId subkey) => OnPath && OurKey(key)
-        && (key == serverKey ? RetailDriverRules.KeepServerWrite(subkey.ToString()) : RetailDriverRules.KeepClientWrite(subkey.ToString()));
+        && (key == serverKey ? RetailDriverRules.KeepServerWrite(subkey.ToString(), SessionData) : RetailDriverRules.KeepClientWrite(subkey.ToString(), SessionData));
+
+    // The session adventure's data (null when it became unavailable).
+    private static RetailAdventureData SessionData => adventureId == null ? null : RetailAdventureRuntime.Rules(adventureId)?.Data;
+    private static bool ChapterSession => SessionData?.HasChapters == true;
 
     internal static bool ClaimRequest(ICollection<GameSaveKeyId> keys, bool valid)
     {
@@ -537,6 +569,9 @@ internal static class NativeAdventureDriver
             {
                 if (RetailAdventureRuntime.ClearEndedRun(adventureId, modeId)) PresentRewards();
             }
+            // DAL map §B.4, §C.3, §D.3, §E.4: a chapter adventure's lock-in writes (hero class, chapter, deck, power, anomaly toggle).
+            else if (ChapterSession && Record()?.Run == null)
+                RetailAdventureRuntime.KeepSelection(adventureId, modeId, request.Subkey.ToString(), values.Length > 0 ? values[0] : 0, CardIdOf);
             // PLAYER_CHOSEN_*: the pick was taken in OnRewardOptionSelected's prefix; the write only stays in memory.
         }
         catch (Exception error) { Abort("save write: " + error.GetType().Name + ": " + error.Message); }
@@ -580,7 +615,8 @@ internal static class NativeAdventureDriver
 
     private static bool NoChapter(AdventureConfig __instance, ref bool __result)
     {
-        if (!Active || !Ours(__instance)) return true;
+        // A chapter adventure (the Heist, DAL map §B.1) keeps its row's own answer: the chapter is selected first.
+        if (!Active || !Ours(__instance) || ChapterSession) return true;
         __result = false; return false;
     }
 
@@ -637,6 +673,35 @@ internal static class NativeAdventureDriver
             if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log("Play while " + phase + (fightStarted ? " (fight staged)" : "") + ": ignored"); return false; }
             var run = Record()?.Run;
             Log("PLAY pressed: playmat " + MatState() + " run=" + (run == null ? "none" : run.Phase + " wins=" + run.Wins));
+            if (run == null && ChapterSession)
+            {
+                // DAL map §D: the playmat's power / deck options are the client's; Play on the deck options is its lock-in.
+                var mat = PlayMat;
+                if (mat != null && mat.GetPlayMatState() == AdventureDungeonCrawlPlayMat.PlayMatState.SHOWING_OPTIONS)
+                {
+                    Log("Play on the loadout options: the client's lock-in");
+                    return true;
+                }
+                bool ready = RetailAdventureRuntime.LoadoutReady(adventureId, modeId);
+                string loadoutDecision = RetailDriverRules.PlayWithoutRun(SessionData, 0, ready);
+                if (loadoutDecision == RetailDriverRules.PlayStart)
+                {
+                    Log("PLAY with the loadout locked in: starting its run");
+                    Fight(reenterOnRefusal: true);
+                    return false;
+                }
+                // Not ready: a locked Heroic chapter's Play is refused here, never sent to a server game.
+                var loadout = Record()?.Progress?.Loadout;
+                if (loadout != null && loadout.Chapter > 0 && SessionData.IsHeroicMode(modeId)
+                    && !RetailProgressRules.HeroicChapterOpen(RetailAdventureRuntime.NormalProgress(adventureId), loadout.Chapter, RetailAdventureRuntime.UnlockEverythingOn))
+                {
+                    Log("Play on a locked Heroic chapter " + loadout.Chapter + ": refused");
+                    Popup("This Heroic chapter is locked: win it in Normal first.");
+                    return false;
+                }
+                Log("Play with no loadout locked in: the client's own step");
+                return true;
+            }
             if (run == null)
             {
                 var data = RetailAdventureRuntime.Rules(adventureId)?.Data;
@@ -688,6 +753,12 @@ internal static class NativeAdventureDriver
         {
             if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log("hunter Choose while " + phase + ": ignored"); return false; }
             var button = selectedHeroField.GetValue(__instance) as HeroPickerButton;
+            // DAL map §B.4: the Heist's hero pick is the client's own (it saves the hero class and goes on to the playmat).
+            if (ChapterSession)
+            {
+                Log("HERO chosen " + (button == null ? "(none)" : button.m_heroClass.ToString()) + ": the client's own path to the playmat");
+                return true;
+            }
             var guest = button?.GetGuestHero();
             if (guest == null) { Abort("hunter Choose with no hunter selected"); return false; }
             var rules = RetailAdventureRuntime.Rules(adventureId);
@@ -767,6 +838,11 @@ internal static class NativeAdventureDriver
         {
             int mode = OurScenarioMode(__0);
             if (mode == 0) return;
+            if (ChapterScenario(__0, out int chapter, out bool heroicMission))
+            {
+                __result = ChapterProgress(chapter) >= RetailDriverRules.ChapterRequires(heroicMission);
+                return;
+            }
             var fc = RetailAdventureRuntime.Rules(adventureId)?.Data.FinalChallenge;
             __result = fc == null || mode != fc.ModeId || RetailDriverRules.WingProgress(RetailAdventureRuntime.FinalChallengeOpen(adventureId),
                 RetailAdventureRuntime.FinalChallengeWon(adventureId)) >= 1;
@@ -781,12 +857,34 @@ internal static class NativeAdventureDriver
         try
         {
             int mode = OurScenarioMode(__0);
+            if (mode != 0 && ChapterScenario(__0, out int chapter, out bool heroicMission))
+            {
+                __result = ChapterProgress(chapter) >= RetailDriverRules.ChapterGrants(heroicMission);
+                return;
+            }
             var fc = RetailAdventureRuntime.Rules(adventureId)?.Data.FinalChallenge;
             if (mode == 0 || fc == null || mode != fc.ModeId) return;
             __result = RetailDriverRules.WingProgress(RetailAdventureRuntime.FinalChallengeOpen(adventureId), RetailAdventureRuntime.FinalChallengeWon(adventureId)) >= 2;
         }
         catch (Exception error) { Abort("scenario defeated: " + error.Message); }
     }
+
+    // A chapter adventure's chapter scenario (DAL map facts: Normal 3005, 3188-3191; Heroic 3328-3332); false for any other scenario
+    // (the taverns 3236 / 3359 have no wing and stay playable).
+    private static bool ChapterScenario(int scenario, out int chapter, out bool heroicMission)
+    {
+        chapter = 0; heroicMission = false;
+        var d = SessionData;
+        if (d == null || !d.HasChapters) return false;
+        var row = d.Chapters.FirstOrDefault(c => c.Scenario == scenario || c.HeroicScenario == scenario);
+        if (row == null) return false;
+        chapter = row.Chapter; heroicMission = row.HeroicScenario == scenario;
+        return true;
+    }
+
+    // The chapter wing's progress the session answers (RetailDriverRules.ChapterWingProgress, from both modes' records).
+    private static int ChapterProgress(int chapter) => RetailDriverRules.ChapterWingProgress(chapter, RetailAdventureRuntime.NormalProgress(adventureId),
+        RetailAdventureRuntime.HeroicProgress(adventureId), modeId, RetailAdventureRuntime.UnlockEverythingOn);
 
     // The round's match, started directly from the adventure's screen (as retail queues its game there). A refusal is shown;
     // from the class tray the playmat is entered again on the new run.
@@ -805,7 +903,7 @@ internal static class NativeAdventureDriver
 
     // AdventureDungeonCrawlDisplay.OnRewardOptionSelected(OptionData) (map §E): the pick reaches the run before the client saves
     // PLAYER_CHOSEN_* = index + 1 and shows the next state by itself.
-    private static bool pickTaken;
+    private static bool pickTaken, rewardTaken;
     private static void RewardPicked(AdventureDungeonCrawlRewardOption.OptionData __0)
     {
         pickTaken = false;
@@ -815,7 +913,15 @@ internal static class NativeAdventureDriver
             var mat = PlayMat;
             // As the original: no pick unless the playmat shows its options (its own checks then return before saving).
             if (mat == null || mat.GetPlayMatState() != AdventureDungeonCrawlPlayMat.PlayMatState.SHOWING_OPTIONS) { Log("pick outside SHOWING_OPTIONS: left to the client"); return; }
-            string kind = __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.TREASURE ? RetailKeys.PickTreasure
+            // DAL map §D: the Heist's Hero Power and deck options are the client's own loadout steps (kept at lock-in).
+            if (ChapterSession && (__0.optionType == AdventureDungeonCrawlPlayMat.OptionType.HERO_POWER || __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.DECK
+                || __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.TREASURE_SATCHEL))
+            {
+                Log("loadout option " + __0.optionType + " index=" + __0.index + ": left to the client");
+                return;
+            }
+            // DAL map §H: Commander Bolan's reward is the treasure pick while it is open (provisional).
+            string kind = __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.TREASURE ? RetailKeys.TreasurePickKind(Record()?.Run)
                 : __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.LOOT ? RetailKeys.PickLoot
                 // TRL map §B.3: the shrine offer with no run (the client then saves PLAYER_CHOSEN_SHRINE and shows the shrine's deck).
                 : __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.SHRINE_TREASURE && RetailAdventureRuntime.Rules(adventureId)?.Data.HasShrines == true
@@ -825,6 +931,7 @@ internal static class NativeAdventureDriver
             RetailAdventureRuntime.Pick(adventureId, modeId, kind, __0.index);
             // A run pick changes the run deck the client lists; the shrine pick's deck list is the client's own (TRL map §B.4).
             pickTaken = kind != RetailKeys.PickShrine;
+            rewardTaken = kind == RetailKeys.PickReward;
         }
         catch (Exception error) { Abort("pick: " + error.GetType().Name + ": " + error.Message); }
     }
@@ -834,8 +941,31 @@ internal static class NativeAdventureDriver
     {
         if (!pickTaken) return;
         pickTaken = false;
+        bool reward = rewardTaken;
+        rewardTaken = false;
         if (!InAdventure || phase != Phase.InAdventure) return;
-        try { WriteKeys(new[] { RetailKeys.DeckCardList }); Log("after the pick: playmat " + MatState()); }
+        try
+        {
+            if (!ChapterSession) { WriteKeys(new[] { RetailKeys.DeckCardList }); Log("after the pick: playmat " + MatState()); return; }
+            // The Heist: the deck list and its mods follow the run (DAL map §F).
+            WriteKeys(new[] { RetailKeys.DeckCardList, RetailKeys.DeckEnchantmentIndices, RetailKeys.DeckEnchantments });
+            var run = Record()?.Run;
+            if (reward)
+            {
+                // DAL map §H (provisional): after Bolan's reward the round's passive / treasure offer is the next treasure pick; the
+                // client re-reads TREASURE_OPTION with its pick cleared.
+                if (run?.PendingTreasure != null && run.PendingTreasure.Offered.Count > 0) WriteKeys(new[] { RetailKeys.TreasureOption });
+                else WriteRaw(RetailKeys.TreasureOption);
+                WriteRaw(RetailKeys.ChosenTreasure, 0);
+            }
+            Log("after the pick: playmat " + MatState() + (reward ? " (Bolan's reward taken)" : ""));
+            // DAL map §G.1: the round's last pick drew a tavern visit; the playmat reads its next fight only when it is entered.
+            if (run != null && run.Tavern != null && run.Phase == RetailPhase.PreMatch)
+            {
+                Log("a tavern visit is the next fight: re-entering the playmat");
+                reopen = true; leaveRequested = true;
+            }
+        }
         catch (Exception error) { Abort("after pick: " + error.GetType().Name + ": " + error.Message); }
     }
 

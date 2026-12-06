@@ -236,7 +236,7 @@ internal static class LocalLadder
             NpcWorldRuntime.End();
             opponentLabel = null;
             playtest = null;
-            StageRunFight(RetailDriverRules.OwnerRetail, staged.Plan, staged.Boss, staged.Seed, staged.DeckMax, staged.BossCardBack, staged.OnStaged);
+            StageRunFight(RetailDriverRules.OwnerRetail, staged.Plan, staged.Boss, staged.Seed, staged.DeckMax, staged.BossCardBack, staged.OnStaged, staged.MissionId);
             return null;
         }
         catch (Exception failure)
@@ -256,10 +256,11 @@ internal static class LocalLadder
 
     // The staging both run fights share: every check that can refuse runs in PrepareRunMatch, before Begin; onStaged runs once
     // the fight is staged (a throw from it is the caller's to report: the match is already staged then).
-    private static void StageRunFight(string owner, SabberStoneCore.CardSets.DungeonRun.RunMatchPlan plan, DungeonRunBossPilot boss, int seed, int deckMax, int? bossCardBack, Action onStaged)
+    private static void StageRunFight(string owner, SabberStoneCore.CardSets.DungeonRun.RunMatchPlan plan, DungeonRunBossPilot boss, int seed, int deckMax, int? bossCardBack, Action onStaged,
+        int missionId = 0)
     {
         const string deckKey = "dungeon-run";
-        var prepared = ClientBridge.PrepareRunMatch(plan, boss, seed, deckKey, boss.Deck.Id, deckMax, bossCardBack);
+        var prepared = ClientBridge.PrepareRunMatch(plan, boss, seed, deckKey, boss.Deck.Id, deckMax, bossCardBack, missionId);
         profile.ArmDungeonRun();
         profile.ArmFirstPlayer(1);
         try

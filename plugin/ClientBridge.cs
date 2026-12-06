@@ -454,7 +454,7 @@ internal static class ClientBridge
     // powers (or the hero's own), every card in both decks and boss sideboards, and every treasure effect shell. Skin
     // portraits have no "<hero>bp" id, so the resolved power is checked instead of that convention.
     internal static PreparedLocalMatch PrepareRunMatch(SabberStoneCore.CardSets.DungeonRun.RunMatchPlan plan, DungeonRunBossPilot boss,
-        int seed, string deck, string opponent, int deckMax = DungeonRun.LegacyDeckMax, int? bossCardBack = null)
+        int seed, string deck, string opponent, int deckMax = DungeonRun.LegacyDeckMax, int? bossCardBack = null, int missionId = 0)
     {
         EnsureCanStart();
         var defs = DefLoader.Get().GetAllEntityDefs();
@@ -463,10 +463,18 @@ internal static class ClientBridge
         string PowerOf(SabberStoneCore.Model.Card hero, string powerKey) =>
             SabberStoneCore.CardSets.DungeonRun.DungeonRunSetup.PowerCardId(powerKey)
             ?? SabberStoneCore.Model.Cards.FromAssetId(hero[SabberStoneCore.Enums.GameTag.HERO_POWER])?.Id;
-        var required = new List<string> { plan.PlayerHero.Id, plan.BossHero.Id, PowerOf(plan.PlayerHero, plan.PlayerHeroPowerId),
-            PowerOf(plan.BossHero, plan.BossHeroPowerId) };
+        // Bob's tavern (the retail Heist): the host stands in for the boss, with the tavern's host power and no deck; its boards
+        // and hand are sent as entities too.
+        var bossHero = plan.Tavern?.Host ?? plan.BossHero;
+        var required = new List<string> { plan.PlayerHero.Id, bossHero.Id, PowerOf(plan.PlayerHero, plan.PlayerHeroPowerId),
+            plan.Tavern != null ? plan.BossHeroPowerId ?? SabberStoneCore.CardSets.DungeonRun.DungeonRunSetup.TavernHostPower : PowerOf(plan.BossHero, plan.BossHeroPowerId) };
         required.AddRange(plan.PlayerDeck.Select(card => card.Id));
-        required.AddRange(plan.BossDeck.Select(card => card.Id));
+        required.AddRange((plan.BossDeck ?? new List<SabberStoneCore.Model.Card>()).Select(card => card.Id));
+        if (plan.Tavern != null)
+        {
+            required.AddRange((plan.Tavern.HostMinions ?? new List<SabberStoneCore.Model.Card>()).Select(card => card?.Id));
+            required.AddRange((plan.Tavern.Hand ?? new List<SabberStoneCore.Model.Card>()).Select(card => card?.Id));
+        }
         if (plan.BossSideboards != null) required.AddRange(plan.BossSideboards.Values.SelectMany(ids => ids));
         foreach (string key in plan.PlayerTreasures)
         {
@@ -482,7 +490,7 @@ internal static class ClientBridge
         // A retail adventure's boss card back (client map §G) must be one the client can show.
         if (bossCardBack.HasValue && !NativeCardBackKnown(bossCardBack.Value))
             throw new InvalidOperationException("Boss card back unknown to the client: " + bossCardBack.Value);
-        var prepared = new NativeMatch(Send, plan, boss, seed, deckMax, bossCardBack);
+        var prepared = new NativeMatch(Send, plan, boss, seed, deckMax, bossCardBack) { RunMissionId = missionId };
         return new PreparedLocalMatch(deck, opponent, seed, null, prepared);
     }
 
@@ -662,7 +670,8 @@ internal static class ClientBridge
             Set(manager, "m_gameType", GameType.GT_VS_AI);
             Set(manager, "m_nextGameType", GameType.GT_VS_AI);
             Set(manager, "m_nextFormatType", NativeUIProbe.LocalDeckFormat);
-            Set(manager, "m_nextMissionId", 0);
+            // 0 for every match but the retail Heist's tavern visit (NativeMatch.RunMissionId, DAL map section G.2).
+            Set(manager, "m_nextMissionId", prepared.Match?.RunMissionId ?? 0);
             if (nativeMatchmaking) NativeMatchmaking.Begin();
             var transition = new JobDefinition("Offline.StageGame", StageGame(), Array.Empty<IJobDependency>());
             if (SplashScreen.Get() != null)
