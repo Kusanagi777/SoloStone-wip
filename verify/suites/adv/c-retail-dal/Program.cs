@@ -172,11 +172,11 @@ Guard("RD1", () =>
         "8:treasure:treasures", "9:treasure:treasures", "10:treasure:treasures", "11:treasure:treasures" };
     var treasures = d.TreasurePools["treasures"];
     var passives = d.TreasurePools["passives"];
-    Check("RD1.6 Health 10 / +5; boss Health printed; boss Mana +1/+2/+3 in rounds 6/7/8 and +3 in 9-12; the eight picks (passives after 1 and 5, treasures after 3, 7 and 8-11); 29 treasures (card), 28 passives without DALA_740; 108 buckets, 12 per class; tie retry reshuffled; offers 3 distinct unowned; uniform draw without repeats",
+    Check("RD1.6 Health 10 / +5; boss Health printed; boss Mana +1/+2/+3 in rounds 6/7/8 and +3 in 9-12; the eight picks (passives after 1 and 5, treasures after 3, 7 and 8-11); 29 treasures (card), 29 passives with DALA_740 (owner 2026-12-06); 108 buckets, 12 per class; tie retry reshuffled; offers 3 distinct unowned; uniform draw without repeats",
         d.Health.Start == 10 && d.Health.PerWin == 5 && d.BossHealthRule == RetailAdventureData.HealthPrinted && d.Rounds.Count == 12
             && d.Rounds.Select(r => r.BossManaBonus).SequenceEqual(new[] { 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 3 }) && d.Rounds.All(r => r.Pool.Count == 0)
-            && picks.SequenceEqual(wantPicks) && treasures.Count == 29 && treasures.All(t => t.Card) && passives.Count == 28 && passives.All(t => !t.Card)
-            && !passives.Any(t => t.Id == "DALA_740") && treasures.Select(t => t.Id).Distinct().Count() == 29 && passives.Select(t => t.Id).Distinct().Count() == 28
+            && picks.SequenceEqual(wantPicks) && treasures.Count == 29 && treasures.All(t => t.Card) && passives.Count == 29 && passives.All(t => !t.Card)
+            && passives.Any(t => t.Id == "DALA_740") && treasures.Select(t => t.Id).Distinct().Count() == 29 && passives.Select(t => t.Id).Distinct().Count() == 29
             && d.Buckets.Count == 108 && classes.All(c => d.BucketsOf(c).Count() == 12) && d.Tie == RetailAdventureData.TieRetry
             && d.TieDeal == RetailAdventureData.TieDealReshuffle && d.TreasureOffer.Options == 3 && d.TreasureOffer.Distinct && d.TreasureOffer.ExcludeOwned
             && d.Loot.Weighting == RetailAdventureData.WeightingSynergy && d.Loot.DistinctBuckets && d.Loot.Duplicates

@@ -90,8 +90,8 @@ var runHeroIds = DungeonRunAdmission.Rules.Where(r => r.Ids != null && r.Family.
 // tokens, GILA_802 discover, GILA_811/812/827 hidden-copy); GILA_806 moves to a player-only from-own-deck row.
 // Phase 6 F7 adds the Heist active treasures: 30 run-treasure* ids (DALA_727 is the deck-wide-change row); Fly-By's Kadoom Bot
 // reaches the boss's deck, so it is a run-deck-token row (both sides), outside the run-treasure* families.
-// Phase 6 F8 adds the Heist passive treasures: 15 run-treasure* ids; DALA_740 is a treasure-data-gap row (rejected, outside
-// the run-treasure* families).
+// Phase 6 F8 adds the Heist passive treasures: 15 run-treasure* ids; DALA_740 was a treasure-data-gap row (rejected) until the
+// retail Heist (owner 2026-12-06, the Wisdomball rule) admitted it (run-treasure-wisdomball, player only).
 // Phase 6 F9 adds ULDA_039 Uldum Treasure Cache (run-treasure-discover, player only).
 // Phase 6 F11 adds 26 Tombs signature ids and Pack Mule (run-treasure, run-treasure-hand-steal ULDA_201, run-treasure-discover
 // ULDA_002); ULDA_016, ULDA_021 (secret-from-deck) and ULDA_024 (deck-wide-change) keep their rows.
@@ -101,12 +101,12 @@ var runHeroIds = DungeonRunAdmission.Rules.Where(r => r.Ids != null && r.Family.
 // (run-treasure-plague-lord, player only).
 // Phase 6 F13 adds the Tombs passive treasures: 15 run-treasure* ids (8 run-treasure, ULDA_042/103 paid-cost, ULDA_009/117
 // match-start, ULDA_102 forced-pass, ULDA_205 discover, ULDA_011 run-flag).
-Check("phase 6 F2 + F3 + F4 + F5 + F7 + F8 + F9 + F11 + F12 + F13 (+ phase 8 family 24: ULDA_115): 30 LOOTA_8, 59 GILA, 45 DALA_7 and 71 ULDA run-treasure rows, every one admitted for the player only",
+Check("phase 6 F2 + F3 + F4 + F5 + F7 + F8 + F9 + F11 + F12 + F13 (+ phase 8 family 24: ULDA_115): 30 LOOTA_8, 59 GILA, 46 DALA_7 (with DALA_740) and 71 ULDA run-treasure rows, every one admitted for the player only",
     runTreasureIds.Count(id => id.StartsWith("LOOTA_8", StringComparison.Ordinal)) == 30 && runTreasureIds.Count(id => id.StartsWith("GILA_", StringComparison.Ordinal)) == 59
-    && runTreasureIds.Count(id => id.StartsWith("DALA_7", StringComparison.Ordinal)) == 45 && runTreasureIds.Count(id => id.StartsWith("ULDA_", StringComparison.Ordinal)) == 71
-    && runTreasureIds.Contains("ULDA_039") && runTreasureIds.Contains("ULDA_201") && runTreasureIds.Contains("ULDA_002") && runTreasureIds.Count == 205
+    && runTreasureIds.Count(id => id.StartsWith("DALA_7", StringComparison.Ordinal)) == 46 && runTreasureIds.Count(id => id.StartsWith("ULDA_", StringComparison.Ordinal)) == 71
+    && runTreasureIds.Contains("ULDA_039") && runTreasureIds.Contains("ULDA_201") && runTreasureIds.Contains("ULDA_002") && runTreasureIds.Count == 206
     && DungeonRunAdmission.RuleFor("ULDA_115")?.Family == "run-treasure-plague-lord" && DungeonRunAdmission.RuleFor("ULDA_115").Admit == AdmitScope.Player
-    && DungeonRunAdmission.RuleFor("DALA_740")?.Family == "treasure-data-gap" && DungeonRunAdmission.RuleFor("DALA_740").Admit == AdmitScope.None
+    && DungeonRunAdmission.RuleFor("DALA_740")?.Family == "run-treasure-wisdomball" && DungeonRunAdmission.RuleFor("DALA_740").Admit == AdmitScope.Player
     && DungeonRunAdmission.RuleFor("DALA_716t")?.Family == "run-deck-token" && DungeonRunAdmission.RuleFor("DALA_716t").Admit == AdmitScope.Both
     && DungeonRunAdmission.Rules.Where(r => r.Family.StartsWith("run-treasure", StringComparison.Ordinal)).All(r => r.Admit == AdmitScope.Player && DungeonRunAdmission.IsNoneLift(r.Lift)));
 // Phase 6 F6 adds the 18 Heist powers (run-hero-power), the Shifting Chameleon and Devious Imp (run-hero-power-token, player
@@ -122,7 +122,7 @@ Check("phase 6 F3 + F4 + F6 + F9: the run-hero-* rows (GILA_400p, GILA_500p2, GI
 // GILA_903 Enhance-a-matic (phase 6 F4) is a secret-generated row: a spell of each class may be a Secret.
 // Phase 6 F7: Fly-By's Kadoom Bot (DALA_716t) is the run-deck-token row.
 var runDeckTokenIds = DungeonRunAdmission.Rules.Where(r => r.Ids != null && r.Family == "run-deck-token").SelectMany(r => r.Ids).ToList();
-// Phase 6 F8: DALA_740 Wondrous Wisdomball is the one treasure-data-gap row (a family's stated rejection).
+// Phase 6 F8: DALA_740 Wondrous Wisdomball was the one treasure-data-gap row; the retail Heist admitted it, the family is empty.
 var dataGapIds = DungeonRunAdmission.Rules.Where(r => r.Ids != null && r.Family == "treasure-data-gap").SelectMany(r => r.Ids).ToList();
 // Phase 6 F9: ULDA_Brann_HP3 Dino Tracking is a player-only from-own-deck row (a named hero's passive power).
 // Phase 7: the board-shrine, board-shrine-form, shrine-token (S2: TRLA_129s), hidden-steal (S3: TRLA_186), shrine-upgrade and
@@ -182,7 +182,7 @@ phase7Ids.UnionWith(DungeonRunAdmission.Rules.Where(r => r.Ids != null && new[] 
 phase7Ids.UnionWith(DungeonRunAdmission.Rules.Where(r => r.Ids != null && new[] { "boss-plague-power", "boss-plague-passive", "boss-plague-own-deck",
     "boss-plague-card" }.Contains(r.Family)).SelectMany(r => r.Ids));
 Check("the table lists only ledger rows (and the phase 6 F2/F3/F4/F7/F8/F9 run-treasure, run-hero, run-deck-token and treasure-data-gap rows, GILA_903 and ULDA_Brann_HP3)",
-    runDeckTokenIds.SequenceEqual(new[] { "DALA_716t" }) && dataGapIds.SequenceEqual(new[] { "DALA_740" })
+    runDeckTokenIds.SequenceEqual(new[] { "DALA_716t" }) && dataGapIds.Count == 0
     && tableIds.All(id => ledgerIds.Contains(id) || runTreasureIds.Contains(id) || runHeroIds.Contains(id) || runDeckTokenIds.Contains(id) || dataGapIds.Contains(id) || id == "GILA_903" || id == "ULDA_Brann_HP3" || id == "ULDA_115" || phase7Ids.Contains(id)),
     string.Join(",", tableIds.Where(id => !phase7Ids.Contains(id) && !ledgerIds.Contains(id) && !runTreasureIds.Contains(id) && !runHeroIds.Contains(id) && !runDeckTokenIds.Contains(id) && !dataGapIds.Contains(id) && id != "GILA_903" && id != "ULDA_Brann_HP3" && id != "ULDA_115")));
 Check("every table id is a card in the engine", tableIds.All(id => Engine(id) != null), string.Join(",", tableIds.Where(id => Engine(id) == null)));
@@ -742,12 +742,12 @@ Check("DungeonRun.BuildPlan source carries both lists, per run kind, and the pla
 {
     var tdata = new DungeonRunData { DataVersion = "admission", Rules = data.Rules };
     // Phase 6 F15 admitted GILA_511 and ULDA_045t; phase 7 T2 admitted TRLA_191 and phase 7 D TRLA_121 (teammates); step 9
-    // admitted GILA_911 and ULDA_111 (lane X): DALA_740 (treasure-data-gap) and DALA_857 (global-rule-rejected), both rejected for
-    // good in step 9, are rejected ids that stand in as passive treasures.
-    tdata.Treasures.Add(new DungeonRunTreasure { Id = "DALA_740", Rarity = "common", Universal = true });
+    // admitted GILA_911 and ULDA_111 (lane X): DALA_BOSS_75p (boss-rejected-data, a data-gap lift; it replaced DALA_740, which the
+    // retail Heist admitted) and DALA_857 (global-rule-rejected) are rejected ids that stand in as passive treasures.
+    tdata.Treasures.Add(new DungeonRunTreasure { Id = "DALA_BOSS_75p", Rarity = "common", Universal = true });
     tdata.Treasures.Add(new DungeonRunTreasure { Id = "DALA_857", Rarity = "common", Universal = true });
     var terr = DungeonRunValidator.Validate(tdata, null);
-    Check("a passive treasure the table rejects (DALA_740) fails admission", terr.Any(e => e.StartsWith("DALA_740: admission treasure-data-gap:") && e.Contains("lifted by none: a data gap")), string.Join(" | ", terr.Where(e => e.StartsWith("DALA_740"))));
+    Check("a passive treasure the table rejects (DALA_BOSS_75p) fails admission", terr.Any(e => e.StartsWith("DALA_BOSS_75p: admission boss-rejected-data:") && e.Contains("lifted by none: a data gap")), string.Join(" | ", terr.Where(e => e.StartsWith("DALA_BOSS_75p"))));
     Check("a passive treasure the table rejects (DALA_857) fails admission", terr.Any(e => e.StartsWith("DALA_857: admission global-rule-rejected:")), string.Join(" | ", terr.Where(e => e.StartsWith("DALA_857"))));
     var ldata = new DungeonRunData { DataVersion = "admission", Rules = data.Rules };
     ldata.Classes.Add(new DungeonRunClass { Id = "HUNTER", Name = "probe", HeroCard = "HERO_05", Powers = new List<string> { "HERO_05bp" } });

@@ -123,7 +123,11 @@ internal static class RetailAdventureValidator
                     Card(t.Id, at);
                     continue;
                 }
-                if (shared.FindTreasure(t.Id) == null) errors.Add(at + ": not a treasure of the shared Dungeon Run data");
+                // A retail-only passive (the Heist's DALA_740, owner 2026-12-06) has no shared row: its run content is a passive
+                // treasure and the admission table admits it for the player.
+                bool retailOnly = DungeonRunContent.TryGet(t.Id, out var own) && own.Kind == RunContentKind.PassiveTreasure
+                    && DungeonRunAdmission.RuleFor(t.Id)?.Admit == AdmitScope.Player;
+                if (shared.FindTreasure(t.Id) == null && !retailOnly) errors.Add(at + ": not a treasure of the shared Dungeon Run data");
                 if (!DungeonRunContent.TryGet(t.Id, out _)) errors.Add(at + ": no DungeonRunContent entry");
                 Card(t.Id, at);
                 foreach (var cls in t.Classes) if (d.FindClass(cls) == null) errors.Add(at + ": class " + cls + " is not a class of the adventure");

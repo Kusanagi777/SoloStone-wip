@@ -869,4 +869,288 @@ internal static class HeistRetailProof
             throw new Exception($"Heist Bolan: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Heist Bolan: A Quest! by rule, the five quests' summons, completions, the escort, Immune with no draws, concurrent quests, the fair AI");
     }
+
+    // ------------------------------------------------------------------ heist-wisdomball (Task 7b)
+
+    // A run fight holding DALA_740 Wondrous Wisdomball at run round `round` (50: every roll hits), at the run player's first
+    // turn; only the pairs `pairs` may roll (DungeonRunContent.WisdomPairFilter, reset by WCase). `bossMana` is the boss's
+    // start bonus; `pool` the run's treasure pool.
+    private static Game Wise(int round = 50, int seed = 7, int bossMana = 0, IEnumerable<string> pool = null)
+    {
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList(),
+            BossHero = Cards.FromId("LOOTA_BOSS_35h"), BossHeroPowerId = "CS2_102", BossHealth = 30, BossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList(),
+            EncounterId = "proof", EncounterDeck = true, PlayerTreasures = new List<string> { "DALA_740" }, Round = round, BossStartManaBonus = bossMana,
+            RunContext = pool == null ? null : new RunContext(0, null, pool, null, null, null),
+        };
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        if (g.Player1.Choice != null) g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        if (g.Player2.Choice != null) g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        if (g.Step != Step.MAIN_ACTION) g.MainBegin();
+        Check(g.CurrentPlayer == g.Player1 && g.Player1.AppliedEnchantments.Any(e => e.Card.Id == "DALA_740e"), "fixture: the run player's turn with the Wisdomball enchantment");
+        return g;
+    }
+
+    // A case in which only `pairs` may roll.
+    private static void WCase(string name, int[] pairs, Action body) => Case(name, () =>
+    {
+        DungeonRunContent.WisdomPairFilter = pair => pairs.Contains(pair);
+        try { body(); }
+        finally { DungeonRunContent.WisdomPairFilter = null; }
+    });
+
+    private static bool Fired(Game g) => g.Player1[EncounterRules.WisdomTurn] == g.Turn + 1;
+
+    // Ends turns until the run player's next turn has started.
+    private static void ToMyTurn(Game g)
+    {
+        End(g);
+        if (g.State != State.COMPLETE && g.CurrentPlayer == g.Player2) End(g);
+    }
+
+    private static Minion BossMinion(Game g, string id = Yeti)
+    {
+        var m = (Minion)Entity.FromCard(g.Player2, Cards.FromId(id));
+        Generic.SummonBlock.Invoke(g, m, -1, g.Player2.Hero);
+        return m;
+    }
+
+    private static void EmptyDeck(Controller c)
+    {
+        foreach (var p in c.DeckZone.ToArray()) c.SetasideZone.Add(c.DeckZone.Remove(p));
+    }
+
+    [GroupProof("heist-wisdomball")]
+    internal static void RunHeistWisdomball()
+    {
+        Failures.Clear();
+        Case("WB1 the chance is 2% x the run round (round 1 outside a run), at most 100", () =>
+        {
+            DungeonRunContent.WisdomPairFilter = _ => false;
+            try
+            {
+                foreach (var (round, want) in new[] { (1, 2), (8, 16), (12, 24), (50, 100), (60, 100) })
+                    Check(DungeonRunContent.WisdomChance(Wise(round)) == want, "round " + round + ": " + DungeonRunContent.WisdomChance(Wise(round)));
+                Check(DungeonRunContent.WisdomChance(new Game(new GameConfig { RandomSeed = 1, FormatType = FormatType.FT_WILD })) == 2, "outside a run");
+            }
+            finally { DungeonRunContent.WisdomPairFilter = null; }
+        });
+        WCase("WB2 the rolls use the game RNG: round 12 hits about 24 of 100 draws (one per game), the same seeds give the same hits", new[] { 7 }, () =>
+        {
+            string Hits()
+            {
+                var bits = new System.Text.StringBuilder();
+                for (int seed = 1; seed <= 100; seed++)
+                {
+                    var g = Wise(12, seed);
+                    Generic.Draw(g.Player1);
+                    bits.Append(Fired(g) ? '1' : '0');
+                }
+                return bits.ToString();
+            }
+            string a = Hits(), b = Hits();
+            int n = a.Count(ch => ch == '1');
+            Check(n >= 10 && n <= 40, "hits " + n);
+            Check(a == b, "the same seeds hit differently");
+        });
+        WCase("WB3 at most one effect a turn: the extra draw at the turn's start stops the copies and a second extra draw that turn; the next turn rolls again", new[] { 3, 6 }, () =>
+        {
+            var g = Wise();
+            Check(Fired(g), "turn 1: no effect");
+            int hand = g.Player1.HandZone.Count;
+            Generic.Draw(g.Player1);
+            Check(g.Player1.HandZone.Count == hand + 1, "turn 1: a draw gave " + (g.Player1.HandZone.Count - hand));
+            hand = g.Player1.HandZone.Count;
+            ToMyTurn(g);
+            Check(Fired(g) && g.Player1.HandZone.Count == hand + 2, "turn 3: the draw and one extra card, got " + (g.Player1.HandZone.Count - hand));
+        });
+        WCase("WB4 pair 1: the opponent's extra starting Mana is matched", new[] { 1 }, () =>
+        {
+            var g = Wise(bossMana: 2);
+            Check(g.Player1.BaseMana == 3, "Mana " + g.Player1.BaseMana);
+            DungeonRunContent.WisdomPairFilter = _ => false;
+            var h = Wise(bossMana: 2);
+            Check(h.Player1.BaseMana == 1, "control: Mana " + h.Player1.BaseMana);
+        });
+        WCase("WB5 pair 3: the turn's start draws an extra card", new[] { 3 }, () =>
+        {
+            var g = Wise();
+            DungeonRunContent.WisdomPairFilter = _ => false;
+            var h = Wise();
+            Check(g.Player1.HandZone.Count == h.Player1.HandZone.Count + 1, "hand " + g.Player1.HandZone.Count + " vs " + h.Player1.HandZone.Count);
+        });
+        WCase("WB6 pair 4: the turn's draw costs the Mana Crystals", new[] { 4 }, () =>
+        {
+            var g = Wise();
+            ToMyTurn(g);
+            var drawn = g.Player1.HandZone.Last();
+            Check(Fired(g) && drawn.Cost == g.Player1.BaseMana && g.Player1.BaseMana == 2, "drawn " + drawn.Card.Id + " costs " + drawn.Cost + ", Mana " + g.Player1.BaseMana);
+        });
+        WCase("WB7 pair 5: with at most two cards in hand the turn's start adds three random minions (DALA_740ts3)", new[] { 5 }, () =>
+        {
+            var g = Wise();
+            End(g);
+            foreach (var p in g.Player1.HandZone.ToArray()) g.Player1.SetasideZone.Add(g.Player1.HandZone.Remove(p));
+            End(g);
+            var added = g.Player1.HandZone.Where(p => p.Card.Id != Yeti).ToList();
+            Check(Fired(g) && added.Count == 3 && added.All(p => p.Card.Type == CardType.MINION), "added " + string.Join(",", added.Select(p => p.Card.Id)));
+        });
+        WCase("WB8 pair 6: a drawn minion (here in the opponent's turn) gets 2-4 extra copies in hand (DALA_740ts)", new[] { 6 }, () =>
+        {
+            var g = Wise();
+            End(g);
+            foreach (var p in g.Player1.HandZone.ToArray()) g.Player1.SetasideZone.Add(g.Player1.HandZone.Remove(p));
+            Generic.Draw(g.Player1);
+            int n = g.Player1.HandZone.Count;
+            Check(Fired(g) && n >= 3 && n <= 5 && g.Player1.HandZone.All(p => p.Card.Id == Yeti), "hand " + n);
+        });
+        WCase("WB9 pair 7: a drawn minion (here in the opponent's turn) costs the Mana Crystals", new[] { 7 }, () =>
+        {
+            var g = Wise();
+            End(g);
+            var drawn = Generic.Draw(g.Player1);
+            Check(Fired(g) && drawn != null && drawn.Cost == g.Player1.BaseMana, "cost " + drawn?.Cost);
+        });
+        WCase("WB10 pair 8: a played minion becomes a random Legendary minion (DALA_740ts4)", new[] { 8 }, () =>
+        {
+            var g = Wise();
+            PlayFrom(g, InHand(g.Player1, Wisp));
+            var m = g.Player1.BoardZone.Single();
+            Check(Fired(g) && m.Card.Rarity == Rarity.LEGENDARY && m.Card.Type == CardType.MINION, "board " + m.Card.Id);
+        });
+        WCase("WB11 pair 9: a cast spell is cast again on a random target", new[] { 9 }, () =>
+        {
+            var g = Wise();
+            PlayFrom(g, InHand(g.Player1, "CS2_008"), g.Player2.Hero);
+            int damage = g.Player1.Hero.Damage + g.Player2.Hero.Damage;
+            Check(Fired(g) && damage == 2 && g.Player2.Hero.Damage >= 1, "damage " + g.Player1.Hero.Damage + "/" + g.Player2.Hero.Damage);
+        });
+        WCase("WB12 pair 10: a cast spell is cast again on the same target", new[] { 10 }, () =>
+        {
+            var g = Wise();
+            PlayFrom(g, InHand(g.Player1, "CS2_008"), g.Player2.Hero);
+            Check(Fired(g) && g.Player2.Hero.Damage == 2 && g.Player1.Hero.Damage == 0, "damage " + g.Player2.Hero.Damage);
+        });
+        WCase("WB13 pair 11: a played Treasure shuffles three random Treasures of the run's pool into the deck", new[] { 11 }, () =>
+        {
+            var g = Wise(pool: new[] { Wisp });
+            int deck = g.Player1.DeckZone.Count;
+            PlayFrom(g, InHand(g.Player1, Wisp));
+            Check(Fired(g) && g.Player1.DeckZone.Count == deck + 3 && g.Player1.DeckZone.Count(p => p.Card.Id == Wisp) == 3, "deck " + g.Player1.DeckZone.Count);
+            var h = Wise();
+            deck = h.Player1.DeckZone.Count;
+            PlayFrom(h, InHand(h.Player1, Wisp));
+            Check(!Fired(h) && h.Player1.DeckZone.Count == deck, "no run pool: a card is no Treasure");
+        });
+        WCase("WB14 pair 12: a friendly minion that dies is shuffled into the deck", new[] { 12 }, () =>
+        {
+            var g = Wise();
+            PlayFrom(g, InHand(g.Player1, Wisp));
+            int deck = g.Player1.DeckZone.Count;
+            g.Player1.BoardZone.Single().Destroy();
+            g.DeathProcessingAndAuraUpdate();
+            Check(Fired(g) && g.Player1.DeckZone.Count == deck + 1 && g.Player1.DeckZone.Count(p => p.Card.Id == Wisp) == 1, "deck " + g.Player1.DeckZone.Count);
+        });
+        WCase("WB15 pair 13: an enemy summon gives three random Taunt minions (DALA_740ts5)", new[] { 13 }, () =>
+        {
+            var g = Wise();
+            End(g);
+            BossMinion(g);
+            Check(Fired(g) && g.Player1.BoardZone.Count == 3 && g.Player1.BoardZone.All(m => m.HasTaunt), "board " + string.Join(",", g.Player1.BoardZone.Select(m => m.Card.Id)));
+        });
+        WCase("WB16 pair 16: the second enemy summon of a turn destroys every minion", new[] { 16 }, () =>
+        {
+            var g = Wise();
+            PlayFrom(g, InHand(g.Player1, Wisp));
+            End(g);
+            BossMinion(g);
+            Check(!Fired(g) && g.Player2.BoardZone.Count == 1, "the first summon fired");
+            BossMinion(g);
+            g.DeathProcessingAndAuraUpdate();
+            Check(Fired(g) && g.Player1.BoardZone.Count == 0 && g.Player2.BoardZone.Count == 0, "boards " + g.Player1.BoardZone.Count + "/" + g.Player2.BoardZone.Count);
+        });
+        WCase("WB17 pair 14: an enemy minion attacking the hero gives three random Taunt minions", new[] { 14 }, () =>
+        {
+            var g = Wise();
+            End(g);
+            var m = BossMinion(g, Wisp);
+            Ready(m);
+            Check(g.Process(MinionAttackTask.Any(g.Player2, m, g.Player1.Hero)), "attack accepted");
+            Check(Fired(g) && g.Player1.BoardZone.Count == 3 && g.Player1.BoardZone.All(x => x.HasTaunt), "board " + g.Player1.BoardZone.Count);
+        });
+        WCase("WB18 pair 15: the second enemy attack on the hero in a turn Freezes every enemy minion", new[] { 15 }, () =>
+        {
+            var g = Wise();
+            End(g);
+            var a = BossMinion(g, Wisp);
+            var b = BossMinion(g, Wisp);
+            var c = BossMinion(g, Wisp);
+            Ready(a); Ready(b);
+            Check(g.Process(MinionAttackTask.Any(g.Player2, a, g.Player1.Hero)), "first attack accepted");
+            Check(!Fired(g) && !c.IsFrozen, "the first attack fired");
+            Check(g.Process(MinionAttackTask.Any(g.Player2, b, g.Player1.Hero)), "second attack accepted");
+            Check(Fired(g) && g.Player2.BoardZone.All(x => x.IsFrozen), "frozen " + g.Player2.BoardZone.Count(x => x.IsFrozen));
+        });
+        WCase("WB19 pair 17: the end of the owner's turn gives it an extra turn", new[] { 17 }, () =>
+        {
+            var g = Wise();
+            int turn = g.Turn;
+            End(g);
+            Check(g.CurrentPlayer == g.Player1 && g.Turn == turn + 1, "turn " + g.Turn + ", current " + g.CurrentPlayer.Name);
+            DungeonRunContent.WisdomPairFilter = _ => false;
+            End(g);
+            Check(g.CurrentPlayer == g.Player2 && g.Turn == turn + 2, "after the extra turn the opponent's turn: current " + g.CurrentPlayer.Name);
+        });
+        WCase("WB20 pair 18: damage taken by the hero is restored", new[] { 18 }, () =>
+        {
+            var g = Wise();
+            g.Player1.Hero.TakeDamage(g.Player2.Hero, 3);
+            Check(Fired(g) && g.Player1.Hero.Damage == 0, "damage " + g.Player1.Hero.Damage);
+        });
+        WCase("WB21 pair 19: Fatigue damage refills the deck with ten random cards", new[] { 19 }, () =>
+        {
+            var g = Wise();
+            EmptyDeck(g.Player1);
+            Generic.Draw(g.Player1);
+            Check(Fired(g) && g.Player1.Hero.Fatigue == 1 && g.Player1.DeckZone.Count == 10, "deck " + g.Player1.DeckZone.Count + ", Fatigue " + g.Player1.Hero.Fatigue);
+        });
+        WCase("WB22 pair 20: Fatigue damage resets the Fatigue: the next Fatigue deals 1", new[] { 20 }, () =>
+        {
+            var g = Wise();
+            EmptyDeck(g.Player1);
+            g.Player1.Hero.Fatigue = 4;
+            Generic.Draw(g.Player1);
+            Check(Fired(g) && g.Player1.Hero.Fatigue == 0 && g.Player1.Hero.Damage == 5, "Fatigue " + g.Player1.Hero.Fatigue + ", damage " + g.Player1.Hero.Damage);
+            ToMyTurn(g);
+            Check(g.Player1.Hero.Damage == 6, "the next Fatigue dealt " + (g.Player1.Hero.Damage - 5));
+        });
+        WCase("WB23 pair 21: lethal damage makes the hero Immune (DALA_740e2) until the end of the opponent's turn", new[] { 21 }, () =>
+        {
+            var g = Wise();
+            g.Player1.Hero.Damage = g.Player1.Hero.BaseHealth - 2;
+            g.Player1.Hero.TakeDamage(g.Player2.Hero, 5);
+            Check(Fired(g) && g.Player1.Hero.Health == 2 && g.Player1.Hero.IsImmune && g.State != State.COMPLETE, "Health " + g.Player1.Hero.Health + ", Immune " + g.Player1.Hero.IsImmune);
+            End(g);
+            Check(g.Player1.Hero.IsImmune, "Immune lost at the end of its own turn");
+            End(g);
+            Check(!g.Player1.Hero.IsImmune && g.Player1.Hero.AppliedEnchantments.All(e => e.Card.Id != "DALA_740e2"), "still Immune on its next turn");
+        });
+        WCase("WB24 a filtered or missed roll does nothing: no pair may roll, nothing fires all game long", new int[0], () =>
+        {
+            var g = Wise();
+            for (int i = 0; i < 6 && g.State != State.COMPLETE; i++)
+            {
+                Check(!Fired(g), "turn " + g.Turn + " fired");
+                End(g);
+            }
+        });
+        if (Failures.Count != 0)
+            throw new Exception($"Heist Wisdomball: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Heist Wisdomball: the chance by round on the game RNG, one effect a turn, pairs 1 and 3-21");
+    }
 }

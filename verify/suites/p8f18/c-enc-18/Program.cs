@@ -674,7 +674,8 @@ Guard("Rows", () =>
     var bolan = data.RejectedEncounters.FirstOrDefault(x => x.Id == "DALA_BOSS_75h");
     Check("M8 Commander Bolan is rejected (no row; the rejected list states the data gap and its lift); his power has an admission row that admits nothing",
         !data.Bosses.Any(b => b.HeroCard == "DALA_BOSS_75h") && bolan != null && bolan.Power == "DALA_BOSS_75p" && bolan.Reason.Contains("no text") && bolan.Lift.StartsWith("none: a data gap")
-        && DungeonRunAdmission.RuleFor("DALA_BOSS_75p")?.Admit == AdmitScope.None && !C("DALA_BOSS_75p").Implemented && DungeonRunEncounters.Find("DALA_BOSS_75p") == null);
+        // The retail Heist (plan 2026-12-06 Task 7) scripts A Quest! for its own Bolan fight; the combined mode keeps no row and no admission.
+        && DungeonRunAdmission.RuleFor("DALA_BOSS_75p")?.Admit == AdmitScope.None && C("DALA_BOSS_75p").Implemented);
     Check("M9 the two unused cards (Phase Spider, Cheerful Spirit) are rejected: unscripted, an admission row that admits nothing, in no deck",
         new[] { "DALA_BOSS_61t", "DALA_501" }.All(id => !C(id).Implemented && DungeonRunAdmission.RuleFor(id)?.Family == "unused-card" && DungeonRunAdmission.RuleFor(id).Admit == AdmitScope.None
             && !data.BossDecks.Values.Any(d => d.Contains(id))));

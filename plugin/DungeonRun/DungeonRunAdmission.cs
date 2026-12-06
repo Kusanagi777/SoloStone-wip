@@ -917,9 +917,11 @@ internal static partial class DungeonRunAdmission
         },
         new AdmissionRule
         {
-            Family = "treasure-data-gap", Admit = AdmitScope.None,
-            Lift = "none: a data gap no phase owns; the client data does not state the hidden effects' triggers or chances",
-            Reason = "rejected (" + DungeonRunContent.WisdomballRejection + ") (c-treasures-F8 T19)",
+            Family = "run-treasure-wisdomball", Admit = AdmitScope.Player, Lift = RunTreasureLift,
+            Reason = "treasure: only the player can hold it; a SoloStone rule (owner 2026-12-06, not retail): the wiki's 21 trigger -> "
+                + "effect pairs, each event rolling 2% x the run round on the game RNG, at most one effect a turn; its board effects are "
+                + "public, and its hand and deck effects touch only the owner's hidden cards, whose identities and Costs the boss "
+                + "never knew, so its beliefs lose nothing (engine-proof heist-wisdomball)",
             Ids = new[] { "DALA_740" },
         },
 
