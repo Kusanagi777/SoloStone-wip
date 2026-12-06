@@ -1,24 +1,24 @@
 PASS A1 Grafted Bark costs (2); it can be aimed at any minion of either board, never a hero  (CS2_182,CS2_172)
 PASS A2 a fresh copy of the minion's card goes to the boss's hand as a 2/2 that costs (2) (Petrified); the minion itself is untouched  (CS2_182 2/2 cost 2)
 PASS A3 played, the copy stays a 2/2 for 2 Mana  (PLAY)
-PASS A4 with a full hand it is not offered
-PASS A5 a minion whose card the boss may never be given (the run's generation filter) is not a choice  (BE_014)
-PASS B1 Survival of the Fittest costs (3), has no target and is offered only while both boards hold a minion
+PASS A4 with a full hand it is still offered (36393: a minion target only, no hand requirement) and the boss's AI declines it
+PASS A5 a minion whose card the boss may never be given (the run's generation filter) is still a choice (36393: any minion); the boss's AI aims only at one it may copy  (AT_067)
+PASS B1 Survival of the Fittest costs (3), has no target and is offered on any board (36393: no requirement); the boss's AI presses it only while both boards hold a minion
 PASS B2 every minion attacks a random enemy minion, in play order: the Wisp, the Crocolisk and the 0-Attack Shieldbearer each attack the Yeti and die on it (3 damage); the Yeti has no enemy minion left; the heroes are never attacked  (wisp GRAVEYARD croc GRAVEYARD bearer GRAVEYARD 4 yeti PLAY 3)
 PASS B3 each attack's deaths resolve before the next, and a minion with no enemy minion left does not attack: the two Wisps die on the Ogre, which takes 2 and attacks nothing  (ogre 2)
 PASS B4 a clone carries the board after the attacks
 PASS B5 Hack costs (3): five hits of 1 on the chosen minion, each its own damage event (Armorsmith: +5 Armor)  (5 armor +5)
 PASS B6 with Spell Damage +1 each hit deals 2, and the hits stop once the minion is dead (four hits on a 7-Health Ogre)  (GRAVEYARD 8)
 PASS B7 Hack can be aimed at any minion, never a hero  (CS2_200,EX1_402,CS2_200,CS2_142)
-PASS C1 Bulldoze costs (1), has no target and is offered only with Armor and a minion on a board
+PASS C1 Bulldoze costs (1), has no target and is offered without Armor too (36393: no requirement); the boss's AI presses it only with Armor and a minion on a board
 PASS C2 all the Armor is spent as one hit on a random minion: the only minion, a Yeti, takes 6 and dies
-PASS C3 with Armor but no minion on a board it is not offered
+PASS C3 with Armor but no minion on a board it is still offered and the boss's AI declines it
 PASS C4 the minion is random among both boards (twelve uses hit the run player's and the boss's own)  (boss,player)
-PASS D1 Grave Mistake costs (3), has no target and is offered only while a minion with a Deathrattle is on a board
+PASS D1 Grave Mistake costs (3), has no target and is offered with no Deathrattle too (36393: no live requirement); the boss's AI presses it only while a minion with a Deathrattle is on a board
 PASS D2 every minion's Deathrattle resolves twice for its own controller: the run player's Loot Hoarder draws the run player 2 cards, the boss's Harvest Golem summons 2 Damaged Golems for the boss; both stay alive  (hand +2 golems 2)
 PASS D3 a silenced minion's Deathrattle stays quiet (the Golem summons nothing more; the Hoarder still draws 2)
 PASS D4 a Deathrattle an enchantment gave resolves twice too (Murloc Infestation's: two Murlocs)  (2)
-PASS D5 the AI's view: the power is no option without a Deathrattle on a board
+PASS D5 the AI's policy: without a Deathrattle on a board the boss's AI declines the power (the engine still offers it)
 PASS D6 Grave Mistake the spell costs (0) and does the same
 PASS D7 in the run player's hand it resolves the same (the run player's Hoarder draws for the run player, the boss's Golem summons for the boss)
 PASS D8 Grave Mistake the spell is in no shipped deck (the hunt's treasure)
@@ -27,10 +27,10 @@ PASS E2 1 damage to a minion that survives: no Health restored
 PASS E3 a minion the hit kills: 3 Health restored to the boss's hero  (3)
 PASS F1 Death and Taxes costs (1); the awake board shrine is a minion the run player controls
 PASS F2 one hit of 1 per minion the run player controls (three); the dormant shrine form is not counted  (3)
-PASS F3 with no minion on the run player's board it is not offered
+PASS F3 with no minion on the run player's board it is still offered (36393: no requirement) and the boss's AI declines it
 PASS G1 the row has one script form: Beastly Pete (GILA_BOSS_52h2) with Beast Within and his own 30-card deck, drawing 6
 PASS G2 the fight starts as Crooked Pete with Soot Up, its start-of-turn trigger started (EncounterRules.ActivatePower)
-PASS G3 Soot Up's targets are the boss's own minions that have no Stealth yet  (CS2_182)
+PASS G3 Soot Up's targets are the boss's own minions, a Stealthed one too (36393); the boss's AI aims only at one that has no Stealth yet  (CS2_182,EX1_017)
 PASS G4 the minion has Stealth (Covered in Soot)
 PASS G5 the Stealth lasts through the run player's turn and is gone at the start of the boss's next turn
 PASS G6 above half his maximum Health nothing happens at the start of his turn  (max 30 plan 30)
@@ -41,22 +41,22 @@ PASS G10 Beast Within (1) gives the boss's minions +1 Attack for good (Beast Mod
 PASS G11 the change happens once: the next turn starts with no second change (the old power's trigger is stopped)
 PASS G12 the harvest reports form 1 and one form change
 PASS G13 a Pete killed outright before such a turn start dies (no form change on death)
-PASS G14 with no Beast Within target (no minion of his) the power is not offered
-PASS H1 One with the Trees costs (2) and is offered only while the boss holds a minion that costs (1) or more
+PASS G14 with no minion of his Beast Within is still offered (36393: no requirement) and the boss's AI declines it
+PASS H1 One with the Trees costs (2) and is offered with no minion in hand too (36393: no requirement); the boss's AI presses it only while it holds a minion that costs (1) or more
 PASS H2 every minion the boss holds costs (1) less (Assimilation); the spell does not  (5 4)
 PASS H3 it stacks (the Ogre costs (4))
 PASS I1 Unfinished Business costs (2) and summons three 1/1 Wisps (GILA_BOSS_55t)
 PASS I2 with room for two only two are summoned
-PASS I3 with a full board it is not offered
+PASS I3 with a full board it is still offered (36393: no slot requirement) and the boss's AI declines it
 PASS I4 Soul Assimilation costs (4): every Wisp of the caster (hers and the classic one) is destroyed  (CS2_172,CS2_182,CS2_120)
 PASS I5 one enemy minion per Wisp changes sides while one is left to take: the Yeti and the Crocolisk are the boss's now
 PASS I6 the run player's board shrine never changes sides
 PASS I7 one Wisp: one random enemy minion is taken
 PASS I8 with no Wisp nothing is taken
-PASS J1 A New Face costs (0); any minion is a choice that has a minion costing (2) more (a Molten Giant, Cost 20, has none)  (TRLA_154,CS2_182,CS2_231 molten pool 0)
-PASS J2 the minion becomes a random scripted minion that costs (2) more, still the run player's  (BOT_107)
+PASS J1 A New Face costs (0); any friendly minion is a choice (a Molten Giant, Cost 20, too: its pool is the scripted 20-Cost minions), never an enemy minion or the run player's shrine  (CS2_231,EX1_620,CS2_182 molten pool 1)
+PASS J2 the minion becomes a random scripted minion that costs (2) more, still the boss's  (BOT_107)
 PASS J3 ten more uses on the boss's own Wisp (Cost 0): always a scripted 2-Cost minion, of several kinds  (CORE_EX1_096,OG_338,BOT_288,CORE_LOOT_013,ULD_196,DAL_603,EX1_055,TRL_057,CORE_EX1_012,EX1_603)
-PASS J4 aimed at the run player's board shrine: the shrine is destroyed instead and goes dormant (the transform rule)
+PASS J4 the run player's board shrine is no target; the transform run on it destroys it instead and it goes dormant (the transform rule)
 PASS J5 flag mirrorDeck: the boss's deck is the run deck as this fight plays it, less what a boss may not hold (here all of it)  (10 of 10)
 PASS J6 a card the admission table keeps from a boss (a run treasure) is left out of the copy  (14 of 15 LOOTA_814 admitted 14 catalog True deck DAL_577,DAL_577,ICC_836,CS2_024,ICC_068,GVG_002,ICC_252,CS2_026,CS2_033,CFM_671,DAL_577,DAL_577,ICC_836,CS2_024,LOOTA_814)
 PASS J7 with fewer than 10 such cards (4 of 10 here) the row's own curated deck is played
@@ -68,7 +68,7 @@ PASS K2 1 damage to every minion of both boards; one died (the Wisp), so it is r
 PASS K3 again: nothing dies, so it stays used (it was paid twice)
 PASS K4 the run player's board shrine dying counts (it goes dormant) and readies it again
 PASS K5 a clone carries the ready power
-PASS K6 with no minion on a board it is not offered
+PASS K6 with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it
 PASS K7 Shallow Graves costs (9): fresh minions of the deaths of both sides this game, for the caster (a Yeti, a Raptor); never the dead run shrine, never the discarded Crocolisk  (CS2_172,CS2_182)
 PASS K8 the dead run shrine is in the graveyard and is never among the candidates
 PASS K9 with more than seven deaths it summons seven  (7)
@@ -77,11 +77,11 @@ PASS L2 the run player's minion goes into the run player's deck, reset as the en
 PASS L3 the boss's own minion goes into the boss's own deck, costing (0) now  (deck 25 from 25)
 PASS L4 the boss's own-deck ledger knows the card it shuffled into its own deck (its sample holds the one Crocolisk among the Yetis)  (CS2_182x24,CS2_120x1)
 PASS L5 aimed at the run player's board shrine: it is destroyed instead and goes dormant, it never enters a deck
-PASS L6 a minion whose owner's deck is full is no choice
+PASS L6 a minion whose owner's deck is full is still a choice (36393: any minion; the use does nothing), and the boss's AI never aims there
 PASS M1 Cull the Meek costs (1) and has no target
 PASS M2 the minion with the lowest Attack of both boards dies: the 0-Attack board shrine (it goes dormant), not the 1-Attack Wisp
 PASS M3 next the Wisp (1 Attack) before the Raptor (3); a dormant shrine form is not counted
-PASS M4 with no minion on a board it is not offered
+PASS M4 with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it
 PASS M5 a tie is broken by the game RNG (twelve seeds kill different Crocolisks, always exactly one)  (x,y,z)
 PASS P1 the shipped data validates with the thirteen family 11 rows
 PASS P2 family 11 holds exactly these thirteen rows  (gila_40_splintergraft,gila_41_brushwood,gila_42_baran,gila_43_damph,gila_44_sezavo,gila_51_garrow,gila_52_pete,gila_54_cragtorr,gila_55_azalina,gila_56_face_collector,gila_57_raeth,gila_58_grum,gila_62_gustave)

@@ -1,13 +1,13 @@
 PASS A0 with no minion of its own Protective Bubble is not offered
-PASS A1 Protective Bubble costs (1) and is offered only on a minion of the boss without Divine Shield (never an enemy, never a shielded one)  (CS2_120)
+PASS A1 Protective Bubble costs (1) and is offered on any minion of the boss, a shielded one too (36393: a friendly minion), never an enemy; the boss's AI aims it only at one without Divine Shield  (CS2_120,EX1_008)
 PASS A2 it gives that minion Divine Shield
-PASS A3 with every minion of the boss shielded it is not offered
+PASS A3 with every minion of the boss shielded it is still offered and the boss's AI declines it
 PASS B1 Lava Belch costs (1) and summons a 0/3 Molten Rock
 PASS B2 at the end of the boss's turn the Rock deals 1 damage to all characters: both heroes, every minion, itself too  (heroes 30>29 30>29 rock 1)
 PASS B3 at the end of the run player's turn it does nothing
-PASS B4 with a full board Lava Belch is not offered
+PASS B4 with a full board Lava Belch is still offered (36393: no requirement), the boss's AI declines it, and the use summons nothing
 PASS C1 the run player starts with two Void Shifts in hand (the row's start block, after the mulligan); none in its deck  (CS2_182,CS2_182,CS2_182,DALA_BOSS_48t,DALA_BOSS_48t,CS2_182)
-PASS C2 To The Void costs (2) and can be aimed at any minion of either board, never the run player's shrine  (EX1_096,CS2_182,CS2_120)
+PASS C2 To The Void costs (2) and can be aimed at any minion of either board, the run player's shrine too (36393: any minion), which the Void cannot take: the boss's AI never aims at it  (TRLA_154,EX1_096,CS2_182,CS2_120)
 PASS C3 a banished minion leaves its board with no death and no Deathrattle (Loot Hoarder draws nothing) for its owner's set-aside zone, held by Voided  (zone SETASIDE hand 6>6)
 PASS C4 the Void holds both, in banishing order; a game clone and the boss's fair view carry it (the banished minions were public)  (EX1_096,CS2_182)
 PASS C4b To The Void is offered in the boss's fair view too (an enemy minion on the board): the option the boss's AI chooses from  (real True)
@@ -19,7 +19,7 @@ PASS C9 nine minions in the Void: Void Shift summons seven (a full board) and em
 PASS D1 Uncontrollable Energy is a passive power, started at match start
 PASS D2 the run player's spell sets nothing off
 PASS D3 after the boss casts a spell (Arcane Intellect), 1 damage to each enemy (the run player's hero and minions; its own untouched)  (30>29 yeti 1)
-PASS E1 Sand Breath costs (2) and is cast by rule (a passive power, never an option of the boss)
+PASS E1 Sand Breath costs (2) and is cast by rule (a clickable power, never pressed by the boss's AI)
 PASS E2 at the start of the boss's turn it pays (2) and deals 2 damage to one enemy (the hero or a minion)  (casts 1 hero 30>28 yeti 0)
 PASS E3 sixteen turns: each one hit, the hero and the minion both picked (the game RNG)  (10/6)
 PASS E4 with one Mana Crystal at its turn start it is not cast  (casts 17)
@@ -35,8 +35,8 @@ PASS G2 it gives +2 Health and Taunt (Hold Fast!)
 PASS G3 a lone Kirin Tor Guard is a 1/4
 PASS G4 with three on the boss's board each has +1 Attack for each other friendly Guard (3); an enemy Guard counts none of them (1)  (3/3/3/1)
 PASS G5 one dies: the other two have 2
-PASS H0 with no minion of its own Boogie Woogie is not offered
-PASS H1 Boogie Woogie costs (3) and is aimed at a minion of the boss only
+PASS H0 with no minion of its own Boogie Woogie is still offered on the enemy minion (36393: any minion, despite the text) and the boss's AI declines it
+PASS H1 Boogie Woogie costs (3) and can be aimed at any minion; the boss's AI aims it at its own only
 PASS H2 when it dies a new copy is summoned for the boss (undamaged, without Boogie Beyond)
 PASS I1 Spell Lock is a passive power, started at match start
 PASS I2 the run player's Fireball (4) Overloads the run player for 4  (owed 4)
@@ -50,7 +50,7 @@ PASS I9 at the run player's turn start its owed Overload locks 4 crystals  (lock
 PASS I10 the run player's Fireball (4, no printed Overload): its Tunnel Trogg gains 4 Attack; a silenced Trogg and the boss's Trogg gain none  (1>5 silenced 1>1 boss 1>1)
 PASS I11 Lightning Bolt (1, Overload: (1)): 2 crystals Overloaded, the Trogg gains 2 (1 from its own rule for the printed Overload, 1 from Spell Lock)  (owed 2 attack 5>7)
 PASS I12 the boss's Arcane Explosion (2): the boss's Trogg gains 2, the run player's none  (boss 2>4 player 7>7)
-PASS J1 Raise the Alarm costs (2) and is cast by rule (a passive power, never an option of the boss)
+PASS J1 Raise the Alarm costs (2) and is cast by rule (a clickable power, never pressed by the boss's AI)
 PASS J2 at the start of the boss's turn it pays (2) and summons a 1/4 Kirin Tor Guard
 PASS J3 the next turn a second Guard: each has 2 Attack
 PASS J4 with a full board it is not cast and costs nothing
@@ -73,12 +73,12 @@ PASS M3 the wires touch: at the start of the boss's turn nothing (they are the r
 PASS M4 at the start of the run player's turn they deal 5 damage to its hero, once for the touching pair  (30>25)
 PASS M5 a minion placed between them parts them again: no damage  (TRLA_154,DALA_BOSS_58t,CS2_182,DALA_BOSS_58t2)
 PASS M6 Blast Powder costs (2); the wires are never targets (permanents), the Yeti and the awake shrine are  (TRLA_154,CS2_182)
-PASS M7 a coated minion is not offered again
+PASS M7 a coated minion is still a target (36393: any minion), and the boss's AI does not aim Blast Powder at it again
 PASS M8 when the coated minion takes damage it is destroyed
 PASS M9 Divine Shield takes the hit: no damage, not destroyed
 PASS M10 the next hit destroys it
 PASS M11 a coated run shrine that takes damage is destroyed and its dormant form takes its slot (as from any destroy effect)  (GRAVEYARD forms 1)
-PASS N0 Blackmail costs (2) and is cast by rule (a passive power, never an option of the boss)
+PASS N0 Blackmail costs (2) and is cast by rule (a clickable power, never pressed by the boss's AI)
 PASS N1 at the start of the boss's turn the run player's one card is replaced by an Extortion that holds it (in the run player's set-aside zone)  (DALA_BOSS_59t3 SETASIDE)
 PASS N2 the boss's fair view never learns the taken card: no Yeti of the run player's anywhere in it (the escrowed card is masked)  (Unknown )
 PASS N3 the run player plays the Extortion (2): the card comes back itself, its +1/+1 kept  (HAND)
@@ -99,16 +99,16 @@ PASS P3 dala_46_ichoron: a Dalaran Heist row of tier 3 (level 6) whose plan is t
 PASS P3 dala_47_lavanthor: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card substituted deck, the act curve's Health), flags []  (substituted health 30 flags  tier 3 level 6)
 PASS P3 dala_48_zuramat: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [start,bothPlayers,handAdd]  (authentic health 30 flags start,bothPlayers,handAdd tier 4 level 8)
 PASS P3 dala_49_cyanigosa: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 4 level 8)
-PASS P3 dala_50_nozari: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 3 level 6)
+PASS P3 dala_50_nozari: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 3 level 6)
 PASS P3 dala_51_millificent: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags  tier 3 level 6)
 PASS P3 dala_52_sinclari: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags  tier 3 level 6)
 PASS P3 dala_53_deryl: a Dalaran Heist row of tier 2 (level 4) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags []  (extended health 30 flags  tier 2 level 4)
 PASS P3 dala_54_zibb: a Dalaran Heist row of tier 2 (level 4) whose plan is the row's (hero, passive power, a 30-card extended deck, the act curve's Health), flags [passive,bothPlayers]  (extended health 30 flags passive,bothPlayers tier 2 level 4)
-PASS P3 dala_55_hannigan: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 4 level 8)
-PASS P3 dala_56_wagtoggle: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive,start,hiddenZone]  (authentic health 30 flags passive,start,hiddenZone tier 4 level 8)
+PASS P3 dala_55_hannigan: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 4 level 8)
+PASS P3 dala_56_wagtoggle: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [passive,start,hiddenZone]  (authentic health 30 flags passive,start,hiddenZone tier 4 level 8)
 PASS P3 dala_57_gallywix: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, passive power, a 30-card substituted deck, the act curve's Health), flags [passive]  (substituted health 30 flags passive tier 4 level 8)
 PASS P3 dala_58_flark: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [start,boardStart,position]  (authentic health 30 flags start,boardStart,position tier 4 level 8)
-PASS P3 dala_59_goya: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive,hiddenZone]  (authentic health 30 flags passive,hiddenZone tier 4 level 8)
+PASS P3 dala_59_goya: a Dalaran Heist row of tier 4 (level 8) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [passive,hiddenZone]  (authentic health 30 flags passive,hiddenZone tier 4 level 8)
 PASS P4 every power, boss card and enchantment of the family is scripted by family 17 and keeps the client's text (14 powers, 12 cards, 7 enchantments)
 PASS P4b the fourteen boss heroes need no script (portraits)
 PASS P5 each has its own admission row: the fourteen powers a boss's only, the twelve boss cards a boss's and the run player's; none is ever generated

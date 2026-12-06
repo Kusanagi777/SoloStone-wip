@@ -72,6 +72,10 @@ PASS RL3.26 Bink plays the restored 10-card deck; Mothergloop (no override) its 
 PASS RL3.27 BuildPlan builds for every class against every pool boss, boss decks 10 to 60 cards
 PASS RL3.28 the run's treasure pool (Coffers, owner Q9) is the 31 treasures' deck cards  (31)
 PASS RL3.32 loot crate weight (Q8 reading): 1 + the distinct crate cards already in the deck, a doubled copy counting once  (3,1,3,3,2,1,2,2,1,1,3,1)
+PASS RL3.33 the retail plan (owner I1): NoCoin; the player first with 3 cards; no Coin in either hand or deck; the boss holds 4 deck cards, all offered in its mulligan  (boss hand CS2_172,NEW1_023,CS2_182,BRM_022)
+PASS RL3.34 NoCoin is off by default (RunMatchPlan, GameConfig), and off the same plan deals the boss The Coin (5 cards)
+PASS RL3.35 a boss's forms are one boss (owner M7): exactly the six rank-1/rank-2 pairs share a boss  (loot_04_sturmi/loot_27_sturmi,loot_05_hamm/loot_28_hamm,loot_06_blackseed/loot_29_blackseed,loot_11_mogark/loot_30_mogark,loot_12_candlebeard/loot_31_candlebeard,loot_19_gutmook/loot_33_gutmook)
+PASS RL3.36 9 classes x 300 seeds: no run holds two forms of one boss, each boss in its round's pool; rank-1 forms drawn in rounds 1-5 in some runs  (0 repeats, 2277 runs with a rank-1 form; )
 PASS RL4.1 a won MAGE run: crown MAGE, MAGE run wins 1, nothing granted
 PASS RL4.2 a second won MAGE run keeps one crown with run wins 2; a lost run crowns nothing; boss wins count per class
 PASS RL4.3 won runs with the nine classes: the ninth grants the card back 119 exactly once; a tenth win grants nothing  (DRUID: HUNTER: MAGE: PALADIN: PRIEST: ROGUE: SHAMAN: WARLOCK: WARRIOR:cardback119)
@@ -84,6 +88,9 @@ PASS RL4.9 list fields are omitted at their defaults (no empty Passives, Treasur
 PASS RL4.10 version 2 on disk throws InvalidDataException and leaves the file's bytes unchanged  (retail-adventures.xml: version 2, expected 1 to 1)
 PASS RL4.11 a run saved InMatch resumes PreMatch with the same boss, hero Health and boss Health
 PASS RL4.12 two profile directories are independent
+PASS RL4.13 DropUnplayable deletes exactly the active runs that no longer build (an unknown boss, deck card, loot card, passive), one line each naming the cause  (LOOT mode 6: the stored MAGE run at round 1 no longer builds and was deleted (its boss loot_99_none is not an encounter) | LOOT mode 7: the stored HUNTER run at round 2 no longer builds and was deleted (its deck card NOT_A_CARD_X is not an engine card) | LOOT mode 8: the stored PRIEST run at round 2 no longer builds and was deleted (its offered loot card NOT_A_CARD_Y is not an engine card) | LOOT mode 9: the stored DRUID run at round 1 no longer builds and was deleted (KeyNotFoundException: Dungeon Run content: LOOTA_NOT_A_PASSIVE))
+PASS RL4.14 a deleted run is not a loss (its record keeps 1 boss win, no run end, no crown); an ended run and another adventure's run are kept; a new run starts on the record and builds
+PASS RL4.15 no false deletion: 9 classes x 2 seeds walked through eight wins, Unplayable is null at every step
 PASS RL5.1 an active run at 2 wins with loot pending: run active, deck class and selected class 4 (Mage), no hero card dbId (map §B.7), its power
 PASS RL5.2 DECK_CARD_LIST is the run deck then the passive held (map §E)
 PASS RL5.3 bosses defeated and fought = the first two bosses' hero cards; the next boss eight times; its Health 20 (round 3); hero Health 25
@@ -104,4 +111,4 @@ PASS RL6.3 RecordFight counts a boss win per win and the run end once: two MAGE 
 PASS RL6.4 a fault restages the round with no progress change
 PASS RL6.5 an eight-win run is Won: PRIEST crowned once, eight boss wins, one run win, and no further match starts
 PASS RL6.6 a second outcome for the same fight is refused: one boss win, the run and progress unchanged
-RESULT 104 passed, 0 failed
+RESULT 111 passed, 0 failed

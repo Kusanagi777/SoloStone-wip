@@ -51,8 +51,9 @@ PASS I3 the cards went into the decks as plain cards (a buffed card loses its bu
 PASS I4 a belief reset of hand and deck is recorded for each player, after the draws (the new hand and the whole deck)
 PASS I5 no deck fact is recorded; the boss's own-deck ledger still samples its deck exactly (its own hand cards went back, the redraw is its own)  (ledger CS2_029x1,CS2_172x1,CS2_182x22,GAME_005x1 deck CS2_029x1,CS2_172x1,CS2_182x22,GAME_005x1)
 PASS I6 the boss's fair view knew the sapped Yeti in the run player's hand before; after Hypnotize it does not, wherever the Yeti is now  (before True after False)
-PASS I7 with both hands empty it is not offered
-PASS I8 one card in the run player's hand is enough
+PASS I7 with both hands empty it is still offered (36393: no requirement) and the boss's AI declines it
+PASS I8 one card in the run player's hand is enough for the boss's AI to press it
+PASS I8b so is one card in the boss's own hand
 PASS I9 a run player with an empty deck draws its own shuffled cards back (no Fatigue)
 PASS I10 copies of the run player's hidden deck in the boss's deck (Archbishop Benedictus) stay unknown to the boss's own-deck ledger after Hypnotize  (in deck 3 known before 0,0,0 after 0,0,0)
 PASS I11 an Echo copy shuffled back by Hypnotize and drawn again is a plain card: it is still in the boss's hand after the turn ends  (redrawn True zone HAND)
@@ -104,4 +105,4 @@ PASS P9 a family 12 power asked for the run player is refused with its row's rea
 PASS P10 the tier pools: one row in enc-t1, four in enc-t2, six in enc-t3, two in enc-t4
 PASS P11 the flags keep the anomalies that would double a rule away: Wild Magic (recast) from The Whisperer, Battlecries twice (doubleBattlecry) from Shudderwock
 SearchTelemetry swallowed leaf exceptions 0
-RESULT 105 passed, 0 failed
+RESULT 106 passed, 0 failed

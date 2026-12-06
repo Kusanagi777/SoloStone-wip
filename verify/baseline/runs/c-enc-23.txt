@@ -20,14 +20,14 @@ PASS B10 on one of her own minions: it becomes a Faithful where it stood, still 
 PASS B11 with her board full the transformed minion is destroyed by the control rule (it is never on two boards)
 PASS B12 aimed at the run player's board shrine: the shrine is destroyed instead of transformed and goes dormant; it never changes sides, no Faithful appears
 PASS B13 the row carries the flag heroImmune, which keeps Anomaly ULDA_706 No-Face out of her fight
-PASS C1 Pistol Barrage costs (1) and may target any minion
+PASS C1 Pistol Barrage costs (1) and may target any enemy minion, never the boss's own (36393: REQ_ENEMY_TARGET, although the text says "a minion")
 PASS C2 2 damage to the minion and the minions next to it, none further; a hero power, so the boss's Spell Damage +1 adds nothing  (2,2,2,0)
 PASS C3 at the edge of the board it hits the minion and its one neighbour  (4,4,2,0)
 PASS C4 Hunter's Insight played by the boss (Lord Godfrey's deck card): the cards in its own hand cost (3) less
 PASS C6 Lord Godfrey starts the game with Hunter's Insight in hand (one copy, after the mulligan); his deck holds the wiki table's other 29 cards, none a Hunter's Insight  (hand GIL_646,EX1_399,GIL_607t,GIL_607t,GAME_005,GILA_503 deck 29)
 PASS C5 Hunter's Insight and Clockwork Assistant: admitted for a boss on a catalog run (a nemesis deck lists them), the run player's only on a legacy run
 PASS D1 Captain Shivers starts with Kingsbane equipped (the row's start block); the run player has no weapon
-PASS D2 Plunder is cast by rule: never offered as an option, its trigger started at match start
+PASS D2 Plunder is cast by rule: a clickable power the boss's AI never presses (D-4), started at match start
 PASS D3 at the start of his turn with a weapon in his deck (under the top card), the turn's draw takes another card and Plunder draws the weapon (one use)
 PASS D4 with no weapon left in the deck it is not cast
 PASS D5 Kingsbane's Deathrattle shuffles it into his deck (under the top card) and Plunder draws it back at his next turn start, after the turn's draw

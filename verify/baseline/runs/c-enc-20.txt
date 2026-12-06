@@ -21,10 +21,10 @@ PASS C2 a card without Discover played: nothing
 PASS C3 the run player plays a Discover card (Jeweled Scarab): every minion of both boards gains +1/+1 (ULDA_BOSS_21e)  (5/3)
 PASS C4 the boss plays one: again (+2/+2 in all)
 PASS C5 a dormant run shrine is left out
-PASS D1 Power of Wrath costs (0) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY); with no damaged minion it is not cast
+PASS D1 Power of Wrath costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with no damaged minion it is not cast
 PASS D2 at the boss's next turn start it deals 1 damage to every damaged minion of both boards (each once), the boss's own too; the undamaged ones are untouched  (2/3/0 casts 1)
-PASS D3 once per turn, never a click: not offered after the cast
-PASS E1 Hatching Time costs (2); with no Beast in the boss's hand (a Beast of the run player's does not count) it is not offered
+PASS D3 once per turn by rule: the boss's AI does not press it after the cast
+PASS E1 Hatching Time costs (2); with no Beast in the boss's hand (a Beast of the run player's does not count) it is still offered (36393: no requirement) and the boss's AI declines it
 PASS E2 each Beast in the boss's hand costs (1) less (ULDA_BOSS_23e); the other cards and the run player's Beast are unchanged
 PASS E3 used again: (2) less
 PASS F1 Corrupted Oasis costs (2): two 2/2 Treants (GIL_663t) in the boss's hand
@@ -33,17 +33,17 @@ PASS F3 with a full hand it is not offered
 PASS G1 Beetle Stampede costs (2): a 2/3 Plated Beetle (LOOT_413) for the boss
 PASS G2 its Deathrattle gives the boss 3 Armor
 PASS G3 with a full board it is not offered
-PASS H1 Gatling Wand costs (2); with no enemy minion it is not offered
+PASS H1 Gatling Wand costs (2); with no enemy minion it is still offered (36393: no requirement) and the boss's AI declines it
 PASS H2 it deals 2 damage split among the enemy minions only (heroes and the boss's minions untouched)
 PASS H3 a single 1/1: the first hit kills it, the second has no target (no other character is hit)
-PASS I1 "Retired" Treasure Hunter costs (2); with the run player's hand empty it is not offered
+PASS I1 "Retired" Treasure Hunter costs (2); with the run player's hand empty it is still offered (36393: no requirement) and the boss's AI declines it
 PASS I2 in the boss's fair view the run player's hand is masked: as many cards, none it may copy (the search never reads the hidden hand)
 PASS I3 it puts a copy of a random card of the run player's hand into the boss's hand (a new entity of the boss's); the run player's hand is unchanged  (CS2_008)
 PASS I4 the boss knows its copy (its own hand)
 PASS I5 over seven uses both cards of the run player's hand were copied (the game RNG picks)  (CS2_008,CS2_189)
-PASS I6 with the boss's hand full it is not offered
+PASS I6 with the boss's hand full it is still offered and the boss's AI declines it
 PASS I7 the copy keeps the card's in-hand enchantments (Mind Vision's rule): a Yeti made to cost (1) less is copied at (3), with the enchantment, marked created by the power  (3 creator 7)
-PASS J1 Mighty Windstorm costs (0) and is cast by rule (passive in the registry; the card carries AI_MUST_PLAY); with no minion in the boss's hand a cast is still due while the run player can swap (a board minion and a card in hand, public counts)
+PASS J1 Mighty Windstorm costs (0) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with no minion in the boss's hand a cast is still due while the run player can swap (a board minion and a card in hand, public counts)
 PASS J2 in the boss's fair view the run player's hand minion is masked (the view swaps only a minion the boss saw go there)
 PASS J3 at the boss's turn start each player swaps: the boss's hand minion (Elven Archer) is put onto the board in the place of its board minion (the damaged Yeti), which returns to the boss's hand as a fresh, undamaged card  (CS2_189 | CS2_008,CS2_008,CS2_182)
 PASS J4 the put minion takes its place and its Battlecry does not run (no character is damaged)
@@ -60,18 +60,18 @@ PASS L1 Fireshaper is passive: started at match start, never an option
 PASS L2 the run player's spell triggers nothing (only the boss's hero took Moonfire's 1)
 PASS L3 the boss casts a spell: Moonfire's 1 and 2 more split among the enemies (3 in all on the run player's side); the boss's side takes none  (3)
 PASS L4 a minion the boss plays from hand is no spell: nothing  (3)
-PASS M1 Pillaged Relics costs (2); any minion is a target, never a hero
+PASS M1 Pillaged Relics costs (2); a friendly minion is the only target (36393: REQ_FRIENDLY_TARGET, although the text says "a minion"), never an enemy or a hero
 PASS M2 each use gives exactly one of +1/+1 (ULDA_BOSS_31e1), Divine Shield or Taunt; over sixteen uses all three come up  (stats,taunt,shield)
-PASS M3 on the run player's minion too
+PASS M3 never on the run player's minion: a use aimed there is refused and changes nothing
 PASS N1 Whispering Sentinel costs (1): a 1/1 Wisp (CS2_231) with Lifesteal (DAL_568e)
 PASS N2 its attack heals the boss's hero for the damage it deals
-PASS N3 with a full board it is not offered
-PASS O1 Out of Control costs (1) and is cast by rule (passive in the registry, never an option; the card carries AI_MUST_PLAY); with both boards empty it is not cast
+PASS N3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it
+PASS O1 Out of Control costs (1) and is cast by rule (a clickable power, never pressed by the boss's AI; the card carries AI_MUST_PLAY); with both boards empty it is not cast
 PASS O2 at the boss's turn start, paying (1), it deals 1 damage to the center-most minions: the middle one of the run player's three, the middle two of the boss's four  (010|0110)
 PASS O3 a dormant run shrine counts for the positions but takes no damage: [Yeti, dormant shrine, Yeti] has the shrine in the center, nothing is damaged there, and with nothing else it is not cast
 PASS O4 with one minion on the boss's board it is that one (cast at the boss's next turn start)  (casts 1 lone 1)
 PASS P1 Tomb Boomin' costs (2): each use deals 4 damage split among all characters; over six uses the boss's own hero, the run player's hero and minions were all hit  (True True True True)
-PASS Q1 Vengeful Construct costs (3); its targets are the minions of either side with 2 or less Health (the Wisp, the Raptor), never a hero  (CS2_231,CS2_172)
+PASS Q1 Vengeful Construct costs (3); its targets are the minions of either side (36393: any minion, no Health requirement), never a hero; the boss's AI aims it only at those with 2 or less Health (the Wisp, the Raptor)  (CS2_182,CS2_231,CS2_120,CS2_182,CS2_172,CS2_182)
 PASS Q2 it destroys the chosen minion and its two neighbours; the others stay
 PASS Q3 on its own board's leftmost minion: it and its one neighbour
 PASS Q4 a run shrine next to the chosen minion is destroyed as a shrine is: it goes dormant in its slot
@@ -102,7 +102,7 @@ PASS S3 ulda_34_dovo: a Tombs row of tier 1 (wiki level 2, chapter 3) whose plan
 PASS S3 ulda_35_ptah: a Tombs row of tier 4 (wiki level 7, chapter 4) whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health, not the printed 10; flags position)  (authentic level wiki-level-table/7 health 30 tier 4 flags position)
 PASS S3 ulda_36_kasa: a Tombs row of tier 2 (wiki level 4, chapter 2) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10; flags forcedAttack)  (extended level wiki-level-table/4 health 30 tier 2 flags forcedAttack)
 PASS S4 every power and enchantment of the family is scripted by family 20, and they, Mogu Cultist and Highkeeper Ra keep the client's text (18 powers, 4 enchantments)
-PASS S5 the four passive powers and the three rule-cast ones are the registry's passive ones (never an option), the eleven others clickable; each power's Cost is the client's
+PASS S5 the four passive powers are the registry's passive ones (never an option), the fourteen others clickable, the three rule-cast ones among them (D-4); each power's Cost is the client's
 PASS S6 each power has its own admission row of its family, a boss's only; none is ever generated
 PASS S7 a family 20 power asked for the run player is refused with its row's reason
 PASS S8 the listed cards replaced are only cards the engine does not script (or Hydrologist, whose Discover offers Secrets), each with its named replacement  (LOE_118>CS2_091:unscripted,ULD_715>EX1_409:unscripted | UNG_011>LOE_029:admission:secret-generated | ULD_198>CS2_179:unscripted)

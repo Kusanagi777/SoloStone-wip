@@ -3,29 +3,38 @@ PASS A2 a 1/1 copy of the run player's Boulderfist Ogre joins the boss's board (
 PASS A3 with a full board Sculpt Wax is not offered
 PASS A3b with no minion in play it is not offered
 PASS A4 Harden Sculpture (3) "Summon a copy of a minion.": an exact copy (Attack, Health, damage, enchantments) on the boss's board
-PASS A5 with a full board Harden Sculpture is not offered
+PASS A5 with a full board Harden Sculpture is still offered (36393), the boss's AI declines it, and the use summons nothing
 PASS A6 Unstable Explosion (1) "Deal 1 damage to two random enemies.": untargeted; exactly two different enemies (hero or minions) take 1; the boss's own side is untouched
 PASS A7 with the enemy hero alone it deals 1 damage once
 PASS A8 Unstable Demolition (2) "Deal 2 damage to three random enemies.": three different enemies take 2
 PASS A9 with two enemies each is hit once (never one twice)
 PASS A10 over 24 seeds the two picks are always different, every enemy (the hero and each minion) is picked at some seed, and one seed gives one result
-PASS A11 Evolvomancy (0) "Transform a minion into a random one that costs (1) more.": the run player's 4-Cost Yeti becomes a scripted 5-Cost minion where it stood
+PASS A11 Evolvomancy (0) "Transform a minion into a random one that costs (1) more.": aimed at a friendly minion only (36393), the boss's 4-Cost Yeti becomes a scripted 5-Cost minion where it stood
 PASS A12 aimed at the boss's own 0-Cost Wisp it makes a 1-Cost minion on the boss's board
 PASS A13 over 30 seeds the result is always a scripted collectible 5-Cost minion outside the run's generation rejects, and it varies; the pool holds no rejected card
-PASS A13b with no scripted minion that costs (1) more the minion stays as it is
+PASS A13b a minion of 11 or more is a choice and keeps its Cost: a 20-Cost Molten Giant becomes a scripted 20-Cost minion, and the power is spent
+PASS A13c with Coldarra Drake the boss's Evolvomancy is offered on every friendly minion, its Mountain Giant included (never the run player's Wisp); on it the Giant becomes a scripted 12-Cost minion and the power is offered again
+PASS A13d under Coldarra Drake the boss's Evolvomancy is offered after every use; each use rerolls the boss's 12-Cost minion into a 12-Cost minion, and the results vary
 PASS A14 Greater Evolution (1) "Transform a minion into a random one that costs (3) more.": the Yeti becomes a scripted 7-Cost minion
-PASS A15 Freeze (2) "Freeze a minion.": aimed at any minion; the run player's Yeti is Frozen and cannot attack on its owner's next turn
+PASS A14b Greater Evolution is offered on a 10-Cost Sea Giant and a 9-Cost Ysera; each becomes a scripted 10-Cost minion (the evolve cap)
+PASS A15 Freeze (2) "Freeze a minion.": aimed at an enemy minion only (36393); the run player's Yeti is Frozen and cannot attack on its owner's next turn
 PASS A15b the Freeze wears off: the Yeti can attack on the turn after
 PASS A15c with no minion in play Freeze is not offered
 PASS A16 Light's Will (0) "Restore #2 Health to all minions.": every damaged minion of both boards is healed 2 (never above full); the heroes are not healed
 PASS A16b the heal is a real heal: Lightwarden gains Attack for each minion healed
+PASS A16c with no minion in play, or with only undamaged minions (both heroes damaged), Light's Will is offered and its use heals nothing
+PASS A16d one damaged minion on either board: offered, and it heals that minion
+PASS A16e with Auchenai Soulpriest on the boss's board (heals deal damage) it is offered with nothing damaged, and every minion takes 2
+PASS A16f with the run player's awake Bwonsamdi's Covenant it is offered with nothing damaged: the boss's Ogre takes 2
+PASS A16g with a Ruby Sanctum grant on the boss it is offered with nothing damaged, and the Ogre takes 2
+PASS A16h under Coldarra Drake Light's Will is offered again after every use, also after the 5-damage Ogre is healed (20 uses, all legal)
 PASS A17 Cruel Words (1) "Deal 1 damage to a friendly minion and give it +2 Attack.": aimed at the boss's own minions only
 PASS A18 the Ogre takes 1 damage and has +2 Attack (Whipped Into Shape)
 PASS A19 a 1-Health minion dies of it
 PASS A19b with no minion of its own the power is not offered
 PASS A20 Searing Lash (1) "Deal 1 damage to a friendly minion and give it +5 Attack.": 1 damage and +5 Attack (Whipped into Frenzy), the boss's own minions only
-PASS A21 Charge! (1) "Give a minion Charge.": aimed at any minion; the Ogre the boss just played has Charge and attacks the run player's hero at once
-PASS A21b it may be aimed at an enemy minion too, which then has Charge
+PASS A21 Charge! (1) "Give a minion Charge.": aimed at a friendly minion only (36393; the text says "a minion"); the Ogre the boss just played has Charge and attacks the run player's hero at once
+PASS A21b it is never aimed at an enemy minion
 PASS B1 Tactical Retreat (1) "Return a friendly minion to your hand.": aimed at the boss's own minions only
 PASS B2 the Ogre is back in the boss's hand as a fresh card (undamaged); the run player's hand and board are untouched
 PASS B3 with a full hand the returned minion is destroyed (the engine's bounce rule)
@@ -35,7 +44,7 @@ PASS A24 Swallow Whole (2) "Destroy the minion with the highest Attack.": untarg
 PASS A24b used again the run player's 4-Attack Yeti is the highest and dies
 PASS A24c the minion dies a real death (Loot Hoarder's Deathrattle draws)
 PASS A25 among minions with the same highest Attack exactly one is destroyed, and over 20 seeds either is picked
-PASS A26 with no minion in play Swallow Whole is not offered
+PASS A26 with no minion in play Swallow Whole is still offered (36393: no requirement), the boss's AI declines it, and the use destroys nothing
 PASS B4 Hunter's Call (3) "Reduce the Cost of cards in your hand by (1).": every card the boss holds costs (1) less (never below 0), shown as Imperial Favor; the run player's hand is unchanged
 PASS B5 used again it stacks: the Ogre costs (4), the Fireball (2)
 PASS B5b the discounted card is paid at its reduced Cost and the minion on the board is a plain Ogre
@@ -57,14 +66,14 @@ PASS C4 LOOTA_BOSS_12e is a scripted enchantment of family 07
 PASS C4 LOOTA_BOSS_24e is a scripted enchantment of family 07
 PASS C4 LOOTA_BOSS_30e is a scripted enchantment of family 07
 PASS C4 ICCA07_004e is a scripted enchantment of family 07
-PASS D1 Evolvomancy aimed at the run player's awake shrine: the shrine is destroyed instead of transformed and goes dormant (no 1-Cost minion takes its place)
+PASS D1 the run player's awake shrine is no Evolvomancy target; the transform run on it destroys it instead and it goes dormant (no 1-Cost minion takes its place)
 PASS D2 the dormant form cannot be aimed at (the boss's Wisp is the only target)
-PASS D3 Greater Evolution: the same (destroyed, dormant)
+PASS D3 Greater Evolution: the same (no target; the transform destroys it, dormant)
 PASS D4 Sculpt Wax on the shrine: the boss gets a plain 1/1 copy (no shrine mark: it dies for good), the shrine stays awake
 PASS D4b the copy dies like any minion (no dormant form on the boss's board)
 PASS D5 Harden Sculpture on the shrine: a plain copy for the boss, the shrine stays
 PASS D6 Swallow Whole with the shrine as the only minion: it dies (a real death) and goes dormant
-PASS D7 with only the dormant form in play Swallow Whole is not offered; with another minion it destroys that one and the form stays
+PASS D7 with only the dormant form in play the boss's AI declines Swallow Whole (still offered: no requirement); with another minion it destroys that one and the form stays
 PASS D7b ... the Wisp dies, the dormant form stays
 PASS D8 Unstable Explosion with a dormant form on the run player's board: only the hero is hit
 PASS D9 Tactical Retreat and Cruel Words cannot be aimed at the run player's shrine
@@ -160,4 +169,4 @@ PASS E14 a combat-tier deck that is not 30 cards is refused
 PASS E15 LOOTA_BOSS_18t: a boss-only card (boss-token), never generated
 PASS E15 ICCA07_004: a boss-only card (boss-token), never generated
 SearchTelemetry swallowed leaf exceptions 0
-RESULT 161 passed, 0 failed
+RESULT 170 passed, 0 failed

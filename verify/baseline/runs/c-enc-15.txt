@@ -1,4 +1,4 @@
-PASS A1 Equivalent Exchange costs (1) and is cast by rule (a passive power, never offered): at the start of the boss's turn, after her draw (an empty deck: no card), with both hands holding one card, the two change sides  (casts 1 used 1 hands 1/1 fireball HAND/2)
+PASS A1 Equivalent Exchange costs (1) and is cast by rule (a clickable power its AI never presses): at the start of the boss's turn, after her draw (an empty deck: no card), with both hands holding one card, the two change sides  (casts 1 used 1 hands 1/1 fireball HAND/2)
 PASS A2 each card moves by the hand-to-hand transfer rule (a CardTransferredFact each, so the side that gave a card knows it)  (2)
 PASS A3 the boss's fair view holds the taken card exactly in its own hand; the run player's hand keeps its count  (CS2_029)
 PASS A3b the run player's other hidden cards stay masked in the boss's fair view: three drawn Yetis are Unknown stand-ins, only the Moonfire the boss gave is known  (CS2_008)
@@ -20,15 +20,15 @@ PASS E2 the boss's Lightning Bolt (Overload: 1) is cast twice on the same target
 PASS E3 a spell without Overload is cast once  (1)
 PASS E4 when the first cast kills its target, the copy has no target: it does nothing (Pirate's Mark's locked target): no other character is hit  (GRAVEYARD heroes 0/0 owed +2)
 PASS E5 the run player's Overload spells are cast once  (3)
-PASS F1 Shhh! costs (3) and is not offered while no minion is on a board
+PASS F1 Shhh! costs (3); with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it
 PASS F2 it silences every minion of both boards
-PASS F3 a permanent (an untouchable Cart) is not a minion it can pick: alone on the boards it is not offered
-PASS G1 Sharkbite costs (2) and is not offered while no minion is damaged
+PASS F3 a permanent (an untouchable Cart) is not a minion it can pick: alone on the boards the boss's AI declines the power
+PASS G1 Sharkbite costs (2); with no minion damaged it is still offered (36393: no requirement) and the boss's AI declines it
 PASS G2 it destroys the one damaged minion; the undamaged ones stay
 PASS G3 with damaged minions on both boards the one destroyed is picked at random (both sides seen)  (boss's,player's)
 PASS G4 a damaged run shrine picked goes dormant (as from any destroy effect): its dormant form holds its place  (TRLA_154t)
-PASS G5 a dormant shrine form is never a damaged minion it can pick: with only the (damaged) dormant form on the boards it is not offered
-PASS H1 Ar'ha's Call costs (2); it attaches its player enchantment to the boss and is not offered while one waits
+PASS G5 a dormant shrine form is never a damaged minion it can pick: with only the (damaged) dormant form on the boards the boss's AI declines the power
+PASS H1 Ar'ha's Call costs (2); it attaches its player enchantment to the boss (once a turn)
 PASS H2 a minion without a Battlecry leaves it waiting
 PASS H3 the next Battlecry minion resolves its Battlecry one more time (Novice Engineer draws 2), then the enchantment is gone  (2)
 PASS H4 the Battlecry after it resolves once  (1)
@@ -48,7 +48,7 @@ PASS J3 the first minion that attacks the boss's hero this turn is frozen, the s
 PASS J4 next turn the first attacker is frozen again
 PASS K1 Masterpiece! costs (0): with 4 Mana left it spends all of it and summons a random minion that costs (4)  (BOT_532)
 PASS K2 with 0 to 5 Mana left the minion always costs exactly that much  (0,1,2,3,4,5)
-PASS K3 with a full board it is not offered
+PASS K3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it
 PASS L1 Scroll Savvy is a passive power; the spells of the opening hand keep their Cost
 PASS L2 the text names no player: the run player's drawn spell costs (0) this turn too
 PASS L3 the spell the boss draws costs (0) this turn (Savvy); one added to its hand otherwise keeps its Cost  (0/4)

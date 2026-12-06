@@ -22,4 +22,4 @@ T30 ULDA_403  boss turns 21 played 1 player-choices 1 decisions 42 fallbacks 0 b
 T30 ULDA_406  player turns 17 played 1 player-choices 1 decisions 27 fallbacks 0 boss hedge_witch
 T30 ULDA_503  boss turns 14 played 1 player-choices 0 decisions 25 fallbacks 0 boss hedge_witch
 T30 ULDA_504  boss turns 21 played 1 player-choices 1 decisions 33 fallbacks 0 boss hedge_witch
-321 passed, 0 failed
+322 passed, 0 failed
