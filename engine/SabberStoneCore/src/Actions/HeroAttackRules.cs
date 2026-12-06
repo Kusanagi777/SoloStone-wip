@@ -39,6 +39,7 @@ namespace SabberStoneCore.Actions
                 int amount = enchant.Effects.Where(e => e.Tag == GameTag.ATK && e.Operator == EffectOperator.ADD).Sum(e => enchant.UseScriptTag ? num1 : e.Value);
                 if (amount > 0) QuestlineRules.HeroAttackGained(self, amount);
                 if (amount > 0) Wave9Rules.HeroAttackGained(self, amount);
+                if (amount > 0) CardSets.DungeonRun.RunCounters.Note(self.Controller, CardSets.DungeonRun.RunCounters.Stat.AttackGained, amount);
             }
         }
     }

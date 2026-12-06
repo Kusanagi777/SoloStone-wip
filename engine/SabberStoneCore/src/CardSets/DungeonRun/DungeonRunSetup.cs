@@ -123,6 +123,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// (EncounterRules.AttachPassive), never a run treasure. Empty, the default, offers nothing.
 		/// </summary>
 		public IList<string> PlayerOpeningPassives { get; set; } = new List<string>();
+		/// <summary>
+		/// The run stat counters (<see cref="RunCounters.Names"/>) to count for the run player in this fight (the retail Heist's Hero
+		/// Power unlocks); <see cref="DungeonRunSetup.HarvestResult"/> puts them in <see cref="RunMatchResult.CounterValues"/>.
+		/// Empty, the default, counts nothing and records nothing new.
+		/// </summary>
+		public IList<string> Counters { get; set; } = new List<string>();
 		/// <summary>The run player's relay heroes (the Tombs finale), in the order they enter when the hero before dies.</summary>
 		public IList<RunFightHero> PlayerRelay { get; set; } = new List<RunFightHero>();
 		/// <summary>The boss is an imported encounter: its deck may hold 10 to 60 cards (NativeMatch's 30-card check is relaxed).</summary>
@@ -509,6 +515,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static void ApplyAfterStart(Game game, RunMatchPlan plan)
 		{
 			Controller player = game.Player1;
+			if (plan.Counters != null && plan.Counters.Count > 0) game.SetRunCounters(plan.Counters);
 			ApplyDeckMods(game, plan);
 			if (plan.PlayerStartCannons > 0) player[Cannons.StartCountTag] = plan.PlayerStartCannons;
 			if (plan.NextFight != null && plan.NextFight.Mana > 0)
@@ -619,6 +626,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>What the finished fight leaves for the run layer (phase 8: Actions.EncounterRules.Harvest), read from the live game.</summary>
 		public static RunMatchEnd Harvest(Game game) => EncounterRules.Harvest(game);
+
+		/// <summary>
+		/// What the match asks the run to keep (<see cref="Game.RunResult"/>), with the run player's counters
+		/// (<see cref="RunMatchResult.CounterValues"/>) when the plan asked for any; null when nothing was asked and nothing is
+		/// counted. Read on the authoritative game: a clone's actions never reach it.
+		/// </summary>
+		public static RunMatchResult HarvestResult(Game game)
+		{
+			if (game == null) throw new ArgumentNullException(nameof(game));
+			if (game.RunCounterNames.Count == 0) return game.RunResult;
+			var result = game.RunResult ?? (game.RunResult = new RunMatchResult());
+			result.CounterValues = RunCounters.Count(game, game.Player1.Id, game.RunCounterNames);
+			return result;
+		}
 
 		/// <summary>Attaches an effect to a player for the rest of the game, activating its trigger and aura.</summary>
 		public static void AttachEffect(Controller controller, IPlayable source, string effectKey)

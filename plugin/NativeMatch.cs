@@ -568,7 +568,7 @@ public sealed class NativeMatch
     /// What the finished run match asks the run to keep (phase 6: run deck edits, slot logs, a power override, a next-fight
     /// bonus; RunHelpers fills it on the authoritative game), or null. The run layer applies it after a won fight only.
     /// </summary>
-    internal RunMatchResult DungeonRunResult => IsDungeonRun ? Game?.RunResult : null;
+    internal RunMatchResult DungeonRunResult => IsDungeonRun && Game != null ? DungeonRunSetup.HarvestResult(Game) : null;
     /// <summary>
     /// Phase 8: what the fight leaves for the run (the boss's remaining Health and form, the run hero's damage, the heroes
     /// used), harvested from the authoritative game; null outside a run match.

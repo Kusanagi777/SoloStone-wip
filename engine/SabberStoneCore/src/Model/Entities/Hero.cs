@@ -159,6 +159,7 @@ namespace SabberStoneCore.Model.Entities
 				UpdateAttackReadinessAfterAttackLimitChange(previousLimit);
 			}
 
+			CardSets.DungeonRun.RunCounters.Note(Controller, CardSets.DungeonRun.RunCounters.Stat.WeaponsEquipped, 1);
 			Game.TriggerManager.OnEquipWeaponTrigger(weapon);
 			Actions.HeroAttackRules.Equipped(this, weapon);
 		}

@@ -151,6 +151,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// </summary>
 		public IReadOnlyList<string> ConsumedTreasures => _consumed;
 		public bool IsEmpty => _edits.Count == 0 && _slotLogs.Count == 0 && PowerOverride == null && NextFight == null && _consumed.Count == 0;
+		/// <summary>
+		/// The run player's stat counters the plan asked for (<see cref="RunMatchPlan.Counters"/>, <see cref="RunCounters"/>),
+		/// filled by <see cref="DungeonRunSetup.HarvestResult"/>; empty by default. Not part of <see cref="IsEmpty"/>.
+		/// </summary>
+		public IReadOnlyDictionary<string, int> CounterValues { get; internal set; } = new Dictionary<string, int>(StringComparer.Ordinal);
 
 		internal void Add(RunEdit edit) => _edits.Add(edit ?? throw new ArgumentNullException(nameof(edit)));
 		internal void AddLog(int slot, string line)
@@ -163,7 +168,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		internal RunMatchResult Clone()
 		{
-			var copy = new RunMatchResult { PowerOverride = PowerOverride, NextFight = NextFight };
+			var copy = new RunMatchResult { PowerOverride = PowerOverride, NextFight = NextFight, CounterValues = CounterValues };
 			copy._edits.AddRange(_edits);
 			copy._slotLogs.AddRange(_slotLogs);
 			copy._consumed.AddRange(_consumed);
@@ -390,6 +395,7 @@ namespace SabberStoneCore.Model
 			RunResult = game.RunResult?.Clone();
 			_runBeliefResets = game._runBeliefResets == null ? null : new List<RunBeliefReset>(game._runBeliefResets);
 			_runDeckFacts = game._runDeckFacts == null ? null : new List<RunDeckFact>(game._runDeckFacts);
+			CopyRunCounters(game);
 		}
 	}
 }

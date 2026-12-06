@@ -17,6 +17,7 @@ using static Core2026Proof;
 // HP3 Dark Iron Bouncer (BRMA01_3) survives Brawl (EX1_407) with three other minions on the board, on either side;
 // HP4 the boss's fair view after a px power that reveals, swaps or steals cards (16px, 42px, 44px, 59px) holds none of the run
 //     player's hidden cards.
+// Group "heist-counters" (Task 5): the run stat counters (RunCounters, RunMatchPlan.Counters, RunMatchResult.CounterValues).
 internal static class HeistRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Missiles = "EX1_277", Golem = "CS2_186", Worgen = "EX1_010";
@@ -131,11 +132,11 @@ internal static class HeistRetailProof
         Choices(g);
     }
 
-    private static void PlayFrom(Game g, IPlayable card)
+    private static void PlayFrom(Game g, IPlayable card, ICharacter target = null)
     {
         var c = g.CurrentPlayer;
         Mana(c);
-        var task = c.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id);
+        var task = c.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id && (target == null || t.Target?.Id == target.Id));
         Check(task != null, "legal play missing: " + card.Card.Id);
         Check(g.Process(task), "play rejected: " + card.Card.Id);
         Choices(g);
@@ -280,5 +281,151 @@ internal static class HeistRetailProof
         var left = player.BoardZone.Concat(boss.BoardZone).ToList();
         Check(left.Count == 1, "minions left " + left.Count);
         if (bouncerSide != 0) Check(left[0] == bouncer, "survivor " + left[0].Card.Id);
+    }
+
+    // ------------------------------------------------------------------ heist-counters (Task 5)
+
+    // HC1-HC18 one scripted fight each: the counted action done three times by the run player on its turn and twice by the
+    // boss on its turn gives 3 for the run player and 2 for the boss (each side measured around its own actions);
+    // HC19 a plan with no Counters harvests an empty CounterValues; HC20 a clone's counts never reach the real game's result.
+    [GroupProof("heist-counters")]
+    internal static void RunHeistCounters()
+    {
+        Failures.Clear();
+        Case("HC0 RunCounters.Names holds the 18 counters of dal-v1.json", () =>
+        {
+            using var dal = System.Text.Json.JsonDocument.Parse(File.ReadAllText("data/retail-adventures/dal-v1.json"));
+            var data = dal.RootElement.GetProperty("counters").EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal);
+            Check(SabberStoneCore.CardSets.DungeonRun.RunCounters.Names.OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(data), "names differ from the data");
+        });
+        Counter("HC1", "choose-one-played", (g, c, n) => { for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "EX1_160")); });
+        Counter("HC2", "attack-gained", (g, c, n) => { for (int i = 0; i < n; i++) PressOwn(g); }, power: Shapeshift);
+        Counter("HC3", "secrets-played", (g, c, n) =>
+        {
+            var secrets = c == g.Player1 ? new[] { "EX1_287", "EX1_289", "EX1_294" } : new[] { "EX1_130", "EX1_136" };
+            foreach (string s in secrets.Take(n)) PlayFrom(g, InHand(c, s));
+        });
+        Counter("HC4", "beasts-summoned", (g, c, n) => SummonRace(c, Race.BEAST, n));
+        Counter("HC5", "elementals-summoned", (g, c, n) => SummonRace(c, Race.ELEMENTAL, n));
+        Counter("HC6", "minions-frozen", (g, c, n) =>
+        {
+            var foes = Enumerable.Range(0, n).Select(_ => Summon(c.Opponent, Golem)).ToList();
+            foreach (var foe in foes) PlayFrom(g, InHand(c, "CS2_024"), foe);
+        });
+        Counter("HC7", "weapons-equipped", (g, c, n) => { for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "CS2_106")); });
+        Counter("HC8", "divine-shields-lost", (g, c, n) =>
+        {
+            // Argent Squires of this side lose their Divine Shields (whoever pops them).
+            for (int i = 0; i < n; i++) Summon(c, "EX1_008").HasDivineShield = false;
+        });
+        Counter("HC9", "health-restored", (g, c, n) => { c.Hero.Damage = n; PlayFrom(g, InHand(c, "CS2_007"), c.Hero); });
+        Counter("HC10", "spells-cast", (g, c, n) => { for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "CS2_025")); });
+        Counter("HC11", "pirates-summoned", (g, c, n) => SummonRace(c, Race.PIRATE, n));
+        Counter("HC12", "cards-drawn", (g, c, n) => { for (int i = 0; i < n; i++) Generic.Draw(c); });
+        Counter("HC13", "totems-summoned", (g, c, n) => SummonRace(c, Race.TOTEM, n));
+        Counter("HC14", "mana-overloaded", (g, c, n) =>
+        {
+            // Overload 2 (Forked Lightning) + 1 (Lightning Bolt) for 3; the boss's 2 is one Forked Lightning.
+            Summon(c.Opponent, Golem); Summon(c.Opponent, Golem);
+            PlayFrom(g, InHand(c, "EX1_251"));
+            if (n == 3) PlayFrom(g, InHand(c, "EX1_238"), c.Opponent.BoardZone[0]);
+        });
+        Counter("HC15", "hero-power-used", (g, c, n) => { for (int i = 0; i < n; i++) PressOwn(g); }, power: Shapeshift);
+        Counter("HC16", "demons-summoned", (g, c, n) => SummonRace(c, Race.DEMON, n));
+        Counter("HC17", "minions-damaged", (g, c, n) =>
+        {
+            for (int i = 0; i < n; i++) Summon(c.Opponent, Golem);
+            PlayFrom(g, InHand(c, "CS2_025"));
+        });
+        Counter("HC18", "armor-gained", (g, c, n) => { for (int i = 0; i < n; i++) PressOwn(g); }, power: Shapeshift);
+        Case("HC19 a plan with no Counters counts nothing and harvests an empty CounterValues", () =>
+        {
+            var g = CountedFight(null);
+            for (int i = 0; i < 3; i++) PlayFrom(g, InHand(g.Player1, "CS2_025"));
+            Check(g.RunCounterNames.Count == 0, "counter names " + g.RunCounterNames.Count);
+            var result = DungeonRunSetup.HarvestResult(g);
+            Check(result == null || result.CounterValues.Count == 0, "counter values " + result?.CounterValues.Count);
+        });
+        Case("HC20 a clone's spells never reach the real game's counters; the harvest is the real game's and IsEmpty is unchanged", () =>
+        {
+            var g = CountedFight(SabberStoneCore.CardSets.DungeonRun.RunCounters.Names);
+            PlayFrom(g, InHand(g.Player1, "CS2_025"));
+            PlayFrom(g, InHand(g.Player1, "CS2_106"));
+            var clone = g.Clone();
+            for (int i = 0; i < 3; i++) PlayFrom(clone, InHand(clone.Player1, "CS2_025"));
+            PlayFrom(clone, InHand(clone.Player1, "EX1_411"));
+            var inClone = SabberStoneCore.CardSets.DungeonRun.RunCounters.Count(clone, clone.Player1.Id, new[] { "weapons-equipped" });
+            Check(inClone["weapons-equipped"] == 2, "the clone counts its own weapons: " + inClone["weapons-equipped"]);
+            var result = DungeonRunSetup.HarvestResult(g);
+            Check(result != null && result.CounterValues["spells-cast"] == 1 && result.CounterValues["weapons-equipped"] == 1,
+                "real spells-cast " + result?.CounterValues["spells-cast"] + ", weapons-equipped " + result?.CounterValues["weapons-equipped"]);
+            Check(result.CounterValues.Count == 18 && result.IsEmpty, "18 values and IsEmpty");
+        });
+        if (Failures.Count != 0)
+            throw new Exception($"Heist run counters: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Heist run counters: the 18 counters count the run player's side only, an uncounted plan counts nothing, a clone never reaches the real result");
+    }
+
+    private const string Shapeshift = "CS2_017";
+
+    // A counted run fight (the run player and the boss both hold `power`), at the run player's first turn.
+    private static Game CountedFight(IEnumerable<string> counters, string power = "CS2_034")
+    {
+        var playerDeck = Enumerable.Repeat(Yeti, 29).Append(Marker).Select(Cards.FromId).ToList();
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = power, PlayerDeck = playerDeck,
+            BossHero = Cards.FromId("LOOTA_BOSS_35h"), BossHeroPowerId = power, BossHealth = 30, BossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList(),
+            EncounterId = "proof", EncounterDeck = true,
+        };
+        if (counters != null) plan.Counters = counters.ToList();
+        var cfg = new GameConfig { RandomSeed = 7, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        Check(g.CurrentPlayer == g.Player1, "fixture: the run player acts");
+        return g;
+    }
+
+    // The side to act presses its own power (made ready again for each press).
+    private static void PressOwn(Game g)
+    {
+        var c = g.CurrentPlayer;
+        Mana(c);
+        c.Hero.HeroPower.IsExhausted = false;
+        var use = c.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER);
+        Check(use != null && g.Process(use), "hero power press");
+    }
+
+    private static void SummonRace(Controller c, Race race, int n)
+    {
+        var card = Cards.All.Where(x => x.Type == CardType.MINION && x.Collectible && x.Implemented && x.Races.Count == 1 && x.Races[0] == race)
+            .OrderBy(x => string.IsNullOrEmpty(x.Text) ? 0 : 1).ThenBy(x => x.Id, StringComparer.Ordinal).First();
+        for (int i = 0; i < n; i++) Summon(c, card.Id);
+    }
+
+    // The run player acts three times on its turn (measured around it), then the boss twice on its turn (measured around it).
+    private static void Counter(string hc, string name, Action<Game, Controller, int> act, string power = "CS2_034")
+    {
+        Case(hc + " " + name + ": three by the run player give 3, two by the boss give 2 on the boss's side", () =>
+        {
+            var g = CountedFight(SabberStoneCore.CardSets.DungeonRun.RunCounters.Names, power);
+            int Value(Controller c) => SabberStoneCore.CardSets.DungeonRun.RunCounters.Count(g, c.Id, new[] { name })[name];
+            int before = Value(g.Player1);
+            act(g, g.Player1, 3);
+            int player = Value(g.Player1) - before;
+            End(g);
+            Mana(g.Player2);
+            int bossBefore = Value(g.Player2), playerAfter = Value(g.Player1);
+            act(g, g.Player2, 2);
+            int boss = Value(g.Player2) - bossBefore;
+            Check(player == 3 && boss == 2, $"run player {player}, boss {boss}");
+            var result = DungeonRunSetup.HarvestResult(g);
+            Check(result.CounterValues[name] == Value(g.Player1), "the harvest holds the run player's count");
+        });
     }
 }

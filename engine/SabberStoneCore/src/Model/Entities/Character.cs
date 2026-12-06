@@ -608,6 +608,7 @@ namespace SabberStoneCore.Model.Entities
 			}
 
 			int amount = Damage > heal ? heal : Damage;
+			CardSets.DungeonRun.RunCounters.Note(source?.Controller, CardSets.DungeonRun.RunCounters.Stat.HealthRestored, amount);
             using var healHistory = _history && amount > 0 ? Game.PowerHistory.EffectSource(source, this) : null;
             using var visual = _history && amount > 0 ? Game.PowerHistory.Visual(Game,
                 Presentation.VisualPhase.Heal, source, this) : null;
