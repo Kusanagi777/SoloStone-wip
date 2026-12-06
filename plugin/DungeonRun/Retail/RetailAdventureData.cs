@@ -322,6 +322,8 @@ internal sealed class RetailCardBackReward
 internal sealed class RetailOwedReward
 {
     internal string Id, Kind, Set, Condition;
+    /// <summary>The card of a golden-card reward ("card", optional).</summary>
+    internal string Card;
     internal int Count;
     /// <summary>The chapter, round and mode the condition is met in ("chapter", "round", "mode", optional; 0 = any).</summary>
     internal int Chapter, Round, Mode;
@@ -765,7 +767,7 @@ internal sealed class RetailAdventureData
             d.Rewards.Owed.Add(new RetailOwedReward
             {
                 Id = Text(row, "id", at), Kind = Text(row, "kind", at), Set = Text(row, "set", at, false),
-                Count = Int(row, "count", at), Condition = Text(row, "condition", at),
+                Count = Int(row, "count", at), Condition = Text(row, "condition", at), Card = Text(row, "card", at, false),
                 Chapter = Int(row, "chapter", at, 0), Round = Int(row, "round", at, 0), Mode = Int(row, "mode", at, 0),
             });
             SourceOf(d, row, at);

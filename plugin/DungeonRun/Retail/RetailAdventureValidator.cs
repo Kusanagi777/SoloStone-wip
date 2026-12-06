@@ -350,6 +350,14 @@ internal static class RetailAdventureValidator
             if (!verdict.Admitted) errors.Add(at + ": " + id + " is not admitted for a boss (" + verdict.Reason + ") and not lifted");
         }
 
+        // A global rule the shared schedules admit (an anomaly or a twist), scripted when it acts in a match (a run-layer twist
+        // such as DALA_830 The Finale is carried by the run, not by a match rule).
+        bool GlobalRule(string id)
+        {
+            var rule = shared.Schedules?.Rule(id);
+            return rule != null && rule.Admitted && (rule.Effect != DungeonRunGlobalRule.EffectMatch || DungeonRunGlobalRules.IsScripted(id));
+        }
+
         // Per-mode save keys: ADVENTURE_DATA_SERVER_<x> / ADVENTURE_DATA_CLIENT_<x> with one suffix per mode, the Heroic's its own.
         string Suffix(int mode, string at)
         {
@@ -393,7 +401,7 @@ internal static class RetailAdventureValidator
             if (!c.Levels.Keys.OrderBy(k => k).SequenceEqual(Enumerable.Range(1, Math.Max(c.Rounds, 0))))
                 errors.Add(at + ": levels " + string.Join(",", c.Levels.Keys.OrderBy(k => k)) + " are not 1 to " + c.Rounds);
             card(c.Twist, at + " twist", false);
-            if (!DungeonRunGlobalRules.IsScripted(c.Twist)) errors.Add(at + ": twist " + c.Twist + " is not a global rule the engine scripts");
+            if (!GlobalRule(c.Twist)) errors.Add(at + ": twist " + c.Twist + " is not an admitted global rule (scripted when it acts in a match)");
             foreach (var level in c.Levels.OrderBy(l => l.Key))
             {
                 string lat = at + " level " + level.Key;
@@ -430,7 +438,10 @@ internal static class RetailAdventureValidator
                         errors.Add(at + ": round " + size.Key + " size " + size.Value + " is not 1 to the " + copies + " copies of the " + mode + " pool");
             }
             if (ld.Value.Kind == RetailAdventureData.DeckList && ld.Value.PoolSizes.Count > 0) errors.Add(at + ": a list with pool sizes");
-            if (ld.Value.Kind == RetailAdventureData.DeckPool && ld.Value.PoolSizes.Count == 0) errors.Add(at + ": a pool without sizes");
+            if (ld.Value.Kind == RetailAdventureData.DeckPool)
+                foreach (int round in levels.OrderBy(r => r))
+                    if (!ld.Value.PoolSizes.ContainsKey(round) && !ld.Value.SizeOverrides.ContainsKey(round))
+                        errors.Add(at + ": a pool with no size for its level " + round);
             foreach (int round in ld.Value.PoolSizes.Keys.Concat(ld.Value.SizeOverrides.Keys))
                 if (!levels.Contains(round)) errors.Add(at + ": a size for round " + round + ", which is not one of its levels");
         }
@@ -484,7 +495,7 @@ internal static class RetailAdventureValidator
             foreach (var id in d.Anomaly.Pool)
             {
                 card(id, at, false);
-                if (!DungeonRunGlobalRules.IsScripted(id)) errors.Add(at + ": " + id + " is not a global rule the engine scripts");
+                if (!GlobalRule(id)) errors.Add(at + ": " + id + " is not an admitted global rule (scripted when it acts in a match)");
             }
             if (!d.Anomaly.Pool.Contains(d.Anomaly.Default)) errors.Add(at + ": the default " + d.Anomaly.Default + " is not in the pool");
             foreach (int mode in d.Anomaly.Modes)
@@ -541,6 +552,10 @@ internal static class RetailAdventureValidator
             if (b.Rewards.Distinct(StringComparer.Ordinal).Count() != b.Rewards.Count) errors.Add(at + ": a reward is listed twice");
             if (b.RewardOptions < 1 || b.RewardOptions > b.Rewards.Count) errors.Add(at + ": " + b.RewardOptions + " options of " + b.Rewards.Count + " rewards");
         }
+
+        // Owed golden cards: known cards.
+        foreach (var owed in d.Rewards?.Owed ?? new List<RetailOwedReward>())
+            if (owed.Card != null) card(owed.Card, "owed reward " + owed.Id, false);
 
         // Retail-only encounters: this adventure's provenance, no shared row of the same id, known hero and power.
         foreach (var boss in d.ExtraEncounters)

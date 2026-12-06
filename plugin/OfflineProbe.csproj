@@ -120,6 +120,7 @@
     <EmbeddedResource Include="../data/retail-adventures/loot-v1.json" LogicalName="SoloStone.Retail.loot-v1.json" />
     <EmbeddedResource Include="../data/retail-adventures/gil-v1.json" LogicalName="SoloStone.Retail.gil-v1.json" />
     <EmbeddedResource Include="../data/retail-adventures/trl-v1.json" LogicalName="SoloStone.Retail.trl-v1.json" />
+    <EmbeddedResource Include="../data/retail-adventures/dal-v1.json" LogicalName="SoloStone.Retail.dal-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/reference/buckets.json" LogicalName="SoloStone.Retail.buckets.json" />
   </ItemGroup>
   <ItemGroup>
