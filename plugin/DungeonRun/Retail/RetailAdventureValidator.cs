@@ -73,7 +73,10 @@ internal static class RetailAdventureValidator
                 errors.Add(at + ": " + id + " is not a " + d.Id + " encounter");
                 return;
             }
-            foreach (string flag in UnsupportedFlags(boss, shrines)) errors.Add(at + ": " + id + " has " + flag + ", which the retail plan does not carry");
+            // Tombs of Terror carries persistent Health in its Plague Lords (plagueLords) and the relay in its finale (finale).
+            bool plague = d.PlagueLords != null && d.PlagueLords.Encounters.Contains(id), finale = d.Finale != null && d.Finale.Encounter == id;
+            foreach (string flag in UnsupportedFlags(boss, shrines, plague || finale, finale))
+                errors.Add(at + ": " + id + " has " + flag + ", which the retail plan does not carry");
             Card(boss.HeroCard, at + " " + id + " hero");
         }
         foreach (var r in d.Rounds)
@@ -142,6 +145,8 @@ internal static class RetailAdventureValidator
         // Buckets: every class has enough, each title and member is a known card.
         foreach (var c in d.Classes)
         {
+            // An adventure whose bucket pools are open (Tombs of Terror, Q9) has no buckets to count yet.
+            if (d.Loot.Buckets != null && d.Buckets.Count == 0) break;
             int count = d.BucketsOf(c.Class).Count();
             if (count < d.Loot.Offers) errors.Add("class " + c.Class + ": " + count + " loot buckets, fewer than an offer of " + d.Loot.Offers);
         }
@@ -336,6 +341,8 @@ internal static class RetailAdventureValidator
     internal const int ClassDeckSize = 10;
     /// <summary>The tavern cards: 14 distinct, each costing 0 or 1 Gold (owner 2026-12-05 Q6).</summary>
     internal const int TavernCards = 14;
+    /// <summary>The open owner questions of Tombs of Terror (the rulings of 2026-12-06): an open value names one of these.</summary>
+    internal static readonly HashSet<string> OpenQuestions = new HashSet<string>(StringComparer.Ordinal) { "Q1", "Q3", "Q4", "Q6", "Q7", "Q8", "Q9", "Q14", "Q15" };
 
     // The keys of a chapter adventure with a Heroic mode (RetailAdventureData.ParseChapterKeys). An adventure without them
     // gets no error from here.
@@ -415,7 +422,24 @@ internal static class RetailAdventureValidator
                 if (level.Key > OpenRounds && level.Value.Count != 1) errors.Add(lat + ": " + level.Value.Count + " encounters, not the one final boss");
                 foreach (var id in level.Value) { encounter(id, lat); levelBosses.Add(id); }
             }
+            // Held bosses (Tombs of Terror: Jythiros, Q14): in none of the chapter's levels, each with an open question.
+            foreach (var held in c.Held)
+            {
+                string hat = at + " held " + held.Boss;
+                if (c.Levels.Values.Any(l => l.Contains(held.Boss))) errors.Add(hat + ": also in a level of the chapter");
+                if (held.Levels.Count == 0 || held.Levels.Any(l => !c.Levels.ContainsKey(l))) errors.Add(hat + ": levels " + string.Join(",", held.Levels) + " are not levels of the chapter");
+                if (held.Open == null) errors.Add(hat + ": held with no open question");
+            }
+            if (c.FinalBoss != null && (!c.Levels.TryGetValue(c.Rounds, out var last) || last.Count != 1 || last[0] != c.FinalBoss))
+                errors.Add(at + ": final boss " + c.FinalBoss + " is not the one encounter of level " + c.Rounds);
+            if (c.Gate != null)
+            {
+                if (c.GateChapters.Count == 0 || c.GateChapters.Any(n => n < 1 || n >= c.Chapter)) errors.Add(at + ": gate chapters " + string.Join(",", c.GateChapters) + " are not earlier chapters");
+            }
+            else if (c.GateChapters.Count > 0) errors.Add(at + ": gate chapters with no gate");
         }
+        foreach (var held in d.Chapters.SelectMany(c => c.Held))
+            if (levelBosses.Contains(held.Boss)) errors.Add("held " + held.Boss + ": also a boss of a chapter level");
         if (!d.Chapters.Select(c => c.Chapter).OrderBy(n => n).SequenceEqual(Enumerable.Range(1, d.Chapters.Count)))
             errors.Add("chapters: not numbered 1 to " + d.Chapters.Count);
 
@@ -440,20 +464,138 @@ internal static class RetailAdventureValidator
                 // A pool's copies: one of each card unless its count is listed; a pool shorter than a size may give up to 2 copies
                 // of a non-Legendary and 1 of a Legendary, a listed count still the cap (owner 2026-12-06, chunk 1 O16).
                 int copies = list.Sum(x => x.Count <= 0 ? 0 : RetailRun.PoolLimit(x, extended: true));
-                foreach (var size in ld.Value.PoolSizes.Concat(ld.Value.SizeOverrides))
+                // A pool with its own Heroic sizes ("heroicPoolSizes") is checked against them below, not against the Normal sizes.
+                foreach (var size in mode == "Heroic" && ld.Value.HeroicPoolSizes.Count > 0 ? (IEnumerable<KeyValuePair<int, int>>)ld.Value.SizeOverrides : ld.Value.PoolSizes.Concat(ld.Value.SizeOverrides))
                     if (size.Value <= 0 || ld.Value.Kind == RetailAdventureData.DeckPool && size.Value > copies)
                         errors.Add(at + ": round " + size.Key + " size " + size.Value + " is not 1 to the " + copies + " copies of the " + mode + " pool");
             }
             if (ld.Value.Kind == RetailAdventureData.DeckList && ld.Value.PoolSizes.Count > 0) errors.Add(at + ": a list with pool sizes");
-            if (ld.Value.Kind == RetailAdventureData.DeckPool)
+            if (ld.Value.Kind == RetailAdventureData.DeckPool && !(ld.Value.PoolSizesOpen?.IsOpen ?? false))
                 foreach (int round in levels.OrderBy(r => r))
                     if (!ld.Value.PoolSizes.ContainsKey(round) && !ld.Value.SizeOverrides.ContainsKey(round))
                         errors.Add(at + ": a pool with no size for its level " + round);
+            foreach (var size in ld.Value.HeroicPoolSizes)
+            {
+                if (ld.Value.Kind != RetailAdventureData.DeckPool) errors.Add(at + ": Heroic pool sizes on a list");
+                else if (!levels.Contains(size.Key)) errors.Add(at + ": a Heroic size for round " + size.Key + ", which is not one of its levels");
+                else if (size.Value <= 0 || size.Value > ld.Value.Heroic.Sum(x => x.Count <= 0 ? 0 : RetailRun.PoolLimit(x, extended: true)))
+                    errors.Add(at + ": Heroic round " + size.Key + " size " + size.Value + " is not 1 to the copies of the Heroic pool");
+            }
+            if (ld.Value.BelowLevelRemove != 0 || ld.Value.ListLevel != 0)
+            {
+                if (ld.Value.Kind != RetailAdventureData.DeckList) errors.Add(at + ": a list level on a pool");
+                if (!levels.Contains(ld.Value.ListLevel) || ld.Value.BelowLevelRemove <= 0) errors.Add(at + ": list level " + ld.Value.ListLevel + " / remove " + ld.Value.BelowLevelRemove + " is not one of its levels and a positive count");
+                if (ld.Value.BelowLevelRemove >= Math.Min(ld.Value.Normal.Sum(x => x.Count), ld.Value.Heroic.Sum(x => x.Count)))
+                    errors.Add(at + ": removes more cards than a list holds");
+            }
+            if (ld.Value.PoolCopies != null && ld.Value.Kind != RetailAdventureData.DeckPool) errors.Add(at + ": pool copies on a list");
             foreach (int round in ld.Value.PoolSizes.Keys.Concat(ld.Value.SizeOverrides.Keys))
                 if (!levels.Contains(round)) errors.Add(at + ": a size for round " + round + ", which is not one of its levels");
         }
         foreach (var size in d.LevelSizes)
             if (size.Key < 1 || size.Value <= 0) errors.Add("level sizes: round " + size.Key + " size " + size.Value);
+
+        // Plague Lords and the finale: three phases each (phase 1's lists are the entry's own), their hero, power, Health cap, lists and extras.
+        var plagueIds = new HashSet<string>(d.PlagueLords?.Encounters ?? new List<string>(), StringComparer.Ordinal);
+        if (d.Finale != null) plagueIds.Add(d.Finale.Encounter);
+        foreach (var ld in d.LevelDecks)
+        {
+            string at = "level deck " + ld.Key;
+            var phases = ld.Value.Phases;
+            if (!plagueIds.Contains(ld.Key))
+            {
+                if (phases.Count > 0) errors.Add(at + ": phases on an encounter that is no Plague Lord");
+                continue;
+            }
+            if (!phases.Select(x => x.Phase).SequenceEqual(new[] { 1, 2, 3 })) { errors.Add(at + ": phases " + string.Join(",", phases.Select(x => x.Phase)) + ", not 1, 2, 3"); continue; }
+            foreach (var ph in phases)
+            {
+                string pat = at + " phase " + ph.Phase;
+                var band = d.PlagueLords?.Phases.FirstOrDefault(b => b.Phase == ph.Phase);
+                if (band == null) errors.Add(pat + ": no Health band");
+                else if (ph.Health != band.To) errors.Add(pat + ": Health " + ph.Health + " is not the band's cap " + band.To);
+                card(ph.Hero, pat + " hero", false);
+                BossCard(ph.Power, pat + " power");
+                if (ph.HeroicPower != null) BossCard(ph.HeroicPower, pat + " Heroic power");
+                if (ph.Phase == 1)
+                {
+                    if (ph.Normal.Count != 0 || ph.Heroic.Count != 0 || ph.NormalExtras.Count != 0 || ph.HeroicExtras.Count != 0) errors.Add(pat + ": phase 1 carries lists (they are the entry's own)");
+                    continue;
+                }
+                if (ph.Normal.Count == 0 || ph.Heroic.Count == 0) errors.Add(pat + ": an empty list");
+                foreach (var (list, mode) in new[] { (ph.Normal, "Normal"), (ph.Heroic, "Heroic") })
+                {
+                    if (list.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != list.Count) errors.Add(pat + ": a " + mode + " card is listed twice");
+                    foreach (var x in list)
+                    {
+                        if (x.Count <= 0) errors.Add(pat + ": " + mode + " " + x.Id + " has count " + x.Count);
+                        BossCard(x.Id, pat);
+                    }
+                }
+                foreach (var id in ph.NormalExtras.Concat(ph.HeroicExtras)) BossCard(id, pat + " extra");
+                if (ph.DrawTo < 0 || ph.DrawTo > 10) errors.Add(pat + ": draw to " + ph.DrawTo);
+            }
+        }
+        if (d.PlagueLords != null)
+        {
+            const string at = "plague lords";
+            var pl = d.PlagueLords;
+            foreach (var id in pl.Encounters)
+                if (!levelBosses.Contains(id)) errors.Add(at + ": " + id + " is not an encounter of any chapter level");
+            if (pl.Encounters.Distinct(StringComparer.Ordinal).Count() != pl.Encounters.Count) errors.Add(at + ": an encounter is listed twice");
+            if (pl.NormalStart <= 0) errors.Add(at + ": normal start " + pl.NormalStart);
+            var bands = pl.Phases.OrderBy(b => b.Phase).ToList();
+            if (!bands.Select(b => b.Phase).SequenceEqual(new[] { 1, 2, 3 })) errors.Add(at + ": phase bands " + string.Join(",", bands.Select(b => b.Phase)) + ", not 1, 2, 3");
+            else
+            {
+                if (bands[0].To != pl.NormalStart || bands[0].From != bands[1].To + 1 || bands[1].From != bands[2].To + 1 || bands[2].From != 1)
+                    errors.Add(at + ": the phase bands do not cover 1 to " + pl.NormalStart + " in order");
+                if (bands.Any(b => b.From > b.To)) errors.Add(at + ": a phase band is empty");
+            }
+            if (pl.HeroicStart.Value.HasValue && pl.HeroicStart.Value.Value <= 0) errors.Add(at + ": heroic start " + pl.HeroicStart.Value);
+        }
+        if (d.Finale != null)
+        {
+            const string at = "finale";
+            var f = d.Finale;
+            if (!levelBosses.Contains(f.Encounter)) errors.Add(at + ": " + f.Encounter + " is not an encounter of any chapter level");
+            if (f.ExplorerHealth <= 0) errors.Add(at + ": explorer Health " + f.ExplorerHealth);
+            foreach (var cls in d.Classes)
+            {
+                if (!f.RelayDecks.ContainsKey(cls.Class) || !f.RelayDeckCards.TryGetValue(cls.Class, out var cards)) { errors.Add(at + ": no relay deck for " + cls.Class); continue; }
+                if (cards.Count != 30) errors.Add(at + ": relay deck of " + cls.Class + " holds " + cards.Count + " cards, not 30");
+                foreach (var id in cards) card(id, at + " relay deck " + cls.Class, true);
+            }
+            foreach (var key in f.RelayDecks.Keys.Concat(f.RelayDeckCards.Keys)) if (d.FindClass(key) == null) errors.Add(at + ": relay deck of " + key + ", which is not a class of the adventure");
+            foreach (var id in f.LossSources) card(id, at + " loss source", false);
+            if (f.LossSources.Count == 0) errors.Add(at + ": no loss source");
+        }
+
+        // Explorers' signature treasures: six per explorer on sorts 0-5, a known condition each, an Sr card only on the first run-wins entry.
+        foreach (var cls in d.Classes.Where(x => x.Signatures.Count > 0))
+        {
+            string at = "class " + cls.Class + " signatures";
+            if (cls.Signatures.Count != 6) errors.Add(at + ": " + cls.Signatures.Count + " treasures, not 6");
+            if (!cls.Signatures.Select(x => x.Sort).OrderBy(x => x).SequenceEqual(Enumerable.Range(0, cls.Signatures.Count))) errors.Add(at + ": sorts are not 0 to " + (cls.Signatures.Count - 1));
+            if (cls.Signatures.Select(x => x.Card).Distinct(StringComparer.Ordinal).Count() != cls.Signatures.Count) errors.Add(at + ": a card is listed twice");
+            foreach (var sig in cls.Signatures)
+            {
+                string sat = at + " " + sig.Card;
+                card(sig.Card, sat, true);
+                if (sig.Upgrade != null) card(sig.Upgrade, sat + " upgrade", true);
+                if (!RetailAdventureData.SigConditions.Contains(sig.Condition)) errors.Add(sat + ": unknown condition " + (sig.Condition ?? "(none)"));
+                else if (sig.Condition != RetailAdventureData.SigFree && (sig.Subkey <= 0 || sig.Value <= 0)) errors.Add(sat + ": no subkey or value");
+                if (sig.Upgrade != null && (sig.Condition != RetailAdventureData.SigRunWins || sig.Value != 1 || sig.UpgradeSubkey <= 0 || sig.UpgradeValue <= 0))
+                    errors.Add(sat + ": an upgrade on something other than the run-wins-1 entry, or with no subkey or count");
+                if (sig.Upgrade == null && (sig.UpgradeSubkey != 0 || sig.UpgradeValue != 0)) errors.Add(sat + ": upgrade fields with no upgrade");
+            }
+            if (cls.Signatures.Count(x => x.Upgrade != null) != 1) errors.Add(at + ": not one upgraded treasure");
+        }
+
+        // Open values: the id is one of the rulings' open questions, and the value is still null.
+        foreach (var open in d.Open)
+            if (!OpenQuestions.Contains(open.Value)) errors.Add("open value " + open.Key + ": " + open.Value + " is not an open question of the rulings");
+        foreach (var path in d.OpenFilled) errors.Add("open value " + path + ": still marked open but has a value");
 
         // Class decks and powers: a deck of 10 implemented cards or a shared generator's; a power opened by a counter of the data.
         var subkeys = new HashSet<int>();
@@ -463,7 +605,12 @@ internal static class RetailAdventureValidator
             foreach (var deck in cls.Decks)
             {
                 string dat = at + " deck " + deck.DeckId;
-                if (deck.Generator != null)
+                if (deck.GeneratorValue != null && deck.Generator == null)
+                {
+                    // An open generator (the Random deck, Q6): no cards and no generator yet.
+                    if (deck.Cards.Count != 0) errors.Add(dat + ": an open generator lists cards");
+                }
+                else if (deck.Generator != null)
                 {
                     if (deck.Cards.Count != 0) errors.Add(dat + ": a generated deck lists cards");
                     var g = shared.FindDeck(deck.Generator);
@@ -515,16 +662,40 @@ internal static class RetailAdventureValidator
         if (t != null)
         {
             const string at = "tavern";
-            if (t.Cards.Count != TavernCards) errors.Add(at + ": " + t.Cards.Count + " cards, not " + TavernCards);
-            if (t.Cards.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != t.Cards.Count) errors.Add(at + ": a card is listed twice");
-            foreach (var x in t.Cards)
+            // The Heist's tavern holds 14 cards; a tavern with a VIP form (Tombs of Terror) lists its own count.
+            if (t.Vip == null && t.Cards.Count != TavernCards) errors.Add(at + ": " + t.Cards.Count + " cards, not " + TavernCards);
+            var allTavern = t.Cards.Concat(t.Vip?.Cards ?? new List<RetailTavernCard>()).ToList();
+            if (allTavern.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != allTavern.Count) errors.Add(at + ": a card is listed twice");
+            foreach (var x in allTavern)
             {
                 card(x.Id, at + " card", false);
-                if (x.Cost != 0 && x.Cost != 1) errors.Add(at + ": " + x.Id + " costs " + x.Cost + ", not 0 or 1");
+                if (x.Cost < 0 || x.Cost > t.MaxCost) errors.Add(at + ": " + x.Id + " costs " + x.Cost + ", not " + (t.MaxCost == 1 ? "0 or 1" : "0 to " + t.MaxCost));
+                if (x.Edit != null && x.Edit.Length == 0) errors.Add(at + ": " + x.Id + " has an empty edit");
+            }
+            foreach (var pair in t.DiscoverPools)
+                if (!allTavern.Any(x => x.Id == pair.Key)) errors.Add(at + ": a Discover pool for " + pair.Key + ", which is not a tavern card");
+            foreach (int g in t.GoldByVisit)
+                if (g <= 0) errors.Add(at + ": gold of a visit " + g);
+            if (t.GoldByVisit.Count > 0 && t.GoldByVisit.Count != t.AfterRounds.Count) errors.Add(at + ": gold for " + t.GoldByVisit.Count + " visits, " + t.AfterRounds.Count + " visits");
+            if (t.Vip != null)
+            {
+                card(t.Vip.Passive, at + " VIP passive", false);
+                if (t.Vip.Cards.Count == 0) errors.Add(at + ": a VIP tavern with no cards");
+                if (t.Vip.PlayerBoard <= 0 || t.Vip.HostBoard <= 0 || t.Vip.PlayerBoard > 7 || t.Vip.HostBoard > 7 || t.Vip.Hand <= 0) errors.Add(at + ": VIP boards or hand out of range");
+            }
+            if (t.HouseSpecial != null)
+            {
+                var hs = t.HouseSpecial;
+                card(hs.Card, at + " House Special", false);
+                if (hs.Decks.Count != 4) errors.Add(at + ": House Special has " + hs.Decks.Count + " decks, not 4");
+                foreach (var id in hs.Decks.SelectMany(x => x)) card(id, at + " House Special deck", false);
+                foreach (var k in hs.Keep) if (k != RetailAdventureData.KeepTwist && k != RetailAdventureData.KeepPassive) errors.Add(at + ": House Special keeps " + k);
+                if (hs.Decks.Any(x => x.Count == 0)) errors.Add(at + ": an empty House Special deck");
             }
             foreach (int round in t.AfterRounds)
                 if (round < 1 || round >= d.Rounds.Count) errors.Add(at + ": after round " + round + ", which is not between two rounds");
-            if (t.Gold <= 0 || t.Hand <= 0 || t.PlayerBoard <= 0 || t.HostBoard <= 0 || t.PlayerBoard > 7 || t.HostBoard > 7)
+            // An open deal (Q7) holds the hand size back.
+            if (t.Gold <= 0 || (t.Hand <= 0 && t.Deal == null) || t.PlayerBoard <= 0 || t.HostBoard <= 0 || t.PlayerBoard > 7 || t.HostBoard > 7)
                 errors.Add(at + ": gold, hand or a board is not a positive count of at most 7 minions");
             foreach (var host in new[] { t.Bob, t.Bartendotron })
                 if (host != null) card(host.Hero, at + " host", false);
@@ -577,15 +748,15 @@ internal static class RetailAdventureValidator
     }
 
     /// <summary>
-    /// The encounter's flags that a retail plan does not carry: persistent damage, a shrine variant (unless
-    /// <paramref name="shrineAdventure"/>: a shrine adventure plays its champions from their championDecks with the round's
-    /// shrine), a relay.
+    /// The encounter's flags that a retail plan does not carry: persistent damage (unless <paramref name="allowPersistentDamage"/>: a
+    /// Plague Lord), a shrine variant (unless <paramref name="shrineAdventure"/>: a shrine adventure plays its champions from their
+    /// championDecks with the round's shrine), a relay (unless <paramref name="allowRelay"/>: the finale).
     /// </summary>
-    internal static IEnumerable<string> UnsupportedFlags(DungeonRunBoss boss, bool shrineAdventure = false)
+    internal static IEnumerable<string> UnsupportedFlags(DungeonRunBoss boss, bool shrineAdventure = false, bool allowPersistentDamage = false, bool allowRelay = false)
     {
-        if (boss.HasFlag(DungeonRunEncounterData.PersistentDamage)) yield return "flag " + DungeonRunEncounterData.PersistentDamage;
+        if (!allowPersistentDamage && boss.HasFlag(DungeonRunEncounterData.PersistentDamage)) yield return "flag " + DungeonRunEncounterData.PersistentDamage;
         if (!shrineAdventure && (boss.Variants.Count > 0 || boss.HasFlag(DungeonRunEncounterData.ShrineFlag))) yield return "a shrine variant";
-        if (boss.Relay.Count > 0 || boss.HasFlag(DungeonRunEncounterData.Relay)) yield return "a relay";
+        if (!allowRelay && (boss.Relay.Count > 0 || boss.HasFlag(DungeonRunEncounterData.Relay))) yield return "a relay";
     }
 
     internal static bool IsSource(string value) =>
