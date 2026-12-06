@@ -12802,7 +12802,53 @@
       "readingSource": "owner-carried"
     }
   },
-  "admissionLifts": [],
+  "admissionLifts": [
+    {
+      "id": "BOT_402",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DAL_141",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "GIL_840",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "LOOT_217",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "TRL_409",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "TRL_500",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULD_429",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_BOSS_44px",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "UNG_011",
+      "scope": "boss",
+      "source": "owner-lifts"
+    }
+  ],
   "provisional": [
     {
       "path": "rewards.completion",
@@ -12866,6 +12912,7 @@
     "owner-q9": "owner 2026-12-06 Q9 (open, no source): loot bundle pools and draw per explorer",
     "owner-q14": "owner 2026-12-06 Q14 (open, no source): Jythiros in or out",
     "owner-q15": "owner 2026-12-06 Q15 (open, no source): Tekahn's Heroic phase 1 and 2 Hero Powers",
+    "owner-lifts": "owner 2026-12-04: boss decks restored to the retail lists (the px Heroic powers and the retail list cards the combined mode's table refuses for a boss are lifted for this adventure's bosses)",
     "w-ulda_01_cardish": "https://hearthstone.wiki.gg/wiki/Waste_Wanderer_Cardish",
     "w-ulda_02_zafarr": "https://hearthstone.wiki.gg/wiki/Dark_Ritualist_Zafarr",
     "w-ulda_03_vera": "https://hearthstone.wiki.gg/wiki/Vera_Ridley",

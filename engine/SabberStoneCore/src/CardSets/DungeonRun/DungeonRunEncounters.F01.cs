@@ -71,9 +71,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// (NEW1_036e2: a one-turn board aura of NEW1_036e), so the shown enchantment is Commanding Shout's.
 			Power("ULDA_BOSS_40p1", null, () => new AddEnchantmentTask("NEW1_036e2", EntityType.CONTROLLER));
 			// Wrath Smash: "Destroy a damaged minion. Costs (1) more for each damaged minion."
-			Power("ULDA_BOSS_40p2", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_DAMAGED_TARGET },
+			void WrathSmash(string id) => Power(id, new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_DAMAGED_TARGET },
 				() => new DestroyTask(EntityType.TARGET),
 				DamagedMinions);
+			WrathSmash("ULDA_BOSS_40p2");
 			// Hand of Defiance: "Swap the Attack and Health of a minion." (Crazed Alchemist's rule, its own enchantment)
 			Power("ULDA_BOSS_40p3", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET },
 				() => new SwapAttackHealthTask(EntityType.TARGET, "ULDA_BOSS_40p3e"));
@@ -119,7 +120,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// effect play, Actions.AutoPlayRules), so it enters the Secret zone as a cast Secret does. With none, or with a full
 			// Secret zone, it does nothing. Retail lists no play requirement (36393), so it is legal whenever its Cost is paid;
 			// the boss's AI does not press it with a full Secret zone (its policy).
-			Power("ULDA_BOSS_44p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void TricksAndTraps(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var secrets = SecretsToPlay(c, true);
 				if (secrets.Count == 0) return;
@@ -127,6 +128,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				g.OnRandomHappened(true);
 				Generic.CastSpell(c, g, pick, null, 0);
 			}), worth: c => !c.SecretZone.IsFull);
+			TricksAndTraps("ULDA_BOSS_44p");
 
 			// ---------------- Hagatha the Witch (GILA_BOSS_61h; her power is the collectible hero's passive, GIL_504h Bewitch)
 			ExistingPassive("GIL_504h");
@@ -181,6 +183,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = new SelfCondition(p => p is Spell && Repeatable(p) && p.Card.Cost >= 2) },
 					new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = new SelfCondition(p => p is Spell && Repeatable(p) && p.Card.Cost >= 3) }),
 			});
+
+			// ---------------- Heroic Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail Task 3, research E1): the px powers of
+			// this family's two Tombs bosses, the Normal scripts (the px texts are the Normal texts; the px card's own Cost, 0
+			// with no COST tag; the Normal power's 36393 requirements).
+			// Wrath Smash (0, plus 1 per damaged minion): Icarax's phase 2 Heroic power.
+			WrathSmash("ULDA_BOSS_40px2");
+			// Tricks and Traps (1).
+			TricksAndTraps("ULDA_BOSS_44px");
 		}
 	}
 }

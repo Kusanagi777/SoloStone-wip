@@ -45,6 +45,9 @@ internal static class RetailPlayReqRuleCastProof
         ("DALA_BOSS_16px", R()), ("DALA_BOSS_18px", R(SLOTS)), ("DALA_BOSS_50px", R()), ("DALA_BOSS_55px", R()), ("DALA_BOSS_59px", R()),
         // Commander Bolan's A Quest! (plan Task 7): no play requirement in the client data; cast by rule on his first turn.
         ("DALA_BOSS_75p", R()),
+        // The Heroic Tombs powers cast by rule as their Normal powers are (plan 2026-12-06-tombs-of-terror-retail Task 3): no px
+        // requirements in build 36393, so each carries its Normal power's.
+        ("ULDA_BOSS_08px", R()), ("ULDA_BOSS_22px", R()),
     };
     private static readonly HashSet<PlayReq> Valued = new() { MIN_ENEMY };
 

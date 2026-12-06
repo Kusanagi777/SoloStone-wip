@@ -828,8 +828,8 @@ Guard("Rows", () =>
     Check("S10 the tier pools: two rows in enc-t1, three in enc-t2, four in enc-t3, nine in enc-t4", rows.Count(r => r.tier == "1") == 2 && rows.Count(r => r.tier == "2") == 3
         && rows.Count(r => r.tier == "3") == 4 && rows.Count(r => r.tier == "4") == 9);
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
-    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_65_thrud").Power = "ULDA_BOSS_65px"), null);
-    Check("S11 the validator refuses a row whose power is not scripted (the Heroic Ogre-Sized Thief ULDA_BOSS_65px)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
+    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_65_thrud").Power = "ULDA_BOSS_58p"), null);
+    Check("S11 the validator refuses a row whose power is not scripted (Jythiros's ULDA_BOSS_58p; the Heroic px powers are scripted since the Tombs retail work)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
     Check("S12 the Mirage tag is a private encounter tag (never sent to the client)", EncounterRules.IsPrivateTag(EncounterRules.MirageIllusion) && (int)EncounterRules.MirageIllusion == 32657);
 });
 

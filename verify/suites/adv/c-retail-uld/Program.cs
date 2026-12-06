@@ -8,7 +8,9 @@ using System.Text.Json;
 // (plan docs/superpowers/plans/2026-12-06-tombs-of-terror-retail.md).
 //   RU1  the shipped run definition (data/retail-adventures/uld-v1.json) parses, carries the research values and the owner's
 //        rulings, keeps the open owner questions as open values, and validates against the shared encounters (Chunk 1, Task 2)
-// Later chunks add RU2 (boss content) to RU8 (save keys and driver rules).
+//   RU2  boss content (Chunk 2, Task 3): the data validates with no error, every admission lift is used and needed, and the shared
+//        data and the other retail files keep the branch base's bytes
+// Later chunks add RU3 (boss decks) to RU8 (save keys and driver rules).
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string uldJson = R("retail-adventures/uld-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -150,12 +152,9 @@ Guard("RU1", () =>
         && d.Rewards.Owed.All(o => o.Mode == 5) && d.Rewards.CrownPerChapter && d.Rewards.Completion == "plague-lord-defeated");
     Check("RU1.11b provisional", d.Provisional.Count == 6, d.Provisional.Count + "");
 
-    // RU1.12 Validate(clientKnows: _ => true): only the "not boss-admitted" / "not implemented" errors of the px powers and list cards (Task 3 empties it).
+    // RU1.12 Validate(clientKnows: _ => true) reports no error (Task 3 scripted the px powers and lifted the refused cards: RU2).
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
-    bool known(string e) => e.Contains("is not implemented in the engine") || e.Contains("is not admitted for a boss");
-    Check("RU1.12 only admission errors", errors.All(known), Seq(errors.Where(e => !known(e)).Select(e => e.Split(':')[0])));
-    Check("RU1.12b pinned count", errors.Count == 47, errors.Count + "");
-    foreach (var e in errors.Where(known)) Console.WriteLine("NOTE pinned " + e.Split(new[] { " (" }, StringSplitOptions.None)[0]);
+    Check("RU1.12 no validator error", errors.Count == 0, errors.Count + ": " + string.Join(" | ", errors.Take(8)));
 
     // RU1.13 negatives.
     var bad1 = uldJson.Replace("\"ulda_01_cardish\"", "\"ulda_99_none\"", StringComparison.Ordinal);
@@ -176,6 +175,69 @@ Guard("RU1", () =>
         var errs = RetailAdventureValidator.Validate(RetailAdventureData.Parse(R("retail-adventures/" + f), bucketsJson), shared, _ => true);
         Check("RU1.13d " + f + " validates as before", errs.Count == 0 || errs.All(x => !x.Contains("open value")), errs.Count + "");
     }
+});
+
+// ------------------------------------------------------------ RU2 boss content (Task 3)
+Guard("RU2", () =>
+{
+    var d = Load();
+    var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
+    Check("RU2.1 Validate (clientKnows _ => true) reports no error: the 38 px powers scripted, the refused list cards and powers lifted",
+        errors.Count == 0, errors.Count + ": " + string.Join(" | ", errors.Take(8)));
+
+    // Every lift is a boss lift used by the boss content (a level deck's or phase's list or extras, a Heroic boss power or a phase
+    // power) and needed: without the lifts, the not-admitted errors name exactly the lifted cards.
+    var used = new HashSet<string>(StringComparer.Ordinal);
+    foreach (var x in d.LevelDecks.Values)
+    {
+        used.UnionWith(x.Normal.Concat(x.Heroic).Select(c => c.Id));
+        foreach (var p in x.Phases)
+        {
+            used.UnionWith(p.Normal.Concat(p.Heroic).Select(c => c.Id).Concat(p.NormalExtras).Concat(p.HeroicExtras));
+            foreach (var id in new[] { p.Power, p.HeroicPower }) if (id != null) used.Add(id);
+        }
+    }
+    used.UnionWith(d.Heroic.BossPowers.Values);
+    var lifts = d.AdmissionLifts.Select(l => l.Id).ToList();
+    var unused = lifts.Where(id => !used.Contains(id)).ToList();
+    var bare = Load();
+    bare.AdmissionLifts.Clear();
+    var refused = RetailAdventureValidator.Validate(bare, shared, _ => true)
+        .Select(e => System.Text.RegularExpressions.Regex.Match(e, @": (\S+) is not admitted for a boss ")).Where(m => m.Success).Select(m => m.Groups[1].Value)
+        .Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
+    var root = JsonDocument.Parse(uldJson).RootElement;
+    bool sourced = root.GetProperty("admissionLifts").EnumerateArray().All(l => l.GetProperty("source").GetString() == "owner-lifts")
+        && root.GetProperty("sources").GetProperty("owner-lifts").GetString().StartsWith("owner 2026-12-04: boss decks restored to the retail lists", StringComparison.Ordinal);
+    Check("RU2.2 every admission lift is a boss lift, sourced to the owner's ruling of 2026-12-04, used by the boss content and needed (exactly the cards the combined mode's table refuses for a boss)",
+        unused.Count == 0 && sourced && d.AdmissionLifts.All(l => l.Scope == RetailAdventureData.LiftBoss) && lifts.Distinct().Count() == lifts.Count
+            && refused.SequenceEqual(lifts.OrderBy(x => x, StringComparer.Ordinal)),
+        "unused " + Seq(unused) + "; refused without lifts " + Seq(refused) + "; lifted " + Seq(lifts));
+
+    // The branch base's bytes (wip/retail-uld 66570e9), line ends normalized: the combined mode's data and the other retail files.
+    var baseHashes = new Dictionary<string, string>
+    {
+        ["dungeon-run/catalog-v1.json"] = "bb6d82a90fbd5ce890764a249790770b65d90e3bf530923b6c85b74bf1a2474a",
+        ["dungeon-run/encounters-v1.json"] = "8d1510c16d249dd146c27bdfa38115954d04b1988d47089620b0bd51fbefa1c1",
+        ["dungeon-run/pool-v1.json"] = "a7c7a59a6b39b8344e884306454c93dd7ac092c22e2189a1a0fde8e31c0100d2",
+        ["dungeon-run/run-v1.json"] = "06aff301eb5cc86521ccf0e6b223d23f582f4f8a16222343fbf50457c8d11d7a",
+        ["dungeon-run/schedule-v1.json"] = "834914a6503247fc17fe5ed3f1c585c4cfaea9c6ea284272ad408942ae2ff851",
+        ["dungeon-run/tavern-v1.json"] = "82e90c87679c8e306c5e0f491c7401adff5921c53cac39db06cb59028dcf03ae",
+        ["retail-adventures/loot-v1.json"] = "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a",
+        ["retail-adventures/gil-v1.json"] = "a315cf8db3bc7399a5a6cb793b2552b2e001dc8868cbc9778071512adde51045",
+        ["retail-adventures/trl-v1.json"] = "f2fc8614b4e70a961a1bfc5d533f350cd84dea079d0eb0be91557eb355659d78",
+        ["retail-adventures/dal-v1.json"] = "be4f4d278edc98b8fa7892db94d9db6ba1a3ecd640a485e3722e7ef64ecad094",
+    };
+    string Sha(string f)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(VerifyPaths.Data, f)).Where(b => b != (byte)'\r').ToArray();
+        return string.Concat(System.Security.Cryptography.SHA256.HashData(bytes).Select(b => b.ToString("x2")));
+    }
+    var files = Directory.GetFiles(Path.Combine(VerifyPaths.Data, "dungeon-run"), "*.json").Select(f => "dungeon-run/" + Path.GetFileName(f))
+        .Concat(new[] { "retail-adventures/loot-v1.json", "retail-adventures/gil-v1.json", "retail-adventures/trl-v1.json", "retail-adventures/dal-v1.json" })
+        .OrderBy(f => f, StringComparer.Ordinal).ToList();
+    var changed = files.Where(f => !baseHashes.TryGetValue(f, out var want) || Sha(f) != want).ToList();
+    Check("RU2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json, trl-v1.json and dal-v1.json are the branch base's bytes (SHA-256)",
+        changed.Count == 0 && files.Count == baseHashes.Count, Seq(changed));
 });
 
 Console.WriteLine("SUMMARY " + passes + " passed, " + failures + " failed");

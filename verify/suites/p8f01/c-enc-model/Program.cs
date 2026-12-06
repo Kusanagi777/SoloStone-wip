@@ -782,8 +782,8 @@ Guard("J", () =>
     var pool = DungeonRunValidator.BossSecretPool(CardClass.MAGE);
     Check("J12 a Mage boss's generated-Secret pool is closed: scripted, boss-admitted Mage Secrets only", pool.Count >= 5 && pool.All(c => c.IsSecret && c.Implemented && c.Class == CardClass.MAGE
         && DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Boss, null, catalogRun: true).Admitted), pool.Count + " secrets");
-    Check("J13 the engine registry: 25 family slots (every card is of a family 01..25), family 01's cards, the passive list unchanged for the run content, the 29 rule-cast powers clickable (23, the five Heroic Heist px ones and A Quest!)", DungeonRunEncounters.All.Any(e => e.Family == "01")
-        && DungeonRunEncounters.RuleCastPowers.Count() == 29 && DungeonRunEncounters.RuleCastPowers.All(id => DungeonRunEncounters.Find(id).Kind == EncounterCardKind.Power)
+    Check("J13 the engine registry: 25 family slots (every card is of a family 01..25), family 01's cards, the passive list unchanged for the run content, the 31 rule-cast powers clickable (23, the five Heroic Heist px ones, A Quest! and the two Heroic Tombs px ones)", DungeonRunEncounters.All.Any(e => e.Family == "01")
+        && DungeonRunEncounters.RuleCastPowers.Count() == 31 && DungeonRunEncounters.RuleCastPowers.All(id => DungeonRunEncounters.Find(id).Kind == EncounterCardKind.Power)
         && DungeonRunEncounters.All.All(e => e.Family.Length == 2 && string.CompareOrdinal(e.Family, "01") >= 0 && string.CompareOrdinal(e.Family, "25") <= 0)
         && DungeonRunEncounters.Find("ULDA_BOSS_40p2").NeedsActivation && DungeonRunEncounters.NeedsActivation("GIL_504h") && !DungeonRunEncounters.NeedsActivation("ULDA_BOSS_40p1")
         && DungeonRunEncounters.All.Where(e => e.Kind == EncounterCardKind.Rule && e.Family == "01").Select(e => e.Id).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(new[] { "DALA_850", "DALA_864", "DALA_866" })
@@ -801,7 +801,7 @@ Guard("J", () =>
             "ULDA_BOSS_45p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p",
             "ULDA_BOSS_63p", "ULDA_BOSS_69p", "ULDA_BOSS_73p",
             "GILA_BOSS_49p",
-            "ULDA_BOSS_37p2", "ULDA_BOSS_38p3", "ULDA_BOSS_39p1", "ULDA_BOSS_67p3" })); // Trapped Room's Alarm, the first passive registered here; then family 08's seven, family 09's one, family 12's ten, family 14's six, family 15's five, family 16's four, family 17's three, family 18's four (families 14-18 then their Heroic Heist px passives: three, four, two, one and two), family 19's five, family 20's four, family 21's five, family 22's three, family 23's one and family 24's four (D-4: the rule-cast powers are clickable ones, DungeonRunEncounters.RuleCastPowers)
+            "ULDA_BOSS_37p2", "ULDA_BOSS_38p3", "ULDA_BOSS_39p1", "ULDA_BOSS_67p3", "ULDA_BOSS_38px3" })); // Trapped Room's Alarm, the first passive registered here; then family 08's seven, family 09's one, family 12's ten, family 14's six, family 15's five, family 16's four, family 17's three, family 18's four (families 14-18 then their Heroic Heist px passives: three, four, two, one and two), family 19's five, family 20's four, family 21's five, family 22's three, family 23's one and family 24's four, then its Heroic Tombs px passive (D-4: the rule-cast powers are clickable ones, DungeonRunEncounters.RuleCastPowers)
     Check("J14 every scripted encounter card is implemented in the card database", DungeonRunEncounters.All.All(e => Cards.FromId(e.Id).Implemented), string.Join(",", DungeonRunEncounters.All.Where(e => !Cards.FromId(e.Id).Implemented).Select(e => e.Id)));
 });
 

@@ -779,8 +779,8 @@ Guard("Rows", () =>
     Check("S10 the tier pools: six rows in enc-t1, three in enc-t2, three in enc-t3, six in enc-t4", rows.Count(r => r.tier == "1") == 6 && rows.Count(r => r.tier == "2") == 3
         && rows.Count(r => r.tier == "3") == 3 && rows.Count(r => r.tier == "4") == 6);
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
-    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_36_kasa").Power = "ULDA_BOSS_36px"), null);
-    Check("S11 the validator refuses a row whose power is not scripted (the Heroic Madness Incarnate ULDA_BOSS_36px)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
+    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_36_kasa").Power = "ULDA_BOSS_58p"), null);
+    Check("S11 the validator refuses a row whose power is not scripted (Jythiros's ULDA_BOSS_58p; the Heroic px powers are scripted since the Tombs retail work)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
 });
 
 Console.WriteLine($"SearchTelemetry swallowed leaf exceptions {SearchTelemetry.SwallowedLeafErrors}");

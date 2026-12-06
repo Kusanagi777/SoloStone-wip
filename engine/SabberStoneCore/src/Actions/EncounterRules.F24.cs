@@ -40,11 +40,12 @@ namespace SabberStoneCore.Actions
 		/// <summary>
 		/// The minion Evoke Panic forces to attack: among every minion of both rows that can fight (in play, alive, not a
 		/// permanent or a dormant minion), those with the lowest Health; one of them by the game RNG (reported as a random event
-		/// when there is a choice). Null when no minion can fight.
+		/// when there is a choice). Null when no minion can fight. With <paramref name="row"/> (the Heroic ULDA_BOSS_38px1, "an
+		/// enemy minion"), only that player's row is searched.
 		/// </summary>
-		public static Minion PanicAttacker(Game g)
+		public static Minion PanicAttacker(Game g, Controller row = null)
 		{
-			var minions = g.Player1.BoardZone.Concat(g.Player2.BoardZone).Where(m => CanFight(m)).ToList();
+			var minions = (row != null ? row.BoardZone.AsEnumerable() : g.Player1.BoardZone.Concat(g.Player2.BoardZone)).Where(m => CanFight(m)).ToList();
 			if (minions.Count == 0) return null;
 			int lowest = minions.Min(m => m.Health);
 			var lows = minions.Where(m => m.Health == lowest).OrderBy(m => m.OrderOfPlay).ThenBy(m => m.Id).ToList();
@@ -61,12 +62,14 @@ namespace SabberStoneCore.Actions
 		/// <summary>
 		/// ULDA_BOSS_38p1 Evoke Panic: the lowest-Health minion (<see cref="PanicAttacker"/>) attacks one of its neighbors (by the
 		/// game RNG when it has two), whatever its state (Mass Hysteria's rule, as <see cref="ForcedAttack"/>; no attack option of
-		/// the turn is spent). A minion with no neighbor that can fight attacks nobody. Returns the defender, or null.
+		/// the turn is spent). A minion with no neighbor that can fight attacks nobody. Returns the defender, or null. With
+		/// <paramref name="row"/> the attacker is the lowest-Health minion of that row only (ULDA_BOSS_38px1: "Force an enemy
+		/// minion with the lowest Health to attack one of its neighbors", the caster's opponent's row).
 		/// </summary>
-		public static Minion EvokePanic(Game g)
+		public static Minion EvokePanic(Game g, Controller row = null)
 		{
 			if (g == null || g.State == State.COMPLETE) return null;
-			Minion attacker = PanicAttacker(g);
+			Minion attacker = PanicAttacker(g, row);
 			if (attacker == null) return null;
 			var neighbors = Neighbors(attacker);
 			if (neighbors.Count == 0) return null;
@@ -83,9 +86,12 @@ namespace SabberStoneCore.Actions
 			return defender;
 		}
 
-		/// <summary>Evoke Panic does something: some row holds two neighbors that can fight (public boards only).</summary>
-		public static bool PanicPossible(Game g) =>
-			new[] { g.Player1, g.Player2 }.Any(c => c.BoardZone.Any(m => CanFight(m) && Neighbors(m).Count > 0));
+		/// <summary>
+		/// Evoke Panic does something: some row (only <paramref name="row"/> when given) holds two neighbors that can fight
+		/// (public boards only).
+		/// </summary>
+		public static bool PanicPossible(Game g, Controller row = null) =>
+			(row != null ? new[] { row } : new[] { g.Player1, g.Player2 }).Any(c => c.BoardZone.Any(m => CanFight(m) && Neighbors(m).Count > 0));
 
 		// ------------------------------------------------------------------ bring a minion to 1 Health
 

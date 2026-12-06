@@ -63,9 +63,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					return Lackeys.Select(Cards.FromId).Where(card => card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !(g.FiltersGenerated && g.BlocksGenerated(card))).ToArray();
 			}
 
-			/// <summary>ULDA_BOSS_49p Demon Emissary: the Demons it may summon for <paramref name="c"/> (any class, Cost 3 or less).</summary>
-			public static IReadOnlyList<Card> EmissaryPool(Game g, Controller c, IEntity source) =>
-				ScriptedPool(g, c, source, card => card.Type == CardType.MINION && card.IsRace(Race.DEMON) && card.Cost <= EmissaryMaxCost, anyClass: true);
+			/// <summary>ULDA_BOSS_49px Demon Emissary (Heroic): the highest Cost of the Demon it summons.</summary>
+			public const int HeroicEmissaryMaxCost = 5;
+
+			/// <summary>
+			/// ULDA_BOSS_49p Demon Emissary: the Demons it may summon for <paramref name="c"/> (any class, Cost
+			/// <paramref name="maxCost"/> or less: 3, the Heroic 49px 5).
+			/// </summary>
+			public static IReadOnlyList<Card> EmissaryPool(Game g, Controller c, IEntity source, int maxCost = EmissaryMaxCost) =>
+				ScriptedPool(g, c, source, card => card.Type == CardType.MINION && card.IsRace(Race.DEMON) && card.Cost <= maxCost, anyClass: true);
 
 			/// <summary>ULDA_BOSS_50p Desert Warfare: the Hunter cards it may add for <paramref name="c"/> (no Quest, no Secret).</summary>
 			public static IReadOnlyList<Card> WarfarePool(Game g, Controller c, IEntity source) =>
@@ -117,7 +123,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Running Wild (2): "Draw a minion from your deck. If it's a Beast, add another copy to your hand." A random minion of
 			// the boss's own deck; a Beast gives a second, new copy of its card. Needs hand room (36393: REQ_HAND_NOT_FULL); with no
 			// minion in the deck it does nothing, and the boss's AI presses it only while the deck is not empty (its count is public).
-			Power("ULDA_BOSS_41p", new[] { PlayReq.REQ_HAND_NOT_FULL }, () => new CustomTask((g, c, s, t, stack) =>
+			void RunningWild(string id) => Power(id, new[] { PlayReq.REQ_HAND_NOT_FULL }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				Minion pick = TombsC.Pick(g, c.DeckZone.OfType<Minion>().ToList());
 				if (pick == null) return;
@@ -125,19 +131,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				if (drawn != null && drawn.Card.IsRace(Race.BEAST) && !c.HandZone.IsFull)
 					Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, drawn.Card));
 			}), worth: c => !c.DeckZone.IsEmpty);
+			RunningWild("ULDA_BOSS_41p");
 
 			// ---------------- Sandshaper Rhogi (ULDA_BOSS_42h)
 			// Sand Shapin' (3): "Shuffle a copy of an enemy minion into your deck. Summon it when drawn." A plain copy of the card (a
 			// public shuffle: the boss knows what joined its deck) carries Sand Rush (ULDA_BOSS_42e, "Summon when Drawn"). Any enemy
 			// minion (36393: TTP, MINION, ENEMY); a run shrine is never copied and a full deck takes nothing (the use then does
 			// nothing). The boss's AI presses it only while its deck (a public count) has room, and never aims it at a run shrine.
-			Power("ULDA_BOSS_42p", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET }, () => new CustomTask((g, c, s, t, stack) =>
+			void SandShapin(string id) => Power(id, new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (!(t is Minion enemy) || c.DeckZone.IsFull || ShrineRules.IsMarked(enemy)) return;
 				IPlayable copy = Entity.FromCard(c, enemy.Card);
 				if (Generic.ShuffleIntoDeck(c, s, copy, revealGenerated: true))
 					Generic.AddEnchantmentBlock(g, Cards.FromId(TombsC.SandRush), (IPlayable)s, copy);
 			}), worth: c => !c.DeckZone.IsFull, worthTarget: (c, t) => t is Minion m && !ShrineRules.IsMarked(m));
+			SandShapin("ULDA_BOSS_42p");
 			// Sand Rush: when its card is drawn, the card is summoned from the hand (while the board has room) and its holder draws a
 			// card (the Casts When Drawn rule, family 04's UldumRules.SummonDrawn); the mark leaves with the summon.
 			Enchantment(TombsC.SandRush, () => new Power
@@ -162,7 +170,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// in the run player's hand (Mind Vision's rule) goes to the boss's hand, Spoiled (ULDA_BOSS_43e1); with no spell there, or
 			// a full hand, it does nothing. No play requirement (36393); the boss's AI presses it only while that hand holds a card
 			// and its own hand has room (counts only).
-			Power("ULDA_BOSS_43p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void SpoilTheEnding(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
 				IPlayable pick = TombsC.Pick(g, c.Opponent.HandZone.Where(p => p is Spell && p.Card.Type == CardType.SPELL).ToList());
@@ -171,6 +179,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				Generic.AddHandPhase.Invoke(c, copy);
 				if (copy.Zone == c.HandZone) Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_43e1"), (IPlayable)s, copy);
 			}), worth: c => !c.HandZone.IsFull && c.Opponent.HandZone.Count > 0);
+			SpoilTheEnding("ULDA_BOSS_43p");
 			Enchantment("ULDA_BOSS_43e1", () => new Power { Enchant = new Enchant(Effects.ReduceCost(TombsC.SpoilDiscount)) });
 
 			// ---------------- Belloc Brightblade (ULDA_BOSS_45h)
@@ -226,12 +235,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Craz (ULDA_BOSS_49h)
 			// Demon Emissary (2): "Summon a random Demon that costs (3) or less." Any class, scripted, behind the generation filter.
-			Power("ULDA_BOSS_49p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
+			void DemonEmissary(string id, int maxCost) => Power(id, new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.BoardZone.IsFull) return;
-				Card pick = TombsC.Pick(g, TombsC.EmissaryPool(g, c, s));
+				Card pick = TombsC.Pick(g, TombsC.EmissaryPool(g, c, s, maxCost));
 				if (pick != null) Generic.SummonBlock.Invoke(g, (Minion)Entity.FromCard(c, pick), -1, s);
 			}));
+			DemonEmissary("ULDA_BOSS_49p", TombsC.EmissaryMaxCost);
 
 			// ---------------- Ol' Barkeye (ULDA_BOSS_50h)
 			// Desert Warfare (passive): "After your hero attacks, add a random Hunter card to your hand." Any scripted Hunter card the
@@ -300,12 +310,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Taskmaster Maru (ULDA_BOSS_53h)
 			// E.V.I.L. Conscription (1): "Add a random Lackey to your hand." Nothing with a full hand. No play requirement (36393);
 			// the boss's AI presses it only while the hand has room.
-			Power("ULDA_BOSS_53p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void Conscription(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
 				Card pick = TombsC.Pick(g, TombsC.LackeyPool(g, c));
 				if (pick != null) Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, pick));
 			}), worth: c => !c.HandZone.IsFull);
+			Conscription("ULDA_BOSS_53p");
 
 			// ---------------- Janak (ULDA_BOSS_54h)
 			// Cavalry of E.V.I.L. (1): "Deal 1 damage to a minion and give it Charge." Any minion; Charge (ULDA_BOSS_54e) if it lives.
@@ -349,12 +360,27 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Dire Bat (ULDA_BOSS_59h)
 			// Food Chain (2): "Deal 2 damage to a minion. If it dies, restore 5 Health to your Hero."
-			Power("ULDA_BOSS_59p", anyMinion, () => new CustomTask((g, c, s, t, stack) =>
+			void FoodChain(string id) => Power(id, anyMinion, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (!(t is Minion m)) return;
 				new DamageTask(TombsC.FoodChainDamage, EntityType.TARGET).Process(g, c, s, m, stack);
 				if (m.ToBeDestroyed || m.Health <= 0) HealingRules.Heal((IPlayable)s, new ICharacter[] { c.Hero }, TombsC.FoodChainHeal);
 			}));
+			FoodChain("ULDA_BOSS_59p");
+
+			// ================================================================ Heroic (Tombs of Terror Heroic mode, plan Task 3, research E1)
+			// The px powers the Heroic bosses hold instead of their Normal power (family 19's rule: the Normal script where the px
+			// text is the Normal text, the px card's own Cost, 0 with no COST tag, the Normal power's 36393 requirements).
+			// Running Wild (1), Sand Shapin' (1), Spoil the Ending (0): the Normal texts.
+			RunningWild("ULDA_BOSS_41px");
+			SandShapin("ULDA_BOSS_42px");
+			SpoilTheEnding("ULDA_BOSS_43px");
+			// Demon Emissary (2): "Summon a random Demon that costs (5) or less."
+			DemonEmissary("ULDA_BOSS_49px", TombsC.HeroicEmissaryMaxCost);
+			// E.V.I.L. Conscription (0), Titan's Beast (0), Food Chain (1): the Normal texts.
+			Conscription("ULDA_BOSS_53px");
+			Power("ULDA_BOSS_57px", anyMinion, () => new AddEnchantmentTask("ULDA_BOSS_57e", EntityType.TARGET));
+			FoodChain("ULDA_BOSS_59px");
 		}
 	}
 }

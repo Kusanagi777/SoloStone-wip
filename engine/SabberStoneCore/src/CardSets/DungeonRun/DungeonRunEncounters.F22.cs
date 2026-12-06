@@ -116,6 +116,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}
 
 			/// <summary>
+			/// ULDA_BOSS_66px Lord of the South Wind (Heroic): "Summon a 1/4 servant. Give it Taunt, Windfury, Rush and Divine
+			/// Shield." The Servant of Siamat with all four of Masterful Djinn's keywords. Returns the servant, or null with a full
+			/// board.
+			/// </summary>
+			public static Minion SouthWind(Game g, Controller c, IEntity source)
+			{
+				if (c.BoardZone.IsFull) return null;
+				var servant = (Minion)Entity.FromCard(c, Cards.FromId(Servant), new EntityData { [GameTag.DISPLAYED_CREATOR] = source.Id });
+				servant.HasTaunt = true;
+				foreach (GameTag keyword in DjinnKeywords)
+					if (keyword != GameTag.TAUNT) servant[keyword] = 1;
+				Generic.SummonBlock.Invoke(g, servant, -1, source);
+				return servant.Zone?.Type == Zone.PLAY ? servant : null;
+			}
+
+			/// <summary>
 			/// ULDA_BOSS_63p Plaguebringer: the extra Overload of a spell <paramref name="c"/> played, as any Overload (Tunnel Trogg's
 			/// "whenever you Overload" counts it, and Thunderhead sees the spell as a card with Overload). The Overload itself and the
 			/// hand-coded Tunnel Trogg buff are family 17's EncounterRules.OverloadFor (one helper since the wave-6 merge).
@@ -287,7 +303,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Forbidden Power (4): "Deal $@ damage to a random enemy (upgrades whenever a friendly minion dies)." N (the @) is the
 			// power's script number, 1 at the start, +1 when a minion of the boss's dies. A random enemy character an effect can
 			// pick (the hero or a minion).
-			Add("ULDA_BOSS_60p", EncounterCardKind.Power, () => new CardDef(new Power
+			void ForbiddenPower(string id) => Add(id, EncounterCardKind.Power, () => new CardDef(new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
@@ -304,6 +320,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					SingleTask = new CustomTask((g, c, s, t, stack) => s[GameTag.TAG_SCRIPT_DATA_NUM_1] = TombsD.Number(s as HeroPower) + 1),
 				},
 			}), activate: true);
+			ForbiddenPower("ULDA_BOSS_60p");
 
 			// ---------------- Kyriss (ULDA_BOSS_61h)
 			// Chain Lightning (4): "Deal $1 damage to a minion. Jumps to an adjacent minion until one dies." Any minion.
@@ -363,8 +380,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Ogre-Sized Thief (3): "Steal a card from your opponent's deck and put it into your hand." TRLA_186's deck-steal rule
 			// (DungeonRunShrines.TakeFromDeck: the boss learns exactly the card it took; a full hand burns it). No play requirement
 			// (36393); the boss's AI presses it only while the run player's deck holds a card (its count is public).
-			Power("ULDA_BOSS_65p", null, () => new CustomTask((g, c, s, t, stack) => DungeonRunShrines.StealFromDeck(g, c, s, _ => true)),
+			void OgreSizedThief(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) => DungeonRunShrines.StealFromDeck(g, c, s, _ => true)),
 				worth: c => !c.Opponent.DeckZone.IsEmpty);
+			OgreSizedThief("ULDA_BOSS_65p");
 
 			// ---------------- Siamat (ULDA_BOSS_66h)
 			// Masterful Djinn (2): "Summon a 1/4 servant with Taunt, Rush, Windfury, or Divine Shield (at random)." Needs a free slot.
@@ -410,13 +428,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Rajh (ULDA_BOSS_70h)
 			// Lord of the Sun (1): "Gain Spell Damage +3 this turn." (ULDA_BOSS_70e "Sunshine" on the boss's hero, one turn.) No play
 			// requirement (36393); the boss's AI presses it only while its hand holds a spell.
-			Power("ULDA_BOSS_70p", null, () => new AddEnchantmentTask("ULDA_BOSS_70e", EntityType.HERO), worth: c => c.HandZone.Any(p => p is Spell));
+			void LordOfTheSun(string id) => Power(id, null, () => new AddEnchantmentTask("ULDA_BOSS_70e", EntityType.HERO), worth: c => c.HandZone.Any(p => p is Spell));
+			LordOfTheSun("ULDA_BOSS_70p");
 			Enchantment("ULDA_BOSS_70e", () => new Power { Enchant = new Enchant(GameTag.SPELLPOWER, EffectOperator.ADD, TombsD.SunSpellDamage) { IsOneTurnEffect = true } });
 
 			// ---------------- Ammunae (ULDA_BOSS_71h)
 			// Lord of Life (2): "Restore a minion's Health to full." Any minion (36393: TTP, MINION; an undamaged one too); the boss's
 			// AI aims it only at a damaged one.
-			Power("ULDA_BOSS_71p", aMinion, () => new HealFullTask(EntityType.TARGET), worthTarget: (c, t) => t is Minion m && m.Damage > 0);
+			void LordOfLife(string id) => Power(id, aMinion, () => new HealFullTask(EntityType.TARGET), worthTarget: (c, t) => t is Minion m && m.Damage > 0);
+			LordOfLife("ULDA_BOSS_71p");
 
 			// ---------------- Setesh (ULDA_BOSS_72h)
 			// Lord of Destruction (0): "Curse a random enemy minion to damage its owner each turn." Retail requires an enemy minion
@@ -454,49 +474,60 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Burst of Light (3): "Lifesteal. Deal $1 damage to all enemy minions." The power's Lifesteal heals the boss's hero.
 			// Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1; the engine's count includes a dormant one, which
 			// the data does not settle); the boss's AI presses it only while the run player controls a minion it can hit.
-			Add("ULDA_BOSS_74p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
+			void BurstOfLight(string id)
 			{
-				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				Add(id, EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 				{
-					foreach (Minion m in TombsD.Pickables(c.Opponent)) Generic.DamageCharFunc((IPlayable)s, m, 1, false);
-				}),
-			}));
-			Policy("ULDA_BOSS_74p", worth: c => TombsD.Pickables(c.Opponent).Count > 0);
+					PowerTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						foreach (Minion m in TombsD.Pickables(c.Opponent)) Generic.DamageCharFunc((IPlayable)s, m, 1, false);
+					}),
+				}));
+				Policy(id, worth: c => TombsD.Pickables(c.Opponent).Count > 0);
+			}
+			BurstOfLight("ULDA_BOSS_74p");
 
 			// ---------------- Avozu (ULDA_BOSS_75h)
 			// Hunt the Weak (2): "Deal $@ damage to a minion and gain 1 bonus damage. If it dies, lose all bonus damage." Any minion.
-			Power("ULDA_BOSS_75p", aMinion, () => new CustomTask((g, c, s, t, stack) =>
+			// The Heroic Hunt the Weak (75px) starts at 2 (its card's script number) and gains 2 bonus damage.
+			void HuntTheWeak(string id, int bonus) => Power(id, aMinion, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (!(t is Minion target) || !(s is HeroPower power)) return;
 				Generic.DamageCharFunc(power, target, TombsD.Number(power), false);
-				power[GameTag.TAG_SCRIPT_DATA_NUM_1] = target.IsDead ? 1 : TombsD.Number(power) + 1;
+				power[GameTag.TAG_SCRIPT_DATA_NUM_1] = target.IsDead ? bonus : TombsD.Number(power) + bonus;
 			}));
+			HuntTheWeak("ULDA_BOSS_75p", 1);
 
 			// ---------------- Tarkus (ULDA_BOSS_76h)
 			// Noble Champion (4): "Deal damage to a random enemy minion equal to its Attack." Retail requires an enemy minion (36393:
 			// REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted as for Burst of Light); the boss's AI presses it only while the run
 			// player controls a minion it can hit.
-			Add("ULDA_BOSS_76p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
+			void NobleChampion(string id)
 			{
-				PowerTask = new CustomTask((g, c, s, t, stack) =>
+				Add(id, EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 				{
-					var minions = TombsD.Pickables(c.Opponent);
-					if (minions.Count == 0) return;
-					if (minions.Count > 1) g.OnRandomHappened(true);
-					Minion target = minions[minions.Count == 1 ? 0 : g.Random.Next(minions.Count)];
-					Generic.DamageCharFunc((IPlayable)s, target, target.AttackDamage, false);
-				}),
-			}));
-			Policy("ULDA_BOSS_76p", worth: c => TombsD.Pickables(c.Opponent).Count > 0);
+					PowerTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						var minions = TombsD.Pickables(c.Opponent);
+						if (minions.Count == 0) return;
+						if (minions.Count > 1) g.OnRandomHappened(true);
+						Minion target = minions[minions.Count == 1 ? 0 : g.Random.Next(minions.Count)];
+						Generic.DamageCharFunc((IPlayable)s, target, target.AttackDamage, false);
+					}),
+				}));
+				Policy(id, worth: c => TombsD.Pickables(c.Opponent).Count > 0);
+			}
+			NobleChampion("ULDA_BOSS_76p");
 
 			// ---------------- Gorebite (ULDA_BOSS_77h)
 			// Snapping Jaw (2): "Double your hero's attack this turn." +N Attack this turn (ULDA_BOSS_77e "Strong Jaw"), N the hero's
 			// Attack now (none: nothing). No play requirement (36393); the boss's AI presses it only while the hero has Attack.
-			Power("ULDA_BOSS_77p", null, () => new CustomTask((g, c, s, t, stack) =>
+			void SnappingJaw(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				int attack = c.Hero.AttackDamage;
 				if (attack > 0) Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_77e"), (IPlayable)s, c.Hero, attack);
 			}), worth: c => c.Hero.AttackDamage > 0);
+			SnappingJaw("ULDA_BOSS_77p");
 			// The client's Strong Jaw has no one-turn tag (Sunshine and Auto Piloted do): the script marks it so the enchantment
 			// itself, not only its Attack, ends with the turn.
 			Add("ULDA_BOSS_77e", EncounterCardKind.Enchantment, () => new CardDef(new Power { Enchant = new Enchant(Effects.Attack_N(0)) { UseScriptTag = true, IsOneTurnEffect = true } }),
@@ -534,6 +565,25 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				}),
 			}));
 			Enchantment("ULDA_BOSS_79e", () => new Power { Enchant = new Enchant(Effects.Attack_N(TombsD.PilotAttack)) { IsOneTurnEffect = true } });
+
+			// ================================================================ Heroic (Tombs of Terror Heroic mode, plan Task 3, research E1)
+			// The px powers the Heroic bosses hold instead of their Normal power (family 19's rule: the Normal script where the px
+			// text is the Normal text, the px card's own Cost, 0 with no COST tag, the Normal power's 36393 requirements).
+			// Forbidden Power (2), Chain Lightning (2), Ogre-Sized Thief (1): the Normal texts.
+			ForbiddenPower("ULDA_BOSS_60px");
+			Power("ULDA_BOSS_61px", aMinion, () => new CustomTask((g, c, s, t, stack) => TombsD.ChainLightning(g, (IPlayable)s, t as Minion)));
+			OgreSizedThief("ULDA_BOSS_65px");
+			// Lord of the South Wind (2): "Summon a 1/4 servant. Give it Taunt, Windfury, Rush and Divine Shield."
+			Power("ULDA_BOSS_66px", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) => TombsD.SouthWind(g, c, s)));
+			// Lord of the Sun (0), Lord of Life (1), Burst of Light (1): the Normal texts.
+			LordOfTheSun("ULDA_BOSS_70px");
+			LordOfLife("ULDA_BOSS_71px");
+			BurstOfLight("ULDA_BOSS_74px");
+			// Hunt the Weak (1): "Deal $@ damage to a minion and gain 2 bonus damage. If it dies, lose all bonus damage."
+			HuntTheWeak("ULDA_BOSS_75px", 2);
+			// Noble Champion (1), Snapping Jaw (0): the Normal texts.
+			NobleChampion("ULDA_BOSS_76px");
+			SnappingJaw("ULDA_BOSS_77px");
 		}
 	}
 }
