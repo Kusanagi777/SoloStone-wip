@@ -20,6 +20,7 @@ using SabberStoneCore.Model;
 //   RD5  picks, Bolan's reward and the tie retry (Task 9)
 //   RD6  Bob's tavern visits in the run (Task 10): when, host, boards, hand, the stored visit, its plan and its result
 //   RD7  progress, unlock ladders, anomaly, crowns and rewards (Task 11)
+//   RD8  the save-key projection (RetailKeys) and the driver's decisions (RetailDriverRules) of the Heist (Task 15)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string dalJson = R("retail-adventures/dal-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -1004,6 +1005,186 @@ Guard("RD7", () =>
     var fresh = new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "LOOT", Mode = 1, Progress = new RetailProgress { Crowns = { "MAGE" } } } } };
     string freshXml = Xml(fresh);
     Check("RD7.12 a LOOT record's XML has none of the new progress members", new[] { "ChaptersWon", "ChapterWins", "<Counters", "AnomalyOn", "AnomalyPreview", "<Loadout", "Card=" }.All(x => !freshXml.Contains(x)));
+});
+
+// ------------------------------------------------------------ RD8 the save-key projection and the driver's decisions (Task 15)
+Guard("RD8", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+    var ids = new Dictionary<string, long>(StringComparer.Ordinal);
+    long Db(string id) => string.IsNullOrEmpty(id) ? 0 : ids.TryGetValue(id, out var v) ? v : ids[id] = 1000 + ids.Count;
+    string CardOf(long db) => ids.FirstOrDefault(x => x.Value == db).Key;
+    // Numeric subkeys (the unlock counters 314-331) are keyed "#<n>".
+    Dictionary<string, long[]> Map(IEnumerable<RetailKeyValue> keys) => keys.ToDictionary(k => k.Subkey ?? "#" + k.Id, k => k.Values);
+    bool Is(Dictionary<string, long[]> k, string key, params long[] want) => k.TryGetValue(key, out var v) && v.SequenceEqual(want);
+    string Text(IEnumerable<RetailKeyValue> keys) => string.Join("; ", keys.Select(k => k.ToString()));
+    var mage = Row(d, "MAGE");
+
+    // RD8.1 / RD8.2 no run: the unlock counters, the crowns and the locked-in loadout, per mode.
+    var p = new RetailProgress { AnomalyOn = true, AnomalyPreview = "DALA_853" };
+    p.BossWins.Add(new RetailCount { Class = "MAGE", Count = 7 });
+    p.Counters.Add(new RetailCount { Class = mage.Powers[1].Counter, Count = 30 });
+    p.Counters.Add(new RetailCount { Class = mage.Powers[2].Counter, Count = 3 });
+    p.ChapterWins.Add(new RetailChapterCount { Chapter = 2, Class = "MAGE", Count = 1 });
+    p.ChapterWins.Add(new RetailChapterCount { Chapter = 2, Class = "DRUID", Count = 2 });
+    p.Loadout = new RetailHeistLoadout { Class = "MAGE", Chapter = 3, DeckId = mage.Decks[1].DeckId, Power = mage.Powers[1].Power };
+    var k1 = Map(RetailKeys.Server(r, null, p, Db, 5));
+    bool deckGate = RetailProgressRules.DeckOpen(mage.Decks[1], p, "MAGE", false) && !RetailProgressRules.DeckOpen(mage.Decks[2], p, "MAGE", false);
+    Check("RD8.1 no run, Normal: MAGE BOSS_WINS 7 (deck 2 open, deck 3 locked), the power subkeys at their counters (318=30, 319=3, the rest 0), crowns on HERO_CARD_WING_2 (Squeamlish, Rakanishu in class order), the loadout 239/238/237/236 (chapter III's Normal scenario 3189), anomaly 246=1 and preview 392",
+        deckGate && Is(k1, RetailKeys.BossWinsKey("MAGE"), 7) && Is(k1, "#318", 30) && Is(k1, "#319", 3) && Is(k1, "#314", 0) && Is(k1, "#331", 0)
+            && Is(k1, RetailKeys.HeroCardWingKey(2), Db("DALA_Squeamlish"), Db("DALA_Rakanishu")) && !k1.ContainsKey(RetailKeys.HeroCardWingKey(1))
+            && Is(k1, RetailKeys.SelectedHeroClass, mage.TagClass) && Is(k1, RetailKeys.SelectedScenario, 3189) && Is(k1, RetailKeys.SelectedDeck, mage.Decks[1].DeckId)
+            && Is(k1, RetailKeys.SelectedHeroPower, Db(mage.Powers[1].Power)) && Is(k1, RetailKeys.SelectedAnomaly, 1) && Is(k1, RetailKeys.AnomalyPreview, Db("DALA_853"))
+            && Is(k1, RetailKeys.SeenRunComplete, 1) && !k1.ContainsKey(RetailKeys.IsRunActive) && !k1.ContainsKey(RetailKeys.ScenarioId),
+        Text(RetailKeys.Server(r, null, p, Db, 5).Where(k => k.Id > 0 || k.Subkey.Contains("SELECTED") || k.Subkey.Contains("WING"))));
+    var hp = new RetailProgress { Loadout = new RetailHeistLoadout { Class = "MAGE", Chapter = 3, DeckId = mage.Decks[0].DeckId, Power = mage.Powers[0].ClientPower } };
+    hp.BossWins.Add(new RetailCount { Class = "MAGE", Count = 2 });
+    var k2 = Map(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId));
+    var k2u = Map(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId, unlockEverything: true));
+    Check("RD8.2 no run, Heroic: the same keys from the Heroic record only (BOSS_WINS 2, counters 0, no crown), chapter III's Heroic scenario 3330, the basic power as the client's HERO_08bp; UnlockEverything reads BOSS_WINS 15 and every power subkey at its value",
+        Is(k2, RetailKeys.BossWinsKey("MAGE"), 2) && Is(k2, "#318", 0) && Is(k2, RetailKeys.SelectedScenario, 3330) && Is(k2, RetailKeys.SelectedHeroPower, Db("HERO_08bp"))
+            && !k2.Keys.Any(x => x.Contains("_WING_")) && Is(k2, RetailKeys.SelectedAnomaly, 0) && !k2.ContainsKey(RetailKeys.AnomalyPreview)
+            && Is(k2u, RetailKeys.BossWinsKey("MAGE"), 15) && Is(k2u, RetailKeys.BossWinsKey("DRUID"), 15)
+            && d.Classes.SelectMany(c => c.Powers).Where(w => w.Subkey > 0).All(w => Is(k2u, "#" + w.Subkey, w.Value)));
+
+    // RD8.3 an active Chapter V run at round 10 (with an anomaly).
+    var s3 = Heist(r, cls: "MAGE", chapter: 5, anomaly: "DALA_851", seed: 11);
+    for (int guard = 0; s3.Wins < 9 && s3.Active && guard < 40; guard++) WinAndPick(r, s3);
+    var k3 = Map(RetailKeys.Server(r, s3, new RetailProgress(), Db));
+    string HeroOf(string encounter) => r.EncounterRow(encounter).HeroCard;
+    Check("RD8.3 Chapter V round 10: HERO_HEALTH 55, 12 NEXT_BOSS_FIGHT slots of the round's boss (Vargoth) and its printed Health, SCENARIO_ID 3191, IS_ANOMALY_MODE 1 with CURRENT_ANOMALY_MODE_CARD, FINAL_BOSS_HEALTH Khadgar's printed Health, no tavern override",
+        s3.Wins == 9 && s3.Phase == RetailPhase.PreMatch && Is(k3, RetailKeys.HeroHealth, 55) && Is(k3, RetailKeys.NextBossFight, Enumerable.Repeat(Db(HeroOf(s3.Bosses[9])), 12).ToArray())
+            && s3.Bosses[9] == "dala_67_vargoth" && Is(k3, RetailKeys.NextBossHealth, r.BossHealth(s3)) && Is(k3, RetailKeys.ScenarioId, 3191)
+            && Is(k3, RetailKeys.IsAnomalyMode, 1) && Is(k3, RetailKeys.CurrentAnomaly, Db("DALA_851"))
+            && Is(k3, RetailKeys.FinalBossHealth, RetailRun.PrintedHealth(r.EncounterRow("dala_60_khadgar"))) && !k3.ContainsKey(RetailKeys.ScenarioOverride)
+            && Is(k3, RetailKeys.BossesDefeated, s3.Bosses.Take(9).Select(HeroOf).Select(Db).ToArray()) && Is(k3, RetailKeys.IsRunActive, 1),
+        s3.Wins + " " + s3.Phase + " " + string.Join(",", s3.Bosses));
+
+    // RD8.4 a run with deck mods: 368 / 369 pair each mod with the 1-based position of its card in DECK_CARD_LIST.
+    RetailRunState AtVisit(string cls = "PALADIN", bool heroic = false, long seed = 77)
+    {
+        var s = Heist(r, cls: cls, heroic: heroic, seed: seed);
+        for (int w = 0; w < 3; w++) WinAndPick(r, s);
+        return s;
+    }
+    var s4 = AtVisit();
+    int n4 = s4.Deck.Count;
+    r.BeginMatch(s4);
+    r.RecordOutcome(s4, DungeonRunOutcome.Win, Result(Ed(RunEdit.OpEnchant, 3, "DALA_908e"), Ed(RunEdit.OpAdd, -1, "CS2_182"), Ed(RunEdit.OpEnchant, n4, "DALA_906e"),
+        Ed(RunEdit.OpEnchant, 3, "DALA_913e"), Ed(RunEdit.OpOpening, 0, null)));
+    var k4 = Map(RetailKeys.Server(r, s4, new RetailProgress(), Db));
+    var want368 = new List<long>(); var want369 = new List<long>();
+    var slots4 = RetailRun.PlanSlots(s4);
+    for (int i = 0; i < slots4.Count; i++) foreach (var m in slots4[i].Mods) { want368.Add(i + 1); want369.Add(Db(m)); }
+    Check("RD8.4 deck mods: DECK_ENCHANTMENT_INDICES / DECK_ENCHANTMENTS name each mod's card by its position (two on slot 3 in the order gained, Round of Drinks on the added card, Right Hand Man's marker on slot 0)",
+        want368.Count == 4 && Is(k4, RetailKeys.DeckEnchantmentIndices, want368.ToArray()) && Is(k4, RetailKeys.DeckEnchantments, want369.ToArray())
+            && want369.Contains(Db("DALA_905e")) && want368.Count(x => x == 4) == 2 && want368.Contains(n4 + 1) && k4[RetailKeys.DeckCardList].Length == s4.Deck.Count + s4.Passives.Count
+            && !Map(RetailKeys.Server(r, Heist(r), new RetailProgress(), Db)).ContainsKey(RetailKeys.DeckEnchantmentIndices),
+        string.Join(",", want368) + " / " + string.Join(",", k4.TryGetValue(RetailKeys.DeckEnchantmentIndices, out var got) ? got : new long[0]));
+
+    // RD8.5 a pending tavern visit: the tavern's scenario as the override and its host as the next boss.
+    var s5 = AtVisit();
+    var k5 = Map(RetailKeys.Server(r, s5, new RetailProgress(), Db));
+    var s5h = AtVisit(heroic: true);
+    var k5h = Map(RetailKeys.Server(r, s5h, new RetailProgress(), Db));
+    var host5 = s5.Tavern.Host == d.Tavern.Bob.Hero ? d.Tavern.Bob : d.Tavern.Bartendotron;
+    Check("RD8.5 a pending tavern visit: SCENARIO_OVERRIDE 3236 (Heroic 3359), NEXT_BOSS_FIGHT the host (8 slots) at its 40 Health; the round's boss stays undefeated",
+        s5.Tavern != null && Is(k5, RetailKeys.ScenarioOverride, 3236) && Is(k5, RetailKeys.NextBossFight, Enumerable.Repeat(Db(s5.Tavern.Host), 8).ToArray())
+            && Is(k5, RetailKeys.NextBossHealth, 40) && host5.Health == 40 && s5h.Tavern != null && Is(k5h, RetailKeys.ScenarioOverride, 3359)
+            && Is(k5, RetailKeys.BossesDefeated, s5.Bosses.Take(3).Select(HeroOf).Select(Db).ToArray()) && Is(k5, RetailKeys.ScenarioId, 3005) && Is(k5h, RetailKeys.ScenarioId, 3328));
+
+    // RD8.6 a pending Bolan reward: the treasure offer, and the client's treasure pick maps to the reward.
+    var s6 = Heist(r, cls: "WARRIOR", chapter: 5, seed: 4);
+    s6.Bosses[4] = d.Bolan.Encounter; s6.Wins = 4;
+    r.BeginMatch(s6); r.RecordOutcome(s6, DungeonRunOutcome.Win, null);
+    var k6 = Map(RetailKeys.Server(r, s6, new RetailProgress(), Db));
+    var pick6 = RetailKeys.PickFromWrite(RetailKeys.ChosenTreasure, new long[] { 2 }, s6);
+    var reward = s6.PendingReward.Offered.ToList();
+    r.PickReward(s6, 1);
+    var k6b = Map(RetailKeys.Server(r, s6, new RetailProgress(), Db));
+    var pick6b = RetailKeys.PickFromWrite(RetailKeys.ChosenTreasure, new long[] { 1 }, s6);
+    Check("RD8.6 a pending Bolan reward is the TREASURE_OPTION (DAL map §H, provisional); CHOSEN_TREASURE [2] is (reward, 1); once picked the round's passive offer follows as (treasure, n)",
+        reward.Count == 3 && Is(k6, RetailKeys.TreasureOption, reward.Select(Db).ToArray()) && pick6 == ("reward", 1) && RetailKeys.TreasurePickKind(s6) == RetailKeys.PickTreasure
+            && s6.PendingTreasure != null && Is(k6b, RetailKeys.TreasureOption, s6.PendingTreasure.Offered.Select(Db).ToArray()) && pick6b == ("treasure", 0)
+            && RetailKeys.PickFromWrite(RetailKeys.ChosenTreasure, new long[] { 2 }) == ("treasure", 1));
+
+    // RD8.7 PlayWithoutRun, EntrySubscene, the kept selections and LoadoutReady.
+    var lootData = RetailAdventureData.Parse(lootJson, bucketsJson);
+    var gilData = RetailAdventureData.Parse(gilJson, bucketsJson);
+    var trlData = RetailAdventureData.Parse(trlJson, bucketsJson);
+    var run7 = Heist(r);
+    bool play = RetailDriverRules.PlayWithoutRun(d, 0) == "client" && RetailDriverRules.PlayWithoutRun(d, 0, true) == "start" && RetailDriverRules.PlayWithoutRun(d, 2, false) == "client"
+        && RetailDriverRules.PlayWithoutRun(lootData, 0, true) == "client" && RetailDriverRules.PlayWithoutRun(gilData, 0) == "client"
+        && RetailDriverRules.PlayWithoutRun(trlData, 0, true) == "ignore" && RetailDriverRules.PlayWithoutRun(trlData, 1) == "start";
+    bool entry = RetailDriverRules.EntrySubscene(d, 5, null) == "LOCATION_SELECT" && RetailDriverRules.EntrySubscene(d, 7, null) == "LOCATION_SELECT"
+        && RetailDriverRules.EntrySubscene(d, 5, null, true) == "DUNGEON_CRAWL" && RetailDriverRules.EntrySubscene(d, 7, run7) == "DUNGEON_CRAWL"
+        && RetailDriverRules.EntrySubscene(lootData, 1, null) == "DUNGEON_CRAWL" && RetailDriverRules.EntrySubscene(trlData, 5, null) == "DUNGEON_CRAWL"
+        && RetailDriverRules.EntrySubscene(gilData, 6, null) == "BONUS_CHALLENGE";
+    string[] selections = { RetailKeys.SelectedScenario, RetailKeys.SelectedHeroPower, RetailKeys.SelectedDeck, RetailKeys.SelectedAnomaly };
+    bool kept = selections.All(x => RetailDriverRules.KeepServerWrite(x, d) && !RetailDriverRules.KeepServerWrite(x, lootData) && !RetailDriverRules.KeepServerWrite(x, trlData) && !RetailDriverRules.KeepServerWrite(x))
+        && RetailDriverRules.KeepServerWrite(RetailKeys.SelectedHeroClass, d) && RetailDriverRules.KeepServerWrite(RetailKeys.ChosenTreasure, d)
+        && !RetailDriverRules.KeepServerWrite(RetailKeys.DeckCardList, d) && !RetailDriverRules.KeepServerWrite(RetailKeys.ScenarioOverride, d)
+        && RetailDriverRules.KeepClientWrite("DUNGEON_CRAWL_AWARDED_DECKS", d) && !RetailDriverRules.KeepClientWrite("DUNGEON_CRAWL_AWARDED_DECKS", lootData)
+        && RetailDriverRules.KeepClientWrite("DAL_DUNGEON_HAS_SEEN_TAVERN_MAGE_VO", d);
+    var lp = new RetailProgress();
+    Db("HERO_08bp"); Db(mage.Powers[2].Power);
+    var applied = new List<string>
+    {
+        RetailDriverRules.KeepSelection(d, 5, lp, RetailKeys.SelectedHeroClass, mage.TagClass, CardOf),
+        RetailDriverRules.KeepSelection(d, 5, lp, RetailKeys.SelectedScenario, 3190, CardOf),
+        RetailDriverRules.KeepSelection(d, 5, lp, RetailKeys.SelectedDeck, mage.Decks[0].DeckId, CardOf),
+        RetailDriverRules.KeepSelection(d, 5, lp, RetailKeys.SelectedHeroPower, Db("HERO_08bp"), CardOf),
+        RetailDriverRules.KeepSelection(d, 5, lp, RetailKeys.SelectedAnomaly, 1, CardOf),
+        RetailDriverRules.KeepSelection(d, 5, lp, RetailKeys.SelectedScenario, 3330, CardOf),
+        RetailDriverRules.KeepSelection(lootData, 1, lp, RetailKeys.SelectedDeck, 5, CardOf),
+    };
+    bool selectionOk = string.Join("|", applied) == "class=MAGE|chapter=4|deck=" + mage.Decks[0].DeckId + "|power=" + mage.Power + "|anomaly=on||"
+        && lp.Loadout.Chapter == 4 && lp.AnomalyOn;
+    var hl = new RetailProgress();
+    RetailDriverRules.KeepSelection(d, 7, hl, RetailKeys.SelectedScenario, 3330, CardOf);
+    var normalWon = new RetailProgress { ChaptersWon = { 4 } };
+    bool ready = RetailDriverRules.LoadoutReady(d, 5, lp, null, false) && !RetailDriverRules.LoadoutReady(d, 7, lp, null, false)
+        && RetailDriverRules.LoadoutReady(d, 7, lp, normalWon, false) && RetailDriverRules.LoadoutReady(d, 7, lp, null, true) && hl.Loadout.Chapter == 3
+        && !RetailDriverRules.LoadoutReady(d, 5, new RetailProgress(), null, true) && !RetailDriverRules.LoadoutReady(lootData, 1, lp, null, true);
+    lp.Loadout.DeckId = mage.Decks[2].DeckId;
+    bool deckLocked = !RetailDriverRules.LoadoutReady(d, 5, lp, null, false) && RetailDriverRules.LoadoutReady(d, 5, lp, null, true);
+    lp.Loadout.DeckId = mage.Decks[0].DeckId; lp.Loadout.Power = mage.Powers[2].Power;
+    bool powerLocked = !RetailDriverRules.LoadoutReady(d, 5, lp, null, false) && RetailDriverRules.LoadoutReady(d, 5, lp, null, true);
+    lp.Loadout.Power = Row(d, "DRUID").Powers[1].Power;
+    bool otherClass = !RetailDriverRules.LoadoutReady(d, 5, lp, null, true);
+    Check("RD8.7 PlayWithoutRun: the Heist 'start' with a ready loadout, else 'client' (LOOT, GIL, TRL unchanged); EntrySubscene: the Heist's chapter book LOCATION_SELECT with no run (the playmat once a loadout is locked in or a run exists); the kept selections 236-238 / 246 (the Heist only) and AWARDED_ client writes; KeepSelection maps each write; LoadoutReady needs an open deck, an open power of the class and in Heroic the chapter's Heroic gate",
+        play && entry && kept && selectionOk && ready && deckLocked && powerLocked && otherClass,
+        $"play={play} entry={entry} kept={kept} sel={selectionOk}:{string.Join("|", applied)} ready={ready} deck={deckLocked} power={powerLocked} other={otherClass}");
+
+    // RD8.8 ChapterWingProgress.
+    var n8 = new RetailProgress { ChaptersWon = { 2, 3 } };
+    var h8 = new RetailProgress { ChaptersWon = { 3 } };
+    string table = string.Join(" ", d.Chapters.Select(c => c.Chapter + ":" + RetailDriverRules.ChapterWingProgress(c.Chapter, n8, h8, 5, false) + RetailDriverRules.ChapterWingProgress(c.Chapter, n8, h8, 7, true)
+        + RetailDriverRules.ChapterWingProgress(c.Chapter, null, null, 7, false)));
+    Check("RD8.8 ChapterWingProgress: 1 owned, 2 won in Normal, 3 won in Heroic (UnlockEverything at least 2); a Normal mission needs 1 and grants 2, a Heroic one needs 2 and grants 3",
+        table == "1:121 2:221 3:331 4:121 5:121" && RetailDriverRules.ChapterRequires(false) == 1 && RetailDriverRules.ChapterRequires(true) == 2
+            && RetailDriverRules.ChapterGrants(false) == 2 && RetailDriverRules.ChapterGrants(true) == 3, table);
+
+    // RD8.9 LOOT, GIL and TRL: the same keys whatever the new arguments; the card-back receipt names.
+    var same = new List<string>();
+    foreach (var (name, data, cls) in new[] { ("LOOT", lootData, "MAGE"), ("GIL", gilData, lootData.Classes.Count > 0 ? gilData.Classes[0].Class : null), ("TRL", trlData, (string)null) })
+    {
+        var rr = new RetailRun(data, new DungeonRun(shared));
+        var pp = new RetailProgress { Crowns = { "MAGE" }, AnomalyOn = true, Loadout = new RetailHeistLoadout { Class = "MAGE", Chapter = 1 } };
+        pp.BossWins.Add(new RetailCount { Class = "MAGE", Count = 3 });
+        string plain = Text(RetailKeys.Server(rr, null, pp, Db)), wide = Text(RetailKeys.Server(rr, null, pp, Db, 7, true));
+        if (plain != wide) same.Add(name + " no run");
+        if (cls != null)
+        {
+            var rs = rr.NewRun(cls, 5);
+            if (Text(RetailKeys.Server(rr, rs, pp, Db)) != Text(RetailKeys.Server(rr, rs, pp, Db, 7, true))) same.Add(name + " run");
+        }
+    }
+    Check("RD8.9 LOOT, GIL and TRL keys are the same with a mode and UnlockEverything (no chapter key); card-back receipts 'candle-king', 'prize-of-shadows', 'got-away-with-it'",
+        same.Count == 0 && RetailDriverRules.RewardKey("Candle King") == "candle-king" && RetailDriverRules.RewardKey(d.Rewards.CardBack.Name) == "prize-of-shadows"
+            && RetailDriverRules.RewardKey(d.Heroic.CardBack.Name) == "got-away-with-it" && RetailDriverRules.RewardKey("Rumble Runner") == "rumble-runner",
+        string.Join(",", same));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");
