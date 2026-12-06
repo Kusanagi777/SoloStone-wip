@@ -1895,10 +1895,16 @@ internal static class DungeonRunEncounterData
         return source;
     }
 
-    private static DungeonRunBoss ParseRow(IDictionary<string, object> row)
+    /// <summary>
+    /// One retail-only encounter row (a retail adventure's "extraEncounters"), in this file's row format; unlike a row of the
+    /// file it may have no "deck" (Commander Bolan plays none): its <see cref="DungeonRunBoss.Deck"/> is then null.
+    /// </summary>
+    internal static DungeonRunBoss ParseExtraRow(IDictionary<string, object> row) => ParseRow(row, allowNoDeck: true);
+
+    private static DungeonRunBoss ParseRow(IDictionary<string, object> row, bool allowNoDeck = false)
     {
         string tier = NpcWorldJson.Text(row, "tier");
-        var deck = Obj(row["deck"]);
+        var deck = allowNoDeck && (!row.TryGetValue("deck", out object deckRow) || deckRow == null) ? null : Obj(row["deck"]);
         int health = NpcWorldJson.Integer(row, "health", 0);
         int manaCap = NpcWorldJson.Integer(row, "bossManaCap", -1);
         var boss = new DungeonRunBoss
@@ -1911,7 +1917,7 @@ internal static class DungeonRunEncounterData
             HealthOffset = NpcWorldJson.Integer(row, "healthOffset", 0),
             BossManaCap = manaCap >= 0 ? manaCap : (int?)null,
             Archetype = NpcWorldJson.Text(row, "archetype", false),
-            Deck = NpcWorldJson.Text(deck, "id"), Source = Source(deck),
+            Deck = deck == null ? null : NpcWorldJson.Text(deck, "id"), Source = deck == null ? null : Source(deck),
             Flags = Ids(row, "flags"), BossGeneratedSecrets = NpcWorldJson.Boolean(row, "bossGeneratedSecrets"),
             Cards = Ids(row, "cards"), IncompatibleRules = Ids(row, "incompatibleRules"),
             IncompatibleModifiers = Ids(row, "incompatibleModifiers"),

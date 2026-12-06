@@ -29,7 +29,147 @@ internal sealed class RetailClass
     /// "the cannon starts in the middle"); RunMatchPlan.PlayerStartCannons.
     /// </summary>
     internal int StartCannons;
+    /// <summary>
+    /// The class's deck choices ("decks", optional; empty: the class plays <see cref="Starter"/>): a chapter adventure's four
+    /// client decks, each opened by the class's boss wins.
+    /// </summary>
+    internal List<RetailClassDeck> Decks = new List<RetailClassDeck>();
+    /// <summary>The class's Hero Power choices ("powers", optional; empty: <see cref="Power"/> only), each opened by a counter.</summary>
+    internal List<RetailClassPower> Powers = new List<RetailClassPower>();
     internal string Source;
+}
+
+/// <summary>
+/// One deck a class may start a chapter run with ("classes[].decks[]"): the client's DECK row, its sort order on the playmat,
+/// the boss wins of the class that open it (on the client's unlock subkey <see cref="Subkey"/>, 0 when free), its cards, or
+/// the shared generator that deals it (a Random deck: <see cref="Cards"/> is empty).
+/// </summary>
+internal sealed class RetailClassDeck
+{
+    internal int DeckId, Sort, BossWins, Subkey;
+    internal string Name, Generator, Source;
+    internal List<string> Cards = new List<string>();
+}
+
+/// <summary>
+/// One Hero Power a class may start a chapter run with ("classes[].powers[]"): the power, the stat counter that opens it, the
+/// client's subkey of that counter (0: always open) and the value it must reach.
+/// </summary>
+internal sealed class RetailClassPower
+{
+    internal string Power, Counter, Source;
+    internal int Subkey, Value;
+}
+
+/// <summary>A mode's save-data key names ("saveKeys": { "server", "client" }).</summary>
+internal sealed class RetailSaveKeys
+{
+    internal string Server, Client, Source;
+}
+
+/// <summary>
+/// The adventure's Heroic mode ("heroic", optional): its client mode, row, boss card back and save keys, the Heroic boss powers
+/// (encounter id -&gt; power), its card-back reward and the gate that opens it per chapter.
+/// </summary>
+internal sealed class RetailHeroic
+{
+    internal int ModeId, AdventureDataId, BossCardBack;
+    internal RetailSaveKeys SaveKeys;
+    internal Dictionary<string, string> BossPowers = new Dictionary<string, string>(StringComparer.Ordinal);
+    internal RetailCardBackReward CardBack;
+    internal string Gate, Source;
+}
+
+/// <summary>
+/// One chapter of a chapter adventure ("chapters[]"): its client wing, twist (a global rule), Normal and Heroic scenarios, its
+/// number of rounds and per round the encounters its boss is drawn from.
+/// </summary>
+internal sealed class RetailChapter
+{
+    internal int Chapter, Wing, Scenario, HeroicScenario, Rounds;
+    internal string Name, Twist, Source;
+    internal Dictionary<int, List<string>> Levels = new Dictionary<int, List<string>>();
+}
+
+/// <summary>
+/// One boss's retail deck per level and mode ("levelDecks": encounter id -&gt; object): <see cref="Kind"/> "list" (a quantity
+/// list cut to the level's size) or "pool" (<see cref="PoolSizes"/>[round] cards drawn from the possible cards, each up to its
+/// count), the Normal and Heroic lists, and per-round sizes that override the rule.
+/// </summary>
+internal sealed class RetailLevelDeck
+{
+    internal string Kind, Source;
+    internal List<RetailDeckCard> Normal = new List<RetailDeckCard>(), Heroic = new List<RetailDeckCard>();
+    internal Dictionary<int, int> PoolSizes = new Dictionary<int, int>();
+    internal Dictionary<int, int> SizeOverrides = new Dictionary<int, int>();
+}
+
+/// <summary>Anomaly mode ("anomaly", optional): the pool rolled from, the client's default card, when it is rolled and in which modes.</summary>
+internal sealed class RetailAnomaly
+{
+    internal List<string> Pool = new List<string>();
+    internal string Default, Roll, Source;
+    internal List<int> Modes = new List<int>();
+}
+
+/// <summary>A tavern host: hero, Health, the chance it hosts a visit (numerator, denominator; 0/0 for the usual host), its tribe and tavern names.</summary>
+internal sealed class RetailTavernHost
+{
+    internal string Hero, Tribe;
+    internal int Health, ChanceNumerator, ChanceDenominator;
+    internal List<string> Names = new List<string>();
+}
+
+/// <summary>A tavern card: its id, cost in Gold and what it needs at the visit's start to be dealt (null: nothing).</summary>
+internal sealed class RetailTavernCard
+{
+    internal string Id, Needs;
+    internal int Cost;
+}
+
+/// <summary>
+/// The tavern visits between rounds ("tavern", optional): after which rounds, the Gold, hand size, the two boards, the hosts,
+/// the cards and the client scenarios.
+/// </summary>
+internal sealed class RetailTavern
+{
+    internal List<int> AfterRounds = new List<int>();
+    internal int Gold, Hand, PlayerBoard, HostBoard, Scenario, HeroicScenario;
+    internal RetailTavernHost Bob, Bartendotron;
+    internal List<RetailTavernCard> Cards = new List<RetailTavernCard>();
+    internal string Flag, Source;
+}
+
+/// <summary>One summon of a quest's schedule: on the boss's turn <see cref="Turn"/>, <see cref="Count"/> of a card or a pool, on a side.</summary>
+internal sealed class RetailQuestStep
+{
+    internal int Turn, Count;
+    internal string Card, Pool, Side;
+}
+
+/// <summary>One of Commander Bolan's quests: its enchantment, kind, summon schedule and how it completes.</summary>
+internal sealed class RetailQuest
+{
+    internal string Enchantment, Kind, Escort;
+    internal List<RetailQuestStep> Schedule = new List<RetailQuestStep>();
+    internal List<string> KillAll = new List<string>();
+    internal int SurviveUntilPlayerTurn;
+}
+
+/// <summary>Commander Bolan's fight ("bolan", optional): the encounter, Immune, the quests, the reward treasures and how many are offered.</summary>
+internal sealed class RetailBolan
+{
+    internal string Encounter, Flag, Source;
+    internal bool Immune;
+    internal List<RetailQuest> Quests = new List<RetailQuest>();
+    internal List<string> Rewards = new List<string>();
+    internal int RewardOptions;
+}
+
+/// <summary>A stat counter that opens a Hero Power ("counters": name -&gt; object): which events it counts.</summary>
+internal sealed class RetailCounter
+{
+    internal string Name, Reading, Source;
 }
 
 /// <summary>One round: the encounter pool it draws from, optional draw weights, the boss's start-mana bonus and Health.</summary>
@@ -183,11 +323,15 @@ internal sealed class RetailOwedReward
 {
     internal string Id, Kind, Set, Condition;
     internal int Count;
+    /// <summary>The chapter, round and mode the condition is met in ("chapter", "round", "mode", optional; 0 = any).</summary>
+    internal int Chapter, Round, Mode;
 }
 
 internal sealed class RetailRewards
 {
     internal bool CrownPerClass;
+    /// <summary>A crown per hero per chapter ("crownPerChapter", optional).</summary>
+    internal bool CrownPerChapter;
     internal RetailCardBackReward CardBack;
     internal List<RetailOwedReward> Owed = new List<RetailOwedReward>();
     internal string Source;
@@ -296,6 +440,18 @@ internal sealed class RetailAdventureData
     internal static readonly string[] DeckRules = { DeckLowDraw, DeckMedDraw, DeckMedNoRound5, DeckMed, DeckHigh };
     /// <summary>The entries of <see cref="RetailShrineOffer.AfterLoss"/>.</summary>
     internal const string OfferPlayed = "played", OfferRandom = "random", OfferLostTo = "lost-to";
+    /// <summary>The Heroic gate: Heroic chapter N opens once chapter N is won in Normal.</summary>
+    internal const string GateChapterNormalWon = "chapter-normal-won";
+    /// <summary>A level deck's kind (<see cref="RetailLevelDeck.Kind"/>).</summary>
+    internal const string DeckList = "list", DeckPool = "pool";
+    /// <summary>What a tavern card needs at the visit's start to be dealt (<see cref="RetailTavernCard.Needs"/>).</summary>
+    internal const string NeedsHostMinion = "host-minion", NeedsFriendlyMinion = "friendly-minion", NeedsDeckSpell = "deck-spell";
+    /// <summary>An owed reward's chapter conditions (<see cref="RetailOwedReward.Condition"/>).</summary>
+    internal const string BossWon = "boss-won", AllChaptersWon = "all-chapters-won", OwnedAllChapters = "owned-all-chapters";
+    /// <summary>A quest step's side and its random pool.</summary>
+    internal const string SideBoss = "boss", SidePlayer = "player", PoolRandomMurloc = "random-murloc";
+    /// <summary>The value of a "flag" key: a rule the owner made a SoloStone rule (no retail source).</summary>
+    internal const string FlagSoloStone = "soloStone";
 
     internal string Id;
     internal int AdventureDbId, ModeId, AdventureDataId, BossCardBack;
@@ -341,6 +497,31 @@ internal sealed class RetailAdventureData
     internal Dictionary<string, RetailChampionDeck> ChampionDecks = new Dictionary<string, RetailChampionDeck>(StringComparer.Ordinal);
     /// <summary>The shrine offer ("shrineOffer"), null when absent.</summary>
     internal RetailShrineOffer ShrineOffer;
+    /// <summary>
+    /// The provenance of the shared encounters this adventure draws ("provenance", optional; absent: <see cref="Id"/>). The
+    /// Dalaran Heist's id is the client's AdventureDbId member DALARAN, its encounters' provenance DALA.
+    /// </summary>
+    internal string Provenance;
+    /// <summary>The mode's save keys ("saveKeys", optional; absent: ADVENTURE_DATA_SERVER_&lt;Id&gt; / _CLIENT_&lt;Id&gt;).</summary>
+    internal RetailSaveKeys SaveKeys;
+    /// <summary>The Heroic mode ("heroic"), null when absent.</summary>
+    internal RetailHeroic Heroic;
+    /// <summary>The chapters of a chapter adventure ("chapters", optional; empty: the rounds carry the pools).</summary>
+    internal List<RetailChapter> Chapters = new List<RetailChapter>();
+    /// <summary>A list boss's deck size per round ("levelSizes", optional): round -&gt; size.</summary>
+    internal Dictionary<int, int> LevelSizes = new Dictionary<int, int>();
+    /// <summary>Per-level boss decks ("levelDecks", optional): encounter id -&gt; the Normal and Heroic lists.</summary>
+    internal Dictionary<string, RetailLevelDeck> LevelDecks = new Dictionary<string, RetailLevelDeck>(StringComparer.Ordinal);
+    /// <summary>Anomaly mode ("anomaly"), null when absent.</summary>
+    internal RetailAnomaly Anomaly;
+    /// <summary>The tavern visits ("tavern"), null when absent.</summary>
+    internal RetailTavern Tavern;
+    /// <summary>Commander Bolan's fight ("bolan"), null when absent.</summary>
+    internal RetailBolan Bolan;
+    /// <summary>The stat counters that open Hero Powers ("counters", optional): name -&gt; reading.</summary>
+    internal Dictionary<string, RetailCounter> Counters = new Dictionary<string, RetailCounter>(StringComparer.Ordinal);
+    /// <summary>Retail-only encounter rows ("extraEncounters", optional; encounters-v1.json's row format).</summary>
+    internal List<DungeonRunBoss> ExtraEncounters = new List<DungeonRunBoss>();
     internal List<RetailProvisional> Provisional = new List<RetailProvisional>();
     internal Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Every source reference in the file: (JSON path, source key). The validator resolves each.</summary>
@@ -359,6 +540,22 @@ internal sealed class RetailAdventureData
     /// <summary>The class whose champion the encounter is, or null.</summary>
     internal string ChampionClassOf(string encounter) =>
         encounter == null ? null : Champions.Where(p => p.Value == encounter).Select(p => p.Key).FirstOrDefault();
+    /// <summary>The provenance of this adventure's shared encounters.</summary>
+    internal string EncounterProvenance => Provenance ?? Id;
+    /// <summary>Whether the adventure is played in chapters (it lists any).</summary>
+    internal bool HasChapters => Chapters.Count > 0;
+    internal RetailChapter ChapterAt(int n) => Chapters.FirstOrDefault(c => c.Chapter == n);
+    /// <summary>Whether <paramref name="mode"/> is the Heroic mode's.</summary>
+    internal bool IsHeroicMode(int mode) => Heroic != null && Heroic.ModeId == mode;
+    /// <summary>The mode's server save key name: the Heroic block's for its mode, else <see cref="SaveKeys"/> or the default.</summary>
+    internal string ServerKeyName(int mode) =>
+        IsHeroicMode(mode) && Heroic.SaveKeys?.Server != null ? Heroic.SaveKeys.Server : SaveKeys?.Server ?? "ADVENTURE_DATA_SERVER_" + Id;
+    /// <summary>The mode's client save key name (as <see cref="ServerKeyName"/>).</summary>
+    internal string ClientKeyName(int mode) =>
+        IsHeroicMode(mode) && Heroic.SaveKeys?.Client != null ? Heroic.SaveKeys.Client : SaveKeys?.Client ?? "ADVENTURE_DATA_CLIENT_" + Id;
+    /// <summary>An encounter of this adventure: a retail-only row first, else the shared row; null when neither has it.</summary>
+    internal DungeonRunBoss Encounter(string id, DungeonRunData shared) =>
+        id == null ? null : ExtraEncounters.FirstOrDefault(b => b.Id == id) ?? shared?.Bosses.FirstOrDefault(b => b.Id == id && b.IsEncounter);
 
     /// <summary>
     /// Parses the adventure's data file and its bucket file. Throws <see cref="InvalidDataException"/> naming the key at fault.
@@ -387,6 +584,35 @@ internal sealed class RetailAdventureData
                 Starter = Strings(row, "starter", at), StartCannons = Int(row, "startCannons", at, 0), Source = SourceOf(d, row, at),
             };
             foreach (var key in row.Keys.Where(k => k.EndsWith("Source", StringComparison.Ordinal))) d.Ref(at + "." + key, Text(row, key, at));
+            if (row.ContainsKey("decks"))
+            {
+                int k = 0;
+                foreach (var deck in Rows(row, "decks", at))
+                {
+                    string dat = at + ".decks[" + k++ + "]";
+                    c.Decks.Add(new RetailClassDeck
+                    {
+                        DeckId = Int(deck, "deckId", dat), Sort = Int(deck, "sort", dat), BossWins = Int(deck, "bossWins", dat, 0),
+                        Subkey = Int(deck, "subkey", dat, 0), Name = Text(deck, "name", dat, false), Generator = Text(deck, "generator", dat, false),
+                        Cards = Strings(deck, "cards", dat), Source = SourceOf(d, deck, dat),
+                    });
+                    ExtraSources(d, deck, dat);
+                }
+            }
+            if (row.ContainsKey("powers"))
+            {
+                int k = 0;
+                foreach (var power in Rows(row, "powers", at))
+                {
+                    string pat = at + ".powers[" + k++ + "]";
+                    c.Powers.Add(new RetailClassPower
+                    {
+                        Power = Text(power, "power", pat), Counter = Text(power, "counter", pat, false), Subkey = Int(power, "subkey", pat, 0),
+                        Value = Int(power, "value", pat, 0), Source = SourceOf(d, power, pat),
+                    });
+                    ExtraSources(d, power, pat);
+                }
+            }
             if (d.FindClass(c.Class) != null) throw Bad(at + ".class", "class " + c.Class + " listed twice");
             d.Classes.Add(c);
         }
@@ -516,7 +742,11 @@ internal sealed class RetailAdventureData
         SourceOf(d, gate, "entryGate");
 
         var rewards = Obj(Get(root, "rewards", ""), "rewards");
-        d.Rewards = new RetailRewards { CrownPerClass = NpcWorldJson.Boolean(rewards, "crownPerClass"), Source = SourceOf(d, rewards, "rewards") };
+        d.Rewards = new RetailRewards
+        {
+            CrownPerClass = NpcWorldJson.Boolean(rewards, "crownPerClass"), CrownPerChapter = NpcWorldJson.Boolean(rewards, "crownPerChapter"),
+            Source = SourceOf(d, rewards, "rewards"),
+        };
         if (rewards.ContainsKey("crownSource")) d.Ref("rewards.crownSource", Text(rewards, "crownSource", "rewards"));
         if (rewards.TryGetValue("cardBack", out object cb) && cb != null)
         {
@@ -536,8 +766,10 @@ internal sealed class RetailAdventureData
             {
                 Id = Text(row, "id", at), Kind = Text(row, "kind", at), Set = Text(row, "set", at, false),
                 Count = Int(row, "count", at), Condition = Text(row, "condition", at),
+                Chapter = Int(row, "chapter", at, 0), Round = Int(row, "round", at, 0), Mode = Int(row, "mode", at, 0),
             });
             SourceOf(d, row, at);
+            if (row.Keys.Any(k => k.EndsWith("Source", StringComparison.Ordinal))) ExtraSources(d, row, at);
         }
 
         foreach (var pair in Obj(Get(root, "bossDecks", ""), "bossDecks"))
@@ -688,6 +920,8 @@ internal sealed class RetailAdventureData
             ExtraSources(d, row, "shrineOffer");
         }
 
+        ParseChapterKeys(d, root);
+
         i = 0;
         foreach (var row in Rows(root, "provisional", ""))
         {
@@ -701,6 +935,233 @@ internal sealed class RetailAdventureData
         d.Buckets = ParseBuckets(bucketsJson, d.Loot.BucketSource, d.Loot.Titles, d.Loot.SkipEmptyBuckets);
         return d;
     }
+
+    // The keys of a chapter adventure with a Heroic mode (the Dalaran Heist). Every key is optional: an adventure without them
+    // parses to exactly what it did before.
+    private static void ParseChapterKeys(RetailAdventureData d, IDictionary<string, object> root)
+    {
+        d.Provenance = Text(root, "provenance", "", false);
+        if (root.TryGetValue("saveKeys", out object sk) && sk != null) d.SaveKeys = SaveKeysOf(d, Obj(sk, "saveKeys"), "saveKeys");
+
+        if (root.TryGetValue("heroic", out object heroic) && heroic != null)
+        {
+            const string at = "heroic";
+            var row = Obj(heroic, at);
+            var h = new RetailHeroic
+            {
+                ModeId = Int(row, "modeId", at), AdventureDataId = Int(row, "adventureDataId", at), BossCardBack = Int(row, "bossCardBack", at),
+                Gate = Text(row, "gate", at), Source = SourceOf(d, row, at),
+            };
+            ExtraSources(d, row, at);
+            if (row.TryGetValue("saveKeys", out object hsk) && hsk != null) h.SaveKeys = SaveKeysOf(d, Obj(hsk, at + ".saveKeys"), at + ".saveKeys");
+            if (row.TryGetValue("bossPowers", out object bp) && bp != null)
+                foreach (var pair in Obj(bp, at + ".bossPowers"))
+                {
+                    if (pair.Key == "source") { d.Ref(at + ".bossPowers", pair.Value as string); continue; }
+                    h.BossPowers[pair.Key] = pair.Value as string ?? throw Bad(at + ".bossPowers." + pair.Key, "expected a string");
+                }
+            if (row.TryGetValue("cardBack", out object cb) && cb != null)
+            {
+                var back = Obj(cb, at + ".cardBack");
+                h.CardBack = new RetailCardBackReward
+                {
+                    Id = Int(back, "id", at + ".cardBack"), Name = Text(back, "name", at + ".cardBack", false),
+                    Condition = Text(back, "condition", at + ".cardBack"), Source = SourceOf(d, back, at + ".cardBack"),
+                };
+                ExtraSources(d, back, at + ".cardBack");
+            }
+            if (h.Gate != GateChapterNormalWon) throw Bad(at + ".gate", "expected \"" + GateChapterNormalWon + "\"");
+            d.Heroic = h;
+        }
+
+        if (root.TryGetValue("chapters", out object chapters) && chapters != null)
+        {
+            int i = 0;
+            foreach (var row in Rows(root, "chapters", ""))
+            {
+                string at = "chapters[" + i++ + "]";
+                var c = new RetailChapter
+                {
+                    Chapter = Int(row, "chapter", at), Name = Text(row, "name", at, false), Wing = Int(row, "wing", at), Twist = Text(row, "twist", at),
+                    Scenario = Int(row, "scenario", at), HeroicScenario = Int(row, "heroicScenario", at, 0), Rounds = Int(row, "rounds", at),
+                    Source = SourceOf(d, row, at),
+                };
+                ExtraSources(d, row, at);
+                foreach (var pair in Obj(Get(row, "levels", at), at + ".levels"))
+                {
+                    int round = RoundKey(pair.Key, at + ".levels");
+                    c.Levels[round] = Arr(pair.Value, at + ".levels." + pair.Key).Cast<object>()
+                        .Select((v, k) => v as string ?? throw Bad(at + ".levels." + pair.Key + "[" + k + "]", "expected a string")).ToList();
+                }
+                if (d.ChapterAt(c.Chapter) != null) throw Bad(at + ".chapter", "chapter " + c.Chapter + " listed twice");
+                d.Chapters.Add(c);
+            }
+        }
+
+        if (root.TryGetValue("levelSizes", out object levelSizes) && levelSizes != null)
+            foreach (var pair in Obj(levelSizes, "levelSizes"))
+            {
+                if (pair.Key == "source") { d.Ref("levelSizes", pair.Value as string); continue; }
+                d.LevelSizes[RoundKey(pair.Key, "levelSizes")] = ToInt(pair.Value, "levelSizes." + pair.Key);
+            }
+
+        if (root.TryGetValue("levelDecks", out object levelDecks) && levelDecks != null)
+            foreach (var pair in Obj(levelDecks, "levelDecks"))
+            {
+                string at = "levelDecks." + pair.Key;
+                var row = Obj(pair.Value, at);
+                var ld = new RetailLevelDeck
+                {
+                    Kind = Text(row, "kind", at), Normal = DeckCards(row, "normal", at), Heroic = DeckCards(row, "heroic", at), Source = SourceOf(d, row, at),
+                };
+                if (ld.Kind != DeckList && ld.Kind != DeckPool) throw Bad(at + ".kind", "expected \"list\" or \"pool\"");
+                if (row.TryGetValue("poolSizes", out object ps) && ps != null) ld.PoolSizes = IntMap(ps, at + ".poolSizes");
+                if (row.TryGetValue("sizeOverrides", out object so) && so != null) ld.SizeOverrides = IntMap(so, at + ".sizeOverrides");
+                ExtraSources(d, row, at);
+                d.LevelDecks[pair.Key] = ld;
+            }
+
+        if (root.TryGetValue("anomaly", out object anomaly) && anomaly != null)
+        {
+            const string at = "anomaly";
+            var row = Obj(anomaly, at);
+            d.Anomaly = new RetailAnomaly
+            {
+                Pool = Strings(row, "pool", at), Default = Text(row, "default", at), Roll = Text(row, "roll", at), Modes = Ints(row, "modes", at),
+                Source = SourceOf(d, row, at),
+            };
+            ExtraSources(d, row, at);
+        }
+
+        if (root.TryGetValue("tavern", out object tavern) && tavern != null)
+        {
+            const string at = "tavern";
+            var row = Obj(tavern, at);
+            var t = new RetailTavern
+            {
+                AfterRounds = Ints(row, "afterRounds", at), Gold = Int(row, "gold", at), Hand = Int(row, "hand", at),
+                PlayerBoard = Int(row, "playerBoard", at), HostBoard = Int(row, "hostBoard", at), Scenario = Int(row, "scenario", at),
+                HeroicScenario = Int(row, "heroicScenario", at, 0), Flag = Text(row, "flag", at, false), Source = SourceOf(d, row, at),
+                Bob = HostOf(Obj(Get(row, "bob", at), at + ".bob"), at + ".bob"),
+                Bartendotron = row.TryGetValue("bartendotron", out object bt) && bt != null ? HostOf(Obj(bt, at + ".bartendotron"), at + ".bartendotron") : null,
+            };
+            ExtraSources(d, row, at);
+            int k = 0;
+            foreach (var card in Rows(row, "cards", at))
+            {
+                string cat = at + ".cards[" + k++ + "]";
+                var tc = new RetailTavernCard { Id = Text(card, "id", cat), Cost = Int(card, "cost", cat), Needs = Text(card, "needs", cat, false) };
+                if (tc.Needs != null && tc.Needs != NeedsHostMinion && tc.Needs != NeedsFriendlyMinion && tc.Needs != NeedsDeckSpell)
+                    throw Bad(cat + ".needs", "expected \"" + NeedsHostMinion + "\", \"" + NeedsFriendlyMinion + "\" or \"" + NeedsDeckSpell + "\"");
+                t.Cards.Add(tc);
+            }
+            d.Tavern = t;
+        }
+
+        if (root.TryGetValue("bolan", out object bolan) && bolan != null)
+        {
+            const string at = "bolan";
+            var row = Obj(bolan, at);
+            var b = new RetailBolan
+            {
+                Encounter = Text(row, "encounter", at), Immune = NpcWorldJson.Boolean(row, "immune"), Rewards = Strings(row, "rewards", at),
+                RewardOptions = Int(row, "rewardOptions", at), Flag = Text(row, "flag", at, false), Source = SourceOf(d, row, at),
+            };
+            ExtraSources(d, row, at);
+            int k = 0;
+            foreach (var quest in Rows(row, "quests", at))
+            {
+                string qat = at + ".quests[" + k++ + "]";
+                var q = new RetailQuest
+                {
+                    Enchantment = Text(quest, "enchantment", qat), Kind = Text(quest, "kind", qat), Escort = Text(quest, "escort", qat, false),
+                    KillAll = quest.ContainsKey("killAll") ? Strings(quest, "killAll", qat) : new List<string>(),
+                    SurviveUntilPlayerTurn = Int(quest, "surviveUntilPlayerTurn", qat, 0),
+                };
+                int s = 0;
+                foreach (var step in Rows(quest, "schedule", qat))
+                {
+                    string sat = qat + ".schedule[" + s++ + "]";
+                    var st = new RetailQuestStep
+                    {
+                        Turn = Int(step, "turn", sat), Card = Text(step, "card", sat, false), Pool = Text(step, "pool", sat, false),
+                        Count = Int(step, "count", sat, 1), Side = Text(step, "side", sat, false) ?? SideBoss,
+                    };
+                    if ((st.Card == null) == (st.Pool == null)) throw Bad(sat, "expected exactly one of \"card\" and \"pool\"");
+                    if (st.Pool != null && st.Pool != PoolRandomMurloc) throw Bad(sat + ".pool", "expected \"" + PoolRandomMurloc + "\"");
+                    if (st.Side != SideBoss && st.Side != SidePlayer) throw Bad(sat + ".side", "expected \"boss\" or \"player\"");
+                    q.Schedule.Add(st);
+                }
+                b.Quests.Add(q);
+            }
+            d.Bolan = b;
+        }
+
+        if (root.TryGetValue("counters", out object counters) && counters != null)
+            foreach (var pair in Obj(counters, "counters"))
+            {
+                string at = "counters." + pair.Key;
+                var row = Obj(pair.Value, at);
+                d.Counters[pair.Key] = new RetailCounter { Name = pair.Key, Reading = Text(row, "reading", at), Source = SourceOf(d, row, at) };
+                ExtraSources(d, row, at);
+            }
+
+        if (root.TryGetValue("extraEncounters", out object extra) && extra != null)
+        {
+            int i = 0;
+            foreach (var row in Rows(root, "extraEncounters", ""))
+            {
+                string at = "extraEncounters[" + i++ + "]";
+                DungeonRunBoss boss;
+                try { boss = DungeonRunEncounterData.ParseExtraRow(row); }
+                catch (Exception e) when (!(e is InvalidDataException)) { throw Bad(at, e.Message); }
+                SourceOf(d, row, at);
+                if (d.ExtraEncounters.Any(b => b.Id == boss.Id)) throw Bad(at + ".id", "encounter " + boss.Id + " listed twice");
+                d.ExtraEncounters.Add(boss);
+            }
+        }
+    }
+
+    private static RetailSaveKeys SaveKeysOf(RetailAdventureData d, IDictionary<string, object> row, string at)
+    {
+        var keys = new RetailSaveKeys { Server = Text(row, "server", at), Client = Text(row, "client", at), Source = SourceOf(d, row, at) };
+        ExtraSources(d, row, at);
+        return keys;
+    }
+
+    private static RetailTavernHost HostOf(IDictionary<string, object> row, string at)
+    {
+        var host = new RetailTavernHost
+        {
+            Hero = Text(row, "hero", at), Health = Int(row, "health", at), Tribe = Text(row, "tribe", at, false),
+            Names = row.ContainsKey("names") ? Strings(row, "names", at) : new List<string>(),
+        };
+        if (row.ContainsKey("chance"))
+        {
+            var chance = Ints(row, "chance", at);
+            if (chance.Count != 2 || chance[0] < 0 || chance[1] <= 0 || chance[0] > chance[1]) throw Bad(at + ".chance", "expected [numerator, denominator]");
+            host.ChanceNumerator = chance[0];
+            host.ChanceDenominator = chance[1];
+        }
+        return host;
+    }
+
+    private static int RoundKey(string key, string at)
+    {
+        if (!int.TryParse(key, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int round))
+            throw Bad(at + "." + key, "expected a round number as the key");
+        return round;
+    }
+
+    private static Dictionary<int, int> IntMap(object v, string at)
+    {
+        var result = new Dictionary<int, int>();
+        foreach (var pair in Obj(v, at)) result[RoundKey(pair.Key, at)] = ToInt(pair.Value, at + "." + pair.Key);
+        return result;
+    }
+
+    private static List<int> Ints(IDictionary<string, object> row, string key, string at) =>
+        List(row, key, at).Cast<object>().Select((v, j) => ToInt(v, Join(at, key) + "[" + j + "]")).ToList();
 
     /// <summary>
     /// The buckets of one adventure block of buckets.json ("buckets.json#&lt;adventure&gt;"): title = the label card id, or, when

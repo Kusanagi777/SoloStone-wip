@@ -61,10 +61,13 @@ internal static class RetailAdventureValidator
         // Rounds: every pool id (and every class pool id) is a LOOT-style encounter of this adventure with no flag the retail
         // plan does not carry.
         var encounters = shared.Bosses.Where(b => b.IsEncounter).ToDictionary(b => b.Id, StringComparer.Ordinal);
-        bool InAnyRound(string id) => d.Rounds.Any(r => r.Pool.Contains(id) || r.ClassPools.Values.Any(p => p.Contains(id)));
+        bool InAnyRound(string id) => d.Rounds.Any(r => r.Pool.Contains(id) || r.ClassPools.Values.Any(p => p.Contains(id)))
+            || d.Chapters.Any(c => c.Levels.Values.Any(l => l.Contains(id)));
         void Encounter(string id, string at)
         {
-            if (!encounters.TryGetValue(id, out var boss) || boss.Provenance != d.Id)
+            // A retail-only row of the adventure ("extraEncounters") first, else the shared row (DungeonRunEncounterData).
+            var boss = d.Encounter(id, shared);
+            if (boss == null || boss.Provenance != d.EncounterProvenance)
             {
                 errors.Add(at + ": " + id + " is not a " + d.Id + " encounter");
                 return;
@@ -75,7 +78,8 @@ internal static class RetailAdventureValidator
         foreach (var r in d.Rounds)
         {
             string at = "round " + r.Round;
-            if (r.Pool.Count == 0) errors.Add(at + ": empty pool");
+            // A chapter adventure's rounds carry no pool: its chapters' levels do.
+            if (r.Pool.Count == 0 && !d.HasChapters) errors.Add(at + ": empty pool");
             if (r.Pool.Distinct(StringComparer.Ordinal).Count() != r.Pool.Count) errors.Add(at + ": a pool id is listed twice");
             foreach (var id in r.Pool) Encounter(id, at);
             foreach (var cp in r.ClassPools)
@@ -306,6 +310,8 @@ internal static class RetailAdventureValidator
             }
         }
 
+        ValidateChapterKeys(d, shared, errors, Card, Encounter, bossLifts);
+
         // Sources: every reference resolves to a source of an accepted kind.
         foreach (var reference in d.SourceRefs)
         {
@@ -317,6 +323,234 @@ internal static class RetailAdventureValidator
         foreach (var p in d.Provisional)
             if (string.IsNullOrEmpty(p.Path) || string.IsNullOrEmpty(p.Question)) errors.Add("provisional: an entry without a path or question");
         return errors;
+    }
+
+    /// <summary>A chapter's rounds above this hold one encounter each (Chapter V's four finals).</summary>
+    internal const int OpenRounds = 8;
+    /// <summary>A class deck's size (the client DECK rows hold 10 cards; a Random deck is generated at that size).</summary>
+    internal const int ClassDeckSize = 10;
+    /// <summary>The tavern cards: 14 distinct, each costing 0 or 1 Gold (owner 2026-12-05 Q6).</summary>
+    internal const int TavernCards = 14;
+
+    // The keys of a chapter adventure with a Heroic mode (RetailAdventureData.ParseChapterKeys). An adventure without them
+    // gets no error from here.
+    private static void ValidateChapterKeys(RetailAdventureData d, DungeonRunData shared, List<string> errors, Action<string, string, bool> card,
+        Action<string, string> encounter, HashSet<string> bossLifts)
+    {
+        // A card a boss may hold: an implemented engine card the combined mode's table admits for a boss, or one this adventure lifts.
+        var bossChecked = new HashSet<string>(StringComparer.Ordinal);
+        void BossCard(string id, string at)
+        {
+            card(id, at, true);
+            if (bossLifts.Contains(id) || !bossChecked.Add(id)) return;
+            EngineCard c = null;
+            try { c = Cards.FromId(id); } catch (Exception) { }
+            if (c == null) return;
+            var verdict = DungeonRunAdmission.Classify(c, id, AdmitScope.Boss, null, true);
+            if (!verdict.Admitted) errors.Add(at + ": " + id + " is not admitted for a boss (" + verdict.Reason + ") and not lifted");
+        }
+
+        // Per-mode save keys: ADVENTURE_DATA_SERVER_<x> / ADVENTURE_DATA_CLIENT_<x> with one suffix per mode, the Heroic's its own.
+        string Suffix(int mode, string at)
+        {
+            string server = d.ServerKeyName(mode), client = d.ClientKeyName(mode);
+            const string sp = "ADVENTURE_DATA_SERVER_", cp = "ADVENTURE_DATA_CLIENT_";
+            if (!server.StartsWith(sp, StringComparison.Ordinal) || !client.StartsWith(cp, StringComparison.Ordinal)
+                || server.Substring(sp.Length) != client.Substring(cp.Length))
+            {
+                errors.Add(at + ": save keys " + server + " / " + client + " are not one ADVENTURE_DATA_SERVER_ / _CLIENT_ pair");
+                return null;
+            }
+            return server.Substring(sp.Length);
+        }
+        string normalSuffix = d.SaveKeys != null || d.Heroic != null ? Suffix(d.ModeId, "save keys of mode " + d.ModeId) : null;
+        var h = d.Heroic;
+        if (h != null)
+        {
+            const string at = "heroic";
+            if (h.ModeId == d.ModeId) errors.Add(at + ": mode " + h.ModeId + " is the Normal mode's");
+            if (h.AdventureDataId == d.AdventureDataId) errors.Add(at + ": AdventureData " + h.AdventureDataId + " is the Normal mode's");
+            if (h.SaveKeys == null) errors.Add(at + ": no saveKeys of its own");
+            else
+            {
+                string heroicSuffix = Suffix(h.ModeId, at + " save keys");
+                if (heroicSuffix != null && heroicSuffix == normalSuffix) errors.Add(at + ": save keys equal the Normal mode's");
+            }
+            if (h.CardBack != null && h.CardBack.Id == d.Rewards?.CardBack?.Id) errors.Add(at + ": card back " + h.CardBack.Id + " is the Normal mode's");
+            foreach (var bp in h.BossPowers)
+            {
+                if (!d.Chapters.Any(c => c.Levels.Values.Any(l => l.Contains(bp.Key)))) errors.Add(at + " boss power " + bp.Key + ": not an encounter of any chapter level");
+                BossCard(bp.Value, at + " boss power " + bp.Key);
+            }
+        }
+
+        // Chapters: numbered 1..n, each with levels 1..Rounds of distinct encounters of this adventure, the rounds above 8 one each.
+        var levelBosses = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var c in d.Chapters)
+        {
+            string at = "chapter " + c.Chapter;
+            if (c.Rounds < 1 || c.Rounds > d.Rounds.Count) errors.Add(at + ": " + c.Rounds + " rounds, not 1 to the data's " + d.Rounds.Count);
+            if (!c.Levels.Keys.OrderBy(k => k).SequenceEqual(Enumerable.Range(1, Math.Max(c.Rounds, 0))))
+                errors.Add(at + ": levels " + string.Join(",", c.Levels.Keys.OrderBy(k => k)) + " are not 1 to " + c.Rounds);
+            card(c.Twist, at + " twist", false);
+            if (!DungeonRunGlobalRules.IsScripted(c.Twist)) errors.Add(at + ": twist " + c.Twist + " is not a global rule the engine scripts");
+            foreach (var level in c.Levels.OrderBy(l => l.Key))
+            {
+                string lat = at + " level " + level.Key;
+                if (level.Value.Count == 0) errors.Add(lat + ": empty pool");
+                if (level.Value.Distinct(StringComparer.Ordinal).Count() != level.Value.Count) errors.Add(lat + ": a pool id is listed twice");
+                if (level.Key > OpenRounds && level.Value.Count != 1) errors.Add(lat + ": " + level.Value.Count + " encounters, not the one final boss");
+                foreach (var id in level.Value) { encounter(id, lat); levelBosses.Add(id); }
+            }
+        }
+        if (!d.Chapters.Select(c => c.Chapter).OrderBy(n => n).SequenceEqual(Enumerable.Range(1, d.Chapters.Count)))
+            errors.Add("chapters: not numbered 1 to " + d.Chapters.Count);
+
+        // Level decks: per boss of a level, both mode lists of admitted cards; a pool's sizes within its copies; sizes on its levels.
+        string bolan = d.Bolan?.Encounter;
+        foreach (var id in levelBosses.OrderBy(x => x, StringComparer.Ordinal))
+            if (id != bolan && !d.LevelDecks.ContainsKey(id)) errors.Add("level deck " + id + ": missing for a boss of a chapter level");
+        foreach (var ld in d.LevelDecks)
+        {
+            string at = "level deck " + ld.Key;
+            if (!levelBosses.Contains(ld.Key)) errors.Add(at + ": not an encounter of any chapter level");
+            var levels = new HashSet<int>(d.Chapters.SelectMany(c => c.Levels.Where(l => l.Value.Contains(ld.Key)).Select(l => l.Key)));
+            foreach (var (list, mode) in new[] { (ld.Value.Normal, "Normal"), (ld.Value.Heroic, "Heroic") })
+            {
+                if (list.Count == 0) errors.Add(at + ": empty " + mode + " list");
+                if (list.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != list.Count) errors.Add(at + ": a " + mode + " card is listed twice");
+                foreach (var x in list)
+                {
+                    if (x.Count <= 0) errors.Add(at + ": " + mode + " " + x.Id + " has count " + x.Count);
+                    BossCard(x.Id, at);
+                }
+                int copies = list.Sum(x => Math.Max(x.Count, 0));
+                foreach (var size in ld.Value.PoolSizes.Concat(ld.Value.SizeOverrides))
+                    if (size.Value <= 0 || ld.Value.Kind == RetailAdventureData.DeckPool && size.Value > copies)
+                        errors.Add(at + ": round " + size.Key + " size " + size.Value + " is not 1 to the " + copies + " copies of the " + mode + " pool");
+            }
+            if (ld.Value.Kind == RetailAdventureData.DeckList && ld.Value.PoolSizes.Count > 0) errors.Add(at + ": a list with pool sizes");
+            if (ld.Value.Kind == RetailAdventureData.DeckPool && ld.Value.PoolSizes.Count == 0) errors.Add(at + ": a pool without sizes");
+            foreach (int round in ld.Value.PoolSizes.Keys.Concat(ld.Value.SizeOverrides.Keys))
+                if (!levels.Contains(round)) errors.Add(at + ": a size for round " + round + ", which is not one of its levels");
+        }
+        foreach (var size in d.LevelSizes)
+            if (size.Key < 1 || size.Value <= 0) errors.Add("level sizes: round " + size.Key + " size " + size.Value);
+
+        // Class decks and powers: a deck of 10 implemented cards or a shared generator's; a power opened by a counter of the data.
+        var subkeys = new HashSet<int>();
+        foreach (var cls in d.Classes)
+        {
+            string at = "class " + cls.Class;
+            foreach (var deck in cls.Decks)
+            {
+                string dat = at + " deck " + deck.DeckId;
+                if (deck.Generator != null)
+                {
+                    if (deck.Cards.Count != 0) errors.Add(dat + ": a generated deck lists cards");
+                    var g = shared.FindDeck(deck.Generator);
+                    if (g == null || !g.IsGenerated) errors.Add(dat + ": generator " + deck.Generator + " is not a generated deck of the shared data");
+                }
+                else
+                {
+                    if (deck.Cards.Count != ClassDeckSize) errors.Add(dat + ": " + deck.Cards.Count + " cards, not " + ClassDeckSize);
+                    foreach (var id in deck.Cards) card(id, dat, true);
+                }
+                if (deck.BossWins < 0) errors.Add(dat + ": negative bossWins");
+            }
+            if (cls.Decks.Select(x => x.DeckId).Distinct().Count() != cls.Decks.Count) errors.Add(at + ": a deck listed twice");
+            if (cls.Decks.Count > 0 && !cls.Decks.OrderBy(x => x.Sort).First().Cards.SequenceEqual(cls.Starter))
+                errors.Add(at + ": the starter is not the first deck's cards");
+            foreach (var power in cls.Powers)
+            {
+                string pat = at + " power " + power.Power;
+                card(power.Power, pat, true);
+                if (power.Subkey == 0) continue;
+                if (!subkeys.Add(power.Subkey)) errors.Add(pat + ": subkey " + power.Subkey + " is another power's");
+                if (power.Counter == null || !d.Counters.ContainsKey(power.Counter)) errors.Add(pat + ": counter " + (power.Counter ?? "(none)") + " is not a key of counters");
+                if (power.Value <= 0) errors.Add(pat + ": value " + power.Value + " is not positive");
+            }
+            if (cls.Powers.Count > 0 && !cls.Powers.Any(p => p.Power == cls.Power && p.Subkey == 0)) errors.Add(at + ": the class power is not a free power choice");
+        }
+        foreach (var counter in d.Counters)
+            if (string.IsNullOrEmpty(counter.Value.Reading)) errors.Add("counter " + counter.Key + ": no reading");
+
+        // Anomaly mode: distinct scripted global rules, the default among them.
+        if (d.Anomaly != null)
+        {
+            const string at = "anomaly";
+            if (d.Anomaly.Pool.Count == 0) errors.Add(at + ": empty pool");
+            if (d.Anomaly.Pool.Distinct(StringComparer.Ordinal).Count() != d.Anomaly.Pool.Count) errors.Add(at + ": an id is listed twice");
+            foreach (var id in d.Anomaly.Pool)
+            {
+                card(id, at, false);
+                if (!DungeonRunGlobalRules.IsScripted(id)) errors.Add(at + ": " + id + " is not a global rule the engine scripts");
+            }
+            if (!d.Anomaly.Pool.Contains(d.Anomaly.Default)) errors.Add(at + ": the default " + d.Anomaly.Default + " is not in the pool");
+            foreach (int mode in d.Anomaly.Modes)
+                if (mode != d.ModeId && !d.IsHeroicMode(mode)) errors.Add(at + ": mode " + mode + " is not a mode of the adventure");
+        }
+
+        // The tavern: 14 distinct cards at cost 0 or 1, known heroes, Bartendotron's chance.
+        var t = d.Tavern;
+        if (t != null)
+        {
+            const string at = "tavern";
+            if (t.Cards.Count != TavernCards) errors.Add(at + ": " + t.Cards.Count + " cards, not " + TavernCards);
+            if (t.Cards.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != t.Cards.Count) errors.Add(at + ": a card is listed twice");
+            foreach (var x in t.Cards)
+            {
+                card(x.Id, at + " card", false);
+                if (x.Cost != 0 && x.Cost != 1) errors.Add(at + ": " + x.Id + " costs " + x.Cost + ", not 0 or 1");
+            }
+            foreach (int round in t.AfterRounds)
+                if (round < 1 || round >= d.Rounds.Count) errors.Add(at + ": after round " + round + ", which is not between two rounds");
+            if (t.Gold <= 0 || t.Hand <= 0 || t.PlayerBoard <= 0 || t.HostBoard <= 0 || t.PlayerBoard > 7 || t.HostBoard > 7)
+                errors.Add(at + ": gold, hand or a board is not a positive count of at most 7 minions");
+            foreach (var host in new[] { t.Bob, t.Bartendotron })
+                if (host != null) card(host.Hero, at + " host", false);
+            if (t.Bartendotron != null && t.Bartendotron.ChanceDenominator == 0) errors.Add(at + ": Bartendotron has no chance");
+        }
+
+        // Bolan: an encounter of a chapter level, quests of known cards, rewards from a treasure pool.
+        var b = d.Bolan;
+        if (b != null)
+        {
+            const string at = "bolan";
+            if (!levelBosses.Contains(b.Encounter)) errors.Add(at + ": " + b.Encounter + " is not an encounter of any chapter level");
+            if (b.Quests.Count == 0) errors.Add(at + ": no quests");
+            foreach (var q in b.Quests)
+            {
+                string qat = at + " quest " + q.Enchantment;
+                card(q.Enchantment, qat, false);
+                if (q.Schedule.Count == 0) errors.Add(qat + ": no summons");
+                foreach (var step in q.Schedule)
+                {
+                    if (step.Card != null) card(step.Card, qat, true);
+                    if (step.Turn < 1 || step.Count < 1) errors.Add(qat + ": a summon on turn " + step.Turn + " of " + step.Count);
+                }
+                var summoned = new HashSet<string>(q.Schedule.Where(x => x.Card != null).Select(x => x.Card), StringComparer.Ordinal);
+                foreach (var id in q.Escort == null ? q.KillAll : q.KillAll.Concat(new[] { q.Escort }))
+                    if (!summoned.Contains(id)) errors.Add(qat + ": " + id + " is never summoned");
+                if (q.KillAll.Count == 0 && q.Escort == null) errors.Add(qat + ": no completion");
+                if (q.Escort != null && q.SurviveUntilPlayerTurn <= 0) errors.Add(qat + ": an escort with no turn to survive until");
+            }
+            var treasures = new HashSet<string>(d.TreasurePools.Values.SelectMany(p => p).Select(x => x.Id), StringComparer.Ordinal);
+            foreach (var id in b.Rewards)
+                if (!treasures.Contains(id)) errors.Add(at + ": reward " + id + " is not in a treasure pool");
+            if (b.Rewards.Distinct(StringComparer.Ordinal).Count() != b.Rewards.Count) errors.Add(at + ": a reward is listed twice");
+            if (b.RewardOptions < 1 || b.RewardOptions > b.Rewards.Count) errors.Add(at + ": " + b.RewardOptions + " options of " + b.Rewards.Count + " rewards");
+        }
+
+        // Retail-only encounters: this adventure's provenance, no shared row of the same id, known hero and power.
+        foreach (var boss in d.ExtraEncounters)
+        {
+            string at = "extra encounter " + boss.Id;
+            if (boss.Provenance != d.EncounterProvenance) errors.Add(at + ": provenance " + boss.Provenance + ", not " + d.EncounterProvenance);
+            if (shared.Bosses.Any(x => x.Id == boss.Id)) errors.Add(at + ": the shared data has a row of that id");
+            card(boss.HeroCard, at + " hero", false);
+            card(boss.Power, at + " power", false);
+        }
     }
 
     /// <summary>
