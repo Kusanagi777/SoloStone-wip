@@ -43,6 +43,8 @@ internal static class RetailPlayReqRuleCastProof
         // The Heroic Heist powers cast by rule as their Normal powers are (plan 2026-12-06-dalaran-heist-retail Task 3): build
         // 36393 has no px requirements, so each carries its Normal power's.
         ("DALA_BOSS_16px", R()), ("DALA_BOSS_18px", R(SLOTS)), ("DALA_BOSS_50px", R()), ("DALA_BOSS_55px", R()), ("DALA_BOSS_59px", R()),
+        // Commander Bolan's A Quest! (plan Task 7): no play requirement in the client data; cast by rule on his first turn.
+        ("DALA_BOSS_75p", R()),
     };
     private static readonly HashSet<PlayReq> Valued = new() { MIN_ENEMY };
 

@@ -1,9 +1,12 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.CardSets.DungeonRun;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
+using SabberStoneCore.Tasks.SimpleTasks;
 
 namespace SabberStoneCore.Actions
 {
@@ -98,6 +101,191 @@ namespace SabberStoneCore.Actions
 			c.HandZone.ShrinkHold--;
 			RunHelpers.BeliefReset(c, RunBeliefZones.HandAndDeck);
 			return true;
+		}
+
+		// ------------------------------------------------------------------ Commander Bolan's quests (the retail Heist, plan Task 7)
+		// The run layer states the quests in RunMatchPlan.BossQuests (dal-v1.json "bolan.quests", a SoloStone adaptation table,
+		// owner 2026-12-06: the June-2019 working design). A Quest! (DALA_BOSS_75p) is cast by rule on Bolan's first turn and gives
+		// one quest drawn uniformly (game RNG) as its enchantment on the run player (QuestStart on it: the Bolan turn it was given).
+		// At the start of each of Bolan's turns every active quest's steps for that quest turn summon (a minion a quest summons
+		// carries QuestOf). Open O6 (provisional): a Bolan-side summon with no room is skipped; the escort waits for the next Bolan
+		// turn with room (QuestEscortPending), and its survival turn counts from when it lands (QuestEscortTurn). After every death
+		// pass (ResolveHeroForms, also at each turn start): the escort's death loses the game (EndWithLoss); a quest whose KillAll
+		// cards were each summoned, whose last such step has run (TAG_SCRIPT_DATA_NUM_2 on its enchantment: the last quest turn
+		// whose steps ran) and of which none is alive, or whose living escort reached its
+		// survival turn, completes: EndWithNoLoss(Bolan). Several quests may be active; the first completion ends the game once.
+
+		/// <summary>The run player's turn number (the run player goes first: game turn 2k-1 is its turn k).</summary>
+		private static int RunPlayerTurn(Game g) => (g.Turn + 1) / 2;
+
+		/// <summary>A Quest! casts by rule: the plan has quests, the power was not used yet and no quest is active.</summary>
+		public static bool QuestToGive(Controller c)
+		{
+			RunHeist heist = HeistOf(c?.Game);
+			return heist != null && heist.Quests.Count > 0 && DungeonRunEncounters.AutoCasts(c.Hero?.HeroPower) == 0 && ActiveQuests(c.Game).Count == 0;
+		}
+
+		/// <summary>A Quest!'s effect: one of the plan's quests, drawn uniformly with the game RNG, given to the run player.</summary>
+		internal static void GiveRandomQuest(Game g, IEntity source)
+		{
+			RunHeist heist = HeistOf(g);
+			if (heist == null || heist.Quests.Count == 0) return;
+			GiveQuest(g, g.Random.Next(heist.Quests.Count), source);
+		}
+
+		/// <summary>
+		/// Gives the run player the plan's quest <paramref name="index"/> (once: a quest already active is not given again). In
+		/// Bolan's turn its first steps summon at once; given in the run player's turn, it starts at Bolan's next turn.
+		/// </summary>
+		public static void GiveQuest(Game g, int index, IEntity source = null)
+		{
+			RunHeist heist = HeistOf(g);
+			if (heist == null || index < 0 || index >= heist.Quests.Count || g.State == State.COMPLETE) return;
+			RunQuest quest = heist.Quests[index];
+			Controller player = g.Player1;
+			if (player.AppliedEnchantments?.Any(e => e.Card.Id == quest.Enchantment) == true) return;
+			QuestRules.AddPlayerEffect(player, source as IPlayable ?? g.Player2.Hero, quest.Enchantment);
+			Enchantment mark = player.AppliedEnchantments.Last(e => e.Card.Id == quest.Enchantment);
+			bool bolansTurn = g.CurrentPlayer == g.Player2;
+			mark[QuestStart] = bolansTurn ? g.Turn / 2 : (g.Turn + 1) / 2;
+			if (bolansTurn) QuestSteps(g, index, mark, 1);
+		}
+
+		/// <summary>The active quests: (index in the plan, its enchantment on the run player), in the order they were given.</summary>
+		public static IReadOnlyList<KeyValuePair<int, Enchantment>> ActiveQuests(Game g)
+		{
+			RunHeist heist = HeistOf(g);
+			var active = new List<KeyValuePair<int, Enchantment>>();
+			if (heist == null || heist.Quests.Count == 0 || g.Player1.AppliedEnchantments == null) return active;
+			foreach (Enchantment e in g.Player1.AppliedEnchantments)
+			{
+				if (e[QuestStart] == 0) continue;
+				for (int i = 0; i < heist.Quests.Count; i++)
+					if (heist.Quests[i].Enchantment == e.Card.Id) { active.Add(new KeyValuePair<int, Enchantment>(i, e)); break; }
+			}
+			return active;
+		}
+
+		/// <summary>
+		/// Game.MainStart, after the turn-start draw and before Bolan's rule cast: at the start of Bolan's turn every quest given
+		/// on an earlier Bolan turn summons its steps for this quest turn (a quest given now summons from A Quest!).
+		/// </summary>
+		internal static void QuestTurnStart(Game game)
+		{
+			RunHeist heist = HeistOf(game);
+			if (heist == null || heist.Quests.Count == 0 || game.State == State.COMPLETE || game.CurrentPlayer != game.Player2) return;
+			int bolan = game.Turn / 2;
+			var due = ActiveQuests(game).Where(q => q.Value[QuestStart] < bolan).ToList();
+			if (due.Count == 0) return;
+			var steps = new CustomTask((g, c, s, t, stack) =>
+			{
+				foreach (var q in due) QuestSteps(g, q.Key, q.Value, bolan - q.Value[QuestStart] + 1);
+			});
+			game.TaskQueue.Execute(steps, game.Player2, game.Player2.Hero, null, historyTrigger: true);
+			game.ProcessTasks();
+		}
+
+		private static readonly Lazy<Card[]> CollectibleMurlocs = new Lazy<Card[]>(() => Cards.All
+			.Where(c => c.Collectible && c.Type == CardType.MINION && (c.Races.Contains(Race.MURLOC) || c.Races.Contains(Race.ALL)))
+			.OrderBy(c => c.Id, System.StringComparer.Ordinal).ToArray());
+
+		/// <summary>"random-murloc": a collectible Murloc the run's generation filter lets Bolan summon (scripted, not excluded), or null.</summary>
+		private static Card RandomMurloc(Game g, Controller boss)
+		{
+			Card[] pool;
+			using (g.GenerateFor(boss))
+				pool = CollectibleMurlocs.Value.Where(c => CardSets.Client.WaveGate.Implemented(c) && !g.BlocksGenerated(c)).ToArray();
+			return pool.Length == 0 ? null : pool[g.Random.Next(pool.Length)];
+		}
+
+		// One quest turn's summons (and a waiting escort first). Runs inside a task.
+		private static void QuestSteps(Game g, int index, Enchantment mark, int questTurn)
+		{
+			RunQuest quest = HeistOf(g).Quests[index];
+			Controller boss = g.Player2, player = g.Player1;
+			mark[GameTag.TAG_SCRIPT_DATA_NUM_2] = questTurn; // the last quest turn whose steps ran
+			if (mark[QuestEscortPending] != 0 && !player.BoardZone.IsFull)
+				QuestSummon(g, index, mark, Cards.FromId(quest.Escort), player, escort: true);
+			foreach (RunQuestStep step in quest.Schedule.Where(s => s.Turn == questTurn))
+				for (int n = 0; n < Math.Max(1, step.Count); n++)
+				{
+					Card card = step.Card != null ? Cards.FromId(step.Card) : step.Pool == "random-murloc" ? RandomMurloc(g, boss) : null;
+					if (card == null) continue;
+					Controller side = step.PlayerSide ? player : boss;
+					bool escort = step.PlayerSide && quest.Escort != null && card.Id == quest.Escort;
+					if (side.BoardZone.IsFull)
+					{
+						if (escort) mark[QuestEscortPending] = 1; // Open O6: the escort waits for room; any other summon is skipped
+						continue;
+					}
+					QuestSummon(g, index, mark, card, side, escort);
+				}
+		}
+
+		private static void QuestSummon(Game g, int index, Enchantment mark, Card card, Controller side, bool escort)
+		{
+			RunQuest quest = HeistOf(g).Quests[index];
+			var minion = (Minion)Entity.FromCard(side, card);
+			minion[QuestOf] = index + 1;
+			Generic.SummonBlock.Invoke(g, minion, -1, g.Player2.Hero);
+			int kill = quest.KillAll.IndexOf(card.Id);
+			if (kill >= 0) mark[QuestSummoned] = mark[QuestSummoned] | (1 << kill);
+			if (escort)
+			{
+				mark[QuestEscort] = minion.Id;
+				mark[QuestEscortTurn] = g.Turn / 2;
+				mark[QuestEscortPending] = 0;
+			}
+		}
+
+		/// <summary>
+		/// The death pass's quest check (ResolveHeroForms): an escort's death loses the game, else the first quest that is
+		/// complete ends it with no loss for the run player. Nothing in a match without quests.
+		/// </summary>
+		internal static void ResolveQuests(Game game)
+		{
+			RunHeist heist = HeistOf(game);
+			if (heist == null || heist.Quests.Count == 0 || game.State == State.COMPLETE) return;
+			if (game.Player1.Hero.ToBeDestroyed || game.Player2.Hero.ToBeDestroyed) return;
+			var active = ActiveQuests(game);
+			foreach (var q in active)
+			{
+				int escort = q.Value[QuestEscort];
+				if (escort == 0 || !game.IdEntityDic.TryGetValue(escort, out IPlayable e)) continue;
+				if (e.Zone == e.Controller.GraveyardZone) { EndWithLoss(game.Player1); return; }
+			}
+			foreach (var q in active)
+				if (QuestComplete(game, heist.Quests[q.Key], q.Key, q.Value)) { EndWithNoLoss(game.Player2); return; }
+		}
+
+		private static bool QuestComplete(Game g, RunQuest quest, int index, Enchantment mark)
+		{
+			if (quest.KillAll.Count > 0)
+			{
+				int all = (1 << quest.KillAll.Count) - 1;
+				int last = quest.Schedule.Where(s => s.Card != null && quest.KillAll.Contains(s.Card)).Select(s => s.Turn).DefaultIfEmpty(1).Max();
+				bool past = mark[GameTag.TAG_SCRIPT_DATA_NUM_2] >= last;
+				bool alive = g.Player1.BoardZone.Concat(g.Player2.BoardZone)
+					.Any(m => m[QuestOf] == index + 1 && quest.KillAll.Contains(m.Card.Id) && !m.ToBeDestroyed && m.Health > 0);
+				if ((mark[QuestSummoned] & all) == all && past && !alive) return true;
+			}
+			if (quest.Escort != null && quest.SurviveUntilPlayerTurn > 0 && mark[QuestEscort] != 0 && g.CurrentPlayer == g.Player1
+				&& g.IdEntityDic.TryGetValue(mark[QuestEscort], out IPlayable escort) && escort.Zone == escort.Controller.BoardZone)
+			{
+				// Counted as if the escort landed on Bolan's first turn: it landed on Bolan turn L, so the survival turn moves by L - 1.
+				if (RunPlayerTurn(g) >= mark[QuestEscortTurn] + quest.SurviveUntilPlayerTurn - 1) return true;
+			}
+			return false;
+		}
+
+		/// <summary>
+		/// A script ends the fight as a loss for <paramref name="losing"/> (the escort's death: "it's all over"): its hero leaves
+		/// the table as a hero that is destroyed. Nothing once the game is over.
+		/// </summary>
+		public static void EndWithLoss(Controller losing)
+		{
+			if (losing.Game.State == State.COMPLETE) return;
+			losing.Hero.ToBeDestroyed = true;
 		}
 	}
 }

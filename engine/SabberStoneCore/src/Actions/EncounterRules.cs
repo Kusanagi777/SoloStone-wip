@@ -201,6 +201,7 @@ namespace SabberStoneCore.Actions
 		internal static void AfterTurnStartDraw(Game game)
 		{
 			OfferOpeningPassives(game);
+			QuestTurnStart(game); // the retail Heist: Commander Bolan's quests summon at the start of his turn (EncounterRules.F18.cs)
 			Controller c = game.CurrentPlayer;
 			HeroPower power = c?.Hero?.HeroPower;
 			if (power == null || power[PowerActive] == 0 || game.State == State.COMPLETE || c.Hero.ToBeDestroyed) return;
@@ -308,6 +309,7 @@ namespace SabberStoneCore.Actions
 			// Step 9 (EncounterRules.S9.cs): a fight an escape or a restart ended keeps its dead heroes (no form, rat or relay
 			// takes over); after the forms and the relay, a dead run hero may restart the game (GILA_911 Rewind).
 			if (game == null || game.State == State.COMPLETE || EndedByScript(game)) return;
+			ResolveQuests(game); // the retail Heist: Commander Bolan's quests complete or fail (EncounterRules.F18.cs)
 			RunEncounter enc = Of(game);
 			if (enc != null)
 			{

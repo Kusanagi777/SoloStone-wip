@@ -140,6 +140,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var aFriendlyMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET };
 			Tavern(); // the retail Heist's Bob's tavern cards (DungeonRunTavern.cs)
 
+			// ---------------- Commander Bolan (DALA_BOSS_75h), the retail Heist (plan Task 7)
+			// A Quest! (0): "Give your opponent a Quest!" No play requirement. Cast by rule (family 09's AutoCast) on Bolan's first
+			// turn when the plan has quests (RunMatchPlan.BossQuests): one drawn uniformly, as its enchantment DALA_BOSS_75e1-e5 on
+			// the run player (EncounterRules.F18.cs). With no quests in the plan it does nothing, by rule or by a click.
+			AutoCast("DALA_BOSS_75p", EncounterRules.QuestToGive, (g, c, s, stack) => EncounterRules.GiveRandomQuest(g, s));
+			foreach (string quest in new[] { "DALA_BOSS_75e1", "DALA_BOSS_75e2", "DALA_BOSS_75e3", "DALA_BOSS_75e4", "DALA_BOSS_75e5" })
+				Enchantment(quest, () => new Power());
+
 			// ---------------- Sael'orn (DALA_BOSS_61h)
 			// Web Grab (0): "Your opponent summons a minion from their hand." No play requirement (36393); the boss's AI presses it
 			// while the opponent's board has room and its hand holds a card (both public).

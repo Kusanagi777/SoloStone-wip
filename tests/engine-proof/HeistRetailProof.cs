@@ -635,4 +635,238 @@ internal static class HeistRetailProof
             Check(g.Player1.PlayState == PlayState.WON, "the visit ended as " + g.Player1.PlayState);
         });
     }
+
+    // ------------------------------------------------------------------ heist-bolan (Task 7)
+
+    // Bolan's five quests as the data file states them (dal-v1.json "bolan.quests"), in file order.
+    private static List<RunQuest> BolanQuests()
+    {
+        using var dal = System.Text.Json.JsonDocument.Parse(File.ReadAllText("data/retail-adventures/dal-v1.json"));
+        var quests = new List<RunQuest>();
+        foreach (var q in dal.RootElement.GetProperty("bolan").GetProperty("quests").EnumerateArray())
+        {
+            var quest = new RunQuest { Enchantment = q.GetProperty("enchantment").GetString(), Kind = q.GetProperty("kind").GetString() };
+            foreach (var s in q.GetProperty("schedule").EnumerateArray())
+                quest.Schedule.Add(new RunQuestStep
+                {
+                    Turn = s.GetProperty("turn").GetInt32(), Card = s.TryGetProperty("card", out var c) ? c.GetString() : null,
+                    Pool = s.TryGetProperty("pool", out var p) ? p.GetString() : null, Count = s.GetProperty("count").GetInt32(),
+                    PlayerSide = s.GetProperty("side").GetString() == "player",
+                });
+            quest.KillAll = q.GetProperty("killAll").EnumerateArray().Select(x => x.GetString()).ToList();
+            if (q.TryGetProperty("escort", out var e)) quest.Escort = e.GetString();
+            if (q.TryGetProperty("surviveUntilPlayerTurn", out var t)) quest.SurviveUntilPlayerTurn = t.GetInt32();
+            quests.Add(quest);
+        }
+        return quests;
+    }
+
+    // A Bolan fight through the run setup at the run player's first turn: the plan's quests (`kinds`, all five when null),
+    // Bolan Immune with an empty deck.
+    private static Game Bolan(int seed, params string[] kinds)
+    {
+        var quests = BolanQuests().Where(q => kinds.Length == 0 || kinds.Contains(q.Kind)).ToList();
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList(),
+            BossHero = Cards.FromId("DALA_BOSS_75h"), BossHeroPowerId = "DALA_BOSS_75p", BossHealth = 30, BossDeck = new List<Card>(),
+            BossQuests = quests, BossImmune = true, NoCoin = true, EncounterId = "dala_75_bolan", EncounterDeck = true,
+        };
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        if (g.Player1.Choice != null) g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        if (g.Player2.Choice != null) g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        if (g.Step != Step.MAIN_ACTION) g.MainBegin();
+        Check(g.CurrentPlayer == g.Player1 && g.Turn == 1, "fixture: the run player's first turn");
+        return g;
+    }
+
+    private static List<Minion> QuestMinions(Controller c) => c.BoardZone.Where(m => m[EncounterRules.QuestOf] != 0).ToList();
+
+    // Ends turns until Bolan's turn `k` has started (his quest summons and his rule cast done).
+    private static void ToBolanTurn(Game g, int k, Action<Game> beforeEachBolanTurn = null)
+    {
+        while (g.State != State.COMPLETE && !(g.CurrentPlayer == g.Player2 && g.Turn / 2 == k))
+        {
+            if (g.CurrentPlayer == g.Player1) beforeEachBolanTurn?.Invoke(g);
+            End(g);
+        }
+    }
+
+    // Sets aside the boss's minions that are no quest's kill target, so every summon of the data has room.
+    private static void MakeRoom(Game g)
+    {
+        var killAll = BolanQuests().SelectMany(q => q.KillAll).ToHashSet();
+        foreach (var m in g.Player2.BoardZone.ToArray())
+            if (!killAll.Contains(m.Card.Id)) g.Player2.SetasideZone.Add(g.Player2.BoardZone.Remove(m));
+    }
+
+    private static void Won(Game g, string what) =>
+        Check(g.State == State.COMPLETE && g.Player1.PlayState == PlayState.WON && DungeonRunSetup.Harvest(g).NoLoss, what + ": " + g.State + " " + g.Player1.PlayState);
+
+    [GroupProof("heist-bolan")]
+    internal static void RunHeistBolan()
+    {
+        Failures.Clear();
+        Case("HB1 A Quest! is cast on Bolan's first turn and gives one of five, each of the five over seeds 1-100", () =>
+        {
+            var seen = new Dictionary<string, int>();
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                var g = Bolan(seed);
+                Check(EncounterRules.ActiveQuests(g).Count == 0, "a quest before Bolan's turn");
+                End(g);
+                var active = EncounterRules.ActiveQuests(g);
+                Check(active.Count == 1 && DungeonRunEncounters.AutoCasts(g.Player2.Hero.HeroPower) == 1, "seed " + seed + ": quests " + active.Count);
+                string id = active[0].Value.Card.Id;
+                seen[id] = seen.TryGetValue(id, out int n) ? n + 1 : 1;
+                End(g);
+                End(g);
+                Check(EncounterRules.ActiveQuests(g).Count == 1 && DungeonRunEncounters.AutoCasts(g.Player2.Hero.HeroPower) == 1, "seed " + seed + ": a second quest");
+            }
+            Check(seen.Count == 5, "quests drawn: " + string.Join(", ", seen.Select(p => p.Key + "=" + p.Value)));
+        });
+        foreach (var quest in BolanQuests())
+        {
+            var q = quest;
+            Case("HB2 the " + q.Kind + " quest summons on the turns and sides of the data", () =>
+            {
+                var g = Bolan(3, q.Kind);
+                int last = q.Schedule.Max(s => s.Turn);
+                var seenIds = new HashSet<int>();
+                for (int k = 1; k <= last; k++)
+                {
+                    ToBolanTurn(g, k, MakeRoom);
+                    Check(g.State != State.COMPLETE, "the game ended before Bolan's turn " + k);
+                    var fresh = QuestMinions(g.Player1).Concat(QuestMinions(g.Player2)).Where(m => seenIds.Add(m.Id)).ToList();
+                    var want = q.Schedule.Where(s => s.Turn == k).ToList();
+                    Check(fresh.Count == want.Sum(s => s.Count), "Bolan turn " + k + ": " + fresh.Count + " summons, data " + want.Sum(s => s.Count));
+                    foreach (var s in want)
+                    {
+                        var side = s.PlayerSide ? g.Player1 : g.Player2;
+                        var mine = fresh.Where(m => m.Controller == side).ToList();
+                        Check(s.Card != null ? mine.Count(m => m.Card.Id == s.Card) == s.Count : mine.Count(m => m.Card.Races.Contains(Race.MURLOC) || m.Card.Races.Contains(Race.ALL)) == s.Count,
+                            "Bolan turn " + k + ": " + string.Join(",", mine.Select(m => m.Card.Id)) + " on " + (s.PlayerSide ? "the run player's" : "Bolan's") + " side");
+                    }
+                }
+            });
+        }
+        Case("HB3 Megafin killed by the run player's spell in its own turn ends the game at once as a run player win", () =>
+        {
+            var g = Bolan(5, "murloc");
+            ToBolanTurn(g, 6, MakeRoom);
+            var megafin = g.Player2.BoardZone.FirstOrDefault(m => m.Card.Id == "UNG_942t");
+            Check(megafin != null, "no Megafin on Bolan's turn 6");
+            End(g);
+            Check(g.State != State.COMPLETE, "the game ended before the kill");
+            PlayFrom(g, InHand(g.Player1, "EX1_279"), megafin);
+            Won(g, "after the kill");
+        });
+        Case("HB4 Bear completes only after both bears are dead", () =>
+        {
+            var g = Bolan(5, "bear");
+            ToBolanTurn(g, 1);
+            End(g);
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "CS2_125"));
+            Check(g.State != State.COMPLETE, "ended with the War Bear still to come");
+            ToBolanTurn(g, 3);
+            End(g);
+            Check(g.State != State.COMPLETE, "ended with the War Bear alive");
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "TRL_550"));
+            Won(g, "both bears dead");
+        });
+        Case("HB5 Plants completes only after the fourth Voraxx is summoned and none is alive", () =>
+        {
+            var g = Bolan(5, "plants");
+            for (int k = 1; k <= 4; k++)
+            {
+                ToBolanTurn(g, k);
+                End(g);
+                Check(g.State != State.COMPLETE, "ended before the kill of Voraxx " + k);
+                foreach (var m in g.Player2.BoardZone.Where(m => m.Card.Id == "UNG_843").ToArray()) Kill(g, m);
+                if (k < 4) Check(g.State != State.COMPLETE, "ended after " + k + " Voraxx");
+            }
+            Won(g, "after the fourth");
+        });
+        Case("HB6 Turtle: the Snapjaw alive at the start of the run player's turn 6 wins", () =>
+        {
+            var g = Bolan(5, "turtle");
+            while (g.State != State.COMPLETE && g.Turn < 11) End(g);
+            Check(g.Turn == 11, "the game ended on turn " + g.Turn + " (run player turn " + (g.Turn + 1) / 2 + ")");
+            Won(g, "run player turn 6");
+        });
+        Case("HB6 Turtle: both predators dead earlier wins", () =>
+        {
+            var g = Bolan(5, "turtle");
+            ToBolanTurn(g, 2);
+            End(g);
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "EX1_534t"));
+            Check(g.State != State.COMPLETE, "ended with the Anaconda still to come");
+            ToBolanTurn(g, 3);
+            End(g);
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "UNG_086"));
+            Won(g, "both predators dead");
+            Check(g.Turn == 7, "turn " + g.Turn);
+        });
+        Case("HB6 Turtle: the Snapjaw dead loses", () =>
+        {
+            var g = Bolan(5, "turtle");
+            ToBolanTurn(g, 1);
+            End(g);
+            Kill(g, g.Player1.BoardZone.First(m => m.Card.Id == "CS2_119"));
+            Check(g.State == State.COMPLETE && g.Player1.PlayState == PlayState.LOST && !DungeonRunSetup.Harvest(g).NoLoss, "after the Snapjaw's death: " + g.State + " " + g.Player1.PlayState);
+        });
+        Case("HB7 Bolan takes no damage and no Fatigue and never draws", () =>
+        {
+            var g = Bolan(5, "plants");
+            PlayFrom(g, InHand(g.Player1, "CS2_062"));
+            Check(g.Player2.Hero.Damage == 0 && g.Player2.Hero.IsImmune && g.Player1.Hero.Damage == 3, "Bolan took " + g.Player2.Hero.Damage);
+            for (int i = 0; i < 6; i++) End(g);
+            Check(g.Player2.Hero.Fatigue == 0 && g.Player2.Hero.Damage == 0 && g.Player2.HandZone.Count == 0 && g.Player2.DeckZone.Count == 0, "fatigue " + g.Player2.Hero.Fatigue + ", hand " + g.Player2.HandZone.Count);
+        });
+        Case("HB8 two quests active: the first completion ends the game, once", () =>
+        {
+            var g = Bolan(5, "gnoll", "bear");
+            ToBolanTurn(g, 1);
+            var given = EncounterRules.ActiveQuests(g).Single().Key;
+            EncounterRules.GiveQuest(g, 1 - given);
+            Check(EncounterRules.ActiveQuests(g).Count == 2, "two active");
+            Check(g.Player2.BoardZone.Any(m => m.Card.Id == "CS2_125") && g.Player2.BoardZone.Count(m => m.Card.Id == "NEW1_040t") == 2, "both quests' first summons");
+            ToBolanTurn(g, 2);
+            End(g);
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "NEW1_040"));
+            Won(g, "Hogger dead");
+            int changes = g.Player1.PlayState == PlayState.WON ? 1 : 0;
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "CS2_125"));
+            Check(changes == 1 && g.Player1.PlayState == PlayState.WON && g.Player2.PlayState == PlayState.LOST, "a second end");
+        });
+        for (int seed = 1; seed <= 2; seed++)
+        {
+            int s = seed;
+            Case("HB9 the fair AI plays a whole Bolan game without a fault, seed " + s, () =>
+            {
+                var g = Bolan(s);
+                var budget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
+                var profile = NpcCatalog.All[0].WithBudget(budget);
+                var pilot = new GoldenPilot(profile);
+                int index = 0, decisions = 0;
+                while (g.State != State.COMPLETE && g.Turn <= 40)
+                {
+                    Check(++decisions <= 800, "no end after 800 decisions");
+                    var (task, trace) = BotDriver.Decide(g, g.CurrentPlayer.PlayerId, DeckStyle.Tempo,
+                        st => pilot.DecidePilot(st, new GoldenContext(g.Turn, index, unchecked(997 * g.Turn + index * 31), profile)), ref index, pilot.Options);
+                    Check(trace?.Kind != "fallback", "the search fell back: " + trace?.FallbackReason);
+                    Check(g.Process(task), "the engine refused " + task);
+                }
+                Check(g.Player2.Hero.Damage == 0, "Bolan took damage");
+                Console.WriteLine("  HB9 seed " + s + ": " + g.State + " at turn " + g.Turn + ", run player " + g.Player1.PlayState + ", quest " + string.Join(",", EncounterRules.ActiveQuests(g).Select(q => q.Value.Card.Id)));
+            });
+        }
+        if (Failures.Count != 0)
+            throw new Exception($"Heist Bolan: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Heist Bolan: A Quest! by rule, the five quests' summons, completions, the escort, Immune with no draws, concurrent quests, the fair AI");
+    }
 }

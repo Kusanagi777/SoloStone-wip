@@ -588,9 +588,12 @@ public sealed class NativeMatch
             throw new ArgumentException("Run deck must hold 10 to " + deckMax + " cards.", nameof(plan));
         // Phase 8: an imported encounter keeps its original deck size (a major, a finale boss, a boss form: 10 to 60 cards).
         // A schedule's "bossDeck" (DungeonRun.SizeBossDeck) cuts a boss deck to its floor's size, so a run boss holds 10 to 30.
+        // The retail Heist: Commander Bolan (a plan with quests) holds no deck at all (owner 2026-12-06; DAL map section H).
+        bool questBoss = (plan.BossQuests?.Count ?? 0) > 0;
         if (plan.BossDeck == null || plan.BossDeck.Any(card => card == null)
-            || (plan.EncounterDeck ? plan.BossDeck.Count < 10 || plan.BossDeck.Count > 60 : plan.BossDeck.Count < DungeonRun.MinBossDeck || plan.BossDeck.Count > 30))
-            throw new ArgumentException(plan.EncounterDeck ? "An encounter's deck must hold 10 to 60 cards." : "Boss deck must hold " + DungeonRun.MinBossDeck + " to 30 cards.", nameof(plan));
+            || (questBoss ? plan.BossDeck.Count != 0
+                : plan.EncounterDeck ? plan.BossDeck.Count < 10 || plan.BossDeck.Count > 60 : plan.BossDeck.Count < DungeonRun.MinBossDeck || plan.BossDeck.Count > 30))
+            throw new ArgumentException(questBoss ? "A quest boss's deck must be empty." : plan.EncounterDeck ? "An encounter's deck must hold 10 to 60 cards." : "Boss deck must hold " + DungeonRun.MinBossDeck + " to 30 cards.", nameof(plan));
         runPlan = plan;
         runBossProfile = boss.Profile;
         runBossPlan = boss.Plan;
