@@ -981,7 +981,8 @@ Owner-answer fixes after the close-out (2026-12-06; two commits, not pushed; log
   nested deeper than 8 in any of these runs; the runs and bp used the guard at depth 32 without the stack check, which
   decides nothing below depth 32. Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS.
 
-Baselines to record when the owner agrees: c-retail-dal (new entry 81, 77/0), and the O4 lines above.
+Baseline recorded with the owner's approval (2026-12-06): c-retail-dal, entry 81, 77/0, from the second run on the final
+engine (run 1 = run 2). The O4 lines above stay unrecorded (the owner's O4 answer: no re-recording for scripted-card changes).
 
 Not run here (client tier, the owner's PC): native-match with R7 and a live mouse drag of a tavern card and of a boss-turn
 Bolan summon, native-bindings (no new member patched, `plugin/client-bindings.txt` unchanged), engine-proof-client. The
