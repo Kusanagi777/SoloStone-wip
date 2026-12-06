@@ -11,7 +11,7 @@ PASS E1 escape allowed on a combat fight, a major and a Plague Lord (acts-v4h fl
 PASS E2 escape refused in a finale act (acts-v4h Norroa, Khadgar; acts-v4t Tekahn): EscapeAllowed and the plan say no
 PASS E3 the last node alone refuses it: acts-v4h without its finale ends on floor 15 (not a finale act): floor 15 refused, floor 14 allowed  (nodes 25 last floor 15)
 PASS E4 refused at deckMin (10 cards, the card one of them), without the card, and on a released schedule (acts-v3h)
-PASS E5 at deckMin the drawn Hearthstone is unplayable: not among the options, a forced play is refused and the game goes on  (in hand True cast False)
+PASS E5 at deckMin the drawn Hearthstone is playable (36393: no requirement); its cast does nothing: no escape, the card not used up, the game goes on  (in hand True playable True cast True)
 PASS E6 at deckMin + 1 it is playable; its cast ends the game as the run player's win, marked (tag 32638), Hearthstone consumed, the boss alive at its Health  (remaining 10 of 10 turns 1)
 PASS E7 the run records the escape: a Win marked Escaped, no kill credit, no draft, the escape tavern on the same node, the card gone (deck at deckMin)  (treasure used up: ULDA_111 | escaped: floor 1 (loot_45_bink))
 PASS E8 leaving the escape tavern moves on to the next node (the run goes on)  (node 1 -> 2 PreMatch)

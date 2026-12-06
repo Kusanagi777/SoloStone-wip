@@ -9,7 +9,7 @@ PASS B3 used on a minion with no neighbour: one hit, it survives
 PASS B4 a 1-Health target dies of the first hit: the chain ends there
 PASS B5 a Divine Shield takes the first hit and the chain jumps on  (EX1_008,CS2_120,EX1_008)
 PASS B6 a dormant run shrine beside the target is no neighbour: one hit on the Yeti, the shrine untouched  (1)
-PASS C1 Mirage costs (0), is rule-cast (never an option; started at match start); not cast yet
+PASS C1 Mirage costs (0), is rule-cast (a clickable power the boss's AI never presses; started at match start); not cast yet
 PASS C2 at the start of the boss's turn it is cast: a copy of a card of the run player's hand joins that hand, and one of the two is the illusion  (hand 4->5)
 PASS C3 the boss's fair view: the run player's hand (the copy too) stays unknown cards, one more of them  (5)
 PASS C3b the boss's power holds the illusion's hand position, not an entity id; in the boss's fair view Illusion() is the masked slot at that position (no twin known)  (slot 5 power 5 view 5)
@@ -37,13 +37,13 @@ PASS E4 the run player's fair view: the stolen card is a hidden card of the boss
 PASS E5 the boss's search may use the power in its view: it takes a masked card (the view's hand + 1, the view's run player deck - 1), no exception  (ok hand 8->9 deck 24->23)
 PASS E6 the boss plays the stolen card (a minion of its board now)
 PASS E7 with the boss's hand full the stolen card is burned (out of the run player's deck all the same)
-PASS E8 the run player's deck empty: not offered
+PASS E8 the run player's deck empty: still offered (36393: no requirement) and the boss's AI declines it
 PASS F1 Masterful Djinn costs (2): a 1/4 Servant of Siamat (ULDA_026, an Elemental) with exactly one of Taunt, Rush, Windfury, Divine Shield  (TAUNT)
 PASS F2 over several games every one of the four keywords comes up  (DIVINE_SHIELD,RUSH,TAUNT,WINDFURY)
 PASS F3 Silence removes the servant's keyword (its own)
 PASS F4 with a full board it is not offered
 PASS F5 Servant of Siamat is scripted (a token without text) and keeps the client's stats
-PASS G1 "Upgraded" Fauna costs (2) and is not offered while the boss controls no Beast (the run player's Beast does not count)
+PASS G1 "Upgraded" Fauna costs (2); while the boss controls no Beast (the run player's Beast does not count) it is still offered on an enemy minion (36393) and the boss's AI declines it
 PASS G2 with Beasts it targets enemy minions only
 PASS G3 three Beasts: one hit of 3 damage  (3)
 PASS H1 Mistress of Magic is passive: started at match start, never an option
@@ -52,14 +52,14 @@ PASS H3 the second spell: no copy
 PASS H4 the boss's own first spell: a copy joins the boss's hand
 PASS H5 the boss's fair view keeps the run player's copy masked (it under-knows)  (34:Unknown,35:Unknown,36:Unknown,37:Unknown,39:Unknown copy 70)
 PASS H6 a hand with room for one: the copy takes it (9 left + the copy = the hand before); with a full hand none
-PASS I1 Lord of the Sun costs (1) and is not offered while the boss holds no spell
+PASS I1 Lord of the Sun costs (1); while the boss holds no spell it is still offered (36393: no requirement) and the boss's AI declines it
 PASS I2 with a spell in hand it is used: the boss has Spell Damage +3 (ULDA_BOSS_70e on its hero)  (3)
 PASS I3 Moonfire deals 4  (30->26)
 PASS I4 next turn the Spell Damage is gone
-PASS J1 Lord of Life costs (2) and is not offered while no minion is damaged
+PASS J1 Lord of Life costs (2); while no minion is damaged it is still offered (36393: any minion) and the boss's AI declines it
 PASS J2 any damaged minion is a target (either side), never a hero
 PASS J3 its Health is restored to full
-PASS K1 Lord of Destruction costs (0) and is rule-cast (never an option; started at match start)
+PASS K1 Lord of Destruction costs (0) and is rule-cast (a clickable power the boss's AI never presses; started at match start)
 PASS K2 not cast while the run player controls no minion
 PASS K3 the next boss turn start curses the run player's minion (ULDA_BOSS_72e), never the boss's
 PASS K4 at the end of the run player's turn its hero takes 2  (30->28)
@@ -69,18 +69,18 @@ PASS K7 Silence removes the curses: no damage at the end of that turn (the boss'
 PASS L1 Shockwave is passive: started at match start, never an option
 PASS L2 the run player's minions get no Rush
 PASS L3 a minion the boss plays has Rush (ULDA_BOSS_73e): it can attack a minion at once, not the hero  (2)
-PASS M1 Burst of Light costs (3), has Lifesteal and is not offered while the run player controls no minion
+PASS M1 Burst of Light costs (3), has Lifesteal and is not offered while the run player controls no minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1)
 PASS M2 1 damage to each enemy minion (the Wisp dies), none to the boss's; the boss's hero is healed by the 3 damage dealt  (20->23)
 PASS N1 Hunt the Weak costs (2); its number starts at 1
 PASS N2 1 damage to the Yeti; the number becomes 2
 PASS N3 then 2 damage; the number becomes 3
 PASS N4 it kills a minion: all bonus damage is lost (the number is 1 again)
-PASS O1 Noble Champion costs (4) and is not offered while the run player controls no minion
+PASS O1 Noble Champion costs (4) and is not offered while the run player controls no minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1)
 PASS O2 a random enemy minion takes damage equal to its own Attack (the Yeti 4, the Crocolisk 2)  (yeti 4 croc 0)
-PASS P1 Snapping Jaw costs (2) and is not offered while the boss's hero has no Attack
+PASS P1 Snapping Jaw costs (2); while the boss's hero has no Attack it is still offered (36393: no requirement) and the boss's AI declines it
 PASS P2 with a 3-Attack weapon it doubles the hero's Attack this turn (+3, ULDA_BOSS_77e)  (6)
 PASS P3 next turn the hero's Attack is the weapon's again  (3 False weapon 3)
-PASS Q1 Massive Tentacles costs (0) and is rule-cast (never an option; started at match start)
+PASS Q1 Massive Tentacles costs (0) and is rule-cast (a clickable power the boss's AI never presses; started at match start)
 PASS Q2 seven minions on the battlefield (the run player's awake shrine counts): not cast
 PASS Q3 eight: at the start of the boss's turn every minion is destroyed; the run shrine goes dormant, not removed  (boss 0 player 1)
 PASS Q4 the dormant shrine does not count: seven minions and the dormant shrine, not cast  (1)
@@ -111,7 +111,7 @@ PASS S3 ulda_77_gorebite: a Tombs row of tier 1 (wiki level 2, chapter 2) whose 
 PASS S3 ulda_78_octosari: a Tombs row of tier 3 (wiki level 6, chapter 1) whose plan is the row's (hero, power, a 30-card authentic deck, the act curve's Health, not the printed 10)  (authentic health 30 tier 3 flags  pools enc-t3)
 PASS S3 ulda_79_armadillobot: a Tombs row of tier 2 (wiki level 3, chapter 4) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10); flags forcedAttack  (extended health 30 tier 2 flags forcedAttack pools enc-t2)
 PASS S4 every power, the Servant and every enchantment of the family is scripted by family 22 and keeps the client's text (18 powers, 1 token, 5 enchantments)
-PASS S5 the three passive powers and the three rule-cast ones are the registry's passive ones (never an option), the twelve others clickable; each power's Cost is the client's
+PASS S5 the three passive powers are the registry's passive ones (never an option), the fifteen others clickable, the three rule-cast ones among them (D-4); each power's Cost is the client's
 PASS S6 each has its own admission row of its family (boss-tombs-d-*, naming c-enc-22): the powers a boss's only, the Servant a boss's and the run player's; none is ever generated
 PASS S7 a family 22 power asked for the run player is refused with its row's reason
 PASS S8 the listed cards replaced are only cards the engine does not script (or Hunter's Pack and Desperate Measures, which generate Secrets), each with its named replacement  (ULD_137>EX1_025:unscripted,ULD_190>CS2_042:unscripted,ULD_198>CS2_179:unscripted,ULD_289>EX1_506:unscripted | GVG_065>CS2_125:unscripted,ULD_229>EX1_134:unscripted | ULD_160>DAL_614:unscripted,ULD_162>BRM_006:unscripted,ULD_189>CS1_069:unscripted,ULD_271>CS2_121:unscripted)

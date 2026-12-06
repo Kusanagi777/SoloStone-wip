@@ -7,7 +7,7 @@ PASS A6 the run player's minion: Golden first, then +4/+4 (8/9)
 PASS A7 a minion that came into play Golden gets +4/+4 at the first use
 PASS A8 Griftah's open Discover chain (a queued second choice without offers yet): the boss's fair view is built
 PASS A9 both Discovers answered: one card in each hand from Griftah, no choice left
-PASS B1 Makeover (1) is cast by rule (a registered passive, started at match start), never an option of the boss
+PASS B1 Makeover (1) is cast by rule (a clickable power, started at match start), never pressed by the boss's AI
 PASS B2 with no friendly minion nothing is cast and no Mana is paid
 PASS B3 at the start of her turn with a friendly minion: (1) Mana is paid and it gets one of the four haircuts  (DALA_BOSS_32e1)
 PASS B4 the run player's minions never get a haircut
@@ -51,10 +51,10 @@ PASS H2 forty-one uses: all seven Portals of the wiki, nothing else  (KAR_073,GV
 PASS H3 with a full hand it is not offered
 PASS H4 PARTY PORTAL! (4) summons one Partygoer: thirty casts, all five of the wiki's list, nothing else  (CFM_659,BRM_019,DAL_721,KARA_13_22,GIL_805)
 PASS H5 a Mime enters play silenced (its text: 'Always silenced.'); the others do not
-PASS H6 with a full board PARTY PORTAL! cannot be played
+PASS H6 with a full board PARTY PORTAL! is still playable (36393: only an inert requirement, no slot) and Tipsi's AI declines the play
 PASS H7 the run player's PARTY PORTAL! (taken from a boss) summons a Partygoer for the run player
 PASS H8 PARTY PORTAL! is a card of her shipped deck; the five Partygoers are scripted and admitted for a boss
-PASS I1 For The Light! (2) is cast by rule (a registered passive, started at match start), never an option of the boss
+PASS I1 For The Light! (2) is cast by rule (a clickable power, started at match start), never pressed by the boss's AI
 PASS I2 with no minion in her hand after her turn-start draw (she drew a spell) nothing is cast and no Mana is paid
 PASS I3 with (1) Mana nothing is cast
 PASS I4 at the start of her turn with (2) Mana and minions in hand: the Mana is paid and each minion then in her hand gets Light-imbued (+1/+1)  (casts 1 used 2)
@@ -68,7 +68,7 @@ PASS J4 an attack on one of her minions is not answered
 PASS J5 her own minion attacking the run player's hero takes nothing
 PASS K1 Summon Companion costs (4): one of Huffer, Leokk, Misha joins his board
 PASS K2 twenty-one uses: all three companions, nothing else  (NEW1_034,NEW1_032,NEW1_033)
-PASS K3 with a full board it is not offered
+PASS K3 with a full board it is still offered (36393: only an inert requirement, no slot) and the boss's AI declines it
 PASS K4 Huffer has Charge: it can attack at once
 PASS L1 with no minion on a board Pogoshuffle is not offered
 PASS L2 Pogoshuffle costs (2) and can be aimed at any minion of either board
@@ -81,7 +81,7 @@ PASS M3 the top card is recorded for the own-deck ledger (a TopKnown fact of the
 PASS M4 his own-deck ledger keeps the deck's exact multiset (nothing gained or lost by the reveal)  (CS2_008x18,CS2_120x3,CS2_182x4)
 PASS M5 his next draw is that card, with its +2/+2
 PASS M6 a deck without minions: offered (its count is public), nothing changes
-PASS M7 with an empty deck it is not offered
+PASS M7 with an empty deck it is still offered (36393: no requirement) and the boss's AI declines it
 PASS N1 Ray of Suffering costs (3), clickable, its number (TAG_SCRIPT_DATA_NUM_1) starts at 1
 PASS N2 the first use deals 1 to the run player's hero; the number becomes 2
 PASS N3 the next uses deal 2 and 3 (6 in all); the number is 4  (6)
@@ -98,14 +98,14 @@ PASS T8 the core run-treasure row keeps Wish and Wax Rager
 PASS P1 the shipped data validates with the fourteen family 16 rows
 PASS P2 family 16 holds exactly these fourteen rows  (dala_31_timothy,dala_32_kizi,dala_33_gold_elemental,dala_34_carousel,dala_35_zoie,dala_36_draemus,dala_37_toomba,dala_38_tipsi,dala_39_aki,dala_40_oxana,dala_41_ungan,dala_42_pogo,dala_44_erekem,dala_45_moragg)
 PASS P3 dala_31_timothy: a Dalaran Heist row of tier 2 (level 4) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags []  (extended health 30 flags  tier 2 level 4)
-PASS P3 dala_32_kizi: a Dalaran Heist row of tier 1 (level 1) whose plan is the row's (hero, passive power, a 30-card extended deck, the act curve's Health), flags [passive]  (extended health 30 flags passive tier 1 level 1)
+PASS P3 dala_32_kizi: a Dalaran Heist row of tier 1 (level 1) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags [passive]  (extended health 30 flags passive tier 1 level 1)
 PASS P3 dala_33_gold_elemental: a Dalaran Heist row of tier 2 (level 4) whose plan is the row's (hero, passive power, a 30-card extended deck, the act curve's Health), flags [passive]  (extended health 30 flags passive tier 2 level 4)
 PASS P3 dala_34_carousel: a Dalaran Heist row of tier 2 (level 3) whose plan is the row's (hero, passive power, a 30-card extended deck, the act curve's Health), flags [passive,bothPlayers,position]  (extended health 30 flags passive,bothPlayers,position tier 2 level 3)
 PASS P3 dala_35_zoie: a Dalaran Heist row of tier 2 (level 3) whose plan is the row's (hero, passive power, a 30-card extended deck, the act curve's Health), flags [passive]  (extended health 30 flags passive tier 2 level 3)
 PASS P3 dala_36_draemus: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags  tier 3 level 6)
 PASS P3 dala_37_toomba: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags  tier 3 level 6)
 PASS P3 dala_38_tipsi: a Dalaran Heist row of tier 2 (level 4) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags []  (extended health 30 flags  tier 2 level 4)
-PASS P3 dala_39_aki: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 3 level 6)
+PASS P3 dala_39_aki: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 3 level 6)
 PASS P3 dala_40_oxana: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, passive power, a 30-card authentic deck, the act curve's Health), flags [passive]  (authentic health 30 flags passive tier 3 level 6)
 PASS P3 dala_41_ungan: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags  tier 3 level 6)
 PASS P3 dala_42_pogo: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card substituted deck, the act curve's Health), flags []  (substituted health 30 flags  tier 3 level 6)

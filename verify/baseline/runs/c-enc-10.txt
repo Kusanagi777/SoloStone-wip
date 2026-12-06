@@ -1,4 +1,4 @@
-PASS A1 Guttural Howl costs (1), is clickable, and is offered only while the boss holds a minion
+PASS A1 Guttural Howl costs (1), is clickable, and is offered with no minion in hand too (36393: no requirement); the boss's AI presses it only while it holds one
 PASS A2 it gives the one minion in the boss's hand +1/+1 (Howling); the spells it holds get nothing  (5/6)
 PASS A3 with several minions in hand each use buffs exactly one of them, picked by the game RNG (six uses: six more buffs, on more than one minion)  (buffs 7)
 PASS A4 the boss's fair view holds its own hand exactly: the power is offered and resolves there too  (ok)
@@ -12,8 +12,8 @@ PASS D1 Chuck costs (1); its targets are the boss's own minions; the minion is d
 PASS D2 the Attack it has when it is thrown (a 2/3 with +4/+4: 6 damage); a 0-Attack minion is destroyed for no damage  (6 then 0)
 PASS D4 Chuck, the spell: every minion in the caster's hand is discarded and the Attack of each dealt to the enemy hero (4 + 2); a spell held is kept  (hp -6)
 PASS D5 in the run player's hands (taken from the boss) it resolves the same: the player's minions are discarded, their Attack dealt to the boss  (7 minions, 28 attack, boss -28)
-PASS E1 Nab costs (2); its targets are the enemy minions only  (CS2_182,CS2_120)
-PASS E2 the run player's board shrine is never a legal target (a shrine never enters a sack), and the store itself refuses one
+PASS E1 Nab costs (2); its targets are the enemy minions only (36393: any enemy minion, the run player's shrine included)  (TRLA_154,CS2_182,CS2_120)
+PASS E2 the run player's board shrine is a legal target, but the store refuses it (a shrine never enters a sack) and the boss's AI never aims Nab at it
 PASS E3 the minion leaves play for the set-aside zone of its own controller and a Stuffed Sack (0/3, Deathrattle) is summoned for the boss, holding it by one private tag  (yeti zone SETASIDE)
 PASS E4 a game clone carries the store: the sack dies in the clone and the minion is back on its controller's board there; the real game is untouched
 PASS E5 the boss's fair view carries it too (the stored minion was public): the sack dies there and the same minion returns, as it was  (ok PLAY)
@@ -25,7 +25,7 @@ PASS E10 the run player took control of the sack and it died with Deathrattles d
 PASS E11 back in play its trigger works again (one knife for the next summon)
 PASS E12 a transformed sack returns nothing (the Sheep it became dies with no Deathrattle)
 PASS E13 a dormant shrine form is no target either
-PASS E14 Nab needs a free slot for the sack: with the boss's board full it is not offered
+PASS E14 with the boss's board full Nab is still offered (36393: no slot requirement), the boss's AI declines it, and the use takes nothing
 PASS E15 Sack of Gnomes costs (4) and fills the caster's board with random Gnomes: five free slots, five Gnomes of the pool, more than one kind  (CS2_147,EX1_029,ICC_407,CS2_147,EX1_029)
 PASS E16 the Gnome pool is the scripted cards of the fixed list (Gnomish Experimenter has no script and is left out); with a full board the spell summons nothing  (CS2_147,EX1_029,GVG_082,GVG_098,ICC_407)
 PASS F1 Consume costs (1); its targets are the boss's own minions; the minion is destroyed, then the boss draws 3 cards  (9 from 6)
@@ -35,12 +35,12 @@ PASS F4 the run player's board shrine goes dormant (as from any destroy effect):
 PASS F5 the Amalgamation is a 1-Cost 1/1 of every minion type
 PASS F6 a dormant shrine form is neither counted nor destroyed: a second Amalgamate folds the first Amalgamation alone  (9/12)
 PASS F7 the destroyed minions leave first (a full board has room again, Loot Hoarder's Deathrattle drew its card), then the Amalgamation enters: 2/1 and six 1/1s make an 8/7  (8/7 hand 1)
-PASS F8 with no minion on a board Amalgamate summons nothing; in the run player's hands it summons the Amalgamation for the player
-PASS G2 with only a 2-Attack minion and the shrine (0 Attack, but it never changes sides) on the enemy board Infatuation is not offered
+PASS F8 with no minion on a board Amalgamate is not playable (36393: REQ_MINIMUM_TOTAL_MINIONS 1); in the run player's hands it summons the Amalgamation for the player
+PASS G2 with only a 2-Attack minion and the shrine (0 Attack, but it never changes sides) on the enemy board Infatuation is still offered (36393: a board slot only) and the boss's AI declines it
 PASS G1 Infatuation costs (1): the boss gains control of every enemy minion with 1 or less Attack; a 2-Attack minion stays
 PASS G3 the run player's board shrine stays where it is, awake and the player's
 PASS G4 with one free slot the first minion is taken and the next is destroyed (the engine's rule for a control change with a full board)  (GRAVEYARD)
-PASS G5 a dormant shrine form is not taken and does not make the power available
+PASS G5 a dormant shrine form is not taken; with the boss's board full the power is not offered (36393: REQ_NUM_MINION_SLOTS)
 PASS G6 Enchanting Tune costs (4): the caster gains control of all enemy minions and each is set to 1/1 (Enchanted), a damaged one included  (1/1)
 PASS G7 the run player's board shrine does not change sides and keeps its stats
 PASS G8 with one free slot: the first minion is taken and set to 1/1, the second is destroyed
@@ -48,7 +48,7 @@ PASS G9 in the run player's hands (taken from the boss) it takes the boss's mini
 PASS H1 Splinter costs (1): the boss's hero takes 2 damage and a 2/2 Treant is summoned
 PASS H2 it needs a free board slot: with a full board it is not offered
 PASS H3 the damage is real damage: at 2 Health the power is still offered and using it kills the boss  (COMPLETE LOST)
-PASS I2 with no minion on a board (a dormant shrine form does not count) Unstable Growth is not offered
+PASS I2 with no minion on a board (a dormant shrine form does not count) Unstable Growth is still offered (36393: no requirement) and the boss's AI declines it
 PASS I1 Unstable Growth costs (1): all minions of both boards get +1/+1 (Growing Strong); the heroes get nothing
 PASS I3 the dormant shrine form gains nothing
 PASS I4 it stacks: a second use makes the minions +2/+2
@@ -65,29 +65,29 @@ PASS J10 a destroy effect still removes it (Acidic Swamp Ooze)
 PASS J11 in the run player's hands (taken from the boss) it is the same weapon: played for (3), no Durability lost, +1 Attack for the kill  (2/1)
 PASS K1 Devour Soul costs (4) and halves the enemy hero's Health; Armor is untouched and nothing else changes  (30 -> 15)
 PASS K2 an odd Health keeps the larger half: 15 -> 8 -> 4 -> 2 -> 1  (8 ... 1)
-PASS K3 it never kills: at 1 Health it is not offered
+PASS K3 it never kills: at 1 Health it is still offered (36393: no requirement) and the boss's AI declines it
 PASS K4 it is not damage: an Immune hero is halved as well
 PASS L1 Bloodthirst costs (1); its targets are the boss's own minions; the minion gains Lifesteal (Bloodthirsty)
 PASS L2 the Lifesteal works: the minion's 4 damage to the enemy hero restores 4 Health to the boss's hero  (hp 24 from 20)
-PASS L3 a minion that has Lifesteal is no target; once every minion of the boss has it the power is not offered
+PASS L3 a minion that has Lifesteal is still a target (36393: any friendly minion), the boss's AI aims only at one without; once every minion of the boss has it the AI declines every use
 PASS L4 Vampiric Fangs costs (3) and can be aimed at any minion: the minion is destroyed and its remaining Health (3) restored to the caster's hero  (hp 23 from 20)
 PASS L5 aimed at the run player's board shrine: the shrine goes dormant (as from any destroy effect) and its Health is restored to the boss  (shrine 3)
 PASS L6 in the run player's hands (taken from the boss) it heals the player: a 4/5 destroyed, 5 Health restored
-PASS M2 with no minion on a board (a dormant shrine form does not count) Witch's Kiss is not offered
+PASS M2 with only a dormant shrine form on a board Witch's Kiss is offered (the form counts as an enemy minion) and the boss's AI declines it; with only the boss's own minion it is not offered
 PASS M1 Witch's Kiss costs (2): the one minion on the boards is transformed into a 0/1 Frog with Taunt, on its controller's board
 PASS M3 with a minion on each board one of the two is picked by the game RNG (12 seeds: exactly one Frog each time, on either side)  (6 boss / 6 player)
 PASS M4 the run player's awake board shrine can be picked: it is destroyed instead of transformed and goes dormant (no Frog)
 PASS M5 the power resolves in the boss's fair view (boards are public): two minions, one more Frog  (ok)
 PASS N1 It's Raining Fin costs (2): three Murlocs are drawn from the boss's deck (not its top cards)
 PASS N2 with one Murloc left it draws that one; with none it is still offered (the offer never reads the deck) and does nothing
-PASS N3 with a full hand it is not offered
+PASS N3 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it
 PASS N4 a minion of every type (Nightmare Amalgam) is a Murloc for it
 PASS N5 Murloc Infestation costs (3): the caster's minions gain "Deathrattle: Summon a random Murloc"; the enemy's get nothing
 PASS N6 a minion with it dies: one random scripted Murloc is summoned for its controller, with no such Deathrattle of its own  (CFM_699)
 PASS N7 twelve more deaths: every summoned minion is a scripted Murloc, of more than one kind  (CORE_EX1_507,LOE_076,CFM_650,CORE_ULD_723,OG_161,DAL_077,DAL_433,EX1_062,GVG_040)
 PASS O1 Call of the Raven costs (1): one random 1-Cost minion is added to the boss's hand  (BOT_558)
 PASS O2 sixteen more uses: always a scripted collectible 1-Cost minion, of several kinds  (CORE_EX1_319,OG_158,BOT_558,CORE_UNG_205,TRL_506,CS2_235,DS1_175,CORE_CS2_189,EX1_405,LOE_076,AT_097,GVG_013,UNG_085)
-PASS O3 with a full hand it is not offered
+PASS O3 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it
 PASS P1 the shipped data validates with the fifteen family 10 rows
 PASS P2 family 10 holds exactly these fifteen rows  (gila_20_mangy_wolf,gila_21_rottooth,gila_22_willie,gila_23_grubb,gila_26_gnomenapper,gila_27_experiment_3c,gila_29_sazzmi,gila_31_gnarlroot,gila_32_niira,gila_33_scarecrow,gila_34_havnixx,gila_35_chupacabran,gila_36_griselda,gila_37_wharrgarbl,gila_38_cozzlewurt)
 PASS P3 gila_20_mangy_wolf: a Monster Hunt row of tier 1 (printed Health 15) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags []  (extended health 30 flags  tier 1)

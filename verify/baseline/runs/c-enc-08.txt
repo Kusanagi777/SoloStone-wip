@@ -1,5 +1,5 @@
 PASS A1 the row's plan: George and Karl with Divinity at 30 Health (fixed), one script form (Karl and George, The Silver Hand, 30 Health), four Tag Teams in the 30-card deck  (30 2)
-PASS A2 Divinity costs (2), is clickable, is not offered with no minion, and gives every minion of the boss (not the run player's) Divine Shield
+PASS A2 Divinity costs (2), is clickable, is offered with no minion (36393: no live requirement) but the boss's AI declines it, and gives every minion of the boss (not the run player's) Divine Shield
 PASS A4 Tag Team (0): Karl and George comes in with The Silver Hand at his own full 30 Health; George waits on the bench with his 7 damage; the Armor stays with the side  (LOOTA_BOSS_32h/AT_132_PALADIN 30hp bench 8)
 PASS A5 the new power is fresh after the swap: The Silver Hand summons two 1/1 Recruits in the same turn
 PASS A3 Divinity is George's: as Karl the power is The Silver Hand, offered again next turn
@@ -9,7 +9,7 @@ PASS A8 the boss's fair view carries the bench too: Tag Team played there brings
 PASS A9 George is defeated: Karl takes over with his own 25 Health, the fight goes on, and the bench is empty for good  (LOOTA_BOSS_32h/AT_132_PALADIN 25hp RUNNING)
 PASS A10 with George defeated Tag Team does nothing (the card is spent, Karl stays)
 PASS A11 Karl defeated as well: the boss loses; the harvest reads form 1 after three form changes  (COMPLETE form 1 changes 3)
-PASS A2b Divinity is not offered while every minion of the boss has Divine Shield already, and is again once one lacks it
+PASS A2b the boss's AI declines Divinity while every minion of the boss has Divine Shield already (still offered), and presses it once one lacks it
 PASS A12 George defeated before any Tag Team: Karl takes over at his full 30 Health ("switches to Karl on defeat")  (LOOTA_BOSS_32h/AT_132_PALADIN 30hp)
 PASS A12b then Karl: the boss loses
 PASS A13 Karl defeated while George waits with 10 damage: George returns at 20 Health with Divinity  (LOOTA_BOSS_15h/LOOTA_BOSS_15p 20hp)
@@ -37,7 +37,7 @@ PASS D1 Charrrrrge! is passive; a minion the boss plays from hand gets Charge an
 PASS D2 a summoned minion gets nothing
 PASS D3 a minion the run player plays gets nothing
 PASS E1 Ixlid starts at his own 20 Health; Sprouting Spore costs (2) and summons a Deadly Spore, a 1/1 with Poisonous  (health 20)
-PASS E2 with a full board the power is not offered
+PASS E2 with a full board the power is still offered (36393: no slot requirement) and the boss's AI declines it
 PASS E3 the Spore deals damage to the run player's hero: the hero is destroyed and the boss wins  (COMPLETE 29)
 PASS E4 an Immune hero takes no damage and is not destroyed
 PASS E5 Poisonous: the Spore destroys the minion it damages (and dies to the 4 damage it takes)
@@ -45,15 +45,15 @@ PASS E6 damage Armor absorbs is still damage dealt to the hero: destroyed throug
 PASS E7 a Deadly Spore in the run player's hands destroys the boss's hero the same way
 PASS E8 the card: Deadly Spore, a scripted 1/1 for (1) with the Poisonous tag and the client's text
 PASS F1 Arcane Infusion costs (1) and adds Arcane Missiles to the boss's hand
-PASS F2 with a full hand it is not offered
+PASS F2 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it
 PASS G1 Giant Stomp costs (2) and deals 1 damage to every enemy minion (not the hero, not the boss's minions)
-PASS G2 it is not offered while the run player has no minion
+PASS G2 while the run player has no minion it is still offered (36393: no requirement) and the boss's AI declines it
 PASS H1 Fading Light costs (2) and gives a minion -1 Attack (its own enchantment)  (6->5)
-PASS H2 any minion with Attack left is a legal target (either side); a 0-Attack minion and the heroes are not  (CS2_182,CS2_182)
+PASS H2 an enemy minion with Attack left is a legal target (36393: enemy, at least 1 Attack); the boss's own minion, a 0-Attack minion and the heroes are not  (CS2_182)
 PASS I1 Join the Fray costs (2): each player Recruits one minion of its own deck  (1/1)
 PASS I2 the summoned minions are the deck's own cards (the run player's becomes a public board minion; nothing else of the deck moves)
 PASS I3 a deck with no minion Recruits none: only the boss's minion arrives
-PASS I4 with the boss's board full only the run player Recruits; with both boards full the power is not offered
+PASS I4 with the run player's board full only the boss Recruits; with the boss's board full the power is not offered (36393: a slot on its own board), whatever the enemy board holds
 PASS I5 in the boss's fair view the run player's deck is masked: Join the Fray takes nothing from it there (the search never reads the hidden deck)  (ok deck 26->26)
 PASS I6 the row is flagged bothPlayers and hiddenZone
 PASS J1 Mystic Barrier costs (1) and gains 3 Armor
@@ -63,7 +63,7 @@ PASS K3 an empty deck draws fatigue: the run player takes 1 + 2 + 3, the boss dr
 PASS K4 the boss's own empty deck: the boss takes the fatigue, the run player draws 3
 PASS K5 fatigue that kills the boss mid-power ends the fight cleanly (the run player wins)
 PASS L1 Fungal Infection costs (2) and gives the boss's minions +1/+1 (its own enchantment), not the run player's
-PASS L2 it is not offered while the boss has no minion
+PASS L2 while the boss has no minion it is still offered (36393: no requirement) and the boss's AI declines it
 PASS M1 The Floor is Lava is passive; a minion the run player plays takes 2 damage (a 2-Health minion dies)  (yeti damage 2)
 PASS M2 a Divine Shield absorbs it; a summoned minion is untouched
 PASS M3 the boss's own played minions take the 2 damage too; the power is never an option
