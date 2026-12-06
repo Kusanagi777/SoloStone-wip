@@ -23,6 +23,25 @@ public sealed class RetailOwed
     [XmlAttribute] public string Set;
     [XmlAttribute] public int Count;
     [XmlAttribute] public string Utc;
+    /// <summary>The card of a golden-card reward (the Heist's golden Zayle DAL_800); null, and not written, otherwise.</summary>
+    [XmlAttribute] public string Card;
+}
+
+/// <summary>A chapter adventure's won runs per chapter and class (a crown per hero per chapter).</summary>
+public sealed class RetailChapterCount
+{
+    [XmlAttribute] public int Chapter;
+    [XmlAttribute] public string Class;
+    [XmlAttribute] public int Count;
+}
+
+/// <summary>The Heist's pre-Play selections on the client's screens (plan Task 15 fills them): hero class, chapter, deck and power.</summary>
+public sealed class RetailHeistLoadout
+{
+    [XmlAttribute] public string Class;
+    [XmlAttribute] public int Chapter;
+    [XmlAttribute] public int DeckId;
+    [XmlAttribute] public string Power;
 }
 
 /// <summary>One kept client save-key write: the subkey (GameSaveKeySubkeyId value) and its values.</summary>
@@ -51,6 +70,21 @@ public sealed class RetailProgress
     /// <summary>The offered shrine the player picked: 0 none, else its index + 1.</summary>
     public int ShrineChosen;
 
+    // ---- the retail Dalaran Heist (plan 2026-12-06 Task 11; each at its default on every other record, which keeps its bytes).
+    // A Heist record is per mode: the Normal record (mode 5) and the Heroic record (mode 7) never share a member.
+    /// <summary>The chapters with a won run, in the order first won.</summary>
+    public List<int> ChaptersWon = new List<int>();
+    /// <summary>Won runs per chapter and class (a crown per hero per chapter).</summary>
+    public List<RetailChapterCount> ChapterWins = new List<RetailChapterCount>();
+    /// <summary>The run stat counters (Class = the counter name, Count = its total; plan Open O2 readings, owner 2026-12-06).</summary>
+    public List<RetailCount> Counters = new List<RetailCount>();
+    /// <summary>Anomaly mode is on for the next run (the toggle above Start).</summary>
+    public bool AnomalyOn;
+    /// <summary>The anomaly the next run gets while the toggle is on (rolled once, kept until a run starts with it; Open O9).</summary>
+    public string AnomalyPreview;
+    /// <summary>The client's pre-Play selections (Task 15); null until one is made.</summary>
+    public RetailHeistLoadout Loadout;
+
     public bool ShouldSerializeCrowns() => Crowns != null && Crowns.Count > 0;
     public bool ShouldSerializeRunWins() => RunWins != null && RunWins.Count > 0;
     public bool ShouldSerializeBossWins() => BossWins != null && BossWins.Count > 0;
@@ -60,9 +94,18 @@ public sealed class RetailProgress
     // A LOOT or GIL record never has a shrine offer: its saved bytes stay as they were.
     public bool ShouldSerializeShrineOffer() => ShrineOffer != null && ShrineOffer.Count > 0;
     public bool ShouldSerializeShrineChosen() => ShrineChosen != 0;
+    // A LOOT, GIL or TRL record never has a chapter, counter, anomaly or loadout: its saved bytes stay as they were.
+    public bool ShouldSerializeChaptersWon() => ChaptersWon != null && ChaptersWon.Count > 0;
+    public bool ShouldSerializeChapterWins() => ChapterWins != null && ChapterWins.Count > 0;
+    public bool ShouldSerializeCounters() => Counters != null && Counters.Count > 0;
+    public bool ShouldSerializeAnomalyOn() => AnomalyOn;
+    public bool ShouldSerializeAnomalyPreview() => AnomalyPreview != null;
+    public bool ShouldSerializeLoadout() => Loadout != null;
 
     internal int RunWinsOf(string cls) => RunWins.FirstOrDefault(c => c.Class == cls)?.Count ?? 0;
     internal int BossWinsOf(string cls) => BossWins.FirstOrDefault(c => c.Class == cls)?.Count ?? 0;
+    internal int CounterOf(string name) => Counters.FirstOrDefault(c => c.Class == name)?.Count ?? 0;
+    internal int ChapterWinsOf(int chapter, string cls) => ChapterWins.FirstOrDefault(c => c.Chapter == chapter && c.Class == cls)?.Count ?? 0;
 }
 
 /// <summary>What a run end granted: the card back ("cardback", <see cref="CardBackId"/>) or an owed reward ("owed", <see cref="OwedId"/>).</summary>
@@ -99,9 +142,20 @@ internal static class RetailProgressRules
         var s = record?.Run ?? throw new InvalidOperationException("No run in progress.");
         if (record.Progress == null) record.Progress = new RetailProgress();
         int wins = s.Wins;
+        // A Heist tavern visit is no boss fight: no boss win, counter or owed reward (plan Task 10, Open O2).
+        bool tavern = s.Tavern != null;
         var fight = new FightRecord();
         fight.Notes.AddRange(rules.RecordOutcome(s, outcome, result, end));
         if (s.Wins > wins) RecordBossWin(record.Progress, s.Class);
+        // The run's stat counters (owner 2026-12-06 O2: the run player's side, every boss fight whatever its outcome; a fault
+        // restages the match and counts nothing). Only a plan that asked for counters fills them (the Heist's).
+        if (!tavern && outcome != DungeonRunOutcome.Fault && result?.CounterValues != null)
+            foreach (var counter in result.CounterValues.Where(c => c.Value != 0)) Add(record.Progress.Counters, counter.Key, counter.Value);
+        // A boss won in a chapter's round (owner Q10): the owed entries of that chapter, round and mode, once each.
+        if (s.Wins > wins && s.Chapter > 0)
+            foreach (var owed in rules.Data.Rewards.Owed.Where(o => o.Condition == RetailAdventureData.BossWon && o.Chapter == s.Chapter && o.Round == s.Wins
+                && (o.Mode == 0 || o.Mode == ModeOf(rules.Data, s))))
+                fight.Grants.AddRange(Owe(record.Progress, owed, utc));
         if (!s.Active)
         {
             fight.RunEnded = true;
@@ -124,18 +178,27 @@ internal static class RetailProgressRules
         {
             Bump(p.RunWins, s.Class);
             if (d.Rewards.CrownPerClass && !p.Crowns.Contains(s.Class)) p.Crowns.Add(s.Class);
+            // A chapter adventure (the Heist): the chapter is won, a crown for the hero on it (crownPerChapter).
+            if (s.Chapter > 0)
+            {
+                if (!p.ChaptersWon.Contains(s.Chapter)) p.ChaptersWon.Add(s.Chapter);
+                var row = p.ChapterWins.FirstOrDefault(c => c.Chapter == s.Chapter && c.Class == s.Class);
+                if (row == null) p.ChapterWins.Add(row = new RetailChapterCount { Chapter = s.Chapter, Class = s.Class });
+                row.Count++;
+            }
         }
-        var back = d.Rewards.CardBack;
+        // The mode's card back: a Heroic run's is the Heroic block's (169, owner Q10 convention), on the Heroic record.
+        var back = s.Heroic ? d.Heroic?.CardBack : d.Rewards.CardBack;
         if (back != null && !p.CardBackGranted && Met(d, p, back.Condition, won))
         {
             p.CardBackGranted = true;
             grants.Add(new RetailGrant { Kind = RetailGrant.KindCardBack, CardBackId = back.Id });
         }
+        int mode = ModeOf(d, s);
         foreach (var owed in d.Rewards.Owed)
         {
-            if (p.Owed.Any(o => o.Id == owed.Id) || !Met(d, p, owed.Condition, won)) continue;
-            p.Owed.Add(new RetailOwed { Id = owed.Id, Kind = owed.Kind, Set = owed.Set, Count = owed.Count, Utc = utc });
-            grants.Add(new RetailGrant { Kind = RetailGrant.KindOwed, OwedId = owed.Id });
+            if (p.Owed.Any(o => o.Id == owed.Id) || owed.Mode != 0 && owed.Mode != mode || !Met(d, p, owed.Condition, won)) continue;
+            grants.AddRange(Owe(p, owed, utc));
         }
         // A shrine adventure: the next run's shrine offer (owner Q4; after a loss its shape, else three random shrines).
         if (d.ShrineOffer != null)
@@ -203,15 +266,94 @@ internal static class RetailProgressRules
     /// </summary>
     internal static bool EntryOpen(bool clientGateMet, bool unlockEverything) => clientGateMet || unlockEverything;
 
-    // A reward condition, checked at a run end (won: this run was won). Unknown conditions are never met.
+    // A reward condition, checked at a run end (won: this run was won). Unknown conditions are never met; a boss-won entry is
+    // owed by RecordFight, an owned-all-chapters entry by EnsureGranted.
     private static bool Met(RetailAdventureData d, RetailProgress p, string condition, bool won)
     {
         switch (condition)
         {
             case AllClassesWon: return won && d.Classes.All(c => p.Crowns.Contains(c.Class) || p.RunWinsOf(c.Class) > 0);
             case RunWon: return won;
+            case RetailAdventureData.AllChaptersWon: return won && d.HasChapters && d.Chapters.All(c => p.ChaptersWon.Contains(c.Chapter));
             default: return false;
         }
+    }
+
+    // The client mode a run is played in: the Heroic block's for a Heroic run, else the data's.
+    private static int ModeOf(RetailAdventureData d, RetailRunState s) => s.Heroic && d.Heroic != null ? d.Heroic.ModeId : d.ModeId;
+
+    // Records an owed reward once; returns its grant, or nothing when it is owed already.
+    private static IEnumerable<RetailGrant> Owe(RetailProgress p, RetailOwedReward owed, string utc)
+    {
+        if (p.Owed.Any(o => o.Id == owed.Id)) return Enumerable.Empty<RetailGrant>();
+        p.Owed.Add(new RetailOwed { Id = owed.Id, Kind = owed.Kind, Set = owed.Set, Count = owed.Count, Utc = utc, Card = owed.Card });
+        return new[] { new RetailGrant { Kind = RetailGrant.KindOwed, OwedId = owed.Id } };
+    }
+
+    private static void Add(List<RetailCount> counts, string name, int amount)
+    {
+        var row = counts.FirstOrDefault(c => c.Class == name);
+        if (row == null) counts.Add(row = new RetailCount { Class = name });
+        row.Count += amount;
+    }
+
+    // ------------------------------------------------------------------ the Heist (plan Task 11)
+
+    /// <summary>
+    /// The owed rewards whose condition is "owned-all-chapters" (golden Zayle, spec 5.4; Open O10, provisional: every chapter is
+    /// owned from the start, so the first Heist entry), recorded once on <paramref name="p"/>. Returns what was owed now.
+    /// </summary>
+    internal static IReadOnlyList<RetailGrant> EnsureGranted(RetailAdventureData d, RetailProgress p, string utc = null)
+    {
+        var grants = new List<RetailGrant>();
+        foreach (var owed in d.Rewards?.Owed ?? new List<RetailOwedReward>())
+            if (owed.Condition == RetailAdventureData.OwnedAllChapters) grants.AddRange(Owe(p, owed, utc));
+        return grants;
+    }
+
+    /// <summary>
+    /// Whether Heroic chapter <paramref name="chapter"/> is open (gate chapter-normal-won): the chapter was won in Normal
+    /// (<paramref name="normal"/>, the Normal record), or the owner's UnlockEverything switch.
+    /// </summary>
+    internal static bool HeroicChapterOpen(RetailProgress normal, int chapter, bool unlockEverything) =>
+        unlockEverything || normal != null && normal.ChaptersWon.Contains(chapter);
+
+    /// <summary>Whether class deck <paramref name="d"/> is open: the class's boss wins on the mode's record reach its BossWins (or UnlockEverything).</summary>
+    internal static bool DeckOpen(RetailClassDeck d, RetailProgress p, string cls, bool unlockEverything) =>
+        unlockEverything || d.BossWins <= 0 || p != null && p.BossWinsOf(cls) >= d.BossWins;
+
+    /// <summary>Whether class power <paramref name="w"/> is open: no counter (subkey 0, the basic power), its counter on the mode's record at its value, or UnlockEverything.</summary>
+    internal static bool PowerOpen(RetailClassPower w, RetailProgress p, bool unlockEverything) =>
+        unlockEverything || w.Subkey == 0 || w.Counter == null || p != null && p.CounterOf(w.Counter) >= w.Value;
+
+    /// <summary>
+    /// The anomaly preview (owner Q8; plan Open O9, provisional): with the toggle on and no preview, one anomaly uniform over the
+    /// data's pool on <see cref="RetailRun.AnomalyStream"/> of <paramref name="seed"/>; a stored preview is kept (turning the toggle
+    /// off and on again does not reroll).
+    /// </summary>
+    internal static void EnsureAnomaly(RetailAdventureData d, RetailProgress p, long seed)
+    {
+        if (d.Anomaly == null || d.Anomaly.Pool.Count == 0 || !p.AnomalyOn || p.AnomalyPreview != null) return;
+        p.AnomalyPreview = d.Anomaly.Pool[StableSeed.Index(StableSeed.Derive(seed, RetailRun.AnomalyStream, 0), d.Anomaly.Pool.Count)];
+    }
+
+    /// <summary>
+    /// Starts a Heist run from the loadout on <paramref name="p"/> (the mode's record) on <paramref name="seed"/>: with the toggle on,
+    /// the preview's anomaly (rolled now when none is stored), which is then cleared; with the toggle off none, and a stored preview
+    /// stays for a later run (Open O9).
+    /// </summary>
+    internal static RetailRunState StartHeistRun(RetailRun rules, RetailProgress p, bool heroic, long seed)
+    {
+        var l = p.Loadout ?? throw new InvalidOperationException("No Heist loadout is chosen.");
+        string anomaly = null;
+        if (p.AnomalyOn)
+        {
+            EnsureAnomaly(rules.Data, p, seed);
+            anomaly = p.AnomalyPreview;
+        }
+        var s = rules.NewHeistRun(l.Class, l.Chapter, l.DeckId, l.Power, heroic, anomaly, seed);
+        if (p.AnomalyOn) p.AnomalyPreview = null;
+        return s;
     }
 
     private static void Bump(List<RetailCount> counts, string cls)

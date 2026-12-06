@@ -37,6 +37,8 @@ internal static class RetailKeys
 
     /// <summary>The pick kinds <see cref="PickFromWrite"/> gives: a passive or treasure offer, a loot offer, a shrine offer (TRL map §B.3).</summary>
     internal const string PickTreasure = "treasure", PickLoot = "loot", PickShrine = "shrine";
+    /// <summary>Commander Bolan's reward offer (the Heist, RetailRun.PickReward); Task 15 maps the client's write onto it.</summary>
+    internal const string PickReward = "reward";
 
     /// <summary>Map §E: NEXT_BOSS_FIGHT is read at the wing's sorted unlock index; every slot names the next boss.</summary>
     internal const int NextBossSlots = 8;

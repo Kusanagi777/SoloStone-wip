@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using SabberStoneCore.CardSets.DungeonRun;
+using SabberStoneCore.Model;
 
 // c-retail-dal: the retail Dalaran Heist (DALARAN 438, Normal mode 5 and Heroic mode 7) rules, data and saves, headless
 // (plan docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md).
@@ -13,6 +15,11 @@ using System.Text.Json;
 //        and the LOOT, GIL and TRL files are byte for byte the branch base's
 //   RD3  boss decks per level and mode (Task 4): RetailRun.DrawLevelDeck's sizes, limits, modes, order and repeatability for
 //        every boss, mode, level and seeds 1-200, every pool card drawn, the named sizes, and BossDeckFor's Heist branch
+//   RD4  chapter and Heroic runs and their match plans (Task 8): NewHeistRun, the boss draw, Health, Mana, px powers, global
+//        rules, Bolan's plan, the store round trip and Unplayable
+//   RD5  picks, Bolan's reward and the tie retry (Task 9)
+//   RD6  Bob's tavern visits in the run (Task 10): when, host, boards, hand, the stored visit, its plan and its result
+//   RD7  progress, unlock ladders, anomaly, crowns and rewards (Task 11)
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string dalJson = R("retail-adventures/dal-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -419,6 +426,583 @@ Guard("RD3", () =>
     var bolan = new RetailRunState { Adventure = d.Id, Seed = 41, Wins = 7, Bosses = Enumerable.Repeat(d.Bolan.Encounter, 12).ToList() };
     Check("RD3.4 BossDeckFor gives the current boss's level deck in the run's mode from the run seed's boss-deck stream and round; Bolan's is empty",
         wrongRun.Count == 0 && rules.BossDeckFor(bolan).Count == 0, string.Join(",", wrongRun.Take(6)) + "; Bolan " + rules.BossDeckFor(bolan).Count);
+});
+
+// ------------------------------------------------------------ shared helpers of RD4-RD7 (Tasks 8-11)
+RetailRun Rules() => new RetailRun(Load(), new DungeonRun(shared));
+RetailClass Row(RetailAdventureData d, string cls) => d.FindClass(cls);
+string Basic(RetailAdventureData d, string cls) => Row(d, cls).Power;
+int Deck1(RetailAdventureData d, string cls) => Row(d, cls).Decks[0].DeckId;
+RetailRunState Heist(RetailRun r, string cls = "MAGE", int chapter = 1, bool heroic = false, string anomaly = null, long seed = 7) =>
+    r.NewHeistRun(cls, chapter, Deck1(r.Data, cls), Basic(r.Data, cls), heroic, anomaly, seed);
+RunMatchResult Result(params RunEdit[] edits)
+{
+    var res = new RunMatchResult();
+    foreach (var e in edits) res.Add(e);
+    return res;
+}
+RunEdit Ed(string op, int slot, string card) => new RunEdit(op, slot, card);
+// Wins the current boss fight (a tavern visit when one is next: End Turn with no edits) and takes offer 0 of every open pick.
+void WinAndPick(RetailRun r, RetailRunState s, RunMatchResult res = null)
+{
+    r.BeginMatch(s);
+    r.RecordOutcome(s, DungeonRunOutcome.Win, res);
+    if (s.Phase != RetailPhase.Picks) return;
+    if (s.PendingReward != null) r.PickReward(s, 0);
+    if (s.PendingTreasure != null) r.PickTreasure(s, 0);
+    if (s.PendingLoot.Count > 0) r.PickLoot(s, 0);
+}
+string Xml(RetailAdventureSave save) => RetailAdventureStore.Text(save);
+RetailAdventureSave SaveOf(RetailRunState s, string adventure = "DALARAN", int mode = 5) =>
+    new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = adventure, Mode = mode, Run = s } } };
+RetailRunState RoundTrip(RetailRunState s) => RetailAdventureStore.Clone(SaveOf(s)).Adventures[0].Run;
+
+// ------------------------------------------------------------ RD4 chapter and Heroic runs and their match plans (Task 8)
+Guard("RD4", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+    // RD4.1 every class, chapter and deck: hero, power (each of the class's powers), cards in order, chapter, mode.
+    var bad = new List<string>();
+    foreach (var cls in classes)
+        foreach (var ch in d.Chapters)
+            foreach (var deck in Row(d, cls).Decks)
+            {
+                var s = r.NewHeistRun(cls, ch.Chapter, deck.DeckId, Row(d, cls).Powers[ch.Chapter % Row(d, cls).Powers.Count].Power, false, null, 11);
+                string at = cls + " ch" + ch.Chapter + " deck " + deck.DeckId;
+                if (s.Hero != Row(d, cls).Hero || s.Power != Row(d, cls).Powers[ch.Chapter % Row(d, cls).Powers.Count].Power || s.Chapter != ch.Chapter || s.Heroic || s.DeckId != deck.DeckId) bad.Add(at + ": hero/power/chapter");
+                if (deck.Generator == null ? !s.Deck.SequenceEqual(deck.Cards) : s.Deck.Count != 10 || s.Deck.Distinct().Count() != 10
+                    || !s.Deck.SequenceEqual(r.NewHeistRun(cls, ch.Chapter, deck.DeckId, Basic(d, cls), true, null, 11).Deck)) bad.Add(at + ": deck " + string.Join(",", s.Deck));
+            }
+    bool throws(Action a) { try { a(); return false; } catch (ArgumentException) { return true; } }
+    Check("RD4.1 NewHeistRun for every class, chapter, deck and power: the guest hero, the power, deck 1-3's cards in order (Random: 10 distinct, the same in both modes for a seed), the chapter; an unknown deck, power, chapter or anomaly throws",
+        bad.Count == 0 && throws(() => r.NewHeistRun("MAGE", 1, 1999, Basic(d, "MAGE"), false, null, 1)) && throws(() => r.NewHeistRun("MAGE", 1, Deck1(d, "MAGE"), "CS2_017", false, null, 1))
+            && throws(() => r.NewHeistRun("MAGE", 6, Deck1(d, "MAGE"), Basic(d, "MAGE"), false, null, 1)) && throws(() => r.NewHeistRun("MAGE", 1, Deck1(d, "MAGE"), Basic(d, "MAGE"), false, "DALA_857", 1))
+            && r.NewHeistRun("MAGE", 1, Deck1(d, "MAGE"), Row(d, "MAGE").ClientPower ?? Basic(d, "MAGE"), false, null, 1).Power == Basic(d, "MAGE"),
+        bad.Count + ": " + string.Join(" | ", bad.Take(4)));
+
+    // RD4.2 the boss draw over seeds 1-500 per chapter.
+    var drawBad = new List<string>();
+    var seen = new HashSet<string>();
+    foreach (var ch in d.Chapters)
+        for (int seed = 1; seed <= 500; seed++)
+        {
+            RetailRunState s;
+            try { s = r.NewHeistRun("PRIEST", ch.Chapter, Deck1(d, "PRIEST"), Basic(d, "PRIEST"), false, null, seed); }
+            catch (Exception e) { drawBad.Add("ch" + ch.Chapter + " seed " + seed + ": " + e.Message); continue; }
+            if (s.Bosses.Count != ch.Rounds) drawBad.Add("ch" + ch.Chapter + " seed " + seed + ": " + s.Bosses.Count + " bosses");
+            if (s.Bosses.Select(r.BossOf).Distinct().Count() != s.Bosses.Count) drawBad.Add("ch" + ch.Chapter + " seed " + seed + ": a boss twice");
+            for (int i = 0; i < s.Bosses.Count; i++)
+            {
+                if (!ch.Levels[i + 1].Contains(s.Bosses[i])) drawBad.Add("ch" + ch.Chapter + " seed " + seed + " round " + (i + 1) + ": " + s.Bosses[i]);
+                seen.Add(ch.Chapter + "/" + (i + 1) + "/" + s.Bosses[i]);
+            }
+        }
+    var never = d.Chapters.SelectMany(ch => ch.Levels.SelectMany(l => l.Value.Select(id => ch.Chapter + "/" + l.Key + "/" + id))).Where(x => !seen.Contains(x)).ToList();
+    var finals = r.NewHeistRun("PRIEST", 5, Deck1(d, "PRIEST"), Basic(d, "PRIEST"), false, null, 3).Bosses.Skip(8).ToList();
+    Check("RD4.2 seeds 1-500 x five chapters: 8 bosses (12 in Chapter V), each from its round's level pool, no boss twice; rounds 9-12 Norroa, Vargoth, Kalecgos, Khadgar; every pool boss drawn at each of its levels for some seed",
+        drawBad.Count == 0 && never.Count == 0 && finals.SequenceEqual(new[] { "dala_43_norroa", "dala_67_vargoth", "dala_69_kalec", "dala_60_khadgar" }),
+        drawBad.Count + ": " + string.Join(" | ", drawBad.Take(3)) + "; never drawn " + never.Count + ": " + string.Join(",", never.Take(8)));
+
+    // RD4.3 / RD4.4 Health and Mana by round.
+    var s5 = Heist(r, chapter: 5);
+    var health = new List<int>();
+    var mana = new List<int>();
+    for (int w = 0; w < 12; w++) { s5.Wins = w; health.Add(r.HeroHealth(s5)); mana.Add(r.BossManaBonus(s5)); }
+    var s1 = Heist(r, chapter: 1);
+    var health1 = Enumerable.Range(0, 8).Select(w => { s1.Wins = w; return r.HeroHealth(s1); }).ToList();
+    Check("RD4.3 HeroHealth 10, 15 ... 45 over chapter I's 8 rounds, up to 65 in Chapter V round 12 (owner Q4, Q13); HealthBonus adds",
+        health1.SequenceEqual(Enumerable.Range(0, 8).Select(w => 10 + 5 * w)) && health.Last() == 65 && health.SequenceEqual(Enumerable.Range(0, 12).Select(w => 10 + 5 * w))
+            && new Func<bool>(() => { s5.HealthBonus = 5; bool ok = r.HeroHealth(s5) == 70; s5.HealthBonus = 0; return ok; })(),
+        string.Join(",", health));
+    Check("RD4.4 boss Mana bonus 0 in rounds 1-5, 1 / 2 / 3 in rounds 6 / 7 / 8, 3 in rounds 9-12", mana.SequenceEqual(new[] { 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 3 }), string.Join(",", mana));
+
+    // RD4.5 printed boss Health in both modes.
+    int HealthOf(string boss, bool heroic, int round)
+    {
+        var s = Heist(r, chapter: 5, heroic: heroic);
+        s.Bosses[round - 1] = boss;
+        s.Wins = round - 1;
+        return r.BuildPlan(s).BossHealth;
+    }
+    // The plan's "Kazamon 40" is not the client's: DALA_BOSS_72h's HEALTH is 30 (CardDefs); The Rat King's 10 is the printed exception.
+    Check("RD4.5 boss Health is the printed card in both modes (owner Q1, Q9): Kazamon 30 (DALA_BOSS_72h), The Rat King 10 (DALA_BOSS_30h)",
+        HealthOf("dala_72_kazamon", false, 5) == 30 && HealthOf("dala_72_kazamon", true, 5) == 30 && HealthOf("dala_30_rat_king", false, 2) == 10 && HealthOf("dala_30_rat_king", true, 2) == 10,
+        $"Kazamon {HealthOf("dala_72_kazamon", false, 5)}/{HealthOf("dala_72_kazamon", true, 5)}, Rat King {HealthOf("dala_30_rat_king", false, 2)}/{HealthOf("dala_30_rat_king", true, 2)}");
+
+    // RD4.6-RD4.8 Heroic plans.
+    RunMatchPlan PlanAt(string boss, bool heroic, int round = 1, int chapter = 1, string anomaly = null)
+    {
+        var s = Heist(r, chapter: chapter, heroic: heroic, anomaly: anomaly);
+        s.Bosses[round - 1] = boss;
+        s.Wins = round - 1;
+        return r.BuildPlan(s);
+    }
+    var pxBad = new List<string>();
+    // Each boss at its first level of the first chapter that has it (a level deck has sizes only for its own levels).
+    var firstAt = new Dictionary<string, (int Chapter, int Round)>(StringComparer.Ordinal);
+    foreach (var ch in d.Chapters)
+        foreach (var level in ch.Levels.OrderBy(x => x.Key))
+            foreach (var id in level.Value)
+                if (!firstAt.ContainsKey(id)) firstAt[id] = (ch.Chapter, level.Key);
+    foreach (var (boss, ld) in d.LevelDecks)
+    {
+        string normalPower = shared.Bosses.First(b => b.Id == boss).Power;
+        var (bc, br) = firstAt[boss];
+        var h = PlanAt(boss, true, br, bc);
+        var n = PlanAt(boss, false, br, bc);
+        var hs = Heist(r, chapter: bc, heroic: true); hs.Bosses[br - 1] = boss; hs.Wins = br - 1;
+        bool hasPx = d.Heroic.BossPowers.TryGetValue(boss, out string px);
+        if (h.BossHeroPowerId != (hasPx ? px : normalPower)) pxBad.Add(boss + " Heroic power " + h.BossHeroPowerId);
+        if (n.BossHeroPowerId != normalPower) pxBad.Add(boss + " Normal power " + n.BossHeroPowerId);
+        if (!h.BossDeck.Select(c => c.Id).SequenceEqual(RetailRun.DrawLevelDeck(ld, d.LevelSizes, true, br, StableSeed.Derive(hs.Seed, RetailRun.BossDeckStream, br)))) pxBad.Add(boss + " Heroic deck");
+    }
+    Check("RD4.6 a Heroic run's plan has the boss's px power and its Heroic level deck (DrawLevelDeck heroic: true)", pxBad.All(x => !x.Contains("Heroic")), string.Join(" | ", pxBad.Take(4)));
+    Check("RD4.7 a Normal run's plan never has a px power", pxBad.All(x => !x.Contains("Normal")), string.Join(" | ", pxBad.Take(4)));
+    Check("RD4.8 a Heroic boss without a px power (Whirt, Kaye, ...) keeps its Normal power", PlanAt("dala_21_whirt", true, firstAt["dala_21_whirt"].Round, firstAt["dala_21_whirt"].Chapter).BossHeroPowerId == shared.Bosses.First(b => b.Id == "dala_21_whirt").Power);
+    var g1 = PlanAt("dala_16_wendy", false).GlobalRules.ToList();
+    var g1a = PlanAt("dala_16_wendy", false, anomaly: "DALA_851").GlobalRules.ToList();
+    var g5 = PlanAt("dala_16_wendy", false, chapter: 5).GlobalRules.ToList();
+    var g5a = PlanAt("dala_16_wendy", false, chapter: 5, anomaly: "DALA_867").GlobalRules.ToList();
+    var twists = d.Chapters.Where(c => c.Chapter < 5).Select(c => { var s = Heist(r, chapter: c.Chapter); return string.Join(",", r.BuildPlan(s).GlobalRules) == c.Twist; }).ToList();
+    Check("RD4.9 GlobalRules = [the chapter's twist] or [twist, anomaly] (chapters I-IV); Chapter V's DALA_830 The Finale is the run's four extra rounds, no match rule: [] or [anomaly]",
+        g1.SequenceEqual(new[] { "DALA_829" }) && g1a.SequenceEqual(new[] { "DALA_829", "DALA_851" }) && g5.Count == 0 && g5a.SequenceEqual(new[] { "DALA_867" }) && twists.All(x => x),
+        string.Join(",", g1) + " / " + string.Join(",", g1a) + " / " + string.Join(",", g5) + " / " + string.Join(",", g5a));
+    var p1 = PlanAt("dala_16_wendy", false);
+    Check("RD4.10 NoCoin; the plan counts the run class's two counters, carries the round and no deck slots without mods",
+        p1.NoCoin && p1.Counters.SequenceEqual(Row(d, "MAGE").Powers.Where(p => p.Counter != null).Select(p => p.Counter)) && p1.Round == 1 && p1.PlayerDeckSlots == null,
+        string.Join(",", p1.Counters));
+
+    // RD4.11 Bolan's plan.
+    var bs = Heist(r, chapter: 5);
+    bs.Bosses[4] = d.Bolan.Encounter; bs.Wins = 4;
+    var bp = r.BuildPlan(bs);
+    var cfg = new SabberStoneCore.Config.GameConfig();
+    DungeonRunSetup.Configure(cfg, bp);
+    Check("RD4.11 Bolan's plan: DALA_BOSS_75h with A Quest!, empty deck, the five quests of the data, Immune, 30 Health; it configures, and the stored run is playable",
+        bp.BossHero.Id == "DALA_BOSS_75h" && bp.BossHeroPowerId == "DALA_BOSS_75p" && bp.BossDeck.Count == 0 && bp.BossQuests.Count == 5 && bp.BossImmune && bp.BossHealth == 30
+            && bp.BossQuests.Select(q => q.Enchantment).SequenceEqual(d.Bolan.Quests.Select(q => q.Enchantment)) && bp.BossQuests.Any(q => q.Schedule.Any(x => x.PlayerSide)) && r.Unplayable(bs) == null,
+        $"{bp.BossHero.Id} {bp.BossHeroPowerId} deck {bp.BossDeck.Count} quests {bp.BossQuests.Count} immune {bp.BossImmune} health {bp.BossHealth}; {r.Unplayable(bs)}");
+
+    // RD4.12 store round trip; LOOT, GIL and TRL saves carry none of the new members.
+    var rt = Heist(r, chapter: 3, heroic: true, anomaly: "DALA_855");
+    rt.DeckMods.Add(new RetailDeckMod { Slot = 2, Enchantment = "DALA_908e" });
+    rt.DeckMods.Add(new RetailDeckMod { Slot = 2, Enchantment = "DALA_913e" });
+    rt.Opening.Add(4);
+    rt.HealthBonus = 10;
+    var back = RoundTrip(rt);
+    string text = Xml(SaveOf(rt));
+    var lootRules = new RetailRun(RetailAdventureData.Parse(lootJson, bucketsJson), new DungeonRun(shared));
+    var gilRules = new RetailRun(RetailAdventureData.Parse(gilJson, bucketsJson), new DungeonRun(shared));
+    var trlRules = new RetailRun(RetailAdventureData.Parse(trlJson, bucketsJson), new DungeonRun(shared));
+    var others = new List<string>
+    {
+        Xml(SaveOf(lootRules.NewRun("MAGE", 5), "LOOT", lootRules.Data.ModeId)), Xml(SaveOf(gilRules.NewRun(gilRules.Data.Classes[0].Class, 5), "GIL", gilRules.Data.ModeId)),
+        Xml(SaveOf(trlRules.NewShrineRun(trlRules.Data.Shrines[0].Id, 5), "TRL", trlRules.Data.ModeId)),
+    };
+    string[] names = { "Chapter=", "Anomaly=", "DeckId=", "<DeckMods", "<Opening", "HealthBonus=", "<PendingReward", "<Tavern", "<TavernsDone", "Heroic=" };
+    var leaks = others.SelectMany(x => names.Where(x.Contains)).Distinct().ToList();
+    var ps = r.BuildPlan(back);
+    Check("RD4.12 a store round trip keeps chapter, Heroic, anomaly, deck id, mods (two on one slot), opening and Health bonus, and the plan's slots carry them (DALA_905e on the opening slot); a LOOT, GIL and TRL run's XML has none of the new members",
+        Xml(SaveOf(back)) == text && back.Chapter == 3 && back.Heroic && back.Anomaly == "DALA_855" && back.DeckMods.Count == 2 && back.Opening.SequenceEqual(new[] { 4 }) && back.HealthBonus == 10
+            && ps.PlayerDeckSlots[2].Mods.SequenceEqual(new[] { "DALA_908e", "DALA_913e" }) && ps.PlayerDeckSlots[4].Opening && ps.PlayerDeckSlots[4].Mods.Contains("DALA_905e")
+            && ps.PlayerHeroHealth == 20 && leaks.Count == 0,
+        "leaks " + string.Join(",", leaks));
+    var u1 = Heist(r); u1.Chapter = 9;
+    var u2 = lootRules.NewRun("MAGE", 5); u2.Heroic = true;
+    var u3 = Heist(r); u3.DeckMods.Add(new RetailDeckMod { Slot = u3.Deck.Count, Enchantment = "DALA_908e" });
+    Check("RD4.13 Unplayable refuses an unknown chapter, a Heroic run of data without Heroic, a mod on a slot outside the deck; a fresh run of every chapter and mode is playable",
+        r.Unplayable(u1) != null && lootRules.Unplayable(u2) != null && r.Unplayable(u3) != null
+            && d.Chapters.All(c => r.Unplayable(Heist(r, chapter: c.Chapter)) == null && r.Unplayable(Heist(r, chapter: c.Chapter, heroic: true)) == null),
+        r.Unplayable(u1) + " | " + lootRules.Unplayable(u2) + " | " + r.Unplayable(u3));
+});
+
+// ------------------------------------------------------------ RD5 picks, Bolan's reward and the tie retry (Task 9)
+Guard("RD5", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+    var lootAfter = new List<string>();
+    var kinds = new List<string>();
+    var bad = new List<string>();
+    foreach (int chapter in new[] { 1, 5 })
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            var s = Heist(r, cls: classes[seed % 9], chapter: chapter, seed: seed);
+            var kind = new List<string>();
+            while (s.Active)
+            {
+                if (s.Tavern != null) { r.BeginMatch(s); r.RecordOutcome(s, DungeonRunOutcome.Win, null); continue; }
+                r.BeginMatch(s);
+                r.RecordOutcome(s, DungeonRunOutcome.Win, null);
+                if (!s.Active) break;
+                if (s.PendingLoot.Count != 3) bad.Add(chapter + "/" + seed + " after " + s.Wins + ": " + s.PendingLoot.Count + " loot offers");
+                if (s.PendingLoot.Select(b => b.Title).Distinct().Count() != s.PendingLoot.Count || s.PendingLoot.Any(b => b.Cards.Count != 3)
+                    || s.PendingLoot.Any(b => d.BucketsOf(s.Class).All(x => x.Title != b.Title))) bad.Add(chapter + "/" + seed + " after " + s.Wins + ": buckets");
+                if (s.PendingReward != null) r.PickReward(s, 0);
+                kind.Add(s.Wins + ":" + (s.PendingTreasure?.Kind ?? "-"));
+                if (s.PendingTreasure != null)
+                {
+                    var o = s.PendingTreasure.Offered;
+                    if (o.Count != 3 || o.Distinct().Count() != 3 || o.Any(id => s.Passives.Contains(id) || s.Treasures.Contains(id))) bad.Add(chapter + "/" + seed + " after " + s.Wins + ": offer " + string.Join(",", o));
+                    int deck = s.Deck.Count;
+                    string id = o[seed % 3];
+                    r.PickTreasure(s, seed % 3);
+                    bool card = d.FindTreasureEntry(id).Card;
+                    if (card ? s.Deck.Count != deck + 1 || s.Deck.Count(x => x == id) != 1 || !s.Treasures.Contains(id) : !s.Passives.Contains(id) || s.Deck.Count != deck)
+                        bad.Add(chapter + "/" + seed + ": " + id + " taken wrong");
+                }
+                r.PickLoot(s, seed % 3);
+            }
+            if (s.Phase != RetailPhase.Won) bad.Add(chapter + "/" + seed + ": ended " + s.Phase);
+            kinds.Add(chapter + ":" + string.Join(" ", kind));
+        }
+    string want1 = "1:1:passive 2:- 3:treasure 4:- 5:passive 6:- 7:treasure";
+    string want5 = "5:1:passive 2:- 3:treasure 4:- 5:passive 6:- 7:treasure 8:treasure 9:treasure 10:treasure 11:treasure";
+    Check("RD5.1 a loot offer after wins 1-7 (Chapter V 1-11), none after the last (the run is won); RD5.2 three distinct buckets of the run class, three cards each",
+        bad.All(x => !x.Contains("loot") && !x.Contains("buckets") && !x.Contains("ended")), string.Join(" | ", bad.Take(4)));
+    Check("RD5.3 passives after 1 and 5, treasures after 3 and 7, and in Chapter V after 8-11; never after 8 in chapters I-IV",
+        kinds.Where(k => k.StartsWith("1:")).All(k => k == want1) && kinds.Where(k => k.StartsWith("5:")).All(k => k == want5), kinds.FirstOrDefault(k => k != want1 && k != want5) ?? "");
+    Check("RD5.4 / RD5.6 three distinct unowned options each; a treasure taken joins the deck once, a passive is held", bad.All(x => !x.Contains("offer") && !x.Contains("taken")), string.Join(" | ", bad.Take(4)));
+    // RD5.5 Wondrous Wisdomball is in the passive pool (owner 2026-12-06 O5: NO to "stays out"; the plan's "never" is superseded).
+    bool offered740 = false, held740 = false;
+    for (int seed = 1; seed <= 300 && !held740; seed++)
+    {
+        var s = Heist(r, seed: seed);
+        WinAndPick(r, s);
+        var t = d.Picks.First(p => p.AfterRound == 1);
+        var o = r.DrawTreasures(s, t);
+        if (!o.Contains("DALA_740")) continue;
+        offered740 = true;
+        var s2 = Heist(r, seed: seed);
+        r.BeginMatch(s2); r.RecordOutcome(s2, DungeonRunOutcome.Win, null);
+        if (s2.PendingTreasure.Offered.Contains("DALA_740")) { r.PickTreasure(s2, s2.PendingTreasure.Offered.IndexOf("DALA_740")); r.PickLoot(s2, 0); held740 = s2.Passives.Contains("DALA_740") && !s2.Deck.Contains("DALA_740") && r.Unplayable(s2) == null && r.BuildPlan(s2).PlayerTreasures.Contains("DALA_740"); }
+    }
+    Check("RD5.5 DALA_740 Wondrous Wisdomball is offered as a passive (owner 2026-12-06: in the pool of 29) and, taken, is held as a passive treasure of the plan", offered740 && held740);
+
+    // RD5.7-RD5.10 Bolan.
+    RetailRunState AtBolan(int seed, int round = 5)
+    {
+        var s = Heist(r, cls: "WARRIOR", chapter: 5, seed: seed);
+        s.Bosses[round - 1] = d.Bolan.Encounter;
+        s.Wins = round - 1;
+        return s;
+    }
+    var rewardBad = new List<string>();
+    var rewardSeen = new HashSet<string>();
+    for (int seed = 1; seed <= 200; seed++)
+    {
+        var s = AtBolan(seed);
+        r.BeginMatch(s); r.RecordOutcome(s, DungeonRunOutcome.Win, null);
+        var o = s.PendingReward?.Offered ?? new List<string>();
+        rewardSeen.UnionWith(o);
+        if (s.PendingReward?.Kind != "reward" || o.Count != 3 || o.Distinct().Count() != 3 || o.Any(id => !d.Bolan.Rewards.Contains(id))) rewardBad.Add(seed + ": " + string.Join(",", o));
+    }
+    var owning = AtBolan(3);
+    foreach (string id in d.Bolan.Rewards.Take(9)) { owning.Deck.Add(id); owning.Treasures.Add(id); }
+    r.BeginMatch(owning); r.RecordOutcome(owning, DungeonRunOutcome.Win, null);
+    Check("RD5.7 a won Bolan fight opens PendingReward: 3 distinct of the 11 (each drawn over seeds 1-200), none owned; a run owning 9 of them is offered the other 2",
+        rewardBad.Count == 0 && rewardSeen.Count == 11 && owning.PendingReward.Offered.OrderBy(x => x).SequenceEqual(d.Bolan.Rewards.Skip(9).OrderBy(x => x)),
+        string.Join(" | ", rewardBad.Take(3)) + "; seen " + rewardSeen.Count + "; owning " + string.Join(",", owning.PendingReward?.Offered ?? new List<string>()));
+    var b5 = AtBolan(9);
+    r.BeginMatch(b5); r.RecordOutcome(b5, DungeonRunOutcome.Win, null);
+    var saved = RoundTrip(b5);
+    bool firstRefused = false;
+    try { r.PickTreasure(b5, 0); } catch (InvalidOperationException) { firstRefused = true; }
+    string reward = b5.PendingReward.Offered[1];
+    r.PickReward(b5, 1);
+    bool order = firstRefused && b5.Deck.Contains(reward) && b5.Treasures.Contains(reward) && b5.Phase == RetailPhase.Picks && b5.PendingTreasure?.Kind == "passive" && b5.PendingLoot.Count == 3;
+    r.PickTreasure(b5, 0); r.PickLoot(b5, 0);
+    Check("RD5.8 the reward is picked first (a treasure pick before it is refused), then the round's passive (round 5) and bundle", order && b5.Phase == RetailPhase.PreMatch);
+    Check("RD5.9 a store round trip during the reward offer shows the same three", saved.PendingReward != null && saved.PendingReward.Offered.SequenceEqual(AtBolanOffer()) && saved.Phase == RetailPhase.Picks);
+    List<string> AtBolanOffer() { var s = AtBolan(9); r.BeginMatch(s); r.RecordOutcome(s, DungeonRunOutcome.Win, null); return s.PendingReward.Offered; }
+    var lost = AtBolan(4, 6);
+    r.BeginMatch(lost); r.RecordOutcome(lost, DungeonRunOutcome.Loss, null);
+    Check("RD5.10 a Turtle-failed Bolan fight (outcome Loss) ends the run, LostTo Bolan, no reward", lost.Phase == RetailPhase.Lost && lost.LostTo == d.Bolan.Encounter && lost.PendingReward == null);
+
+    // RD5.11 / RD5.12 ties in round 12.
+    var tie = Heist(r, cls: "ROGUE", chapter: 5, seed: 31);
+    tie.Wins = 11;
+    var rec = new RetailAdventureRecord { Adventure = "DALARAN", Mode = 5, Run = tie };
+    var deckBefore = r.BossDeckFor(tie).ToList();
+    int hp = r.HeroHealth(tie);
+    var seeds = new List<int> { RetailRun.MatchSeed(tie) };
+    bool same = true;
+    for (int k = 1; k <= 10; k++)
+    {
+        r.BeginMatch(tie);
+        var f = RetailProgressRules.RecordFight(r, rec, DungeonRunOutcome.Tie, null, null, null);
+        same &= tie.Wins == 11 && r.HeroHealth(tie) == hp && r.CurrentBoss(tie) == "dala_60_khadgar" && r.BossDeckFor(tie).SequenceEqual(deckBefore) && tie.Phase == RetailPhase.PreMatch
+            && tie.TieIndex == k && !f.RunEnded && f.Grants.Count == 0;
+        seeds.Add(RetailRun.MatchSeed(tie));
+    }
+    Check("RD5.11 a tie in round 12 keeps Wins, Health (65), Khadgar, BossDeckFor (40 cards) and PreMatch, and records nothing", same && deckBefore.Count == 40 && hp == 65
+        && rec.Progress.BossWins.Count == 0 && rec.Progress.ChaptersWon.Count == 0 && rec.Progress.Owed.Count == 0, "deck " + deckBefore.Count + ", hp " + hp);
+    Check("RD5.12 ten ties in a row are retries, each with a new TieIndex and match seed (reshuffle)", seeds.Distinct().Count() == 11, string.Join(",", seeds));
+});
+
+// ------------------------------------------------------------ RD6 tavern visits in the run (Task 10)
+Guard("RD6", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+    var t = d.Tavern;
+    // RD6.1 when visits open.
+    var bad = new List<string>();
+    for (int seed = 1; seed <= 30; seed++)
+    {
+        var s = Heist(r, cls: classes[seed % 9], chapter: seed % 5 + 1, seed: seed);
+        var at = new List<int>();
+        while (s.Active)
+        {
+            if (s.Tavern != null)
+            {
+                if (s.Phase != RetailPhase.PreMatch || s.PendingLoot.Count > 0 || s.PendingTreasure != null) bad.Add(seed + ": a visit before the picks");
+                at.Add(s.Tavern.AfterRound);
+                if (s.Tavern.AfterRound != s.Wins) bad.Add(seed + ": visit " + s.Tavern.AfterRound + " at " + s.Wins);
+                r.BeginMatch(s); r.RecordOutcome(s, DungeonRunOutcome.Win, null);
+                if (s.Tavern != null) bad.Add(seed + ": a second visit after " + s.Wins);
+                continue;
+            }
+            WinAndPick(r, s);
+        }
+        if (!at.SequenceEqual(new[] { 3, 5 }) || !s.TavernsDone.SequenceEqual(new[] { 3, 5 })) bad.Add(seed + ": visits after " + string.Join(",", at));
+    }
+    Check("RD6.1 a visit opens after wins 3 and 5, once each, after the round's picks (PreMatch, no offer open), never after other rounds", bad.Count == 0, string.Join(" | ", bad.Take(4)));
+
+    // RD6.2 Bartendotron's rate.
+    RetailRunState After(int wins, long seed, string cls = "HUNTER")
+    {
+        var s = Heist(r, cls: cls, seed: seed);
+        s.Wins = wins;
+        return s;
+    }
+    int tron3 = 0, tron5 = 0, both = 0;
+    const int N = 5000;
+    var poolBad = new List<string>();
+    var hostPool = new HashSet<string>(r.TavernHostPool(After(3, 1)));
+    var mechs = new HashSet<string>(r.MechPool());
+    for (int seed = 1; seed <= N; seed++)
+    {
+        var s = After(3, seed);
+        var v3 = r.DrawTavernVisit(s);
+        s.Wins = 5;
+        var v5 = r.DrawTavernVisit(s);
+        bool a = v3.Host == t.Bartendotron.Hero, b = v5.Host == t.Bartendotron.Hero;
+        tron3 += a ? 1 : 0; tron5 += b ? 1 : 0; both += a && b ? 1 : 0;
+        foreach (var (v, rare) in new[] { (v3, a), (v5, b) })
+        {
+            if (v.HostMinions.Count != 4 || v.HostMinions.Distinct().Count() != 4) poolBad.Add(seed + ": host minions " + string.Join(",", v.HostMinions));
+            if (rare ? v.HostMinions.Any(id => !mechs.Contains(id) || !Cards.FromId(id).IsRace(SabberStoneCore.Enums.Race.MECHANICAL)) : v.HostMinions.Any(id => !hostPool.Contains(id)))
+                poolBad.Add(seed + ": " + v.Host + " minions " + string.Join(",", v.HostMinions));
+            if (!(rare ? t.Bartendotron : t.Bob).Names.Contains(v.Name)) poolBad.Add(seed + ": name " + v.Name);
+        }
+    }
+    double p3 = (double)tron3 / N, p5 = (double)tron5 / N;
+    Check("RD6.2 Bartendotron hosts within 10% +- 1.5% of visits after round 3 and after round 5 (seeds 1-5000), rolled per visit (both visits his for some seed)",
+        Math.Abs(p3 - 0.1) <= 0.015 && Math.Abs(p5 - 0.1) <= 0.015 && both > 0, $"{p3:F4} / {p5:F4}, both {both}");
+    var bobPool = r.TavernHostPool(After(3, 1));
+    Check("RD6.3 Bob's 4 distinct minions of the class pool (the combined tavern's minion pool, all minions, no cost cap), Bartendotron's 4 distinct Mechs; the names are the host's",
+        poolBad.Count == 0 && bobPool.Count >= 4 && bobPool.All(id => Cards.FromId(id).Type == SabberStoneCore.Enums.CardType.MINION) && mechs.Count >= 4 && bobPool.Any(id => Cards.FromId(id).Cost > 6),
+        string.Join(" | ", poolBad.Take(3)) + "; pool " + bobPool.Count + ", mechs " + mechs.Count);
+
+    // RD6.4 / RD6.5 the player's slots and the hand.
+    var slotBad = new List<string>();
+    var needs = t.Cards.ToDictionary(c => c.Id, c => c.Needs);
+    for (int seed = 1; seed <= 300; seed++)
+    {
+        var s = After(3, seed, classes[seed % 9]);
+        string treasure = d.TreasurePools["treasures"].First(x => x.Card).Id;
+        s.Deck.Add(treasure); s.Treasures.Add(treasure);
+        var v = r.DrawTavernVisit(s);
+        var minionSlots = Enumerable.Range(0, s.Deck.Count).Where(i => Cards.FromId(s.Deck[i]).Type == SabberStoneCore.Enums.CardType.MINION && s.Deck[i] != treasure).ToList();
+        if (v.PlayerSlots.Count != Math.Min(4, minionSlots.Count) || v.PlayerSlots.Distinct().Count() != v.PlayerSlots.Count || v.PlayerSlots.Any(i => !minionSlots.Contains(i)))
+            slotBad.Add(seed + ": slots " + string.Join(",", v.PlayerSlots));
+        if (v.Hand.Count != 4 || v.Hand.Distinct().Count() != 4 || v.Hand.Any(id => !needs.ContainsKey(id))) slotBad.Add(seed + ": hand " + string.Join(",", v.Hand));
+    }
+    var few = After(3, 5); few.Deck = new List<string> { "CS2_182", "CS2_029", "CS2_179", "CS2_024" };
+    var vf = r.DrawTavernVisit(few);
+    var none = After(3, 5); none.Deck = new List<string> { "CS2_029", "CS2_024", "CS2_023" };
+    var noSpell = After(3, 5); noSpell.Deck = new List<string> { "CS2_182", "CS2_179", "CS2_120", "CS2_172", "CS2_186" };
+    bool noneOk = Enumerable.Range(1, 50).All(k => { none.Seed = k; var v = r.DrawTavernVisit(none); return v.PlayerSlots.Count == 0 && v.Hand.All(id => needs[id] != "friendly-minion"); });
+    bool noSpellOk = Enumerable.Range(1, 50).All(k => { noSpell.Seed = k; var v = r.DrawTavernVisit(noSpell); return v.Hand.All(id => id != "DALA_911" && id != "DALA_914"); });
+    Check("RD6.4 the player's 4 distinct minion slots, never a treasure's; fewer minions: all of them; none: no friendly-minion card in the hand",
+        slotBad.All(x => !x.Contains("slots")) && vf.PlayerSlots.OrderBy(x => x).SequenceEqual(new[] { 0, 2 }) && noneOk, string.Join(" | ", slotBad.Take(3)) + "; few " + string.Join(",", vf.PlayerSlots));
+    Check("RD6.5 the hand is 4 distinct tavern cards; a deck with no spell never gets Kindle or The Upper Hand (F-1)", slotBad.All(x => !x.Contains("hand")) && noSpellOk);
+
+    // RD6.6 the stored visit and its plan.
+    var sv = Heist(r, cls: "PALADIN", seed: 77);
+    for (int w = 0; w < 3; w++) WinAndPick(r, sv);
+    var visit = sv.Tavern;
+    var back = RoundTrip(sv);
+    var plan = r.BuildPlan(back);
+    var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = 5, Shuffle = false, History = false, Logging = false, FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+    DungeonRunSetup.Configure(cfg, plan);
+    var game = new SabberStoneCore.Model.Game(cfg);
+    game.StartGame();
+    DungeonRunSetup.ApplyAfterStart(game, plan);
+    Check("RD6.6 a store round trip keeps the visit (host, name, boards, hand); its plan is the tavern's and starts a game with both boards, the hand and 2 Gold, no Coin",
+        visit != null && Xml(SaveOf(back)) == Xml(SaveOf(sv)) && plan.Tavern != null && plan.Tavern.Host.Id == visit.Host && plan.GlobalRules.Count == 0 && plan.Counters.Count == 0 && plan.PlayerTreasures.Count == 0
+            && game.Player1.BoardZone.Count == visit.PlayerSlots.Count && game.Player2.BoardZone.Count == visit.HostMinions.Count && game.Player1.HandZone.Count == visit.Hand.Count
+            && game.Player1.BaseMana == t.Gold && game.Player1.HandZone.All(x => x.Card.Id != "GAME_005") && r.Unplayable(back) == null,
+        $"visit {visit?.Host} {visit?.Name}; boards {game.Player1.BoardZone.Count}/{game.Player2.BoardZone.Count} hand {game.Player1.HandZone.Count} mana {game.Player1.BaseMana}");
+
+    // RD6.7-RD6.10 the visit's result.
+    RetailRunState AtVisit(long seed = 77)
+    {
+        var s = Heist(r, cls: "PALADIN", seed: seed);
+        for (int w = 0; w < 3; w++) WinAndPick(r, s);
+        return s;
+    }
+    var a7 = AtVisit();
+    var deck0 = a7.Deck.ToList();
+    r.BeginMatch(a7);
+    r.RecordOutcome(a7, DungeonRunOutcome.Win, Result(Ed(RunEdit.OpEnchant, 3, "DALA_908e"), Ed(RunEdit.OpRemove, 1, null), Ed(RunEdit.OpAdd, -1, "CS2_182"), Ed(RunEdit.OpAdd, -1, "CS2_200")));
+    var want = deck0.Where((x, i) => i != 1).Concat(new[] { "CS2_182", "CS2_200" }).ToList();
+    Check("RD6.7 [enchant@3:DALA_908e, remove@1, add:X, add:Y]: the buffed card moves to slot 2 with its mod, X and Y plain at the end; the visit is done",
+        a7.Deck.SequenceEqual(want) && a7.DeckMods.Count == 1 && a7.DeckMods[0].Slot == 2 && a7.DeckMods[0].Enchantment == "DALA_908e" && a7.Tavern == null && a7.TavernsDone.SequenceEqual(new[] { 3 })
+            && a7.Phase == RetailPhase.PreMatch && a7.Wins == 3,
+        string.Join(",", a7.DeckMods.Select(m => m.Slot + ":" + m.Enchantment)));
+    var a8 = AtVisit();
+    int hp8 = r.HeroHealth(a8);
+    var food = Result(); food.HealthBonus = 5;
+    r.BeginMatch(a8); r.RecordOutcome(a8, DungeonRunOutcome.Win, food);
+    int hpNext = r.HeroHealth(a8);
+    WinAndPick(r, a8);
+    Check("RD6.8 Good Food: HeroHealth +5 for the rest of the run (the next fight and later)", hpNext == hp8 + 5 && r.HeroHealth(a8) == hp8 + 10 && a8.HealthBonus == 5, $"{hp8} -> {hpNext} -> {r.HeroHealth(a8)}");
+    var a9 = AtVisit();
+    int n9 = a9.Deck.Count;
+    r.BeginMatch(a9);
+    r.RecordOutcome(a9, DungeonRunOutcome.Win, Result(Ed(RunEdit.OpAdd, -1, "CS2_182"), Ed(RunEdit.OpEnchant, n9, "DALA_906e"), Ed(RunEdit.OpOpening, 0, null), Ed(RunEdit.OpEnchant, 0, "DALA_913e")));
+    var bossPlan = r.BuildPlan(a9);
+    Check("RD6.9 the next boss plan's PlayerDeckSlots carry the mods (Round of Drinks' enchant on its add) and the opening flag with its marker",
+        bossPlan.Tavern == null && bossPlan.PlayerDeckSlots.Count == a9.Deck.Count && bossPlan.PlayerDeckSlots[n9].Mods.SequenceEqual(new[] { "DALA_906e" })
+            && bossPlan.PlayerDeckSlots[0].Opening && bossPlan.PlayerDeckSlots[0].Mods.SequenceEqual(new[] { "DALA_913e", "DALA_905e" }) && r.Unplayable(a9) == null,
+        string.Join(" ", bossPlan.PlayerDeckSlots?.Select((x, i) => i + ":" + string.Join("+", x.Mods)) ?? new string[0]));
+    var a10 = AtVisit();
+    int n10 = a10.Deck.Count;
+    r.BeginMatch(a10); r.RecordOutcome(a10, DungeonRunOutcome.Concede, Result(Ed(RunEdit.OpAdd, -1, "CS2_182")));
+    var f10 = AtVisit();
+    var fv = f10.Tavern;
+    r.BeginMatch(f10); r.RecordOutcome(f10, DungeonRunOutcome.Fault, Result(Ed(RunEdit.OpAdd, -1, "CS2_182")));
+    Check("RD6.10 a concede keeps the purchases and ends the visit; a fault keeps the visit (the same one) and changes nothing",
+        a10.Deck.Count == n10 + 1 && a10.Tavern == null && f10.Tavern == fv && f10.Deck.Count == n10 && f10.Phase == RetailPhase.PreMatch && f10.TavernsDone.Count == 0);
+    var a11 = AtVisit();
+    var rec = new RetailAdventureRecord { Adventure = "DALARAN", Mode = 5, Run = a11 };
+    var counted = Result(); counted.CounterValues = new Dictionary<string, int> { ["spells-cast"] = 3 };
+    r.BeginMatch(a11);
+    var fr = RetailProgressRules.RecordFight(r, rec, DungeonRunOutcome.Win, counted, null, null);
+    Check("RD6.11 the visit records no boss win, crown, counter or grant", rec.Progress.BossWins.Count == 0 && rec.Progress.Counters.Count == 0 && fr.Grants.Count == 0 && a11.Wins == 3 && !fr.RunEnded);
+});
+
+// ------------------------------------------------------------ RD7 progress, unlocks, anomaly and rewards (Task 11)
+Guard("RD7", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+    var save = new RetailAdventureSave();
+    var normal = save.For("DALARAN", d.ModeId);
+    var heroic = save.For("DALARAN", d.Heroic.ModeId);
+    // Plays a whole run of `chapter` on `rec` (every fight won through RecordFight), returning the grants.
+    List<RetailGrant> WinRun(RetailAdventureRecord rec, string cls, int chapter, bool isHeroic, long seed, RunMatchResult res = null)
+    {
+        rec.Run = Heist(r, cls: cls, chapter: chapter, heroic: isHeroic, seed: seed);
+        var grants = new List<RetailGrant>();
+        while (rec.Run.Active)
+        {
+            var s = rec.Run;
+            if (s.Phase == RetailPhase.Picks)
+            {
+                if (s.PendingReward != null) r.PickReward(s, 0);
+                if (s.PendingTreasure != null) r.PickTreasure(s, 0);
+                if (s.PendingLoot.Count > 0) r.PickLoot(s, 0);
+                continue;
+            }
+            r.BeginMatch(s);
+            grants.AddRange(RetailProgressRules.RecordFight(r, rec, DungeonRunOutcome.Win, res, null, "u").Grants);
+        }
+        return grants;
+    }
+    var g2 = WinRun(normal, "DRUID", 2, false, 5);
+    Check("RD7.1 a won Normal chapter-2 run: ChaptersWon [2], ChapterWins (2, DRUID) 1 (the hero's crown on chapter 2), 8 boss wins",
+        normal.Progress.ChaptersWon.SequenceEqual(new[] { 2 }) && normal.Progress.ChapterWinsOf(2, "DRUID") == 1 && normal.Progress.BossWinsOf("DRUID") == 8 && normal.Run.Phase == RetailPhase.Won);
+    Check("RD7.2 HeroicChapterOpen: chapter 2 open after the Normal win, chapter 3 not; every chapter with UnlockEverything",
+        RetailProgressRules.HeroicChapterOpen(normal.Progress, 2, false) && !RetailProgressRules.HeroicChapterOpen(normal.Progress, 3, false)
+            && !RetailProgressRules.HeroicChapterOpen(new RetailProgress(), 2, false) && d.Chapters.All(c => RetailProgressRules.HeroicChapterOpen(new RetailProgress(), c.Chapter, true)));
+    string normalBefore = Xml(new RetailAdventureSave { Adventures = { normal } });
+    var counted = Result(); counted.CounterValues = new Dictionary<string, int> { ["choose-one-played"] = 2, ["attack-gained"] = 3 };
+    var gh = WinRun(heroic, "DRUID", 2, true, 6, counted);
+    Check("RD7.3 Normal and Heroic records are separate: a Heroic chapter-2 win changes no Normal member and counts on the Heroic record only",
+        Xml(new RetailAdventureSave { Adventures = { normal } }) == normalBefore && heroic.Progress.ChaptersWon.SequenceEqual(new[] { 2 }) && heroic.Progress.BossWinsOf("DRUID") == 8
+            && heroic.Progress.CounterOf("choose-one-played") == 16 && normal.Progress.Counters.Count == 0 && gh.All(x => x.Kind != RetailGrant.KindOwed));
+    var druid = Row(d, "DRUID");
+    var p = new RetailProgress();
+    var open = new List<string>();
+    foreach (int wins in new[] { 0, 4, 5, 9, 10, 14, 15 })
+    {
+        p.BossWins = new List<RetailCount> { new RetailCount { Class = "DRUID", Count = wins } };
+        open.Add(wins + ":" + string.Join("", druid.Decks.Select(x => RetailProgressRules.DeckOpen(x, p, "DRUID", false) ? "1" : "0")));
+    }
+    Check("RD7.4 decks open at 5 / 10 / 15 boss wins of the class on the mode's record (deck 1 free); all with UnlockEverything",
+        string.Join(" ", open) == "0:1000 4:1000 5:1100 9:1100 10:1110 14:1110 15:1111" && druid.Decks.All(x => RetailProgressRules.DeckOpen(x, new RetailProgress(), "DRUID", true))
+            && !RetailProgressRules.DeckOpen(druid.Decks[1], p, "HUNTER", false), string.Join(" ", open));
+    var hp1 = druid.Powers[1]; var hp2 = druid.Powers[2];
+    var pc = new RetailProgress();
+    bool closed = !RetailProgressRules.PowerOpen(hp1, pc, false) && !RetailProgressRules.PowerOpen(hp2, pc, false) && RetailProgressRules.PowerOpen(druid.Powers[0], pc, false);
+    pc.Counters.Add(new RetailCount { Class = hp1.Counter, Count = hp1.Value - 1 });
+    bool below = !RetailProgressRules.PowerOpen(hp1, pc, false);
+    pc.Counters[0].Count = hp1.Value;
+    var huntPlan = r.BuildPlan(Heist(r, cls: "HUNTER"));
+    Check("RD7.5 powers open at their counter values (the basic power always; UnlockEverything all); a run's plan counts only its class's counters",
+        closed && below && RetailProgressRules.PowerOpen(hp1, pc, false) && !RetailProgressRules.PowerOpen(hp2, pc, false) && RetailProgressRules.PowerOpen(hp2, new RetailProgress(), true)
+            && huntPlan.Counters.SequenceEqual(Row(d, "HUNTER").Powers.Where(x => x.Counter != null).Select(x => x.Counter)) && !huntPlan.Counters.Contains(hp1.Counter),
+        string.Join(",", huntPlan.Counters));
+    Check("RD7.6 the first Normal win over round 5 of a chapter owes dal-ch<c>-ros once (a second run does not), a Heroic one never",
+        g2.Count(x => x.OwedId == "dal-ch2-ros") == 1 && normal.Progress.Owed.Count(o => o.Id == "dal-ch2-ros") == 1 && WinRun(normal, "MAGE", 2, false, 8).All(x => x.OwedId != "dal-ch2-ros")
+            && heroic.Progress.Owed.Count == 0, string.Join(",", normal.Progress.Owed.Select(o => o.Id)));
+    var all = new List<RetailGrant>();
+    foreach (int c in new[] { 1, 3, 4, 5 }) all.AddRange(WinRun(normal, "PRIEST", c, false, 20 + c));
+    var allH = new List<RetailGrant>();
+    foreach (int c in new[] { 1, 3, 4, 5 }) allH.AddRange(WinRun(heroic, "PRIEST", c, true, 30 + c));
+    var again = WinRun(normal, "PRIEST", 1, false, 40);
+    Check("RD7.7 the fifth distinct Normal chapter won grants card back 168 and owes the Golden Classic once; the fifth Heroic grants 169 on the Heroic record; neither twice",
+        all.Count(x => x.Kind == RetailGrant.KindCardBack && x.CardBackId == 168) == 1 && all.Count(x => x.OwedId == "dal-golden-classic") == 1 && normal.Progress.CardBackGranted
+            && allH.Count(x => x.Kind == RetailGrant.KindCardBack && x.CardBackId == 169) == 1 && allH.All(x => x.OwedId != "dal-golden-classic") && heroic.Progress.CardBackGranted
+            && again.All(x => x.Kind != RetailGrant.KindCardBack && x.OwedId != "dal-golden-classic") && normal.Progress.ChaptersWon.Count == 5,
+        string.Join(",", all.Select(x => x.Kind + ":" + (x.OwedId ?? x.CardBackId.ToString()))));
+    var zayle = RetailProgressRules.EnsureGranted(d, normal.Progress, "u");
+    Check("RD7.7a golden Zayle (owned-all-chapters, Open O10) is owed once, with its card",
+        zayle.Count == 1 && zayle[0].OwedId == "dal-golden-zayle" && normal.Progress.Owed.Single(o => o.Id == "dal-golden-zayle").Card == "DAL_800" && RetailProgressRules.EnsureGranted(d, normal.Progress).Count == 0);
+
+    // RD7.8-RD7.10 the anomaly.
+    var drawn = new HashSet<string>();
+    for (int seed = 1; seed <= 2000; seed++)
+    {
+        var pa = new RetailProgress { AnomalyOn = true };
+        RetailProgressRules.EnsureAnomaly(d, pa, seed);
+        drawn.Add(pa.AnomalyPreview);
+    }
+    var kept = new RetailProgress { AnomalyOn = true, AnomalyPreview = "DALA_866" };
+    RetailProgressRules.EnsureAnomaly(d, kept, 3);
+    var off = new RetailProgress();
+    RetailProgressRules.EnsureAnomaly(d, off, 3);
+    Check("RD7.8 EnsureAnomaly draws each of the 17 over seeds 1-2000, never DALA_857, keeps a stored preview, draws nothing with the toggle off",
+        drawn.Count == 17 && !drawn.Contains("DALA_857") && drawn.SetEquals(d.Anomaly.Pool) && kept.AnomalyPreview == "DALA_866" && off.AnomalyPreview == null, drawn.Count + "");
+    var loadout = new RetailHeistLoadout { Class = "SHAMAN", Chapter = 4, DeckId = Deck1(d, "SHAMAN"), Power = Row(d, "SHAMAN").Powers[0].ClientPower ?? Basic(d, "SHAMAN") };
+    var on = new RetailProgress { AnomalyOn = true, Loadout = loadout };
+    RetailProgressRules.EnsureAnomaly(d, on, 12);
+    string preview = on.AnomalyPreview;
+    var restarted = RetailAdventureStore.Clone(new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "DALARAN", Mode = 5, Progress = on } } }).Adventures[0].Progress;
+    var run = RetailProgressRules.StartHeistRun(r, restarted, false, 99);
+    var offP = new RetailProgress { AnomalyOn = false, AnomalyPreview = "DALA_852", Loadout = loadout };
+    var runOff = RetailProgressRules.StartHeistRun(r, offP, false, 99);
+    Check("RD7.9 StartHeistRun with the toggle on puts the preview in the run and clears it; with it off the run has none and the preview stays",
+        run.Anomaly == preview && restarted.AnomalyPreview == null && run.Chapter == 4 && run.Class == "SHAMAN" && runOff.Anomaly == null && offP.AnomalyPreview == "DALA_852"
+            && r.BuildPlan(run).GlobalRules.Last() == preview);
+    Check("RD7.10 a restart (store round trip) between the preview and Play keeps the preview and the toggle", restarted.AnomalyOn && preview != null && run.Anomaly == preview);
+    var fresh = new RetailAdventureSave { Adventures = { new RetailAdventureRecord { Adventure = "LOOT", Mode = 1, Progress = new RetailProgress { Crowns = { "MAGE" } } } } };
+    string freshXml = Xml(fresh);
+    Check("RD7.12 a LOOT record's XML has none of the new progress members", new[] { "ChaptersWon", "ChapterWins", "<Counters", "AnomalyOn", "AnomalyPreview", "<Loadout", "Card=" }.All(x => !freshXml.Contains(x)));
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

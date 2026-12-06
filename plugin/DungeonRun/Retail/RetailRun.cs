@@ -37,6 +37,28 @@ public sealed class RetailBundle
     [XmlIgnore] public bool IsDrop => Title == null;
 }
 
+/// <summary>One run deck card's enchantment (a Heist tavern buff or discount): the deck slot and the enchantment card id.</summary>
+public sealed class RetailDeckMod
+{
+    [XmlAttribute] public int Slot;
+    [XmlAttribute] public string Enchantment;
+}
+
+/// <summary>
+/// A Heist tavern visit (plan 2026-12-06 Task 10), drawn once after the picks of a won round in "tavern.afterRounds" and stored,
+/// so a restart shows the same host, boards and hand: the round it follows, the host's hero card and tavern name, the host's
+/// minions, the run deck slots whose minions stand on the player's board, and the tavern cards in hand.
+/// </summary>
+public sealed class RetailTavernVisit
+{
+    [XmlAttribute] public int AfterRound;
+    [XmlAttribute] public string Host;
+    [XmlAttribute] public string Name;
+    public List<string> HostMinions = new List<string>();
+    public List<int> PlayerSlots = new List<int>();
+    public List<string> Hand = new List<string>();
+}
+
 /// <summary>One retail run (XmlSerializer-ready; list fields are omitted when empty).</summary>
 public sealed class RetailRunState
 {
@@ -88,8 +110,38 @@ public sealed class RetailRunState
     // A LOOT or GIL run never has a shrine or a retried tie: its saved bytes stay as they were.
     public bool ShouldSerializeShrine() => Shrine != null;
     public bool ShouldSerializeTieIndex() => TieIndex != 0;
+    // ---- the retail Dalaran Heist (plan 2026-12-06 Tasks 8-10; each at its default on every other run, which then keeps its
+    // saved bytes)
+    /// <summary>A chapter adventure's run (the Dalaran Heist): its chapter, 1-5; 0 on every other run.</summary>
+    [XmlAttribute] public int Chapter;
+    /// <summary>The run's anomaly (a global rule card id, owner 2026-12-05 Q8), kept for the run; null for none.</summary>
+    [XmlAttribute] public string Anomaly;
+    /// <summary>The client DECK row the run started with (a chapter adventure's class deck); 0 on every other run.</summary>
+    [XmlAttribute] public int DeckId;
+    /// <summary>Run deck card enchantments (tavern buffs and discounts), by deck slot, in the order they were gained.</summary>
+    public List<RetailDeckMod> DeckMods = new List<RetailDeckMod>();
+    /// <summary>The deck slots whose cards always start in the opening hand (DALA_905 Right Hand Man), ascending.</summary>
+    public List<int> Opening = new List<int>();
+    /// <summary>Extra starting Health for the rest of the run (DALA_904 Good Food: +5 each).</summary>
+    [XmlAttribute] public int HealthBonus;
+    /// <summary>Commander Bolan's reward offer after his quest was completed (Kind "reward"), picked before the round's picks.</summary>
+    public RetailOffer PendingReward;
+    /// <summary>The tavern visit that is the next match (drawn after a won round's picks); null when the next match is a boss.</summary>
+    public RetailTavernVisit Tavern;
+    /// <summary>The rounds after which a tavern visit was played, in order (each at most once).</summary>
+    public List<int> TavernsDone = new List<int>();
+
     // A LOOT, GIL or TRL run, or a Normal Heist run, keeps its saved bytes.
     public bool ShouldSerializeHeroic() => Heroic;
+    public bool ShouldSerializeChapter() => Chapter != 0;
+    public bool ShouldSerializeAnomaly() => Anomaly != null;
+    public bool ShouldSerializeDeckId() => DeckId != 0;
+    public bool ShouldSerializeDeckMods() => DeckMods != null && DeckMods.Count > 0;
+    public bool ShouldSerializeOpening() => Opening != null && Opening.Count > 0;
+    public bool ShouldSerializeHealthBonus() => HealthBonus != 0;
+    public bool ShouldSerializePendingReward() => PendingReward != null;
+    public bool ShouldSerializeTavern() => Tavern != null;
+    public bool ShouldSerializeTavernsDone() => TavernsDone != null && TavernsDone.Count > 0;
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
@@ -104,6 +156,12 @@ internal sealed class RetailRun
     // (round) is this layer's own; a shrine adventure's champion deck (round: BossDeckFor, derived, never stored); the shrine
     // offer (RetailProgressRules: ShrineOfferFor, the draw).
     internal const long BossStream = 1, TreasureStream = 2, LootStream = 3, MatchStream = 4, BossDeckStream = 5, ShrineStream = 6;
+    /// <summary>The Heist's tavern visit draw (the round it follows, then the part: host, name, host minions, player slots, hand).</summary>
+    internal const long TavernStream = 7;
+    /// <summary>The Heist's anomaly preview (RetailProgressRules.EnsureAnomaly).</summary>
+    internal const long AnomalyStream = 8;
+    /// <summary>The component of <see cref="TreasureStream"/> Bolan's reward draws use (after the wins), apart from the treasure offer's draws.</summary>
+    internal const long RewardDraw = 1000;
 
     internal RetailAdventureData Data { get; }
     internal DungeonRun Shared { get; }
@@ -156,6 +214,60 @@ internal sealed class RetailRun
         s.Shrine = row.Id;
         return s;
     }
+
+    /// <summary>
+    /// A new Dalaran Heist run (plan 2026-12-06 Task 8): class <paramref name="cls"/>'s guest hero, the power <paramref name="power"/>
+    /// (one of the class's powers, by its engine or client id), the cards of deck <paramref name="deckId"/> (a Random deck: the shared
+    /// generator, <see cref="DungeonRun.GenerateStarter"/>, with the shared deck row it names, on the run seed), chapter
+    /// <paramref name="chapter"/>'s bosses drawn round by round from the round's level pool (owner Q5: uniform, no boss twice,
+    /// counted by <see cref="BossOf"/>; stream <see cref="BossStream"/>, the round), the mode and the anomaly (kept for the run).
+    /// Throws <see cref="ArgumentException"/> for a class, chapter, deck, power, mode or anomaly the data lacks.
+    /// </summary>
+    internal RetailRunState NewHeistRun(string cls, int chapter, int deckId, string power, bool heroic, string anomaly, long seed)
+    {
+        var row = Data.FindClass(cls) ?? throw new ArgumentException("The adventure " + Data.Id + " has no class " + (cls ?? "(none)") + ".", nameof(cls));
+        var ch = Data.ChapterAt(chapter) ?? throw new ArgumentException("The adventure " + Data.Id + " has no chapter " + chapter + ".", nameof(chapter));
+        if (heroic && Data.Heroic == null) throw new ArgumentException("The adventure " + Data.Id + " has no Heroic mode.", nameof(heroic));
+        var deck = row.Decks.FirstOrDefault(d => d.DeckId == deckId)
+            ?? throw new ArgumentException("The class " + row.Class + " of " + Data.Id + " has no deck " + deckId + ".", nameof(deckId));
+        string playerPower;
+        if (row.Powers.Count == 0)
+        {
+            if (power != null && power != row.Power && power != row.ClientPower) throw new ArgumentException("The class " + row.Class + " has no power " + power + ".", nameof(power));
+            playerPower = row.Power;
+        }
+        else playerPower = (row.Powers.FirstOrDefault(p => power != null && (p.Power == power || p.ClientPower == power))
+            ?? throw new ArgumentException("The class " + row.Class + " of " + Data.Id + " has no power " + (power ?? "(none)") + ".", nameof(power))).Power;
+        if (anomaly != null && (Data.Anomaly == null || !Data.Anomaly.Pool.Contains(anomaly)))
+            throw new ArgumentException("The adventure " + Data.Id + " has no anomaly " + anomaly + ".", nameof(anomaly));
+        List<string> cards;
+        if (deck.Generator != null)
+        {
+            var shared = Shared.Data.FindDeck(deck.Generator) ?? throw new ArgumentException("The deck " + deckId + " names no shared generator " + deck.Generator + ".", nameof(deckId));
+            var sharedRow = Shared.Data.FindClass(shared.Class) ?? Shared.Data.FindClass(row.Class)
+                ?? throw new ArgumentException("The shared deck " + shared.Id + " has no class row.", nameof(deckId));
+            cards = Shared.GenerateStarter(sharedRow, shared, seed);
+        }
+        else cards = new List<string>(deck.Cards);
+        var s = new RetailRunState
+        {
+            Adventure = Data.Id, Class = row.Class, Hero = row.Hero, Power = playerPower, Seed = seed, Phase = RetailPhase.PreMatch,
+            Deck = cards, Chapter = chapter, Heroic = heroic, Anomaly = anomaly, DeckId = deckId,
+        };
+        var drawn = new HashSet<string>(StringComparer.Ordinal);
+        for (int round = 1; round <= ch.Rounds; round++)
+        {
+            if (!ch.Levels.TryGetValue(round, out var level)) throw new InvalidDataException("Chapter " + chapter + " of " + Data.Id + " has no level " + round + ".");
+            var candidates = level.Where(id => Data.BossesRepeat || !drawn.Contains(BossOf(id))).ToList();
+            if (candidates.Count == 0) throw new InvalidDataException("Chapter " + chapter + " level " + round + " of " + Data.Id + " has no boss left to draw.");
+            s.Bosses.Add(candidates[StableSeed.Index(StableSeed.Derive(seed, BossStream, round), candidates.Count)]);
+            drawn.Add(BossOf(s.Bosses[s.Bosses.Count - 1]));
+        }
+        return s;
+    }
+
+    /// <summary>The number of rounds of <paramref name="s"/>: its chapter's in a chapter adventure, else the data's.</summary>
+    internal int RoundsOf(RetailRunState s) => Data.HasChapters ? Data.ChapterAt(s.Chapter)?.Rounds ?? 0 : Data.Rounds.Count;
 
     /// <summary>The encounters a run of <paramref name="cls"/> draws round <paramref name="r"/> from: the pool, then the class's extra ones.</summary>
     internal static List<string> PoolFor(RetailRound r, string cls)
@@ -222,11 +334,19 @@ internal sealed class RetailRun
     /// <summary>The current round (1-based).</summary>
     internal static int Round(RetailRunState s) => Math.Min(s.Wins + 1, s.Bosses.Count);
 
-    internal int HeroHealth(RetailRunState s) => Data.Health.Start + Data.Health.PerWin * s.Wins;
+    /// <summary>The run hero's Health this round: the data's curve, plus the run's Good Food bonus (0 outside the Heist).</summary>
+    internal int HeroHealth(RetailRunState s) => Data.Health.Start + Data.Health.PerWin * s.Wins + s.HealthBonus;
 
     internal string CurrentBoss(RetailRunState s) => s.Bosses[s.Wins];
 
-    internal DungeonRunBoss CurrentBossRow(RetailRunState s) => Shared.Data.Boss(CurrentBoss(s));
+    /// <summary>The current boss's encounter row: a retail-only row of the data (Commander Bolan), else the shared row.</summary>
+    internal DungeonRunBoss CurrentBossRow(RetailRunState s) => EncounterRow(CurrentBoss(s));
+
+    /// <summary>An encounter's row: the data's retail-only row first (none outside the Heist), else the shared row (throws when neither).</summary>
+    internal DungeonRunBoss EncounterRow(string id) => Data.ExtraEncounters.FirstOrDefault(b => b.Id == id) ?? Shared.Data.Boss(id);
+
+    /// <summary>Whether <paramref name="encounter"/> is Commander Bolan (the data's "bolan" encounter).</summary>
+    internal bool IsBolan(string encounter) => Data.Bolan != null && encounter != null && encounter == Data.Bolan.Encounter;
 
     /// <summary>The current boss's Health: the round's ruled Health (owner Q3), or the encounter's printed Health.</summary>
     internal int BossHealth(RetailRunState s) => Data.RoundAt(Round(s))?.BossHealth ?? PrintedHealth(CurrentBossRow(s));
@@ -414,6 +534,8 @@ internal sealed class RetailRun
     internal RunMatchPlan BuildPlan(RetailRunState s)
     {
         if (s.Phase != RetailPhase.PreMatch) throw new InvalidOperationException("A match starts only from pre-match (the run is " + s.Phase + ").");
+        // A Heist tavern visit is the next match while one is drawn (plan Task 10).
+        if (s.Tavern != null) return BuildTavernPlan(s);
         var row = Data.FindClass(s.Class) ?? throw new InvalidDataException("The run's class " + s.Class + " is not a class of " + Data.Id + ".");
         var boss = CurrentBossRow(s);
         var plan = new RunMatchPlan
@@ -444,7 +566,28 @@ internal sealed class RetailRun
             PlayerShrineCopies = s.Shrine != null ? DungeonRunShrines.Copies(s.Passives.Where(id => IsShrineUpgrade(s, id))) : 1,
             PlayerShrineUpgrades = s.Passives.Where(id => IsShrineUpgrade(s, id)).ToList(),
         };
-        Shared.ApplyBossFields(boss, plan, BossDeckFor(s), BossShrine(s), true, s.Hero ?? row.Hero);
+        // A chapter adventure (the Dalaran Heist, plan Task 8; nothing of this on any other run, whose plan stays as it was).
+        if (Data.HasChapters)
+        {
+            var chapter = Data.ChapterAt(s.Chapter) ?? throw new InvalidDataException("The run's chapter " + s.Chapter + " is not a chapter of " + Data.Id + ".");
+            // The chapter's twist when it acts in a match (DALA_830 The Finale is the run's four extra rounds, no match rule), then
+            // the run's anomaly (owner Q8); both on every boss fight, never in the tavern (Open O8).
+            if (chapter.Twist != null && DungeonRunGlobalRules.IsScripted(chapter.Twist)) plan.GlobalRules.Add(chapter.Twist);
+            if (s.Anomaly != null) plan.GlobalRules.Add(s.Anomaly);
+            // Heroic: the boss's px power where it has one (owner Q9); else its Normal power.
+            if (s.Heroic && Data.Heroic != null && Data.Heroic.BossPowers.TryGetValue(boss.Id, out string px)) plan.BossHeroPowerId = px;
+            plan.PlayerDeckSlots = PlanSlots(s);
+            foreach (string counter in row.Powers.Where(p => p.Counter != null).Select(p => p.Counter).Distinct(StringComparer.Ordinal)) plan.Counters.Add(counter);
+            // Wondrous Wisdomball's chance reads the round (a SoloStone rule, owner 2026-12-06).
+            plan.Round = Round(s);
+            if (IsBolan(boss.Id))
+            {
+                foreach (var q in Data.Bolan.Quests) plan.BossQuests.Add(QuestOf(q));
+                plan.BossImmune = Data.Bolan.Immune;
+            }
+        }
+        // Commander Bolan's row names no deck: no shared deck's sideboards (his deck is empty).
+        Shared.ApplyBossFields(boss, plan, BossDeckFor(s), BossShrine(s), true, s.Hero ?? row.Hero, boss.Deck == null ? "" : null);
         // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,
         // his treasure drop in retail) do not reach it.
         if (plan.Start != null && Data.BossDecks.ContainsKey(boss.Id)) plan.Start.BossDeckAdd = new List<EngineCard>();
@@ -452,6 +595,152 @@ internal sealed class RetailRun
         // Alternate Timeline: "your opponent's Health stays the same": the run hero's damage of the game it ended.
         if (s.CarriedDamage > 0) plan.PlayerCarriedDamage = Math.Max(0, plan.PlayerCarriedDamage) + s.CarriedDamage;
         return plan;
+    }
+
+    /// <summary>
+    /// The plan's per-card records (RunMatchPlan.PlayerDeckSlots) of a run with deck mods or opening flags, aligned with the deck:
+    /// each slot's enchantments in the order gained, plus the opening marker (DALA_905e) on a flagged card, as the combined mode's
+    /// DungeonRunDeck.PlanSlots builds them. Null for a run with neither (every run outside the Heist), which then plays as before.
+    /// </summary>
+    internal static List<RunDeckSlot> PlanSlots(RetailRunState s)
+    {
+        if ((s.DeckMods == null || s.DeckMods.Count == 0) && (s.Opening == null || s.Opening.Count == 0)) return null;
+        var slots = new List<RunDeckSlot>();
+        for (int i = 0; i < s.Deck.Count; i++)
+        {
+            var mods = (s.DeckMods ?? new List<RetailDeckMod>()).Where(m => m.Slot == i).Select(m => m.Enchantment).ToList();
+            bool opening = s.Opening != null && s.Opening.Contains(i);
+            if (opening && !mods.Contains(DungeonRunTavernTable.OpeningMarker)) mods.Add(DungeonRunTavernTable.OpeningMarker);
+            slots.Add(new RunDeckSlot { Mods = mods.ToArray(), Opening = opening });
+        }
+        return slots;
+    }
+
+    /// <summary>One of Bolan's quests as the engine's plan states it.</summary>
+    private static RunQuest QuestOf(RetailQuest q) => new RunQuest
+    {
+        Enchantment = q.Enchantment, Kind = q.Kind, Escort = q.Escort, SurviveUntilPlayerTurn = q.SurviveUntilPlayerTurn,
+        KillAll = new List<string>(q.KillAll),
+        Schedule = q.Schedule.Select(x => new RunQuestStep
+        {
+            Turn = x.Turn, Card = x.Card, Pool = x.Pool, Count = x.Count, PlayerSide = x.Side == RetailAdventureData.SidePlayer,
+        }).ToList(),
+    };
+
+    // ------------------------------------------------------------------ Bob's tavern (the Heist, plan Task 10)
+
+    /// <summary>
+    /// The tavern visit after the current win count (owner Q6, F-1..F-8; plan Task 10), drawn on <see cref="TavernStream"/> (the
+    /// round it follows, the part, the draw): the host (Bartendotron with the data's chance, rolled for each visit on its own, else
+    /// Bob), its tavern name (uniform over the host's names), the host's minions (<see cref="RetailTavern.HostBoard"/> distinct,
+    /// uniform: Bob's from <see cref="TavernHostPool"/>, Bartendotron's from <see cref="MechPool"/>), the run player's minions
+    /// (<see cref="RetailTavern.PlayerBoard"/> distinct deck slots holding a minion that is no treasure, uniform; fewer: all) and the
+    /// hand (<see cref="RetailTavern.Hand"/> distinct tavern cards, uniform over those with something to act on at the visit's
+    /// start, F-1; fewer: all).
+    /// </summary>
+    internal RetailTavernVisit DrawTavernVisit(RetailRunState s)
+    {
+        var t = Data.Tavern ?? throw new InvalidOperationException("The adventure " + Data.Id + " has no tavern.");
+        int after = s.Wins;
+        int Seed(long part, long draw = 0) => StableSeed.Derive(s.Seed, TavernStream, after, part, draw);
+        var tron = t.Bartendotron;
+        bool rare = tron != null && tron.ChanceDenominator > 0 && StableSeed.Index(Seed(0), tron.ChanceDenominator) < tron.ChanceNumerator;
+        var host = rare ? tron : t.Bob;
+        var visit = new RetailTavernVisit { AfterRound = after, Host = host.Hero };
+        if (host.Names.Count > 0) visit.Name = host.Names[StableSeed.Index(Seed(1), host.Names.Count)];
+        visit.HostMinions = Sample(rare ? MechPool() : TavernHostPool(s), t.HostBoard, part => Seed(2, part));
+        visit.PlayerSlots = Sample(TavernMinionSlots(s), t.PlayerBoard, part => Seed(3, part));
+        bool spell = s.Deck.Any(id => CardOf(id)?.Type == SabberStoneCore.Enums.CardType.SPELL);
+        var dealable = t.Cards.Where(c => c.Needs == null
+            || c.Needs == RetailAdventureData.NeedsHostMinion && visit.HostMinions.Count > 0
+            || c.Needs == RetailAdventureData.NeedsFriendlyMinion && visit.PlayerSlots.Count > 0
+            || c.Needs == RetailAdventureData.NeedsDeckSpell && spell).Select(c => c.Id).ToList();
+        visit.Hand = Sample(dealable, t.Hand, part => Seed(4, part));
+        return visit;
+    }
+
+    /// <summary>Up to <paramref name="count"/> distinct items of <paramref name="items"/>, each uniform over those left (draw i: <paramref name="seed"/>(i)), in draw order.</summary>
+    private static List<T> Sample<T>(IEnumerable<T> items, int count, Func<long, int> seed)
+    {
+        var left = items.ToList();
+        var taken = new List<T>();
+        for (int i = 0; i < count && left.Count > 0; i++)
+        {
+            int at = StableSeed.Index(seed(i), left.Count);
+            taken.Add(left[at]);
+            left.RemoveAt(at);
+        }
+        return taken;
+    }
+
+    /// <summary>The run deck slots a visit may put on the player's board (F-2..15): minions that are no treasure's card, ascending.</summary>
+    internal List<int> TavernMinionSlots(RetailRunState s)
+    {
+        var treasureCards = new HashSet<string>(s.Treasures.Select(id => DeckCardOf(Data.FindTreasureEntry(id) ?? new RetailTreasureEntry { Id = id })).Where(id => id != null), StringComparer.Ordinal);
+        return Enumerable.Range(0, s.Deck.Count).Where(i => CardOf(s.Deck[i])?.Type == SabberStoneCore.Enums.CardType.MINION && !treasureCards.Contains(s.Deck[i])).ToList();
+    }
+
+    /// <summary>
+    /// Bob's minions and Brood's refill (owner F-2..15; plan Open O14, provisional reading): the shared catalog's draftable minions
+    /// for the run's class, the predicate the combined tavern's "minion" Discover pool uses (DungeonRunTavernNode.DiscoverPool, a
+    /// catalog run of the class row), with no cost cap. Brood never draws Mech-only, also under Bartendotron.
+    /// </summary>
+    internal List<string> TavernHostPool(RetailRunState s) => DungeonRunTavernNode.DiscoverPool(Shared, ProbeState(s), "minion");
+
+    /// <summary>Recruit a Veteran's Discover pool: the Legendary minions of the shared catalog's pool (the combined tavern's "legendaryMinion").</summary>
+    internal List<string> TavernLegendaryPool(RetailRunState s) => DungeonRunTavernNode.DiscoverPool(Shared, ProbeState(s), "legendaryMinion");
+
+    private List<string> _mechs;
+
+    /// <summary>
+    /// Bartendotron's minions (owner F-2..15: "4 distinct Mechs of any class"): every collectible Mech minion a run player may add to
+    /// the deck (DungeonRunDeck.AddError with the class waived: the drafted-card checks and the player's admission), ordinal.
+    /// </summary>
+    internal List<string> MechPool()
+    {
+        if (_mechs != null) return _mechs;
+        var probe = new DungeonRunState { Class = Data.Classes[0].Class, CatalogVersion = Shared.Data.CatalogVersion };
+        _mechs = Cards.All.Where(c => c.Collectible && c.Type == SabberStoneCore.Enums.CardType.MINION && c.IsRace(SabberStoneCore.Enums.Race.MECHANICAL))
+            .Select(c => c.Id).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal)
+            .Where(id => DungeonRunDeck.AddError(Shared, probe, id, true, out _) == null).ToList();
+        return _mechs;
+    }
+
+    // The shared rules' view of a Heist run for the catalog pools: a catalog run of the class row with the run's class.
+    private DungeonRunState ProbeState(RetailRunState s) => new DungeonRunState { Class = s.Class, CatalogVersion = Shared.Data.CatalogVersion };
+
+    /// <summary>
+    /// The tavern visit's match plan (plan Task 10): the visit's host, boards and hand, Gold, Brood's pool (<see cref="TavernHostPool"/>)
+    /// and Recruit a Veteran's (<see cref="TavernLegendaryPool"/>); the run player's hero, power, deck and slot mods as a fight's; no
+    /// passive treasure, global rule (Open O8), counter or Coin.
+    /// </summary>
+    internal RunMatchPlan BuildTavernPlan(RetailRunState s)
+    {
+        var v = s.Tavern ?? throw new InvalidOperationException("No tavern visit is drawn.");
+        var t = Data.Tavern ?? throw new InvalidDataException("The adventure " + Data.Id + " has no tavern.");
+        var row = Data.FindClass(s.Class) ?? throw new InvalidDataException("The run's class " + s.Class + " is not a class of " + Data.Id + ".");
+        return new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId(s.Hero ?? row.Hero),
+            PlayerHeroPowerId = DungeonRunSetup.PlanPower(s.Power ?? row.Power, s.Passives),
+            PlayerDeck = s.Deck.Select(Cards.FromId).ToList(),
+            PlayerDeckSlots = PlanSlots(s),
+            PlayerHeroHealth = HeroHealth(s),
+            ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(true),
+            ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
+            PlayerGeneratedSecrets = true,
+            NoCoin = true,
+            Tavern = new RunTavern
+            {
+                Host = Cards.FromId(v.Host), HostMinions = v.HostMinions.Select(Cards.FromId).ToList(), PlayerSlots = new List<int>(v.PlayerSlots),
+                Hand = v.Hand.Select(Cards.FromId).ToList(), Gold = t.Gold, HostPool = TavernHostPool(s), LegendaryPool = TavernLegendaryPool(s),
+            },
+        };
+    }
+
+    private static EngineCard CardOf(string id)
+    {
+        try { return id == null ? null : Cards.FromId(id); } catch { return null; }
     }
 
     // ------------------------------------------------------------------ a stored run that no longer builds
@@ -468,11 +757,25 @@ internal sealed class RetailRun
         {
             if (s.Adventure != Data.Id) return "it is a run of " + (s.Adventure ?? "(no adventure)") + ", not " + Data.Id;
             if (Data.FindClass(s.Class) == null) return "its class " + (s.Class ?? "(none)") + " is not a class of " + Data.Id;
-            if (s.Bosses == null || s.Bosses.Count != Data.Rounds.Count)
-                return "it has " + (s.Bosses?.Count ?? 0) + " bosses for " + Data.Rounds.Count + " rounds";
+            // A chapter adventure's run names one of its chapters (and Heroic only where the data has it); no other run names one.
+            if (Data.HasChapters && Data.ChapterAt(s.Chapter) == null) return "its chapter " + s.Chapter + " is not a chapter of " + Data.Id;
+            if (!Data.HasChapters && s.Chapter != 0) return "it names chapter " + s.Chapter + ", which " + Data.Id + " has not";
+            if (s.Heroic && Data.Heroic == null) return "it is a Heroic run, which " + Data.Id + " has not";
+            if (s.Anomaly != null && (Data.Anomaly == null || !Data.Anomaly.Pool.Contains(s.Anomaly))) return "its anomaly " + s.Anomaly + " is not an anomaly of " + Data.Id;
+            int rounds = RoundsOf(s);
+            if (s.Bosses == null || s.Bosses.Count != rounds)
+                return "it has " + (s.Bosses?.Count ?? 0) + " bosses for " + rounds + " rounds";
             if (s.Wins < 0 || s.Wins >= s.Bosses.Count) return "its " + s.Wins + " wins are outside its " + s.Bosses.Count + " rounds";
             foreach (string id in s.Bosses)
-                if (Shared.Data.Bosses.All(b => b.Id != id)) return "its boss " + (id ?? "(none)") + " is not an encounter";
+                if (Data.ExtraEncounters.All(b => b.Id != id) && Shared.Data.Bosses.All(b => b.Id != id)) return "its boss " + (id ?? "(none)") + " is not an encounter";
+            int deckSize = s.Deck?.Count ?? 0;
+            foreach (var mod in s.DeckMods ?? new List<RetailDeckMod>())
+                if (mod == null || mod.Slot < 0 || mod.Slot >= deckSize || mod.Enchantment == null || !Known(mod.Enchantment))
+                    return "its deck mod " + mod?.Enchantment + " on slot " + mod?.Slot + " is outside its " + deckSize + " cards or no engine card";
+            foreach (int slot in s.Opening ?? new List<int>())
+                if (slot < 0 || slot >= deckSize) return "its opening slot " + slot + " is outside its " + deckSize + " cards";
+            foreach (string id in s.PendingReward?.Offered ?? new List<string>())
+                if (id == null || Data.Bolan == null || !Data.Bolan.Rewards.Contains(id)) return "its offered reward " + (id ?? "(none)") + " is not a reward of " + Data.Id;
             // A shrine adventure's run holds one of its scripted shrines and its boss's shrine resolves; no other run holds one.
             if (Data.HasShrines != (s.Shrine != null)) return Data.HasShrines ? "it has no shrine" : "it holds a shrine, which " + Data.Id + " has not";
             if (s.Shrine != null && (Data.ShrineOf(s.Shrine) == null || !SabberStoneCore.Actions.ShrineRules.IsScripted(s.Shrine)))
@@ -494,6 +797,18 @@ internal sealed class RetailRun
             // The current round's fight, as PrepareFight builds it (a run in Picks: the next fight with the deck it holds now).
             var probe = s.ShallowCopy();
             probe.Phase = RetailPhase.PreMatch;
+            // A stored tavern visit (the Heist): its host, minions, slots and hand, then its plan; the boss fight after it as well.
+            if (s.Tavern != null)
+            {
+                if (Data.Tavern == null) return "it holds a tavern visit, which " + Data.Id + " has not";
+                if (s.Tavern.Host != Data.Tavern.Bob?.Hero && s.Tavern.Host != Data.Tavern.Bartendotron?.Hero) return "its tavern host " + s.Tavern.Host + " is not a host of " + Data.Id;
+                foreach (string id in s.Tavern.HostMinions.Concat(s.Tavern.Hand))
+                    if (id == null || !Known(id)) return "its tavern card " + (id ?? "(none)") + " is not an engine card";
+                if (s.Tavern.Hand.Any(id => Data.Tavern.Cards.All(c => c.Id != id))) return "its tavern hand holds a card that is no tavern card";
+                if (s.Tavern.PlayerSlots.Any(x => x < 0 || x >= deckSize)) return "a tavern slot is outside its " + deckSize + " cards";
+                DungeonRunSetup.Configure(new SabberStoneCore.Config.GameConfig(), BuildTavernPlan(probe));
+                probe.Tavern = null;
+            }
             var plan = BuildPlan(probe);
             DungeonRunSetup.Configure(new SabberStoneCore.Config.GameConfig(), plan);
             DungeonRunBossPilot.Build(CurrentBossRow(probe), plan, Shared.Data, runClasses: new[] { probe.Class });
@@ -574,6 +889,7 @@ internal sealed class RetailRun
     {
         var notes = new List<string>();
         if (s.Phase != RetailPhase.InMatch) throw new InvalidOperationException("No match in progress (the run is " + s.Phase + ").");
+        if (s.Tavern != null) return RecordTavern(s, outcome, result, notes);
         if (end != null && end.Restarted && outcome != DungeonRunOutcome.Concede) return RecordRestart(s, end, notes);
         if (end != null && end.NoLoss && outcome != DungeonRunOutcome.Fault) outcome = DungeonRunOutcome.Win;
         if (outcome == DungeonRunOutcome.Fault) { s.Phase = RetailPhase.PreMatch; return notes; }
@@ -593,9 +909,26 @@ internal sealed class RetailRun
             return notes;
         }
         notes.AddRange(ApplyMatchResult(s, result));
+        // Commander Bolan's quest completed (his fight won): his reward offer comes before the round's picks.
+        bool bolan = IsBolan(CurrentBoss(s));
         s.Wins++;
         if (s.Wins >= s.Bosses.Count) { s.Phase = RetailPhase.Won; return notes; }
-        OpenOffers(s);
+        OpenOffers(s, bolan);
+        return notes;
+    }
+
+    /// <summary>
+    /// A tavern visit's end (plan Task 10; owner F-2..15): End Turn (a no-loss win), a concede or a turn limit keeps the purchases
+    /// (<see cref="ApplyMatchResult"/>: the edits with their mods and opening flags, Good Food's Health) and the next match is the
+    /// next boss; a fault restages the same visit. The wins never change and nothing counts as a boss fight.
+    /// </summary>
+    private List<string> RecordTavern(RetailRunState s, DungeonRunOutcome outcome, RunMatchResult result, List<string> notes)
+    {
+        s.Phase = RetailPhase.PreMatch;
+        if (outcome == DungeonRunOutcome.Fault) return notes;
+        notes.AddRange(ApplyMatchResult(s, result));
+        s.TavernsDone.Add(s.Tavern.AfterRound);
+        s.Tavern = null;
         return notes;
     }
 
@@ -648,24 +981,71 @@ internal sealed class RetailRun
         if (result == null || result.IsEmpty) return notes;
         if (result.Edits.Count > 0)
         {
-            var slots = new List<string>(s.Deck);
-            var adds = new List<string>();
-            string refused = null;
-            foreach (var e in result.Edits)
-            {
-                if (e.Op != RunEdit.OpAdd && (e.SlotIndex < 0 || e.SlotIndex >= slots.Count || slots[e.SlotIndex] == null)) { refused = "a match edit names a slot outside the deck"; break; }
-                if (e.CardId != null && !Known(e.CardId)) { refused = e.CardId + " is not an engine card"; break; }
-                if (e.Op == RunEdit.OpAdd) adds.Add(e.CardId);
-                else if (e.Op == RunEdit.OpReplace) slots[e.SlotIndex] = e.CardId;
-                else slots[e.SlotIndex] = null;
-            }
+            string refused = ApplyEdits(s, result.Edits);
             if (refused != null) notes.Add("edits refused: " + refused);
-            else s.Deck = slots.Where(id => id != null).Concat(adds).ToList();
         }
+        // DALA_904 Good Food (a tavern visit): +5 starting Health for the rest of the run each.
+        if (result.HealthBonus != 0) s.HealthBonus += result.HealthBonus;
         if (result.SlotLogAppends.Count > 0) notes.Add("slot logs refused: a retail run keeps no card records");
         if (result.PowerOverride != null) notes.Add("power override refused: not part of this adventure");
         if (result.NextFight != null && !result.NextFight.IsEmpty) notes.Add("next-fight bonus refused: not part of this adventure");
         return notes;
+    }
+
+    /// <summary>
+    /// Applies a match's run deck edits to <paramref name="s"/>, all or none; returns why they were refused, or null. Slot indices
+    /// are the plan's deck order (the run deck when the match began); an enchant may also name an add of the same match (the deck
+    /// size plus the add's index, DALA_906 Round of Drinks). The kept cards stay in order with their mods and opening flags (a
+    /// removed card drops its own; a replaced card drops them, the card changed), then the adds, in order.
+    /// </summary>
+    internal static string ApplyEdits(RetailRunState s, IReadOnlyList<RunEdit> edits)
+    {
+        int n = s.Deck.Count;
+        var cards = new List<string>(s.Deck);
+        var mods = Enumerable.Range(0, n).Select(_ => new List<string>()).ToList();
+        foreach (var m in s.DeckMods ?? new List<RetailDeckMod>())
+            if (m != null && m.Slot >= 0 && m.Slot < n) mods[m.Slot].Add(m.Enchantment);
+        var opening = Enumerable.Range(0, n).Select(i => s.Opening != null && s.Opening.Contains(i)).ToList();
+        foreach (var e in edits.Where(e => e.Op == RunEdit.OpAdd))
+        {
+            cards.Add(e.CardId);
+            mods.Add(new List<string>());
+            opening.Add(false);
+        }
+        var removed = new bool[cards.Count];
+        foreach (var e in edits)
+        {
+            if (e.CardId != null && !Known(e.CardId)) return e.CardId + " is not an engine card";
+            if (e.Op == RunEdit.OpAdd) continue;
+            int limit = e.Op == RunEdit.OpEnchant ? cards.Count : n;
+            if (e.SlotIndex < 0 || e.SlotIndex >= limit || removed[e.SlotIndex]) return "a match edit names a slot outside the deck";
+            switch (e.Op)
+            {
+                case RunEdit.OpReplace:
+                    cards[e.SlotIndex] = e.CardId;
+                    mods[e.SlotIndex].Clear();
+                    opening[e.SlotIndex] = false;
+                    break;
+                case RunEdit.OpEnchant: mods[e.SlotIndex].Add(e.CardId); break;
+                case RunEdit.OpOpening: opening[e.SlotIndex] = true; break;
+                default: removed[e.SlotIndex] = true; break;
+            }
+        }
+        var deck = new List<string>();
+        var deckMods = new List<RetailDeckMod>();
+        var openingSlots = new List<int>();
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (removed[i]) continue;
+            int at = deck.Count;
+            deck.Add(cards[i]);
+            deckMods.AddRange(mods[i].Select(id => new RetailDeckMod { Slot = at, Enchantment = id }));
+            if (opening[i]) openingSlots.Add(at);
+        }
+        s.Deck = deck;
+        s.DeckMods = deckMods;
+        s.Opening = openingSlots;
+        return null;
     }
 
     private static bool Known(string id)
@@ -677,10 +1057,17 @@ internal sealed class RetailRun
 
     // After a won round that is not the last: the round's passive or treasure offer (Picks with that round's afterRound) and
     // the loot offer. Both are drawn now and stored, so a restart shows the same options.
-    private void OpenOffers(RetailRunState s)
+    private void OpenOffers(RetailRunState s, bool bolan = false)
     {
         s.PendingTreasure = null;
         s.PendingLoot = new List<RetailBundle>();
+        // A won Bolan fight (owner F-2..15): 3 distinct rewards the run does not own, picked first.
+        s.PendingReward = null;
+        if (bolan)
+        {
+            var rewards = DrawRewards(s);
+            if (rewards.Count > 0) s.PendingReward = new RetailOffer { Kind = KindReward, Offered = rewards };
+        }
         var pick = Data.Picks.FirstOrDefault(p => p.AfterRound == s.Wins);
         if (pick != null)
         {
@@ -691,7 +1078,57 @@ internal sealed class RetailRun
         // A boss drop (owner Q4; Open O2 reading, provisional): the last loot offer becomes the beaten boss's card.
         string drop = DropOf(s, s.Bosses[s.Wins - 1]);
         if (drop != null && s.PendingLoot.Count > 0) s.PendingLoot[s.PendingLoot.Count - 1] = new RetailBundle { Title = null, Cards = { drop } };
-        s.Phase = s.PendingTreasure != null || s.PendingLoot.Count > 0 ? RetailPhase.Picks : RetailPhase.PreMatch;
+        if (s.PendingReward != null || s.PendingTreasure != null || s.PendingLoot.Count > 0) s.Phase = RetailPhase.Picks;
+        else PicksDone(s);
+    }
+
+    /// <summary>The kind of Bolan's reward offer (<see cref="RetailRunState.PendingReward"/>).</summary>
+    internal const string KindReward = "reward";
+
+    /// <summary>
+    /// Bolan's reward offer (owner F-2..15): up to Bolan.RewardOptions distinct entries of Bolan.Rewards the run does not own,
+    /// uniform without replacement (stream <see cref="TreasureStream"/>, the wins, <see cref="RewardDraw"/> + the draw).
+    /// </summary>
+    internal List<string> DrawRewards(RetailRunState s)
+    {
+        var b = Data.Bolan;
+        if (b == null) return new List<string>();
+        var candidates = b.Rewards.Where(id => !Owns(s, Data.FindTreasureEntry(id) ?? new RetailTreasureEntry { Id = id, Card = true })).Distinct(StringComparer.Ordinal).ToList();
+        return Sample(candidates, b.RewardOptions, k => StableSeed.Derive(s.Seed, TreasureStream, s.Wins, RewardDraw + k));
+    }
+
+    /// <summary>
+    /// The picks of a won round are done: the next match is set up at pre-match; in a Heist run after a round of "tavern.afterRounds"
+    /// that is the round's tavern visit, drawn now and stored (once per round).
+    /// </summary>
+    private void PicksDone(RetailRunState s)
+    {
+        s.Phase = RetailPhase.PreMatch;
+        var t = Data.Tavern;
+        if (t != null && s.Tavern == null && t.AfterRounds.Contains(s.Wins) && !s.TavernsDone.Contains(s.Wins)) s.Tavern = DrawTavernVisit(s);
+    }
+
+    /// <summary>Takes Bolan's reward <paramref name="index"/> (before the round's other picks): a treasure joins the deck as a picked one would.</summary>
+    internal void PickReward(RetailRunState s, int index)
+    {
+        if (s.Phase != RetailPhase.Picks || s.PendingReward == null) throw new InvalidOperationException("No reward is on offer.");
+        if (index < 0 || index >= s.PendingReward.Offered.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        Take(s, s.PendingReward.Offered[index]);
+        s.PendingReward = null;
+        if (s.PendingTreasure == null && s.PendingLoot.Count == 0) PicksDone(s);
+    }
+
+    // A taken treasure or reward: its deck card joins the deck (a treasure), else it is held (a passive).
+    private void Take(RetailRunState s, string id)
+    {
+        var entry = Data.FindTreasureEntry(id) ?? new RetailTreasureEntry { Id = id };
+        string card = DeckCardOf(entry);
+        if (card != null)
+        {
+            s.Deck.Add(card);
+            s.Treasures.Add(id);
+        }
+        else s.Passives.Add(id);
     }
 
     /// <summary>
@@ -788,29 +1225,22 @@ internal sealed class RetailRun
     internal void PickTreasure(RetailRunState s, int index)
     {
         if (s.Phase != RetailPhase.Picks || s.PendingTreasure == null) throw new InvalidOperationException("No treasure is on offer.");
+        if (s.PendingReward != null) throw new InvalidOperationException("Bolan's reward is picked first.");
         if (index < 0 || index >= s.PendingTreasure.Offered.Count) throw new ArgumentOutOfRangeException(nameof(index));
-        string id = s.PendingTreasure.Offered[index];
-        var entry = Data.FindTreasureEntry(id) ?? new RetailTreasureEntry { Id = id };
-        string card = DeckCardOf(entry);
-        if (card != null)
-        {
-            s.Deck.Add(card);
-            s.Treasures.Add(id);
-        }
-        else s.Passives.Add(id);
+        Take(s, s.PendingTreasure.Offered[index]);
         s.PendingTreasure = null;
-        if (s.PendingLoot.Count == 0) s.Phase = RetailPhase.PreMatch;
+        if (s.PendingLoot.Count == 0) PicksDone(s);
     }
 
     /// <summary>Takes loot offer <paramref name="index"/> (after the treasure offer, when one is open): its cards join the deck.</summary>
     internal void PickLoot(RetailRunState s, int index)
     {
         if (s.Phase != RetailPhase.Picks || s.PendingLoot.Count == 0) throw new InvalidOperationException("No loot is on offer.");
-        if (s.PendingTreasure != null) throw new InvalidOperationException("The treasure offer is picked first.");
+        if (s.PendingTreasure != null || s.PendingReward != null) throw new InvalidOperationException("The treasure offer is picked first.");
         if (index < 0 || index >= s.PendingLoot.Count) throw new ArgumentOutOfRangeException(nameof(index));
         s.Deck.AddRange(s.PendingLoot[index].Cards);
         s.PendingLoot = new List<RetailBundle>();
-        s.Phase = RetailPhase.PreMatch;
+        PicksDone(s);
     }
 
     // ------------------------------------------------------------------ seeded helpers

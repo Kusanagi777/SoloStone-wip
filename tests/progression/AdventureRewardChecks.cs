@@ -50,6 +50,25 @@ internal static class AdventureRewardChecks
         try { using var ignored = new LocalProfile(duplicate); } catch (InvalidOperationException e) { refused = e.Message; }
         Check(refused == "Invalid adventure grant.", "a save with the same adventure reward granted twice is refused");
 
+        // Retail Dalaran Heist (plan 2026-12-06, Task 11, owner Q10 convention): Prize of Shadows (168) for all five chapters won in
+        // Normal and Got Away with It! (169) in Heroic, each its own receipt, granted once; the save reloads.
+        const int PrizeOfShadows = 168, GotAwayWithIt = 169;
+        string heist = Path.Combine(dir, "heist"); Directory.CreateDirectory(heist);
+        string heistPath = Path.Combine(heist, "profile.xml");
+        using (var profile = new LocalProfile(heistPath))
+        {
+            profile.SelectCardBack(0);
+            Check(profile.GrantAdventureCardBack("DALARAN", "prize-of-shadows", PrizeOfShadows) && profile.GrantAdventureCardBack("DALARAN", "got-away-with-it", GotAwayWithIt)
+                && profile.OwnsCardBack(PrizeOfShadows) && profile.OwnsCardBack(GotAwayWithIt) && profile.AdventureGrants.Count == 2,
+                "granting (DALARAN, prize-of-shadows, 168) and (DALARAN, got-away-with-it, 169) writes two receipts and owns both card backs");
+            byte[] before = File.ReadAllBytes(heistPath);
+            Check(!profile.GrantAdventureCardBack("DALARAN", "prize-of-shadows", PrizeOfShadows) && !profile.GrantAdventureCardBack("DALARAN", "got-away-with-it", GotAwayWithIt)
+                && File.ReadAllBytes(heistPath).SequenceEqual(before), "a second Heist grant of either returns false and the file's bytes are unchanged");
+        }
+        using (var reloaded = new LocalProfile(heistPath))
+            Check(reloaded.OwnsCardBack(PrizeOfShadows) && reloaded.OwnsCardBack(GotAwayWithIt) && reloaded.AdventureGrants.Count == 2,
+                "the Heist save reloads with both receipts and both card backs");
+
         // Retail Rumble Run (plan 2026-12-05, Task 7, owner Q7): the Rumble Runner (153) is also the ladder's Diamond card back,
         // so a profile may own it already. The adventure grant then writes its own receipt once and owns 153 once; the save
         // reloads (both receipts explain the one card back).

@@ -32,7 +32,9 @@ internal sealed class DungeonRunBossPilot
     {
         if (boss == null) throw new ArgumentNullException(nameof(boss));
         if (plan?.BossDeck == null || plan.BossHero == null) throw new ArgumentException("Run plan has no boss.");
-        DeckArchetype archetype = ParseArchetype(boss.Archetype);
+        // A boss with no deck and no archetype (the retail Heist's Commander Bolan, a retail-only row: he plays no card, only his
+        // power by rule) gets the control style; every other row names its archetype (the validators require one).
+        DeckArchetype archetype = boss.Archetype == null && plan.BossDeck.Count == 0 ? DeckArchetype.Control : ParseArchetype(boss.Archetype);
         string deckId = DeckPrefix + boss.Id;
         var ids = plan.BossDeck.Select(card => card.Id).ToArray();
 
