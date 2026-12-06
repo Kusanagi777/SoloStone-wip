@@ -11,6 +11,8 @@ using System.Text.Json;
 //        shared encounters (Task 2)
 //   RD2  boss content (Task 3): the data validates with no error, every admission lift is used and needed, and the shared data
 //        and the LOOT, GIL and TRL files are byte for byte the branch base's
+//   RD3  boss decks per level and mode (Task 4): RetailRun.DrawLevelDeck's sizes, limits, modes, order and repeatability for
+//        every boss, mode, level and seeds 1-200, every pool card drawn, the named sizes, and BossDeckFor's Heist branch
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string dalJson = R("retail-adventures/dal-v1.json"), lootJson = R("retail-adventures/loot-v1.json"), gilJson = R("retail-adventures/gil-v1.json");
@@ -346,6 +348,77 @@ Guard("RD2", () =>
     var changed = files.Where(f => !baseHashes.TryGetValue(f, out var want) || Sha(f) != want).ToList();
     Check("RD2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json and trl-v1.json are the branch base's bytes (SHA-256)",
         changed.Count == 0 && files.Count == baseHashes.Count, string.Join(",", changed));
+});
+
+// ------------------------------------------------------------ RD3 boss decks per level and mode (Task 4)
+Guard("RD3", () =>
+{
+    var d = Load();
+    var rounds = new Dictionary<string, SortedSet<int>>(StringComparer.Ordinal);
+    foreach (var ch in d.Chapters)
+        foreach (var level in ch.Levels)
+            foreach (var id in level.Value)
+                (rounds.TryGetValue(id, out var set) ? set : rounds[id] = new SortedSet<int>()).Add(level.Key);
+    int Total(List<RetailDeckCard> list) => list.Sum(x => x.Count);
+    var bad = new List<string>();
+    var missing = new List<string>();
+    int decks = 0;
+    foreach (var (boss, ld) in d.LevelDecks.OrderBy(x => x.Key, StringComparer.Ordinal))
+        foreach (bool heroic in new[] { false, true })
+            foreach (int round in rounds[boss])
+            {
+                var list = heroic ? ld.Heroic : ld.Normal;
+                var other = (heroic ? ld.Normal : ld.Heroic).Select(x => x.Id).Except(list.Select(x => x.Id)).ToHashSet(StringComparer.Ordinal);
+                bool pool = ld.Kind == RetailAdventureData.DeckPool;
+                int want = pool ? (ld.SizeOverrides.TryGetValue(round, out int o) ? o : ld.PoolSizes[round])
+                    : d.LevelSizes.TryGetValue(round, out int s) && Total(list) > s ? s : Total(list);
+                bool extended = pool && list.Sum(x => RetailRun.PoolLimit(x, extended: false)) < want;
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                string at = boss + (heroic ? " Heroic" : " Normal") + " L" + round;
+                for (int seed = 1; seed <= 200; seed++)
+                {
+                    var deck = RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, round, seed);
+                    decks++;
+                    seen.UnionWith(deck);
+                    if (deck.Count != want) bad.Add(at + " seed " + seed + ": " + deck.Count + " cards, not " + want);
+                    foreach (var g in deck.GroupBy(x => x, StringComparer.Ordinal))
+                    {
+                        var card = list.FirstOrDefault(x => x.Id == g.Key);
+                        int limit = card == null ? 0 : pool ? RetailRun.PoolLimit(card, extended) : card.Count;
+                        if (card == null || g.Count() > limit) bad.Add(at + " seed " + seed + ": " + g.Key + " x" + g.Count() + " (limit " + limit + ")");
+                        if (other.Contains(g.Key)) bad.Add(at + " seed " + seed + ": " + g.Key + " is the other mode's only");
+                    }
+                    if (!deck.SequenceEqual(RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, round, seed))) bad.Add(at + " seed " + seed + ": not repeatable");
+                    var order = list.Select(x => x.Id).ToList();
+                    if (!deck.Select(x => order.IndexOf(x)).Zip(deck.Skip(1).Select(x => order.IndexOf(x)), (a, b) => a <= b).All(x => x)) bad.Add(at + " seed " + seed + ": not in list order");
+                }
+                if (pool && !list.All(x => seen.Contains(x.Id))) missing.Add(at + ": " + string.Join(",", list.Where(x => !seen.Contains(x.Id)).Select(x => x.Id)));
+            }
+    Check("RD3.1 every boss, both modes, every level, seeds 1-200: the level's size (a list longer than its level size cut to it, else whole; a pool its size), no card above its limit, every card from the mode's list and never the other mode's only, repeatable, in list order",
+        bad.Count == 0 && decks > 0, decks + " decks; " + bad.Count + ": " + string.Join(" | ", bad.Take(6)));
+    Check("RD3.2 over seeds 1-200 every card of each pool appears in each mode and level", missing.Count == 0, string.Join(" | ", missing.Take(6)));
+
+    int Size(string boss, bool heroic, int round) => RetailRun.DrawLevelDeck(d.LevelDecks[boss], d.LevelSizes, heroic, round, 7).Count;
+    Check("RD3.3 Normal Whirt 25 at L4 and 30 at L6; Heroic Anarii 31 at L6, L7 and L8; Wendy 10 at L1 and 15 at L2; Kaye 25 at L4; Awilo 20 at L4 (both modes)",
+        Size("dala_21_whirt", false, 4) == 25 && Size("dala_21_whirt", false, 6) == 30 && new[] { 6, 7, 8 }.All(r => Size("dala_71_anarii", true, r) == 31)
+            && Size("dala_16_wendy", false, 1) == 10 && Size("dala_16_wendy", false, 2) == 15 && Size("dala_04_kaye", false, 4) == 25
+            && Size("dala_02_awilo", false, 4) == 20 && Size("dala_02_awilo", true, 4) == 20,
+        $"Whirt {Size("dala_21_whirt", false, 4)}/{Size("dala_21_whirt", false, 6)}, Anarii {Size("dala_71_anarii", true, 6)}, Wendy {Size("dala_16_wendy", false, 1)}/{Size("dala_16_wendy", false, 2)}, Kaye {Size("dala_04_kaye", false, 4)}, Awilo {Size("dala_02_awilo", false, 4)}/{Size("dala_02_awilo", true, 4)}");
+
+    // The run's boss deck: the current boss's level deck in the run's mode, drawn from the run seed (BossDeckStream, the round).
+    var rules = new RetailRun(d, new DungeonRun(shared));
+    var wrongRun = new List<string>();
+    foreach (var (boss, ld) in d.LevelDecks.OrderBy(x => x.Key, StringComparer.Ordinal))
+        foreach (bool heroic in new[] { false, true })
+        {
+            int round = rounds[boss].Min;
+            var s = new RetailRunState { Adventure = d.Id, Seed = 41, Wins = round - 1, Heroic = heroic, Bosses = Enumerable.Repeat(boss, 12).ToList() };
+            var want = RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, round, StableSeed.Derive(41, RetailRun.BossDeckStream, round));
+            if (!rules.BossDeckFor(s).SequenceEqual(want)) wrongRun.Add(boss + (heroic ? " Heroic" : " Normal"));
+        }
+    var bolan = new RetailRunState { Adventure = d.Id, Seed = 41, Wins = 7, Bosses = Enumerable.Repeat(d.Bolan.Encounter, 12).ToList() };
+    Check("RD3.4 BossDeckFor gives the current boss's level deck in the run's mode from the run seed's boss-deck stream and round; Bolan's is empty",
+        wrongRun.Count == 0 && rules.BossDeckFor(bolan).Count == 0, string.Join(",", wrongRun.Take(6)) + "; Bolan " + rules.BossDeckFor(bolan).Count);
 });
 
 Console.WriteLine($"RESULT {passes} passed, {failures} failed");

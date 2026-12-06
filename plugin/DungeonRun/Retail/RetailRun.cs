@@ -75,6 +75,8 @@ public sealed class RetailRunState
     /// the match seed takes it; 0 before the first tie and once the round is decided.
     /// </summary>
     [XmlAttribute] public int TieIndex;
+    /// <summary>A Dalaran Heist run in Heroic mode: its bosses' decks are the Heroic lists (false: Normal, every other adventure).</summary>
+    [XmlAttribute] public bool Heroic;
 
     public bool ShouldSerializePassives() => Passives != null && Passives.Count > 0;
     public bool ShouldSerializeTreasures() => Treasures != null && Treasures.Count > 0;
@@ -86,6 +88,8 @@ public sealed class RetailRunState
     // A LOOT or GIL run never has a shrine or a retried tie: its saved bytes stay as they were.
     public bool ShouldSerializeShrine() => Shrine != null;
     public bool ShouldSerializeTieIndex() => TieIndex != 0;
+    // A LOOT, GIL or TRL run, or a Normal Heist run, keeps its saved bytes.
+    public bool ShouldSerializeHeroic() => Heroic;
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
@@ -296,10 +300,52 @@ internal sealed class RetailRun
     internal IReadOnlyList<string> BossDeckFor(RetailRunState s)
     {
         int round = Round(s);
+        // A chapter adventure (the Dalaran Heist, "levelDecks"): the current boss's deck for its level in the run's mode; Commander
+        // Bolan has none (his fight is the Bolan plan's).
+        if (Data.LevelDecks.Count > 0)
+        {
+            string boss = CurrentBoss(s);
+            if (Data.Bolan != null && boss == Data.Bolan.Encounter) return Array.Empty<string>();
+            if (Data.LevelDecks.TryGetValue(boss, out var level))
+                return DrawLevelDeck(level, Data.LevelSizes, s.Heroic, round, StableSeed.Derive(s.Seed, BossDeckStream, round));
+        }
         string rule = Data.RoundAt(round)?.DeckRule;
         if (rule != null && Data.ChampionDecks.TryGetValue(CurrentBoss(s), out var lists))
             return DrawChampionDeck(lists, rule, round, StableSeed.Derive(s.Seed, BossDeckStream, round));
         return BossDeckOf(CurrentBossRow(s));
+    }
+
+    /// <summary>
+    /// A Heist boss's deck for <paramref name="round"/> in its mode (plan 2026-12-06-dalaran-heist-retail Task 4, owner Q2):
+    /// a "list": the mode's list with its counts expanded; when <paramref name="levelSizes"/> has the round and the list is
+    /// longer, copies are removed uniformly (draw i of <paramref name="seed"/>) down to that size; a round without a size keeps the
+    /// whole list (plan Open O11, provisional). A "pool": SizeOverrides[round], else PoolSizes[round] cards, each drawn uniformly
+    /// (draw i of <paramref name="seed"/>) among the pool's cards still under their limit (<see cref="PoolLimit"/>: the listed
+    /// count, else 1; up to 2 of a non-Legendary and 1 of a Legendary when those limits hold fewer copies than the size, owner
+    /// 2026-12-06 O16). Either way the deck is in list order. Pure: the same lists, mode, round and seed give the same deck.
+    /// </summary>
+    internal static List<string> DrawLevelDeck(RetailLevelDeck d, IReadOnlyDictionary<int, int> levelSizes, bool heroic, int round, int seed)
+    {
+        var list = heroic ? d.Heroic : d.Normal;
+        if (d.Kind == RetailAdventureData.DeckList)
+        {
+            var deck = list.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToList();
+            if (levelSizes != null && levelSizes.TryGetValue(round, out int size))
+                for (int i = 0; deck.Count > size; i++)
+                    deck.RemoveAt(StableSeed.Index(StableSeed.Derive(seed, i), deck.Count));
+            return deck;
+        }
+        if (!d.SizeOverrides.TryGetValue(round, out int want) && !d.PoolSizes.TryGetValue(round, out want))
+            throw new InvalidDataException("The level deck pool has no size for round " + round + ".");
+        bool extended = list.Sum(c => PoolLimit(c, extended: false)) < want;
+        var copies = list.ToDictionary(c => c.Id, c => 0, StringComparer.Ordinal);
+        for (int i = 0; i < want; i++)
+        {
+            var open = list.Where(c => copies[c.Id] < PoolLimit(c, extended)).ToList();
+            if (open.Count == 0) throw new InvalidDataException("The level deck pool's limits allow fewer than " + want + " cards.");
+            copies[open[StableSeed.Index(StableSeed.Derive(seed, i), open.Count)].Id]++;
+        }
+        return list.SelectMany(c => Enumerable.Repeat(c.Id, copies[c.Id])).ToList();
     }
 
     /// <summary>
