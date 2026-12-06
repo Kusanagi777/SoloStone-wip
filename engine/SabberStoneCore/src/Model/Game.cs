@@ -1804,13 +1804,65 @@ namespace SabberStoneCore.Model
 			TaskQueue queue = TaskQueue;
 			queue.ResumePendingTasks();
             queue.ObserveOrder();
-			while (!queue.IsEmpty)
+			if (_taskDrainDepth++ == 0) _taskDrainTasks = 0;
+			bool deep = _taskDrainDepth > MaxTriggerChainDepth || !SufficientStack();
+			try
 			{
-				if (queue.Process() != TaskState.COMPLETE)
+				while (!queue.IsEmpty)
 				{
-					Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : "Something really bad happend during proccessing, please analyze!");
+					if (deep || ++_taskDrainTasks > MaxTriggerChainTasks)
+					{
+						CutTriggerChain(queue, deep);
+						break;
+					}
+					if (queue.Process() != TaskState.COMPLETE)
+					{
+						Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : "Something really bad happend during proccessing, please analyze!");
+					}
 				}
 			}
+			finally { _taskDrainDepth--; }
+		}
+
+		/// <summary>
+		/// Task drains (<see cref="ProcessTasks"/>) that may run nested inside one another. A trigger resolves inside the event that
+		/// triggered it, so a trigger chain that feeds itself recurses on the stack and never ends (a Soup Vendor drawing on its
+		/// hero's heal while each draw deals damage that heals the hero again). SoloStone rule, not a rulebook rule (owner
+		/// 2026-12-06: no endless trigger chain may hang a match): a drain nested deeper than this resolves nothing; the tasks
+		/// queued at that level are dropped, the game goes on and the cut is logged once per game. The bound is above the deepest
+		/// drain the suites reach (101, CleanupCycleBudgetProof's nested cleanups; games stay far below), so no chain they play is
+		/// cut. One nested level of such a chain costs about 5 KB of stack on .NET (the Soup Vendor chain overflowed an 8 MB thread
+		/// at about 1750 levels), so a drain is also cut when the thread's stack runs low
+		/// (RuntimeHelpers.EnsureSufficientExecutionStack): 128 levels need not fit a 1 MB search thread on mono.
+		/// </summary>
+		public const int MaxTriggerChainDepth = 128;
+		/// <summary>
+		/// Tasks that one outermost task drain, nested drains included, may resolve: a chain that loops without nesting (each task
+		/// queueing the next) stops at this count, as <see cref="MaxTriggerChainDepth"/> (SoloStone rule, logged once per game).
+		/// </summary>
+		public const int MaxTriggerChainTasks = 100000;
+		// Transient: a snapshot is taken only between actions, when no drain is running.
+		[NonSerialized] private int _taskDrainDepth;
+		[NonSerialized] private int _taskDrainTasks;
+		[NonSerialized] private bool _triggerChainCutLogged;
+
+		/// <summary>True once a trigger chain of this game was cut (<see cref="MaxTriggerChainDepth"/>, <see cref="MaxTriggerChainTasks"/>).</summary>
+		public bool TriggerChainCut => _triggerChainCutLogged;
+
+		private void CutTriggerChain(TaskQueue queue, bool deep)
+		{
+			int dropped = queue.DropCurrentEvent();
+			if (_triggerChainCutLogged) return;
+			_triggerChainCutLogged = true;
+			Log(LogLevel.WARNING, BlockType.PLAY, "Game", !Logging ? "" : deep
+				? $"Trigger chain cut: task drains nested {_taskDrainDepth} deep (limit {MaxTriggerChainDepth}, or the stack ran low); {dropped} queued task(s) dropped (SoloStone rule)."
+				: $"Trigger chain cut: more than {MaxTriggerChainTasks} tasks in one drain; {dropped} queued task(s) dropped (SoloStone rule).");
+		}
+
+		private static bool SufficientStack()
+		{
+			try { System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack(); return true; }
+			catch (InsufficientExecutionStackException) { return false; }
 		}
 
 		/// <summary>

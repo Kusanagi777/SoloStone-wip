@@ -348,6 +348,9 @@ namespace SabberStoneCore.Model.Entities
 			var hero = this as Hero;
             bool lightcaller = combat && source is Hero attackingHero && attackingHero.Weapon?.Card.Id == "BE_000"
                 || source is Weapon weaponSource && weaponSource.Card.Id == "BE_000";
+            // Fatigue damage never triggers Lifesteal (owner 2026-12-06, all games): the engine deals it with the hero itself as the
+            // source, so a hero with Lifesteal (its weapon's) would heal from its own fatigue. Read before the damage resolves.
+            bool fatigue = game.Facts.InFatigue;
 			var minion = this as Minion;
             if (!outgoingApplied) damage = Actions.Wave6Rules.Outgoing(source, this, Actions.CombatRules.Outgoing(source, damage));
             if (Actions.CombatRules.PreventsFire(source.Card.Type, source.Card[GameTag.SPELL_SCHOOL], this)) return 0;
@@ -559,7 +562,7 @@ namespace SabberStoneCore.Model.Entities
 			game.TaskQueue.EndEvent();
 			game.CurrentEventData = temp;
 
-            if (source.HasLifeSteal || lightcaller)
+            if ((source.HasLifeSteal || lightcaller) && !fatigue)
                 Actions.HealingRules.Lifesteal(source, dealt, lightcaller);
 
 			if (hero != null)

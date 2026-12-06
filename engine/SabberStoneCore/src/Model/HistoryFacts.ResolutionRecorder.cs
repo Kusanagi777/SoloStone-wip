@@ -27,6 +27,8 @@ namespace SabberStoneCore.Model
         }
         internal IDisposable Fatigue()
         { bool previous=_fatigue;_fatigue=true;return new Cleanup(()=>_fatigue=previous); }
+        /// <summary>True while fatigue damage is being dealt (inside <see cref="Fatigue"/>, until its damage resolves).</summary>
+        internal bool InFatigue => _fatigue;
         internal long DamageResolved(IPlayable source,ICharacter victim,int preHealth,int armorDamage,int healthDamage,bool combat)
         {
             armorDamage=Math.Max(0,armorDamage);healthDamage=Math.Max(0,healthDamage);

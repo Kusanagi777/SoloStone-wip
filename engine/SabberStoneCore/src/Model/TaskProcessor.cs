@@ -235,6 +235,18 @@ namespace SabberStoneCore.Model
 			while (_pendingTasks.Count != 0);
 		}
 
+		/// <summary>Drops every task queued in the current event (a trigger chain cut, Game.MaxTriggerChainDepth); returns how many.</summary>
+		internal int DropCurrentEvent()
+		{
+			int dropped = 0;
+			while (CurrentQueue != null && CurrentQueue.Count > 0)
+			{
+				_game.Resolution.Resolved(CurrentQueue.Dequeue().Observation);
+				dropped++;
+			}
+			return dropped;
+		}
+
 		internal void ObserveOrder()
         {
             if (CurrentQueue == null) return;
