@@ -76,21 +76,27 @@ foreach (var content in DungeonRunContent.All.Where(c => c.ShellId != null))
         && (content.Kind is RunContentKind.Effect || card.Cost == content.Cost || content.Kind == RunContentKind.PassivePower),
         card == null ? "missing" : $"type={card.Type} impl={card.Implemented} cost={card.Cost}/{content.Cost}");
 }
-Check("passive power registry = passive content (plus the passive encounter powers: phase 8 family 01, Trapped Room's Alarm; family 08, the three totems, the two Gutmooks, Candlebeard and the Lava-Filled Chamber; family 09, Xol's Beam Me Up!; family 12, ten Monster Hunt passives; family 14, The Feast, Take Flight!, Flying!, Street Smarts, Backstabber and Blessing of Elune; family 15, Twin Paths, Stormswell, Assembly, Cold Water and Scroll Savvy; family 16, Made of Coins, Merry Go Round, Healing Hands and Immolation Aura; family 17, Uncontrollable Energy, Spell Lock and Greed is Good; family 18, Impervious, Mini Portal, Steelskin and Kaironomaly; family 19, the five passive Tombs powers E.V.I.L. Promotion, \"Confiscated\" Goods, Unstable Weaponry, Sword Dance and Under Wraps; family 20, the four passive Tombs powers Spectral Swordsman, Staking A Claim, Mother of Sand and Fireshaper; family 21, Reliquary's Relics, Desert Warfare, Tol'vir Necromancy, Broken Phylactery and Sandy Surprise; family 22, the three passive Tombs powers Plaguebringer, Mistress of Magic and Shockwave; family 23, Glinda's False Heart; family 24, Death's Embrace, Murmurs of Mortality, Made of Murlocs and Soul Pyre; the 23 powers the boss uses by rule are clickable ones since D-4, not passive)", DungeonRunCardsGen.PassiveHeroPowers.Count == DungeonRunContent.All.Count(c => c.Kind == RunContentKind.PassivePower) + DungeonRunEncounters.PassivePowers.Count()
+Check("passive power registry = passive content (plus the passive encounter powers: phase 8 family 01, Trapped Room's Alarm; family 08, the three totems, the two Gutmooks, Candlebeard and the Lava-Filled Chamber; family 09, Xol's Beam Me Up!; family 12, ten Monster Hunt passives; family 14, The Feast, Take Flight!, Flying!, Street Smarts, Backstabber and Blessing of Elune; family 15, Twin Paths, Stormswell, Assembly, Cold Water and Scroll Savvy; family 16, Made of Coins, Merry Go Round, Healing Hands and Immolation Aura; family 17, Uncontrollable Energy, Spell Lock and Greed is Good; family 18, Impervious, Mini Portal, Steelskin and Kaironomaly; family 19, the five passive Tombs powers E.V.I.L. Promotion, \"Confiscated\" Goods, Unstable Weaponry, Sword Dance and Under Wraps; family 20, the four passive Tombs powers Spectral Swordsman, Staking A Claim, Mother of Sand and Fireshaper; family 21, Reliquary's Relics, Desert Warfare, Tol'vir Necromancy, Broken Phylactery and Sandy Surprise; family 22, the three passive Tombs powers Plaguebringer, Mistress of Magic and Shockwave; family 23, Glinda's False Heart; family 24, Death's Embrace, Murmurs of Mortality, Made of Murlocs and Soul Pyre; the 23 powers the boss uses by rule are clickable ones since D-4, not passive; the 12 Heroic Heist passives (px) follow their families' Normal ones)", DungeonRunCardsGen.PassiveHeroPowers.Count == DungeonRunContent.All.Count(c => c.Kind == RunContentKind.PassivePower) + DungeonRunEncounters.PassivePowers.Count()
     && DungeonRunEncounters.PassivePowers.SequenceEqual(new[] { "LOOTA_BOSS_48p", "LOOTA_BOSS_16p", "LOOTA_BOSS_17p", "LOOTA_BOSS_38p", "LOOTA_BOSS_19p", "LOOTA_BOSS_33p", "LOOTA_BOSS_31p", "LOOTA_BOSS_47p",
         "LOOTA_BOSS_26p8",
         // Phase 8 family 12 (registration order).
         "GILA_BOSS_24p", "GILA_BOSS_30p", "GILA_BOSS_39p", "GILA_BOSS_45p", "GILA_BOSS_46p", "GILA_BOSS_47p", "GILA_BOSS_50p", "GILA_BOSS_63p", "GILA_BOSS_65p", "GILA_BOSS_67p",
         // Phase 8 family 14 (registration order).
         "DALA_BOSS_02p", "DALA_BOSS_07p", "DALA_BOSS_07p2", "DALA_BOSS_10p", "DALA_BOSS_11p", "DALA_BOSS_15p",
+        // The Heroic Heist passives (px) of each family follow its Normal ones (registration order).
+        "DALA_BOSS_02px", "DALA_BOSS_10px", "DALA_BOSS_11px",
         // Phase 8 family 15 (registration order).
         "DALA_BOSS_17p", "DALA_BOSS_20p", "DALA_BOSS_25p", "DALA_BOSS_26p", "DALA_BOSS_28p",
+        "DALA_BOSS_20px", "DALA_BOSS_22px", "DALA_BOSS_25px", "DALA_BOSS_26px",
         // Phase 8 family 16 (registration order).
         "DALA_BOSS_33p", "DALA_BOSS_34p", "DALA_BOSS_35p", "DALA_BOSS_40p",
+        "DALA_BOSS_35px", "DALA_BOSS_40px",
         // Phase 8 family 17 (registration order).
         "DALA_BOSS_49p", "DALA_BOSS_54p", "DALA_BOSS_57p",
+        "DALA_BOSS_49px",
         // Phase 8 family 18 (registration order).
         "DALA_BOSS_65p", "DALA_BOSS_68p", "DALA_BOSS_72p", "DALA_BOSS_43p",
+        "DALA_BOSS_62px", "DALA_BOSS_68px",
         // Phase 8 family 19 (registration order).
         "ULDA_BOSS_03p", "ULDA_BOSS_06p", "ULDA_BOSS_11p", "ULDA_BOSS_14p", "ULDA_BOSS_16p",
         // Phase 8 family 20 (registration order).

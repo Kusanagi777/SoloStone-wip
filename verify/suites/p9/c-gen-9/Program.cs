@@ -251,7 +251,9 @@ Guard("U", () =>
         Check("U6 " + k.Name + " run: every listed unscripted id is in GeneratedRejects (" + rejects.Count + ")", listed.All(rejects.Contains), Few(listed.Where(id => !rejects.Contains(id))));
     }
     int legacyRejects = DungeonRunAdmission.GeneratedRejects(false).Count, catalogRejects = DungeonRunAdmission.GeneratedRejects(true).Count;
-    Check("U7 GeneratedRejects 883 (legacy run) and 873 (catalog run), the implementation record's sizes", legacyRejects == 883 && catalogRejects == 873, legacyRejects + " / " + catalogRejects);
+    // The retail Heist admitted DALA_740 (a player-only run treasure, Wondrous Wisdomball), so each list holds one id fewer than
+    // the implementation record's 883 / 873 (c-admission's Generated lists moved the same way).
+    Check("U7 GeneratedRejects 882 (legacy run) and 872 (catalog run), the implementation record's sizes less DALA_740", legacyRejects == 882 && catalogRejects == 872, legacyRejects + " / " + catalogRejects);
     Check("U8 Titanic and Draconic Lackey are scripted and not listed", C("ULD_616").Implemented && C("DRG_052").Implemented && C("ULD_616e").Implemented
         && !listed.Contains("ULD_616") && !listed.Contains("DRG_052"));
 });
@@ -338,6 +340,9 @@ Guard("P", () =>
                     else if (pt == typeof(CardClass)) vals = classes.Cast<object>();
                     else if (pt == typeof(string)) vals = treasurePools.Cast<object>();
                     else if (pt == typeof(string[])) vals = new object[] { new string[0] };
+                    // The Heist's Wisdomball pool (DungeonRunHeistPassives.WisdomPool): any rarity or Legendary, no tag or Taunt.
+                    else if (pt == typeof(Rarity)) vals = new object[] { Rarity.INVALID, Rarity.LEGENDARY };
+                    else if (pt == typeof(GameTag[])) vals = new object[] { null, new[] { GameTag.TAUNT } };
                     else if (pt == typeof(Race)) vals = new object[] { Race.INVALID, Race.BEAST, Race.DRAGON, Race.MURLOC, Race.DEMON, Race.MECHANICAL, Race.ELEMENTAL, Race.PIRATE, Race.TOTEM };
                     else if (pt == typeof(Card)) vals = new object[] { C(Yeti), C("EX1_165"), C("CFM_621") };
                     else if (pt == typeof(Func<Card, bool>)) vals = p.HasDefaultValue ? new object[] { null, (Func<Card, bool>)(x => true) } : new object[] { (Func<Card, bool>)(x => true) };

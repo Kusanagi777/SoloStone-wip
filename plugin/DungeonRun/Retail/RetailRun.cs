@@ -681,9 +681,10 @@ internal sealed class RetailRun
     }
 
     /// <summary>
-    /// Bob's minions and Brood's refill (owner F-2..15; plan Open O14, provisional reading): the shared catalog's draftable minions
-    /// for the run's class, the predicate the combined tavern's "minion" Discover pool uses (DungeonRunTavernNode.DiscoverPool, a
-    /// catalog run of the class row), with no cost cap. Brood never draws Mech-only, also under Bartendotron.
+    /// Bob's minions and Brood's refill (owner F-2..15, which accepted addendum recommendation 5; this settles plan Open O14): the
+    /// shared catalog's draftable minions for the run's class (class and neutral bundles alike, as a run of that class drafts), the
+    /// predicate the combined tavern's "minion" Discover pool uses (DungeonRunTavernNode.DiscoverPool, a catalog run of the class
+    /// row), with no cost cap. Brood never draws Mech-only, also under Bartendotron.
     /// </summary>
     internal List<string> TavernHostPool(RetailRunState s) => DungeonRunTavernNode.DiscoverPool(Shared, ProbeState(s), "minion");
 

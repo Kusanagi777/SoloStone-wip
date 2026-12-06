@@ -119,7 +119,9 @@ int[] manaByRound = { 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 3 };
         bool coin = new[] { game.Player1, game.Player2 }.Any(c => c.HandZone.Any(x => x.Card.Id == "GAME_005") || c.DeckZone.Any(x => x.Card.Id == "GAME_005"));
         Check(!coin, "The Coin in a hand or deck at the start (retail: no Coin)", problems);
         hpStart = game.Player1.Hero.Health;
-        Check(hpStart == expectHero, "the run hero starts at " + hpStart + " Health, not " + expectHero, problems);
+        // LOOTA_800 Potion of Vitality (a pool passive): "Double your starting Health", applied at the start of the game.
+        int expectStart = s.Passives.Contains("LOOTA_800") ? 2 * expectHero : expectHero;
+        Check(hpStart == expectStart, "the run hero starts at " + hpStart + " Health, not " + expectStart, problems);
         Check(game.Player2.Hero.Health == printed, "the boss starts at " + game.Player2.Hero.Health + " Health, not " + printed, problems);
         var prior = RunPilot.BossSecretPrior(plan);
         var pp = RunPilot.Build(s.Class + "." + round, game.Player1.Hero.Card, plan.PlayerDeck.Select(c => c.Id).ToList(), testBudget);
@@ -211,7 +213,11 @@ bool Visit(string head, RetailAdventureRecord rec)
         var game = new Game(cfg);
         game.StartGame();
         DungeonRunSetup.ApplyAfterStart(game, plan);
-        Check(game.Player1.BoardZone.Count == v.PlayerSlots.Count && game.Player2.BoardZone.Count == v.HostMinions.Count && game.Player1.HandZone.Count == v.Hand.Count
+        // The host's dealt minions are all on its board; a summon reaction among them can add more (Spiritsinger Umbra triggering a
+        // later one's Deathrattle, a Colossal minion's appendages).
+        var hostIds = game.Player2.BoardZone.Select(m => m.Card.Id).ToList();
+        Check(game.Player1.BoardZone.Count == v.PlayerSlots.Count && game.Player2.BoardZone.Count >= v.HostMinions.Count
+            && v.HostMinions.GroupBy(id => id).All(g => hostIds.Count(x => x == g.Key) >= g.Count()) && game.Player1.HandZone.Count == v.Hand.Count
             && game.Player1.BaseMana == retail.Tavern.Gold, $"the table: boards {game.Player1.BoardZone.Count}/{game.Player2.BoardZone.Count}, hand {game.Player1.HandZone.Count}, Gold {game.Player1.BaseMana}", problems);
         var pp = RunPilot.Build(s.Class + ".tavern" + v.AfterRound, game.Player1.Hero.Card, plan.PlayerDeck.Select(c => c.Id).ToList(), testBudget);
         var playerSide = new FairSide(game, game.Player1.PlayerId, pp.Deck.Style, new GoldenPilot(pp.Profile, pp.Plan, null, null), pp.Profile, "player tavern");
