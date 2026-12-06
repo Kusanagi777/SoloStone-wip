@@ -1026,6 +1026,7 @@ namespace SabberStoneCore.Model
 		public void BeginDraw()
 		{
 			Log(LogLevel.VERBOSE, BlockType.PLAY, "Game", !Logging ? "" : $"Begin Draw.");
+			Actions.EncounterRules.BeforeOpeningDeal(this); // the retail Heist: Bob's tavern and Bolan draw nothing, from the opening deal on
 
 			//FirstPlayer.NumCardsToDraw = 3;
 			//FirstPlayer.Opponent.NumCardsToDraw = 4;
@@ -1405,6 +1406,8 @@ namespace SabberStoneCore.Model
 		public void MainEnd()
 		{
 			Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : $"End turn proccessed by player {CurrentPlayer}");
+			// The retail Heist: the run player's End Turn in Bob's tavern ends the visit (a win with no loss), before any end-of-turn effect.
+			if (Actions.EncounterRules.EndTavernVisit(this)) return;
 
 			if (History)
 				PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, CurrentPlayer.Id, "", 4, 0, effectIndex: -1));

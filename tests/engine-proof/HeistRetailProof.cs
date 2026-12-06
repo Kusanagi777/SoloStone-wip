@@ -428,4 +428,211 @@ internal static class HeistRetailProof
             Check(result.CounterValues[name] == Value(g.Player1), "the harvest holds the run player's count");
         });
     }
+
+    // ------------------------------------------------------------------ heist-tavern (Task 6)
+
+    // The visit's run deck: minions and three spells (slots 1, 3, 5); slots 0 and 9 are two copies of one Yeti; slot 7's
+    // River Crocolisk carries a Stories Told mod (+2/+2).
+    private static readonly string[] TavernDeckIds = { Yeti, Missiles, Wisp, "CS2_025", Golem, "CS2_024", Worgen, "CS2_120", "CS2_172", Yeti };
+    private static readonly int[] TavernSlots = { 0, 7, 9, 2 };
+    private static readonly string[] HostIds = { "CS2_119", "CS2_122", "CS2_168", "CS2_171" };
+    private static readonly string[] HostPoolIds = { "CS2_118", "CS2_121", "CS2_127", "CS2_131", "CS2_141", "CS2_150", "CS2_162" };
+    private static readonly string[] LegendaryIds = { "EX1_016", "EX1_002", "EX1_116", "NEW1_030", "EX1_562" };
+
+    private static RunMatchPlan TavernPlan(IEnumerable<string> hand, int gold = 2) => new RunMatchPlan
+    {
+        PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = TavernDeckIds.Select(Cards.FromId).ToList(),
+        PlayerDeckSlots = Enumerable.Range(0, TavernDeckIds.Length).Select(i => new RunDeckSlot { Mods = i == 7 ? new[] { "DALA_908e" } : new string[0] }).ToList(),
+        Tavern = new RunTavern
+        {
+            Host = Cards.FromId("DALA_BOSS_99h"), HostMinions = HostIds.Select(Cards.FromId).ToList(), PlayerSlots = TavernSlots.ToList(),
+            Hand = hand.Select(Cards.FromId).ToList(), Gold = gold, HostPool = HostPoolIds.ToList(), LegendaryPool = LegendaryIds.ToList(),
+        },
+    };
+
+    private static Game Visit(IEnumerable<string> hand, int seed = 7, int gold = 2)
+    {
+        var plan = TavernPlan(hand, gold);
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        return g;
+    }
+
+    private static Minion OnBoard(Game g, int slot) => g.Player1.BoardZone.First(m => RunHelpers.TavernSlot(m) == slot);
+
+    // Plays the hand card `id` (at `target`) at the visit's own Mana, and picks the first offer of a choice.
+    private static void Buy(Game g, string id, IPlayable target = null)
+    {
+        var card = g.Player1.HandZone.First(p => p.Card.Id == id);
+        var task = g.Player1.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id && (target == null || t.Target?.Id == target.Id));
+        Check(task != null, "legal play missing: " + id);
+        Check(g.Process(task), "play rejected: " + id);
+        Choices(g);
+    }
+
+    private static string Edits(Game g) => string.Join(",", DungeonRunSetup.HarvestResult(g)?.Edits.Select(e => e.ToString()) ?? new string[0]);
+
+    [GroupProof("heist-tavern")]
+    internal static void RunHeistTavern()
+    {
+        Failures.Clear();
+        Case("HT1 the visit starts with the run player first, 2 Mana, the hand as given, 4 + 4 minions, no card drawn, no mulligan", () =>
+        {
+            var hand = new[] { "DALA_908", "DALA_902", "DALA_904", "DALA_911" };
+            var g = Visit(hand);
+            Check(g.CurrentPlayer == g.Player1 && g.Step == Step.MAIN_ACTION && g.Player1.Choice == null && g.Player2.Choice == null, "the run player acts, no mulligan: step " + g.Step);
+            Check(g.Player1.RemainingMana == 2 && g.Player1.BaseMana == 2, "Mana " + g.Player1.RemainingMana + "/" + g.Player1.BaseMana);
+            Check(g.Player1.HandZone.Select(p => p.Card.Id).SequenceEqual(hand), "hand " + string.Join(",", g.Player1.HandZone.Select(p => p.Card.Id)));
+            Check(g.Player2.HandZone.Count == 0 && g.Player2.DeckZone.Count == 0, "the host holds no card and no deck");
+            Check(g.Player1.DeckZone.Count == TavernDeckIds.Length, "the run deck stays whole in the deck zone: " + g.Player1.DeckZone.Count);
+            Check(g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m)).SequenceEqual(TavernSlots), "player board slots " + string.Join(",", g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m))));
+            Check(g.Player1.BoardZone.Select(m => m.Card.Id).SequenceEqual(TavernSlots.Select(s => TavernDeckIds[s])), "player board cards");
+            Check(g.Player2.BoardZone.Select(m => m.Card.Id).SequenceEqual(HostIds), "host board " + string.Join(",", g.Player2.BoardZone.Select(m => m.Card.Id)));
+            var croc = OnBoard(g, 7);
+            Check(croc.AttackDamage == 4 && croc.Health == 5, "slot 7's mod is on its board minion: " + croc.AttackDamage + "/" + croc.Health);
+            Check(g.Player2.Hero.Card.Id == "DALA_BOSS_99h" && g.Player2.Hero.Health == 40, "the host is Bob with 40 Health");
+            Check(g.Player1.Hero.Fatigue == 0 && g.Player2.Hero.Fatigue == 0, "no fatigue");
+        });
+        Case("HT2 no minion or hero can attack, the host plays nothing, draws nothing and never takes a turn", () =>
+        {
+            var g = Visit(new[] { "DALA_904" });
+            foreach (var m in g.Player1.BoardZone) Ready(m);
+            g.Player1.Hero.IsExhausted = false;
+            Check(!g.Player1.Options().Any(t => t.PlayerTaskType == PlayerTaskType.MINION_ATTACK || t.PlayerTaskType == PlayerTaskType.HERO_ATTACK), "an attack is offered");
+            Check(g.Player1.BoardZone.All(m => !m.CanAttack) && g.Player2.BoardZone.All(m => !m.CanAttack), "a minion can attack");
+            Check(EncounterRules.PlaysNoCards(g.Player2) && EncounterRules.NeverDraws(g.Player2) && EncounterRules.NeverDraws(g.Player1), "room rules");
+            var host = g.Player2;
+            Generic.Draw(host);
+            Generic.Draw(g.Player1);
+            Check(host.HandZone.Count == 0 && g.Player1.HandZone.Count == 1 && g.Player1.Hero.Fatigue == 0, "a draw did something");
+            End(g);
+            Check(g.State == State.COMPLETE && g.Turn == 1, "the host took a turn: state " + g.State + ", turn " + g.Turn);
+        });
+        Case("HT3 End Turn ends the visit as a run player win with the edits; a concede keeps the edits in the result", () =>
+        {
+            var g = Visit(new[] { "DALA_908", "DALA_904" });
+            Buy(g, "DALA_908", OnBoard(g, 0));
+            End(g);
+            Check(g.State == State.COMPLETE && g.Player1.PlayState == PlayState.WON && g.Player2.PlayState == PlayState.LOST, "player " + g.Player1.PlayState);
+            Check(DungeonRunSetup.Harvest(g).NoLoss, "the harvest reports no loss");
+            Check(Edits(g) == "enchant@0:DALA_908e", "edits " + Edits(g));
+            var h = Visit(new[] { "DALA_908", "DALA_904" });
+            Buy(h, "DALA_904");
+            Check(h.Process(ConcedeTask.Any(h.Player1)), "concede accepted");
+            var result = DungeonRunSetup.HarvestResult(h);
+            Check(h.State == State.COMPLETE && result != null && result.HealthBonus == 5, "concede: health bonus " + result?.HealthBonus);
+        });
+        TavernEdit("DALA_901", g => g.Player2.BoardZone[0], g => "add:CS2_119");
+        TavernEdit("DALA_902", g => OnBoard(g, 7), g => "remove@7", g => g.Player1.BoardZone.Count == 3 && g.Player1.BoardZone.All(m => RunHelpers.TavernSlot(m) != 7));
+        TavernEdit("DALA_903", null, g => "enchant@" + Lucky(g) + ":DALA_903e", g => Lucky(g) >= 0);
+        TavernEdit("DALA_904", null, g => "", g => DungeonRunSetup.HarvestResult(g).HealthBonus == 5);
+        TavernEdit("DALA_905", g => OnBoard(g, 2), g => "opening@2", g => OnBoard(g, 2).AppliedEnchantments.Any(e => e.Card.Id == "DALA_905e"));
+        TavernEdit("DALA_906", null, g => string.Join(",", HostIds.Select((id, i) => "add:" + id + ",enchant@" + (TavernDeckIds.Length + i) + ":DALA_906e")),
+            g => g.Player2.BoardZone.All(m => m.AppliedEnchantments.Any(e => e.Card.Id == "DALA_906e")));
+        TavernEdit("DALA_907", null, g => "add:" + DungeonRunSetup.HarvestResult(g).Edits.Single().CardId, g => LegendaryIds.Contains(DungeonRunSetup.HarvestResult(g).Edits.Single().CardId));
+        TavernEdit("DALA_908", g => OnBoard(g, 0), g => "enchant@0:DALA_908e", g => OnBoard(g, 0).AttackDamage == 6 && OnBoard(g, 0).Health == 7);
+        TavernEdit("DALA_909", null, g => "remove@0,remove@7,remove@9,remove@2", g => g.Player1.BoardZone.Count == 0);
+        TavernEdit("DALA_910", g => OnBoard(g, 7), g => "add:CS2_120,add:CS2_120,add:CS2_120");
+        TavernEdit("DALA_911", null, g => "remove@" + DungeonRunSetup.HarvestResult(g).Edits.Single().SlotIndex,
+            g => new[] { 1, 3, 5 }.Contains(DungeonRunSetup.HarvestResult(g).Edits.Single().SlotIndex));
+        TavernEdit("DALA_912", null, g => "", g => g.Player2.BoardZone.Count == 4);
+        TavernEdit("DALA_913", g => OnBoard(g, 9), g => "enchant@9:DALA_913e", g => OnBoard(g, 9).AttackDamage == 8 && OnBoard(g, 9).Health == 9);
+        TavernEdit("DALA_914", null, g => "enchant@" + DungeonRunSetup.HarvestResult(g).Edits.Single().SlotIndex + ":DALA_914e",
+            g => new[] { 1, 3, 5 }.Contains(DungeonRunSetup.HarvestResult(g).Edits.Single().SlotIndex)
+                && RunHelpers.TavernDeck(g)[DungeonRunSetup.HarvestResult(g).Edits.Single().SlotIndex].AppliedEnchantments.Any(e => e.Card.Id == "DALA_914e"));
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            int s = seed;
+            Case("HT5 Brood replaces exactly the host's board once with four distinct pool minions, the run player's 4 stay, seed " + s, () =>
+            {
+                var g = Visit(new[] { "DALA_912" }, s);
+                var hostBefore = g.Player2.BoardZone.Select(m => m.Id).ToList();
+                var mine = g.Player1.BoardZone.Select(m => m.Id).ToList();
+                Buy(g, "DALA_912");
+                var host = g.Player2.BoardZone.ToList();
+                Check(host.Count == 4 && host.All(m => !hostBefore.Contains(m.Id)) && host.Select(m => m.Card.Id).Distinct().Count() == 4
+                    && host.All(m => HostPoolIds.Contains(m.Card.Id)), "host board " + string.Join(",", host.Select(m => m.Card.Id)));
+                Check(g.Player1.BoardZone.Select(m => m.Id).SequenceEqual(mine), "the run player's board changed");
+            });
+        }
+        Case("HT6 Tell a Story on two copies of one card gives two different slots", () =>
+        {
+            var g = Visit(new[] { "DALA_908", "DALA_908" });
+            Buy(g, "DALA_908", OnBoard(g, 0));
+            Buy(g, "DALA_908", OnBoard(g, 9));
+            Check(Edits(g) == "enchant@0:DALA_908e,enchant@9:DALA_908e", "edits " + Edits(g));
+        });
+        foreach (string id in new[] { "DALA_911", "DALA_914" })
+            Case("HT7 " + id + " with three spells in the deck shows three, one per spell slot", () =>
+            {
+                var g = Visit(new[] { id });
+                var card = g.Player1.HandZone.First();
+                var task = g.Player1.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id);
+                Check(g.Process(task), "play rejected");
+                var choice = g.Player1.Choice;
+                Check(choice != null && choice.Choices.Count == 3, "offers " + choice?.Choices.Count);
+                var slots = choice.Choices.Select(e => RunHelpers.TavernSlot(g.IdEntityDic[e])).OrderBy(x => x).ToList();
+                Check(slots.SequenceEqual(new[] { 1, 3, 5 }), "offer slots " + string.Join(",", slots));
+            });
+        Case("HT8 Gold 2 buys two 1-cost cards and any number of 0-cost ones, never a third 1-cost", () =>
+        {
+            var g = Visit(new[] { "DALA_904", "DALA_908", "DALA_913", "DALA_912", "DALA_909" });
+            Buy(g, "DALA_904");
+            Buy(g, "DALA_908", OnBoard(g, 0));
+            var tall = g.Player1.HandZone.First(p => p.Card.Id == "DALA_913");
+            Check(!g.Player1.Options().Any(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == tall.Id), "a third 1-cost card is playable");
+            Buy(g, "DALA_912");
+            Buy(g, "DALA_909");
+            Check(g.Player1.RemainingMana == 0, "Mana left " + g.Player1.RemainingMana);
+        });
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            int s = seed;
+            Case("HT9 the fair AI plays a whole visit without a fault, seed " + s, () =>
+            {
+                var g = Visit(new[] { "DALA_901", "DALA_908", "DALA_911", "DALA_912" }, s);
+                var budget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
+                var profile = NpcCatalog.All[0].WithBudget(budget);
+                var pilot = new GoldenPilot(profile);
+                int index = 0, decisions = 0;
+                while (g.State != State.COMPLETE)
+                {
+                    Check(++decisions <= 30, "no end after 30 decisions");
+                    var (task, trace) = BotDriver.Decide(g, g.CurrentPlayer.PlayerId, DeckStyle.Tempo,
+                        st => pilot.DecidePilot(st, new GoldenContext(g.Turn, index, unchecked(997 * g.Turn + index * 31), profile)), ref index, pilot.Options);
+                    Check(trace?.Kind != "fallback", "the search fell back: " + trace?.FallbackReason);
+                    Check(g.CurrentPlayer == g.Player1, "the host acted");
+                    Check(g.Process(task), "the engine refused " + task);
+                }
+                Check(g.Player1.PlayState == PlayState.WON && DungeonRunSetup.Harvest(g).NoLoss, "the visit ended as " + g.Player1.PlayState);
+            });
+        }
+        if (Failures.Count != 0)
+            throw new Exception($"Heist tavern: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Heist tavern: the visit's start, rooms and end, the 14 tavern cards' edits, Brood, two copies, the spell offers, Gold, the fair AI");
+    }
+
+    private static int Lucky(Game g)
+    {
+        var e = DungeonRunSetup.HarvestResult(g)?.Edits.SingleOrDefault();
+        return e != null && e.Op == RunEdit.OpEnchant && e.CardId == "DALA_903e" ? e.SlotIndex : -1;
+    }
+
+    // HT4: one tavern card bought (at `target` when given) gives exactly `expected` edits; `more` checks the board.
+    private static void TavernEdit(string id, Func<Game, IPlayable> target, Func<Game, string> expected, Func<Game, bool> more = null)
+    {
+        Case("HT4 " + id + " " + Cards.FromId(id).Name + " gives its exact edits", () =>
+        {
+            var g = Visit(new[] { id });
+            Buy(g, id, target?.Invoke(g));
+            string want = expected(g);
+            Check(Edits(g) == want, "edits " + Edits(g) + ", want " + want);
+            Check(more == null || more(g), "board check");
+            End(g);
+            Check(g.Player1.PlayState == PlayState.WON, "the visit ended as " + g.Player1.PlayState);
+        });
+    }
 }

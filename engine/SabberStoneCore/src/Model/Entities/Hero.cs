@@ -88,7 +88,8 @@ namespace SabberStoneCore.Model.Entities
 			   && (!IsExhausted
                    || (_extraAttacksThisTurn > 0 && _extraAttacksThisTurn >= _numAttackThisTurn))
 			   && !IsFrozen
-			   && HasAnyValidAttackTargets;
+			   && HasAnyValidAttackTargets
+			   && !Actions.EncounterRules.NoAttacks(Controller);
 
         internal void CarryAttackStateFrom(Hero previous)
         {

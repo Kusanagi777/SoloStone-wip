@@ -138,6 +138,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static void F18()
 		{
 			var aFriendlyMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET };
+			Tavern(); // the retail Heist's Bob's tavern cards (DungeonRunTavern.cs)
 
 			// ---------------- Sael'orn (DALA_BOSS_61h)
 			// Web Grab (0): "Your opponent summons a minion from their hand." No play requirement (36393); the boss's AI presses it

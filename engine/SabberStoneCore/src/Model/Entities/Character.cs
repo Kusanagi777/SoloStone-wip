@@ -930,7 +930,7 @@ namespace SabberStoneCore.Model.Entities
 		{
 			get
 			{
-                if (Actions.PlayLockRules.IsSleeping(this) || Actions.TemporaryRules.BlocksAttack(this)) return true;
+                if (Actions.PlayLockRules.IsSleeping(this) || Actions.TemporaryRules.BlocksAttack(this) || Actions.EncounterRules.NoAttacks(Controller)) return true;
 				if (!_data.TryGetValue(GameTag.CANT_ATTACK, out int value))
 					return Card.CantAttack;
 				

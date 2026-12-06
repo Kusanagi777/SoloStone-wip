@@ -204,6 +204,14 @@ namespace SabberStoneCore.Config
 		public CardSets.DungeonRun.RunMatchEnds MatchEnds { get; set; }
 
 		/// <summary>
+		/// The retail Dalaran Heist's match rules (CardSets.DungeonRun.RunHeist: Bob's tavern, Commander Bolan's quests and
+		/// Immune hero, the run round DALA_740 Wondrous Wisdomball reads). Immutable, so a clone shares it; null on every other
+		/// match, where every hook that reads it is a no-op.
+		/// </summary>
+		[field: NonSerialized]
+		public CardSets.DungeonRun.RunHeist Heist { get; set; }
+
+		/// <summary>
 		/// Gets or sets the format of the game.
 		/// This value influences the game rules, see <see cref="FormatType"/>
 		/// for more information.

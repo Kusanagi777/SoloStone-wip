@@ -106,21 +106,34 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public bool IsEmpty => Mana == 0 && Draws == 0;
 	}
 
-	/// <summary>One run deck change a match asks for (H7): add a card, or replace or remove the card of a run deck slot.</summary>
+	/// <summary>
+	/// One run deck change a match asks for (H7): add a card, or replace or remove the card of a run deck slot; Bob's tavern
+	/// (the retail Heist) also enchants a slot's card for the run (<see cref="OpEnchant"/>) and flags it to start in the opening
+	/// hand (<see cref="OpOpening"/>).
+	/// </summary>
 	public sealed class RunEdit
 	{
 		public const string OpAdd = "add", OpReplace = "replace", OpRemove = "remove";
-		/// <summary><see cref="OpAdd"/>, <see cref="OpReplace"/> or <see cref="OpRemove"/>.</summary>
+		/// <summary>The slot's card gains the enchantment <see cref="CardId"/> for the run (a tavern buff or discount).</summary>
+		public const string OpEnchant = "enchant";
+		/// <summary>The slot's card always starts in the opening hand (DALA_905 Right Hand Man); names no card.</summary>
+		public const string OpOpening = "opening";
+		/// <summary><see cref="OpAdd"/>, <see cref="OpReplace"/>, <see cref="OpRemove"/>, <see cref="OpEnchant"/> or <see cref="OpOpening"/>.</summary>
 		public string Op { get; }
-		/// <summary>The run deck slot (index into <see cref="RunMatchPlan.PlayerDeck"/>); -1 for an add.</summary>
+		/// <summary>
+		/// The run deck slot (index into <see cref="RunMatchPlan.PlayerDeck"/>); -1 for an add. An enchant may name a slot past
+		/// the deck: the deck size plus the index of an add of the same match (DALA_906 Round of Drinks' added minions).
+		/// </summary>
 		public int SlotIndex { get; }
-		/// <summary>The card id an add or a replace puts in the run deck; null for a remove.</summary>
+		/// <summary>The card id an add or a replace puts in the run deck, or the enchantment id of an enchant; null for a remove or an opening.</summary>
 		public string CardId { get; }
 		public RunEdit(string op, int slotIndex, string cardId)
 		{
-			if (op != OpAdd && op != OpReplace && op != OpRemove) throw new ArgumentException("Unknown run edit " + op + ".", nameof(op));
+			if (op != OpAdd && op != OpReplace && op != OpRemove && op != OpEnchant && op != OpOpening)
+				throw new ArgumentException("Unknown run edit " + op + ".", nameof(op));
 			if (op == OpAdd ? slotIndex != -1 : slotIndex < 0) throw new ArgumentOutOfRangeException(nameof(slotIndex));
-			if ((op == OpRemove) != (cardId == null)) throw new ArgumentException("A remove names no card; an add or a replace names one.", nameof(cardId));
+			if ((op == OpRemove || op == OpOpening) != (cardId == null))
+				throw new ArgumentException("A remove or an opening names no card; an add, a replace or an enchant names one.", nameof(cardId));
 			Op = op; SlotIndex = slotIndex; CardId = cardId;
 		}
 		public override string ToString() => Op + (SlotIndex >= 0 ? "@" + SlotIndex : "") + (CardId != null ? ":" + CardId : "");
@@ -150,7 +163,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// when it applies the outcome (a restart applies them too). Empty on every match before step 9.
 		/// </summary>
 		public IReadOnlyList<string> ConsumedTreasures => _consumed;
-		public bool IsEmpty => _edits.Count == 0 && _slotLogs.Count == 0 && PowerOverride == null && NextFight == null && _consumed.Count == 0;
+		/// <summary>Extra starting Health for the rest of the run (DALA_904 Good Food: +5 each); 0 on every other match.</summary>
+		public int HealthBonus { get; internal set; }
+		public bool IsEmpty => _edits.Count == 0 && _slotLogs.Count == 0 && PowerOverride == null && NextFight == null && _consumed.Count == 0
+			&& HealthBonus == 0;
 		/// <summary>
 		/// The run player's stat counters the plan asked for (<see cref="RunMatchPlan.Counters"/>, <see cref="RunCounters"/>),
 		/// filled by <see cref="DungeonRunSetup.HarvestResult"/>; empty by default. Not part of <see cref="IsEmpty"/>.
@@ -168,7 +184,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		internal RunMatchResult Clone()
 		{
-			var copy = new RunMatchResult { PowerOverride = PowerOverride, NextFight = NextFight, CounterValues = CounterValues };
+			var copy = new RunMatchResult { PowerOverride = PowerOverride, NextFight = NextFight, CounterValues = CounterValues, HealthBonus = HealthBonus };
 			copy._edits.AddRange(_edits);
 			copy._slotLogs.AddRange(_slotLogs);
 			copy._consumed.AddRange(_consumed);
@@ -345,6 +361,41 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var result = Result(game);
 			if (!result.ConsumedTreasures.Contains(key)) result.Consume(key);
 		}
+
+		// ---------------------------------------------------------------- Bob's tavern (the retail Heist, plan Task 6)
+
+		/// <summary>
+		/// The run deck slot a tavern board minion stands for (Actions.EncounterRules.TavernSlotTag), or -1 for any other entity
+		/// (a host minion, a card of a fight).
+		/// </summary>
+		public static int TavernSlot(IPlayable entity) => entity == null ? -1 : entity[Actions.EncounterRules.TavernSlotTag] - 1;
+
+		/// <summary>
+		/// The run deck of a tavern visit, one entity per slot (index = slot; null where the entity is gone): the run player's
+		/// deck zone holds them, never drawn. Kindle, The Upper Hand and Take a Chance pick from it. Empty outside a run match.
+		/// </summary>
+		public static IReadOnlyList<IPlayable> TavernDeck(Game game)
+		{
+			if (game == null) return Array.Empty<IPlayable>();
+			return game.Player1DeckSlotIds.Select(id => game.IdEntityDic.TryGetValue(id, out IPlayable p) ? p : null).ToArray();
+		}
+
+		/// <summary>The run deck slots this match's edits removed so far.</summary>
+		public static IReadOnlyCollection<int> RemovedSlots(Game game)
+		{
+			var edits = game?.RunResult?.Edits;
+			if (edits == null) return Array.Empty<int>();
+			return edits.Where(e => e.Op == RunEdit.OpRemove).Select(e => e.SlotIndex).Distinct().ToArray();
+		}
+
+		/// <summary>Adds an edit naming slot <paramref name="slot"/> (a remove, an enchant or an opening).</summary>
+		internal static void EditSlot(Game game, string op, int slot, string cardId) => Result(game).Add(new RunEdit(op, slot, cardId));
+
+		/// <summary>How many adds this match made so far.</summary>
+		internal static int AddCount(Game game) => game?.RunResult?.Edits.Count(e => e.Op == RunEdit.OpAdd) ?? 0;
+
+		/// <summary>Extra starting Health for the rest of the run (DALA_904 Good Food).</summary>
+		internal static void AddHealthBonus(Game game, int amount) => Result(game).HealthBonus += amount;
 
 		// ---------------------------------------------------------------- H8 belief resets
 

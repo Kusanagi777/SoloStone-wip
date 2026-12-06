@@ -27,7 +27,9 @@ namespace SabberStoneCore.Actions
 		// reserved number is 32635 + NN: taken 32637 by family 02, 32641 by family 06, 32643 by family 08, 32644 by family 09,
 		// 32645 by family 10, 32646 by family 11, 32652 by family 17, 32653 by family 18, 32657 by family 22 and 32659 by family 24;
 		// 32658 by family 23 (the Final Challenge's opening passives, EncounterRules.HeroCards.cs); families 12-16 and 19-21 took none; step 9 reserves 32638-32640, free since families 03-05 took none: 32638
-		// ULDA_111 Hearthstone's escape, 32639 GILA_911 Rewind's restart, 32640 spare for the restart family),
+		// ULDA_111 Hearthstone's escape, 32639 GILA_911 Rewind's restart, 32640 spare for the restart family; the retail Heist
+		// (Bob's tavern, Commander Bolan's quests, DALA_740 Wondrous Wisdomball) takes 32654-32656 and 32642, 32647-32650, the
+		// numbers of families that took none; 32651 stays free),
 		// never a number in its own file, so two families cannot collide. 32660-32699 are the global rules'
 		// (DungeonRunGlobalRules: 32660-32662 taken by family 05 and the wave 2 integration, 32680 by family 06, whose
 		// rule-state tags are 32680-32699).
@@ -87,6 +89,31 @@ namespace SabberStoneCore.Actions
 		/// owner's hero is prevented. Family 18 (rules in EncounterRules.F18.cs: <see cref="PreventsSelfDamage"/>).
 		/// </summary>
 		public const GameTag SelfDamageImmune = (GameTag)32653;
+		/// <summary>
+		/// The retail Heist, Bob's tavern (EncounterRules.Tavern.cs): on a tavern board minion (and on a Kindle or The Upper Hand
+		/// offer), the run deck slot it stands for plus one (<see cref="RunHelpers.TavernSlot"/>).
+		/// </summary>
+		public const GameTag TavernSlotTag = (GameTag)32654;
+		/// <summary>
+		/// The retail Heist, Commander Bolan (EncounterRules.F18.cs): on a minion a quest summoned, the quest's index in
+		/// <see cref="RunHeist.Quests"/> plus one.
+		/// </summary>
+		public const GameTag QuestOf = (GameTag)32655;
+		/// <summary>On a quest's enchantment on the run player: Bolan's turn the quest was given (1 or more).</summary>
+		public const GameTag QuestStart = (GameTag)32642;
+		/// <summary>On a quest's enchantment: one bit per <see cref="RunQuest.KillAll"/> card that was summoned at least once.</summary>
+		public const GameTag QuestSummoned = (GameTag)32647;
+		/// <summary>On a quest's enchantment: the escort's entity id once it landed (0 before).</summary>
+		public const GameTag QuestEscort = (GameTag)32648;
+		/// <summary>On a quest's enchantment: Bolan's turn the escort landed (0 before).</summary>
+		public const GameTag QuestEscortTurn = (GameTag)32649;
+		/// <summary>On a quest's enchantment: 1 while the escort waits for room on the run player's board (Open O6).</summary>
+		public const GameTag QuestEscortPending = (GameTag)32650;
+		/// <summary>
+		/// DALA_740 Wondrous Wisdomball (DungeonRunHeistPassives): on its player enchantment, the game turn its last effect fired
+		/// (at most one per turn).
+		/// </summary>
+		public const GameTag WisdomTurn = (GameTag)32656;
 		/// <summary>
 		/// A Beautiful Oasis's Mirage (family 22; rules in DungeonRunEncounters.TombsD): on the boss's hero power, the illusion's public
 		/// hand position (1-based); on the illusion card, its twin's entity id times four, plus two, plus one when it is the added copy.
@@ -517,6 +544,9 @@ namespace SabberStoneCore.Model
 
 		/// <summary>The encounter rules of this match (GameConfig.Encounter), or null outside an encounter match.</summary>
 		public RunEncounter EncounterOrNull => _gameConfig?.Encounter;
+
+		/// <summary>The retail Heist's match rules of this match (GameConfig.Heist), or null.</summary>
+		public RunHeist HeistOrNull => _gameConfig?.Heist;
 
 		/// <summary>The PlayerId of this run match's encounter boss (GameConfig.RunBossPlayerId), 0 outside a run match.</summary>
 		public int RunBossPlayerId => _gameConfig?.RunBossPlayerId ?? 0;

@@ -167,6 +167,107 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// restart) on every run before step 9.
 		/// </summary>
 		public IList<string> Restarts { get; set; } = new List<string>();
+
+		// ---- the retail Dalaran Heist (plan 2026-12-06 Tasks 6, 7 and 7b; null, empty, 0 or false on every other plan, which
+		// then plays exactly as before)
+		/// <summary>
+		/// Bob's tavern: the match is a tavern visit (<see cref="RunTavern"/>), not a fight; null on every other plan. With it the
+		/// plan's boss fields are not read (the host is <see cref="RunTavern.Host"/>).
+		/// </summary>
+		public RunTavern Tavern { get; set; }
+		/// <summary>Commander Bolan's quests (DALA_BOSS_75p A Quest! gives one at his first turn); empty on every other plan.</summary>
+		public IList<RunQuest> BossQuests { get; set; } = new List<RunQuest>();
+		/// <summary>The boss's hero is Immune all game (Commander Bolan); false on every other plan.</summary>
+		public bool BossImmune { get; set; }
+		/// <summary>
+		/// The run round this match is (1-based; DALA_740 Wondrous Wisdomball's chance is 2% per round, a SoloStone rule); 0,
+		/// the default, reads as round 1.
+		/// </summary>
+		public int Round { get; set; }
+	}
+
+	/// <summary>
+	/// Bob's tavern as a match (the retail Heist, plan Task 6): the run player's board holds <see cref="PlayerSlots"/>' run deck
+	/// cards (with their slot mods), the host's board <see cref="HostMinions"/>, the run player's hand <see cref="Hand"/> (the
+	/// tavern cards dealt), <see cref="Gold"/> Mana Crystals that never grow, no mulligan, no draws, no attacks; the run
+	/// player's End Turn ends the visit as a game the run player wins (EncounterRules.EndTavernVisit).
+	/// </summary>
+	public sealed class RunTavern
+	{
+		/// <summary>The host's hero card (DALA_BOSS_99h Bartender Bob or DALA_BOSS_98h Bartendotron).</summary>
+		public Card Host { get; set; }
+		/// <summary>The minions on the host's board at the start, in order.</summary>
+		public IList<Card> HostMinions { get; set; } = new List<Card>();
+		/// <summary>The run deck slots (indices into <see cref="RunMatchPlan.PlayerDeck"/>) whose minions stand on the run player's board.</summary>
+		public IList<int> PlayerSlots { get; set; } = new List<int>();
+		/// <summary>The tavern cards in the run player's hand, in order.</summary>
+		public IList<Card> Hand { get; set; } = new List<Card>();
+		/// <summary>The run player's Mana Crystals ("Gold").</summary>
+		public int Gold { get; set; } = 2;
+		/// <summary>Card ids DALA_912 Brood refills the host's board from (4 distinct).</summary>
+		public IList<string> HostPool { get; set; } = new List<string>();
+		/// <summary>Card ids DALA_907 Recruit a Veteran Discovers from (3 distinct offers).</summary>
+		public IList<string> LegendaryPool { get; set; } = new List<string>();
+	}
+
+	/// <summary>One of Commander Bolan's quests (dal-v1.json "bolan.quests"; a SoloStone adaptation table, owner 2026-12-06).</summary>
+	public sealed class RunQuest
+	{
+		/// <summary>The quest's enchantment on the run player (DALA_BOSS_75e1..e5).</summary>
+		public string Enchantment { get; set; }
+		/// <summary>The quest's kind (murloc, gnoll, bear, turtle, plants); informational.</summary>
+		public string Kind { get; set; }
+		/// <summary>What is summoned at the start of which of Bolan's turns, counted from the turn the quest was given (1).</summary>
+		public IList<RunQuestStep> Schedule { get; set; } = new List<RunQuestStep>();
+		/// <summary>The quest completes once each of these was summoned, the last step summoning one is past and none is alive.</summary>
+		public IList<string> KillAll { get; set; } = new List<string>();
+		/// <summary>The escort (Oasis Snapjaw): its death loses the game; alive at the start of the survival turn completes the quest.</summary>
+		public string Escort { get; set; }
+		/// <summary>
+		/// The run player's turn at whose start a living escort completes the quest, counted as if it landed on Bolan's first
+		/// turn (it lands later: the turn moves by as many turns, Open O6).
+		/// </summary>
+		public int SurviveUntilPlayerTurn { get; set; }
+	}
+
+	/// <summary>One summon of a <see cref="RunQuest"/>'s schedule.</summary>
+	public sealed class RunQuestStep
+	{
+		/// <summary>The quest's turn (Bolan's turns since the quest was given, from 1).</summary>
+		public int Turn { get; set; }
+		/// <summary>The card summoned, or null with <see cref="Pool"/>.</summary>
+		public string Card { get; set; }
+		/// <summary>"random-murloc": a random collectible Murloc (the run's generation filter applies); null with <see cref="Card"/>.</summary>
+		public string Pool { get; set; }
+		public int Count { get; set; } = 1;
+		/// <summary>The summon lands on the run player's side (the escort); otherwise on Bolan's.</summary>
+		public bool PlayerSide { get; set; }
+	}
+
+	/// <summary>
+	/// The retail Heist's match rules (<see cref="Config.GameConfig.Heist"/>): built once by <see cref="DungeonRunSetup.Configure"/>
+	/// and never changed, so every clone shares it; null on every plan without a tavern, quests, an Immune boss or a round.
+	/// Actions.EncounterRules (EncounterRules.Tavern.cs, EncounterRules.F18.cs, DungeonRunHeistPassives) reads it; its state is
+	/// entity tags.
+	/// </summary>
+	public sealed class RunHeist
+	{
+		public RunTavern Tavern { get; }
+		public IReadOnlyList<RunQuest> Quests { get; }
+		public bool BossImmune { get; }
+		/// <summary>The run round (1 or more).</summary>
+		public int Round { get; }
+
+		internal RunHeist(RunMatchPlan plan)
+		{
+			Tavern = plan.Tavern;
+			Quests = (plan.BossQuests ?? new List<RunQuest>()).ToArray();
+			BossImmune = plan.BossImmune;
+			Round = Math.Max(1, plan.Round);
+		}
+
+		internal static bool Needed(RunMatchPlan plan) =>
+			plan.Tavern != null || (plan.BossQuests?.Count ?? 0) > 0 || plan.BossImmune || plan.Round > 1;
 	}
 
 	/// <summary>
@@ -405,7 +506,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>Fills the run fields of <paramref name="config"/>. Call before constructing the Game.</summary>
 		public static void Configure(GameConfig config, RunMatchPlan plan)
 		{
-			if (plan.PlayerHero == null || plan.BossHero == null) throw new ArgumentException("Run plan needs both heroes.");
+			if (plan.PlayerHero == null || (plan.Tavern?.Host ?? plan.BossHero) == null) throw new ArgumentException("Run plan needs both heroes.");
 			var treasures = plan.PlayerTreasures.Select(DungeonRunContent.Get).ToList();
 			if (treasures.Any(t => t.Kind != RunContentKind.PassiveTreasure))
 				throw new ArgumentException("Run plan treasure list holds a non-passive entry.");
@@ -462,11 +563,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				throw new ArgumentException("Run plan shrine upgrades need a shrine.");
 			if (plan.PlayerShrineCopies < 1 || plan.PlayerShrineCopies > 2) throw new ArgumentException("Run plan shrine copies must be 1 or 2.");
 
-			config.Player2HeroCard = plan.BossHero;
+			config.Player2HeroCard = plan.Tavern?.Host ?? plan.BossHero;
 			// The boss is player 2: its AI reads the encounter powers' policies (DungeonRunEncounters.BossWouldUse), the run
 			// player's never does.
 			config.RunBossPlayerId = 2;
-			config.Player2HeroClass = plan.BossHero.Class;
+			config.Player2HeroClass = config.Player2HeroCard.Class;
 			config.Player2Deck = plan.BossDeck;
 			config.Player2HeroPower = PowerCard(plan.BossHeroPowerId);
 			config.Player2HeroHealth = plan.BossHealth;
@@ -506,6 +607,41 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// stamp 4), so every earlier run's config is unchanged.
 			if (plan.TurnCap < 1) throw new ArgumentException("Run plan turn cap must be positive.");
 			if (RunMatchEnds.Needed(plan)) config.MatchEnds = new RunMatchEnds(plan);
+			// The retail Heist: Bob's tavern, Bolan's quests, the run round. Nothing is set for a plan without them.
+			if (plan.Tavern != null) ConfigureTavern(config, plan);
+			foreach (RunQuest quest in plan.BossQuests ?? new List<RunQuest>())
+				if (quest?.Enchantment == null || Cards.FromId(quest.Enchantment) == null || quest.Schedule == null || quest.Schedule.Count == 0)
+					throw new ArgumentException("Run plan quest " + quest?.Enchantment + " needs an enchantment and a schedule.");
+			if (RunHeist.Needed(plan)) config.Heist = new RunHeist(plan);
+		}
+
+		/// <summary>The hero power the tavern host holds when the plan names none: the host never takes a turn and plays nothing.</summary>
+		public const string TavernHostPower = "CS2_101";
+
+		// Bob's tavern (plan Task 6): the host is player 2 with no deck and no Coin; neither side takes a mulligan or draws
+		// (EncounterRules.BeforeOpeningDeal); the run player's deck zone holds the run deck for Kindle, The Upper Hand and Take
+		// a Chance. The run player's opening flags and bonuses are not dealt (no card is drawn).
+		private static void ConfigureTavern(GameConfig config, RunMatchPlan plan)
+		{
+			RunTavern tavern = plan.Tavern;
+			if (tavern.Host == null) throw new ArgumentException("Run plan tavern needs a host.");
+			if (tavern.Gold < 0 || tavern.Gold > Controller.MaxResources) throw new ArgumentException("Run plan tavern Gold must be 0 to 10.");
+			int deck = plan.PlayerDeck?.Count ?? 0;
+			if ((tavern.PlayerSlots ?? new List<int>()).Any(s => s < 0 || s >= deck) || tavern.PlayerSlots.Distinct().Count() != tavern.PlayerSlots.Count)
+				throw new ArgumentException("Run plan tavern slots must be distinct run deck slots.");
+			if ((tavern.PlayerSlots?.Count ?? 0) > 7 || (tavern.HostMinions?.Count ?? 0) > 7 || (tavern.Hand?.Count ?? 0) > 10)
+				throw new ArgumentException("Run plan tavern boards hold at most 7 minions and the hand 10 cards.");
+			config.SkipMulligan = true;
+			config.NoCoin = true;
+			config.Player1OpeningSlots = null;
+			config.Player1OpeningHandBonus = 0;
+			config.Player2OpeningHandBonus = 0;
+			config.Player2HeroCard = tavern.Host;
+			config.Player2HeroClass = tavern.Host.Class;
+			config.Player2Deck = new List<Card>();
+			config.Player2HeroPower = PowerCard(plan.BossHeroPowerId ?? TavernHostPower);
+			config.Player2HeroHealth = tavern.Host.Health > 0 ? tavern.Host.Health : 30;
+			config.Player2Sideboards = null;
 		}
 
 		/// <summary>
@@ -515,8 +651,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static void ApplyAfterStart(Game game, RunMatchPlan plan)
 		{
 			Controller player = game.Player1;
+			if (plan.Tavern != null)
+			{
+				// Bob's tavern: the deck's slot mods, then the boards and the hand; no treasure, counter, rule or power of a fight.
+				ApplyDeckMods(game, plan);
+				EncounterRules.SetUpTavern(game, plan);
+				return;
+			}
 			if (plan.Counters != null && plan.Counters.Count > 0) game.SetRunCounters(plan.Counters);
 			ApplyDeckMods(game, plan);
+			// Commander Bolan is Immune all game (owner 2026-12-06, a SoloStone reading of the working June-2019 design).
+			if (plan.BossImmune) game.Player2.Hero[Enums.GameTag.IMMUNE] = 1;
 			if (plan.PlayerStartCannons > 0) player[Cannons.StartCountTag] = plan.PlayerStartCannons;
 			if (plan.NextFight != null && plan.NextFight.Mana > 0)
 				player.BaseMana = Math.Min(player.BaseMana + plan.NextFight.Mana, Controller.MaxResources);
