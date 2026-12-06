@@ -1,0 +1,117 @@
+NOTE gil-v1.json: 4 classes, 8 rounds, 44 buckets, 65 treasures, 49 sources, 98 source references
+PASS RG1.1 identity: GIL, AdventureDbId 423, mode 5, AdventureData 1159, boss card back 131
+PASS RG1.2 the four hunters in the client's sort order (Tess ROGUE 7, Darius WARRIOR 10, Shaw HUNTER 3, Toki MAGE 4) with their heroes, powers and guest heroes  (ROGUE:GILA_500h3:GILA_500p2:3,WARRIOR:GILA_600h:GILA_600p:1,HUNTER:GILA_400h:GILA_400p:2,MAGE:GILA_900h:GILA_900p:4)
+PASS RG1.3 every starter is 10 distinct ids (research section 3); no class has an upgraded power  (ROGUE:10,WARRIOR:10,HUNTER:10,MAGE:10)
+PASS RG1.4 Health 10, +5 per win (45 for the eighth boss)
+PASS RG1.5 eight rounds; for every hunter the pools hold 3 / 8 / 12 / 16 / 16 / 8 / 11 / 6 encounters  (ROGUE:3,8,12,16,16,8,11,6 WARRIOR:3,8,12,16,16,8,11,6 HUNTER:3,8,12,16,16,8,11,6 MAGE:3,8,12,16,16,8,11,6)
+PASS RG1.6 round 8 is exactly the hunter's nemesis plus the five shared bosses (owner Q1); only round 8 has class pools
+PASS RG1.7 the union of the pools and class pools is the 46 GIL encounters; gila_61_hagatha is in none  (union 46, GIL encounters 47)
+PASS RG1.8 bossManaBonus is 2 on round 8 only (owner Q10)
+PASS RG1.9 boss Health is printed (owner Q2) and equals research section 1 for every pool boss (nemeses 75/60/50/60, Pete 40)
+PASS RG1.10 picks are exactly (1,passive) (3,treasure) (5,passive) (7,treasure); offers of 3 distinct, owned excluded (owner Q10)
+PASS RG1.11 21 passives (13 general + Tess 2, Darius 3, Shaw 1, Toki 2) and 44 treasures (25 general + 5, 3, 5, 6); every hunter entry names one class  (passives 21 (2,3,1,2), treasures 44 (5,3,5,6))
+PASS RG1.12 Bandage GILA_506t is the only card entry (no shared run treasure)
+PASS RG1.13 44 buckets, 11 per hunter, every title resolved; Darius and Toki titles by name (both Legends kept apart)
+PASS RG1.14 loot (owner Q10 as DR Q8): 3 distinct crates of 3 cards, duplicates allowed, synergy 1 + 1 per shared card, no neutral crates, no round scaling
+PASS RG1.15 nine boss drops (research section 5), each sourced to owner Q4
+PASS RG1.16 the Final Challenge: mode 6, row 1162, Hagatha, Shaw (GILA_400h, GILA_400p) at 20 Health with 12 cards and 3 opening passives
+PASS RG1.17 three hero cards in the order Toki, Darius, Tess, each with 12 cards and 3 passives (research section 7)
+PASS RG1.18 owner rulings: uniform draw, no weights, no repeats, tie a loss, client gate (Q10); no Coin (I1), unbuildable runs trashed (M5)
+PASS RG1.19 restarts written by Task 5 (owner O1: RG3); bossDecks and admissionLifts filled by Task 3 (RG2)
+PASS RG1.20 rewards: a crown per hunter, the Monster Hunter card back 131 for the Final Challenge win, nothing owed (Q10)
+PASS RG1.21 every source reference resolves, every source is a URL, a client row or an owner ruling; the rulings are owner 2026-12-05 but the lifts' 2026-12-04 decision
+PASS RG1.22 provisional entries equal the open questions (2: loot.weighting, bossDrops)  (loot.weighting | bossDrops)
+PASS RG1.23 Validate with clientKnows = _ => true reports no error (every card is scripted)
+PASS RG1.24 a class pool naming gila_99_none gives an error containing it  (round 8 class pool ROGUE: gila_99_none is not a GIL encounter | boss deck gila_60_shivers: not an encounter of any round)
+PASS RG1.25 a class pool for a class the data does not list gives an error naming it  (round 8 class pool DRUID: DRUID is not a class of the adventure)
+PASS RG1.26 a drop for an encounter in no pool gives an error  (boss drop gila_61_hagatha: not an encounter of any round)
+PASS RG1.27 a Final Challenge encounter that is also a round's gives an error  (final challenge: gila_57_raeth is also an encounter of a round)
+PASS RG1.28 an unknown Final Challenge gate gives an error  (final challenge: unknown gate sometime)
+PASS RG1.29 a bucket with neither labelCardId nor a title throws naming its label  (retail adventure data: buckets.json#Monster Hunt.buckets[27].labelCardId: missing, and loot.titles has no title for WARRIOR:Legends)
+PASS RG1.30 an unknown runRules.coin throws naming the key  (retail adventure data: runRules.coin: expected "none" (owner 2026-12-05 I1, every retail run))
+PASS RG1.31 loot-v1.json: no class pools, titles, drops, lifts, restarts or final challenge; run rules the shared none and trash (I1, M5); PoolFor is the pool
+PASS RG2.1 bossDecks restores exactly the 24 extended and substituted Monster Hunt decks; Face Collector keeps its mirror deck  (gila_20_mangy_wolf,gila_21_rottooth,gila_22_willie,gila_23_grubb,gila_26_gnomenapper,gila_27_experiment_3c,gila_29_sazzmi,gila_31_gnarlroot,gila_32_niira,gila_35_chupacabran,gila_36_griselda,gila_37_wharrgarbl,gila_38_cozzlewurt,gila_43_damph,gila_44_sezavo,gila_45_sthara,gila_47_shudderwock,gila_48_infinite_toki,gila_50_whisperer,gila_58_grum,gila_60_shivers,gila_63_sephira,gila_65_gobbles,gila_66_mute)
+PASS RG2.2 gila_20_mangy_wolf: 10 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_21_rottooth: 10 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_22_willie: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_23_grubb: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_26_gnomenapper: 32 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_27_experiment_3c: 45 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_29_sazzmi: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_31_gnarlroot: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_32_niira: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_35_chupacabran: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_36_griselda: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_37_wharrgarbl: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_38_cozzlewurt: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_43_damph: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_44_sezavo: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_45_sthara: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_47_shudderwock: 31 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_48_infinite_toki: 30 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_50_whisperer: 30 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_58_grum: 30 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_60_shivers: 30 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_63_sephira: 30 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_65_gobbles: 12 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.2 gila_66_mute: 20 cards, wiki-sourced, every card known, implemented, admitted for a boss or lifted, deck-legal
+PASS RG2.3 the wiki's sizes (owner Q3): Mangy Wolf and Rottooth 10, Gobbles 12, 13 bosses 20 (Chupacabran with 2 Vampiric Fangs), Gnomenapper 32, Shudderwock 31, Experiment 3C 45 with Deathwing, the other five 30  (mangy_wolf=10,rottooth=10,willie=20,grubb=20,gnomenapper=32,experiment_3c=45,sazzmi=20,gnarlroot=20,niira=20,chupacabran=20,griselda=20,wharrgarbl=20,cozzlewurt=20,damph=20,sezavo=20,sthara=20,shudderwock=31,infinite_toki=30,whisperer=30,grum=30,shivers=30,sephira=30,gobbles=12,mute=20)
+PASS RG2.4 the restored originals: Grubb's and Grum's ogres, Power of the Wild, Wrath, Gnomish Experimenter, Fel Reaver, Wee Spellstopper, Thermaplugg, Tortollan Primalist
+PASS RG2.5 Infinite Toki's deck holds Alternate Timeline and Enhance-a-matic, both lifted for a boss (owner 2026-12-04: build the previously rejected encounters); no other lift
+PASS RG2.6 Grubb's plan: his wiki deck of 20 and no GILA_BOSS_23t anywhere (deck or start); the combined row still adds it  (deck 20, start adds 0)
+PASS RG2.7 an encounter with no bossDecks entry keeps its row's deck (Face Collector: the mirror of the run deck)  (30 cards)
+PASS RG2.8 without the lifts the validator names GILA_BOSS_48t and GILA_903 in Infinite Toki's deck as not admitted  (boss deck gila_48_infinite_toki: GILA_903 is not admitted for a boss (a catalog run lets the run player generate Secrets (GameConfig.Player1ExcludeGeneratedSecrets off) and the boss's Secret prior holds every Secret that generation can yield; the boss's own generation of it stays blocked) and not lifted | boss deck gila_48_infinite_toki: GILA_BOSS_48t is not admitted for a boss (Infinite Toki's Alternate Timeline, "Start a new game, but your opponent's Health stays the same": a game restart inside a fight, scripted in step 9 as a run-owned restart (the floor restaged under a new match seed, the run player's damage carried); left out of her deck until the step-9 gate shows the boss AI plays it soundly (data/dungeon-run/reference/encounters/F23.json "rejected")) and not lifted)
+PASS RG2.9 a nine-card boss deck gives an error naming its size  (boss deck gila_20_mangy_wolf: 9 cards, not 10 to 60)
+PASS RG2.10 encounters-v1.json, buckets.json and loot-v1.json keep their SHA-256 from the branch base
+PASS RG3.20 restarts: Alternate Timeline once per fight (owner 2026-12-05 O1), the card sourced to the wiki's Infinite Toki page; no provisional entry
+PASS RG3.21 a fight against Infinite Toki while holding Rewind lists both restarts; a fight with neither lists none; the first seed is the round's own  (GILA_911,GILA_BOSS_48t / )
+PASS RG3.22 Alternate Timeline restages the round: pre-match, the same boss, index 1, 7 damage carried (the Health kept), a new seed, its one use spent  (GILA_911 carried 7)
+PASS RG3.23 Rewind then: Rewind leaves the passives, nothing carried (the fight's start), index 2, another seed, no restart left
+PASS RG3.24 a restart the fight could not use (a second Alternate Timeline) is a loss with a note, and the restart state ends  (restart refused (GILA_BOSS_48t): this fight has no such restart left (no Rewind held, or no Alternate Timeline in the boss deck or its uses spent); recorded as a loss)
+PASS RG3.25 a fault restages with the restart kept; a win ends it (the next round starts with none); a concession is never a restart  (fault kept True, wins 1, index 0)
+PASS RG3.26 a save mid-restart round-trips (index, sources, carried damage); a LOOT run's saved XML has none of the new attributes  (1296 chars)
+PASS RG3.1 NewRun per hunter: the ten-card starter in order, the hunter's hero and power, pre-match
+PASS RG3.2 4 hunters x 200 seeds: 8 distinct bosses, each from its round's pool (class pools included), never another hunter's nemesis
+PASS RG3.3 round 8 is drawn from the hunter's nemesis plus the five shared bosses, and each of the six appears for some seed in 1-200 (uniform draw)  (ROGUE:6 WARRIOR:6 HUNTER:6 MAGE:6)
+PASS RG3.4 hero Health 10, 15, ..., 45 for Wins 0..7  (10,15,20,25,30,35,40,45)
+PASS RG3.5 boss Health is printed in every round: the nemeses 75/60/50/60 in round 8, round 1's boss its own card's  (75,60,50,60)
+PASS RG3.6 BossManaBonus is 2 only in round 8 (owner Q10)  (0,0,0,0,0,0,0,2)
+PASS RG3.7 4 hunters x 50 seeds, every pick: treasures and passives are general or the hunter's own, crates the hunter's own (a Tess run never sees Darius, Shaw or Toki)  (2400 treasure options; )
+PASS RG3.8 a win over Sazzmi in round 3: loot offers 1-2 are crates, offer 3 is [GILA_BOSS_29t] with no title (a drop)  (GILA_589:LOOT_412,OG_133,OG_080 | GILA_591:CS2_221,ICC_233,CS2_221 | drop:GILA_BOSS_29t)
+PASS RG3.9 a restart before the pick (the save read back) shows the same offers, the drop still a drop
+PASS RG3.10 picking the drop adds GILA_BOSS_29t to the deck once
+PASS RG3.11 a run that already holds the drop card is offered three crates instead
+PASS RG3.12 a round-8 boss with a drop (Raeth) opens nothing: the run is won with no offer
+PASS RG3.13 a tie, a loss and a concession end the run (owner Q10: a tie is a loss), LostTo the round's boss
+PASS RG3.14 a won run gives one crown for its hunter, RunWins 1 and 8 boss wins; no card back (that is the Final Challenge's)
+PASS RG3.15 a lost run gives no crown and no run win
+PASS RG3.16 the round-1 plan per hunter: the hunter's hero and power, Health 10, the starter, no treasures; the boss's card, printed Health, deck, no extra Mana; no Coin
+PASS RG3.17 the round-8 plan: Health 45, the boss 2 extra Mana
+PASS RG3.18 a Darius game starts with one Cannon (GILA_601) in the middle, with no edge mark (owner Q8 revised, "the cannon starts in the middle"; data startCannons 1, plan PlayerStartCannons 1, other hunters 0), and his power Fire!; GILA_610 played left of it stays left of it and its Cannon takes the left edge  (GILA_601; GILA_601:1,GILA_610:0,GILA_601:0; ROGUE=0,WARRIOR=1,HUNTER=0,MAGE=0)
+PASS RG3.19 a Toki plan: hero GILA_900h with Temporal Loop GILA_900p (no upgrade)
+PASS RG4.1 a GIL plan has NoCoin; so has a LOOT plan (I1 holds for every retail run: one implementation)
+PASS RG4.2 a GIL game with NoCoin: the player first with 3 cards, no Coin in any hand or deck, the boss's 4 cards all its own  (boss hand GVG_030,OG_048,AT_039,OG_313)
+PASS RG4.3 the same plan with NoCoin off deals the boss The Coin (today's opening for every other game)
+PASS RG4.4 a GIL run naming gila_99_none gives a reason naming it and is deleted (one line)  (its boss gila_99_none is not an encounter | GIL mode 5: the stored ROGUE run at round 1 no longer builds and was deleted (its boss gila_99_none is not an encounter))
+PASS RG4.5 no loss, crown or count is recorded for it (the record keeps its one boss win, no run win, no crown)
+PASS RG4.6 the LOOT record in the same save is untouched
+PASS RG4.7 no two GIL encounters share a boss (BossOf and their hero cards' base ids all differ): M7 needs no GIL data
+PASS RG4.8 no false deletion: 4 hunters x 2 seeds walked through eight wins, Unplayable is null at every step
+PASS RG5.1 the gate (owner Q7): three hunters won is closed, four open; EntryOpen with the switch is open and changes no field
+PASS RG5.2 the attempt and its plan: Shaw (GILA_400h, GILA_400p, HUNTER) at 20 Health with his 12 cards, no treasures; Hagatha; three hero cards Toki, Darius, Tess with 12 cards and 3 passives each (none skipped); Shaw's three opening passives; no Coin  (GILA_900h2,GILA_600h2,GILA_500h4; Health 20; boss deck 40)
+PASS RG5.2b Darius's hero card (owner O5): the plan's option summons 1 Cannon, the others none; played in the attempt's game it leaves one Cannon (GILA_601) and Fire!  (GILA_900h2=0,GILA_600h2=1,GILA_500h4=0; board GILA_601; hero GILA_600h2)
+PASS RG5.3 Hagatha's first turn has the Mana of a round-8 run boss (2 extra, not 4): BossStartManaBonus 2  (Hagatha 3, round 8 3)
+PASS RG5.4 a win grants the Monster Hunter card back 131 once; a second win nothing; a mode-5 run end never (even with all four won)
+PASS RG5.5 a loss grants nothing and leaves the attempt's progress and the gate as they were
+PASS RG5.6 an attempt: a win is Won, a loss, tie, concession or restart Lost (LostTo Hagatha), a fault pre-match; after a loss a fresh attempt builds (owner O3: unlimited retries)
+PASS RG5.7 the attempt lives in the (GIL, 6) record beside the mode-5 run: a healthy attempt is kept, an unbuildable one deleted (M5); both round-trip a save  (GIL mode 6: the stored HUNTER run at round 1 no longer builds and was deleted (its deck card NOT_A_CARD_Z is not an engine card))
+PASS RG6.1 the hunter by class (GIL map §B.6): DECK_CLASS and PLAYER_SELECTED_HERO_CLASS are Rogue 7; HERO_CARD_DB_ID is not written
+PASS RG6.2 HERO_POWER is Tess's Scavenge (GILA_500p2); the run is active
+PASS RG6.3 Health 20 at two wins (10 + 2 x 5), the next boss's printed Health, NEXT_BOSS_FIGHT in all 8 slots; two bosses defeated  (next gila_29_sazzmi)
+PASS RG6.4 the drop crate (GIL map §E): LOOT_OPTION_C is [0, Sazzmi's card]; A and B lead with their title cards  (1017,1018,1019,1020 | 1021,1013,1022,1023 | 0,1024)
+PASS RG6.5 the counters (GIL map §D.1): BOSS_WINS/RUN_WINS of Rogue, Warrior, Hunter and Mage and the two totals, no other class; Rogue 2 boss wins  (DUNGEON_CRAWL_ROGUE_BOSS_WINS,DUNGEON_CRAWL_ROGUE_RUN_WINS,DUNGEON_CRAWL_WARRIOR_BOSS_WINS,DUNGEON_CRAWL_WARRIOR_RUN_WINS,DUNGEON_CRAWL_HUNTER_BOSS_WINS,DUNGEON_CRAWL_HUNTER_RUN_WINS,DUNGEON_CRAWL_MAGE_BOSS_WINS,DUNGEON_CRAWL_MAGE_RUN_WINS,DUNGEON_CRAWL_ALL_CLASSES_TOTAL_BOSS_WINS,DUNGEON_CRAWL_ALL_CLASSES_TOTAL_RUN_WINS)
+PASS RG6.6 a won run crowns its hunter (RUN_WINS 1); the all-hunters condition holds only after the fourth (the Hagatha sign) and equals the Final Challenge gate
+PASS RG6.7 the Final Challenge's keys (GIL map §F.6): exactly the shared counters from the mode-5 record, no deck, option or run subkey  (DUNGEON_CRAWL_ROGUE_BOSS_WINS,DUNGEON_CRAWL_ROGUE_RUN_WINS,DUNGEON_CRAWL_WARRIOR_BOSS_WINS,DUNGEON_CRAWL_WARRIOR_RUN_WINS,DUNGEON_CRAWL_HUNTER_BOSS_WINS,DUNGEON_CRAWL_HUNTER_RUN_WINS,DUNGEON_CRAWL_MAGE_BOSS_WINS,DUNGEON_CRAWL_MAGE_RUN_WINS,DUNGEON_CRAWL_ALL_CLASSES_TOTAL_BOSS_WINS,DUNGEON_CRAWL_ALL_CLASSES_TOTAL_RUN_WINS)
+PASS RG6.8 the mode-5 projection holds no key only the Final Challenge writes, and the entry subscenes: GIL 5 the playmat, GIL 6 BONUS_CHALLENGE, LOOT 5 the playmat (LOOT has no mode 6)
+PASS RG6.9 wing 1650 progress (GIL map §F.5): 0 closed, 1 open, 2 after the win (mission 349 requires 1, grants 2)
+RESULT 115 passed, 0 failed
