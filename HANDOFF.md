@@ -660,6 +660,12 @@ the entries that pass with changed output were not investigated and no baseline 
   c-enc-secrets, c-enc-08, c-enc-15, c-enc-23, c-enc-24, c-secretsearch, randplay, c-sched-9, c-gen-9, and the passing
   text drift of the fixed entries. Their baselines still hold the landing's output. Not rerun: the other `runs.sh`
   entries, `bp.sh`, the hall. Record: the session scratchpad's `vfix/report.md`.
+- Baselines re-recorded (owner 2026-12-05, from the second run on `f1600b9`, every entry 0 failed and run 1 = run 2): new
+  c-retail-gil, c-retail-trl, c-enc-25 (`1b97f60`); c-dkdh-play, c-rules-9 (T2/K1 KNOWN), c-retail-loot, c-enc-model J13,
+  c-review-F18 R8 (`d2966f2`); c-enc-07..24, c-enc-secrets, c-ends-9 (retail play-requirement texts, `d51ae79`); c-heroes-F6,
+  c-treasures-F5/F12, c-secretsearch, randplay, c-sched-9, c-gen-9 (drift not traced, `81c3e02`). c-admission,
+  c-treasures-F4 and c-enc-13 already matched. `same.sh`: 0 differing lines for all 80 entries but c-secretsearch's
+  timing lines (SUMMARY 692/0 equal).
 
 ### 3.9 Retail Monster Hunt (The Witchwood, `wip/retail-mh`, 2026-12-05)
 
