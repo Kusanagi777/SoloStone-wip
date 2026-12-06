@@ -100,8 +100,8 @@ from a suite folder; runners use it for paths they hand to a harness.
 Recorded 2026-11-30 from the final tree of `wip/land040` (upstream 0.4.0, cards waves 1 and 2, the DAL_774 fix; the
 comparison with the tree before the merge, with every moved line's cause, is `handoff/integrate-upstream-0.4.0.md`):
 - `baseline/runs`: 75 of the 77 run entries, from their second run (run 1 = run 2 except c-secretsearch's timing lines
-  and c-longrun-9's TIME line). Not recorded: c-enc-25 (L1 and L4 fail on purpose: saves made before the merge replay
-  differently; the owner decides) and c-dkdh-play (EDR_421 is never playable; left failing). Expect `same.sh` to print
+  and c-longrun-9's TIME line). c-enc-25 and c-dkdh-play were not recorded then; both have a baseline since the owner's
+  decisions of 2026-12-05 (c-enc-25 at `1b97f60`, c-dkdh-play at `d2966f2`; HANDOFF.md 3.8). Expect `same.sh` to print
   "1 vs 2 identical; vs baseline: 0 differing lines" for every other entry, except c-secretsearch (only its timing lines
   differ, run to run and from the baseline), c-longrun-9 ("identical (TIME excepted)", 0 lines) and selfplay ("games
   identical to the baseline; summary equal"). Results: c-runlayer 244, c-catalog 127,

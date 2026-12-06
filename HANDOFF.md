@@ -857,6 +857,113 @@ Provisional (owner's answer needed): O1 `championDecks.draw`, O2 shrines after t
 `tie.deal`. Known deviations: the HUB hop at a run's start and end (as 3.7/3.9), the shrines landing after the mulligans
 (O2).
 
+### 3.11 Retail Dalaran Heist (DALARAN 438, Normal and Heroic, `wip/retail-dal`, 2026-12-06)
+
+Plan `docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md`; client map
+`docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md` ("DAL map"). The owner's rulings of 2026-12-05
+(Q1-Q14), the Bob and Bolan follow-up answers and the owner's answers of 2026-12-06 (O2, O3/Q14, O4 NO, O5 with the
+Wisdomball rule, O15, O16, O17) are binding. Data `data/retail-adventures/dal-v1.json` (both modes, every value with its
+source); suites `verify/suites/adv/c-retail-dal` (RD1-RD8, 76 checks) and `c-retail-dal-run` (whole runs with the fair AI,
+build entry 101, built only); engine-proof groups heist-heroic-powers, heist-counters, heist-tavern, heist-bolan,
+heist-wisdomball. The owner's live-test list is the plan's "Owner's live-test steps" (12 items).
+
+What it adds, in short: the 47 Heroic px powers, BRMA01_3 Dark Iron Bouncer (Brawl's survivor), per-level boss decks per
+mode, the run stat counters for the Hero Power unlocks, Bob's tavern as a real match with the 14 tavern cards, Commander
+Bolan's quests, DALA_740 Wondrous Wisdomball, chapter and Heroic runs, picks, Bolan's reward, tavern visits, progress,
+crowns, owed packs and card backs 168/169, the DAL key projection and the driver for modes 5 and 7. The combined mode's
+picker now borrows Blackrock Crash (574, keys 389/390; owner Q14) and overlays row 1260's DUNGEON_CRAWL_PICK_HERO_FIRST
+for its session (restored by its End).
+
+SoloStone rules (flagged `"flag": "soloStone"` in the data, not retail):
+- the tavern deal (F-1: 4 distinct of the 14 after dropping those with nothing to act on), Bartendotron 1 in 10 per visit
+  (F-4), Bolan's June-2019 working design and the summons table (F-9, F-11), card backs 168 / 169 (Q10 convention);
+- DALA_740 Wondrous Wisdomball (owner 2026-12-06): the wiki's 21 pairs, each roll 2% x the run round on the game RNG, at
+  most one effect a turn. Readings: "few cards" = 2 or fewer; "multiple" = the second attack or summon in a turn; three
+  random / Taunt minions (ts3, ts5); 2-4 copies; the heal restores the damage just taken; pair 4 is the turn's draw and its
+  "rarely 1" is not modelled; pair 11's Treasure = a card of the run's treasure pool; pair 17 = Time Warp's extra turn;
+  pair 20 sets Fatigue to 0; pair 2 is a no-op; a shared trigger rolls each of its pairs in order (review M6).
+
+Provisional (owner's answer needed; dal-v1.json "provisional" holds the first two):
+- O1 `loot.weighting` (the DR Q8 synergy reading, as the other three adventures).
+- O6 `bolan.missingRoom`: a Bolan-side quest summon on a full board is skipped, the Snapjaw waits for room. Review I1: a
+  skipped kill target (Megafin, Hogger, the bears) makes that quest impossible to complete, and Bolan is Immune with no
+  deck, so the fight can then only be lost or reach the turn cap. The recommended answer (every summon waits for room)
+  would remove that.
+- O7 Take a Chance picks among every live deck slot, treasures included; O8 no twist or anomaly in the tavern; O9 the
+  anomaly preview is drawn on entry and kept until a run with the toggle on uses it; O10 golden Zayle owed on the first
+  Normal entry; O11 quantity lists are cut only at levels 1-5, so lists over 30 at levels 6-8 (Heroic Anarii, Kazamon: 31)
+  and the finales (35/35/40/40) play whole (review I2: ruling Q2b's "L6+ 30" read literally would cut them); O12 the Heist
+  buckets of `buckets.json` not re-checked against the wiki; O13 note only (48 quantity / 26 pool bosses).
+- Driver readings (DAL map): chapter first, then the hero (§B.2); crowns as HERO_CARD_WING_n at wing index n - 1 (§I.1);
+  Bolan's reward shown as the treasure offer while open (§H.2); NEXT_BOSS slots and the round index for Chapter V (§F.3).
+- Counters (O2 answered): the run player's side, every boss fight whatever its outcome, Normal and Heroic apart, never in
+  the tavern; ties count too (review M4). The 15 counters without an example read as the client's unlock text restated.
+
+Settled in the close-out: Bob's 4 (and Brood's refill) come from the run's draftable minions of the class (the combined
+tavern's "minion" Discover pool, class and neutral bundles alike, no cost cap): addendum recommendation 5, accepted by F-2..15
+(plan O14 closed). The passive pool is 29 (W-DH's 16 new and 13 returning, DALA_740 included); the answer to O5 says 30, but
+no 30th passive exists in the sources (review M5).
+
+Open O4 (lines that moved only because this branch scripted new cards or moved Tierra's row; NOT re-recorded, owner 2026-12-06):
+- c-admission: "NOTE Generated lists: 883 for both sides ..., 312 boss-only" -> "882 ..., 313 boss-only" and "4118 passed"
+  -> "4117 passed" (DALA_740 is a player-only run treasure now). c-content: the count line 908 -> 913 passed.
+- c-enc-model J13 label: "the 23 rule-cast powers clickable" -> "the 29 ... (23, the five Heroic Heist px ones and A Quest!)".
+- c-gen-9: U6/U7 883 / 873 -> 882 / 872 (U7's label adds "less DALA_740"); P3 46 -> 47 run pool methods, 272 -> 296 calls
+  (WisdomPool) and the "run pools called" NOTE; the G NOTE lines (cards made 4741 -> 4728, distinct 1345 -> 1342, both
+  digests) and G2's detail: PLAUSIBLY Tierra's new deck (game 236 is a Tierra fight) and DALA_740's admission; not traced.
+- c-retail-loot RL2.4, c-retail-gil RG2.10, c-retail-trl RT2.11: label and SHA-256 lines (encounters-v1.json "but for
+  Tierra's Dark Iron Bouncer", 676d279); c-enc-14 P8's detail loses "BRMA01_3>-:unscripted" (676d279).
+- randplay: "regkeys(nonTB)=5869 hash=8C032EC2DDBB5315" -> "5920 hash=651087FDD1B71AB4" (51 newly scripted cards).
+- bp: bp-enc14-a.txt's two dala_14_tierra lines (decisions and power counts). Not run here: bp-enc14-seeds-a.txt and
+  bp-pairs9-*.txt, which hold Tierra fights too.
+
+Close-out (Task 17, 2026-12-06; review 0 Critical, 2 Important (both owner-pending readings, kept), 7 Minor; not pushed):
+- Review (`fix(adventures): review findings`): M1 (Bob's pool settled, comment) and M2 (verify README section 4: c-enc-25
+  and c-dkdh-play have baselines since 3.8) fixed; I1, I2 and M3-M7 kept for the owner (above and below).
+- `tests/run.py --ci`: 35 of 38 passed. fx-harmony skipped (no mono here); progression failed only because the session runs
+  as root (ProfileCatalogChecks, as 3.10); engine-proof failed on ReprintIdentitySourceCheck (six exact-id sites this branch
+  added: Bolan's quest enchantments and summons, the tavern's two id pools), allowlisted with reasons in the fix commit, then
+  PASS on rerun.
+- `build-all`: 0 errors. `runs.sh 1 all`: c-retail-dal 76/0. Four more checks pinned what this branch changed on purpose
+  and were updated in the fix commit (c-runlayer 244/0: the DALA_740 probe and the picker's ArtAdventure; c-content 913/0
+  and c-enc-model 155/0: the px passives and 29 rule-cast powers; c-gen-9 111/0: GeneratedRejects 882 / 872 and the
+  WisdomPool arguments). Left failing: c-sched-9 P8 "(1: dala_14_tierra)", Tierra's row of 676d279 (owner pending; if the
+  row stays, c-sched-9 needs an `attributed` entry for it, in that commit).
+- `same.sh` against `verify/baseline`: every entry 0 differing lines except the Open O4 lines above, c-sched-9 P8 and
+  c-secretsearch (16 detail lines, SUMMARY 692/0 equal). `bp.sh` enc14-enc18-finale: 1 vs 2 identical, 0 faults; 0 lines
+  vs baseline but enc14's two Tierra lines.
+- c-retail-dal-run, N=3 Normal: aborted by a stack overflow in run 1 of Hunter, Chapter IV, round 2 (Awilo; see the new
+  open items). The rest was run in parts (Chapters IV-V for the other eight classes, Hunter's Chapter V): faults 0, fallbacks
+  0; six Chapter V fights failed only on "slot logs refused" (DALA_718 / DALA_719, below). Chapters I-III's eight check
+  failures were harness readings, fixed (Potion of Vitality doubles the start Health; a tavern host's summon reaction adds
+  minions: Spiritsinger Umbra, Magmaw's appendages) and rechecked (Warrior, Hunter, Priest, Chapters II-III, N=3: 90
+  fights, failed 0). HEROIC=1 N=1: 127 fights, 17 visits, `RETAIL_RUN faults=0 fallbacks=0 failed=0`.
+- Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS. Release scan (build outputs removed first): exit 1,
+  92 hits (25 waived), none on a line this branch wrote (the two DALA_741 card texts, home paths in older docs).
+
+New open items from the suites (owner):
+- Stack overflow (the engine code predates this branch): fatigue damage is dealt by the hero to itself, and a hero with
+  Lifesteal (PLAUSIBLY its weapon's, `Hero.HasLifeSteal`) heals from it; Soup Vendor (TRL_570, in Awilo's deck) draws on that
+  heal, which deals fatigue again, without end, and aborts the process. Reproduce: c-retail-dal-run `CLASSES=HUNTER
+  CHAPTERS=4 N=2` (the AI's lookahead in run 1, round 2). Whether retail fatigue can lifesteal decides the fix.
+- Slot logs: a retail run keeps no card records (RetailRun.ApplyMatchResult refuses them, since the shared retail layer),
+  so DALA_718 Elistra the Immortal and DALA_719 Soulreaper's Scythe, two of Bolan's rewards, forget their "this run"
+  records between fights. Act runs keep them per deck slot; doing the same here needs a record field and the plan's
+  context.
+- The tavern deals Bob's 4 minions as summons, so their reactions happen (Spiritsinger Umbra, a Colossal's appendages) and
+  the host can start with more than 4: kept as the engine's summon rules, a reading.
+
+Baselines to record when the owner agrees: c-retail-dal (new entry 81, 76/0), and the O4 lines above.
+
+Not run here (client tier, the owner's PC): native-match with R7 and a live mouse drag of a tavern card and of a boss-turn
+Bolan summon, native-bindings (no new member patched, `plugin/client-bindings.txt` unchanged), engine-proof-client. The
+fair AI does not play toward Bolan's quests: c-retail-dal-run counts a lost Bolan fight as an ordinary loss.
+
+Known deviations: the HUB hop at a run's start and end and before and after each tavern visit (as 3.7, 3.9, 3.10); the
+combined mode's playmat now shows Blackrock Crash's art and title, default visual style, no plot-twist card, and the client
+logs "No Scenarios found" (harmless); `docs/design/restoration-ledger.{md,csv}` (generated) were not regenerated and still
+show BRMA01_3 unscripted and the old encounters hash.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
