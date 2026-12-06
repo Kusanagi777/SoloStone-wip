@@ -9,7 +9,8 @@ using UnityEngine;
 using Subscene = Assets.AdventureData.Adventuresubscene;
 
 // Dungeon Run on the client's own screens (spike, owner 2026-11-09): with no active run, Fan-made modes opens the retail
-// Adventure dungeon-crawl flow of a borrowed adventure (Dalaran Heist, AdventureDbId 438, mode DUNGEON_CRAWL 5) instead of
+// Adventure dungeon-crawl flow of a borrowed adventure (Blackrock Crash, AdventureDbId 574, mode DUNGEON_CRAWL 5, keys 389/390;
+// owner Q14 2026-12-06: the retail Dalaran Heist owns DALARAN 438 and its keys 55/56; DAL client map §L) instead of
 // the plank menu: the guest-hero portrait tray (ADVENTURER_PICKER, owner 2026-11-20: every run row, the class heroes and the
 // named Heist, Monster Hunt, Rumble and Tombs heroes, each on its client GUEST_HERO record; paged 12 at a time with Previous and
 // Next, owner 2026-11-22), then the playmat, reordered to
@@ -27,10 +28,19 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 // Diagnostics are LogWarning lines prefixed DUNGEON_RUN_PICKER.
 internal static class NativeDungeonRunPicker
 {
-    private const AdventureDbId Adventure = AdventureDbId.DALARAN;
+    private const AdventureDbId Adventure = AdventureDbId.BLACKROCK_CRASH;
     private const AdventureModeDbId Mode = AdventureModeDbId.DUNGEON_CRAWL;
-    // The keys the borrowed AdventureData row names (verified against the row at run time before anything is entered).
-    private const GameSaveKeyId ServerKey = GameSaveKeyId.ADVENTURE_DATA_SERVER_DALARAN, ClientKey = GameSaveKeyId.ADVENTURE_DATA_CLIENT_DALARAN;
+    // Read only: the pouch art and the tray's class list still come from DALARAN's ADVENTURE_DECK rows (Blackrock Crash has none).
+    private const AdventureDbId ArtAdventure = AdventureDbId.DALARAN;
+    // The keys the borrowed AdventureData row (1260) names, verified against the row at run time before anything is entered.
+    // They have no GameSaveKeyId member; GameSaveDataManager keys its cache by value (DAL client map §L).
+    private const GameSaveKeyId ServerKey = (GameSaveKeyId)389, ClientKey = (GameSaveKeyId)390;
+    // Row 1260 has DUNGEON_CRAWL_PICK_HERO_FIRST 0 where DALARAN's 1169 had 1: without it the client opens the playmat before a
+    // hero is chosen (GetCorrectSubSceneWhenLoadingDungeonCrawlMode) and the class tray's Choose saves nothing and returns false
+    // (OnPlayButtonPressed_SaveHeroAndAdvanceToDungeonRunIfNecessary IL 001F). While a session is active the row reads 1;
+    // rowPickHeroFirst holds the row's own value, which End restores (DAL client map §L).
+    private const string PickHeroFirstColumn = "DUNGEON_CRAWL_PICK_HERO_FIRST";
+    private static bool? rowPickHeroFirst;
     // The one server-key subkey written before Play: the class tray's Choose (OnPlayButtonPressed_SaveHeroAndAdvanceToDungeonRunIfNecessary
     // IL 003E). DUNGEON_CRAWL_PLAYER_SELECTED_HERO_CARD_DB_ID (818) is only read on this path (ValidLoadoutIsLockedIn), so it is not kept.
     private const GameSaveKeySubkeyId ServerSave = GameSaveKeySubkeyId.DUNGEON_CRAWL_PLAYER_SELECTED_HERO_CLASS;
@@ -212,7 +222,7 @@ internal static class NativeDungeonRunPicker
         Patch(harmony, Required(typeof(GameMgr), "FindGameWithHero", null), nameof(BlockServerGame));
         Patch(harmony, Required(typeof(GameMgr), "RestartGame", Type.EmptyTypes), nameof(BlockServerGame));
         Patch(harmony, Required(typeof(GameMgr), "FindGameInternal", null), nameof(BlockServerGame));
-        // Dalaran Heist has 9 AdventureGuestHeroes rows (one hero per class). During a session the tray reads Dungeon Run's rows
+        // Blackrock Crash has no AdventureGuestHeroes rows (Dalaran Heist, borrowed before owner Q14, had 9). During a session the tray reads Dungeon Run's rows
         // instead (FeedGuestHeroes), so ADVENTURER_PICKER opens; the playmat still sees no guest-hero list (NoGuestHeroList) and
         // maps class -> the chosen row's hero (VanillaHeroForClass).
         Patch(harmony, Required(typeof(AdventureConfig), "GuestHeroesExistForCurrentAdventure", Type.EmptyTypes), nameof(GuestTray));
@@ -309,6 +319,7 @@ internal static class NativeDungeonRunPicker
                 + " are not the allowlisted " + ServerKey + "(" + (int)ServerKey + ")/" + ClientKey + "(" + (int)ClientKey + ")");
             return false;
         }
+        OverlayRow(record);
         left = openMenu = leaveRequested = forcedHub = false; recoveries = 0; lastSubscene = ""; menuNotice = null;
         ClearFeed();
         // A new run: nothing an earlier session kept in memory is answered, except on a page change's reopen the client key's
@@ -444,7 +455,27 @@ internal static class NativeDungeonRunPicker
         // The playmat's picks (the adapter's set_SelectedDeckId / set_SelectedHeroPowerDbId and OnHeroPowerOptionSelected
         // 0010-0016) live in AdventureConfig: a reserved fed deck id must not outlive the session (ResetLoadout 0000-0029).
         Safe("loadout cleanup", () => AdventureConfig.Get()?.ResetLoadout());
+        Safe("row cleanup", RestoreRow);
         navAtEntry = null;
+    }
+
+    // The session's overlay of the borrowed row's DUNGEON_CRAWL_PICK_HERO_FIRST (see rowPickHeroFirst).
+    private static void OverlayRow(AdventureDataDbfRecord record)
+    {
+        if (rowPickHeroFirst == null) rowPickHeroFirst = record.DungeonCrawlPickHeroFirst;
+        if (!record.DungeonCrawlPickHeroFirst) Set(record, PickHeroFirstColumn, true);
+        Log("row " + Adventure + "/" + Mode + " " + PickHeroFirstColumn + " " + rowPickHeroFirst.Value + " -> " + record.DungeonCrawlPickHeroFirst + " for the session");
+    }
+
+    private static void RestoreRow()
+    {
+        if (rowPickHeroFirst == null) return;
+        bool own = rowPickHeroFirst.Value;
+        rowPickHeroFirst = null;
+        var record = GameUtils.GetAdventureDataRecord((int)Adventure, (int)Mode);
+        if (record == null || record.DungeonCrawlPickHeroFirst == own) return;
+        Set(record, PickHeroFirstColumn, own);
+        Log("row " + Adventure + "/" + Mode + " " + PickHeroFirstColumn + " restored to " + own);
     }
 
     private static Stack<Navigation.NavigateBackHandler> NavigationStack() => historyField.GetValue(null) as Stack<Navigation.NavigateBackHandler>;
@@ -871,9 +902,9 @@ internal static class NativeDungeonRunPicker
     // Hooks, not injected DBF rows: the playmat reads its rows through the adventure adapter (GetDecksForClass ->
     // AdventureUtils.GetDecksForAdventureAndClass, GetHeroPowersForClass -> GetHeroPowersForAdventureAndClass), its lock state
     // through the adapter's unlock checks, and a deck's name and list through CollectionManager.LoadDeckFromDBF. Answering
-    // those for the session keeps DALARAN's own rows untouched, needs no save subkeys for our unlocks, and leaves nothing in
+    // those for the session keeps the client's own rows untouched, needs no save subkeys for our unlocks, and leaves nothing in
     // GameDbf: the fed records live only in this class's lists, which End clears, and the reserved deck ids are answered only
-    // while they are fed. Injected rows would also need DALARAN's rows hidden (the same adapter hook) and removing after.
+    // while they are fed. Injected rows would also need the borrowed adventure's rows hidden (the same adapter hook) and removing after.
 
     private static bool Feeding => InAdventure && Borrowed(AdventureConfig.Get());
 
@@ -996,7 +1027,7 @@ internal static class NativeDungeonRunPicker
         var missing = new List<string>();
 
         // Borrowed pouch art: DALARAN's decks of this class, in their order (retail's "Random <Class> Deck" pouch last).
-        var art = GameDbf.AdventureDeck.GetRecords().Where(d => d.AdventureId == (int)Adventure && d.ClassId == (int)cls).OrderBy(d => d.SortOrder).ToList();
+        var art = GameDbf.AdventureDeck.GetRecords().Where(d => d.AdventureId == (int)ArtAdventure && d.ClassId == (int)cls).OrderBy(d => d.SortOrder).ToList();
         var feed = new List<FedDeck>();
         FedDeck build = null;
         foreach (var deck in decks)
@@ -1657,7 +1688,7 @@ internal static class NativeDungeonRunPicker
     // The tray's classes. A run class row whose id is no TAG_CLASS name (a dual-class row, "MAGE_ROGUE") is never one of them,
     // so the tray never offers it: dual rows start from the plank setup flow (NativeDungeonRunUI) only.
     private static IEnumerable<TAG_CLASS> PickerClasses =>
-        GameDbf.AdventureDeck.GetRecords().Where(d => d.AdventureId == (int)Adventure).Select(d => (TAG_CLASS)d.ClassId).Distinct().OrderBy(c => (int)c);
+        GameDbf.AdventureDeck.GetRecords().Where(d => d.AdventureId == (int)ArtAdventure).Select(d => (TAG_CLASS)d.ClassId).Distinct().OrderBy(c => (int)c);
 
     private static Navigation.NavigateBackHandler LoadoutBackHandler() =>
         (Navigation.NavigateBackHandler)Delegate.CreateDelegate(typeof(Navigation.NavigateBackHandler), loadoutNavigateBack);
