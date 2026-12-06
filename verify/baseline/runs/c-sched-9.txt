@@ -21,7 +21,11 @@ PASS P6 the 265 reference treasures equal the reference in every v3-visible fiel
 PASS P7 every treasure row step 9 added is a runs-v4 row (no released schedule offers it): GILA_911, GILA_BOSS_43t, ULDA_111
 PASS P8 the 275 boss rows equal the reference, minus their v4 block and lane R's fixes (the eight new flags, incompatibleTreasures, modifierReasons)
 NOTE P attributed: boss:gila_48_infinite_toki .Source.Substitutions[1].Reason=unscripted -> admission:nemesis-rejected-restart: lane X: GILA_BOSS_48t Alternate Timeline is scripted now (the restart path) but stays out of Toki's deck until the stage-4 gate, so the deck's substitution reason moved from "unscripted" to "admission:nemesis-rejected-restart"; the deck's cards are the reference's
-PASS P9 every attributed value change is present (1): the list names no change the data does not make
+NOTE P attributed: boss:ulda_65_thrud .Source.Substitutions[5].Used=EX1_124 -> UNG_856: 37.0 card data (e004e3e): the Heroic row "Spore Hallucination" now resolves to UNG_856, the first Heroic fill; DAL_716 Vendetta, the last, drops out of the 30
+NOTE P attributed: boss:ulda_65_thrud .Source.Substitutions[6].Used=OG_330 -> EX1_124: 37.0 card data (e004e3e): the Heroic row "Spore Hallucination" now resolves to UNG_856, the first Heroic fill; DAL_716 Vendetta, the last, drops out of the 30
+NOTE P attributed: boss:ulda_65_thrud .Source.Substitutions[7].Used=DAL_416 -> OG_330: 37.0 card data (e004e3e): the Heroic row "Spore Hallucination" now resolves to UNG_856, the first Heroic fill; DAL_716 Vendetta, the last, drops out of the 30
+NOTE P attributed: boss:ulda_65_thrud .Source.Substitutions[8].Used=DAL_716 -> DAL_416: 37.0 card data (e004e3e): the Heroic row "Spore Hallucination" now resolves to UNG_856, the first Heroic fill; DAL_716 Vendetta, the last, drops out of the 30
+PASS P9 every attributed value change is present (5): the list names no change the data does not make
 PASS P10 no reference object is gone, and step 9 added no schedule-visible object but the runs-v4 treasures  (gone: ; new: )
 PASS T1 on new runs of the five released schedules (164 states) every tavern option weighs its released "weight" (weightByAct unread); acts-v4h reads weightByAct (627 option weights differ there)
 PASS T2 and no option is at its maxPerRun on them (HealthBonus 30: maxPerRun unread)

@@ -14,6 +14,6 @@ T22 DALA_Druid_HP1    heist_druid_1          boss turns 12 power-uses 5 explosiv
 T22 DALA_Druid_HP2    heist_druid_random     boss turns 12 power-uses 5 explosives-drawn 0 decisions 26 fallbacks 0 boss hedge_witch
 T22 DALA_Warlock_HP1  heist_warlock_1        boss turns 10 power-uses 4 explosives-drawn 0 decisions 21 fallbacks 0 boss hedge_witch
 T22 DALA_Warlock_HP2  heist_warlock_random   boss turns 10 power-uses 4 explosives-drawn 0 decisions 21 fallbacks 0 boss hedge_witch
-T22 DALA_Paladin_HP1  heist_paladin_1        boss turns 12 power-uses 5 explosives-drawn 0 decisions 28 fallbacks 0 boss hedge_witch
+T22 DALA_Paladin_HP1  heist_paladin_1        boss turns 14 power-uses 4 explosives-drawn 0 decisions 32 fallbacks 0 boss hedge_witch
 T22 DALA_Paladin_HP2  heist_paladin_random   boss turns 12 power-uses 4 explosives-drawn 0 decisions 28 fallbacks 0 boss hedge_witch
 566 passed, 0 failed

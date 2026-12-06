@@ -18,7 +18,7 @@ T29 GILA_819   GILA_500h3 player turns 9 played-turn 1 power-uses 0 decisions 14
 T29 GILA_820   GILA_400h  player turns 5 played-turn 1 power-uses 0 decisions 7 fallbacks 0 boss-gila [] mine [GILA_820] boss lantern_thief
 T29 GILA_821a  GILA_400h  player turns 13 played-turn 3 power-uses 0 decisions 21 fallbacks 0 boss-gila [] mine [GILA_821a,GILA_821b] boss lantern_thief
 T29 GILA_821b  GILA_400h  player turns 13 played-turn 3 power-uses 0 decisions 21 fallbacks 0 boss-gila [] mine [GILA_821b,GILA_821c] boss lantern_thief
-T29 GILA_821c  GILA_400h  player turns 17 played-turn 1 power-uses 0 decisions 32 fallbacks 0 boss-gila [] mine [GILA_821c] boss lantern_thief
+T29 GILA_821c  GILA_400h  player turns 13 played-turn 3 power-uses 0 decisions 21 fallbacks 0 boss-gila [] mine [GILA_821c] boss lantern_thief
 T29 GILA_824   GILA_600h  player turns 13 played-turn 3 power-uses 0 decisions 23 fallbacks 0 boss-gila [] mine [GILA_824] boss lantern_thief
 T29 GILA_825   GILA_400h  boss turns 12 played-turn 3 power-uses 0 decisions 30 fallbacks 0 boss-gila [] mine [GILA_825] boss lantern_thief
 T29 GILA_826   GILA_400h  player turns 9 played-turn 1 power-uses 0 decisions 12 fallbacks 0 boss-gila [] mine [GILA_826] boss lantern_thief
