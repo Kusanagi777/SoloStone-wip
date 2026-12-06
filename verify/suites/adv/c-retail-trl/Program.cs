@@ -303,17 +303,18 @@ Guard("RT2", () =>
         new[] { "AT_067", "TRL_532", "TRL_345", "EX1_154", "EX1_160" }.All(id => SabberStoneCore.Model.Cards.FromId(id) is SabberStoneCore.Model.Card c && c.Implemented));
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
     Check("RT2.10 Validate returns no error", errors.Count == 0, string.Join(" | ", errors.Take(12)));
+    // encounters-v1.json: the branch base's bytes with Tierra's row holding Dark Iron Bouncer (BRMA01_3, scripted for the retail Heist; combined-mode move, plan 2026-12-06 Task 14).
     // The combined mode's and the other retail adventures' data stay as the branch base (37575d9) has them.
     var baseSha = new Dictionary<string, string>
     {
-        ["dungeon-run/encounters-v1.json"] = "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5",
+        ["dungeon-run/encounters-v1.json"] = "8d1510c16d249dd146c27bdfa38115954d04b1988d47089620b0bd51fbefa1c1",
         ["dungeon-run/reference/buckets.json"] = "b3015218a0ea9193af0d9b8b959bd68bd7b4bbeb7a4a750205b985424dd088c6",
         ["retail-adventures/loot-v1.json"] = "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a",
         ["retail-adventures/gil-v1.json"] = "a315cf8db3bc7399a5a6cb793b2552b2e001dc8868cbc9778071512adde51045",
     };
     string Sha(string f) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, f)))).ToLowerInvariant();
     var moved = baseSha.Where(p => Sha(p.Key) != p.Value).Select(p => p.Key).ToList();
-    Check("RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's", moved.Count == 0, string.Join(",", moved));
+    Check("RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's (encounters-v1.json: but for Tierra's Dark Iron Bouncer)", moved.Count == 0, string.Join(",", moved));
 });
 
 // ------------------------------------------------------------ RT3 the champion deck builder (Task 4)

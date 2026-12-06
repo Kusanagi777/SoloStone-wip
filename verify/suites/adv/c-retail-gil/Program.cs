@@ -294,8 +294,9 @@ Guard("RG2", () =>
         using var h = System.Security.Cryptography.SHA256.Create();
         return string.Concat(h.ComputeHash(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, rel))).Select(b => b.ToString("x2")));
     }
-    Check("RG2.10 encounters-v1.json, buckets.json and loot-v1.json keep their SHA-256 from the branch base",
-        Sha("dungeon-run/encounters-v1.json") == "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5"
+    // encounters-v1.json: the branch base's bytes with Tierra's row holding Dark Iron Bouncer (BRMA01_3, scripted for the retail Heist; combined-mode move, plan 2026-12-06 Task 14).
+    Check("RG2.10 encounters-v1.json, buckets.json and loot-v1.json keep their SHA-256 from the branch base (encounters-v1.json: but for Tierra's Dark Iron Bouncer)",
+        Sha("dungeon-run/encounters-v1.json") == "8d1510c16d249dd146c27bdfa38115954d04b1988d47089620b0bd51fbefa1c1"
             && Sha("dungeon-run/reference/buckets.json") == "b3015218a0ea9193af0d9b8b959bd68bd7b4bbeb7a4a750205b985424dd088c6"
             && Sha("retail-adventures/loot-v1.json") == "9b15b16b634b90130759d19b10f176bf736f4def47a99a6e8105c72c634cd32a");
 });

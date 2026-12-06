@@ -165,8 +165,9 @@ Guard("RL2", () =>
     string sha;
     using (var h = System.Security.Cryptography.SHA256.Create())
         sha = string.Concat(h.ComputeHash(File.ReadAllBytes(Path.Combine(VerifyPaths.Data, "dungeon-run/encounters-v1.json"))).Select(b => b.ToString("x2")));
-    Check("RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base (the combined mode's decks are unchanged)",
-        sha == "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5", sha);
+    // encounters-v1.json: the branch base's bytes with Tierra's row holding Dark Iron Bouncer (BRMA01_3, scripted for the retail Heist; combined-mode move, plan 2026-12-06 Task 14).
+    Check("RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base but for Tierra's Dark Iron Bouncer (the combined mode's other decks are unchanged)",
+        sha == "8d1510c16d249dd146c27bdfa38115954d04b1988d47089620b0bd51fbefa1c1", sha);
 });
 
 // ------------------------------------------------------------ RL3 the run rules (RetailRun)

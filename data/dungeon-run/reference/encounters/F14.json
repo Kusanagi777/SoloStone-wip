@@ -2444,7 +2444,7 @@
     },
     {
      "kind": "deck",
-     "note": "Dark Iron Bouncer (BRMA01_3, the Blackrock Mountain adventure's \"Always wins Brawls.\", the boss card of her Normal pool) has no script in this engine (its rule changes Brawl's survivor); it is left out and the deck filled."
+     "note": "Dark Iron Bouncer (BRMA01_3, the Blackrock Mountain adventure's \"Always wins Brawls.\", the boss card of her Normal pool) is scripted since the retail Dalaran Heist's boss content (Brawl's survivor rule, DungeonRunEncounters.BrawlSurvivor); it is in the deck as listed."
     },
     {
      "kind": "power",

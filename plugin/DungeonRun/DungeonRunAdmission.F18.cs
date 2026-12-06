@@ -6,8 +6,12 @@
 // are the suite c-enc-18 (verify/suites/p8f18/c-enc-18) and the enc18 bosspilot modes (verify/bin/bp.sh).
 internal static partial class DungeonRunAdmission
 {
-    /// <summary>The lift of Commander Bolan's quests (a data gap: no source for the five quests).</summary>
-    internal const string BolanQuestsLift = "none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win";
+    /// <summary>
+    /// The lift of Commander Bolan's quests in the combined mode (a data gap: no source for the five quests). The retail
+    /// Dalaran Heist scripts them for its own Bolan fight from the owner's reading (June-2019 working design, owner
+    /// 2026-12-06; plan 2026-12-06-dalaran-heist-retail Task 7); this rule and its lift stay the combined mode's.
+    /// </summary>
+    internal const string BolanQuestsLift = "none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win (the combined mode; the retail Dalaran Heist scripts them for its own Bolan fight by the owner's 2026-12-06 reading)";
     /// <summary>The lift of a card the adventure never used (nothing to restore).</summary>
     internal const string UnusedCardLift = "none: unused in the adventure (no encounter, deck, treasure or reward of The Dalaran Heist names it)";
 
@@ -109,7 +113,8 @@ internal static partial class DungeonRunAdmission
             Family = "boss-rejected-data", Admit = AdmitScope.None, Lift = BolanQuestsLift,
             Reason = "Commander Bolan's A Quest!, \"Give your opponent a Quest!\": the five quests it hands out (DALA_BOSS_75e1-75e5) have "
                 + "no text, requirement or reward in the client data and the wiki gives none, nor the minions he summons instead of a "
-                + "deck; the encounter is rejected (reference/encounters/F18.json \"rejected\")",
+                + "deck; the combined mode rejects the encounter (reference/encounters/F18.json \"rejected\"). The retail Dalaran Heist scripts "
+                + "A Quest! and the quests for its own Bolan fight by the owner's 2026-12-06 reading (June-2019 working design)",
             Ids = new[] { "DALA_BOSS_75p" },
         },
         new AdmissionRule

@@ -332,11 +332,12 @@ Guard("RD2", () =>
             && lifts.Distinct().Count() == lifts.Count && refused.Where(id => !pxLifts.Contains(id)).SequenceEqual(otherLifts),
         "unused " + string.Join(",", unused) + "; refused without lifts " + string.Join(",", refused.Where(id => !pxLifts.Contains(id))) + "; lifted " + string.Join(",", otherLifts));
 
+    // encounters-v1.json: the branch base's bytes with Tierra's row holding Dark Iron Bouncer (BRMA01_3, scripted for the retail Heist; combined-mode move, plan 2026-12-06 Task 14).
     // The branch base's bytes (wip/retail-dal 669d3d5), line ends normalized: the combined mode's data and the other retail files.
     var baseHashes = new Dictionary<string, string>
     {
         ["dungeon-run/catalog-v1.json"] = "bb6d82a90fbd5ce890764a249790770b65d90e3bf530923b6c85b74bf1a2474a",
-        ["dungeon-run/encounters-v1.json"] = "5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5",
+        ["dungeon-run/encounters-v1.json"] = "8d1510c16d249dd146c27bdfa38115954d04b1988d47089620b0bd51fbefa1c1",
         ["dungeon-run/pool-v1.json"] = "a7c7a59a6b39b8344e884306454c93dd7ac092c22e2189a1a0fde8e31c0100d2",
         ["dungeon-run/run-v1.json"] = "06aff301eb5cc86521ccf0e6b223d23f582f4f8a16222343fbf50457c8d11d7a",
         ["dungeon-run/schedule-v1.json"] = "834914a6503247fc17fe5ed3f1c585c4cfaea9c6ea284272ad408942ae2ff851",
@@ -353,7 +354,7 @@ Guard("RD2", () =>
     var files = Directory.GetFiles(Path.Combine(VerifyPaths.Data, "dungeon-run"), "*.json").Select(f => "dungeon-run/" + Path.GetFileName(f))
         .Concat(new[] { "retail-adventures/loot-v1.json", "retail-adventures/gil-v1.json", "retail-adventures/trl-v1.json" }).OrderBy(f => f, StringComparer.Ordinal).ToList();
     var changed = files.Where(f => !baseHashes.TryGetValue(f, out var want) || Sha(f) != want).ToList();
-    Check("RD2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json and trl-v1.json are the branch base's bytes (SHA-256)",
+    Check("RD2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json and trl-v1.json are the branch base's bytes (SHA-256; encounters-v1.json: but for Tierra's Dark Iron Bouncer)",
         changed.Count == 0 && files.Count == baseHashes.Count, string.Join(",", changed));
 });
 

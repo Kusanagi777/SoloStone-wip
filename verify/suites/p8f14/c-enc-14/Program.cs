@@ -812,11 +812,10 @@ Guard("Rows", () =>
     Check("P8 the listed cards that are replaced or left out are only cards the engine does not script or a boss deck does not admit, each recorded",
         Subs("dala_01_chomper") == "EX1_160>CFM_614:unscripted" && Subs("dala_04_kaye") == "GVG_016>GVG_020:unscripted,GVG_077>GVG_105:unscripted"
         && Subs("dala_07_belnaara") == "KAR_037>-:admission:unclassified" && Subs("dala_11_noz") == "GVG_088>EX1_028:unscripted,GVG_112>CS2_200:unscripted"
-        && Subs("dala_14_tierra") == "BRMA01_3>-:unscripted"
-        && rows.Where(r => !new[] { "dala_01_chomper", "dala_04_kaye", "dala_07_belnaara", "dala_11_noz", "dala_14_tierra" }.Contains(r.id)).All(r => Subs(r.id) == "")
         // Dark Iron Bouncer (BRMA01_3) is scripted since the retail Heist's boss content (plan 2026-12-06-dalaran-heist-retail
-        // Task 3); the combined mode's Tierra row keeps its recorded "unscripted" leave-out until the combined-mode move (O14).
-        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted" && x.Listed != "BRMA01_3").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
+        // Task 3), so Tierra's row holds it as listed and records no leave-out.
+        && rows.Where(r => !new[] { "dala_01_chomper", "dala_04_kaye", "dala_07_belnaara", "dala_11_noz" }.Contains(r.id)).All(r => Subs(r.id) == "")
+        && rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Reason == "unscripted").All(x => !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))),
         Subs("dala_01_chomper") + " | " + Subs("dala_04_kaye") + " | " + Subs("dala_07_belnaara") + " | " + Subs("dala_11_noz") + " | " + Subs("dala_14_tierra"));
     int Deck(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);
     Check("P9 the quantity lists are the wiki's: Oshi and Albin unchanged (Prophet Velen x1, Kingsbane x1), Belnaara's King Krush x1; Mo's deck holds Counterfeit Coins; Noz's Stranglethorn Tigers",
