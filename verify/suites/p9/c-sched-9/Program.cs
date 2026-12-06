@@ -98,6 +98,11 @@ string[] newFlags = { "attackRedirect", "charge", "windfury", "statSwap", "fatig
 // and the fill skipped it. It now resolves, is admitted and takes the first Heroic slot, so the last one, Vendetta, drops.
 const string ThrudFill = "37.0 card data (e004e3e): the Heroic row \"Spore Hallucination\" now resolves to UNG_856, the first Heroic fill; "
     + "DAL_716 Vendetta, the last, drops out of the 30";
+// Tierra's row (676d279, kept by the owner at the retail Heist close-out, 2026-12-06): BRMA01_3 Dark Iron Bouncer is scripted
+// since the retail Heist's boss content, so the encounters step no longer leaves it out: it takes her list's first slot (a
+// second-copy fill like the rest) and the last two fills, CS1_042 and CFM_654, drop out of the 30. The combined mode's row only.
+const string TierraBouncer = "676d279: BRMA01_3 Dark Iron Bouncer is scripted now (the retail Heist), so Tierra's row holds it instead of "
+    + "skipping it as unscripted; her last two second-copy fills, CS1_042 and CFM_654, drop out of the 30";
 var attributed = new List<(string Key, string Now, string Then, string Cause)>
 {
     ("boss:gila_48_infinite_toki", ".Source.Substitutions[1].Reason=admission:nemesis-rejected-restart", ".Source.Substitutions[1].Reason=unscripted",
@@ -107,6 +112,21 @@ var attributed = new List<(string Key, string Now, string Then, string Cause)>
     ("boss:ulda_65_thrud", ".Source.Substitutions[6].Used=EX1_124", ".Source.Substitutions[6].Used=OG_330", ThrudFill),
     ("boss:ulda_65_thrud", ".Source.Substitutions[7].Used=OG_330", ".Source.Substitutions[7].Used=DAL_416", ThrudFill),
     ("boss:ulda_65_thrud", ".Source.Substitutions[8].Used=DAL_416", ".Source.Substitutions[8].Used=DAL_716", ThrudFill),
+    ("boss:dala_14_tierra", ".Source.Substitutions#=10", ".Source.Substitutions#=12", TierraBouncer),
+    ("boss:dala_14_tierra", ".Source.Substitutions[0].Listed=null", ".Source.Substitutions[0].Listed=BRMA01_3", TierraBouncer),
+    ("boss:dala_14_tierra", ".Source.Substitutions[0].Reason=fill:second-copy", ".Source.Substitutions[0].Reason=unscripted", TierraBouncer),
+    ("boss:dala_14_tierra", ".Source.Substitutions[0].Used=BRMA01_3", ".Source.Substitutions[0].Used=null", TierraBouncer),
+    ("boss:dala_14_tierra", ".Source.Substitutions[0].Wiki=null", ".Source.Substitutions[0].Wiki=Dark Iron Bouncer", TierraBouncer),
+};
+// Reference lines the data no longer makes (object, the line they followed, the reference's lines, cause): put back after that line
+// before hashing, as the value changes above.
+var attributedGone = new List<(string Key, string After, string[] Lines, string Cause)>
+{
+    ("boss:dala_14_tierra", ".Source.Substitutions[9].Wiki=null", new[]
+    {
+        ".Source.Substitutions[10].Listed=null", ".Source.Substitutions[10].Reason=fill:second-copy", ".Source.Substitutions[10].Used=CS1_042", ".Source.Substitutions[10].Wiki=null",
+        ".Source.Substitutions[11].Listed=null", ".Source.Substitutions[11].Reason=fill:second-copy", ".Source.Substitutions[11].Used=CFM_654", ".Source.Substitutions[11].Wiki=null",
+    }, TierraBouncer),
 };
 string FlagsOut(string line)
 {
@@ -180,6 +200,7 @@ Guard("P", () =>
     var notNeutral = new List<string>();
     var addedSeen = new SortedSet<string>(StringComparer.Ordinal);
     var applied = new HashSet<string>(StringComparer.Ordinal);
+    var appliedGone = new HashSet<string>(StringComparer.Ordinal);
     foreach (var p in objects)
     {
         string kind = Kind(p.Key);
@@ -194,6 +215,8 @@ Guard("P", () =>
                 var fix = attributed.FirstOrDefault(x => x.Key == p.Key && x.Now == line);
                 if (fix.Key != null) { applied.Add(fix.Key); kept.Add(fix.Then); continue; }
                 kept.Add(kind == "boss" ? FlagsOut(line) : line);
+                var gone = attributedGone.FirstOrDefault(x => x.Key == p.Key && x.After == line);
+                if (gone.Key != null) { appliedGone.Add(gone.Key); kept.AddRange(gone.Lines); }
                 continue;
             }
             if (added.TryGetValue(kind + " " + f, out var a))
@@ -232,8 +255,10 @@ Guard("P", () =>
     Check("P8 the " + Count("boss") + " boss rows equal the reference, minus their v4 block and lane R's fixes (the eight new flags, incompatibleTreasures, modifierReasons)",
         Count("boss") > 250 && Moved("boss").Length == 0, Moved("boss"));
     foreach (var x in attributed) Note("P attributed: " + x.Key + " " + x.Then + " -> " + x.Now.Substring(x.Now.IndexOf('=') + 1) + ": " + x.Cause);
-    Check("P9 every attributed value change is present (" + attributed.Count + "): the list names no change the data does not make", attributed.All(x => applied.Contains(x.Key)),
-        string.Join(" ", attributed.Where(x => !applied.Contains(x.Key)).Select(x => x.Key)));
+    foreach (var x in attributedGone) Note("P attributed: " + x.Key + " " + x.Lines.Length + " reference lines after " + x.After + " gone: " + x.Cause);
+    Check("P9 every attributed value change is present (" + attributed.Count + (attributedGone.Count > 0 ? ", and " + attributedGone.Count + " removal" : "") + "): the list names no change the data does not make",
+        attributed.All(x => applied.Contains(x.Key)) && attributedGone.All(x => appliedGone.Contains(x.Key)),
+        string.Join(" ", attributed.Where(x => !applied.Contains(x.Key)).Select(x => x.Key).Concat(attributedGone.Where(x => !appliedGone.Contains(x.Key)).Select(x => x.Key + " (removal)"))));
     Check("P10 no reference object is gone, and step 9 added no schedule-visible object but the runs-v4 treasures", missing.Count == 0 && fresh.All(k => Kind(k) == "treasure"),
         "gone: " + string.Join(" ", missing.Take(8)) + "; new: " + string.Join(" ", fresh.Where(k => Kind(k) != "treasure").Take(8)));
 });

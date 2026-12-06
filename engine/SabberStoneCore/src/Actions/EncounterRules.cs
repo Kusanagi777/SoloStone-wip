@@ -28,8 +28,8 @@ namespace SabberStoneCore.Actions
 		// 32645 by family 10, 32646 by family 11, 32652 by family 17, 32653 by family 18, 32657 by family 22 and 32659 by family 24;
 		// 32658 by family 23 (the Final Challenge's opening passives, EncounterRules.HeroCards.cs); families 12-16 and 19-21 took none; step 9 reserves 32638-32640, free since families 03-05 took none: 32638
 		// ULDA_111 Hearthstone's escape, 32639 GILA_911 Rewind's restart, 32640 spare for the restart family; the retail Heist
-		// (Bob's tavern, Commander Bolan's quests, DALA_740 Wondrous Wisdomball) takes 32654-32656 and 32642, 32647-32650, the
-		// numbers of families that took none; 32651 stays free),
+		// (Bob's tavern, Commander Bolan's quests, DALA_740 Wondrous Wisdomball) takes 32654-32656 and 32642, 32647-32651, the
+		// numbers of families that took none),
 		// never a number in its own file, so two families cannot collide. 32660-32699 are the global rules'
 		// (DungeonRunGlobalRules: 32660-32662 taken by family 05 and the wave 2 integration, 32680 by family 06, whose
 		// rule-state tags are 32680-32699).
@@ -107,8 +107,13 @@ namespace SabberStoneCore.Actions
 		public const GameTag QuestEscort = (GameTag)32648;
 		/// <summary>On a quest's enchantment: Bolan's turn the escort landed (0 before).</summary>
 		public const GameTag QuestEscortTurn = (GameTag)32649;
-		/// <summary>On a quest's enchantment: 1 while the escort waits for room on the run player's board (Open O6).</summary>
+		/// <summary>On a quest's enchantment: 1 while the escort waits for room on the run player's board (O6, owner 2026-12-06).</summary>
 		public const GameTag QuestEscortPending = (GameTag)32650;
+		/// <summary>
+		/// On a quest's enchantment: Bolan-side summons that wait for room on Bolan's board (O6 revised, owner 2026-12-06), three
+		/// bits per step of the quest's schedule (bits 3i..3i+2: how many of step i's summons wait).
+		/// </summary>
+		public const GameTag QuestBossPending = (GameTag)32651;
 		/// <summary>
 		/// DALA_740 Wondrous Wisdomball (DungeonRunHeistPassives): on its player enchantment, the game turn its last effect fired
 		/// (at most one per turn).

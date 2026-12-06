@@ -843,6 +843,70 @@ internal static class HeistRetailProof
             Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == "CS2_125"));
             Check(changes == 1 && g.Player1.PlayState == PlayState.WON && g.Player2.PlayState == PlayState.LOST, "a second end");
         });
+        Case("HB10 O6 revised: Megafin with no room on Bolan's board waits while it is full, lands on his next turn with a free space, and the quest is won", () =>
+        {
+            var g = Bolan(5, "murloc");
+            ToBolanTurn(g, 5, MakeRoom);
+            End(g);
+            while (!g.Player2.BoardZone.IsFull) BossMinion(g);
+            var mark = EncounterRules.ActiveQuests(g).Single().Value;
+            ToBolanTurn(g, 6);
+            Check(g.State != State.COMPLETE && !g.Player2.BoardZone.Any(m => m.Card.Id == "UNG_942t") && mark[EncounterRules.QuestBossPending] != 0,
+                "Bolan's turn 6 on a full board: pending " + mark[EncounterRules.QuestBossPending] + ", board " + string.Join(",", g.Player2.BoardZone.Select(m => m.Card.Id)));
+            End(g);
+            ToBolanTurn(g, 7);
+            Check(g.State != State.COMPLETE && !g.Player2.BoardZone.Any(m => m.Card.Id == "UNG_942t") && mark[EncounterRules.QuestBossPending] != 0, "Megafin landed on a full board");
+            End(g);
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == Yeti));
+            Check(g.State != State.COMPLETE, "the game ended with Megafin still waiting");
+            ToBolanTurn(g, 8);
+            var megafin = g.Player2.BoardZone.FirstOrDefault(m => m.Card.Id == "UNG_942t");
+            Check(megafin != null && megafin[EncounterRules.QuestOf] != 0 && mark[EncounterRules.QuestBossPending] == 0, "Megafin did not land on Bolan's turn 8 with a free space");
+            End(g);
+            Check(g.State != State.COMPLETE, "the game ended before the kill");
+            PlayFrom(g, InHand(g.Player1, "EX1_279"), megafin);
+            Won(g, "Megafin killed after it waited");
+        });
+        Case("HB10 O6 revised: Plants does not complete while the fourth Voraxx waits for room", () =>
+        {
+            var g = Bolan(5, "plants");
+            for (int k = 1; k <= 3; k++)
+            {
+                ToBolanTurn(g, k);
+                End(g);
+                foreach (var m in g.Player2.BoardZone.Where(m => m.Card.Id == "UNG_843").ToArray()) Kill(g, m);
+            }
+            while (!g.Player2.BoardZone.IsFull) BossMinion(g);
+            ToBolanTurn(g, 4);
+            End(g);
+            Check(g.State != State.COMPLETE && !g.Player2.BoardZone.Any(m => m.Card.Id == "UNG_843"), "ended with the fourth Voraxx waiting");
+            Kill(g, g.Player2.BoardZone.First(m => m.Card.Id == Yeti));
+            Check(g.State != State.COMPLETE, "ended after a Yeti's death with the fourth Voraxx waiting");
+            ToBolanTurn(g, 5);
+            End(g);
+            var voraxx = g.Player2.BoardZone.Where(m => m.Card.Id == "UNG_843").ToArray();
+            Check(voraxx.Length == 1 && g.State != State.COMPLETE, "the fourth Voraxx: " + voraxx.Length);
+            Kill(g, voraxx[0]);
+            Won(g, "the fourth Voraxx dead");
+        });
+        Case("HB10 O6 revised: a waiting Bolan-side summon lands before the turn's own steps (the bears: Grizzly waits, the War Bear follows)", () =>
+        {
+            var g = Bolan(5, "bear");
+            while (!g.Player2.BoardZone.IsFull) BossMinion(g);
+            ToBolanTurn(g, 1);
+            var mark = EncounterRules.ActiveQuests(g).Single().Value;
+            Check(!g.Player2.BoardZone.Any(m => m.Card.Id == "CS2_125") && mark[EncounterRules.QuestBossPending] != 0, "the Grizzly landed on a full board");
+            ToBolanTurn(g, 2);
+            Check(!g.Player2.BoardZone.Any(m => m.Card.Id == "CS2_125") && mark[EncounterRules.QuestBossPending] != 0, "the Grizzly landed on a full board on turn 2");
+            End(g);
+            foreach (var y in g.Player2.BoardZone.Where(m => m.Card.Id == Yeti).Take(2).ToArray()) Kill(g, y);
+            ToBolanTurn(g, 3);
+            var order = g.Player2.BoardZone.Where(m => m[EncounterRules.QuestOf] != 0).OrderBy(m => m.Id).Select(m => m.Card.Id).ToList();
+            Check(order.SequenceEqual(new[] { "CS2_125", "TRL_550" }) && mark[EncounterRules.QuestBossPending] == 0, "Bolan's turn 3: " + string.Join(",", order));
+            End(g);
+            foreach (var m in g.Player2.BoardZone.Where(m => m[EncounterRules.QuestOf] != 0).ToArray()) Kill(g, m);
+            Won(g, "both bears dead");
+        });
         for (int seed = 1; seed <= 2; seed++)
         {
             int s = seed;

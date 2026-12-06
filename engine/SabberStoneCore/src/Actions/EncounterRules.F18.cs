@@ -108,8 +108,10 @@ namespace SabberStoneCore.Actions
 		// owner 2026-12-06: the June-2019 working design). A Quest! (DALA_BOSS_75p) is cast by rule on Bolan's first turn and gives
 		// one quest drawn uniformly (game RNG) as its enchantment on the run player (QuestStart on it: the Bolan turn it was given).
 		// At the start of each of Bolan's turns every active quest's steps for that quest turn summon (a minion a quest summons
-		// carries QuestOf). Open O6 (provisional): a Bolan-side summon with no room is skipped; the escort waits for the next Bolan
-		// turn with room (QuestEscortPending), and its survival turn counts from when it lands (QuestEscortTurn). After every death
+		// carries QuestOf). O6 (owner 2026-12-06, revised at the close-out): a summon with no room waits and lands at the start of
+		// Bolan's next turn with a free space, nothing is skipped: the escort (QuestEscortPending; its survival turn counts from
+		// when it lands, QuestEscortTurn) and every Bolan-side summon (QuestBossPending, a kill target included, so its quest stays
+		// winnable; a waiting random Murloc is drawn when it lands). Waiting summons land before the turn's own steps. After every death
 		// pass (ResolveHeroForms, also at each turn start): the escort's death loses the game (EndWithLoss); a quest whose KillAll
 		// cards were each summoned, whose last such step has run (TAG_SCRIPT_DATA_NUM_2 on its enchantment: the last quest turn
 		// whose steps ran) and of which none is alive, or whose living escort reached its
@@ -206,21 +208,43 @@ namespace SabberStoneCore.Actions
 			mark[GameTag.TAG_SCRIPT_DATA_NUM_2] = questTurn; // the last quest turn whose steps ran
 			if (mark[QuestEscortPending] != 0 && !player.BoardZone.IsFull)
 				QuestSummon(g, index, mark, Cards.FromId(quest.Escort), player, escort: true);
-			foreach (RunQuestStep step in quest.Schedule.Where(s => s.Turn == questTurn))
+			// O6: Bolan-side summons that waited for room land first, in step order, while his board has room.
+			for (int i = 0; i < quest.Schedule.Count && mark[QuestBossPending] != 0; i++)
+				while (BossPending(mark, i) > 0 && !boss.BoardZone.IsFull)
+				{
+					SetBossPending(mark, i, BossPending(mark, i) - 1);
+					if (StepCard(g, quest.Schedule[i], boss) is Card waiting) QuestSummon(g, index, mark, waiting, boss, escort: false);
+				}
+			for (int i = 0; i < quest.Schedule.Count; i++)
+			{
+				RunQuestStep step = quest.Schedule[i];
+				if (step.Turn != questTurn) continue;
 				for (int n = 0; n < Math.Max(1, step.Count); n++)
 				{
-					Card card = step.Card != null ? Cards.FromId(step.Card) : step.Pool == "random-murloc" ? RandomMurloc(g, boss) : null;
-					if (card == null) continue;
 					Controller side = step.PlayerSide ? player : boss;
-					bool escort = step.PlayerSide && quest.Escort != null && card.Id == quest.Escort;
 					if (side.BoardZone.IsFull)
 					{
-						if (escort) mark[QuestEscortPending] = 1; // Open O6: the escort waits for room; any other summon is skipped
+						// O6: no summon is skipped; it waits for room (the escort, the data's only run-player-side summon, or Bolan's).
+						if (step.PlayerSide) { if (quest.Escort != null && step.Card == quest.Escort) mark[QuestEscortPending] = 1; }
+						else SetBossPending(mark, i, BossPending(mark, i) + 1);
 						continue;
 					}
+					Card card = StepCard(g, step, boss);
+					if (card == null) continue;
+					bool escort = step.PlayerSide && quest.Escort != null && card.Id == quest.Escort;
 					QuestSummon(g, index, mark, card, side, escort);
 				}
+			}
 		}
+
+		// A step's card: its fixed card, or a random Murloc drawn now (null when the pool is empty).
+		private static Card StepCard(Game g, RunQuestStep step, Controller boss) =>
+			step.Card != null ? Cards.FromId(step.Card) : step.Pool == "random-murloc" ? RandomMurloc(g, boss) : null;
+
+		private static int BossPending(Enchantment mark, int step) => (mark[QuestBossPending] >> (3 * step)) & 7;
+
+		private static void SetBossPending(Enchantment mark, int step, int count) =>
+			mark[QuestBossPending] = (mark[QuestBossPending] & ~(7 << (3 * step))) | (Math.Min(7, Math.Max(0, count)) << (3 * step));
 
 		private static void QuestSummon(Game g, int index, Enchantment mark, Card card, Controller side, bool escort)
 		{
@@ -267,7 +291,10 @@ namespace SabberStoneCore.Actions
 				bool past = mark[GameTag.TAG_SCRIPT_DATA_NUM_2] >= last;
 				bool alive = g.Player1.BoardZone.Concat(g.Player2.BoardZone)
 					.Any(m => m[QuestOf] == index + 1 && quest.KillAll.Contains(m.Card.Id) && !m.ToBeDestroyed && m.Health > 0);
-				if ((mark[QuestSummoned] & all) == all && past && !alive) return true;
+				// O6: a kill target still waiting for room (a fourth Voraxx) has yet to land and be killed.
+				bool waiting = Enumerable.Range(0, quest.Schedule.Count)
+					.Any(i => BossPending(mark, i) > 0 && quest.Schedule[i].Card != null && quest.KillAll.Contains(quest.Schedule[i].Card));
+				if ((mark[QuestSummoned] & all) == all && past && !alive && !waiting) return true;
 			}
 			if (quest.Escort != null && quest.SurviveUntilPlayerTurn > 0 && mark[QuestEscort] != 0 && g.CurrentPlayer == g.Player1
 				&& g.IdEntityDic.TryGetValue(mark[QuestEscort], out IPlayable escort) && escort.Zone == escort.Controller.BoardZone)

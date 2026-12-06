@@ -862,10 +862,11 @@ Provisional (owner's answer needed): O1 `championDecks.draw`, O2 shrines after t
 Plan `docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md`; client map
 `docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md` ("DAL map"). The owner's rulings of 2026-12-05
 (Q1-Q14), the Bob and Bolan follow-up answers and the owner's answers of 2026-12-06 (O2, O3/Q14, O4 NO, O5 with the
-Wisdomball rule, O15, O16, O17) are binding. Data `data/retail-adventures/dal-v1.json` (both modes, every value with its
-source); suites `verify/suites/adv/c-retail-dal` (RD1-RD8, 76 checks) and `c-retail-dal-run` (whole runs with the fair AI,
+Wisdomball rule, O15, O16, O17) and the close-out answers of 2026-12-06 (fatigue and Lifesteal with the loop guard, O11,
+O6 revised, Tierra's row) are binding. Data `data/retail-adventures/dal-v1.json` (both modes, every value with its
+source); suites `verify/suites/adv/c-retail-dal` (RD1-RD8, 77 checks) and `c-retail-dal-run` (whole runs with the fair AI,
 build entry 101, built only); engine-proof groups heist-heroic-powers, heist-counters, heist-tavern, heist-bolan,
-heist-wisdomball. The owner's live-test list is the plan's "Owner's live-test steps" (12 items).
+heist-wisdomball, trigger-chain-guard. The owner's live-test list is the plan's "Owner's live-test steps" (12 items).
 
 What it adds, in short: the 47 Heroic px powers, BRMA01_3 Dark Iron Bouncer (Brawl's survivor), per-level boss decks per
 mode, the run stat counters for the Hero Power unlocks, Bob's tavern as a real match with the 14 tavern cards, Commander
@@ -881,18 +882,33 @@ SoloStone rules (flagged `"flag": "soloStone"` in the data, not retail):
   most one effect a turn. Readings: "few cards" = 2 or fewer; "multiple" = the second attack or summon in a turn; three
   random / Taunt minions (ts3, ts5); 2-4 copies; the heal restores the damage just taken; pair 4 is the turn's draw and its
   "rarely 1" is not modelled; pair 11's Treasure = a card of the run's treasure pool; pair 17 = Time Warp's extra turn;
-  pair 20 sets Fatigue to 0; pair 2 is a no-op; a shared trigger rolls each of its pairs in order (review M6).
+  pair 20 sets Fatigue to 0; pair 2 is a no-op; a shared trigger rolls each of its pairs in order (review M6);
+- the trigger chain guard (owner 2026-12-06, all games; `Game.MaxTriggerChainDepth` 128 nested task drains, or fewer when
+  the thread's stack runs low, `MaxTriggerChainTasks` 100000 tasks in one outermost drain): a chain past a bound stops, its
+  queued tasks are dropped, the game goes on and the cut is logged once per game (`Game.TriggerChainCut`). The deepest drain
+  the suites reach is 101 (CleanupCycleBudgetProof's nested cleanups), so no existing check changes.
 
-Provisional (owner's answer needed; dal-v1.json "provisional" holds the first two):
+Owner answers at the close-out (2026-12-06, binding):
+- Fatigue damage never triggers Lifesteal (all games; `Character.TakeDamage` reads `HistoryRecorder.InFatigue`), plus the
+  trigger chain guard above. Fixes the stack overflow the suites found (Soup Vendor in Awilo's deck drawing on a Lifesteal
+  hero's fatigue heal); engine-proof trigger-chain-guard pins both.
+- O11 stands, binding (no longer provisional): boss lists are played whole even over 30 (Heroic Anarii and Kazamon 31, the
+  finales 35/35/40/40); ruling Q2b's 30 does not cut them (review I2 closed).
+- O6 revised: every Bolan quest summon with no room waits and lands at the start of Bolan's next turn with a free space,
+  nothing is skipped (the escort as before; Bolan-side summons in `QuestBossPending`, tag 32651, three bits per schedule step;
+  waiting summons land before the turn's own steps; a waiting random Murloc is drawn when it lands; a quest does not complete
+  while one of its kill targets waits). Review I1 closed; `bolan.missingRoom` left dal-v1.json "provisional" (RD1.11: 1 open).
+- Tierra's row (676d279) is kept: c-sched-9 attributes it (five value lines and eight removed lines of her substitutions).
+- DALA_718 Elistra the Immortal and DALA_719 Soulreaper's Scythe keep their "this run" records across a retail run's fights:
+  `RetailRunState.SlotLogs` (slot and card per line, after a won fight or a tavern visit, moved with their card through the
+  fight's edits, dropped with a replaced or removed card; a line naming a slot outside the deck or an unknown card is ignored,
+  a missing list reads empty), passed to the next plan's RunContext; LOOT, GIL and TRL saves unchanged (RD4.14).
+
+Provisional (owner's answer needed; dal-v1.json "provisional" holds the first):
 - O1 `loot.weighting` (the DR Q8 synergy reading, as the other three adventures).
-- O6 `bolan.missingRoom`: a Bolan-side quest summon on a full board is skipped, the Snapjaw waits for room. Review I1: a
-  skipped kill target (Megafin, Hogger, the bears) makes that quest impossible to complete, and Bolan is Immune with no
-  deck, so the fight can then only be lost or reach the turn cap. The recommended answer (every summon waits for room)
-  would remove that.
 - O7 Take a Chance picks among every live deck slot, treasures included; O8 no twist or anomaly in the tavern; O9 the
   anomaly preview is drawn on entry and kept until a run with the toggle on uses it; O10 golden Zayle owed on the first
-  Normal entry; O11 quantity lists are cut only at levels 1-5, so lists over 30 at levels 6-8 (Heroic Anarii, Kazamon: 31)
-  and the finales (35/35/40/40) play whole (review I2: ruling Q2b's "L6+ 30" read literally would cut them); O12 the Heist
+  Normal entry; O12 the Heist
   buckets of `buckets.json` not re-checked against the wiki; O13 note only (48 quantity / 26 pool bosses).
 - Driver readings (DAL map): chapter first, then the hero (§B.2); crowns as HERO_CARD_WING_n at wing index n - 1 (§I.1);
   Bolan's reward shown as the treasure offer while open (§H.2); NEXT_BOSS slots and the round index for Chapter V (§F.3).
@@ -916,10 +932,13 @@ Open O4 (lines that moved only because this branch scripted new cards or moved T
 - randplay: "regkeys(nonTB)=5869 hash=8C032EC2DDBB5315" -> "5920 hash=651087FDD1B71AB4" (51 newly scripted cards).
 - bp: bp-enc14-a.txt's two dala_14_tierra lines (decisions and power counts). Not run here: bp-enc14-seeds-a.txt and
   bp-pairs9-*.txt, which hold Tierra fights too.
+- c-sched-9 (the owner's close-out answer 4, Tierra's row kept): P8 passes again; P9's label "(5)" -> "(10, and 1 removal)" and
+  six new "NOTE P attributed: boss:dala_14_tierra ..." lines (8 differing lines, 74/0).
 
 Close-out (Task 17, 2026-12-06; review 0 Critical, 2 Important (both owner-pending readings, kept), 7 Minor; not pushed):
 - Review (`fix(adventures): review findings`): M1 (Bob's pool settled, comment) and M2 (verify README section 4: c-enc-25
-  and c-dkdh-play have baselines since 3.8) fixed; I1, I2 and M3-M7 kept for the owner (above and below).
+  and c-dkdh-play have baselines since 3.8) fixed; I1 and I2 closed by the owner's close-out answers (above); M3-M7 kept for
+  the owner.
 - `tests/run.py --ci`: 35 of 38 passed. fx-harmony skipped (no mono here); progression failed only because the session runs
   as root (ProfileCatalogChecks, as 3.10); engine-proof failed on ReprintIdentitySourceCheck (six exact-id sites this branch
   added: Bolan's quest enchantments and summons, the tavern's two id pools), allowlisted with reasons in the fix commit, then
@@ -941,19 +960,28 @@ Close-out (Task 17, 2026-12-06; review 0 Critical, 2 Important (both owner-pendi
 - Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS. Release scan (build outputs removed first): exit 1,
   92 hits (25 waived), none on a line this branch wrote (the two DALA_741 card texts, home paths in older docs).
 
-New open items from the suites (owner):
-- Stack overflow (the engine code predates this branch): fatigue damage is dealt by the hero to itself, and a hero with
-  Lifesteal (PLAUSIBLY its weapon's, `Hero.HasLifeSteal`) heals from it; Soup Vendor (TRL_570, in Awilo's deck) draws on that
-  heal, which deals fatigue again, without end, and aborts the process. Reproduce: c-retail-dal-run `CLASSES=HUNTER
-  CHAPTERS=4 N=2` (the AI's lookahead in run 1, round 2). Whether retail fatigue can lifesteal decides the fix.
-- Slot logs: a retail run keeps no card records (RetailRun.ApplyMatchResult refuses them, since the shared retail layer),
-  so DALA_718 Elistra the Immortal and DALA_719 Soulreaper's Scythe, two of Bolan's rewards, forget their "this run"
-  records between fights. Act runs keep them per deck slot; doing the same here needs a record field and the plan's
-  context.
+Items the suites found (the first two fixed after the owner's answers, above):
+- Stack overflow: fatigue damage healed a Lifesteal hero and Soup Vendor drew on the heal, without end (c-retail-dal-run
+  `CLASSES=HUNTER CHAPTERS=4 N=2`). Fixed: fatigue never lifesteals, and the trigger chain guard.
+- Slot logs: DALA_718 / DALA_719 forgot their "this run" records between fights. Fixed: `RetailRunState.SlotLogs`.
 - The tavern deals Bob's 4 minions as summons, so their reactions happen (Spiritsinger Umbra, a Colossal's appendages) and
   the host can start with more than 4: kept as the engine's summon rules, a reading.
 
-Baselines to record when the owner agrees: c-retail-dal (new entry 81, 76/0), and the O4 lines above.
+Owner-answer fixes after the close-out (2026-12-06; two commits, not pushed; logs in the session's `dal/final2`):
+- `fix(engine)`: fatigue never lifesteals, the trigger chain guard, engine-proof trigger-chain-guard (TC1 the Soup Vendor
+  repro, TC2 the guard's two bounds). `fix(adventures)`: O6 revised (heist-bolan HB10: Megafin waits on a full board and the
+  quest is won after it lands; Plants does not complete while the fourth Voraxx waits; a waiting summon lands before the
+  turn's own steps), DALA_718 / DALA_719 records (RD4.14), O11 binding, c-sched-9's Tierra attribution, this section.
+- Checks: c-retail-dal-run `CLASSES=HUNTER CHAPTERS=4 N=2` now finishes (faults 0); N=3 all classes: 659 fights, 132
+  visits, `RETAIL_RUN faults=0 fallbacks=0 failed=0`; HEROIC=1 N=1: 127 fights, 17 visits, the same. engine-proof (on the
+  final engine), goldens, cards PASS. c-retail-dal 77/0; c-retail-loot 111/0, -gil 115/0, -trl 94/0 (0 lines vs baseline but
+  the O4 lines above); c-sched-9 74/0; c-collectibles-C 102/0 and c-enc-22 121/0 (the baselines naming fatigue and Lifesteal):
+  0 differing lines; c-gen-9 111/0, only the O4 lines above. bp enc14-enc18-finale (the engine change reaches every game): 1
+  vs 2 identical, 0 faults, 0 lines vs baseline but enc14's two Tierra lines. A drain probe (not committed) saw no drain
+  nested deeper than 8 in any of these runs; the runs and bp used the guard at depth 32 without the stack check, which
+  decides nothing below depth 32. Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS.
+
+Baselines to record when the owner agrees: c-retail-dal (new entry 81, 77/0), and the O4 lines above.
 
 Not run here (client tier, the owner's PC): native-match with R7 and a live mouse drag of a tavern card and of a boss-turn
 Bolan summon, native-bindings (no new member patched, `plugin/client-bindings.txt` unchanged), engine-proof-client. The

@@ -40,9 +40,10 @@ void Guard(string name, Action body)
     catch (Exception e) { failures++; Console.WriteLine("FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim()); }
 }
 
-// The open owner questions the file carries as provisional entries: plan Open O1 loot.weighting and O6 bolan.missingRoom
-// (O2's counter readings and chunk 1's O15 / O16 pool sizes were ruled by the owner on 2026-12-06). Lowered as rulings land.
-const int OpenQuestions = 2;
+// The open owner questions the file carries as provisional entries: plan Open O1 loot.weighting (O2's counter readings and
+// chunk 1's O15 / O16 pool sizes were ruled by the owner on 2026-12-06, O6 bolan.missingRoom at the close-out: every summon
+// waits for room). Lowered as rulings land.
+const int OpenQuestions = 1;
 string[] classes = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" };
 // Research section 1: the guest heroes (client GUEST_HERO) per class.
 var guest = new Dictionary<string, (int Id, string Hero)>
@@ -282,9 +283,9 @@ Guard("RD1", () =>
         string.Join(",", owed.Select(o => o.Id)));
 
     var unresolved = d.SourceRefs.Where(r => r.Value == null || !d.Sources.ContainsKey(r.Value)).Select(r => r.Key + "->" + r.Value).ToList();
-    Check("RD1.11 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting, bolan.missingRoom); every source reference resolves to a URL, a client row or an owner ruling",
+    Check("RD1.11 provisional entries equal the open questions (" + OpenQuestions + ": loot.weighting); every source reference resolves to a URL, a client row or an owner ruling",
         d.Provisional.Count == OpenQuestions
-            && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting", "bolan.missingRoom" })
+            && d.Provisional.Select(p => p.Path).SequenceEqual(new[] { "loot.weighting" })
             && unresolved.Count == 0 && d.Sources.Values.All(RetailAdventureValidator.IsSource),
         string.Join(" | ", d.Provisional.Select(p => p.Path)) + " " + string.Join("; ", unresolved));
 
@@ -617,6 +618,33 @@ Guard("RD4", () =>
         r.Unplayable(u1) != null && lootRules.Unplayable(u2) != null && r.Unplayable(u3) != null
             && d.Chapters.All(c => r.Unplayable(Heist(r, chapter: c.Chapter)) == null && r.Unplayable(Heist(r, chapter: c.Chapter, heroic: true)) == null),
         r.Unplayable(u1) + " | " + lootRules.Unplayable(u2) + " | " + r.Unplayable(u3));
+    // RD4.14 DALA_718 / DALA_719 "this run" records (owner 2026-12-06): a won fight's slot log lines are kept in the run state by
+    // the plan's slot and move with their card through the fight's edits (slot 0 removed: slots 3 and 5 become 2 and 4), survive
+    // the store and reach the next plan's RunContext; a lost fight keeps none; a damaged record (a slot outside the deck, an
+    // unknown card) or a missing one reads empty and the run stays playable; a LOOT run's XML has no such member.
+    var w14 = Heist(r);
+    var res14 = Result(Ed(RunEdit.OpRemove, 0, null));
+    res14.AddLog(3, "CS2_029"); res14.AddLog(3, "CS2_024"); res14.AddLog(5, "CS2_182");
+    WinAndPick(r, w14, res14);
+    var back14 = RoundTrip(w14);
+    var ctx14 = r.BuildPlan(back14).RunContext;
+    var lost14 = Heist(r);
+    r.BeginMatch(lost14);
+    var lres14 = new RunMatchResult(); lres14.AddLog(1, "CS2_029");
+    r.RecordOutcome(lost14, DungeonRunOutcome.Loss, lres14);
+    var bad14 = Heist(r);
+    bad14.SlotLogs.Add(new RetailSlotLog { Slot = bad14.Deck.Count, Card = "CS2_029" });
+    bad14.SlotLogs.Add(new RetailSlotLog { Slot = 0, Card = "NOT_A_CARD" });
+    var none14 = Heist(r); none14.SlotLogs = null;
+    string kept14 = string.Join(",", w14.SlotLogs.Select(l => l.Slot + ":" + l.Card));
+    Check("RD4.14 DALA_718 / DALA_719 records: a won fight's slot logs are kept by slot through its edits, round-trip and reach the next plan; a lost fight keeps none; a damaged or missing record reads empty; LOOT's XML has none",
+        kept14 == "2:CS2_029,2:CS2_024,4:CS2_182" && Xml(SaveOf(back14)) == Xml(SaveOf(w14))
+            && ctx14.SlotLogs.Count == back14.Deck.Count && ctx14.SlotLogs[2].SequenceEqual(new[] { "CS2_029", "CS2_024" }) && ctx14.SlotLogs[4].SequenceEqual(new[] { "CS2_182" })
+            && ctx14.SlotLogs.Where((_, i) => i != 2 && i != 4).All(l => l.Count == 0)
+            && lost14.Phase == RetailPhase.Lost && lost14.SlotLogs.Count == 0
+            && r.BuildPlan(bad14).RunContext.SlotLogs.Count == 0 && r.Unplayable(bad14) == null && r.BuildPlan(none14).RunContext.SlotLogs.Count == 0
+            && !Xml(SaveOf(lootRules.NewRun("MAGE", 5), "LOOT", lootRules.Data.ModeId)).Contains("SlotLog"),
+        "kept " + kept14 + "; plan " + string.Join("|", ctx14.SlotLogs.Select(l => string.Join("+", l))));
 });
 
 // ------------------------------------------------------------ RD5 picks, Bolan's reward and the tie retry (Task 9)

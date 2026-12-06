@@ -9447,10 +9447,6 @@
     {
       "path": "loot.weighting",
       "question": "Owner Q11 ruled offers as the other adventures; the reading applied is the Dungeon Run Q8 synergy reading (bucket weight = 1 + distinct cards of the bucket's pool already in the deck, three buckets drawn without replacement). Confirm the reading (plan Open O1)."
-    },
-    {
-      "path": "bolan.missingRoom",
-      "question": "A Bolan summon with no room: a boss-side summon with a full board is skipped; the Snapjaw (player side) waits for the next Bolan turn with room and its turns count from when it lands. Confirm (plan Open O6)."
     }
   ],
   "sources": {

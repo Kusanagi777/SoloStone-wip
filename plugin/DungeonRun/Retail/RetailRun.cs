@@ -45,6 +45,16 @@ public sealed class RetailDeckMod
 }
 
 /// <summary>
+/// One line of a run deck card's "this run" record (DALA_718 Elistra the Immortal's spells, DALA_719 Soulreaper's Scythe's kills;
+/// owner 2026-12-06): the deck slot and the card id, appended after a won fight (RunMatchResult.SlotLogAppends).
+/// </summary>
+public sealed class RetailSlotLog
+{
+    [XmlAttribute] public int Slot;
+    [XmlAttribute] public string Card;
+}
+
+/// <summary>
 /// A Heist tavern visit (plan 2026-12-06 Task 10), drawn once after the picks of a won round in "tavern.afterRounds" and stored,
 /// so a restart shows the same host, boards and hand: the round it follows, the host's hero card and tavern name, the host's
 /// minions, the run deck slots whose minions stand on the player's board, and the tavern cards in hand.
@@ -130,6 +140,11 @@ public sealed class RetailRunState
     public RetailTavernVisit Tavern;
     /// <summary>The rounds after which a tavern visit was played, in order (each at most once).</summary>
     public List<int> TavernsDone = new List<int>();
+    /// <summary>
+    /// The run deck cards' "this run" records (DALA_718, DALA_719; owner 2026-12-06), one line per entry, oldest first; a line whose
+    /// slot is outside the deck or whose card the engine does not know is ignored (a damaged record reads as empty).
+    /// </summary>
+    public List<RetailSlotLog> SlotLogs = new List<RetailSlotLog>();
 
     // A LOOT, GIL or TRL run, or a Normal Heist run, keeps its saved bytes.
     public bool ShouldSerializeHeroic() => Heroic;
@@ -142,6 +157,7 @@ public sealed class RetailRunState
     public bool ShouldSerializePendingReward() => PendingReward != null;
     public bool ShouldSerializeTavern() => Tavern != null;
     public bool ShouldSerializeTavernsDone() => TavernsDone != null && TavernsDone.Count > 0;
+    public bool ShouldSerializeSlotLogs() => SlotLogs != null && SlotLogs.Count > 0;
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
@@ -439,7 +455,8 @@ internal sealed class RetailRun
     /// A Heist boss's deck for <paramref name="round"/> in its mode (plan 2026-12-06-dalaran-heist-retail Task 4, owner Q2):
     /// a "list": the mode's list with its counts expanded; when <paramref name="levelSizes"/> has the round and the list is
     /// longer, copies are removed uniformly (draw i of <paramref name="seed"/>) down to that size; a round without a size keeps the
-    /// whole list (plan Open O11, provisional). A "pool": SizeOverrides[round], else PoolSizes[round] cards, each drawn uniformly
+    /// whole list (plan O11, binding: owner 2026-12-06 close-out answer 2, boss lists over 30 such as Heroic Anarii's and
+    /// Kazamon's 31 and the finales play whole; ruling Q2b's 30 does not cut them). A "pool": SizeOverrides[round], else PoolSizes[round] cards, each drawn uniformly
     /// (draw i of <paramref name="seed"/>) among the pool's cards still under their limit (<see cref="PoolLimit"/>: the listed
     /// count, else 1; up to 2 of a non-Legendary and 1 of a Legendary when those limits hold fewer copies than the size, owner
     /// 2026-12-06 O16). Either way the deck is in list order. Pure: the same lists, mode, round and seed give the same deck.
@@ -553,7 +570,7 @@ internal sealed class RetailRun
             ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(true),
             ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
             PlayerGeneratedSecrets = true,
-            RunContext = new RunContext(s.Wins, null, TreasurePool(), null, s.Deck, null, null, ClassesOf(s)),
+            RunContext = new RunContext(s.Wins, PlanSlotLogs(s), TreasurePool(), null, s.Deck, null, null, ClassesOf(s)),
             // Retail (research section 6 [W-DR], owner 2026-12-05 I1): the player always goes first and nobody gets The Coin.
             NoCoin = true,
             // The class's start Cannons (the retail Monster Hunt's Darius: 1 in the middle, owner 2026-12-05 Q8 revised; 0 keeps the
@@ -614,6 +631,20 @@ internal sealed class RetailRun
             slots.Add(new RunDeckSlot { Mods = mods.ToArray(), Opening = opening });
         }
         return slots;
+    }
+
+    /// <summary>
+    /// The run context's slot logs (RunContext.SlotLogs) of a run that keeps card records (DALA_718, DALA_719), aligned with the
+    /// deck; a line naming a slot outside the deck or an unknown card is skipped. Null for a run with none (every run outside the
+    /// Heist), which then plays as before.
+    /// </summary>
+    internal static List<List<string>> PlanSlotLogs(RetailRunState s)
+    {
+        var lines = (s.SlotLogs ?? new List<RetailSlotLog>()).Where(l => l != null && l.Slot >= 0 && l.Slot < s.Deck.Count && l.Card != null && Known(l.Card)).ToList();
+        if (lines.Count == 0) return null;
+        var logs = s.Deck.Select(_ => new List<string>()).ToList();
+        foreach (var l in lines) logs[l.Slot].Add(l.Card);
+        return logs;
     }
 
     /// <summary>One of Bolan's quests as the engine's plan states it.</summary>
@@ -973,13 +1004,24 @@ internal sealed class RetailRun
 
     /// <summary>
     /// A won match's run deck edits (RunMatchResult.Edits: LOOTA_805 / LOOTA_813 adds, a Coffer's treasure), all or none: slot
-    /// indices are the plan's deck order (the run deck when the match began). A power override and a next-fight bonus are not
-    /// part of this adventure and are refused.
+    /// indices are the plan's deck order (the run deck when the match began). Its slot log lines (DALA_718, DALA_719: the cards'
+    /// "this run" records, owner 2026-12-06) are appended first, by the same order, and move with their cards through the edits.
+    /// A power override and a next-fight bonus are not part of this adventure and are refused.
     /// </summary>
     internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result)
     {
         var notes = new List<string>();
         if (result == null || result.IsEmpty) return notes;
+        // Logs first: their slots are the plan's order, which an edit below can change (as the act run's ApplyMatchResult).
+        if (result.SlotLogAppends.Count > 0)
+        {
+            if (result.SlotLogAppends.Any(l => l.Key < 0 || l.Key >= s.Deck.Count)) notes.Add("slot logs refused: a log names a slot outside the deck");
+            else
+            {
+                s.SlotLogs ??= new List<RetailSlotLog>();
+                foreach (var line in result.SlotLogAppends) s.SlotLogs.Add(new RetailSlotLog { Slot = line.Key, Card = line.Value });
+            }
+        }
         if (result.Edits.Count > 0)
         {
             string refused = ApplyEdits(s, result.Edits);
@@ -987,7 +1029,6 @@ internal sealed class RetailRun
         }
         // DALA_904 Good Food (a tavern visit): +5 starting Health for the rest of the run each.
         if (result.HealthBonus != 0) s.HealthBonus += result.HealthBonus;
-        if (result.SlotLogAppends.Count > 0) notes.Add("slot logs refused: a retail run keeps no card records");
         if (result.PowerOverride != null) notes.Add("power override refused: not part of this adventure");
         if (result.NextFight != null && !result.NextFight.IsEmpty) notes.Add("next-fight bonus refused: not part of this adventure");
         return notes;
@@ -996,8 +1037,8 @@ internal sealed class RetailRun
     /// <summary>
     /// Applies a match's run deck edits to <paramref name="s"/>, all or none; returns why they were refused, or null. Slot indices
     /// are the plan's deck order (the run deck when the match began); an enchant may also name an add of the same match (the deck
-    /// size plus the add's index, DALA_906 Round of Drinks). The kept cards stay in order with their mods and opening flags (a
-    /// removed card drops its own; a replaced card drops them, the card changed), then the adds, in order.
+    /// size plus the add's index, DALA_906 Round of Drinks). The kept cards stay in order with their mods, opening flags and slot
+    /// logs (a removed card drops its own; a replaced card drops them, the card changed), then the adds, in order.
     /// </summary>
     internal static string ApplyEdits(RetailRunState s, IReadOnlyList<RunEdit> edits)
     {
@@ -1007,11 +1048,15 @@ internal sealed class RetailRun
         foreach (var m in s.DeckMods ?? new List<RetailDeckMod>())
             if (m != null && m.Slot >= 0 && m.Slot < n) mods[m.Slot].Add(m.Enchantment);
         var opening = Enumerable.Range(0, n).Select(i => s.Opening != null && s.Opening.Contains(i)).ToList();
+        var logs = Enumerable.Range(0, n).Select(_ => new List<string>()).ToList();
+        foreach (var l in s.SlotLogs ?? new List<RetailSlotLog>())
+            if (l != null && l.Slot >= 0 && l.Slot < n && l.Card != null) logs[l.Slot].Add(l.Card);
         foreach (var e in edits.Where(e => e.Op == RunEdit.OpAdd))
         {
             cards.Add(e.CardId);
             mods.Add(new List<string>());
             opening.Add(false);
+            logs.Add(new List<string>());
         }
         var removed = new bool[cards.Count];
         foreach (var e in edits)
@@ -1026,6 +1071,7 @@ internal sealed class RetailRun
                     cards[e.SlotIndex] = e.CardId;
                     mods[e.SlotIndex].Clear();
                     opening[e.SlotIndex] = false;
+                    logs[e.SlotIndex].Clear();
                     break;
                 case RunEdit.OpEnchant: mods[e.SlotIndex].Add(e.CardId); break;
                 case RunEdit.OpOpening: opening[e.SlotIndex] = true; break;
@@ -1035,6 +1081,7 @@ internal sealed class RetailRun
         var deck = new List<string>();
         var deckMods = new List<RetailDeckMod>();
         var openingSlots = new List<int>();
+        var slotLogs = new List<RetailSlotLog>();
         for (int i = 0; i < cards.Count; i++)
         {
             if (removed[i]) continue;
@@ -1042,10 +1089,12 @@ internal sealed class RetailRun
             deck.Add(cards[i]);
             deckMods.AddRange(mods[i].Select(id => new RetailDeckMod { Slot = at, Enchantment = id }));
             if (opening[i]) openingSlots.Add(at);
+            slotLogs.AddRange(logs[i].Select(id => new RetailSlotLog { Slot = at, Card = id }));
         }
         s.Deck = deck;
         s.DeckMods = deckMods;
         s.Opening = openingSlots;
+        s.SlotLogs = slotLogs;
         return null;
     }
 
