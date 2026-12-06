@@ -151,6 +151,6 @@ PASS J9 the three Warrior shrines (family 01) and the other 24 (family 13) are a
 PASS J10 the three anomalies are admitted as rules only and never generated
 PASS J11 the hunters' hero cards are the run player's only; Toki's is rejected with the phase-9 lift
 PASS J12 a Mage boss's generated-Secret pool is closed: scripted, boss-admitted Mage Secrets only  (14 secrets)
-PASS J13 the engine registry: 25 family slots (every card is of a family 01..25), family 01's cards, the passive list unchanged for the run content
+PASS J13 the engine registry: 25 family slots (every card is of a family 01..25), family 01's cards, the passive list unchanged for the run content, the 23 rule-cast powers clickable
 PASS J14 every scripted encounter card is implemented in the card database
 RESULT 155 passed, 0 failed
