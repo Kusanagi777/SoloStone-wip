@@ -45,6 +45,7 @@ try {
     LegacyCosmeticsTests.Run(root);
     TieredCosmeticsTests.Run(root, Check, Reject);
     RecipeAvailabilityTests.Run(root);
+    WildDeckRulesTests.Run();
     using var cosmetics = new CosmeticsFixture();
     CatalogueIndexTests.Run(Check);
     ProfilePerformanceTests.Run(root);

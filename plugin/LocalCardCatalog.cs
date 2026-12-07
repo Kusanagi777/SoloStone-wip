@@ -121,6 +121,26 @@ public static class LocalCardCatalog
     // Cards of a deck that a Standard deck may not hold, in deck order, each id once.
     internal static IReadOnlyList<string> NonStandardIds(IEnumerable<string> ids) =>
         Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !IsStandardId(id)).Distinct(StringComparer.Ordinal).ToArray());
+    // Wild deck legality: the engine's one rule (WildFormat): Standard, the always-Wild sets (Basic, Classic, Hall of Fame,
+    // Legacy) and the opened sets, without the quarantined cards and the wave cards of a set that is not opened.
+    internal static bool IsWildLegal(EngineCard card)
+    {
+#if ENGINE_SOURCE
+        return SabberStoneCore.Model.RandomPools.WildFormat.IsWildLegal(card);
+#else
+        return IsStandard(card);
+#endif
+    }
+    internal static bool IsWildLegalId(string id)
+    {
+        if (id == null) return false;
+        EngineCard card;
+        try { card = Cards.FromId(id); } catch (KeyNotFoundException) { return false; }
+        return IsWildLegal(card);
+    }
+    // Cards of a deck that a Wild deck may not hold, in deck order, each id once.
+    internal static IReadOnlyList<string> NonWildIds(IEnumerable<string> ids) =>
+        Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !IsWildLegalId(id)).Distinct(StringComparer.Ordinal).ToArray());
     // What V2 requires of a client: every collectible card a player or NPC can have in the active meta, and the pack pool.
     // A card a wave added (AddedCards) is playable but nobody can have it yet: it stays out, and so out of the Arena draft.
     internal static IReadOnlyList<string> ActivePoolIds() => Array.AsReadOnly(Cards.All

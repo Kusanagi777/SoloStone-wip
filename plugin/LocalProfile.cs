@@ -483,6 +483,7 @@ public sealed partial class LocalProfile : IDisposable
     private const int CurrentVersion = 17;
     internal const int SaveVersion = CurrentVersion;
     internal const string StandardFormat = "Standard";
+    internal const string WildDeckFormat = "Wild";
     // Personal decks only; loaners (NativeUIProjection.PlayerLoanerCapacity) sit above this cap. Raising it never
     // invalidates a save: load accepts any library size up to MaximumRecords and only shows the first drafts.
     public const int MaximumCustomDecks = 100;
