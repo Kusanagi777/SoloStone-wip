@@ -43,6 +43,15 @@ using Subscene = Assets.AdventureData.Adventuresubscene;
 // (CanPlayScenario / HasDefeatedScenario answered from RetailDriverRules.ChapterWingProgress). Commander Bolan's reward is the
 // treasure pick while it is open (§H); a tavern visit (§G) is the next fight after rounds 3 and 5 (the playmat is entered again
 // when the round's last pick draws it).
+// Tombs of Terror (ULDUM 513, Normal 5 and Heroic 7; client map docs/superpowers/specs/2026-12-06-tombs-of-terror-retail-client-map.md,
+// "ULD map"): the Heist's path with explorers. The chapter book (§C), the explorer tray (§B, ADVENTURE_GUEST_HEROES 24-27 on the
+// adventure's wings), the playmat's loadout with the signature treasure (§D: 443 kept on the mode's record with the other
+// lock-in writes, the Jr / Sr notices 474 / 475 kept in the client key) and the anomaly button (§E) are the client's own. The keys
+// add the signature unlock and upgrade subkeys 486-493 and FINAL_BOSS_HEALTH per Plague Lord wing (§F.2, from the Plague Lord
+// store). Chapter V needs no player deck, so the book's Play goes straight to GameMgr.FindGame (§C.4): that prefix starts the
+// finale (its first explorer picked in the match, §H) instead of a server game; Chapter V reads playable only once its gate holds.
+// A tavern visit reports 3438 / 3439 (§G, the client's ULDA_Tavern). A Play an open owner question stops is refused and logged as
+// "blocked: owner question Qn".
 // Every hook acts only inside its own session and never throws into Harmony. Log lines: LogWarning, prefix RETAIL_ADVENTURE.
 internal static class NativeAdventureDriver
 {
@@ -286,7 +295,8 @@ internal static class NativeAdventureDriver
         var shared = RetailAdventureRuntime.Record(adventureId, RetailAdventureRuntime.RunMode(adventureId, modeId)) ?? record;
         var fc = RetailAdventureRuntime.FinalChallenge(adventureId, modeId);
         foreach (var value in fc != null ? RetailKeys.FinalChallenge(fc, shared.Progress)
-            : RetailKeys.Server(rules, record.Run, record.Progress, Db, modeId, RetailAdventureRuntime.UnlockEverythingOn))
+            : RetailKeys.Server(rules, record.Run, record.Progress, Db, modeId, RetailAdventureRuntime.UnlockEverythingOn,
+                RetailAdventureRuntime.PlagueStore(adventureId, modeId)))
             if (only == null || only.Contains(value.Subkey ?? "#" + value.Id)) written.Add(Write(serverKey, value));
         if (only == null)
             foreach (var value in RetailKeys.Client(shared.Progress)) written.Add(Write(clientKey, value));
@@ -656,8 +666,32 @@ internal static class NativeAdventureDriver
     private static bool BlockServerGame()
     {
         if (!InAdventure) return true;
+        try
+        {
+            // ULD map §C.4: the chapter book's Play on Chapter V (a mission with a player deck of its own) goes straight to FindGame;
+            // in a Tombs session with no run that is the finale's start, not a server game.
+            if (FinaleFromBook())
+            {
+                if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log("Chapter V Play while " + phase + ": ignored"); return false; }
+                Log("PLAY on Chapter V from the chapter book: starting the finale");
+                Fight(finale: true);
+                return false;
+            }
+        }
+        catch (Exception error) { Abort("Chapter V Play: " + error.GetType().Name + ": " + error.Message); return false; }
         Abort("the client tried to queue a server game");
         return false;
+    }
+
+    // Whether the client's FindGame is the chapter book's Play on an explorer adventure's finale chapter with no run (ULD map §C.4).
+    private static bool FinaleFromBook()
+    {
+        var config = AdventureConfig.Get();
+        var d = SessionData;
+        if (!Ours(config) || !RetailKeys.Explorers(d) || d.Finale == null || config.CurrentSubScene != Subscene.LOCATION_SELECT || Record()?.Run != null) return false;
+        int mission = (int)config.GetMission();
+        var row = d.Chapters.FirstOrDefault(c => c.Scenario == mission || c.HeroicScenario == mission);
+        return row != null && row.FinalBoss == d.Finale.Encounter && (d.IsHeroicMode(modeId) ? row.HeroicScenario : row.Scenario) == mission;
     }
 
     // AdventureDungeonCrawlDisplay.OnPlayButtonPress (map §B.3, §B.6): with an active run the round's match starts here (whatever
@@ -692,6 +726,13 @@ internal static class NativeAdventureDriver
                 }
                 // Not ready: a locked Heroic chapter's Play is refused here, never sent to a server game.
                 var loadout = Record()?.Progress?.Loadout;
+                if (loadout != null && loadout.Chapter > 0 && RetailKeys.Explorers(SessionData) && !RetailAdventureRuntime.ChapterOpen(adventureId, modeId, loadout.Chapter))
+                {
+                    // ULD map §C.2: a Tombs chapter is also locked by Chapter V's gate (reading R3).
+                    Log("Play on a locked chapter " + loadout.Chapter + ": refused");
+                    Popup("This chapter is locked: win the chapters it needs first.");
+                    return false;
+                }
                 if (loadout != null && loadout.Chapter > 0 && SessionData.IsHeroicMode(modeId)
                     && !RetailProgressRules.HeroicChapterOpen(RetailAdventureRuntime.NormalProgress(adventureId), loadout.Chapter, RetailAdventureRuntime.UnlockEverythingOn))
                 {
@@ -714,7 +755,19 @@ internal static class NativeAdventureDriver
                 return false;
             }
             if (!run.Active) { Log("Play on an ended run: ignored"); return false; }
-            if (run.Phase == RetailPhase.Picks) { Log("Play with an unpicked offer: ignored (pick first)"); return false; }
+            if (run.Phase == RetailPhase.Picks)
+            {
+                // Plan Task 15: a run whose next step waits for an owner ruling (a bundle offer while the loot pools are open, Q9).
+                string question = RetailDriverRules.BlockedPlay(RetailAdventureRuntime.Rules(adventureId), run);
+                if (question != null)
+                {
+                    Log("blocked: owner question " + question + " (" + adventureId + "/" + modeId + " picks after round " + run.Wins + ")");
+                    Popup("This run waits for an owner ruling (" + question + "); it is kept.");
+                    return false;
+                }
+                Log("Play with an unpicked offer: ignored (pick first)");
+                return false;
+            }
             Fight();
         }
         catch (Exception error) { Abort("Play: " + error.GetType().Name + ": " + error.Message); }
@@ -840,7 +893,7 @@ internal static class NativeAdventureDriver
             if (mode == 0) return;
             if (ChapterScenario(__0, out int chapter, out bool heroicMission))
             {
-                __result = ChapterProgress(chapter) >= RetailDriverRules.ChapterRequires(heroicMission);
+                __result = ChapterProgress(chapter) >= RetailDriverRules.ChapterRequires(heroicMission) && ChapterGateOpen(chapter, heroicMission);
                 return;
             }
             var fc = RetailAdventureRuntime.Rules(adventureId)?.Data.FinalChallenge;
@@ -869,8 +922,20 @@ internal static class NativeAdventureDriver
         catch (Exception error) { Abort("scenario defeated: " + error.Message); }
     }
 
-    // A chapter adventure's chapter scenario (DAL map facts: Normal 3005, 3188-3191; Heroic 3328-3332); false for any other scenario
-    // (the taverns 3236 / 3359 have no wing and stay playable).
+    // ULD map §C.2: a chapter with a gate of its own (Tombs Chapter V, chapters-completed; Q11, reading R3) reads playable only once
+    // its gate holds in the mission's mode (RetailProgressRules.ChapterOpen); every other chapter (the Heist's all) has no gate.
+    private static bool ChapterGateOpen(int chapter, bool heroicMission)
+    {
+        var d = SessionData;
+        var row = d?.ChapterAt(chapter);
+        if (row?.Gate == null) return true;
+        int mode = heroicMission && d.Heroic != null ? d.Heroic.ModeId : d.ModeId;
+        return RetailAdventureRuntime.ChapterOpen(adventureId, mode, chapter);
+    }
+
+    // A chapter adventure's chapter scenario (DAL map facts: Normal 3005, 3188-3191; Heroic 3328-3332; ULD map facts: Normal
+    // 3428-3432, Heroic 3433-3437); false for any other scenario (the taverns, 3236 / 3359 and 3438 / 3439, have no wing and stay
+    // playable).
     private static bool ChapterScenario(int scenario, out int chapter, out bool heroicMission)
     {
         chapter = 0; heroicMission = false;
@@ -888,9 +953,9 @@ internal static class NativeAdventureDriver
 
     // The round's match, started directly from the adventure's screen (as retail queues its game there). A refusal is shown;
     // from the class tray the playmat is entered again on the new run.
-    private static void Fight(bool reenterOnRefusal = false)
+    private static void Fight(bool reenterOnRefusal = false, bool finale = false)
     {
-        string refusal = RetailAdventureRuntime.StartFight(adventureId, modeId);
+        string refusal = RetailAdventureRuntime.StartFight(adventureId, modeId, finale);
         if (refusal == null)
         {
             fightStarted = true;

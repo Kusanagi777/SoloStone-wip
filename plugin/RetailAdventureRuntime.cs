@@ -29,6 +29,9 @@ internal static class RetailAdventureRuntime
         // The Dalaran Heist, Normal (mode 5) and Heroic (mode 7) (plan docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md
         // Task 16; DAL client map docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md).
         ["DALARAN"] = "SoloStone.Retail.dal-v1.json",
+        // Tombs of Terror, Normal (mode 5) and Heroic (mode 7) (plan docs/superpowers/plans/2026-12-06-tombs-of-terror-retail.md
+        // Task 15; ULD client map docs/superpowers/specs/2026-12-06-tombs-of-terror-retail-client-map.md).
+        ["ULDUM"] = "SoloStone.Retail.uld-v1.json",
     };
     internal const string BucketsResource = "SoloStone.Retail.buckets.json";
 
@@ -377,6 +380,44 @@ internal static class RetailAdventureRuntime
     }
 
     /// <summary>
+    /// Whether chapter <paramref name="chapter"/> of an explorer adventure (Tombs of Terror) is open in <paramref name="mode"/>
+    /// (RetailProgressRules.ChapterOpen: Heroic needs the Normal chapter won, Chapter V its chapters-completed gate on the mode's own
+    /// record, Q11 / reading R3); for any other adventure the Heroic gate alone (as the Heist).
+    /// </summary>
+    internal static bool ChapterOpen(string adventure, int mode, int chapter)
+    {
+        var d = Rules(adventure)?.Data;
+        if (d == null || !d.HasChapters) return false;
+        bool heroic = d.IsHeroicMode(mode);
+        if (!RetailKeys.Explorers(d)) return !heroic || RetailProgressRules.HeroicChapterOpen(NormalProgress(adventure), chapter, UnlockEverythingOn);
+        return RetailProgressRules.ChapterOpen(d, Record(adventure, mode)?.Progress, NormalProgress(adventure), chapter, heroic, UnlockEverythingOn);
+    }
+
+    /// <summary>
+    /// The Plague Lord store a session of (<paramref name="adventure"/>, <paramref name="mode"/>) reads (RetailProgressRules.PlagueStore:
+    /// the mode's own record, or the Normal record when plagueLords.perMode is false; ULD map §F.2), or null for an adventure
+    /// without Plague Lords. Read only: a record not yet in the save reads as empty.
+    /// </summary>
+    internal static RetailProgress PlagueStore(string adventure, int mode)
+    {
+        var d = Rules(adventure)?.Data;
+        if (d?.PlagueLords == null) return null;
+        return Record(adventure, StoreMode(d, d.IsHeroicMode(mode)))?.Progress;
+    }
+
+    // The mode whose record holds a run's Plague Lord Health (RetailProgressRules.PlagueStore decides; the two stand-ins only name it).
+    private static int StoreMode(RetailAdventureData d, bool heroicRun)
+    {
+        var normal = new RetailProgress();
+        var heroic = new RetailProgress();
+        return d.Heroic != null && ReferenceEquals(RetailProgressRules.PlagueStore(d, normal, heroic, heroicRun), heroic) ? d.Heroic.ModeId : d.ModeId;
+    }
+
+    // The Plague Lord store of a run in save s (made when absent); null for an adventure without Plague Lords.
+    private static RetailProgress PlagueStoreIn(RetailAdventureSave s, string adventure, RetailAdventureData d, bool heroicRun) =>
+        d.PlagueLords == null ? null : s.For(adventure, StoreMode(d, heroicRun)).Progress;
+
+    /// <summary>
     /// Whether the Heroic mode of a chapter adventure opens (DAL map §A.2: a Heroic chapter needs its wing at progress 2): a chapter
     /// won in Normal, or [Adventures] UnlockEverything. False for an adventure without a Heroic mode.
     /// </summary>
@@ -492,11 +533,23 @@ internal static class RetailAdventureRuntime
         internal Action OnStaged;
     }
 
+    // A new run an open owner question stops at once: the Mutate that made it rolls back, so no run is stored.
+    private sealed class BlockedRunException : Exception { internal BlockedRunException(string question) : base(question) { } }
+
+    // The refusal of a Play an open owner question stops (plan Task 15): logged as "blocked: owner question Qn".
+    private static string BlockedRefusal(string adventure, int mode, string question, RetailRunState s)
+    {
+        Log?.Invoke("blocked: owner question " + question + " (" + adventure + "/" + mode + (s == null ? "" : " chapter " + s.Chapter + " round "
+            + (s.Bosses == null || s.Bosses.Count == 0 ? 0 : RetailRun.Round(s)) + " phase " + s.Phase) + ")");
+        return "This fight waits for an owner ruling (" + question + "); the run is kept.";
+    }
+
     /// <summary>
     /// Starts the current round's fight of (<paramref name="adventure"/>, <paramref name="mode"/>): null, or why not (nothing
-    /// changed then).
+    /// changed then). <paramref name="finale"/>: the chapter book's Play on Chapter V of an explorer adventure (ULD map §C.4: the
+    /// client goes straight to FindGame), which starts the finale with its first explorer picked in the match.
     /// </summary>
-    internal static string StartFight(string adventure, int mode)
+    internal static string StartFight(string adventure, int mode, bool finale = false)
     {
         var fc = FinalChallenge(adventure, mode);
         if (fc != null)
@@ -532,6 +585,73 @@ internal static class RetailAdventureRuntime
                     RetailRunState state = null;
                     Mutate(s => { var r = s.For(adventure, mode); state = RetailProgressRules.StartShrineRun(rules, r.Progress, seed); r.Run = state; });
                     Log?.Invoke(adventure + " new run shrine=" + state.Shrine + " class=" + state.Class + " seed=" + seed + " bosses=" + string.Join(",", state.Bosses));
+                }
+            }
+            catch (Exception failure) { return "The run could not start: " + failure.Message; }
+        }
+        else if (RetailKeys.Explorers(Rules(adventure)?.Data))
+        {
+            // Tombs of Terror (ULD map §C-§H): Play with no run and a complete loadout starts its run (RetailProgressRules.StartTombsRun:
+            // the explorer, chapter, deck, power, signature and anomaly, its Plague Lord staged from the store); the book's Play on
+            // Chapter V starts the finale (RetailRun.NewFinaleRun, the first explorer picked in the match). A new run an open owner
+            // question stops is not kept (the loadout and the preview stay); a kept run it stops is refused with the question.
+            try
+            {
+                var rules = Rules(adventure);
+                var d = rules.Data;
+                var record = Record(adventure, mode) ?? throw new InvalidOperationException("No profile is open.");
+                bool heroic = d.IsHeroicMode(mode);
+                if (record.Run == null)
+                {
+                    if (finale)
+                    {
+                        var fin = d.Finale == null ? null : d.Chapters.FirstOrDefault(c => c.FinalBoss == d.Finale.Encounter);
+                        if (fin == null) return "This adventure has no finale.";
+                        if (!ChapterOpen(adventure, mode, fin.Chapter))
+                            return heroic && !RetailProgressRules.HeroicChapterOpen(NormalProgress(adventure), fin.Chapter, UnlockEverythingOn)
+                                ? "This Heroic chapter is locked: win it in Normal first."
+                                : "Chapter " + fin.Chapter + " is locked: win Chapters " + string.Join(", ", fin.GateChapters) + " first.";
+                    }
+                    else if (!LoadoutReady(adventure, mode))
+                    {
+                        var l = record.Progress?.Loadout;
+                        return l != null && l.Chapter > 0 && !ChapterOpen(adventure, mode, l.Chapter)
+                            ? (heroic && !RetailProgressRules.HeroicChapterOpen(NormalProgress(adventure), l.Chapter, UnlockEverythingOn)
+                                ? "This Heroic chapter is locked: win it in Normal first." : "This chapter is locked: win the chapters before it first.")
+                            : "Choose a chapter, an explorer, an unlocked deck, Hero Power and signature treasure first.";
+                    }
+                    long seed = DungeonRunRuntime.RandomSeed();
+                    RetailRunState state = null;
+                    try
+                    {
+                        Mutate(s =>
+                        {
+                            var r = s.For(adventure, mode);
+                            var store = PlagueStoreIn(s, adventure, d, heroic);
+                            state = finale ? rules.NewFinaleRun(heroic, null, null, seed) : RetailProgressRules.StartTombsRun(rules, r.Progress, heroic, seed, store);
+                            string question = RetailDriverRules.BlockedPlay(rules, state);
+                            if (question != null) throw new BlockedRunException(question);
+                            if (!finale) r.Progress.Loadout = null;
+                            r.Run = state;
+                        });
+                    }
+                    catch (BlockedRunException blocked) { return BlockedRefusal(adventure, mode, blocked.Message, state); }
+                    Log?.Invoke(adventure + "/" + mode + " new run " + (finale ? "finale (first explorer picked in the match)" : "explorer=" + state.Class + " chapter=" + state.Chapter
+                        + " deck=" + state.DeckId + " power=" + state.Power + " signature=" + state.Signature + " anomaly=" + (state.Anomaly ?? "none"))
+                        + " seed=" + seed + " bosses=" + string.Join(",", state.Bosses) + (state.PlagueLordHealth > 0 ? " plagueLordHealth=" + state.PlagueLordHealth : ""));
+                }
+                else if (!record.Run.Active) return "This run has ended.";
+                else
+                {
+                    string question = RetailDriverRules.BlockedPlay(rules, record.Run);
+                    if (question != null) return BlockedRefusal(adventure, mode, question, record.Run);
+                    // Round 8's pre-match: the Plague Lord's Health from the store as it is now (RetailProgressRules.StageIfDue).
+                    if (record.Run.Phase == RetailPhase.PreMatch && record.Run.Tavern == null && rules.IsPlagueLord(rules.CurrentBoss(record.Run)))
+                        Mutate(s =>
+                        {
+                            var r = s.For(adventure, mode);
+                            RetailProgressRules.StageIfDue(rules, r.Run, PlagueStoreIn(s, adventure, d, r.Run.Heroic));
+                        });
                 }
             }
             catch (Exception failure) { return "The run could not start: " + failure.Message; }
@@ -588,9 +708,20 @@ internal static class RetailAdventureRuntime
         var fc = FinalChallenge(adventure, mode);
         // A Heist tavern visit (RetailRun.BuildPlan routes it to BuildTavernPlan; DAL map §G): the host stands in for the boss.
         var tavern = fc == null ? state.Tavern : null;
+        if (RetailKeys.Explorers(run.Data))
+        {
+            // Tombs of Terror: the finale's relay entries and Explorer Retraining's options read the mode's unlocked powers, the relay
+            // decks the offered signatures (RetailRun.UnlockedPowers / UnlockedSignatures, the Jr / Sr upgrade applied).
+            var progress = Record(adventure, mode)?.Progress;
+            bool ue = UnlockEverythingOn;
+            run.UnlockedPowers = cls => RetailProgressRules.UnlockedPowers(run.Data, progress, cls, ue);
+            run.UnlockedSignatures = cls => RetailProgressRules.UnlockedSignatures(run.Data, progress, cls, ue);
+        }
         var plan = fc != null ? fc.BuildPlan(state) : run.BuildPlan(state);
-        var boss = fc != null ? run.Shared.Data.Boss(fc.Data.Encounter) : tavern != null ? TavernHost(tavern) : run.CurrentBossRow(state);
-        var pilot = DungeonRunBossPilot.Build(boss, plan, run.Shared.Data, runClasses: new[] { state.Class });
+        var boss = fc != null ? run.Shared.Data.Boss(fc.Data.Encounter) : tavern != null ? TavernHost(tavern, run.Data) : run.CurrentBossRow(state);
+        // A dual-class explorer's run plays both classes (Reno: Mage and Rogue); the finale's first explorer is picked in the match.
+        var runClasses = state.Class == null ? null : run.Data.FindClass(state.Class)?.AllClasses ?? new[] { state.Class };
+        var pilot = DungeonRunBossPilot.Build(boss, plan, run.Shared.Data, runClasses: runClasses);
         int seed = RetailRun.MatchSeed(state);
         // Retail has no run-deck cap: the match takes the deck as it is (10 at the start).
         int deckMax = Math.Max(DungeonRun.LegacyDeckMax, state.Deck.Count);
@@ -628,12 +759,13 @@ internal static class RetailAdventureRuntime
         };
     }
 
-    // A tavern visit's host as the match's boss row (DungeonRunBossPilot): no deck, the control style (he takes no turn).
-    private static DungeonRunBoss TavernHost(RetailTavernVisit visit)
+    // A tavern visit's host as the match's boss row (DungeonRunBossPilot): no deck, the control style (he takes no turn); the
+    // adventure's provenance (the Heist DALA, the Tombs ULDA).
+    private static DungeonRunBoss TavernHost(RetailTavernVisit visit, RetailAdventureData d)
     {
         string name;
         try { name = SabberStoneCore.Model.Cards.FromId(visit.Host)?.Name; } catch (Exception) { name = null; }
-        return new DungeonRunBoss { Id = "tavern_" + visit.Host, Name = name ?? visit.Name ?? visit.Host, HeroCard = visit.Host, Archetype = "control", Provenance = "DALA" };
+        return new DungeonRunBoss { Id = "tavern_" + visit.Host, Name = name ?? visit.Name ?? visit.Host, HeroCard = visit.Host, Archetype = "control", Provenance = d.Provenance ?? "DALA" };
     }
 
     /// <summary>A fight that was not staged, or whose record failed every attempt: the match names end; nothing is recorded.</summary>
@@ -666,7 +798,9 @@ internal static class RetailAdventureRuntime
             if (state.Phase != RetailPhase.InMatch) throw new InvalidOperationException("The run is not in a fight.");
             if (fc == null)
             {
-                fight = RetailProgressRules.RecordFight(run, record, outcome, result, end, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+                // Tombs of Terror: a Plague Lord fight's end goes to the Plague Lord store, and the next one is staged (ULD map §F.2).
+                fight = RetailProgressRules.RecordFight(run, record, outcome, result, end, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                    RetailKeys.Explorers(run.Data) ? PlagueStoreIn(s, adventure, run.Data, state.Heroic) : null);
                 return;
             }
             // The Final Challenge (Task 8): the attempt's outcome, and on a win the card back once (its own record's progress).
