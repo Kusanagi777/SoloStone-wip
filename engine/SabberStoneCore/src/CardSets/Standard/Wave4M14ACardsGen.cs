@@ -360,7 +360,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var pool = PoolOf(source, CardType.SPELL, CardClass.INVALID, c => c.Class != controller.HeroClass && c.Cost <= 3);
+                    var pool = PoolOf(source, CardType.SPELL, CardClass.INVALID, c => CardClassRules.FromAnotherClass(c, controller.HeroClass) && c.Cost <= 3);
                     DiscoverToHand(game, controller, source, Offer(game, pool));
                 })
             }));

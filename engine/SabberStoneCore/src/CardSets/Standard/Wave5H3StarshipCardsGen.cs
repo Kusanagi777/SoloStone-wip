@@ -86,7 +86,7 @@ namespace SabberStoneCore.CardSets.Standard
         });
 
         private static Card[] OtherClassPieces(Controller controller, IEntity source) =>
-            FamilyPool(source, CardType.MINION, c => StarshipRules.IsPiece(c) && c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL);
+            FamilyPool(source, CardType.MINION, c => StarshipRules.IsPiece(c) && CardClassRules.FromAnotherClass(c, controller.HeroClass));
 
         // A piece's body, written for the card (ench false) and for its enchantment row (ench true).
         private static CardDef Piece(string id, string enchantmentId, Func<bool, Power> body, Action<Game, Controller, Minion> onLaunch = null)

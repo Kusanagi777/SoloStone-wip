@@ -400,7 +400,7 @@ namespace SabberStoneCore.CardSets.Standard
                     foreach (var rarity in new[] { Rarity.EPIC, Rarity.RARE, Rarity.COMMON })
                     {
                         var pool = new[] { CardType.MINION, CardType.SPELL, CardType.WEAPON }
-                            .SelectMany(t => PoolOf(source, t, CardClass.INVALID, c => c.Rarity == rarity && c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL)).ToArray();
+                            .SelectMany(t => PoolOf(source, t, CardClass.INVALID, c => c.Rarity == rarity && CardClassRules.FromAnotherClass(c, controller.HeroClass))).ToArray();
                         AddRandomToHand(game, controller, source, pool);
                     }
                 })

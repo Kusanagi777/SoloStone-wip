@@ -272,7 +272,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    bool other = controller.CardsPlayedThisTurn.Any(c => c.Class != CardClass.ROGUE && c.Class != CardClass.NEUTRAL);
+                    bool other = controller.CardsPlayedThisTurn.Any(c => CardClassRules.FromAnotherClass(c, CardClass.ROGUE));
                     Dmg(source, target as ICharacter, other ? 4 : 1);
                 })
             }));

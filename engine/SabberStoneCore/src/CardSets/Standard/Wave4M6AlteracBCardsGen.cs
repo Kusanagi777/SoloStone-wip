@@ -334,7 +334,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Class != CardClass.NEUTRAL && c.Class != controller.HeroClass && c.Collectible);
+                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => CardClassRules.FromAnotherClass(c, controller.HeroClass) && c.Collectible);
                     if (pool.Length == 0) return;
                     foreach (var p in controller.HandZone.Concat(controller.DeckZone).Where(x => x is Minion).ToList())
                     {
@@ -370,7 +370,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Deathrattle && c.Class != CardClass.NEUTRAL && c.Class != controller.HeroClass);
+                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Deathrattle && CardClassRules.FromAnotherClass(c, controller.HeroClass));
                     DiscoverToHand(game, controller, source, Offer(game, pool), av710);
                 })
             }));
@@ -380,7 +380,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    if (!controller.HandZone.Any(p => p.Card.Class != CardClass.NEUTRAL && p.Card.Class != controller.HeroClass)) return;
+                    if (!controller.HandZone.Any(p => CardClassRules.FromAnotherClass(p.Card, controller.HeroClass))) return;
                     Summon(game, controller, source, source.Card.Id, SummonSide.RIGHT);
                 })
             }));

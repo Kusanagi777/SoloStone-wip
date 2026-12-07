@@ -639,7 +639,7 @@ namespace SabberStoneCore.Tasks
 
 				IList<Card> playedCards = c.PlayHistory
 					.Select(e => e.SourceCard)
-					.Where(card => card.Class != CardClass.NEUTRAL && card.Class != c.HeroClass)
+					.Where(card => CardClassRules.FromAnotherClass(card, c.HeroClass))
 					.ToArray()
 					.Shuffle(g.Random).ToArray();
 

@@ -575,7 +575,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                     DiscoverToHand(game, controller, source, Offer(game, PoolOf(source, CardType.MINION, CardClass.INVALID,
-                        c => c.IsRace(Race.MECHANICAL) && c.Class != CardClass.NEUTRAL && c.Class != controller.HeroClass))))
+                        c => c.IsRace(Race.MECHANICAL) && CardClassRules.FromAnotherClass(c, controller.HeroClass)))))
             }));
 
             // YOG_503 SPELL 1 (Warlock, Rare): enemy minions cost Health instead of Mana next turn (YOG_503e1 on the opponent)

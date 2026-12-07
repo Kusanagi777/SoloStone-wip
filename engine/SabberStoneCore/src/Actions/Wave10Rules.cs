@@ -352,8 +352,7 @@ namespace SabberStoneCore.Actions
 
         // ------------------------------------------------------------------------------------------------ Treasure Hunter Eudora
         /// <summary>"Cards from other classes": a class card of a class other than the player's (Neutral cards are of no class).</summary>
-        internal static bool FromOtherClass(Card card, Controller controller) =>
-            card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID && card.Class != controller.HeroClass;
+        internal static bool FromOtherClass(Card card, Controller controller) => CardClassRules.FromAnotherClass(card, controller.HeroClass);
 
         // ------------------------------------------------------------------------------------------------ several Quests at once
         /// <summary>

@@ -57,7 +57,7 @@ namespace SabberStoneCore.CardSets.Standard
                     if (target is ICharacter hit) Generic.DamageCharFunc((IPlayable)source, hit, 3, true);
                     break;
                 case 3:
-                    var other = PoolOf(source, CardType.INVALID, CardClass.INVALID, c => c.Class != CardClass.NEUTRAL && c.Class != controller.HeroClass
+                    var other = PoolOf(source, CardType.INVALID, CardClass.INVALID, c => CardClassRules.FromAnotherClass(c, controller.HeroClass)
                         && c.Type != CardType.HERO && c.Type != CardType.HERO_POWER);
                     var added = AddRandomToHand(game, controller, source, other);
                     if (added != null) Enchant(game, "RLK_570e3", source, added);

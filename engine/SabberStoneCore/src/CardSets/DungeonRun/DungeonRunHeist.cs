@@ -102,8 +102,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			List<Card> pool;
 			using (g.GenerateFor(c))
-				pool = RandomCardTask.GetCardList(s).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID
-						&& card.Class != c.HeroClass && card.Type != CardType.HERO && card.Type != CardType.ENCHANTMENT && card.Type != CardType.HERO_POWER)
+				pool = RandomCardTask.GetCardList(s).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && CardClassRules.FromAnotherClass(card, c.HeroClass)
+						&& card.Type != CardType.HERO && card.Type != CardType.ENCHANTMENT && card.Type != CardType.HERO_POWER)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
 			if (pool.Count == 0) return;
 			var pick = pool[g.Random.Next(pool.Count)];

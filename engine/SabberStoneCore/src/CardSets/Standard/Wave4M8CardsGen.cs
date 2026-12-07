@@ -36,7 +36,7 @@ namespace SabberStoneCore.CardSets.Standard
 
         /// <summary>The Secret spells (cards) of the pool of the class of the match, of any class but the given one.</summary>
         internal static Card[] SecretsOutsideClass(IEntity source, CardClass own) =>
-            PoolOf(source, CardType.SPELL, CardClass.INVALID, c => c.IsSecret && c.Class != own && c.Class != CardClass.NEUTRAL);
+            PoolOf(source, CardType.SPELL, CardClass.INVALID, c => c.IsSecret && CardClassRules.FromAnotherClass(c, own));
 
         /// <summary>Puts a new Secret of the card into the controller's Secret zone (as casting it), when there is room and it is not a duplicate.</summary>
         internal static bool PutSecret(Game game, Controller controller, Card card)

@@ -176,7 +176,7 @@ namespace SabberStoneCore.Conditions
 			me.Card.Type == CardType.SPELL && me.Game.IdEntityDic[me.CardTarget].Card.Type == CardType.MINION);
 
 		public static readonly SelfCondition HoldingAnotherClassCard =
-			new SelfCondition(me => me.Controller.HandZone.Any(p => p.Card.Class != me.Controller.HeroClass));
+			new SelfCondition(me => me.Controller.HandZone.Any(p => Actions.CardClassRules.FromAnotherClass(p.Card, me.Controller.HeroClass)));
 
 		//public static SelfCondition IsProposedDefender(CardType cardType) => new SelfCondition(me => me is ICharacter && me.Game.IdEntityDic[me.Game.ProposedDefender].Card.Type == cardType);
 		public static SelfCondition IsProposedDefender(CardType cardType) => IsEventTargetIs(cardType);
