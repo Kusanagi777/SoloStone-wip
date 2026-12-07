@@ -85,6 +85,8 @@ namespace SabberStoneCore.Model
             {
 				Store.Append(new MinionSummonedFact(Seq,Turn,e.Controller.Id,Active,e.Id,Store.Definition(e.Card),e.Card,Original(e),incarnation,play?.PlayId??0));
                 Actions.OldGodRules.RecordSummon(e);
+                // The retail Tombs' one-health-minions-summoned run counter (a tally only while a run plan asks for counters).
+                if(e.Health==1) CardSets.DungeonRun.RunCounters.Note(e.Controller,CardSets.DungeonRun.RunCounters.Stat.OneHealthSummoned,1);
             }
             RecordRebirth(e);
 		}

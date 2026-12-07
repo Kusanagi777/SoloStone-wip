@@ -26,8 +26,28 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			"totems-summoned", "mana-overloaded", "hero-power-used", "demons-summoned", "minions-damaged", "armor-gained",
 		});
 
+		/// <summary>
+		/// The retail Tombs of Terror's own counters (the explorers' Hero Power unlocks, uld-v1.json "counters", plan
+		/// 2026-12-06-tombs-of-terror-retail Task 7, readings R9); its other three (spells-cast, armor-gained, mana-overloaded) are
+		/// in <see cref="Names"/>.
+		/// </summary>
+		public static readonly IReadOnlyList<string> TombsNames = Array.AsReadOnly(new[]
+		{
+			"enemy-hero-damage", "weapon-attacks", "combos-activated", "spell-damage-dealt", "one-health-minions-summoned", "plague-lord-damage",
+		});
+
+		/// <summary>Every counter a plan may ask for: <see cref="Names"/>, then <see cref="TombsNames"/>.</summary>
+		public static readonly IReadOnlyList<string> AllNames = Array.AsReadOnly(Names.Concat(TombsNames).ToArray());
+
+		/// <summary>
+		/// The Plague Lords' hero cards, every phase (Xatma ULDA_BOSS_37h, K'zrath 38h, Vesh 39h, Icarax 40h and their h2 / h3):
+		/// plague-lord-damage counts damage to these only (Tekahn, ULDA_BOSS_67h, is not one: reading R6).
+		/// </summary>
+		public static bool IsPlagueLordHero(Card card) =>
+			card != null && card.Type == CardType.HERO && System.Text.RegularExpressions.Regex.IsMatch(card.Id, @"^ULDA_BOSS_(37|38|39|40)h[23]?$");
+
 		/// <summary>The tallied counters (no history fact supports them).</summary>
-		internal enum Stat { AttackGained, WeaponsEquipped, DivineShieldsLost, HealthRestored }
+		internal enum Stat { AttackGained, WeaponsEquipped, DivineShieldsLost, HealthRestored, WeaponAttacks, OneHealthSummoned, PlagueLordBanked }
 
 		/// <summary>
 		/// Each named counter for the side whose controller entity id is <paramref name="controllerId"/> (Controller.Id), over
@@ -75,6 +95,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				case "minions-damaged": return q.Damage().Count(f => f.ControllerId == me && f.VictimType == CardType.MINION);
 				case "armor-gained":
 					return q.ArmorGains().Where(f => f.ControllerId == me && game.IdEntityDic.TryGetValue(f.EntityId, out IPlayable e) && e is Hero).Sum(f => f.Amount);
+				// The retail Tombs (readings R9). Damage the side's sources deal to the enemy hero, each amount (Armor included).
+				case "enemy-hero-damage": return q.Damage().Where(f => f.ControllerId == me && f.VictimType == CardType.HERO && f.VictimControllerId != me).Sum(f => f.Amount);
+				// Attacks by the side's hero while it holds a weapon (tallied as each attack starts).
+				case "weapon-attacks": return game.RunStat(me, Stat.WeaponAttacks);
+				// Combo effects of the side's cards that resolve.
+				case "combos-activated": return q.Events<ComboActivatedFact>().Count(f => f.ControllerId == me);
+				// Damage the side's spells deal, each amount.
+				case "spell-damage-dealt": return q.Damage().Where(f => f.ControllerId == me && f.SourceKind == CardType.SPELL).Sum(f => f.Amount);
+				// Minions summoned on the side's board with 1 Health as they enter (tallied at the summon).
+				case "one-health-minions-summoned": return game.RunStat(me, Stat.OneHealthSummoned);
+				// Damage the side's sources deal to an enemy Plague Lord hero, each amount, plus the banked damage the fight started
+				// with (a Gnomebliterator's, tallied by EncounterRules.ApplyCarried; reading R7).
+				case "plague-lord-damage":
+					return q.Damage().Where(f => f.ControllerId == me && f.VictimType == CardType.HERO && f.VictimControllerId != me
+						&& game.IdEntityDic.TryGetValue(f.VictimId, out IPlayable v) && IsPlagueLordHero(v.Card)).Sum(f => f.Amount)
+						+ game.RunStat(me, Stat.PlagueLordBanked);
 				default: throw new ArgumentException("Unknown run counter: " + name, nameof(name));
 			}
 		}
@@ -115,7 +151,7 @@ namespace SabberStoneCore.Model
 		{
 			var list = names?.Distinct(StringComparer.Ordinal).ToArray() ?? Array.Empty<string>();
 			foreach (string n in list)
-				if (!RunCounters.Names.Contains(n)) throw new ArgumentException("Unknown run counter: " + n);
+				if (!RunCounters.AllNames.Contains(n)) throw new ArgumentException("Unknown run counter: " + n);
 			_runCounterNames = list.Length == 0 ? null : list;
 			_runStats = list.Length == 0 ? null : new Dictionary<long, int>();
 		}

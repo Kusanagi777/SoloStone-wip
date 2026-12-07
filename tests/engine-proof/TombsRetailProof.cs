@@ -23,6 +23,7 @@ using static Core2026Proof;
 // RelayLossSources), TF1-TF7.
 // Group "tombs-tavern" (Task 6, E6, E7): Bazaar Bob's tavern cards and their run edits (RunTavern's Tombs fields, the RunEdit ops
 // power, next-fight and replace-deck), TT0-TT10.
+// Group "tombs-counters" (Task 7, E9): the six Tombs run counters (RunCounters.TombsNames, readings R9), TC0-TC8.
 internal static partial class TombsRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Missiles = "EX1_277", Golem = "CS2_186", Raider = "CS2_168", Bomb = "BOT_031";
@@ -908,5 +909,122 @@ internal static partial class TombsRetailProof
         if (Failures.Count != 0)
             throw new Exception($"Tombs tavern: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Tombs tavern: the 14 new cards' edits and costs, 7 / 7 boards, Gold, Pack Mule's starters, House Special, Tea Time, Explorer Retraining, Party of Four, the fair AI, the Heist defaults");
+    }
+
+    // ------------------------------------------------------------------ tombs-counters (Task 7)
+
+    // A counted run fight (both sides hold Fireblast), at the run player's first turn; the boss is `boss`.
+    private static Game CountedFight(string boss = "LOOTA_BOSS_35h", int bossHealth = 30, int carried = 0)
+    {
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = Enumerable.Repeat(Yeti, 30).Select(Cards.FromId).ToList(),
+            BossHero = Cards.FromId(boss), BossHeroPowerId = "CS2_034", BossHealth = bossHealth, BossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList(),
+            EncounterId = "proof", EncounterDeck = true, BossCarriedDamage = carried, Counters = RunCounters.AllNames.ToList(),
+        };
+        var cfg = new GameConfig { RandomSeed = 7, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        Check(g.CurrentPlayer == g.Player1, "fixture: the run player acts");
+        return g;
+    }
+
+    private static int CounterOf(Game g, Controller c, string name) => RunCounters.Count(g, c.Id, new[] { name })[name];
+
+    // The run player acts three times on its turn, then the boss twice on its turn; each side's count is measured around its
+    // own actions and must be `player` and `boss`.
+    private static void TombsCounter(string tc, string name, int player, int boss, Action<Game, Controller, int> act, string bossHero = "LOOTA_BOSS_35h")
+    {
+        Case(tc + " " + name + ": three by the run player give " + player + ", two by the boss give " + boss + " on its side", () =>
+        {
+            var g = CountedFight(bossHero, bossHero.StartsWith("ULDA_BOSS_", StringComparison.Ordinal) ? 300 : 30);
+            int before = CounterOf(g, g.Player1, name);
+            act(g, g.Player1, 3);
+            int mine = CounterOf(g, g.Player1, name) - before;
+            End(g);
+            Mana(g.Player2);
+            int bossBefore = CounterOf(g, g.Player2, name), playerAfter = CounterOf(g, g.Player1, name);
+            act(g, g.Player2, 2);
+            int theirs = CounterOf(g, g.Player2, name) - bossBefore;
+            Check(mine == player && theirs == boss, $"run player {mine}, boss {theirs}");
+            Check(CounterOf(g, g.Player1, name) == playerAfter, "the boss's actions moved the run player's count");
+            var result = DungeonRunSetup.HarvestResult(g);
+            Check(result.CounterValues[name] == CounterOf(g, g.Player1, name) && result.CounterValues.Count == RunCounters.AllNames.Count, "the harvest holds the run player's count");
+        });
+    }
+
+    private static void HeroAttacks(Game g, Controller c, int n)
+    {
+        PlayFrom(g, InHand(c, "EX1_567"));
+        for (int i = 0; i < n; i++)
+        {
+            c.Hero.IsExhausted = false;
+            c.Hero.NumAttacksThisTurn = 0;
+            var attack = c.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.HERO_ATTACK && t.Target?.Id == c.Opponent.Hero.Id);
+            Check(attack != null && g.Process(attack), "hero attack " + i);
+        }
+    }
+
+    [GroupProof("tombs-counters")]
+    internal static void TombsCounters()
+    {
+        Failures.Clear();
+        Case("TC0 RunCounters.AllNames holds uld-v1.json's nine counters; Names still holds the Heist's 18", () =>
+        {
+            var uld = UldData.GetProperty("counters").EnumerateObject().Select(p => p.Name).ToList();
+            Check(uld.All(RunCounters.AllNames.Contains) && RunCounters.TombsNames.All(uld.Contains) && uld.Count == 9, "uld counters " + string.Join(",", uld));
+            Check(RunCounters.Names.Count == 18 && RunCounters.AllNames.Count == 24 && !RunCounters.TombsNames.Any(RunCounters.Names.Contains), "names");
+        });
+        TombsCounter("TC1", "enemy-hero-damage", 9, 6, (g, c, n) => { for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "CS2_024"), c.Opponent.Hero); });
+        TombsCounter("TC2", "weapon-attacks", 3, 2, (g, c, n) =>
+        {
+            Check(c.Hero.Weapon == null && !c.Options().Any(t => t.PlayerTaskType == PlayerTaskType.HERO_ATTACK), "fixture: no weapon, no attack");
+            HeroAttacks(g, c, n);
+        });
+        TombsCounter("TC3", "combos-activated", 3, 2, (g, c, n) =>
+        {
+            PlayFrom(g, InHand(c, Wisp));
+            for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "EX1_124"), c.Opponent.Hero);
+        });
+        TombsCounter("TC4", "spell-damage-dealt", 9, 6, (g, c, n) =>
+        {
+            for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "CS2_024"), c.Opponent.Hero);
+            Check(g.Process(c.Options().First(t => t.PlayerTaskType == PlayerTaskType.HERO_POWER && t.Target?.Id == c.Opponent.Hero.Id)), "Fireblast");
+        });
+        TombsCounter("TC5", "one-health-minions-summoned", 3, 2, (g, c, n) =>
+        {
+            for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, Wisp));
+            PlayFrom(g, InHand(c, "CS2_120"));
+        });
+        TombsCounter("TC6", "plague-lord-damage", 9, 0, (g, c, n) => { for (int i = 0; i < n; i++) PlayFrom(g, InHand(c, "CS2_024"), c.Opponent.Hero); }, "ULDA_BOSS_39h");
+        Case("TC6 plague-lord-damage counts the banked damage a Plague Lord fight starts with; enemy-hero-damage does not", () =>
+        {
+            var g = CountedFight("ULDA_BOSS_40h", 300, carried: 50);
+            Check(g.Player2.Hero.Damage == 50 && CounterOf(g, g.Player1, "plague-lord-damage") == 50 && CounterOf(g, g.Player1, "enemy-hero-damage") == 0,
+                "banked " + CounterOf(g, g.Player1, "plague-lord-damage"));
+            PlayFrom(g, InHand(g.Player1, "CS2_024"), g.Player2.Hero);
+            Check(CounterOf(g, g.Player1, "plague-lord-damage") == 53 && DungeonRunSetup.HarvestResult(g).CounterValues["plague-lord-damage"] == 53, "after a Frostbolt");
+        });
+        Case("TC7 damage to a boss that is no Plague Lord (and banked damage there) never counts as plague-lord-damage; Tekahn is none", () =>
+        {
+            var g = CountedFight(carried: 10);
+            for (int i = 0; i < 3; i++) PlayFrom(g, InHand(g.Player1, "CS2_024"), g.Player2.Hero);
+            Check(CounterOf(g, g.Player1, "plague-lord-damage") == 0 && CounterOf(g, g.Player1, "enemy-hero-damage") == 9, "plague-lord-damage " + CounterOf(g, g.Player1, "plague-lord-damage"));
+            Check(!RunCounters.IsPlagueLordHero(Cards.FromId("ULDA_BOSS_67h")) && new[] { "ULDA_BOSS_37h", "ULDA_BOSS_38h2", "ULDA_BOSS_39h3", "ULDA_BOSS_40h" }.All(id => RunCounters.IsPlagueLordHero(Cards.FromId(id))),
+                "Plague Lord heroes");
+        });
+        Case("TC8 a plan asking only the Heist's 18 harvests 18 values", () =>
+        {
+            var plan = new RunMatchPlan { Counters = RunCounters.Names.ToList() };
+            Check(plan.Counters.Count == 18 && RunCounters.Names.SequenceEqual(RunCounters.AllNames.Take(18)), "the Heist's names come first and unchanged");
+        });
+        if (Failures.Count != 0)
+            throw new Exception($"Tombs run counters: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Tombs run counters: the six new counters count the run player's side only, banked Plague Lord damage, no other boss, the Heist's 18 unchanged");
     }
 }

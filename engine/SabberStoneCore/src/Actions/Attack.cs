@@ -51,6 +51,9 @@ namespace SabberStoneCore.Actions
 
 				g.Facts.AcceptPlayerAction(source);
 				using var historyAttack = g.Facts.Attack(source,target);
+				// The retail Tombs' weapon-attacks run counter (a tally only while a run plan asks for counters).
+				if (source is Hero attackingHero && attackingHero.Weapon != null)
+					CardSets.DungeonRun.RunCounters.Note(attackingHero.Controller, CardSets.DungeonRun.RunCounters.Stat.WeaponAttacks, 1);
                 using var combatContext = DeathContextRules.EnterAttack(source);
 
 				int previousDepth = g[CombatRules.PreparationDepth], previousPasses = g[CombatRules.DeathPasses];

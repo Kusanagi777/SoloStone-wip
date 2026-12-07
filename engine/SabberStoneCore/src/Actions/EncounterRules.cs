@@ -516,7 +516,14 @@ namespace SabberStoneCore.Actions
 		internal static void ApplyCarried(Game game, int bossForm, int bossDamage, int playerDamage)
 		{
 			if (bossForm > 0) game.Player2[FormIndex] = bossForm;
-			if (bossDamage > 0) game.Player2.Hero.Damage = Math.Min(bossDamage, game.Player2.Hero.BaseHealth - 1);
+			if (bossDamage > 0)
+			{
+				int banked = Math.Min(bossDamage, game.Player2.Hero.BaseHealth - 1);
+				game.Player2.Hero.Damage = banked;
+				// The retail Tombs' plague-lord-damage run counter counts the banked damage (reading R7; a tally only while counted).
+				if (banked > 0 && RunCounters.IsPlagueLordHero(game.Player2.Hero.Card))
+					RunCounters.Note(game.Player1, RunCounters.Stat.PlagueLordBanked, banked);
+			}
 			// The retail Plague Lords (reading R7): banked damage is damage in the fight and can change the phase, with extras.
 			if (bossDamage > 0 && Of(game)?.HoldsOnSet == true) game.Player2[PhaseDamage] = 1;
 			if (playerDamage > 0) game.Player1.Hero.Damage = Math.Min(playerDamage, game.Player1.Hero.BaseHealth - 1);
