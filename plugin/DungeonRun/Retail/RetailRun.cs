@@ -460,6 +460,10 @@ internal sealed class RetailRun
     /// (draw i of <paramref name="seed"/>) among the pool's cards still under their limit (<see cref="PoolLimit"/>: the listed
     /// count, else 1; up to 2 of a non-Legendary and 1 of a Legendary when those limits hold fewer copies than the size, owner
     /// 2026-12-06 O16). Either way the deck is in list order. Pure: the same lists, mode, round and seed give the same deck.
+    /// The retail Tombs (plan 2026-12-06-tombs-of-terror-retail Task 5; no level sizes): a list "for level N" (ListLevel) met at
+    /// level N-1 loses BelowLevelRemove cards drawn uniformly (draw i of <paramref name="seed"/>), every other list is whole; a
+    /// pool draws its mode's size (HeroicPoolSizes in Heroic when the entry has them), and a pool whose sizes are an open value
+    /// (Q4) has no deck: null (<see cref="DeckBlock"/> names the question).
     /// </summary>
     internal static List<string> DrawLevelDeck(RetailLevelDeck d, IReadOnlyDictionary<int, int> levelSizes, bool heroic, int round, int seed)
     {
@@ -470,9 +474,14 @@ internal sealed class RetailRun
             if (levelSizes != null && levelSizes.TryGetValue(round, out int size))
                 for (int i = 0; deck.Count > size; i++)
                     deck.RemoveAt(StableSeed.Index(StableSeed.Derive(seed, i), deck.Count));
+            else if (d.BelowLevelRemove > 0 && round == d.ListLevel - 1)
+                for (int i = 0; i < d.BelowLevelRemove && deck.Count > 0; i++)
+                    deck.RemoveAt(StableSeed.Index(StableSeed.Derive(seed, i), deck.Count));
             return deck;
         }
-        if (!d.SizeOverrides.TryGetValue(round, out int want) && !d.PoolSizes.TryGetValue(round, out want))
+        if (d.PoolSizesOpen?.IsOpen == true) return null;
+        var sizes = heroic && d.HeroicPoolSizes.Count > 0 ? d.HeroicPoolSizes : d.PoolSizes;
+        if (!d.SizeOverrides.TryGetValue(round, out int want) && !sizes.TryGetValue(round, out want))
             throw new InvalidDataException("The level deck pool has no size for round " + round + ".");
         bool extended = list.Sum(c => PoolLimit(c, extended: false)) < want;
         var copies = list.ToDictionary(c => c.Id, c => 0, StringComparer.Ordinal);
@@ -542,6 +551,20 @@ internal sealed class RetailRun
     /// (owner 2026-12-05 Q2a), or, in a pool with fewer copies than the level's size (<paramref name="extended"/>), up to 2 of a
     /// non-Legendary and 1 of a Legendary (owner 2026-12-06, chunk 1 O16, the Rumble Run Q3 rule).
     /// </summary>
+    /// <summary>
+    /// A Plague Lord phase's deck (plan 2026-12-06-tombs-of-terror-retail Task 5): the phase's list in the mode, counts expanded,
+    /// whole and in list order (phase 1's lists are the level deck's own: empty here).
+    /// </summary>
+    internal static List<string> DrawPhaseDeck(RetailPhaseDeck p, bool heroic) =>
+        (heroic ? p.Heroic : p.Normal).SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToList();
+
+    /// <summary>
+    /// The open question that keeps <paramref name="d"/> from having a deck at <paramref name="round"/>: the pool sizes' (Q4)
+    /// while they are an open value, else null.
+    /// </summary>
+    internal static string DeckBlock(RetailLevelDeck d, int round) =>
+        d.Kind == RetailAdventureData.DeckPool && d.PoolSizesOpen?.IsOpen == true ? d.PoolSizesOpen.Open : null;
+
     internal static int PoolLimit(RetailDeckCard c, bool extended) =>
         c.Listed ? c.Count : !extended ? 1 : Cards.FromId(c.Id)?.Rarity == SabberStoneCore.Enums.Rarity.LEGENDARY ? 1 : 2;
 

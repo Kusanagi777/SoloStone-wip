@@ -10,7 +10,9 @@ using System.Text.Json;
 //        rulings, keeps the open owner questions as open values, and validates against the shared encounters (Chunk 1, Task 2)
 //   RU2  boss content (Chunk 2, Task 3): the data validates with no error, every admission lift is used and needed, and the shared
 //        data and the other retail files keep the branch base's bytes
-// Later chunks add RU3 (boss decks) to RU8 (save keys and driver rules).
+//   RU3  boss decks per level, mode and phase (Chunk 2, Task 5): a list is whole but at ListLevel - 1, where it loses
+//        BelowLevelRemove cards; a pool draws its mode's size; the Q4 pools have no deck while Q4 is open; phase lists are whole
+// Later chunks add RU4 (runs) to RU8 (save keys and driver rules).
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string uldJson = R("retail-adventures/uld-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -238,6 +240,85 @@ Guard("RU2", () =>
     var changed = files.Where(f => !baseHashes.TryGetValue(f, out var want) || Sha(f) != want).ToList();
     Check("RU2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json, trl-v1.json and dal-v1.json are the branch base's bytes (SHA-256)",
         changed.Count == 0 && files.Count == baseHashes.Count, Seq(changed));
+});
+
+Guard("RU3", () =>
+{
+    var d = Load();
+    // Every boss with a level deck at every level a chapter lists it in (the Plague Lords at level 8, Tekahn at Chapter V's 1).
+    var where = d.Chapters.SelectMany(c => c.Levels.SelectMany(l => l.Value.Select(b => (Boss: b, Level: l.Key))))
+        .Concat(d.Chapters.Where(c => c.FinalBoss != null).Select(c => (Boss: c.FinalBoss, Level: c.Rounds)))
+        .Where(x => d.LevelDecks.ContainsKey(x.Boss)).Distinct().OrderBy(x => x.Boss, StringComparer.Ordinal).ThenBy(x => x.Level).ToList();
+    var bad = new List<string>();
+    var poolMissing = new List<string>();
+    int lists = 0, pools = 0, blocked = 0;
+    foreach (var (boss, level) in where)
+        foreach (bool heroic in new[] { false, true })
+        {
+            var ld = d.LevelDecks[boss];
+            var list = heroic ? ld.Heroic : ld.Normal;
+            string at = boss + (heroic ? " Heroic" : " Normal") + " L" + level;
+            if (ld.Kind == RetailAdventureData.DeckPool && ld.PoolSizesOpen?.IsOpen == true)
+            {
+                blocked++;
+                if (RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, level, 1) != null || RetailRun.DeckBlock(ld, level) != "Q4") bad.Add(at + ": not blocked by Q4");
+                continue;
+            }
+            if (RetailRun.DeckBlock(ld, level) != null) bad.Add(at + ": blocked " + RetailRun.DeckBlock(ld, level));
+            int total = list.Sum(c => c.Count);
+            var sizes = heroic && ld.HeroicPoolSizes.Count > 0 ? ld.HeroicPoolSizes : ld.PoolSizes;
+            int want = ld.Kind == RetailAdventureData.DeckList ? total - (ld.BelowLevelRemove > 0 && level == ld.ListLevel - 1 ? ld.BelowLevelRemove : 0)
+                : sizes.TryGetValue(level, out int sz) ? sz : -1;
+            if (want < 0) { bad.Add(at + ": no pool size"); continue; }
+            bool extended = ld.Kind == RetailAdventureData.DeckPool && list.Sum(c => RetailRun.PoolLimit(c, false)) < want;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var deck = RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, level, seed);
+                var again = RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, level, seed);
+                if (deck == null || deck.Count != want) { bad.Add(at + " seed " + seed + ": " + (deck?.Count ?? -1) + " cards, want " + want); break; }
+                if (!deck.SequenceEqual(again)) { bad.Add(at + " seed " + seed + ": not reproducible"); break; }
+                var over = deck.GroupBy(id => id).Where(gr => !list.Any(c => c.Id == gr.Key)
+                    || gr.Count() > (ld.Kind == RetailAdventureData.DeckList ? list.Where(c => c.Id == gr.Key).Sum(c => c.Count) : RetailRun.PoolLimit(list.First(c => c.Id == gr.Key), extended))).Select(gr => gr.Key).ToList();
+                if (over.Count > 0) { bad.Add(at + " seed " + seed + ": over its count or not the mode's list: " + Seq(over)); break; }
+                seen.UnionWith(deck);
+            }
+            if (ld.Kind == RetailAdventureData.DeckPool)
+            {
+                pools++;
+                var never = list.Select(c => c.Id).Where(id => !seen.Contains(id)).Distinct().ToList();
+                if (never.Count > 0) poolMissing.Add(at + ": " + Seq(never));
+            }
+            else lists++;
+        }
+    Check("RU3.1 every boss at every level it appears in, both modes, seeds 1-200: a list is whole but at its ListLevel - 1 (5 fewer), a pool draws its mode's size, no card above its count or outside the mode's list, the same seed gives the same deck",
+        bad.Count == 0 && lists > 0 && pools > 0, lists + " list and " + pools + " pool draws; " + string.Join(" | ", bad.Take(6)));
+    Check("RU3.2 over seeds 1-200 every card of each pool appears", poolMissing.Count == 0, string.Join(" | ", poolMissing.Take(4)));
+    var q4 = d.LevelDecks.Where(x => x.Value.Kind == RetailAdventureData.DeckPool && x.Value.PoolSizesOpen?.IsOpen == true).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList();
+    Check("RU3.3 the three Q4 pools (Skarik, Water-Toting Murlocs, Gorebite) give no deck and DeckBlock \"Q4\" while Q4 is open",
+        q4.SequenceEqual(new[] { "ulda_23_skarik", "ulda_55_murlocs", "ulda_77_gorebite" }) && blocked == 2 * where.Count(x => q4.Contains(x.Boss)) && blocked > 0, Seq(q4) + "; blocked draws " + blocked);
+
+    int Size(string boss, bool heroic, int level) => RetailRun.DrawLevelDeck(d.LevelDecks[boss], d.LevelSizes, heroic, level, 7)?.Count ?? -1;
+    Check("RU3.4 Zafarr is 25 cards at level 5 and 30 at level 6; Toomba's irregular 32 is whole; Terraviss draws 15 at level 2 and 20 at level 3 in Normal, 15 at both in Heroic",
+        Size("ulda_02_zafarr", false, 5) == 25 && Size("ulda_02_zafarr", false, 6) == 30 && Size("ulda_02_zafarr", true, 5) == 25
+            && Size("ulda_27_toomba", false, 6) == 32 && Size("ulda_10_terraviss", false, 2) == 15 && Size("ulda_10_terraviss", false, 3) == 20
+            && Size("ulda_10_terraviss", true, 2) == 15 && Size("ulda_10_terraviss", true, 3) == 15,
+        "Zafarr " + Size("ulda_02_zafarr", false, 5) + "/" + Size("ulda_02_zafarr", false, 6) + ", Toomba " + Size("ulda_27_toomba", false, 6)
+            + ", Terraviss " + Size("ulda_10_terraviss", false, 2) + "/" + Size("ulda_10_terraviss", false, 3) + " Heroic " + Size("ulda_10_terraviss", true, 2) + "/" + Size("ulda_10_terraviss", true, 3));
+
+    var phaseBad = new List<string>();
+    int phases = 0;
+    foreach (var x in d.LevelDecks.Where(x => x.Value.Phases.Count > 0))
+        foreach (var p in x.Value.Phases)
+            foreach (bool heroic in new[] { false, true })
+            {
+                var list = heroic ? p.Heroic : p.Normal;
+                var deck = RetailRun.DrawPhaseDeck(p, heroic);
+                var want = list.SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToList();
+                phases++;
+                if (!deck.SequenceEqual(want) || (p.Phase == 1) != (deck.Count == 0)) phaseBad.Add(x.Key + " phase " + p.Phase + (heroic ? " Heroic" : "") + ": " + deck.Count + " of " + want.Count);
+            }
+    Check("RU3.5 each phase list is whole (phase 1's lists are the level deck's own)", phaseBad.Count == 0 && phases == 5 * 3 * 2, phases + " phase lists; " + string.Join(" | ", phaseBad.Take(4)));
 });
 
 Console.WriteLine("SUMMARY " + passes + " passed, " + failures + " failed");
