@@ -1142,7 +1142,7 @@ Fifth batch (owner 2026-12-07 B1-B4; commit `fix(adventures): Tombs owner answer
 - c-retail-uld 137/0, run 1 = run 2; against the baseline (entry 82) only RU9.2's line differs (not recorded: the owner
   decides). c-retail-uld-run MODE=runs N=1, Normal and Heroic: 0 faults, 0 fallbacks, 0 failed.
 
-Baseline recorded with the owner's approval (2026-12-07): c-retail-uld, entry 82, 137/0, from the second run after the fourth batch (run 1 = run 2).
+Baseline recorded with the owner's approval (2026-12-07): c-retail-uld, entry 82, 137/0, from the second run after the fourth batch (run 1 = run 2); re-recorded with the owner's approval after the fifth batch (only RU9.2's label changed).
 The O4 lines above stay unrecorded.
 
 Not run here (client tier, the owner's PC): native-match with R7 and live mouse drags of a tavern card, the relay choice
