@@ -6,7 +6,9 @@ using SabberStoneCore.CardSets.DungeonRun;
 // The projection of a retail run and its progress onto the client's adventure save keys (plan Task 7; client map
 // docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md §B-§F; Monster Hunt: the GIL addendum
 // docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md, "GIL map"; Rumble Run: the TRL addendum
-// docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md, "TRL map"), the picks the client's own writes carry, and the
+// docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md, "TRL map"; the Dalaran Heist: "DAL map"
+// docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md; Tombs of Terror: "ULD map"
+// docs/superpowers/specs/2026-12-06-tombs-of-terror-retail-client-map.md), the picks the client's own writes carry, and the
 // driver's decisions. Subkeys are named by their GameSaveKeySubkeyId member name: this layer has no client type, and the
 // driver parses each name (a name its client lacks aborts the session). Values are written to the client's memory cache
 // only (SaveSubkeyToLocalCache); nothing here touches the client's retail save data.
@@ -41,6 +43,14 @@ internal static class RetailKeys
         CurrentAnomaly = Prefix + "CURRENT_ANOMALY_MODE_CARD", AnomalyPreview = Prefix + "ANOMALY_MODE_CARD_PREVIEW",
         DeckEnchantmentIndices = Prefix + "DECK_ENCHANTMENT_INDICES", DeckEnchantments = Prefix + "DECK_ENCHANTMENTS",
         FinalBossHealth = Prefix + "FINAL_BOSS_HEALTH";
+    // Tombs of Terror (ULD map §D.4): the signature treasure locked in (the card's dbId, the Sr card's when upgraded).
+    internal const string SelectedLoadoutTreasure = Prefix + "PLAYER_SELECTED_LOADOUT_TREASURE_ID";
+
+    /// <summary>
+    /// Whether <paramref name="d"/> is an explorer adventure (Tombs of Terror): a chapter adventure whose class rows carry signature
+    /// treasures (ULD map §D.4). The Heist has none, so DAL's keys and decisions stay as they were.
+    /// </summary>
+    internal static bool Explorers(RetailAdventureData d) => d != null && d.HasChapters && d.Classes.Any(c => c.Signatures.Count > 0);
 
     /// <summary>The pick kinds <see cref="PickFromWrite"/> gives: a passive or treasure offer, a loot offer, a shrine offer (TRL map §B.3).</summary>
     internal const string PickTreasure = "treasure", PickLoot = "loot", PickShrine = "shrine";
@@ -71,9 +81,12 @@ internal static class RetailKeys
     /// §B-§I's keys: <paramref name="mode"/> is the session's mode (0: the data's; it picks the Normal or Heroic scenarios of a
     /// no-run session, a run's own mode wins), <paramref name="unlockEverything"/> the owner's switch (the unlock subkeys read
     /// as reached). LOOT, GIL and TRL get the same keys as before whatever the two.
+    /// An explorer adventure (Tombs of Terror, <see cref="Explorers"/>) also gets ULD map §D-§F's keys: the signature unlock and
+    /// upgrade subkeys (486-493), the locked-in signature (443), the finale's explorer Health and FINAL_BOSS_HEALTH per Plague Lord
+    /// wing from <paramref name="plagueStore"/> (RetailProgressRules.PlagueStore; null: <paramref name="p"/>), with or without a run.
     /// </summary>
     internal static IReadOnlyList<RetailKeyValue> Server(RetailRun rules, RetailRunState run, RetailProgress p, Func<string, long> dbId,
-        int mode = 0, bool unlockEverything = false)
+        int mode = 0, bool unlockEverything = false, RetailProgress plagueStore = null)
     {
         var d = rules.Data;
         var keys = new List<RetailKeyValue>();
@@ -81,10 +94,18 @@ internal static class RetailKeys
         IEnumerable<long> Ids(IEnumerable<string> ids) => ids.Select(id => id == null ? 0 : dbId(id)).Where(v => v > 0);
         p = p ?? new RetailProgress();
         bool heroic = run != null ? run.Heroic : d.IsHeroicMode(mode);
+        bool explorers = Explorers(d);
 
         // DAL map §D.1: a chapter adventure's decks open on the class's BOSS_WINS; UnlockEverything reads every deck's count reached.
-        Counters(d, p, keys, d.HasChapters && unlockEverything ? d.Classes.SelectMany(c => c.Decks).Select(x => x.BossWins).DefaultIfEmpty(0).Max() : 0);
+        // ULD map §D.4: an explorer's run-wins signatures open on its RUN_WINS; UnlockEverything reads the highest reached.
+        Counters(d, p, keys, d.HasChapters && unlockEverything ? d.Classes.SelectMany(c => c.Decks).Select(x => x.BossWins).DefaultIfEmpty(0).Max() : 0,
+            explorers && unlockEverything ? d.Classes.SelectMany(c => c.Signatures).Where(t => t.Condition == RetailAdventureData.SigRunWins).Select(t => t.Value).DefaultIfEmpty(0).Max() : 0);
         if (d.HasChapters) ChapterProgress(d, p, keys, dbId, unlockEverything);
+        if (explorers)
+        {
+            ExplorerProgress(d, p, keys, unlockEverything);
+            PlagueLordHealth(rules, run, heroic, plagueStore ?? p, keys);
+        }
 
         if (run == null)
         {
@@ -110,7 +131,7 @@ internal static class RetailKeys
         W(DeckCardList, Ids(DeckCards(run)));
         W(BossesDefeated, Ids(beaten));
         W(BossesFought, Ids(beaten));
-        if (d.HasChapters) ChapterRun(rules, run, heroic, keys, dbId);
+        if (d.HasChapters) ChapterRun(rules, run, heroic, keys, dbId, !explorers);
         if (ended)
         {
             // §C run-end set: the graveyard shows it until the client writes HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE.
@@ -136,9 +157,15 @@ internal static class RetailKeys
         {
             long nextHero = Ids(new[] { HeroOf(next) }).FirstOrDefault();
             if (nextHero > 0) W(NextBossFight, Enumerable.Repeat(nextHero, slots));
-            W(NextBossHealth, new long[] { rules.BossHealth(run) });
+            // An open Health (a Tombs table, Q1; a Heroic Plague Lord start, Q3) has no value: the key is left out, and the driver
+            // refuses the fight (RetailRun.Blocked) before any match reads it.
+            int? bossHealth = null;
+            try { bossHealth = rules.BossHealth(run); }
+            catch (System.IO.InvalidDataException) { }
+            if (bossHealth != null) W(NextBossHealth, new long[] { bossHealth.Value });
         }
-        W(HeroHealth, new long[] { rules.HeroHealth(run) });
+        // ULD map §F.4: the finale's hero is each explorer at its own Health (the relay), not the run curve.
+        W(HeroHealth, new long[] { d.Finale != null && rules.IsFinale(run) ? d.Finale.ExplorerHealth : rules.HeroHealth(run) });
         // Pending offers only; PLAYER_CHOSEN_* stay unset (0), which is "not picked yet" (map §E). Bolan's reward is picked first
         // (DAL map §H.2, provisional: shown as the treasure offer), then the round's passive or treasure offer.
         var treasure = TreasurePickKind(run) == PickReward ? run.PendingReward : run.PendingTreasure;
@@ -166,14 +193,15 @@ internal static class RetailKeys
     }
 
     // §D (GIL map §D.1): per-class counters (the class tray's and the adventurer picker's crowns, the playmat's kill counter) and
-    // the totals nothing reads in this build. bossWinsFloor: the least BOSS_WINS written (DAL UnlockEverything; 0 otherwise).
-    private static void Counters(RetailAdventureData d, RetailProgress p, List<RetailKeyValue> keys, int bossWinsFloor = 0)
+    // the totals nothing reads in this build. bossWinsFloor / runWinsFloor: the least BOSS_WINS / RUN_WINS written (DAL and ULD
+    // UnlockEverything; 0 otherwise).
+    private static void Counters(RetailAdventureData d, RetailProgress p, List<RetailKeyValue> keys, int bossWinsFloor = 0, int runWinsFloor = 0)
     {
         void W(string subkey, long value) => keys.Add(new RetailKeyValue { Subkey = subkey, Values = new[] { value } });
         foreach (var c in d.Classes)
         {
             W(BossWinsKey(c.Class), Math.Max(bossWinsFloor, p.BossWinsOf(c.Class)));
-            W(RunWinsKey(c.Class), p.RunWinsOf(c.Class));
+            W(RunWinsKey(c.Class), Math.Max(runWinsFloor, p.RunWinsOf(c.Class)));
         }
         W(TotalBossWins, p.BossWins.Sum(c => c.Count));
         W(TotalRunWins, p.RunWins.Sum(c => c.Count));
@@ -193,6 +221,52 @@ internal static class RetailKeys
         }
     }
 
+    // ULD map §D.4 (an explorer adventure, run or not): each explorer's plague-lord-damage signature subkey (486-489, numeric) at
+    // its own counter (RetailProgressRules.PlagueCounter; UnlockEverything: at least the signature's value), and each upgradable
+    // signature's upgrade subkey (490-493) at the different Plague Lords the explorer beat in this mode (PlagueWins; the client
+    // compares it with upgradeValue, as RetailProgressRules.SignatureOffered does).
+    private static void ExplorerProgress(RetailAdventureData d, RetailProgress p, List<RetailKeyValue> keys, bool unlockEverything)
+    {
+        foreach (var c in d.Classes)
+            foreach (var t in c.Signatures.OrderBy(x => x.Sort))
+            {
+                if (t.Condition == RetailAdventureData.SigPlagueDamage && t.Subkey > 0)
+                {
+                    long dealt = p.CounterOf(RetailProgressRules.PlagueCounter(c.Class));
+                    keys.Add(new RetailKeyValue { Id = t.Subkey, Values = new[] { unlockEverything ? Math.Max(t.Value, dealt) : dealt } });
+                }
+                if (t.UpgradeSubkey > 0)
+                    keys.Add(new RetailKeyValue { Id = t.UpgradeSubkey, Values = new long[] { p.PlagueWins.Where(w => w.Explorer == c.Class).Select(w => w.Chapter).Distinct().Count() } });
+            }
+    }
+
+    // ULD map §F.2 (an explorer adventure, run or not): FINAL_BOSS_HEALTH, one entry per chapter wing from Chapter I to the last
+    // Plague Lord's (index chapter - 1, provisional as DAL map §I.1's wing index): a Plague Lord's chapter shows the run's staged
+    // Health for its own chapter and mode, else the Health on store (the Plague Lord store of the session's mode), else the mode's
+    // start (Normal 300; the Heroic start while it is open, Q3, is no value), else the boss's printed Health (the client's own
+    // default: it clamps the entry to that). A chapter without a Plague Lord shows its last boss's printed Health.
+    private static void PlagueLordHealth(RetailRun rules, RetailRunState run, bool heroic, RetailProgress store, List<RetailKeyValue> keys)
+    {
+        var d = rules.Data;
+        if (d.PlagueLords == null) return;
+        var lords = d.Chapters.Where(c => c.Chapter >= 1 && rules.IsPlagueLord(c.FinalBoss)).Select(c => c.Chapter).ToList();
+        if (lords.Count == 0) return;
+        var values = new List<long>();
+        for (int chapter = 1; chapter <= lords.Max(); chapter++)
+        {
+            var ch = d.ChapterAt(chapter);
+            var row = ch?.FinalBoss == null ? null : rules.EncounterRow(ch.FinalBoss);
+            long printed = row == null ? 0 : RetailRun.PrintedHealth(row);
+            if (!lords.Contains(chapter)) { values.Add(printed); continue; }
+            int? health = null;
+            if (run != null && run.Active && run.Chapter == chapter && run.Heroic == heroic && run.PlagueLordHealth > 0) health = run.PlagueLordHealth;
+            health = health ?? store?.PlagueHealth.FirstOrDefault(h => h.Chapter == chapter)?.Health;
+            health = health ?? (heroic ? d.PlagueLords.HeroicStart?.Value : d.PlagueLords.NormalStart);
+            values.Add(health ?? printed);
+        }
+        keys.Add(new RetailKeyValue { Subkey = FinalBossHealth, Values = values.ToArray() });
+    }
+
     // DAL map §B.4, §C.3, §D.3, §E (a chapter adventure with no run): the loadout the client locked in (kept from its own writes,
     // RetailDriverRules.KeepSelection) and the anomaly toggle and preview, so a revisit finds them (ValidLoadoutIsLockedIn).
     private static void Selections(RetailAdventureData d, RetailProgress p, bool heroic, List<RetailKeyValue> keys, Func<string, long> dbId)
@@ -210,6 +284,12 @@ internal static class RetailKeys
             long power = dbId(w?.ClientPower ?? w?.Power ?? l.Power);
             if (power > 0) W(SelectedHeroPower, power);
         }
+        // ULD map §D.4: the signature treasure the client locked in (its Jr or Sr card, as written).
+        if (l?.Signature != null && Explorers(d))
+        {
+            long sig = dbId(l.Signature);
+            if (sig > 0) W(SelectedLoadoutTreasure, sig);
+        }
         if (d.Anomaly != null)
         {
             W(SelectedAnomaly, p.AnomalyOn ? 1 : 0);
@@ -220,8 +300,9 @@ internal static class RetailKeys
 
     // DAL map §F (a chapter run): its chapter's scenario in its mode, its anomaly, its deck's enchantments (DECK_ENCHANTMENT_INDICES:
     // the 1-based position in DECK_CARD_LIST, DECK_ENCHANTMENTS the enchantment, one pair per mod in the order gained, the opening
-    // marker of DALA_905 last on its card) and the chapter's final boss Health (read only by raid-boss wings, DAL map §F.2).
-    private static void ChapterRun(RetailRun rules, RetailRunState run, bool heroic, List<RetailKeyValue> keys, Func<string, long> dbId)
+    // marker of DALA_905 last on its card) and the chapter's final boss Health (read only by raid-boss wings, DAL map §F.2;
+    // finalBossHealth false: an explorer adventure writes its own list, PlagueLordHealth).
+    private static void ChapterRun(RetailRun rules, RetailRunState run, bool heroic, List<RetailKeyValue> keys, Func<string, long> dbId, bool finalBossHealth = true)
     {
         var d = rules.Data;
         void W(string subkey, IEnumerable<long> values) => keys.Add(new RetailKeyValue { Subkey = subkey, Values = values.ToArray() });
@@ -258,7 +339,7 @@ internal static class RetailKeys
             }
         }
         string last = run.Bosses.Count > 0 ? run.Bosses[run.Bosses.Count - 1] : null;
-        var lastRow = last == null ? null : rules.EncounterRow(last);
+        var lastRow = last == null || !finalBossHealth ? null : rules.EncounterRow(last);
         if (lastRow != null) W(FinalBossHealth, new long[] { RetailRun.PrintedHealth(lastRow) });
     }
 
@@ -335,7 +416,8 @@ internal static class RetailDriverRules
     /// <see cref="KeepSelection"/>). LOOT, GIL and TRL keep exactly what they kept.
     /// </summary>
     internal static bool KeepServerWrite(string subkey, RetailAdventureData d) =>
-        KeepServerWrite(subkey) || d != null && d.HasChapters && subkey != null && KeptSelections.Contains(subkey);
+        KeepServerWrite(subkey) || d != null && d.HasChapters && subkey != null && KeptSelections.Contains(subkey)
+        || subkey == RetailKeys.SelectedLoadoutTreasure && RetailKeys.Explorers(d);
 
     /// <summary>
     /// The client writes the driver keeps for <paramref name="d"/>: the marks of <see cref="KeepClientWrite(string)"/>, and for a
@@ -390,6 +472,14 @@ internal static class RetailDriverRules
             p.AnomalyOn = value > 0;
             return "anomaly=" + (p.AnomalyOn ? "on" : "off");
         }
+        if (subkey == RetailKeys.SelectedLoadoutTreasure && RetailKeys.Explorers(d))
+        {
+            // ULD map §D.4: 443 is the signature's dbId, the Sr card's when upgraded; the loadout keeps the card written.
+            string card = value > 0 ? cardIdOf?.Invoke(value) : null;
+            if (card == null || !d.Classes.SelectMany(c => c.Signatures).Any(t => t.Card == card || t.Upgrade == card)) return "";
+            L().Signature = card;
+            return "signature=" + card;
+        }
         return "";
     }
 
@@ -398,6 +488,9 @@ internal static class RetailDriverRules
     /// data, a chapter, one of the class's decks open (<see cref="RetailProgressRules.DeckOpen"/>), one of its powers open
     /// (<see cref="RetailProgressRules.PowerOpen"/>; a class without power rows plays its own), and in the Heroic mode the chapter's
     /// Heroic open (<see cref="RetailProgressRules.HeroicChapterOpen"/> on the Normal record <paramref name="normal"/>).
+    /// An explorer adventure (Tombs of Terror, plan Task 14) also needs a signature of the explorer that is offered
+    /// (<see cref="RetailProgressRules.SignatureOffered"/>), and the chapter open in its mode (<see cref="RetailProgressRules.ChapterOpen"/>:
+    /// Heroic as above, Chapter V's chapters-completed gate on the mode's record).
     /// </summary>
     internal static bool LoadoutReady(RetailAdventureData d, int mode, RetailProgress p, RetailProgress normal, bool unlockEverything)
     {
@@ -412,8 +505,20 @@ internal static class RetailDriverRules
             var w = row.Powers.FirstOrDefault(x => l.Power != null && (x.Power == l.Power || x.ClientPower == l.Power));
             if (w == null || !RetailProgressRules.PowerOpen(w, p, unlockEverything)) return false;
         }
+        if (RetailKeys.Explorers(d))
+        {
+            var sig = row.Signatures.FirstOrDefault(t => l.Signature != null && (t.Card == l.Signature || t.Upgrade == l.Signature));
+            if (sig == null || RetailProgressRules.SignatureOffered(sig, p, row.Class, unlockEverything) == null) return false;
+            return RetailProgressRules.ChapterOpen(d, p, normal, l.Chapter, d.IsHeroicMode(mode), unlockEverything);
+        }
         return !d.IsHeroicMode(mode) || RetailProgressRules.HeroicChapterOpen(normal, l.Chapter, unlockEverything);
     }
+
+    /// <summary>
+    /// The open owner question the driver refuses Play with for run <paramref name="s"/> (plan Task 14: it logs
+    /// "RETAIL_ADVENTURE blocked: owner question Qn" and starts no match), else null (<see cref="RetailRun.Blocked"/>).
+    /// </summary>
+    internal static string BlockedPlay(RetailRun rules, RetailRunState s) => rules?.Blocked(s);
 
     /// <summary>
     /// The chapter wing's progress the driver answers (DAL map §A.2, §C; ADVENTURE_MISSION Normal 389, 391-394 require 1 and grant

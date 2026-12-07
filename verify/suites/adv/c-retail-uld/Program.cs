@@ -17,8 +17,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RU5  the Chapter V finale and the explorer relay (Task 9)
 //   RU6  picks, the tie, Plague Lord results and tavern edits (Task 10; RU6.10 is c-retail-dal's own run)
 //   RU7  progress: Plague Lord Health, unlocks, signatures, the anomaly and the rewards (Task 11; RU7.14 is in tests/progression)
+//   RU8  the save-key projection and the driver's decisions (Chunk 5, Task 14; RU8.8's line comparison is the other suites' own)
 // Open owner questions stay open: a check that needs one answered switches it on a parsed copy of the data, never in the file.
-// Chunk 5 adds RU8 (save keys and driver rules).
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string uldJson = R("retail-adventures/uld-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -870,6 +870,169 @@ Guard("RU7", () =>
     Check("RU7.13 EnsureAnomaly draws each of the 17 over seeds 1-2000; a Chapter V start carries none (its preview kept); a Chapter II start carries the preview and clears it",
         drawn.Count == 17 && d.Anomaly.Pool.All(drawn.Contains) && s5.Anomaly == null && r.IsFinale(s5) && p13.AnomalyPreview == d.Anomaly.Pool[3] && s2.Anomaly != null && p13b.AnomalyPreview == null,
         drawn.Count + "; V " + (s5.Anomaly ?? "none") + " preview " + p13.AnomalyPreview + "; II " + s2.Anomaly);
+});
+
+// ------------------------------------------------------------ RU8 the save-key projection and the driver's decisions (Chunk 5, Task 14)
+Guard("RU8", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+    var ids = new Dictionary<string, long>(StringComparer.Ordinal);
+    long Db(string id) => string.IsNullOrEmpty(id) ? 0 : ids.TryGetValue(id, out var v) ? v : ids[id] = 1000 + ids.Count;
+    string CardOf(long db) => ids.FirstOrDefault(x => x.Value == db).Key;
+    // Numeric subkeys (the unlock counters 314-321, the signature subkeys 486-493) are keyed "#<n>".
+    Dictionary<string, long[]> Map(IEnumerable<RetailKeyValue> keys) => keys.ToDictionary(k => k.Subkey ?? "#" + k.Id, k => k.Values);
+    bool Is(Dictionary<string, long[]> k, string key, params long[] want) => k.TryGetValue(key, out var v) && v.SequenceEqual(want);
+    string Text(IEnumerable<RetailKeyValue> keys) => string.Join("; ", keys.Select(k => k.ToString()));
+    var druid = Row(d, "DRUID");
+    var sigs = druid.Signatures.OrderBy(t => t.Sort).ToList();
+    long Printed(string encounter) => RetailRun.PrintedHealth(r.EncounterRow(encounter));
+    long[] lordPrinted = d.Chapters.Where(c => c.Chapter <= 4).OrderBy(c => c.Chapter).Select(c => Printed(c.FinalBoss)).ToArray();
+
+    // RU8.1 no run, Normal: 9 Elise boss wins (deck 2 open, deck 3 locked), her counters and signatures, the locked-in loadout.
+    var p = new RetailProgress();
+    p.BossWins.Add(new RetailCount { Class = "DRUID", Count = 9 });
+    p.RunWins.Add(new RetailCount { Class = "DRUID", Count = 1 });
+    p.Counters.Add(new RetailCount { Class = RetailProgressRules.PlagueCounter("DRUID"), Count = 60 });
+    p.Counters.Add(new RetailCount { Class = "spells-cast", Count = 40 });
+    p.PlagueWins.Add(new RetailPlagueWin { Explorer = "DRUID", Chapter = 1 });
+    p.PlagueWins.Add(new RetailPlagueWin { Explorer = "DRUID", Chapter = 2 });
+    p.PlagueWins.Add(new RetailPlagueWin { Explorer = "MAGE", Chapter = 3 });
+    p.Loadout = new RetailHeistLoadout { Class = "DRUID", Chapter = 3, DeckId = DeckN(d, "DRUID", 1), Power = druid.Powers[0].Power, Signature = sigs[3].Card };
+    var k1 = Map(RetailKeys.Server(r, null, p, Db, 5));
+    bool deckGate = RetailProgressRules.DeckOpen(druid.Decks.OrderBy(x => x.Sort).ElementAt(1), p, "DRUID", false)
+        && !RetailProgressRules.DeckOpen(druid.Decks.OrderBy(x => x.Sort).ElementAt(2), p, "DRUID", false);
+    var offered = RetailProgressRules.UnlockedSignatures(d, p, "DRUID", false);
+    Check("RU8.1 no run, Normal: DRUID BOSS_WINS 9 (deck 2 open, deck 3 locked), RUN_WINS 1, 314=40, 488 (her plague damage) 60 and 486/487/489 0, 492 (her Jr/Sr) 2 and 491 (Reno) 1, signatures 303/305/003/017 offered, the loadout 239/238 (3430)/237/236/443, FINAL_BOSS_HEALTH 300 x4, no run keys",
+        deckGate && Is(k1, RetailKeys.BossWinsKey("DRUID"), 9) && Is(k1, RetailKeys.RunWinsKey("DRUID"), 1) && Is(k1, "#314", 40)
+            && Is(k1, "#488", 60) && Is(k1, "#486", 0) && Is(k1, "#487", 0) && Is(k1, "#489", 0) && Is(k1, "#492", 2) && Is(k1, "#491", 1) && Is(k1, "#490", 0)
+            && Seq(offered) == "ULDA_303,ULDA_305,ULDA_003,ULDA_017"
+            && Is(k1, RetailKeys.SelectedHeroClass, druid.TagClass) && Is(k1, RetailKeys.SelectedScenario, 3430) && Is(k1, RetailKeys.SelectedDeck, DeckN(d, "DRUID", 1))
+            && Is(k1, RetailKeys.SelectedHeroPower, Db(druid.Powers[0].Power)) && Is(k1, RetailKeys.SelectedLoadoutTreasure, Db("ULDA_017"))
+            && Is(k1, RetailKeys.FinalBossHealth, 300, 300, 300, 300) && Is(k1, RetailKeys.SeenRunComplete, 1) && !k1.ContainsKey(RetailKeys.IsRunActive) && !k1.ContainsKey(RetailKeys.ScenarioId),
+        Text(RetailKeys.Server(r, null, p, Db, 5).Where(k => k.Id > 0 || k.Subkey.Contains("SELECTED") || k.Subkey.Contains("FINAL") || k.Subkey.Contains("DRUID"))));
+
+    // RU8.2 Heroic: the same keys from the Heroic record only; the Heroic start is open (Q3), so 439 shows the printed Health.
+    var hp = new RetailProgress { Loadout = new RetailHeistLoadout { Class = "DRUID", Chapter = 2, DeckId = DeckN(d, "DRUID", 0), Power = druid.Powers[0].Power, Signature = sigs[0].Card } };
+    hp.BossWins.Add(new RetailCount { Class = "DRUID", Count = 2 });
+    var k2 = Map(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId));
+    var k2u = Map(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId, unlockEverything: true));
+    var sigSubkeys = d.Classes.SelectMany(c => c.Signatures).Where(t => t.Condition == RetailAdventureData.SigPlagueDamage).ToList();
+    Check("RU8.2 no run, Heroic: BOSS_WINS 2, RUN_WINS 0, 488/492 0, chapter II's Heroic scenario 3434, the free signature in 443, 439 the Plague Lords' printed Health (Heroic start open, Q3); UnlockEverything reads BOSS_WINS 24, RUN_WINS 3 and every plague-damage subkey at 50",
+        Is(k2, RetailKeys.BossWinsKey("DRUID"), 2) && Is(k2, RetailKeys.RunWinsKey("DRUID"), 0) && Is(k2, "#488", 0) && Is(k2, "#492", 0) && Is(k2, "#314", 0)
+            && Is(k2, RetailKeys.SelectedScenario, 3434) && Is(k2, RetailKeys.SelectedLoadoutTreasure, Db(sigs[0].Card)) && Is(k2, RetailKeys.FinalBossHealth, lordPrinted)
+            && sigSubkeys.Count == 4 && Is(k2u, RetailKeys.BossWinsKey("HUNTER"), 24) && Is(k2u, RetailKeys.RunWinsKey("MAGE"), 3)
+            && sigSubkeys.All(t => Is(k2u, "#" + t.Subkey, 50)) && Is(k2u, "#490", 0),
+        Seq(k2[RetailKeys.FinalBossHealth]) + " | " + Text(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId, unlockEverything: true).Where(k => k.Id > 400 || (k.Subkey ?? "").Contains("WINS"))));
+
+    // RU8.3 439 per wing from the Plague Lord store (Vesh, Chapter I / wing 1992, at 150), in the mode the store belongs to.
+    var store = new RetailProgress();
+    store.PlagueHealth.Add(new RetailPlagueHealth { Chapter = 1, Health = 150 });
+    store.PlagueHealth.Add(new RetailPlagueHealth { Chapter = 4, Health = 75 });
+    var k3 = Map(RetailKeys.Server(r, null, new RetailProgress(), Db, 5, plagueStore: store));
+    var k3h = Map(RetailKeys.Server(r, null, new RetailProgress(), Db, 7, plagueStore: store));
+    var k3p = Map(RetailKeys.Server(r, null, store, Db, 5));
+    Check("RU8.3 FINAL_BOSS_HEALTH per wing from the store: wing 1992 (Vesh) 150, Icarax 75, the others the Normal start 300; Heroic from the same store keeps its rows and shows printed Health elsewhere; with no store the mode's record is the store",
+        d.ChapterAt(1).Wing == 1992 && d.ChapterAt(1).FinalBoss == "ulda_39_vesh" && Is(k3, RetailKeys.FinalBossHealth, 150, 300, 300, 75)
+            && Is(k3h, RetailKeys.FinalBossHealth, 150, lordPrinted[1], lordPrinted[2], 75) && Is(k3p, RetailKeys.FinalBossHealth, 150, 300, 300, 75),
+        Seq(k3[RetailKeys.FinalBossHealth]) + " | " + Seq(k3h[RetailKeys.FinalBossHealth]));
+
+    // RU8.4 an active round-8 run (Vesh staged at 120) gives ULD map §F's keys; a regular round (Q1 open) leaves NEXT_BOSS_HEALTH out;
+    // the finale shows each explorer's 50.
+    var s4 = AtPlagueLord(r, "DRUID", 1, false, 120);
+    var k4 = Map(RetailKeys.Server(r, s4, store, Db));
+    string HeroOf(string encounter) => r.EncounterRow(encounter).HeroCard;
+    var s4b = Tombs(r, "DRUID", 2);
+    s4b.Wins = 2;
+    var k4b = Map(RetailKeys.Server(r, s4b, store, Db));
+    var s4c = r.NewFinaleRun(false, null, null, 5);
+    var k4c = Map(RetailKeys.Server(r, s4c, store, Db));
+    Check("RU8.4 round 8: IS_RUN_ACTIVE 1, SCENARIO_ID 3428, 8 NEXT_BOSS_FIGHT slots of Vesh at 120, HERO_HEALTH the curve, 439 with the run's 120 on wing 1992, no tavern override; round 3 (Q1 open): no NEXT_BOSS_HEALTH; the finale: HERO_HEALTH 50, SCENARIO_ID 3432, Tekahn's printed Health",
+        s4.Wins == 7 && Is(k4, RetailKeys.IsRunActive, 1) && Is(k4, RetailKeys.ScenarioId, 3428) && Is(k4, RetailKeys.NextBossFight, Enumerable.Repeat(Db(HeroOf("ulda_39_vesh")), 8).ToArray())
+            && Is(k4, RetailKeys.NextBossHealth, 120) && Is(k4, RetailKeys.HeroHealth, r.HeroHealth(s4)) && Is(k4, RetailKeys.FinalBossHealth, 120, 300, 300, 75)
+            && Is(k4, RetailKeys.DeckClass, druid.TagClass) && Is(k4, RetailKeys.IsAnomalyMode, 0) && !k4.ContainsKey(RetailKeys.ScenarioOverride)
+            && k4[RetailKeys.DeckCardList].Contains(Db(sigs[0].Card))
+            && !k4b.ContainsKey(RetailKeys.NextBossHealth) && k4b.ContainsKey(RetailKeys.NextBossFight) && Is(k4b, RetailKeys.ScenarioId, 3429) && r.Blocked(s4b) == "Q1"
+            && Is(k4c, RetailKeys.HeroHealth, 50) && Is(k4c, RetailKeys.ScenarioId, 3432) && Is(k4c, RetailKeys.NextBossHealth, Printed("ulda_67_tekahn")) && !k4c.ContainsKey(RetailKeys.DeckClass),
+        Text(RetailKeys.Server(r, s4, store, Db).Where(k => k.Subkey != null && (k.Subkey.Contains("BOSS") || k.Subkey.Contains("HEALTH") || k.Subkey.Contains("SCENARIO")))));
+
+    // RU8.5 a pending tavern visit (Normal and Heroic): Bob is the next fight at 40, the tavern scenario the mission override.
+    RetailRunState Visit(bool heroic)
+    {
+        var s = Tombs(r, "HUNTER", 1, heroic);
+        s.Wins = 3;
+        s.Tavern = new RetailTavernVisit { AfterRound = 3, Host = d.Tavern.Bob.Hero, Name = d.Tavern.Bob.Names[0] };
+        return s;
+    }
+    var v5 = Visit(false);
+    var k5 = Map(RetailKeys.Server(r, v5, null, Db));
+    var k5h = Map(RetailKeys.Server(r, Visit(true), null, Db));
+    Check("RU8.5 a pending visit: SCENARIO_OVERRIDE 3438 (Heroic 3439), 8 NEXT_BOSS_FIGHT slots of Bazaar Bob, NEXT_BOSS_HEALTH 40, SCENARIO_ID the chapter's; Play is refused with Q7",
+        Is(k5, RetailKeys.ScenarioOverride, 3438) && Is(k5h, RetailKeys.ScenarioOverride, 3439) && Is(k5, RetailKeys.NextBossFight, Enumerable.Repeat(Db("ULDA_BOSS_99h"), 8).ToArray())
+            && Is(k5, RetailKeys.NextBossHealth, 40) && Is(k5, RetailKeys.ScenarioId, 3428) && Is(k5h, RetailKeys.ScenarioId, 3433)
+            && RetailDriverRules.BlockedPlay(r, v5) == "Q7",
+        Text(RetailKeys.Server(r, v5, null, Db).Where(k => k.Subkey != null && (k.Subkey.Contains("BOSS") || k.Subkey.Contains("SCENARIO")))));
+
+    // RU8.6 BlockedPlay follows Blocked: the Random deck (Q6), a visit (Q7), a regular round (Q1), a Heroic Plague Lord (Q3), the Heroic
+    // finale (Q15); none for a Normal Plague Lord, the Normal finale, an ended run, no run or no rules.
+    var random = r.NewTombsRun("DRUID", 1, DeckN(d, "DRUID", 3), null, sigs[0].Card, false, null, 3);
+    var ended = AtPlagueLord(r);
+    ended.Phase = RetailPhase.Lost;
+    var cases6 = new (string Name, RetailRunState S, string Want)[]
+    {
+        ("random", random, "Q6"), ("visit", v5, "Q7"), ("round3", s4b, "Q1"), ("heroic-lord", AtPlagueLord(r, heroic: true), "Q3"),
+        ("heroic-finale", r.NewFinaleRun(true, null, null, 5), "Q15"), ("lord", s4, null), ("finale", s4c, null), ("ended", ended, null), ("none", null, null),
+    };
+    var bad6 = cases6.Where(c => RetailDriverRules.BlockedPlay(r, c.S) != c.Want || RetailDriverRules.BlockedPlay(r, c.S) != r.Blocked(c.S)).Select(c => c.Name + "=" + RetailDriverRules.BlockedPlay(r, c.S)).ToList();
+    Check("RU8.6 BlockedPlay follows Blocked (Q6, Q7, Q1, Q3, Q15; none for a Normal Plague Lord, the Normal finale, an ended run or no run); no rules: none",
+        bad6.Count == 0 && RetailDriverRules.BlockedPlay(null, s4b) == null, string.Join(", ", bad6));
+
+    // RU8.7 the PlayWithoutRun table and the signature selection (443).
+    string Play(RetailProgress mode, RetailProgress normal, int m = 5, bool ue = false) =>
+        RetailDriverRules.PlayWithoutRun(d, 0, RetailDriverRules.LoadoutReady(d, m, mode, normal, ue));
+    RetailProgress L(int chapter = 1, int deck = 0, int power = 0, string sig = "ULDA_303", int bossWins = 0)
+    {
+        var x = new RetailProgress { Loadout = new RetailHeistLoadout { Class = "DRUID", Chapter = chapter, DeckId = DeckN(d, "DRUID", deck), Power = druid.Powers[power].Power, Signature = sig } };
+        if (bossWins > 0) x.BossWins.Add(new RetailCount { Class = "DRUID", Count = bossWins });
+        return x;
+    }
+    var won14 = new RetailProgress();
+    won14.ChaptersWon.AddRange(new[] { 1, 2, 3, 4 });
+    var ch5 = L(5);
+    ch5.ChaptersWon.AddRange(new[] { 1, 2, 3, 4 });
+    var table = new (string Name, string Got, string Want)[]
+    {
+        ("ready", Play(L(), null), RetailDriverRules.PlayStart),
+        ("no-signature", Play(L(sig: null), null), RetailDriverRules.PlayClient),
+        ("other-explorer-signature", Play(L(sig: "ULDA_203"), null), RetailDriverRules.PlayClient),
+        ("locked-signature", Play(L(sig: "ULDA_305"), null), RetailDriverRules.PlayClient),
+        ("signature-at-5-wins", Play(L(sig: "ULDA_305", bossWins: 5), null), RetailDriverRules.PlayStart),
+        ("locked-signature-ue", Play(L(sig: "ULDA_305"), null, ue: true), RetailDriverRules.PlayStart),
+        ("locked-deck", Play(L(deck: 1), null), RetailDriverRules.PlayClient),
+        ("locked-power", Play(L(power: 1), null), RetailDriverRules.PlayClient),
+        ("heroic-not-won", Play(L(), new RetailProgress(), 7), RetailDriverRules.PlayClient),
+        ("heroic-won", Play(L(), won14, 7), RetailDriverRules.PlayStart),
+        ("chapter5-gate-shut", Play(L(5), null), RetailDriverRules.PlayClient),
+        ("chapter5-gate-open", Play(ch5, null), RetailDriverRules.PlayStart),
+    };
+    var bad7 = table.Where(t => t.Got != t.Want).Select(t => t.Name + "=" + t.Got).ToList();
+    var p7 = new RetailProgress();
+    string w443 = RetailDriverRules.KeepSelection(d, 5, p7, RetailKeys.SelectedLoadoutTreasure, Db("ULDA_022"), CardOf);
+    string w443bad = RetailDriverRules.KeepSelection(d, 5, p7, RetailKeys.SelectedLoadoutTreasure, Db("CS2_182"), CardOf);
+    var dal = RetailAdventureData.Parse(R("retail-adventures/dal-v1.json"), bucketsJson);
+    Check("RU8.7 PlayWithoutRun: start only with an open deck, power and offered signature of the explorer and the chapter open (Heroic: Normal won; Chapter V: I-IV won in the mode); 443 keeps the Sr card and ignores a card that is no signature; the Heist keeps no 443",
+        bad7.Count == 0 && w443 == "signature=ULDA_022" && p7.Loadout.Signature == "ULDA_022" && w443bad == ""
+            && RetailDriverRules.KeepServerWrite(RetailKeys.SelectedLoadoutTreasure, d) && !RetailDriverRules.KeepServerWrite(RetailKeys.SelectedLoadoutTreasure, dal)
+            && !RetailKeys.Explorers(dal) && RetailKeys.Explorers(d)
+            && RetailDriverRules.KeepClientWrite(RetailKeys.Prefix + "NEWLY_UNLOCKED_LOADOUT_TREASURES", d) && RetailDriverRules.KeepClientWrite(RetailKeys.Prefix + "AWARDED_LOADOUT_TREASURES", d)
+            && RetailDriverRules.EntrySubscene(d, 5, null) == "LOCATION_SELECT" && RetailDriverRules.EntrySubscene(d, 5, null, true) == "DUNGEON_CRAWL",
+        string.Join(", ", bad7) + " | " + w443 + " " + w443bad);
+
+    // RU8.8 the Heist's keys carry nothing of the Tombs (the LOOT, GIL, TRL and DAL suites' outputs are compared line by line, 0 lines).
+    var dr = new RetailRun(dal, new DungeonRun(shared));
+    var dk = RetailKeys.Server(dr, null, new RetailProgress(), Db, 5, true);
+    Check("RU8.8 the Heist's no-run keys have no signature subkey, 443 or FINAL_BOSS_HEALTH list",
+        !dk.Any(k => k.Id >= 486 && k.Id <= 493 || k.Subkey == RetailKeys.SelectedLoadoutTreasure || k.Subkey == RetailKeys.FinalBossHealth), Text(dk.Where(k => k.Id > 400)));
 });
 
 Console.WriteLine("SUMMARY " + passes + " passed, " + failures + " failed");
