@@ -806,7 +806,10 @@ Guard("Rows", () =>
     var badCard = DungeonRunValidator.Validate(Changed(d => d.Boss("dala_37_toomba").Cards.Add("LOOTA_834")), null);
     Check("P12 the validator checks a row's cards: Gloves of Mugging (not admitted for a boss) in Toomba's cards is refused", badCard.Count > 0 && badCard.Any(e => e.Contains("LOOTA_834")), string.Join(" | ", badCard.Take(2)));
     Check("P13 the reserved model tag of the family is unused: no family 16 state is a private tag (Golden and Ray of Suffering's number are public tags)",
-        !typeof(EncounterRules).GetFields().Any(f => f.FieldType == typeof(GameTag) && (int)(GameTag)f.GetValue(null) == 32651));
+        // The retail Heist later took the free number for Commander Bolan's quest (EncounterRules.QuestBossPending, the tag table's
+        // comment); family 16 itself still defines none.
+        typeof(EncounterRules).GetFields().Where(f => f.FieldType == typeof(GameTag) && (int)(GameTag)f.GetValue(null) == 32651)
+            .All(f => f.Name == nameof(EncounterRules.QuestBossPending)));
 });
 
 Console.WriteLine($"SearchTelemetry swallowed leaf exceptions {SearchTelemetry.SwallowedLeafErrors}");

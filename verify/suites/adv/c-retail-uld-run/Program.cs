@@ -120,7 +120,9 @@ List<string> FreeSignatures(RetailClass c) => c.Signatures.Where(t => t.Conditio
         }
         else
         {
-            Check((plan.BossForms?.Count ?? 0) == 0 && Ids(plan.BossDeck) == string.Join(",", rules.BossDeckFor(s)), "the regular boss's deck is not its level deck", problems);
+            // A regular boss has the forms of its encounter row (Lich Baz'hial: the Phylactery's scripted form), not none; form 0 is
+            // the row itself (DungeonRun.BossFields.cs), so a row with forms plans one more.
+            Check((plan.BossForms?.Count ?? 0) == (boss.Forms.Count == 0 ? 0 : boss.Forms.Count + 1) && Ids(plan.BossDeck) == string.Join(",", rules.BossDeckFor(s)), "the regular boss's deck is not its level deck", problems);
             if (s.Heroic && retail.Heroic.BossPowers.TryGetValue(boss.Id, out string px)) Check(plan.BossHeroPowerId == px, "Heroic power " + plan.BossHeroPowerId + ", not " + px, problems);
         }
         Check(plan.NoCoin && plan.NoTurnLimit == phased, "Coin on the plan, or a turn limit " + (phased ? "on a phased boss" : "missing on a regular boss"), problems);
