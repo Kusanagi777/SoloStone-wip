@@ -124,4 +124,4 @@ exclusion research (wiki sources; unsourced = owner question), shop tile order (
 - O1 The booster ids already committed for the current Standard sets came from the client enum: keep, or move them to
   runtime resolution too.
 - O2 Whether client 37.0 still has each old booster's record and art: only visible on the owner's PC (a log line per pack
-  in W0 tells us). If an old set has no booster in the client, what then (see the hand-over question).
+  in W0 tells us). Owner (2026-12-07): a set whose booster or store art the client lacks is craft only for now.
