@@ -357,9 +357,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Jythiros of Questions (ULDA_BOSS_58h), the retail Tombs of Terror only (owner 2026-12-07 Q14: in; the
 			// combined mode keeps the encounter rejected, reference/encounters/F21.json)
 			// Riddle of the Sphinx (passive): "Guess which card the Boss will play to banish it." Right after the encounter boss's
-			// turn-start draw the run player, off turn, picks one of the boss's hand cards it can pay for this turn; the boss playing
-			// that card this turn has it countered, whatever its type (EncounterRules.AskRiddle, CounterGuessed). The boss's AI is not
-			// told what the riddle offers beyond the public guess on the power.
+			// turn-start draw the run player, off turn, picks one of the boss's hand cards it can pay for this turn (shown at its
+			// Cost with modifiers, owner A7); the boss playing that card has it countered, whatever its type, until the next riddle
+			// (EncounterRules.AskRiddle, CounterGuessed). The boss's AI is not told what the riddle offers beyond the public guess on
+			// the power.
 			var riddleFollow = SabberStoneCore.CardSets.Standard.Wave4M4CardsGen.Follow(EncounterRules.Riddle,
 				(g, c, s, chosen, data) => EncounterRules.RiddleAnswered(s, chosen));
 			Passive(EncounterRules.Riddle, () => new Power()).AfterDraw = new CustomTask((g, c, s, t, stack) =>

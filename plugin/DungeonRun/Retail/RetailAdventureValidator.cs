@@ -631,6 +631,15 @@ internal static class RetailAdventureValidator
                     if (deck.Cards.Count != 0) errors.Add(dat + ": a generated deck lists cards");
                     var g = shared.FindDeck(deck.Generator);
                     if (g == null || !g.IsGenerated) errors.Add(dat + ": generator " + deck.Generator + " is not a generated deck of the shared data");
+                    else if (deck.GeneratorNeutral)
+                    {
+                        // The neutral group (owner A6) is the generator's last: it deals the rest of the starter after the classes' shares.
+                        var gRow = shared.FindClass(g.Class) ?? shared.FindClass(cls.Class);
+                        int groups = (g.Generator == DungeonRunStarterDeck.GeneratorRandomDual ? gRow?.ClassSet.Count ?? 1 : 1) + 1;
+                        int need = shared.Rules.StarterSize - (groups - 1) * (shared.Rules.StarterSize / groups);
+                        int have = gRow == null ? 0 : DungeonRunValidator.GeneratorPool(shared, gRow, "NEUTRAL").Count;
+                        if (have < need) errors.Add(dat + ": generator " + deck.Generator + " has " + have + " neutral cards, needs " + need);
+                    }
                 }
                 else
                 {

@@ -15,13 +15,17 @@ namespace SabberStoneCore.Actions
 	//   AskRiddle    right after the boss's turn-start draw (EncounterCard.AfterDraw, the encounter boss only): the run player, who
 	//                is not the current player, chooses among set-aside copies of the boss's hand cards it can pay for this turn
 	//                (their Cost with every modifier, within its Mana after Overload: the reading of "considers modify cost
-	//                effects"); no such card, no riddle. Each copy names the hand card it shows (TAG_SCRIPT_DATA_NUM_1).
+	//                effects"); no such card, no riddle. Each copy names the hand card it shows (TAG_SCRIPT_DATA_NUM_1) and shows
+	//                that card's Cost with its modifiers (owner 2026-12-07 A7: the effective cost, for the offer and as shown).
 	//   RiddleGuess  the hand card guessed this turn, on the power (TAG_SCRIPT_DATA_NUM_1; 0 none). A new riddle clears it, a
 	//                counter spends it.
 	//   CounterGuessed  Generic.PlayCardBlock, after the payment and before the card's own play: the guessed card, played from
-	//                the boss's hand, is countered whatever its type. A spell as Counterspell's (Spell.IsCountered: it resolves
-	//                nothing), a minion as Counter's (CounterRules: placed, its "when played" triggers run, then set aside without
-	//                being summoned); a weapon, a hero or a location is set aside at once, never equipped, played or placed.
+	//                the boss's hand, is countered whatever its type (owner 2026-12-07 A7: "immediately countered"; the Mana stays
+	//                spent and nothing of the card resolves), with the engine's counters where it has one: a spell as
+	//                Counterspell's (Spell.IsCountered: it resolves nothing), a minion as Counter's (CounterRules: placed, its
+	//                "when played" triggers run, then set aside without being summoned). The engine has no counter of a weapon, a
+	//                hero or a location: one is countered by leaving the play at once for the set-aside zone, never equipped,
+	//                played or placed.
 	// The guess is public (both players saw it), so it lives on the boss's power, which clones and AI simulations copy.
 	public static partial class EncounterRules
 	{
@@ -38,7 +42,8 @@ namespace SabberStoneCore.Actions
 
 		/// <summary>
 		/// Asks the riddle for <paramref name="boss"/> (its turn, after its draw): clears the last guess and gives the run player a
-		/// choice of copies of <see cref="RiddleCards"/>, each naming the card it shows; <paramref name="follow"/> records the pick.
+		/// choice of copies of <see cref="RiddleCards"/>, each naming the card it shows and showing its Cost with its modifiers;
+		/// <paramref name="follow"/> records the pick.
 		/// </summary>
 		internal static void AskRiddle(Game game, Controller boss, HeroPower power, Tasks.ISimpleTask follow)
 		{
@@ -51,7 +56,12 @@ namespace SabberStoneCore.Actions
 			Choice choice = guesser.Choice;
 			while (choice.NextChoice != null) choice = choice.NextChoice;
 			for (int i = 0; i < shown.Count && i < choice.Choices.Count; i++)
-				game.IdEntityDic[choice.Choices[i]][GameTag.TAG_SCRIPT_DATA_NUM_1] = shown[i].Id;
+			{
+				var copy = (IPlayable)game.IdEntityDic[choice.Choices[i]];
+				copy[GameTag.TAG_SCRIPT_DATA_NUM_1] = shown[i].Id;
+				// Owner A7: the offer shows the Cost the boss would pay (its modifiers included), not the printed one.
+				if (copy.Cost != shown[i].Cost) copy.Cost = shown[i].Cost;
+			}
 		}
 
 		/// <summary>The run player's pick: the hand card the chosen copy shows becomes the guess.</summary>

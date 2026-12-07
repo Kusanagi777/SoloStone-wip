@@ -230,7 +230,8 @@ namespace SabberStoneCore.Actions
 		/// <summary>
 		/// ResolveHeroForms with <see cref="RunMatchPlan.RelayChoice"/>: a dead run hero whose fatal damage came from a loss source
 		/// (Soul Pyre), or with no relay hero left, dies (the fight is lost). Otherwise it is held, standing at 1 Health and Immune,
-		/// until the start of the run player's next turn (<see cref="OfferRelay"/>), where its replacement is chosen.
+		/// until the start of the run player's next turn (<see cref="OfferRelay"/>), where its replacement is chosen; one that died on
+		/// the run player's own turn ends that turn at once (owner A3).
 		/// </summary>
 		private static void ResolveRelayChoice(Game game, RunEncounter enc)
 		{
@@ -245,6 +246,10 @@ namespace SabberStoneCore.Actions
 				player[RelayIndex] = player[RelayIndex] | RelayBit(enc, hero.Card.Id);
 				if (RelayRemaining(player).Count == 0) return;
 				player[RelayPending] = 1;
+				// Owner 2026-12-07 A3 (review I2): an explorer that dies on its own turn ends that turn at once; nothing more is played
+				// that turn (AutoPlayRules.CompleteTurn, once the action and any open choice are done). A death before the run player's
+				// actions (its turn-start triggers and draw) is replaced at that turn start (OfferRelay), as before.
+				if (game.CurrentPlayer == player) AutoPlayRules.RequestTurnEnd(player);
 			}
 			hero.ToBeDestroyed = false;
 			hero.Damage = System.Math.Max(0, hero.BaseHealth - 1);

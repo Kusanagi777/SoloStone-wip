@@ -78,6 +78,11 @@ internal sealed class RetailClassDeck
     internal string Name, Generator, Source;
     /// <summary>The generator as written ("generator" may be an open value: the Random deck of Tombs of Terror, Q6); null when absent.</summary>
     internal RetailOpenValue<string> GeneratorValue;
+    /// <summary>
+    /// "generatorNeutral" (optional, false): the generator also deals neutral cards, a third group after the deck row's classes
+    /// (DungeonRun.GenerateStarter; the Tombs' Random deck, owner 2026-12-07 A6).
+    /// </summary>
+    internal bool GeneratorNeutral;
     internal List<string> Cards = new List<string>();
 }
 
@@ -499,7 +504,8 @@ internal sealed class RetailBossDrop
 
 /// <summary>
 /// A card this adventure's retail plans may hold although the combined mode's admission table rejects it ("admissionLifts"):
-/// <see cref="Scope"/> "boss" (a boss deck) or "player". Read only by the retail validator and retail plans.
+/// <see cref="Scope"/> "boss" (a boss deck) or "player"; or "power-override", the card whose copied power the run keeps without
+/// the player admission check (ULDA_306, owner A5). Read only by the retail validator and retail plans.
 /// </summary>
 internal sealed class RetailLift
 {
@@ -638,6 +644,11 @@ internal sealed class RetailAdventureData
     internal const string CoinNone = "none";
     internal const string UnbuildableTrash = "trash";
     internal const string LiftBoss = "boss", LiftPlayer = "player";
+    /// <summary>
+    /// A lift of the run player's admission refusal on one path only: "power-override", ULDA_306 Stolen Titan Secrets' copied power
+    /// (owner 2026-12-07 A5: any power it takes lasts the rest of the run, boss Hero Powers included; RetailRun.ApplyMatchResult).
+    /// </summary>
+    internal const string LiftPowerOverride = "power-override";
     /// <summary>A shrine's tier, and a round's boss shrine tier (a shrine adventure: rounds 1-2 low, 3-5 med, 6-8 high).</summary>
     internal const string TierLow = "low", TierMed = "med", TierHigh = "high";
     internal static readonly string[] Tiers = { TierLow, TierMed, TierHigh };
@@ -842,6 +853,8 @@ internal sealed class RetailAdventureData
                         added.GeneratorValue = OpenOf(d, gen, dat + ".generator", (v, a) => v as string ?? throw Bad(a, "expected a string"));
                         added.Generator = added.GeneratorValue.Value;
                     }
+                    if (deck.TryGetValue("generatorNeutral", out object neutral) && neutral != null)
+                        c.Decks[c.Decks.Count - 1].GeneratorNeutral = neutral is bool nb ? nb : throw Bad(dat + ".generatorNeutral", "expected true or false");
                     ExtraSources(d, deck, dat);
                 }
             }
@@ -1065,7 +1078,7 @@ internal sealed class RetailAdventureData
             {
                 string at = "admissionLifts[" + i++ + "]";
                 var lift = new RetailLift { Id = Text(row, "id", at), Scope = Text(row, "scope", at), Source = SourceOf(d, row, at) };
-                if (lift.Scope != LiftBoss && lift.Scope != LiftPlayer) throw Bad(at + ".scope", "expected \"boss\" or \"player\"");
+                if (lift.Scope != LiftBoss && lift.Scope != LiftPlayer && lift.Scope != LiftPowerOverride) throw Bad(at + ".scope", "expected \"boss\", \"player\" or \"power-override\"");
                 d.AdmissionLifts.Add(lift);
             }
         }

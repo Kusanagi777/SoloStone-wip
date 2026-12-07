@@ -214,11 +214,10 @@ List<string> FreeSignatures(RetailClass c) => c.Signatures.Where(t => t.Conditio
         if (forced) { outcome = DungeonRunOutcome.Tie; r = "forced-tie(" + r + ")"; forcedTies++; }
         int chapter = s.Chapter, deckBefore = s.Deck.Count;
         var record = RetailProgressRules.RecordFight(rules, rec, outcome, forced ? null : harvest, forced ? null : end, null, store);
-        // ULDA_306 Stolen Titan Secrets copying a boss power the admission table refuses for the run player: the combined mode's
-        // rule (DungeonRun.PowerOverrideError) keeps it for that fight only, so its note is the rule working, not a failure.
-        foreach (var note in record.Notes)
-            if (note.StartsWith("power override refused: ") && note.Contains("is not admitted for the run player")) Console.Error.WriteLine("  NOTE " + note);
-            else problems.Add("refused: " + note);
+        // ULDA_306 Stolen Titan Secrets keeps any copied power for the rest of the run, boss powers included (owner 2026-12-07 A5,
+        // the "power-override" lift): a refused override is a failure like any other refused part. A kept boss power is noted.
+        foreach (var note in record.Notes) problems.Add("refused: " + note);
+        if (!forced && harvest?.PowerOverride != null) Console.Error.WriteLine("  NOTE power override kept: " + harvest.PowerOverride + " (" + s.Class + ")");
         var row = store.PlagueHealth.FirstOrDefault(h => h.Chapter == chapter);
         if (outcome == DungeonRunOutcome.Tie) Check(s.Phase == RetailPhase.PreMatch && s.Wins == wins && s.Deck.Count == deckBefore && !record.RunEnded, "a tie was not a retry", problems);
         else if (finale) Check(record.Plague == null && store.PlagueHealth.Count == 0, "the finale stored a Plague Lord Health", problems);

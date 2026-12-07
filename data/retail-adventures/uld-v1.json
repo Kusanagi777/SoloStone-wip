@@ -162,9 +162,11 @@
           "bossWins": 24,
           "subkey": 98,
           "generator": "tombs_reno_random",
+          "generatorNeutral": true,
           "cards": [],
           "source": "client-decks",
-          "generatorSource": "owner-q6b"
+          "generatorSource": "owner-q6b",
+          "generatorNeutralSource": "owner-a6"
         }
       ],
       "powers": [
@@ -337,9 +339,11 @@
           "bossWins": 24,
           "subkey": 82,
           "generator": "tombs_finley_random",
+          "generatorNeutral": true,
           "cards": [],
           "source": "client-decks",
-          "generatorSource": "owner-q6b"
+          "generatorSource": "owner-q6b",
+          "generatorNeutralSource": "owner-a6"
         }
       ],
       "powers": [
@@ -512,9 +516,11 @@
           "bossWins": 24,
           "subkey": 86,
           "generator": "tombs_elise_random",
+          "generatorNeutral": true,
           "cards": [],
           "source": "client-decks",
-          "generatorSource": "owner-q6b"
+          "generatorSource": "owner-q6b",
+          "generatorNeutralSource": "owner-a6"
         }
       ],
       "powers": [
@@ -687,9 +693,11 @@
           "bossWins": 24,
           "subkey": 96,
           "generator": "tombs_brann_random",
+          "generatorNeutral": true,
           "cards": [],
           "source": "client-decks",
-          "generatorSource": "owner-q6b"
+          "generatorSource": "owner-q6b",
+          "generatorNeutralSource": "owner-a6"
         }
       ],
       "powers": [
@@ -13135,6 +13143,11 @@
       "id": "UNG_011",
       "scope": "boss",
       "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_306",
+      "scope": "power-override",
+      "source": "owner-a5"
     }
   ],
   "provisional": [],
@@ -13255,6 +13268,8 @@
     "owner-q1c": "owner 2026-12-07 Q1: a regular boss's Health is 10 x its round (the Rastakhan's Rumble rule: round 1 10 ... round 7 70), Heroic the same as Normal; the Plague Lords (300, persistent) and Tekahn keep their own rules. A Beautiful Oasis prints 30 and takes its round's value (50 at level 5, 60 at level 6), flagged",
     "owner-q7c": "owner 2026-12-07 Q7: VIP Membership's Gold is 6 on the first tavern visit and 7 on the second (+4 over the 2 / 3 of a plain visit)",
     "owner-q4c": "owner 2026-12-07 Q4 follow-up: Gorebite's Normal pool at level 3 draws 19 cards, the 19 copies his 10-card pool holds under O16 (Ixlid is Legendary): the copy rule wins over the level size 20; flagged",
-    "owner-q14c": "owner 2026-12-07 Q14: Jythiros of Questions is in (the owner's 'No' to 'he stays out'): Chapter III level 5, his gold form at level 6 (one form per boss, DAL Q5), built per plan Task 18"
+    "owner-q14c": "owner 2026-12-07 Q14: Jythiros of Questions is in (the owner's 'No' to 'he stays out'): Chapter III level 5, his gold form at level 6 (one form per boss, DAL Q5), built per plan Task 18",
+    "owner-a5": "owner 2026-12-07 A5: Stolen Titan Secrets (ULDA_306): any power the player takes lasts for the rest of the run, boss Hero Powers included; the run player's admission check is lifted for this path only (an owner-ruled lift, as the 2026-12-04 lifts)",
+    "owner-a6": "owner 2026-12-07 A6: the Random deck adds neutral cards to the explorer's two classes (the project generator at the starter size 10, its per-class split over the two classes and neutral)"
   }
 }

@@ -429,7 +429,8 @@ internal sealed class RetailRun
             var shared = Shared.Data.FindDeck(deck.Generator) ?? throw new ArgumentException("The deck " + deckId + " names no shared generator " + deck.Generator + ".", nameof(deckId));
             var sharedRow = Shared.Data.FindClass(shared.Class) ?? Shared.Data.FindClass(row.Class)
                 ?? throw new ArgumentException("The shared deck " + shared.Id + " has no class row.", nameof(deckId));
-            cards = Shared.GenerateStarter(sharedRow, shared, seed);
+            // Owner 2026-12-07 A6: the Tombs' Random deck adds neutral cards (GeneratorNeutral) to the explorer's two classes.
+            cards = Shared.GenerateStarter(sharedRow, shared, seed, deck.GeneratorNeutral);
         }
         else cards = new List<string>(deck.Cards);
         var s = new RetailRunState
@@ -1475,7 +1476,7 @@ internal sealed class RetailRun
             s.Phase = RetailPhase.Lost;
             return notes;
         }
-        notes.AddRange(ApplyMatchResult(s, result));
+        notes.AddRange(ApplyMatchResult(s, result, null, null, PowerOverrideLifted));
         // Commander Bolan's quest completed (his fight won): his reward offer comes before the round's picks.
         bool bolan = IsBolan(CurrentBoss(s));
         s.Wins++;
@@ -1493,7 +1494,7 @@ internal sealed class RetailRun
     {
         s.Phase = RetailPhase.PreMatch;
         if (outcome == DungeonRunOutcome.Fault) return notes;
-        notes.AddRange(Data.Tavern != null && IsTombsTavern(Data.Tavern) ? ApplyTavernResult(s, result) : ApplyMatchResult(s, result));
+        notes.AddRange(Data.Tavern != null && IsTombsTavern(Data.Tavern) ? ApplyTavernResult(s, result) : ApplyMatchResult(s, result, null, null, PowerOverrideLifted));
         s.TavernsDone.Add(s.Tavern.AfterRound);
         s.Tavern = null;
         return notes;
@@ -1521,18 +1522,22 @@ internal sealed class RetailRun
             for (int i = 0; i < s.Deck.Count; i++) if (kept.Contains(s.Deck[i])) keep.Add(i);
         }
         IReadOnlyList<string> DeckAt(int index) => hs != null && index >= 0 && index < hs.Decks.Count ? hs.Decks[index] : null;
-        return ApplyMatchResult(s, result, DeckAt, keep);
+        return ApplyMatchResult(s, result, DeckAt, keep, PowerOverrideLifted);
     }
 
     /// <summary>
     /// The Hearthstone's escape (ULDA_111, F37444; plan Task 8): the card's slot leaves the run deck (with its mods), the round's boss is
     /// replaced by a new uniform draw from the same level pool without the run's bosses (stream <see cref="BossStream"/>, the round, 1),
-    /// and a tavern visit follows. The wins do not change; the fight's bonuses are spent.
+    /// and a tavern visit follows. The wins do not change; the fight's bonuses are spent. An escape from a Plague Lord fight (owner
+    /// 2026-12-07 A4, review M5) keeps the round's Plague Lord, opens no tavern visit and keeps the Gnomebliterator's bank; its Health
+    /// is stored as a concession's (<see cref="PlagueResultFor"/>).
     /// </summary>
     private List<string> RecordEscape(RetailRunState s, RunMatchEnd end, List<string> notes)
     {
         ClearRestart(s);
-        SpendFightBonuses(s, DungeonRunOutcome.Win, end);
+        bool lord = IsPlagueLord(CurrentBoss(s));
+        if (lord) s.NextFight = null;
+        else SpendFightBonuses(s, DungeonRunOutcome.Win, end);
         int slot = s.Deck.IndexOf(RunMatchEnds.Hearthstone);
         if (slot >= 0)
         {
@@ -1540,6 +1545,11 @@ internal sealed class RetailRun
             if (refused != null) notes.Add("escape edit refused: " + refused);
         }
         else notes.Add("escape: the run deck holds no " + RunMatchEnds.Hearthstone);
+        if (lord)
+        {
+            s.Phase = RetailPhase.PreMatch;
+            return notes;
+        }
         var ch = Data.ChapterAt(s.Chapter);
         int round = Round(s);
         if (ch != null && ch.Levels.TryGetValue(round, out var level))
@@ -1569,14 +1579,16 @@ internal sealed class RetailRun
 
     /// <summary>
     /// What a Plague Lord fight's end reports for the Health store (plan Task 10; call before <see cref="RecordOutcome"/>): a win, or
-    /// a loss / concede / turn limit with the boss's Health left (at least 1); null for a tie (reading R8), a fault, a restart, an
-    /// escape, the finale (W: nothing is stored) and every other fight.
+    /// a loss / concede / turn limit with the boss's Health left (at least 1), and a Hearthstone escape as a concede (owner 2026-12-07
+    /// A4: the Plague Lord keeps its current Health); null for a tie (reading R8), a fault, a restart, the finale (W: nothing is
+    /// stored) and every other fight.
     /// </summary>
     internal RetailPlagueResult PlagueResultFor(RetailRunState s, DungeonRunOutcome outcome, RunMatchEnd end)
     {
         if (s == null || s.Phase != RetailPhase.InMatch || s.Tavern != null || !s.Active || IsFinale(s) || !IsPlagueLord(CurrentBoss(s))) return null;
-        if (outcome == DungeonRunOutcome.Tie || outcome == DungeonRunOutcome.Fault || end != null && (end.Restarted && outcome != DungeonRunOutcome.Concede || end.Escaped)) return null;
-        if (end != null && end.NoLoss) outcome = DungeonRunOutcome.Win;
+        if (outcome == DungeonRunOutcome.Tie || outcome == DungeonRunOutcome.Fault || end != null && end.Restarted && outcome != DungeonRunOutcome.Concede) return null;
+        if (end != null && end.Escaped) outcome = DungeonRunOutcome.Concede;
+        else if (end != null && end.NoLoss) outcome = DungeonRunOutcome.Win;
         var r = new RetailPlagueResult { Chapter = s.Chapter, Heroic = s.Heroic, Explorer = s.Class, Outcome = outcome };
         if (outcome != DungeonRunOutcome.Win) r.HealthLeft = Math.Max(1, end?.BossRemainingHealth ?? PlagueHealthOf(s));
         return r;
@@ -1626,16 +1638,28 @@ internal sealed class RetailRun
     /// "this run" records, owner 2026-12-06) are appended first, by the same order, and move with their cards through the edits.
     /// A power override (ULDA_306 Stolen Titan Secrets, a Tombs treasure) becomes the run's power under the combined mode's rule
     /// (<see cref="DungeonRun.PowerOverrideError"/>: a scripted hero power the admission table admits for the run player; a boss
-    /// power is refused and kept for its own fight only). A next-fight bonus outside the Tombs tavern is refused.
+    /// power is refused and kept for its own fight only), unless the adventure lifts that rule (<see cref="PowerOverrideLifted"/>,
+    /// the Tombs: any scripted hero power, boss powers included). A next-fight bonus outside the Tombs tavern is refused.
     /// </summary>
-    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result) => ApplyMatchResult(s, result, null, null);
+    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result) => ApplyMatchResult(s, result, null, null, false);
+
+    /// <summary>
+    /// Whether the data lifts the player admission check of ULDA_306 Stolen Titan Secrets' copied power ("admissionLifts" scope
+    /// "power-override"; owner 2026-12-07 A5: any power the player takes lasts the rest of the run, boss Hero Powers included).
+    /// </summary>
+    internal bool PowerOverrideLifted => Data.AdmissionLifts.Any(l => l.Scope == RetailAdventureData.LiftPowerOverride && l.Id == StolenTitanSecrets);
+
+    /// <summary>ULDA_306 Stolen Titan Secrets, the treasure whose copied power becomes the run's (RunMatchResult.PowerOverride).</summary>
+    internal const string StolenTitanSecrets = "ULDA_306";
 
     /// <summary>
     /// <see cref="ApplyMatchResult(RetailRunState, RunMatchResult)"/> with the Tombs tavern's ops (<paramref name="deckAt"/> non-null:
     /// <see cref="ApplyTavernResult"/>): power, next-fight and replace-deck (the deck at an index, keeping <paramref name="keep"/>).
     /// Without <paramref name="deckAt"/> those ops are refused with the rest of the edits (no other adventure makes them).
+    /// <paramref name="powerOverrideLifted"/>: <see cref="PowerOverrideLifted"/>.
     /// </summary>
-    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result, Func<int, IReadOnlyList<string>> deckAt, ICollection<int> keep)
+    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result, Func<int, IReadOnlyList<string>> deckAt, ICollection<int> keep,
+        bool powerOverrideLifted)
     {
         var notes = new List<string>();
         if (result == null || result.IsEmpty) return notes;
@@ -1659,7 +1683,7 @@ internal sealed class RetailRun
         if (result.HealthBonus != 0) s.HealthBonus += result.HealthBonus;
         if (result.PowerOverride != null)
         {
-            string refusedPower = DungeonRun.PowerOverrideError(result.PowerOverride);
+            string refusedPower = DungeonRun.PowerOverrideError(result.PowerOverride, powerOverrideLifted);
             if (refusedPower == null) s.Power = result.PowerOverride;
             else notes.Add("power override refused: " + refusedPower);
         }

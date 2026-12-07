@@ -20,7 +20,8 @@ using static Core2026Proof;
 // Group "tombs-plague-lords" (Task 4, E4): the retail Plague Lord phases (RunForm.DrawFirst, DrawTo, HoldOnSet;
 // RunMatchPlan.BossFormStart with BossHealth, NoTurnLimit), TP1-TP8, with forms built from uld-v1.json's phases.
 // Group "tombs-finale" (Task 4, E5): the Tombs finale relay (RunMatchPlan.RelayChoice, RelayChooseFirst, RelayDrawToFull,
-// RelayLossSources), TF1-TF7; TF8 Heroic Tekahn's phase powers (RunForm.PowerCost, RunMatchPlan.BossHeroPowerCost; owner Q15).
+// RelayLossSources), TF1-TF7 (TF3b, owner A3: a death on its own turn ends that turn); TF8 Heroic Tekahn's phase powers
+// (RunForm.PowerCost, RunMatchPlan.BossHeroPowerCost; owner Q15).
 // Group "tombs-tavern" (Task 6, E6, E7): Bazaar Bob's tavern cards and their run edits (RunTavern's Tombs fields, the RunEdit ops
 // power, next-fight and replace-deck), TT0-TT10.
 // Group "tombs-counters" (Task 7, E9): the six Tombs run counters (RunCounters.TombsNames, readings R9), TC0-TC8.
@@ -590,6 +591,18 @@ internal static partial class TombsRetailProof
             var used = DungeonRunSetup.Harvest(g).HeroesUsed;
             Check(used.SequenceEqual(new[] { ex[0].Hero, elise.Hero }), "heroes used " + string.Join(",", used));
             Check(Same(EncounterRules.RelayRemaining(player), ex.Where(e => e.Hero != ex[0].Hero && e.Hero != elise.Hero).Select(e => e.Hero)), "remaining " + string.Join(",", EncounterRules.RelayRemaining(player)));
+        });
+        Case("TF3b an explorer killed on the run player's own turn is held and that turn ends at once (owner 2026-12-07 A3)", () =>
+        {
+            var g = Finale();
+            var player = g.Player1;
+            Check(g.CurrentPlayer == player, "not the run player's turn");
+            player.Hero.Damage = player.Hero.BaseHealth - 3;
+            PlayFrom(g, InHand(player, "CS2_062")); // Hellfire: 3 damage to every character
+            Check(g.State == State.RUNNING && player.Hero.Health == 1 && player.Hero.IsImmune && player[EncounterRules.RelayPending] == 1 && g.CurrentPlayer == g.Player2,
+                "held " + player.Hero.Health + ", pending " + player[EncounterRules.RelayPending] + ", current " + (g.CurrentPlayer == player ? "player" : "boss"));
+            End(g);
+            Check(g.CurrentPlayer == player && Offered(player).Count == ex.Count - 1, "offer at the next turn start " + string.Join(",", Offered(player)));
         });
         Case("TF4 a Soul Pyre death with explorers left loses the game", () =>
         {

@@ -15,7 +15,7 @@ using static Core2026Proof;
 // TJ3 a right guess counters the boss's card whatever its type (spell, minion, weapon, hero, location): the Mana is spent and
 //     nothing of the card resolves; a wrong guess changes nothing, and the next riddle clears the guess;
 // TJ4 the shown cards stay playable (the wiki: the boss need not play one), and the offer reads the Cost with its modifiers and
-//     the Mana after Overload;
+//     the Mana after Overload, and shows that Cost on its copies (owner 2026-12-07 A7);
 // TJ5 games of Jythiros's Normal deck with LocalBot on both sides, the riddle answered off turn as the run harness does, end
 //     without a fault.
 internal static partial class TombsRetailProof
@@ -186,6 +186,9 @@ internal static partial class TombsRetailProof
             var offers = Offers(g);
             Check(offers.Select(o => o.Names).SequenceEqual(new[] { boss.HandZone[1].Id, boss.HandZone[2].Id, boss.HandZone[3].Id }),
                 "offers " + string.Join(",", offers.Select(o => o.Card + "=" + o.Names)));
+            var shown = g.Player1.Choice.Choices.Select(id => (IPlayable)g.IdEntityDic[id]).ToList();
+            Check(shown.All(o => o.Cost == ((IPlayable)g.IdEntityDic[o[GameTag.TAG_SCRIPT_DATA_NUM_1]]).Cost) && shown[1].Cost == 2,
+                "A7: the copies show " + string.Join(",", shown.Select(o => o.Card.Id + "@" + o.Cost)));
         });
         Case("TJ5 games against Jythiros's Normal deck, LocalBot on both sides, the riddle answered off turn: no fault", () =>
         {

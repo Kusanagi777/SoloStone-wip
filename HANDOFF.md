@@ -1000,8 +1000,9 @@ Plan `docs/superpowers/plans/2026-12-06-tombs-of-terror-retail.md`; client map
 2026-12-06 (Q2, the sourced part of Q3, Q5, Q10-Q13, card backs 178/179 by convention), readings R1-R11 (confirmed
 2026-12-07), the second batch of 2026-12-07 (Q3 Heroic 300 per mode and chapter, Q4 the owner's pool lists, Q6, Q7 as the
 Heist, Q8 uniform, Q9 buckets.json, Q15 the Normal 67p1/67p2 at cost 0) and the third batch of 2026-12-07 (Q1, VIP Gold,
-Q14 Jythiros in, Gorebite 19). The Heist and general rulings carry over (R11). Data `data/retail-adventures/uld-v1.json`
-(both modes, every value with its source, no open value left); suites `verify/suites/adv/c-retail-uld` (RU1-RU8, 132
+Q14 Jythiros in, Gorebite 19) and the fourth batch of 2026-12-07 (A3-A7, below). The Heist and general rulings carry over
+(R11). Data `data/retail-adventures/uld-v1.json`
+(both modes, every value with its source, no open value left); suites `verify/suites/adv/c-retail-uld` (RU1-RU9, 137
 checks, run entry 82, build entry 102) and `c-retail-uld-run` (the fair AI, modes finale / plague / runs / decks / ties,
 build entry 103, built only); engine-proof groups tombs-heroic-powers, tombs-plague-lords, tombs-finale, tombs-tavern,
 tombs-counters, tombs-jythiros.
@@ -1032,29 +1033,23 @@ SoloStone readings and flags (in the data, `"flag": "soloStone"` where data):
 - Flex-plosion halves a Plague Lord (250 -> 125, the card text and the engine's FlexHalfDown; the plan's "250 to 50" was
   wrong) and the wiki's "set" rule holds its phase (review M4).
 - Card backs 178 Titanic Tasks / 179 Tomb Invader by id convention, unconfirmed (as Heist Q10).
-- Jythiros (chunk 7's choices, unsourced, none contradicts a source): the riddle offers the hand cards he can pay for
-  this turn (cost modifiers and Overload counted; none, no riddle); the guess lasts until his next riddle; a guessed
-  weapon, hero or location is set aside with no triggers (spell: countered; minion: as Counter); the offered copies show
-  printed costs; shown cards stay playable (wiki over research); the wiki's "near the end can show an already played
-  card" is not built; his extra row's tier 3 / midrange is a SoloStone choice; the off-turn riddle goes to the human
-  through `Player1.Choice` (Plague of Madness precedent). The wiki note that after Chapter III he appears in any completed
-  chapter is NOT built.
+- Jythiros (owner A7 of the fourth batch, below, over chunk 7's choices): the riddle offers the hand cards he can pay for
+  this turn, the drawn card included (cost modifiers and Overload counted; none, no riddle), each shown at that effective
+  Cost; it does not force a play (shown cards stay playable); the guess lasts until his next riddle; a right guess is
+  countered whatever its type (Mana spent, nothing resolves; a spell as Counterspell, a minion as the engine's Counter, a
+  weapon, hero or location, which the engine has no counter for, leaves for the set-aside zone at once, no "when played"
+  triggers); his extra row's tier 3 / midrange is a SoloStone choice; the off-turn riddle goes to the human through
+  `Player1.Choice` (Plague of Madness precedent). NOT built (A7): showing an already played card near the end of a battle,
+  the "any completed chapter after Chapter III" note, the replay of played cards.
 - The 10 cards of Jythiros's Heroic list that the combined mode refuses for a boss (8 player treasures, ULD_003,
-  GILA_826) are lifted under the 2026-12-04 lift ruling ("retail list cards ... lifted for this adventure's bosses"); the
-  owner should confirm it covers the new boss. Jythiros stays rejected in the combined mode (c-enc-21 S7).
+  GILA_826) are lifted under the 2026-12-04 lift ruling; the owner supplied the list (A7), which settles it. Jythiros stays
+  rejected in the combined mode (c-enc-21 S7).
 - Driver readings (ULD map): the client shows the chapter book, then the explorer tray, then the playmat loadout
   (signature, Hero Power, deck); Chapter V starts from the book through the existing FindGame prefix (no new Harmony
   patch); FINAL_BOSS_HEALTH (439) as a list per chapter, index chapter - 1 (provisional, as the DAL wing index).
 
-Owner questions found (kept as built; answers wanted):
-- Review I2 (PLAUSIBLE): an explorer that dies on its own turn by a non-Soul Pyre source is held Immune at 1 Health and
-  can still play, attack and use its power for the rest of that turn; the replacement comes at its next turn start (W).
-  What a dead explorer may do in between is unsourced.
-- Review M5: a Hearthstone escape from a Plague Lord fight stores no Health, spends the Gnomebliterator bank, keeps the
-  round's boss and opens a third tavern visit (Gold index clamped). Unsourced.
-- Jythiros: the "any completed chapter after Chapter III" note; the lift ruling for his Heroic list.
-- Q6 says "(and neutral)", but the shared random-dual generator draws only the two classes' cards (as the Heist's); not
-  changed (shared data).
+Owner questions found (kept as built; answers wanted; I2, M5, Q6's neutral cards, the Jythiros lift ruling and ULDA_306's
+boss powers were answered by the fourth batch, below):
 - Q9 bucket weighting: the Heist's synergy weighting (DAL Q11 by R11); the owner's text does not say.
 - Balance: the fair AI lost every finale and nearly every Plague Lord fight with starter decks (chunk 4).
 
@@ -1106,11 +1101,36 @@ Close-out (Task 19, 2026-12-07; review 0 Critical, 2 Important, 7 Minor; not pus
 Items the close-out found (kept for the owner):
 - c-enc-16 P13 fails on the branch base already: DAL's `QuestBossPending` (32651, 3.11's O6 revised) is the private tag
   c-enc-16 pins as family 16's unused reserved tag. Not this branch's; renumber the tag or re-word the pin.
-- ULDA_306 Stolen Titan Secrets keeps a copied power for the rest of the run only when the admission table admits it for
-  the run player (`DungeonRun.PowerOverrideError`, the combined mode's rule); a boss power is refused and lasts its own
-  fight. The card says "for the rest of this run": the owner may want boss powers kept.
+- (Answered by A5, below.) ULDA_306 Stolen Titan Secrets kept a copied power for the rest of the run only when the
+  admission table admits it for the run player (`DungeonRun.PowerOverrideError`, the combined mode's rule); a boss power
+  was refused and lasted its own fight.
 
-Baseline to record with the owner's yes: c-retail-uld, entry 82, 132/0, from run 2 on the final engine (run 1 = run 2).
+Fourth batch (owner 2026-12-07 A3-A7, after the close-out; commit `fix(adventures): Tombs owner answers A3-A7`):
+- A3 (review I2): an explorer that dies on the run player's own turn ends that turn at once
+  (`EncounterRules.ResolveRelayChoice` -> `AutoPlayRules.RequestTurnEnd`, the Slice and Dice turn end; it waits for the
+  action and an open choice to finish). A death in the run player's turn start (its triggers or draw), before its actions,
+  is replaced at that turn start as before. Pins: engine-proof TF3b, c-retail-uld RU9.1.
+- A4 (review M5): a Hearthstone escape from a Plague Lord fight stores the Plague Lord's Health as a concession does (per
+  mode and chapter), keeps the Gnomebliterator's bank, keeps the round's Plague Lord and opens no tavern visit; Tea Time's
+  next-fight bonus is still spent (as built). Pin RU9.2.
+- A5: ULDA_306 keeps any copied power for the rest of the run, boss Hero Powers included: an owner-ruled lift in
+  uld-v1.json `admissionLifts` (`ULDA_306`, scope `power-override`, source `owner-a5`) skips only the player admission
+  check of that override (`RetailRun.PowerOverrideLifted`; the scripted / hero-power checks stay; the combined mode and the
+  Heist keep their rule). Pin RU9.3; c-retail-uld-run treats a refused override as a failure and notes each kept one.
+- A6: the Random deck (`generatorNeutral`, source `owner-a6`) adds neutral cards: the shared generator over the
+  explorer's two classes and NEUTRAL, its per-group split (3 + 3 + 4 of the starter size 10); the Heist's Random deck is
+  unchanged (class cards only: the ruling's "as the Heist's Random deck does" does not match the Heist, which has no
+  neutral card; owner question). Pins RU4.1 (moved), RU9.4.
+- A7 Jythiros: uld-v1.json's Normal and Heroic lists equal the owner's images 30-31 card for card (no data change), every
+  card scripted; level 5 loses 5 cards seeded per run and round (as built). The riddle's offered copies now show the
+  effective Cost (the filter already used it); a right guess is countered whatever its type (above). Pins RU9.5,
+  engine-proof TJ4. Not built: an already played card shown near the end of a battle, "any completed chapter after
+  Chapter III", the replay of played cards.
+- Moved c-retail-uld lines: RU2.2 (label: the A5 lift is no boss lift), RU4.1 (label: the Random deck's neutral cards);
+  RU9.1-RU9.5 new. c-retail-uld 137/0, run 1 = run 2; c-retail-uld-run N=1 runs and decks (Normal and Heroic) and
+  finale: 0 faults, 0 fallbacks, 0 failed; c-retail-dal 77/0, unchanged against its baseline.
+
+Baseline to record with the owner's yes: c-retail-uld, entry 82, from run 2 after the fourth batch (above).
 The O4 lines above stay unrecorded.
 
 Not run here (client tier, the owner's PC): native-match with R7 and live mouse drags of a tavern card, the relay choice

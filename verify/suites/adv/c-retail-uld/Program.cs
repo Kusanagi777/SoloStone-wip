@@ -18,6 +18,8 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RU6  picks, the tie, Plague Lord results and tavern edits (Task 10; RU6.10 is c-retail-dal's own run)
 //   RU7  progress: Plague Lord Health, unlocks, signatures, the anomaly and the rewards (Task 11; RU7.14 is in tests/progression)
 //   RU8  the save-key projection and the driver's decisions (Chunk 5, Task 14; RU8.8's line comparison is the other suites' own)
+//   RU9  the owner's fourth batch (2026-12-07, A3-A7): the relay turn end, the Plague Lord escape, ULDA_306's lift, the Random
+//        deck's neutral cards and Jythiros's lists and riddle
 // No owner question is open since the third batch of answers (2026-12-07: Q1 the boss Health 10 x round, VIP Gold 6 / 7, Gorebite's
 // Normal level 3 19, Jythiros in); a check that needs another value switches it on a parsed copy of the data, never in the file.
 var shared = Sched9.Load();
@@ -74,13 +76,13 @@ Guard("RU1", () =>
     }
 
     // RU1.3 four decks per explorer in sort order, BossWins 0 / 8 / 16 / 24; the Random deck is the explorer's shared random-dual
-    // generator (owner 2026-12-07 Q6: the project generator at starter size over the explorer's two classes).
+    // generator (owner 2026-12-07 Q6: the project generator at starter size over the explorer's two classes; A6: and neutral).
     var randomGenerators = new Dictionary<string, string> { ["MAGE"] = "tombs_reno_random", ["PALADIN"] = "tombs_finley_random", ["DRUID"] = "tombs_elise_random", ["HUNTER"] = "tombs_brann_random" };
     foreach (var c in d.Classes)
     {
         var dk = c.Decks.OrderBy(x => x.Sort).ToList();
         Check("RU1.3 " + c.Class + " decks", dk.Count == 4 && dk.Select(x => x.BossWins).SequenceEqual(new[] { 0, 8, 16, 24 }) && dk.Take(3).All(x => x.Cards.Count > 0)
-            && dk[3].Cards.Count == 0 && dk[3].Generator == randomGenerators[c.Class] && dk[3].GeneratorValue?.IsOpen != true
+            && dk[3].Cards.Count == 0 && dk[3].Generator == randomGenerators[c.Class] && dk[3].GeneratorValue?.IsOpen != true && dk[3].GeneratorNeutral
             && shared.FindDeck(dk[3].Generator)?.IsGenerated == true, Seq(dk.Select(x => x.DeckId)) + " " + dk[3].Generator);
     }
 
@@ -238,7 +240,8 @@ Guard("RU2", () =>
         }
     }
     used.UnionWith(d.Heroic.BossPowers.Values);
-    var lifts = d.AdmissionLifts.Select(l => l.Id).ToList();
+    // The A5 lift (owner 2026-12-07: ULDA_306's copied power, scope "power-override") is no boss lift: RU9.3 checks it.
+    var lifts = d.AdmissionLifts.Where(l => l.Scope != RetailAdventureData.LiftPowerOverride).Select(l => l.Id).ToList();
     var unused = lifts.Where(id => !used.Contains(id)).ToList();
     var bare = Load();
     bare.AdmissionLifts.Clear();
@@ -246,10 +249,12 @@ Guard("RU2", () =>
         .Select(e => System.Text.RegularExpressions.Regex.Match(e, @": (\S+) is not admitted for a boss ")).Where(m => m.Success).Select(m => m.Groups[1].Value)
         .Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
     var root = JsonDocument.Parse(uldJson).RootElement;
-    bool sourced = root.GetProperty("admissionLifts").EnumerateArray().All(l => l.GetProperty("source").GetString() == "owner-lifts")
+    bool sourced = root.GetProperty("admissionLifts").EnumerateArray().Where(l => l.GetProperty("scope").GetString() != RetailAdventureData.LiftPowerOverride)
+            .All(l => l.GetProperty("source").GetString() == "owner-lifts")
         && root.GetProperty("sources").GetProperty("owner-lifts").GetString().StartsWith("owner 2026-12-04: boss decks restored to the retail lists", StringComparison.Ordinal);
-    Check("RU2.2 every admission lift is a boss lift, sourced to the owner's ruling of 2026-12-04, used by the boss content and needed (exactly the cards the combined mode's table refuses for a boss)",
-        unused.Count == 0 && sourced && d.AdmissionLifts.All(l => l.Scope == RetailAdventureData.LiftBoss) && lifts.Distinct().Count() == lifts.Count
+    Check("RU2.2 every admission lift but A5's power-override lift is a boss lift, sourced to the owner's ruling of 2026-12-04, used by the boss content and needed (exactly the cards the combined mode's table refuses for a boss)",
+        unused.Count == 0 && sourced && d.AdmissionLifts.All(l => l.Scope == RetailAdventureData.LiftBoss || l.Scope == RetailAdventureData.LiftPowerOverride)
+            && d.AdmissionLifts.Count(l => l.Scope == RetailAdventureData.LiftPowerOverride) == 1 && lifts.Distinct().Count() == lifts.Count
             && refused.SequenceEqual(lifts.OrderBy(x => x, StringComparer.Ordinal)),
         "unused " + Seq(unused) + "; refused without lifts " + Seq(refused) + "; lifted " + Seq(lifts));
 
@@ -426,12 +431,13 @@ Guard("RU4", () =>
         () => { r.NewTombsRun("DRUID", 1, DeckN(d, "DRUID", 0), "ULDA_Reno_HP1", Sig0(d, "DRUID"), false, null, 1); return false; },
         () => { r.NewTombsRun("DRUID", 1, DeckN(d, "DRUID", 0), null, Sig0(d, "MAGE"), false, null, 1); return false; },
     }.All(f => { try { return f(); } catch (ArgumentException) { return true; } });
-    // The Random deck (owner 2026-12-07 Q6): the shared generator's 10 cards of the explorer's two classes, then the signature.
-    var druidClasses = Row(d, "DRUID").AllClasses;
+    // The Random deck (owner 2026-12-07 Q6, A6): the shared generator's 10 cards of the explorer's two classes and neutral, then the
+    // signature (RU9.4 checks the split).
+    var druidClasses = Row(d, "DRUID").AllClasses.Append("NEUTRAL").ToList();
     bool randomOk = random.Deck.Count == RetailAdventureValidator.ClassDeckSize + 1 && random.Deck.Last() == Sig0(d, "DRUID")
         && random.Deck.Take(RetailAdventureValidator.ClassDeckSize).All(id => druidClasses.Contains(SabberStoneCore.Model.Cards.FromId(id).Class.ToString()))
         && r.Blocked(random) != "Q6" && r.Unplayable(random) == null && Seq(Tombs(r, deck: 3).Deck) == Seq(random.Deck);
-    Check("RU4.1 NewTombsRun per explorer, chapter, deck, power and signature: hero, power, the deck's cards in order as Starter, the signature last; the Random deck is the generator's 10 Druid and Priest cards (the same seed the same deck), not Blocked \"Q6\"; an unknown deck, power or signature throws",
+    Check("RU4.1 NewTombsRun per explorer, chapter, deck, power and signature: hero, power, the deck's cards in order as Starter, the signature last; the Random deck is the generator's 10 Druid, Priest and neutral cards (the same seed the same deck), not Blocked \"Q6\"; an unknown deck, power or signature throws",
         bad.Count == 0 && randomOk && throwsBad, string.Join(" | ", bad.Take(4)) + "; random " + Seq(random.Deck) + "/" + r.Blocked(random));
 
     // RU4.2 bosses: 8 distinct, each from its round's level, every pool boss drawn somewhere (Jythiros in III/5 and III/6, owner Q14);
@@ -1204,6 +1210,175 @@ Guard("RU8", () =>
     var dk = RetailKeys.Server(dr, null, new RetailProgress(), Db, 5, true);
     Check("RU8.8 the Heist's no-run keys have no signature subkey, 443 or FINAL_BOSS_HEALTH list",
         !dk.Any(k => k.Id >= 486 && k.Id <= 493 || k.Subkey == RetailKeys.SelectedLoadoutTreasure || k.Subkey == RetailKeys.FinalBossHealth), Text(dk.Where(k => k.Id > 400)));
+});
+
+// ------------------------------------------------------------ RU9 the owner's fourth batch (2026-12-07, A3-A7)
+// RU9.1 A3: an explorer that dies on its own turn ends that turn at once. RU9.2 A4: a Hearthstone escape from a Plague Lord fight
+// stores its Health, keeps the Gnomebliterator's bank and opens no tavern visit. RU9.3 A5: Stolen Titan Secrets keeps any copied
+// power for the run (the owner-ruled "power-override" lift). RU9.4 A6: the Random deck adds neutral cards. RU9.5 A7: Jythiros's
+// lists are the owner's, his level-5 deck loses 5 seeded cards, the riddle shows the Cost with modifiers and counters a right guess.
+SabberStoneCore.Model.Game RU9Game(RunMatchPlan plan, int seed)
+{
+    var cfg = new SabberStoneCore.Config.GameConfig { RandomSeed = seed, Shuffle = true, SkipMulligan = false, History = false, Logging = false,
+        FormatType = SabberStoneCore.Enums.FormatType.FT_WILD };
+    DungeonRunSetup.Configure(cfg, plan);
+    var g = new SabberStoneCore.Model.Game(cfg);
+    g.StartGame();
+    DungeonRunSetup.ApplyAfterStart(g, plan);
+    foreach (var c in new[] { g.Player1, g.Player2 })
+        if (c.Choice?.ChoiceType == SabberStoneCore.Enums.ChoiceType.MULLIGAN) g.Process(SabberStoneCore.Tasks.PlayerTasks.ChooseTask.Mulligan(c, new List<int>()));
+    if (g.Step != SabberStoneCore.Enums.Step.MAIN_ACTION) g.MainBegin();
+    return g;
+}
+SabberStoneCore.Model.Entities.IPlayable RU9InHand(SabberStoneCore.Model.Entities.Controller c, string id)
+{
+    if (c.HandZone.IsFull) c.SetasideZone.Add(c.HandZone.Remove(c.HandZone[0]));
+    var e = SabberStoneCore.Model.Entities.Entity.FromCard(c, SabberStoneCore.Model.Cards.FromId(id));
+    SabberStoneCore.Actions.Generic.AddHandPhase.Invoke(c, e);
+    c.Game.DeathProcessingAndAuraUpdate();
+    return e;
+}
+bool RU9Play(SabberStoneCore.Model.Game g, SabberStoneCore.Model.Entities.IPlayable card)
+{
+    var task = g.CurrentPlayer.Options().FirstOrDefault(t => t.PlayerTaskType == SabberStoneCore.Tasks.PlayerTasks.PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id);
+    return task != null && g.Process(task);
+}
+bool RU9End(SabberStoneCore.Model.Game g) => g.Process(SabberStoneCore.Tasks.PlayerTasks.EndTurnTask.Any(g.CurrentPlayer));
+
+Guard("RU9", () =>
+{
+    var r = Rules();
+    var d = r.Data;
+
+    // RU9.1 A3 (review I2): the finale, Elise first; on her own turn her Hellfire takes her from 3 Health to 0.
+    var fs = r.NewFinaleRun(false, "DRUID", null, 3);
+    var fg = RU9Game(r.BuildPlan(fs), RetailRun.MatchSeed(fs));
+    var p1 = fg.Player1;
+    bool ownTurn = fg.CurrentPlayer == p1 && p1.Hero.Card.Id == "ULDA_Elise";
+    p1.Hero.Damage = p1.Hero.BaseHealth - 3;
+    p1.BaseMana = 10; p1.UsedMana = 0; p1.TemporaryMana = 0; p1.OverloadLocked = 0;
+    var fire = RU9InHand(p1, "CS2_062");
+    bool played = RU9Play(fg, fire);
+    bool held = fg.State == SabberStoneCore.Enums.State.RUNNING && p1[SabberStoneCore.Actions.EncounterRules.RelayPending] == 1 && p1.Hero.Health == 1 && p1.Hero.IsImmune
+        && p1.Hero.Card.Id == "ULDA_Elise";
+    bool ended = fg.CurrentPlayer == fg.Player2;
+    bool offered = ended && RU9End(fg) && fg.CurrentPlayer == p1 && p1.Choice != null;
+    Check("RU9.1 A3: an explorer that dies on its own turn (Elise's Hellfire at 3 Health) is held and the run player's turn ends at once; the replacement is offered at its next turn start",
+        ownTurn && played && held && ended && offered,
+        "own turn " + ownTurn + ", played " + played + ", held " + held + ", current " + (fg.CurrentPlayer == p1 ? "player" : "boss") + ", offered " + offered);
+
+    // RU9.2 A4 (review M5): an escape from Vesh at 140 Health with 20 Gnomebliterator damage banked and the Hearthstone in the deck.
+    var rec = new RetailAdventureRecord { Adventure = d.Id, Mode = 5, Progress = new RetailProgress() };
+    var es = AtPlagueLord(r);
+    es.Deck.Add(RunMatchEnds.Hearthstone);
+    es.PlagueBank = 20;
+    rec.Run = es;
+    RetailProgressRules.StageIfDue(r, es, rec.Progress);
+    string lord = es.Bosses[7];
+    int deckBefore = es.Deck.Count;
+    bool allowed = r.BuildPlan(es).EscapeAllowed;
+    r.BeginMatch(es);
+    var ef = RetailProgressRules.RecordFight(r, rec, DungeonRunOutcome.Win, null, End(140, escaped: true), "u", rec.Progress);
+    var ep = r.BuildPlan(es);
+    Check("RU9.2 A4: a Hearthstone escape from a Plague Lord fight stores its Health (140, as a concede), keeps the Gnomebliterator's 20 banked, opens no tavern visit and keeps the round's Plague Lord; the next plan has 140, the bank and no escape",
+        allowed && ef.Notes.Count == 0 && ef.Plague?.Outcome == DungeonRunOutcome.Concede && ef.Plague.HealthLeft == 140 && rec.Progress.PlagueHealth.Single(h => h.Chapter == 1).Health == 140
+            && es.PlagueLordHealth == 140 && es.PlagueBank == 20 && es.Tavern == null && es.Wins == 7 && es.Bosses[7] == lord && es.Phase == RetailPhase.PreMatch
+            && !es.Deck.Contains(RunMatchEnds.Hearthstone) && es.Deck.Count == deckBefore - 1 && !ef.RunEnded && rec.Progress.PlagueWins.Count == 0
+            && ep.BossHealth == 140 && ep.BossFormStart == 1 && ep.BossCarriedDamage == 20 && !ep.EscapeAllowed,
+        Seq(ef.Notes) + "; stored " + Seq(rec.Progress.PlagueHealth.Select(h => h.Chapter + ":" + h.Health)) + "; bank " + es.PlagueBank + "; tavern " + (es.Tavern != null) + "; plan " + ep.BossHealth + "/" + ep.BossCarriedDamage);
+
+    // RU9.3 A5: the data's power-override lift, then a won round whose ULDA_306 copied a boss power the player admission refuses.
+    var lift = d.AdmissionLifts.Where(l => l.Scope == RetailAdventureData.LiftPowerOverride).ToList();
+    string bossPower = shared.Bosses.Select(b => b.Power).Concat(d.Heroic.BossPowers.Values).Where(id => id != null).Distinct().OrderBy(id => id, StringComparer.Ordinal)
+        .FirstOrDefault(id => (DungeonRun.PowerOverrideError(id) ?? "").Contains("is not admitted for the run player") && DungeonRun.PowerOverrideError(id, true) == null);
+    var ws = Tombs(r, seed: 5);
+    r.BeginMatch(ws);
+    var wres = new RunMatchResult { PowerOverride = bossPower };
+    var wn = r.RecordOutcome(ws, DungeonRunOutcome.Win, wres);
+    var wprobe = ws.ShallowCopy();
+    wprobe.Phase = RetailPhase.PreMatch;
+    var wp = r.BuildPlan(wprobe);
+    var dalRun = new RetailRun(RetailAdventureData.Parse(R("retail-adventures/dal-v1.json"), bucketsJson), new DungeonRun(shared));
+    var dn = RetailRun.ApplyMatchResult(new RetailRunState { Deck = new List<string>() }, new RunMatchResult { PowerOverride = bossPower });
+    bool smoke = false;
+    if (bossPower != null) { var wg = RU9Game(wp, RetailRun.MatchSeed(wprobe)); smoke = wg.Player1.Hero.HeroPower.Card.Id == DungeonRunSetup.PowerCardId(bossPower); }
+    Check("RU9.3 A5: one power-override lift (ULDA_306, owner 2026-12-07 A5); a boss power the player admission refuses becomes the run's power for the rest of the run (the next plan and game have it); without the lift (the Heist, the static rule) it is still refused; a non-power is still refused",
+        lift.Count == 1 && lift[0].Id == RetailRun.StolenTitanSecrets && d.Sources[lift[0].Source].StartsWith("owner 2026-12-07 A5", StringComparison.Ordinal)
+            && r.PowerOverrideLifted && !dalRun.PowerOverrideLifted && bossPower != null && wn.Count == 0 && ws.Power == bossPower && wp.PlayerHeroPowerId == DungeonRunSetup.PlanPower(bossPower, ws.Passives)
+            && smoke && dn.Count == 1 && dn[0].StartsWith("power override refused: ", StringComparison.Ordinal) && DungeonRun.PowerOverrideError("CS2_029", true) != null,
+        bossPower + "; notes " + Seq(wn) + "; power " + ws.Power + "; static " + Seq(dn));
+
+    // RU9.4 A6: every explorer's Random deck over seeds 1-50: 3 of its first class, 3 of its second, 4 neutral, distinct, repeatable;
+    // the Heist's Random deck keeps its class-only cards.
+    var r4 = new List<string>();
+    int neutrals = 0;
+    foreach (var row in d.Classes)
+    {
+        var rd = row.Decks.OrderBy(x => x.Sort).Last();
+        for (long seed = 1; seed <= 50; seed++)
+        {
+            var cards = Tombs(r, row.Class, seed: seed, deck: 3).Deck.Take(RetailAdventureValidator.ClassDeckSize).ToList();
+            var cls = cards.Select(id => SabberStoneCore.Model.Cards.FromId(id).Class.ToString()).ToList();
+            bool ok = rd.GeneratorNeutral && cards.Count == 10 && cards.Distinct().Count() == 10 && cls.Take(3).All(c => c == row.AllClasses[0])
+                && cls.Skip(3).Take(3).All(c => c == row.AllClasses[1]) && cls.Skip(6).All(c => c == "NEUTRAL")
+                && Seq(Tombs(r, row.Class, seed: seed, deck: 3).Deck) == Seq(Tombs(r, row.Class, seed: seed, deck: 3).Deck);
+            if (!ok) r4.Add(row.Class + " seed " + seed + ": " + Seq(cards) + " " + Seq(cls));
+            neutrals += cls.Count(c => c == "NEUTRAL");
+        }
+    }
+    var dalData = dalRun.Data;
+    var dalRow = dalData.Classes.First(c => c.Decks.Any(x => x.Generator != null));
+    var dalDeck = dalRow.Decks.First(x => x.Generator != null);
+    var heist = dalRun.NewHeistRun(dalRow.Class, 1, dalDeck.DeckId, dalRow.Powers.Count > 0 ? dalRow.Powers[0].Power : dalRow.Power, false, null, 7);
+    bool heistOk = !dalDeck.GeneratorNeutral && heist.Deck.All(id => SabberStoneCore.Model.Cards.FromId(id).Class.ToString() == dalRow.Class);
+    Check("RU9.4 A6: each explorer's Random deck (generatorNeutral, owner-a6) is 3 cards of its first class, 3 of its second and 4 neutral, distinct and the same for the same seed (seeds 1-50); the Heist's Random deck is still its class's cards only",
+        r4.Count == 0 && neutrals == 4 * 50 * 4 && heistOk && d.Sources["owner-a6"].StartsWith("owner 2026-12-07 A6", StringComparison.Ordinal),
+        string.Join(" | ", r4.Take(3)) + "; Heist " + dalRow.Class + " " + Seq(heist.Deck));
+
+    // RU9.5 A7: Jythiros's lists against the owner's transcription of images 30 and 31 (the wiki), level 5 and the riddle.
+    var jy = d.LevelDecks["ulda_58_jythiros"];
+    string[] ownerNormal = { "DAL_354", "AT_037", "ULD_134", "ULD_430", "KAR_076", "DAL_578", "ULD_216", "UNG_015", "ULD_268", "DAL_721", "ULD_186",
+        "DAL_415", "KAR_073", "ULD_158", "ULD_161", "ULD_195", "ULD_708", "ULD_206", "ULD_271", "ULD_003", "EX1_007", "BOT_700", "CFM_621", "GVG_096",
+        "BOT_548", "ULD_208", "GVG_110", "ULD_178", "ULD_177", "ULD_193" };
+    string[] ownerHeroic = { "KARA_00_07", "ULDA_113", "LOOTA_826", "ULDA_407", "GILA_854", "KARA_13_12H", "DALA_705", "ULDA_036", "LOEA_01H", "LOOTA_806",
+        "LOOTA_838", "DALA_712", "ULDA_403", "ULDA_043", "GILA_826", "CFM_308", "UNG_027", "ULD_216", "OG_229", "LOOT_415", "ULD_003", "CFM_621", "EX1_558",
+        "FP1_030", "EX1_016", "GVG_110", "ULD_178", "EX1_298", "EX1_561", "ULD_721" };
+    bool listsOk = jy.Normal.Select(c => c.Id).SequenceEqual(ownerNormal) && jy.Heroic.Select(c => c.Id).SequenceEqual(ownerHeroic)
+        && jy.Normal.Concat(jy.Heroic).All(c => c.Count == 1) && jy.ListLevel == 6 && jy.BelowLevelRemove == 5
+        && ownerNormal.Concat(ownerHeroic).All(id => SabberStoneCore.Model.Cards.FromId(id).Implemented);
+    // A Chapter III run with Jythiros in round 5: its 25 cards are the same for the same run (a retry), another run's differ.
+    var j5 = Enumerable.Range(1, 400).Select(x => Tombs(r, chapter: 3, seed: x)).Where(x => x.Bosses[4] == "ulda_58_jythiros").Take(2).ToList();
+    foreach (var x in j5) x.Wins = 4;
+    var deckA = j5.Count == 2 ? r.BossDeckFor(j5[0]) : null;
+    bool level5 = deckA != null && deckA.Count == 25 && deckA.SequenceEqual(r.BossDeckFor(j5[0])) && !deckA.SequenceEqual(r.BossDeckFor(j5[1]))
+        && deckA.All(ownerNormal.Contains);
+    // The riddle in that run's real plan: the boss gets 10 Mana and a hand card made 2 cheaper; then the run player ends its turn.
+    string riddle = "no run";
+    if (j5.Count == 2)
+    {
+        var jp = r.BuildPlan(j5[0]);
+        var jg = RU9Game(jp, RetailRun.MatchSeed(j5[0]));
+        var boss = jg.Player2;
+        foreach (var x in boss.HandZone.ToArray()) boss.SetasideZone.Add(boss.HandZone.Remove(x));
+        var yeti = RU9InHand(boss, "CS2_182");
+        var cheap = RU9InHand(boss, "CS2_182");
+        SabberStoneCore.Actions.Generic.AddEnchantmentBlock(jg, SabberStoneCore.Model.Cards.FromId("ULDA_BOSS_43e1"), boss.Hero, cheap);
+        boss.BaseMana = 9; boss.UsedMana = 0; boss.TemporaryMana = 0; boss.OverloadLocked = 0; boss.OverloadOwed = 0;
+        bool endOk = RU9End(jg);
+        var offers = jg.Player1.Choice?.Choices.Select(id => (SabberStoneCore.Model.Entities.IPlayable)jg.IdEntityDic[id]).ToList() ?? new List<SabberStoneCore.Model.Entities.IPlayable>();
+        var hand = offers.Select(o => (SabberStoneCore.Model.Entities.IPlayable)jg.IdEntityDic[o[SabberStoneCore.Enums.GameTag.TAG_SCRIPT_DATA_NUM_1]]).ToList();
+        bool costs = offers.Count > 0 && offers.Zip(hand, (o, h) => o.Cost == h.Cost).All(x => x) && cheap.Cost == 2 && offers.Any(o => o.Cost == 2 && o.Card.Id == "CS2_182");
+        // The run player guesses the plain Yeti; the boss plays it: countered (Mana spent, never on the board).
+        var decision = jg.GetPendingDecisions().FirstOrDefault(x => x.ControllerId == jg.Player1.Id);
+        int pick = offers.FirstOrDefault(o => o[SabberStoneCore.Enums.GameTag.TAG_SCRIPT_DATA_NUM_1] == yeti.Id)?.Id ?? 0;
+        bool answered = decision != null && pick != 0 && jg.TryAnswer(new SabberStoneCore.Model.Decisions.DecisionAnswer(decision.Id, decision.ControllerId, new[] { pick }), out _);
+        int board = boss.BoardZone.Count, mana = boss.RemainingMana;
+        bool countered = answered && RU9Play(jg, yeti) && boss.BoardZone.Count == board && boss.RemainingMana == mana - 4 && yeti.Zone == boss.SetasideZone;
+        riddle = (endOk && costs && countered ? "ok" : "bad") + ": offers " + Seq(offers.Select(o => o.Card.Id + "@" + o.Cost)) + ", hand " + Seq(hand.Select(h => h.Card.Id + "@" + h.Cost))
+            + ", answered " + answered + ", countered " + countered;
+    }
+    Check("RU9.5 A7: Jythiros's Normal and Heroic lists are the owner's 30 singles (images 30-31), each card scripted, for level 6; at level 5 a run's deck loses 5 seeded cards (the same run the same 25, another run others); the riddle shows each card's Cost with its modifiers and counters a right guess (a minion: Mana spent, not summoned)",
+        listsOk && level5 && riddle.StartsWith("ok", StringComparison.Ordinal), "lists " + listsOk + (listsOk ? "" : " (unscripted " + Seq(ownerNormal.Concat(ownerHeroic).Where(id => !SabberStoneCore.Model.Cards.FromId(id).Implemented)) + ")") + ", level 5 " + level5 + " (" + j5.Count + " runs); riddle " + riddle);
 });
 
 Console.WriteLine("SUMMARY " + passes + " passed, " + failures + " failed");

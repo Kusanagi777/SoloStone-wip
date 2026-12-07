@@ -410,11 +410,14 @@ internal sealed partial class DungeonRun
     /// distinct cards from <see cref="GeneratorPool"/>, each class's pool in ordinal order and seeded-shuffled on
     /// <see cref="GeneratorStream"/>; "random-dual" takes half from each of the row's two classes (the primary first). Throws
     /// <see cref="InvalidOperationException"/> when a pool is too small (the validator checks it at load).
+    /// <paramref name="neutral"/> (the retail Tombs' Random deck, owner 2026-12-07 A6; false everywhere else) adds neutral cards as
+    /// a last group after the classes (<see cref="GeneratorPool"/> of NEUTRAL): an equal share each, the last group the rest.
     /// </summary>
-    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed)
+    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed, bool neutral = false)
     {
         int size = Rules.StarterSize;
         var classes = deck.Generator == DungeonRunStarterDeck.GeneratorRandomDual ? cls.ClassSet.ToList() : new List<string> { cls.ClassSet[0] };
+        if (neutral) classes.Add("NEUTRAL");
         var cards = new List<string>();
         for (int c = 0; c < classes.Count; c++)
         {
@@ -1084,14 +1087,17 @@ internal sealed partial class DungeonRun
     /// Why a won fight's hero power override (ULDA_306 Stolen Titan Secrets copies the boss's power) cannot be the run player's
     /// power for the rest of the run, or null when it can: it must be a scripted hero power card that the admission table admits
     /// for the run player (a boss power is boss content; one the table rejects for the player never becomes the run's).
+    /// <paramref name="admissionLifted"/> (the retail Tombs' owner-ruled lift, owner 2026-12-07 A5: any power ULDA_306 copies lasts
+    /// the rest of the run, boss powers included) skips the admission table; the other checks stay.
     /// </summary>
-    internal static string PowerOverrideError(string powerId)
+    internal static string PowerOverrideError(string powerId, bool admissionLifted = false)
     {
         SabberStoneCore.Model.Card card;
         try { card = Cards.FromId(DungeonRunSetup.PowerCardId(powerId)); } catch { card = null; }
         if (card == null) return powerId + " is not in the card data";
         if (card.Type != SabberStoneCore.Enums.CardType.HERO_POWER) return powerId + " is not a hero power";
         if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) return powerId + " is not scripted";
+        if (admissionLifted) return null;
         var verdict = DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Player, null);
         return verdict.Admitted ? null : powerId + " is not admitted for the run player (" + verdict.Family + ")";
     }
