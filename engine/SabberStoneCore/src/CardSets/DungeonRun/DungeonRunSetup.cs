@@ -102,6 +102,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IList<RunForm> BossForms { get; set; }
 		/// <summary>The form the boss starts in (persistent boss damage carried into a later phase); 0 on every other fight.</summary>
 		public int BossFormStart { get; set; }
+		/// <summary>
+		/// The boss's starting hero power's cost, set on its entity after the start (the retail Tombs' Heroic Tekahn: the Normal phase
+		/// powers at cost 0, owner 2026-12-07 Q15); null, the default, keeps the card's cost.
+		/// </summary>
+		public int? BossHeroPowerCost { get; set; }
 		/// <summary>Damage the boss starts with (persistent boss damage, ULDA_115's 10); at least 1 Health is always left.</summary>
 		public int BossCarriedDamage { get; set; }
 		/// <summary>Damage the run hero starts with (ULDA_720 Battle Scars); at least 1 Health is always left.</summary>
@@ -395,6 +400,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// the new deck after the draws.
 		/// </summary>
 		public bool HoldOnSet { get; set; }
+		/// <summary>The form's hero power cost, set on the new power's entity when the form is entered (Heroic Tekahn, Q15); null keeps the card's.</summary>
+		public int? PowerCost { get; set; }
 	}
 
 	/// <summary>An encounter's start block (encounters-v1.json "start"); it lands after both mulligans (EncounterRules.ResolveStart).</summary>
@@ -783,6 +790,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			foreach (string rule in plan.GlobalRules ?? new List<string>()) DungeonRunGlobalRules.Apply(game, rule);
 			if (plan.BossFormStart > 0 || plan.BossCarriedDamage > 0 || plan.PlayerCarriedDamage > 0)
 				EncounterRules.ApplyCarried(game, plan.BossFormStart, plan.BossCarriedDamage, plan.PlayerCarriedDamage);
+			if (plan.BossHeroPowerCost.HasValue) game.Player2.Hero.HeroPower.Cost = plan.BossHeroPowerCost.Value;
 			// A named run hero with a Start of Game effect (phase 6 F3: Darius Crowley's Cannons, GILA_600h): the hero is marked
 			// as a pending Start of Game source, which StartOfGameRules.Resolve runs after both mulligans, as retail does.
 			if (DungeonRunContent.TryGet(player.Hero.Card.Id, out RunContent hero) && hero.Kind == RunContentKind.Hero

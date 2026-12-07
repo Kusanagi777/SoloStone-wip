@@ -67,6 +67,12 @@ public sealed class RetailTavernVisit
     public List<string> HostMinions = new List<string>();
     public List<int> PlayerSlots = new List<int>();
     public List<string> Hand = new List<string>();
+    /// <summary>
+    /// The Bombastic Deck House Special gives at this visit (the Tombs, owner 2026-12-07 Q8: uniform over the four, drawn with the
+    /// visit when the card is dealt); -1 none.
+    /// </summary>
+    [XmlAttribute] public int HouseSpecialDeck = -1;
+    public bool ShouldSerializeHouseSpecialDeck() => HouseSpecialDeck >= 0;
 }
 
 /// <summary>The next boss fight's bonus (ULDA_504 Tea Time): extra empty Mana Crystals at the start and extra opening-hand cards.</summary>
@@ -333,7 +339,7 @@ internal sealed class RetailRun
         return bosses;
     }
 
-    // A boss the chapter holds out of a level until the owner rules (uld-v1.json "held": Jythiros, Q14).
+    // A boss the chapter holds out of a level (uld-v1.json "held": Jythiros, out by the owner's ruling 2026-12-07 Q14).
     private static bool HeldAt(RetailChapter ch, string id, int round) => ch.Held.Any(h => h.Boss == id && (h.Levels.Count == 0 || h.Levels.Contains(round)));
 
     // ------------------------------------------------------------------ the retail Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail)
@@ -464,18 +470,25 @@ internal sealed class RetailRun
 
     /// <summary>
     /// The open owner question that stops <paramref name="s"/>'s next step (plan Global Constraints, Task 8), or null: "Q6" a run of a
-    /// Random deck while its composition is open; "Q7" a pending tavern visit while the deal is open; "Q9" a pending bundle while the
-    /// loot pools are open; "Q15" a Heroic finale while Tekahn's Heroic powers are open; "Q3" a Heroic Plague Lord fight while the
-    /// Heroic start (or the per-mode switch) is open; "Q1" a regular boss fight while the mode's Health table is open; "Q4" a boss whose
-    /// deck has no size (<see cref="DeckBlock"/>). The run is kept; the driver refuses Play with the question. Null for an ended run and
-    /// for every run of data without open values.
+    /// Random deck while its composition is open; "Q7" a pending tavern visit while the deal is open, or a VIP Membership visit while
+    /// its Gold is open (the Tombs after the owner's 2026-12-07 answers); "Q9" a pending bundle while the loot pools are open; "Q15" a
+    /// Heroic finale while Tekahn's Heroic powers are open; "Q3" a Heroic Plague Lord fight while the Heroic start (or the per-mode
+    /// switch) is open; "Q1" a regular boss fight while the mode's Health table is open; "Q4" a boss whose deck has no size at the
+    /// level and mode (<see cref="DeckBlock"/>: Gorebite's Normal level 3). The run is kept; the driver refuses Play with the question.
+    /// Null for an ended run and for every run of data without open values.
     /// </summary>
     internal string Blocked(RetailRunState s)
     {
         if (s == null || !s.Active || s.Bosses == null || s.Wins < 0 || s.Wins >= s.Bosses.Count) return null;
         var deck = Data.FindClass(s.Class)?.Decks.FirstOrDefault(d => d.DeckId == s.DeckId);
         if (!IsFinale(s) && deck?.GeneratorValue?.IsOpen == true) return deck.GeneratorValue.Open;
-        if (s.Tavern != null) return Data.Tavern?.Deal?.IsOpen == true ? Data.Tavern.Deal.Open : null;
+        if (s.Tavern != null)
+        {
+            if (Data.Tavern?.Deal?.IsOpen == true) return Data.Tavern.Deal.Open;
+            // VIP Membership's Gold (6 or 7) is still open (owner 2026-12-07 Q7): a VIP visit waits for it.
+            var vip = Data.Tavern?.Vip;
+            return vip?.Gold?.IsOpen == true && s.Passives.Contains(vip.Passive) ? vip.Gold.Open : null;
+        }
         if (s.Phase == RetailPhase.Picks) return BundleBlocked(s) ? Data.Loot.Buckets.Open : null;
         string boss = CurrentBoss(s);
         if (IsFinale(s)) return s.Heroic && Data.Finale.HeroicPowers?.IsOpen == true ? Data.Finale.HeroicPowers.Open : null;
@@ -488,7 +501,7 @@ internal sealed class RetailRun
         }
         var table = s.Heroic ? Data.BossHealthTable?.Heroic : Data.BossHealthTable?.Normal;
         if (table?.IsOpen == true) return table.Open;
-        return Data.LevelDecks.TryGetValue(boss, out var ld) ? DeckBlock(ld, Round(s)) : null;
+        return Data.LevelDecks.TryGetValue(boss, out var ld) ? DeckBlock(ld, Round(s), s.Heroic) : null;
     }
 
     // A won round's bundle offer is due (the run is in its picks with nothing else on offer) while the loot pools are open (Q9).
@@ -529,6 +542,9 @@ internal sealed class RetailRun
         foreach (var p in phases)
         {
             var form = new RunForm { Hero = Cards.FromId(p.Hero), Power = Cards.FromId(DungeonRunSetup.PowerCardId(PhasePower(encounter, p, heroic))) };
+            // Tekahn's Heroic phase powers at their ruled cost (owner 2026-12-07 Q15: the Normal phase 1 and 2 powers at 0).
+            if (heroic && Data.Finale != null && encounter == Data.Finale.Encounter && p.HeroicPower == null && Data.Finale.HeroicPowerCosts.TryGetValue(p.Phase, out int cost))
+                form.PowerCost = cost;
             if (p.Phase > 1)
             {
                 form.Health = p.Health;
@@ -617,6 +633,7 @@ internal sealed class RetailRun
         Shared.ApplyBossFields(boss, plan, BossDeckFor(s), null, true, plan.PlayerHero.Id, null);
         plan.BossForms = forms;
         plan.BossFormStart = 0;
+        plan.BossHeroPowerCost = forms[0].PowerCost;
         plan.NoTurnLimit = Data.PlagueLords?.NoTurnLimit ?? true;
         foreach (var row in Data.Classes)
             foreach (string power in unlockedPowers(row.Class) ?? new List<string>())
@@ -844,7 +861,15 @@ internal sealed class RetailRun
         }
         if (d.PoolSizesOpen?.IsOpen == true) return null;
         var sizes = heroic && d.HeroicPoolSizes.Count > 0 ? d.HeroicPoolSizes : d.PoolSizes;
-        if (!d.SizeOverrides.TryGetValue(round, out int want) && !sizes.TryGetValue(round, out want))
+        var openSize = d.OpenSizes.FirstOrDefault(o => o.Round == round && o.Heroic == heroic);
+        int want;
+        if (openSize != null)
+        {
+            // A level and mode whose size is an open value (Gorebite's Normal level 3): no deck until it is filled.
+            if (openSize.Size.IsOpen || openSize.Size.Value == null) return null;
+            want = openSize.Size.Value.Value;
+        }
+        else if (!d.SizeOverrides.TryGetValue(round, out want) && !sizes.TryGetValue(round, out want))
             throw new InvalidDataException("The level deck pool has no size for round " + round + ".");
         bool extended = list.Sum(c => PoolLimit(c, extended: false)) < want;
         var copies = list.ToDictionary(c => c.Id, c => 0, StringComparer.Ordinal);
@@ -922,11 +947,16 @@ internal sealed class RetailRun
         (heroic ? p.Heroic : p.Normal).SelectMany(c => Enumerable.Repeat(c.Id, c.Count)).ToList();
 
     /// <summary>
-    /// The open question that keeps <paramref name="d"/> from having a deck at <paramref name="round"/>: the pool sizes' (Q4)
-    /// while they are an open value, else null.
+    /// The open question that keeps <paramref name="d"/> from having a deck at <paramref name="round"/> in the mode: the pool sizes'
+    /// (Q4) while they are an open value, or the open size of that level and mode ("openSizes"), else null.
     /// </summary>
-    internal static string DeckBlock(RetailLevelDeck d, int round) =>
-        d.Kind == RetailAdventureData.DeckPool && d.PoolSizesOpen?.IsOpen == true ? d.PoolSizesOpen.Open : null;
+    internal static string DeckBlock(RetailLevelDeck d, int round, bool heroic = false)
+    {
+        if (d.Kind != RetailAdventureData.DeckPool) return null;
+        if (d.PoolSizesOpen?.IsOpen == true) return d.PoolSizesOpen.Open;
+        var open = d.OpenSizes.FirstOrDefault(o => o.Round == round && o.Heroic == heroic);
+        return open != null && open.Size.IsOpen ? open.Size.Open : null;
+    }
 
     internal static int PoolLimit(RetailDeckCard c, bool extended) =>
         c.Listed ? c.Count : !extended ? 1 : Cards.FromId(c.Id)?.Rarity == SabberStoneCore.Enums.Rarity.LEGENDARY ? 1 : 2;
@@ -1076,17 +1106,27 @@ internal sealed class RetailRun
         var host = rare ? tron : t.Bob;
         var visit = new RetailTavernVisit { AfterRound = after, Host = host.Hero };
         if (host.Names.Count > 0) visit.Name = host.Names[StableSeed.Index(Seed(1), host.Names.Count)];
-        // The Tombs' deal (Q7: the cards dealt, Bob's minions and the player's placed minions) is open: the visit holds its host and
-        // name only, and Blocked stops it until the owner rules (chunk 6, Task 17, draws the rest).
+        // An open Tombs deal (Q7 before the owner's 2026-12-07 answer) holds the host and name only; Blocked stops the visit.
         if (t.Deal != null && t.Deal.IsOpen) return visit;
-        visit.HostMinions = Sample(rare ? MechPool() : TavernHostPool(s), t.HostBoard, part => Seed(2, part));
-        visit.PlayerSlots = Sample(TavernMinionSlots(s), t.PlayerBoard, part => Seed(3, part));
+        // The Tombs' deal (owner 2026-12-07 Q7, "same as the Heist"): Bob's minions from the explorer's two classes (TombsDiscoverPool
+        // "minion", reading R10), the deal's card count, and with VIP Membership its boards, its hand and its three cards dealable too.
+        bool tombs = t.Deal?.Value != null;
+        bool vip = tombs && t.Vip != null && s.Passives.Contains(t.Vip.Passive);
+        int hostBoard = vip ? t.Vip.HostBoard : t.HostBoard, playerBoard = vip ? t.Vip.PlayerBoard : t.PlayerBoard;
+        int hand = !tombs ? t.Hand : vip ? t.Vip.Hand : t.Deal.Value.CardsDealt;
+        var hostPool = rare ? MechPool() : tombs ? TombsDiscoverPool(s, "minion") : TavernHostPool(s);
+        visit.HostMinions = Sample(hostPool, hostBoard, part => Seed(2, part));
+        visit.PlayerSlots = Sample(TavernMinionSlots(s), playerBoard, part => Seed(3, part));
         bool spell = s.Deck.Any(id => CardOf(id)?.Type == SabberStoneCore.Enums.CardType.SPELL);
-        var dealable = t.Cards.Where(c => c.Needs == null
+        var dealable = t.Cards.Concat(vip ? t.Vip.Cards : Enumerable.Empty<RetailTavernCard>()).Where(c => c.Needs == null
             || c.Needs == RetailAdventureData.NeedsHostMinion && visit.HostMinions.Count > 0
             || c.Needs == RetailAdventureData.NeedsFriendlyMinion && visit.PlayerSlots.Count > 0
             || c.Needs == RetailAdventureData.NeedsDeckSpell && spell).Select(c => c.Id).ToList();
-        visit.Hand = Sample(dealable, t.Hand, part => Seed(4, part));
+        visit.Hand = Sample(dealable, hand, part => Seed(4, part));
+        // House Special's deck (owner 2026-12-07 Q8): uniform over the Bombastic Decks, drawn with the visit when the card is dealt.
+        var hs = t.HouseSpecial;
+        if (hs != null && hs.Choice?.Value == RetailAdventureData.HouseSpecialUniform && hs.Decks.Count > 0 && visit.Hand.Contains(hs.Card))
+            visit.HouseSpecialDeck = StableSeed.Index(Seed(5), hs.Decks.Count);
         return visit;
     }
 
@@ -1193,8 +1233,8 @@ internal sealed class RetailRun
         if (t.HouseSpecial != null)
         {
             tavern.BombasticDecks = t.HouseSpecial.Decks.Select(d => (IList<EngineCard>)d.Select(Cards.FromId).ToList()).ToList();
-            // Q8 (the deck House Special gives) is open: no deck, and the card cannot be played. Chunk 6 (Task 16) maps the answer.
-            tavern.HouseSpecialDeck = -1;
+            // The deck House Special gives (owner 2026-12-07 Q8), drawn with the visit; -1 (none dealt) leaves the card unplayable.
+            tavern.HouseSpecialDeck = s.Tavern?.HouseSpecialDeck ?? -1;
             var keep = new HashSet<string>(StringComparer.Ordinal);
             if (t.HouseSpecial.Keep.Contains(RetailAdventureData.KeepPassive)) keep.UnionWith(s.Passives);
             string twist = Data.ChapterAt(s.Chapter)?.Twist;
@@ -1205,6 +1245,8 @@ internal sealed class RetailRun
         foreach (string pool in t.DiscoverPools.Values.Concat(new[] { RunTavern.PoolTypedMinion }).Distinct(StringComparer.Ordinal))
             pools[pool] = TombsDiscoverPool(s, pool);
         tavern.DiscoverPools = pools;
+        // Brood's refill draws from the pool Bob's minions came from: the explorer's two classes once the deal is ruled (Q7).
+        if (t.Deal?.Value != null) tavern.HostPool = pools.TryGetValue("minion", out var minions) ? minions : TombsDiscoverPool(s, "minion");
     }
 
     private List<string> _typedMinions;

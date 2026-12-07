@@ -161,14 +161,10 @@
           "name": "Random Reno Deck",
           "bossWins": 24,
           "subkey": 98,
-          "generator": {
-            "open": "Q6",
-            "question": "The composition of the Random deck (size, card pool, classes) has no source",
-            "value": null,
-            "source": "owner-q6"
-          },
+          "generator": "tombs_reno_random",
           "cards": [],
-          "source": "client-decks"
+          "source": "client-decks",
+          "generatorSource": "owner-q6b"
         }
       ],
       "powers": [
@@ -340,14 +336,10 @@
           "name": "Random Finley Deck",
           "bossWins": 24,
           "subkey": 82,
-          "generator": {
-            "open": "Q6",
-            "question": "The composition of the Random deck (size, card pool, classes) has no source",
-            "value": null,
-            "source": "owner-q6"
-          },
+          "generator": "tombs_finley_random",
           "cards": [],
-          "source": "client-decks"
+          "source": "client-decks",
+          "generatorSource": "owner-q6b"
         }
       ],
       "powers": [
@@ -519,14 +511,10 @@
           "name": "Random Elise Deck",
           "bossWins": 24,
           "subkey": 86,
-          "generator": {
-            "open": "Q6",
-            "question": "The composition of the Random deck (size, card pool, classes) has no source",
-            "value": null,
-            "source": "owner-q6"
-          },
+          "generator": "tombs_elise_random",
           "cards": [],
-          "source": "client-decks"
+          "source": "client-decks",
+          "generatorSource": "owner-q6b"
         }
       ],
       "powers": [
@@ -698,14 +686,10 @@
           "name": "Random Brann Deck",
           "bossWins": 24,
           "subkey": 96,
-          "generator": {
-            "open": "Q6",
-            "question": "The composition of the Random deck (size, card pool, classes) has no source",
-            "value": null,
-            "source": "owner-q6"
-          },
+          "generator": "tombs_brann_random",
           "cards": [],
-          "source": "client-decks"
+          "source": "client-decks",
+          "generatorSource": "owner-q6b"
         }
       ],
       "powers": [
@@ -989,9 +973,8 @@
             5,
             6
           ],
-          "open": "Q14",
           "source": "w-jythiros",
-          "question": "Jythiros of Questions: in the Chapter III pool at levels 5 and 6 (his Riddle of the Sphinx needs a decision by the non-current player) or out; no source rules it"
+          "heldSource": "owner-q14b"
         }
       ]
     },
@@ -1374,12 +1357,13 @@
     "duplicates": true,
     "source": "w-tot",
     "duplicatesSource": "w-tot",
-    "buckets": {
-      "open": "Q9",
-      "question": "The loot bundle pools and the draw per explorer have no source (the candidate is buckets.json#Tombs of Terror: 88 buckets, 22 per explorer, from the wiki's Card Buckets section)",
-      "value": null,
-      "source": "owner-q9"
-    }
+    "bucketSource": "buckets.json#Tombs of Terror",
+    "weighting": "synergy",
+    "synergyBase": 1,
+    "synergyPerSharedCard": 1,
+    "neutralBuckets": false,
+    "roundScaling": false,
+    "bucketsSource": "owner-q9b"
   },
   "tie": {
     "rule": "retry",
@@ -1489,23 +1473,9 @@
       "ulda_40_icarax"
     ],
     "normalStart": 300,
-    "heroicStart": {
-      "open": "Q3",
-      "question": "Heroic Plague Lord starting Health: no source names it",
-      "value": null,
-      "source": "owner-q3"
-    },
+    "heroicStart": 300,
     "perChapter": true,
-    "perMode": {
-      "open": "Q3",
-      "question": "Whether Plague Lord Health is stored per mode or shared by Normal and Heroic: no source names it",
-      "value": null,
-      "allowed": [
-        true,
-        false
-      ],
-      "source": "owner-q3"
-    },
+    "perMode": true,
     "lossKeepsHealth": true,
     "resetOnDefeat": true,
     "phases": [
@@ -1531,7 +1501,9 @@
     "phasesSource": "owner-q12",
     "lossKeepsHealthSource": "w-plague-lords",
     "resetOnDefeatSource": "owner-q3",
-    "noTurnLimitSource": "w-plague-lords"
+    "noTurnLimitSource": "w-plague-lords",
+    "heroicStartSource": "owner-q3b",
+    "perModeSource": "owner-q3b"
   },
   "finale": {
     "encounter": "ulda_67_tekahn",
@@ -1680,11 +1652,15 @@
       "ULDA_BOSS_67p3"
     ],
     "heroicPowers": {
-      "open": "Q15",
-      "question": "Tekahn's Heroic phase 1 and 2 Hero Powers (Awaken the Flame and Curse of Flame have no card in the client data); phase 3 is ULDA_BOSS_67p3 in both modes",
-      "value": null,
-      "source": "owner-q15"
+      "1": "ULDA_BOSS_67p1",
+      "2": "ULDA_BOSS_67p2",
+      "3": "ULDA_BOSS_67p3"
     },
+    "heroicPowerCosts": {
+      "1": 0,
+      "2": 0
+    },
+    "heroicPowersSource": "owner-q15b",
     "source": "w-plague-lords",
     "explorerHealthSource": "w-plague-lords",
     "shuffleSignaturesSource": "w-plague-lords",
@@ -4339,18 +4315,12 @@
         "FP1_002"
       ],
       "poolSizes": {
-        "open": "Q4",
-        "question": "How many cards skarik draws at each of its levels has no source (the wiki lists the possible cards but no Total)",
-        "value": null,
-        "source": "owner-q4"
+        "1": 10,
+        "2": 15
       },
-      "poolCopies": {
-        "open": "Q4",
-        "question": "Whether skarik may draw copies of a pool card, and how many, has no source",
-        "value": null,
-        "source": "owner-q4"
-      },
-      "source": "w-ulda_23_skarik"
+      "source": "w-ulda_23_skarik",
+      "poolSizesSource": "owner-q4b",
+      "copiesSource": "owner-q4b"
     },
     "ulda_24_palm_tree": {
       "kind": "list",
@@ -9312,18 +9282,12 @@
         "EX1_062"
       ],
       "poolSizes": {
-        "open": "Q4",
-        "question": "How many cards murlocs draws at each of its levels has no source (the wiki lists the possible cards but no Total)",
-        "value": null,
-        "source": "owner-q4"
+        "1": 10,
+        "2": 15
       },
-      "poolCopies": {
-        "open": "Q4",
-        "question": "Whether murlocs may draw copies of a pool card, and how many, has no source",
-        "value": null,
-        "source": "owner-q4"
-      },
-      "source": "w-ulda_55_murlocs"
+      "source": "w-ulda_55_murlocs",
+      "poolSizesSource": "owner-q4b",
+      "copiesSource": "owner-q4b"
     },
     "ulda_56_frog": {
       "kind": "pool",
@@ -12208,18 +12172,31 @@
         "ULD_190"
       ],
       "poolSizes": {
-        "open": "Q4",
-        "question": "How many cards gorebite draws at each of its levels has no source (the wiki lists the possible cards but no Total)",
-        "value": null,
-        "source": "owner-q4"
+        "2": 15
       },
-      "poolCopies": {
-        "open": "Q4",
-        "question": "Whether gorebite may draw copies of a pool card, and how many, has no source",
-        "value": null,
-        "source": "owner-q4"
+      "heroicPoolSizes": {
+        "2": 15,
+        "3": 20
       },
-      "source": "w-ulda_77_gorebite"
+      "openSizes": [
+        {
+          "level": 3,
+          "mode": "normal",
+          "size": {
+            "open": "Q4",
+            "question": "Gorebite's Normal pool size at level 3: the level size is 20 (DAL Q2b), but his 10-card Normal pool holds only 19 copies under O16 (Ixlid is Legendary); 19, or 20 with another copy rule?",
+            "value": null,
+            "allowed": [
+              19,
+              20
+            ],
+            "source": "owner-q4-open"
+          }
+        }
+      ],
+      "source": "w-ulda_77_gorebite",
+      "poolSizesSource": "owner-q4b",
+      "copiesSource": "owner-q4b"
     },
     "ulda_78_octosari": {
       "kind": "list",
@@ -12466,15 +12443,18 @@
       {
         "id": "DALA_902",
         "cost": 0,
+        "needs": "friendly-minion",
         "edit": "dismiss"
       },
       {
         "id": "ULDA_911",
-        "cost": 0
+        "cost": 0,
+        "needs": "deck-spell"
       },
       {
         "id": "DALA_909",
-        "cost": 0
+        "cost": 0,
+        "needs": "friendly-minion"
       },
       {
         "id": "DALA_904",
@@ -12482,7 +12462,8 @@
       },
       {
         "id": "ULDA_912",
-        "cost": 1
+        "cost": 1,
+        "needs": "host-minion"
       },
       {
         "id": "DALA_903",
@@ -12490,11 +12471,13 @@
       },
       {
         "id": "DALA_905",
-        "cost": 1
+        "cost": 1,
+        "needs": "friendly-minion"
       },
       {
         "id": "DALA_906",
-        "cost": 1
+        "cost": 1,
+        "needs": "host-minion"
       },
       {
         "id": "DALA_907",
@@ -12502,27 +12485,33 @@
       },
       {
         "id": "DALA_908",
-        "cost": 1
+        "cost": 1,
+        "needs": "friendly-minion"
       },
       {
         "id": "DALA_910",
-        "cost": 1
+        "cost": 1,
+        "needs": "friendly-minion"
       },
       {
         "id": "DALA_913",
-        "cost": 1
+        "cost": 1,
+        "needs": "friendly-minion"
       },
       {
         "id": "DALA_914",
-        "cost": 1
+        "cost": 1,
+        "needs": "deck-spell"
       },
       {
         "id": "ULDA_601",
-        "cost": 0
+        "cost": 0,
+        "needs": "friendly-minion"
       },
       {
         "id": "ULDA_604",
-        "cost": 0
+        "cost": 0,
+        "needs": "host-minion"
       },
       {
         "id": "ULDA_038",
@@ -12531,7 +12520,8 @@
       },
       {
         "id": "ULDA_605",
-        "cost": 1
+        "cost": 1,
+        "needs": "host-minion"
       },
       {
         "id": "ULDA_603",
@@ -12552,7 +12542,8 @@
       },
       {
         "id": "ULDA_606",
-        "cost": 2
+        "cost": 2,
+        "needs": "friendly-minion"
       }
     ],
     "vip": {
@@ -12727,20 +12718,16 @@
         "twist",
         "passive"
       ],
-      "choice": {
-        "open": "Q8",
-        "question": "Which of the four Bombastic Decks House Special picks (chosen, random or by class) has no source",
-        "value": null,
-        "source": "owner-q8"
-      },
+      "choice": "uniform",
       "source": "w-house-special",
-      "keepSource": "w-house-special"
+      "keepSource": "w-house-special",
+      "choiceSource": "owner-q8b"
     },
     "deal": {
-      "open": "Q7",
-      "question": "The tavern deal: how many and which cards are dealt (3-5, 9 with VIP), Bob's minion pool, which of the player's minions are placed, and what ends a visit have no source",
-      "value": null,
-      "source": "owner-q7"
+      "cardsDealt": 4,
+      "hostPool": "explorer-classes-minion",
+      "playerMinions": "random-deck-minions",
+      "end": "end-turn-or-concede"
     },
     "discoverPools": {
       "ULDA_601": "minion",
@@ -12753,7 +12740,9 @@
     "goldByVisitSource": "w-bob",
     "boardsSource": "w-bob",
     "bobSource": "w-bob",
-    "maxCostSource": "w-bob"
+    "maxCostSource": "w-bob",
+    "dealSource": "owner-q7b",
+    "needsSource": "owner-q7b"
   },
   "counters": {
     "spells-cast": {
@@ -12849,32 +12838,7 @@
       "source": "owner-lifts"
     }
   ],
-  "provisional": [
-    {
-      "path": "rewards.completion",
-      "question": "R1: 'completing a chapter' is read as defeating the chapter's Plague Lord (Tekahn for Chapter V). The client counts a Plague Lord defeat as the class RUN_WINS; HSTD says packs need only the fight. This reading gates Heroic, Chapter V, crowns, the card backs and the Golden Classic. Confirm or correct."
-    },
-    {
-      "path": "rewards.owed",
-      "question": "R2: 3 Saviors of Uldum packs per chapter are owed on the first fight against its final boss, win or loss, on the Normal record only (as DAL Q10's mode). Confirm or correct."
-    },
-    {
-      "path": "plagueLords.phases",
-      "question": "R7: one hit that crosses two thresholds enters each crossed phase in order with both phases' extras, and the Gnomebliterator's banked damage at the fight's start can change the phase, with extras. Confirm or correct."
-    },
-    {
-      "path": "plagueLords.lossKeepsHealth",
-      "question": "R8: a tie against a Plague Lord stores nothing (Health as before the fight); a concede stores the Health left (as a loss). Confirm or correct."
-    },
-    {
-      "path": "counters",
-      "question": "R9: the readings of enemy-hero-damage, weapon-attacks, combos-activated, spell-damage-dealt, one-health-minions-summoned and plague-lord-damage. Confirm or correct."
-    },
-    {
-      "path": "tavern.discoverPools",
-      "question": "R10: Hiring Replacements 'minion' and Study Break 'spell' are the run's draftable cards of the explorer's two classes (as DAL's tavern pools); Friendly Smith 'any class' is every admitted collectible weapon. Party of Four, Do the Math, Explorer Retraining, Tea Time and Work, Work! read as the plan states. Confirm or correct."
-    }
-  ],
+  "provisional": [],
   "sources": {
     "client-adventure": "client ADVENTURE 513 Tombs of Terror (AdventureDbId 513, prefab Card_DungeonCrawl_Boss_ULD) and ADVENTURE_DATA 1197 (modeId 5, gameSaveDataServerKeyId 318 ADVENTURE_DATA_SERVER_ULDUM, gameSaveDataClientKeyId 90 ADVENTURE_DATA_CLIENT_ULDUM, bossCardBackId 178, dungeonCrawlPickHeroFirst 1, dungeonCrawlSelectChapter 1, dungeonCrawlDisplayHeroWinsPerChapter 1, ignoreHeroUnlockRequirement 1, anomalyModeDefaultCardId 58856 ULDA_713) (build 254477, data/dungeon-run/reference/client-tables.json)",
     "client-1248": "client ADVENTURE_DATA 1248 (adventureId 513, modeId 7, gameSaveDataServerKeyId 380 ADVENTURE_DATA_SERVER_ULDUM_HEROIC, gameSaveDataClientKeyId 379 ADVENTURE_DATA_CLIENT_ULDUM_HEROIC, bossCardBackId 179, requirementsDescription: Unlock by completing a Chapter in Normal mode.; anomalyModeDefaultCardId 58856; ADVENTURE_MISSION 409-413 reqProgress 2 on the wing that Normal missions 395 and 405-408 grant)",
@@ -12905,13 +12869,7 @@
     "owner-card-backs": "owner 2026-12-06: card backs 178 Normal / 179 Heroic by id convention, flagged unconfirmed (as Heist Q10)",
     "owner-carried": "owner 2026-12-06 carried over from the Heist rulings: no Coin (the player goes first), a stored run that no longer builds is trashed, one form per boss and no repeats (DAL Q5), tie reshuffle (DAL Q3), offers of three distinct and unowned (DAL Q11), boss lists played whole (DAL O11), counters on the run player's side in every boss fight, ties included (DAL O2)",
     "owner-q1": "owner 2026-12-06 Q1 (open, no source): regular boss Health per level, Normal and Heroic",
-    "owner-q4": "owner 2026-12-06 Q4 (open, no source): draw size and copy rule for Skarik, Water-Toting Murlocs and Gorebite",
-    "owner-q6": "owner 2026-12-06 Q6 (open, no source): the Random deck (ULDA_900-903) composition",
     "owner-q7": "owner 2026-12-06 Q7 (open, no source): the tavern deal",
-    "owner-q8": "owner 2026-12-06 Q8 (open, no source): House Special's deck choice",
-    "owner-q9": "owner 2026-12-06 Q9 (open, no source): loot bundle pools and draw per explorer",
-    "owner-q14": "owner 2026-12-06 Q14 (open, no source): Jythiros in or out",
-    "owner-q15": "owner 2026-12-06 Q15 (open, no source): Tekahn's Heroic phase 1 and 2 Hero Powers",
     "owner-lifts": "owner 2026-12-04: boss decks restored to the retail lists (the px Heroic powers and the retail list cards the combined mode's table refuses for a boss are lifted for this adventure's bosses)",
     "w-ulda_01_cardish": "https://hearthstone.wiki.gg/wiki/Waste_Wanderer_Cardish",
     "w-ulda_02_zafarr": "https://hearthstone.wiki.gg/wiki/Dark_Ritualist_Zafarr",
@@ -12989,6 +12947,15 @@
     "w-ulda_76_tarkus": "https://hearthstone.wiki.gg/wiki/Tarkus",
     "w-ulda_77_gorebite": "https://hearthstone.wiki.gg/wiki/Gorebite",
     "w-ulda_78_octosari": "https://hearthstone.wiki.gg/wiki/Octosari_(boss)",
-    "w-ulda_79_armadillobot": "https://hearthstone.wiki.gg/wiki/Armadillobot"
+    "w-ulda_79_armadillobot": "https://hearthstone.wiki.gg/wiki/Armadillobot",
+    "owner-q3b": "owner 2026-12-07 Q3: Heroic Plague Lords start at 300; Plague Lord Health is stored per mode and per chapter; back to 300 once beaten",
+    "owner-q4b": "owner 2026-12-07 Q4: the wiki pool lists (images 26-28) are the pools; the size is the level's (DAL Q2/O15: level 1 10, level 2 15, level 3 20), copies per DAL O16 (up to 2 of a non-Legendary, 1 of a Legendary)",
+    "owner-q4-open": "owner 2026-12-07 Q4 follow-up (open): Gorebite's Normal pool at level 3 holds 19 copies under O16 (Ixlid is Legendary), fewer than the level size 20",
+    "owner-q6b": "owner 2026-12-07 Q6: the Random deck is the project generator at the starter size (10) over the explorer's two classes, as Heist Q7",
+    "owner-q7b": "owner 2026-12-07 Q7: the tavern deal as the Heist's (Q6 and its implementation): 4 of the player's minions, 4 random minions on Bob's side, the cards dealt as the Heist deals them; VIP Membership 7 minions per side and 9 cards; VIP Gold (6 or 7) still open",
+    "owner-q8b": "owner 2026-12-07 Q8: House Special picks uniformly among the four Bombastic Decks",
+    "owner-q9b": "owner 2026-12-07 Q9: the loot pools are buckets.json 'Tombs of Terror' (88 buckets, 22 per explorer); each bundle is 3 cards drawn at random from one bucket, copies possible, 3 options; no quest is offered automatically; the bucket weighting carries over from the Heist (DAL Q11, R11)",
+    "owner-q14b": "owner 2026-12-07 Q14: Jythiros stays out ('decided', read as the recommendation)",
+    "owner-q15b": "owner 2026-12-07 Q15 (image 29): Tekahn's Heroic phase 1 and 2 Hero Powers are Awaken the Flame and Curse of Flame (the Normal ULDA_BOSS_67p1 and 67p2) at cost 0; phase 3 is Soul Pyre (ULDA_BOSS_67p3)"
   }
 }

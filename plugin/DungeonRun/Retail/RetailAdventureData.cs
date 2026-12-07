@@ -121,7 +121,7 @@ internal sealed class RetailChapter
     internal int Chapter, Wing, Scenario, HeroicScenario, Rounds;
     internal string Name, Twist, Source;
     internal Dictionary<int, List<string>> Levels = new Dictionary<int, List<string>>();
-    /// <summary>Bosses held out of some levels ("held", optional) until the owner rules (Jythiros, Q14).</summary>
+    /// <summary>Bosses held out of some levels ("held", optional): Jythiros, out by the owner's ruling (2026-12-07 Q14).</summary>
     internal List<RetailHeld> Held = new List<RetailHeld>();
     /// <summary>The chapter's last boss ("finalBoss", optional): the level-8 (Chapter V: level-1) encounter.</summary>
     internal string FinalBoss;
@@ -132,7 +132,7 @@ internal sealed class RetailChapter
     internal bool AllowsAnomaly = true;
 }
 
-/// <summary>A boss held out of levels of a chapter ("held[]"): the encounter, its levels and the open question that decides it.</summary>
+/// <summary>A boss held out of levels of a chapter ("held[]"): the encounter, its levels and, until the owner rules, the open question.</summary>
 internal sealed class RetailHeld
 {
     internal string Boss, Open, Source;
@@ -158,10 +158,23 @@ internal sealed class RetailLevelDeck
     /// <summary>The pool sizes and copy rule as open values ("poolSizes" / "poolCopies" written as open values: Q4); null when written plainly.</summary>
     internal RetailOpenValue<Dictionary<int, int>> PoolSizesOpen;
     internal RetailOpenValue<string> PoolCopies;
+    /// <summary>
+    /// One level and mode whose pool size is still an open value ("openSizes", optional): Gorebite's Normal level 3, where the
+    /// owner's level size (20) is more than the pool's copies under O16 allow (19). Its value, once filled, is the size there.
+    /// </summary>
+    internal List<RetailOpenSize> OpenSizes = new List<RetailOpenSize>();
     /// <summary>The level a list is for ("listLevel", optional; 0 none) and the cards it loses one level below ("belowLevelRemove").</summary>
     internal int ListLevel, BelowLevelRemove;
     /// <summary>A Plague Lord's phases ("phases", optional): phases 1-3, each with its hero, power, Health, list and extras.</summary>
     internal List<RetailPhaseDeck> Phases = new List<RetailPhaseDeck>();
+}
+
+/// <summary>A pool's size at one level and mode as an open value ("levelDecks.*.openSizes[]": level, mode "normal" or "heroic", size).</summary>
+internal sealed class RetailOpenSize
+{
+    internal int Round;
+    internal bool Heroic;
+    internal RetailOpenValue<int?> Size;
 }
 
 /// <summary>
@@ -577,6 +590,8 @@ internal sealed class RetailFinale
     internal bool ShuffleSignatures, DrawToFull;
     internal List<string> LossSources = new List<string>();
     internal RetailOpenValue<Dictionary<int, string>> HeroicPowers;
+    /// <summary>The cost of Tekahn's Heroic phase powers ("heroicPowerCosts", optional: phase -&gt; cost; owner 2026-12-07 Q15, phases 1 and 2 at 0).</summary>
+    internal Dictionary<int, int> HeroicPowerCosts = new Dictionary<int, int>();
 }
 
 /// <summary>The regular boss Health per round ("bossHealth" with the rule "table"): Normal and Heroic, each an open value (Q1).</summary>
@@ -631,6 +646,8 @@ internal sealed class RetailAdventureData
     internal const string DeckList = "list", DeckPool = "pool";
     /// <summary>What a tavern card needs at the visit's start to be dealt (<see cref="RetailTavernCard.Needs"/>).</summary>
     internal const string NeedsHostMinion = "host-minion", NeedsFriendlyMinion = "friendly-minion", NeedsDeckSpell = "deck-spell";
+    /// <summary>House Special's deck choice (<see cref="RetailHouseSpecial.Choice"/>): uniform over the four Bombastic Decks (owner 2026-12-07 Q8).</summary>
+    internal const string HouseSpecialUniform = "uniform";
     /// <summary>An owed reward's chapter conditions (<see cref="RetailOwedReward.Condition"/>).</summary>
     internal const string BossWon = "boss-won", AllChaptersWon = "all-chapters-won", OwnedAllChapters = "owned-all-chapters";
     /// <summary>A quest step's side and its random pool.</summary>
@@ -955,6 +972,7 @@ internal sealed class RetailAdventureData
         };
         if (loot.ContainsKey("skipEmptyBucketsSource")) d.Ref("loot.skipEmptyBucketsSource", Text(loot, "skipEmptyBucketsSource", "loot"));
         if (loot.ContainsKey("duplicatesSource")) d.Ref("loot.duplicatesSource", Text(loot, "duplicatesSource", "loot"));
+        if (loot.ContainsKey("bucketsSource")) d.Ref("loot.bucketsSource", Text(loot, "bucketsSource", "loot"));
         if (loot.TryGetValue("titles", out object titles) && titles != null)
         {
             foreach (var pair in Obj(titles, "loot.titles"))
@@ -1173,6 +1191,11 @@ internal sealed class RetailAdventureData
         // A chapter adventure whose bucket pools are open (Tombs of Terror, Q9) names no bucket source: it has no buckets yet.
         if (d.Loot.BucketSource != null) d.Buckets = ParseBuckets(bucketsJson, d.Loot.BucketSource, d.Loot.Titles, d.Loot.SkipEmptyBuckets);
         else if (d.Loot.Buckets == null) throw Bad("loot.bucketSource", "missing");
+        // A dual-class explorer's buckets name both classes ("Mage/Rogue", the Tombs of Terror, owner 2026-12-07 Q9): they are the
+        // buckets of the class row whose classes they name, in order.
+        foreach (var b in d.Buckets)
+            if (b.Class.IndexOf('/') >= 0 && d.FindClass(b.Class) == null)
+                b.Class = d.Classes.FirstOrDefault(c => string.Join("/", c.AllClasses) == b.Class)?.Class ?? b.Class;
         return d;
     }
 
@@ -1281,6 +1304,21 @@ internal sealed class RetailAdventureData
                 }
                 if (row.TryGetValue("poolCopies", out object pc) && pc != null) ld.PoolCopies = OpenOf(d, pc, at + ".poolCopies", (v, a) => v as string ?? throw Bad(a, "expected a string"));
                 if (row.TryGetValue("heroicPoolSizes", out object hps) && hps != null) ld.HeroicPoolSizes = IntMap(hps, at + ".heroicPoolSizes");
+                if (row.ContainsKey("openSizes"))
+                {
+                    int g = 0;
+                    foreach (var os in Rows(row, "openSizes", at))
+                    {
+                        string oat = at + ".openSizes[" + g++ + "]";
+                        string mode = Text(os, "mode", oat);
+                        if (mode != "normal" && mode != "heroic") throw Bad(oat + ".mode", "expected \"normal\" or \"heroic\"");
+                        ld.OpenSizes.Add(new RetailOpenSize
+                        {
+                            Round = Int(os, "level", oat), Heroic = mode == "heroic",
+                            Size = OpenOf<int?>(d, Get(os, "size", oat), oat + ".size", (v, a) => ToInt(v, a)),
+                        });
+                    }
+                }
                 if (row.TryGetValue("sizeOverrides", out object so) && so != null) ld.SizeOverrides = IntMap(so, at + ".sizeOverrides");
                 ld.ListLevel = Int(row, "listLevel", at, 0);
                 ld.BelowLevelRemove = Int(row, "belowLevelRemove", at, 0);
@@ -1430,6 +1468,7 @@ internal sealed class RetailAdventureData
                 }),
             };
             ExtraSources(d, row, at);
+            if (row.TryGetValue("heroicPowerCosts", out object hpc) && hpc != null) f.HeroicPowerCosts = IntMap(hpc, at + ".heroicPowerCosts");
             foreach (var pair in Obj(Get(row, "relayDecks", at), at + ".relayDecks"))
             {
                 if (pair.Key == "source") { d.Ref(at + ".relayDecks", pair.Value as string); continue; }

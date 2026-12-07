@@ -412,6 +412,7 @@ namespace SabberStoneCore.Actions
 			boss.PlayState = PlayState.PLAYING;
 			boss[FormIndex] = index;
 			boss[FormChanges] = boss[FormChanges] + 1;
+			if (form.PowerCost.HasValue) boss.Hero.HeroPower.Cost = form.PowerCost.Value;
 			ActivatePower(boss.Hero.HeroPower);
 			if (form.Deck != null) EnterFormDeck(boss, form, byThreshold);
 		}

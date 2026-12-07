@@ -341,8 +341,11 @@ internal static class RetailAdventureValidator
     internal const int ClassDeckSize = 10;
     /// <summary>The tavern cards: 14 distinct, each costing 0 or 1 Gold (owner 2026-12-05 Q6).</summary>
     internal const int TavernCards = 14;
-    /// <summary>The open owner questions of Tombs of Terror (the rulings of 2026-12-06): an open value names one of these.</summary>
-    internal static readonly HashSet<string> OpenQuestions = new HashSet<string>(StringComparer.Ordinal) { "Q1", "Q3", "Q4", "Q6", "Q7", "Q8", "Q9", "Q14", "Q15" };
+    /// <summary>
+    /// The open owner questions of Tombs of Terror after the answers of 2026-12-07: an open value names one of these (Q1 the boss
+    /// Health, Q4 Gorebite's Normal level-3 size, Q7 VIP Membership's Gold).
+    /// </summary>
+    internal static readonly HashSet<string> OpenQuestions = new HashSet<string>(StringComparer.Ordinal) { "Q1", "Q4", "Q7" };
 
     // The keys of a chapter adventure with a Heroic mode (RetailAdventureData.ParseChapterKeys). An adventure without them
     // gets no error from here.
@@ -422,13 +425,12 @@ internal static class RetailAdventureValidator
                 if (level.Key > OpenRounds && level.Value.Count != 1) errors.Add(lat + ": " + level.Value.Count + " encounters, not the one final boss");
                 foreach (var id in level.Value) { encounter(id, lat); levelBosses.Add(id); }
             }
-            // Held bosses (Tombs of Terror: Jythiros, Q14): in none of the chapter's levels, each with an open question.
+            // Held bosses (Tombs of Terror: Jythiros, held out by the owner's ruling 2026-12-07 Q14): in none of the chapter's levels.
             foreach (var held in c.Held)
             {
                 string hat = at + " held " + held.Boss;
                 if (c.Levels.Values.Any(l => l.Contains(held.Boss))) errors.Add(hat + ": also in a level of the chapter");
                 if (held.Levels.Count == 0 || held.Levels.Any(l => !c.Levels.ContainsKey(l))) errors.Add(hat + ": levels " + string.Join(",", held.Levels) + " are not levels of the chapter");
-                if (held.Open == null) errors.Add(hat + ": held with no open question");
             }
             if (c.FinalBoss != null && (!c.Levels.TryGetValue(c.Rounds, out var last) || last.Count != 1 || last[0] != c.FinalBoss))
                 errors.Add(at + ": final boss " + c.FinalBoss + " is not the one encounter of level " + c.Rounds);
@@ -470,10 +472,24 @@ internal static class RetailAdventureValidator
                         errors.Add(at + ": round " + size.Key + " size " + size.Value + " is not 1 to the " + copies + " copies of the " + mode + " pool");
             }
             if (ld.Value.Kind == RetailAdventureData.DeckList && ld.Value.PoolSizes.Count > 0) errors.Add(at + ": a list with pool sizes");
+            // A level and mode whose size is an open value ("openSizes", Gorebite's Normal level 3) has its size once the owner rules.
+            bool openSize(int round, bool heroic) => ld.Value.OpenSizes.Any(o => o.Round == round && o.Heroic == heroic);
             if (ld.Value.Kind == RetailAdventureData.DeckPool && !(ld.Value.PoolSizesOpen?.IsOpen ?? false))
                 foreach (int round in levels.OrderBy(r => r))
-                    if (!ld.Value.PoolSizes.ContainsKey(round) && !ld.Value.SizeOverrides.ContainsKey(round))
+                {
+                    if (!ld.Value.PoolSizes.ContainsKey(round) && !ld.Value.SizeOverrides.ContainsKey(round) && !openSize(round, false))
                         errors.Add(at + ": a pool with no size for its level " + round);
+                    if (ld.Value.HeroicPoolSizes.Count > 0 && !ld.Value.HeroicPoolSizes.ContainsKey(round) && !ld.Value.SizeOverrides.ContainsKey(round) && !openSize(round, true))
+                        errors.Add(at + ": a pool with no Heroic size for its level " + round);
+                }
+            foreach (var os in ld.Value.OpenSizes)
+            {
+                var list = os.Heroic ? ld.Value.Heroic : ld.Value.Normal;
+                if (ld.Value.Kind != RetailAdventureData.DeckPool) errors.Add(at + ": an open size on a list");
+                else if (!levels.Contains(os.Round)) errors.Add(at + ": an open size for round " + os.Round + ", which is not one of its levels");
+                else if (os.Size.Value is int v && (v <= 0 || v > list.Sum(x => x.Count <= 0 ? 0 : RetailRun.PoolLimit(x, extended: true))))
+                    errors.Add(at + ": " + (os.Heroic ? "Heroic" : "Normal") + " round " + os.Round + " size " + v + " is not 1 to the copies of the pool");
+            }
             foreach (var size in ld.Value.HeroicPoolSizes)
             {
                 if (ld.Value.Kind != RetailAdventureData.DeckPool) errors.Add(at + ": Heroic pool sizes on a list");
@@ -691,6 +707,7 @@ internal static class RetailAdventureValidator
                 foreach (var id in hs.Decks.SelectMany(x => x)) card(id, at + " House Special deck", false);
                 foreach (var k in hs.Keep) if (k != RetailAdventureData.KeepTwist && k != RetailAdventureData.KeepPassive) errors.Add(at + ": House Special keeps " + k);
                 if (hs.Decks.Any(x => x.Count == 0)) errors.Add(at + ": an empty House Special deck");
+                if (hs.Choice?.Value != null && hs.Choice.Value != RetailAdventureData.HouseSpecialUniform) errors.Add(at + ": House Special's choice " + hs.Choice.Value + " is not \"" + RetailAdventureData.HouseSpecialUniform + "\"");
             }
             foreach (int round in t.AfterRounds)
                 if (round < 1 || round >= d.Rounds.Count) errors.Add(at + ": after round " + round + ", which is not between two rounds");

@@ -20,7 +20,7 @@ using static Core2026Proof;
 // Group "tombs-plague-lords" (Task 4, E4): the retail Plague Lord phases (RunForm.DrawFirst, DrawTo, HoldOnSet;
 // RunMatchPlan.BossFormStart with BossHealth, NoTurnLimit), TP1-TP8, with forms built from uld-v1.json's phases.
 // Group "tombs-finale" (Task 4, E5): the Tombs finale relay (RunMatchPlan.RelayChoice, RelayChooseFirst, RelayDrawToFull,
-// RelayLossSources), TF1-TF7.
+// RelayLossSources), TF1-TF7; TF8 Heroic Tekahn's phase powers (RunForm.PowerCost, RunMatchPlan.BossHeroPowerCost; owner Q15).
 // Group "tombs-tavern" (Task 6, E6, E7): Bazaar Bob's tavern cards and their run edits (RunTavern's Tombs fields, the RunEdit ops
 // power, next-fight and replace-deck), TT0-TT10.
 // Group "tombs-counters" (Task 7, E9): the six Tombs run counters (RunCounters.TombsNames, readings R9), TC0-TC8.
@@ -509,6 +509,29 @@ internal static partial class TombsRetailProof
         return StartRun(plan, seed, mulligan);
     }
 
+    // Heroic Tekahn (owner 2026-12-07 Q15): the Heroic phase lists, each phase's power from finale.heroicPowers at its
+    // finale.heroicPowerCosts cost (phases 1 and 2: the Normal powers at 0; phase 3 Soul Pyre); the run player as in Finale().
+    private static Game HeroicFinale(int seed = 7)
+    {
+        var fin = UldData.GetProperty("finale");
+        var powers = fin.GetProperty("heroicPowers").EnumerateObject().ToDictionary(p => int.Parse(p.Name), p => p.Value.GetString());
+        var costs = fin.GetProperty("heroicPowerCosts").EnumerateObject().ToDictionary(p => int.Parse(p.Name), p => p.Value.GetInt32());
+        var phases = Phases("ulda_67_tekahn", true).Select((p, i) => p with { Power = powers[i + 1] }).ToList();
+        var forms = Forms(phases, true);
+        for (int i = 0; i < forms.Count; i++) forms[i].PowerCost = costs.TryGetValue(i + 1, out int c) ? c : null;
+        var ex = Explorers();
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId(ex[0].Hero), PlayerHeroPowerId = ex[0].Powers[0], PlayerHeroHealth = 50, PlayerDeck = ex[0].Deck.Select(Cards.FromId).ToList(),
+            BossHero = Cards.FromId(phases[0].Hero), BossHeroPowerId = phases[0].Power, BossHealth = phases[0].Health, BossHeroPowerCost = forms[0].PowerCost,
+            BossDeck = phases[0].List.Select(Cards.FromId).ToList(), BossForms = forms, NoTurnLimit = true,
+            EncounterId = "ulda_67_tekahn", EncounterDeck = true, NoCoin = true,
+            PlayerRelay = ex.Select(e => new RunFightHero { Hero = Cards.FromId(e.Hero), Power = Cards.FromId(e.Powers[0]), Health = 50, Deck = e.Deck.Select(Cards.FromId).ToList() }).ToList(),
+            RelayChoice = true, RelayDrawToFull = true, RelayLossSources = new List<string> { "ULDA_BOSS_67p3" },
+        };
+        return StartRun(plan, seed, true);
+    }
+
     // The run player's hero takes `amount` damage from the boss's hero on the boss's turn.
     private static void KillOnBossTurn(Game g)
     {
@@ -642,9 +665,28 @@ internal static partial class TombsRetailProof
             Check(g.State == State.RUNNING && g.CurrentPlayer == player && player.Hero.Card.Id == brann.Hero, "after the mulligan: " + g.State);
             Check(DungeonRunSetup.Harvest(g).HeroesUsed.SequenceEqual(new[] { "ULDA_Explorers", brann.Hero }), "heroes used " + string.Join(",", DungeonRunSetup.Harvest(g).HeroesUsed));
         });
+        Case("TF8 Heroic Tekahn: Awaken the Flame and Curse of Flame at cost 0 resolve for his side in phases 1 and 2, Soul Pyre in phase 3", () =>
+        {
+            var g = HeroicFinale();
+            var boss = g.Player2;
+            Check(boss.Hero.HeroPower.Card.Id == "ULDA_BOSS_67p1" && boss.Hero.HeroPower.Cost == 0, "phase 1 power " + boss.Hero.HeroPower.Card.Id + " cost " + boss.Hero.HeroPower.Cost);
+            End(g);
+            var golem = Summon(boss, DungeonRunEncounters.SanctumGolem);
+            Press(g);
+            Check(boss.BoardZone.Any(m => m.Card.Id == DungeonRunEncounters.EnflamedGolem) && !boss.BoardZone.Any(m => m.Card.Id == DungeonRunEncounters.SanctumGolem), "Awaken the Flame did not imbue the golem");
+            End(g);
+            var yeti = Summon(g.Player1, Yeti);
+            Hit(g, 100);
+            Check(boss[EncounterRules.FormIndex] == 1 && boss.Hero.HeroPower.Card.Id == "ULDA_BOSS_67p2" && boss.Hero.HeroPower.Cost == 0, "phase 2 power " + boss.Hero.HeroPower.Card.Id + " cost " + boss.Hero.HeroPower.Cost);
+            End(g);
+            Press(g, yeti);
+            Check((yeti.AppliedEnchantments?.Any(e => e.Card.Id == "ULDA_BOSS_67p2e") ?? false), "Curse of Flame did not curse the minion");
+            Hit(g, 100);
+            Check(boss[EncounterRules.FormIndex] == 2 && boss.Hero.HeroPower.Card.Id == "ULDA_BOSS_67p3", "phase 3 power " + boss.Hero.HeroPower.Card.Id);
+        });
         if (Failures.Count != 0)
             throw new Exception($"Tombs finale: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
-        Console.WriteLine("PASS Tombs finale: Tekahn draws to 9, the relay choice at the turn start (heroes, then powers), the deck and the full hand, Soul Pyre's loss, the last death, the fair AI, the choice before the first mulligan");
+        Console.WriteLine("PASS Tombs finale: Tekahn draws to 9, the relay choice at the turn start (heroes, then powers), the deck and the full hand, Soul Pyre's loss, the last death, the fair AI, the choice before the first mulligan, Heroic Tekahn's powers at cost 0");
     }
 
     // ------------------------------------------------------------------ tombs-tavern (Task 6)

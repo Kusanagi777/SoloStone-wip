@@ -12,13 +12,14 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   RU2  boss content (Chunk 2, Task 3): the data validates with no error, every admission lift is used and needed, and the shared
 //        data and the other retail files keep the branch base's bytes
 //   RU3  boss decks per level, mode and phase (Chunk 2, Task 5): a list is whole but at ListLevel - 1, where it loses
-//        BelowLevelRemove cards; a pool draws its mode's size; the Q4 pools have no deck while Q4 is open; phase lists are whole
+//        BelowLevelRemove cards; a pool draws its mode's size; Gorebite's open Normal level-3 size has no deck; phase lists are whole
 //   RU4  explorer runs, chapter fights and Plague Lord plans (Chunk 4, Task 8)
 //   RU5  the Chapter V finale and the explorer relay (Task 9)
 //   RU6  picks, the tie, Plague Lord results and tavern edits (Task 10; RU6.10 is c-retail-dal's own run)
 //   RU7  progress: Plague Lord Health, unlocks, signatures, the anomaly and the rewards (Task 11; RU7.14 is in tests/progression)
 //   RU8  the save-key projection and the driver's decisions (Chunk 5, Task 14; RU8.8's line comparison is the other suites' own)
-// Open owner questions stay open: a check that needs one answered switches it on a parsed copy of the data, never in the file.
+// Open owner questions stay open (Q1, Gorebite's Normal level-3 size, VIP Gold): a check that needs one answered switches it on a
+// parsed copy of the data, never in the file.
 var shared = Sched9.Load();
 string R(string f) => File.ReadAllText(Path.Combine(VerifyPaths.Data, f));
 string uldJson = R("retail-adventures/uld-v1.json"), bucketsJson = R("dungeon-run/reference/buckets.json");
@@ -72,12 +73,15 @@ Guard("RU1", () =>
             c == null ? "missing" : Seq(c.AllClasses) + "/" + c.GuestHero + "/" + c.BossWinsSubkey + "/" + c.RunWinsSubkey);
     }
 
-    // RU1.3 four decks per explorer in sort order, BossWins 0 / 8 / 16 / 24; the Random deck's generator is open Q6.
+    // RU1.3 four decks per explorer in sort order, BossWins 0 / 8 / 16 / 24; the Random deck is the explorer's shared random-dual
+    // generator (owner 2026-12-07 Q6: the project generator at starter size over the explorer's two classes).
+    var randomGenerators = new Dictionary<string, string> { ["MAGE"] = "tombs_reno_random", ["PALADIN"] = "tombs_finley_random", ["DRUID"] = "tombs_elise_random", ["HUNTER"] = "tombs_brann_random" };
     foreach (var c in d.Classes)
     {
         var dk = c.Decks.OrderBy(x => x.Sort).ToList();
         Check("RU1.3 " + c.Class + " decks", dk.Count == 4 && dk.Select(x => x.BossWins).SequenceEqual(new[] { 0, 8, 16, 24 }) && dk.Take(3).All(x => x.Cards.Count > 0)
-            && dk[3].Cards.Count == 0 && dk[3].Generator == null && dk[3].GeneratorValue != null && dk[3].GeneratorValue.IsOpen && dk[3].GeneratorValue.Open == "Q6", Seq(dk.Select(x => x.DeckId)));
+            && dk[3].Cards.Count == 0 && dk[3].Generator == randomGenerators[c.Class] && dk[3].GeneratorValue?.IsOpen != true
+            && shared.FindDeck(dk[3].Generator)?.IsGenerated == true, Seq(dk.Select(x => x.DeckId)) + " " + dk[3].Generator);
     }
 
     // RU1.4 powers and signatures: six signatures per explorer with sorts 0-5, a Jr -> Sr pair and the upgrade subkeys.
@@ -92,11 +96,11 @@ Guard("RU1", () =>
     }
     Check("RU1.4c upgrade subkeys 490-493 once each", d.Classes.SelectMany(c => c.Signatures).Where(x => x.Upgrade != null).Select(x => x.UpgradeSubkey).OrderBy(x => x).SequenceEqual(new[] { 490, 491, 492, 493 }));
 
-    // RU1.5 five chapters: wings, twists, scenarios, rounds; Jythiros held at III/5 and III/6 with Q14.
+    // RU1.5 five chapters: wings, twists, scenarios, rounds; Jythiros held out of III/5 and III/6 (owner 2026-12-07 Q14: out).
     Check("RU1.5 chapters", d.Chapters.Count == 5 && d.Chapters.Select(c => (c.Chapter, c.Wing, c.Rounds)).SequenceEqual(chapterRows), Seq(d.Chapters.Select(c => c.Wing)));
     Check("RU1.5b twists", d.Chapters.Select(c => c.Twist).SequenceEqual(new[] { "ULDA_801", "ULDA_802", "ULDA_804", "ULDA_803", "ULDA_801" }) && d.Chapters.All(c => c.Scenario > 0), Seq(d.Chapters.Select(c => c.Twist)));
     var c3 = d.ChapterAt(3);
-    Check("RU1.5c Jythiros held", c3.Held.Count == 1 && c3.Held[0].Open == "Q14" && c3.Held[0].Levels.OrderBy(x => x).SequenceEqual(new[] { 5, 6 })
+    Check("RU1.5c Jythiros held", c3.Held.Count == 1 && c3.Held[0].Open == null && c3.Held[0].Levels.OrderBy(x => x).SequenceEqual(new[] { 5, 6 })
         && !d.Chapters.SelectMany(c => c.Levels.Values).SelectMany(x => x).Contains(c3.Held[0].Boss), c3.Held.Count > 0 ? c3.Held[0].Boss : "none");
     Check("RU1.5d Chapter V", d.ChapterAt(5).Gate == RetailAdventureData.GateChaptersCompleted && d.ChapterAt(5).GateChapters.SequenceEqual(new[] { 1, 2, 3, 4 })
         && !d.ChapterAt(5).AllowsAnomaly && d.Chapters.Take(4).All(c => c.AllowsAnomaly) && d.ChapterAt(5).Levels.Count == 1 && d.ChapterAt(5).Levels[1].Count == 1);
@@ -150,15 +154,25 @@ Guard("RU1", () =>
     Check("RU1.9e tavern cards", t.Cards.Count(x => x.Cost == 0) == 6 && t.Cards.Count(x => x.Cost == 1) == 15 && t.Cards.Count(x => x.Cost == 2) == 2, Seq(t.Cards.Select(x => x.Cost)));
     Check("RU1.9f counters", counterIds.All(d.Counters.ContainsKey) && d.Counters.Count == 9);
 
-    // RU1.10 the open values: exactly the owner questions the plan lists, each with a null value.
+    // RU1.10 the open values after the owner's 2026-12-07 answers: Q1's two Health tables, Gorebite's Normal level-3 size (Q4
+    // follow-up: 20 is more than his pool's 19 copies) and VIP Membership's Gold (Q7), each with a null value.
     var open = d.Open.GroupBy(x => x.Value).OrderBy(x => x.Key, StringComparer.Ordinal).Select(g => g.Key + "x" + g.Count()).ToList();
-    Check("RU1.10 open questions", Seq(open) == "Q1x2,Q14x1,Q15x1,Q3x2,Q4x6,Q6x4,Q7x2,Q8x1,Q9x1", Seq(open));
+    Check("RU1.10 open questions", Seq(open) == "Q1x2,Q4x1,Q7x1", Seq(open));
+    Check("RU1.10c open paths", Seq(d.Open.Keys.OrderBy(x => x, StringComparer.Ordinal)) == "bossHealth.heroic,bossHealth.normal,levelDecks.ulda_77_gorebite.openSizes[0].size,tavern.vip.gold",
+        Seq(d.Open.Keys.OrderBy(x => x, StringComparer.Ordinal)));
+    // RU1.10d the answered values (owner 2026-12-07): Q3 Heroic 300 per mode; Q8 uniform; Q9 the 88 buckets, 22 per explorer, by
+    // synergy weight; Q15 Tekahn's Heroic powers 67p1 / 67p2 at 0 and 67p3; the deal (Q7) 4 cards.
+    Check("RU1.10d answered values", d.PlagueLords.HeroicStart.Value == 300 && d.PlagueLords.PerMode.Value == true && t.HouseSpecial.Choice.Value == RetailAdventureData.HouseSpecialUniform
+        && d.Buckets.Count == 88 && d.Classes.All(c => d.BucketsOf(c.Class).Count() == 22) && d.Loot.Weighting == RetailAdventureData.WeightingSynergy && d.Loot.Buckets == null
+        && Seq(d.Finale.HeroicPowers.Value.OrderBy(x => x.Key).Select(x => x.Key + ":" + x.Value)) == "1:ULDA_BOSS_67p1,2:ULDA_BOSS_67p2,3:ULDA_BOSS_67p3"
+        && Seq(d.Finale.HeroicPowerCosts.OrderBy(x => x.Key).Select(x => x.Key + ":" + x.Value)) == "1:0,2:0" && t.Deal.Value?.CardsDealt == 4 && t.Vip.Hand == 9,
+        d.Buckets.Count + " buckets; " + Seq(d.Classes.Select(c => d.BucketsOf(c.Class).Count())));
     Check("RU1.10b open filled", d.OpenFilled.Count == 0);
 
-    // RU1.11 rewards 178 / 179, 5 + 1 owed entries, six provisional readings (pinned).
+    // RU1.11 rewards 178 / 179, 5 + 1 owed entries; no provisional reading (the owner confirmed R1-R11 on 2026-12-07).
     Check("RU1.11 rewards", d.Rewards.CardBack.Id == 178 && d.Heroic.CardBack.Id == 179 && d.Rewards.Owed.Count == 6 && d.Rewards.Owed.Count(o => o.Condition == RetailAdventureData.FinalBossFought) == 5
         && d.Rewards.Owed.All(o => o.Mode == 5) && d.Rewards.CrownPerChapter && d.Rewards.Completion == "plague-lord-defeated");
-    Check("RU1.11b provisional", d.Provisional.Count == 6, d.Provisional.Count + "");
+    Check("RU1.11b provisional", d.Provisional.Count == 0, d.Provisional.Count + "");
 
     // RU1.12 Validate(clientKnows: _ => true) reports no error (Task 3 scripted the px powers and lifted the refused cards: RU2).
     var errors = RetailAdventureValidator.Validate(d, shared, _ => true);
@@ -171,7 +185,8 @@ Guard("RU1", () =>
     string held = c3.Held[0].Boss;
     var d2 = Load(); d2.Chapters[2].Levels[1].Add(held);
     Check("RU1.13b held boss also in a level", RetailAdventureValidator.Validate(d2, shared, _ => true).Any(x => x.Contains("held " + held)));
-    // The first open value of the file is Q6's generator (a string): a value of the wrong type is refused at parse, one of the right type is an error.
+    // The first open value of the file is Q1's Normal Health table (a map): a value of the wrong type is refused at parse, and a
+    // filled open value is an error (the string "x" is refused at parse too).
     bool refused = false;
     try { RetailAdventureData.Parse(uldJson.Replace("\"value\": null", "\"value\": 1", StringComparison.Ordinal), bucketsJson); } catch (InvalidDataException) { refused = true; }
     var filledJson = uldJson.Replace("\"value\": null", "\"value\": \"x\"", StringComparison.Ordinal);
@@ -257,20 +272,21 @@ Guard("RU3", () =>
         .Where(x => d.LevelDecks.ContainsKey(x.Boss)).Distinct().OrderBy(x => x.Boss, StringComparer.Ordinal).ThenBy(x => x.Level).ToList();
     var bad = new List<string>();
     var poolMissing = new List<string>();
-    int lists = 0, pools = 0, blocked = 0;
+    int lists = 0, pools = 0;
+    var blocked = new List<string>();
     foreach (var (boss, level) in where)
         foreach (bool heroic in new[] { false, true })
         {
             var ld = d.LevelDecks[boss];
             var list = heroic ? ld.Heroic : ld.Normal;
             string at = boss + (heroic ? " Heroic" : " Normal") + " L" + level;
-            if (ld.Kind == RetailAdventureData.DeckPool && ld.PoolSizesOpen?.IsOpen == true)
+            string block = RetailRun.DeckBlock(ld, level, heroic);
+            if (block != null)
             {
-                blocked++;
-                if (RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, level, 1) != null || RetailRun.DeckBlock(ld, level) != "Q4") bad.Add(at + ": not blocked by Q4");
+                blocked.Add(at);
+                if (RetailRun.DrawLevelDeck(ld, d.LevelSizes, heroic, level, 1) != null || block != "Q4") bad.Add(at + ": not blocked by Q4");
                 continue;
             }
-            if (RetailRun.DeckBlock(ld, level) != null) bad.Add(at + ": blocked " + RetailRun.DeckBlock(ld, level));
             int total = list.Sum(c => c.Count);
             var sizes = heroic && ld.HeroicPoolSizes.Count > 0 ? ld.HeroicPoolSizes : ld.PoolSizes;
             int want = ld.Kind == RetailAdventureData.DeckList ? total - (ld.BelowLevelRemove > 0 && level == ld.ListLevel - 1 ? ld.BelowLevelRemove : 0)
@@ -300,9 +316,13 @@ Guard("RU3", () =>
     Check("RU3.1 every boss at every level it appears in, both modes, seeds 1-200: a list is whole but at its ListLevel - 1 (5 fewer), a pool draws its mode's size, no card above its count or outside the mode's list, the same seed gives the same deck",
         bad.Count == 0 && lists > 0 && pools > 0, lists + " list and " + pools + " pool draws; " + string.Join(" | ", bad.Take(6)));
     Check("RU3.2 over seeds 1-200 every card of each pool appears", poolMissing.Count == 0, string.Join(" | ", poolMissing.Take(4)));
-    var q4 = d.LevelDecks.Where(x => x.Value.Kind == RetailAdventureData.DeckPool && x.Value.PoolSizesOpen?.IsOpen == true).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList();
-    Check("RU3.3 the three Q4 pools (Skarik, Water-Toting Murlocs, Gorebite) give no deck and DeckBlock \"Q4\" while Q4 is open",
-        q4.SequenceEqual(new[] { "ulda_23_skarik", "ulda_55_murlocs", "ulda_77_gorebite" }) && blocked == 2 * where.Count(x => q4.Contains(x.Boss)) && blocked > 0, Seq(q4) + "; blocked draws " + blocked);
+    int Size3(string boss, bool heroic, int level) => RetailRun.DrawLevelDeck(d.LevelDecks[boss], d.LevelSizes, heroic, level, 7)?.Count ?? -1;
+    string q4Sizes = Seq(new[] { ("ulda_23_skarik", 1), ("ulda_23_skarik", 2), ("ulda_55_murlocs", 1), ("ulda_55_murlocs", 2), ("ulda_77_gorebite", 2), ("ulda_77_gorebite", 3) }
+        .SelectMany(x => new[] { Size3(x.Item1, false, x.Item2), Size3(x.Item1, true, x.Item2) }));
+    Check("RU3.3 the Q4 pools (owner 2026-12-07: the level's size, O16 copies): Skarik and the Murlocs 10 / 15 at levels 1 / 2, Gorebite 15 at level 2 and Heroic 20 at level 3; "
+        + "his Normal level 3 (20 > 19 copies) is the one open size, with no deck and DeckBlock \"Q4\"",
+        q4Sizes == "10,10,15,15,10,10,15,15,15,15,-1,20" && Seq(blocked) == "ulda_77_gorebite Normal L3" && d.LevelDecks.Values.All(x => x.PoolSizesOpen?.IsOpen != true),
+        q4Sizes + "; blocked " + Seq(blocked));
 
     int Size(string boss, bool heroic, int level) => RetailRun.DrawLevelDeck(d.LevelDecks[boss], d.LevelSizes, heroic, level, 7)?.Count ?? -1;
     Check("RU3.4 Zafarr is 25 cards at level 5 and 30 at level 6; Toomba's irregular 32 is whole; Terraviss draws 15 at level 2 and 20 at level 3 in Normal, 15 at both in Heroic",
@@ -336,7 +356,7 @@ int DeckN(RetailAdventureData d, string cls, int n) => Row(d, cls).Decks.OrderBy
 string Sig0(RetailAdventureData d, string cls) => Row(d, cls).Signatures.OrderBy(x => x.Sort).First().Card;
 RetailRunState Tombs(RetailRun r, string cls = "DRUID", int chapter = 1, bool heroic = false, string anomaly = null, long seed = 7, int deck = 0) =>
     r.NewTombsRun(cls, chapter, DeckN(r.Data, cls, deck), null, Sig0(r.Data, cls), heroic, anomaly, seed);
-// A run at its round-8 fight (the chapter's Plague Lord), as the picks between would leave it (Q1, Q7 and Q9 stop a played run first).
+// A run at its round-8 fight (the chapter's Plague Lord), as the picks between would leave it (Q1 stops a played run first).
 RetailRunState AtPlagueLord(RetailRun r, string cls = "DRUID", int chapter = 1, bool heroic = false, int health = 0)
 {
     var s = Tombs(r, cls, chapter, heroic);
@@ -386,8 +406,13 @@ Guard("RU4", () =>
         () => { r.NewTombsRun("DRUID", 1, DeckN(d, "DRUID", 0), "ULDA_Reno_HP1", Sig0(d, "DRUID"), false, null, 1); return false; },
         () => { r.NewTombsRun("DRUID", 1, DeckN(d, "DRUID", 0), null, Sig0(d, "MAGE"), false, null, 1); return false; },
     }.All(f => { try { return f(); } catch (ArgumentException) { return true; } });
-    Check("RU4.1 NewTombsRun per explorer, chapter, deck, power and signature: hero, power, the deck's cards in order as Starter, the signature last; the Random deck is empty and Blocked \"Q6\"; an unknown deck, power or signature throws",
-        bad.Count == 0 && random.Deck.Count == 1 && r.Blocked(random) == "Q6" && throwsBad, string.Join(" | ", bad.Take(4)) + "; random " + random.Deck.Count + "/" + r.Blocked(random));
+    // The Random deck (owner 2026-12-07 Q6): the shared generator's 10 cards of the explorer's two classes, then the signature.
+    var druidClasses = Row(d, "DRUID").AllClasses;
+    bool randomOk = random.Deck.Count == RetailAdventureValidator.ClassDeckSize + 1 && random.Deck.Last() == Sig0(d, "DRUID")
+        && random.Deck.Take(RetailAdventureValidator.ClassDeckSize).All(id => druidClasses.Contains(SabberStoneCore.Model.Cards.FromId(id).Class.ToString()))
+        && r.Blocked(random) != "Q6" && r.Unplayable(random) == null && Seq(Tombs(r, deck: 3).Deck) == Seq(random.Deck);
+    Check("RU4.1 NewTombsRun per explorer, chapter, deck, power and signature: hero, power, the deck's cards in order as Starter, the signature last; the Random deck is the generator's 10 Druid and Priest cards (the same seed the same deck), not Blocked \"Q6\"; an unknown deck, power or signature throws",
+        bad.Count == 0 && randomOk && throwsBad, string.Join(" | ", bad.Take(4)) + "; random " + Seq(random.Deck) + "/" + r.Blocked(random));
 
     // RU4.2 bosses: 8 distinct, each from its round's level, never Jythiros, every pool boss drawn somewhere; Chapter V: Tekahn only.
     var drawBad = new List<string>();
@@ -460,9 +485,11 @@ Guard("RU4", () =>
     Check("RU4.6 a Plague Lord plan at 300 / 250 / 150 / 60 starts at form 0 / 0 / 1 / 2 with that Health, the phase's hero, power and deck; phase lists and extras by mode, HoldOnSet",
         plBad.Count == 0, string.Join(" | ", plBad.Take(4)));
 
-    // RU4.7 Q3.
-    Check("RU4.7 Blocked is \"Q3\" for a Heroic Plague Lord while heroicStart is open; null for the Normal one",
-        r.Blocked(AtPlagueLord(r, heroic: true)) == "Q3" && r.Blocked(AtPlagueLord(r)) == null, r.Blocked(AtPlagueLord(r, heroic: true)) + "/" + r.Blocked(AtPlagueLord(r)));
+    // RU4.7 Q3 (owner 2026-12-07): a Heroic Plague Lord with nothing staged starts at 300 and is not blocked; nor is the Normal one.
+    var heroicLord = AtPlagueLord(r, heroic: true);
+    Check("RU4.7 a Heroic Plague Lord is not blocked and starts at 300 (owner Q3); the Normal one is not blocked",
+        r.Blocked(heroicLord) == null && r.Blocked(AtPlagueLord(r)) == null && r.BuildPlan(heroicLord).BossHealth == 300 && r.BuildPlan(heroicLord).BossFormStart == 0,
+        r.Blocked(heroicLord) + "/" + r.Blocked(AtPlagueLord(r)) + "/" + r.BuildPlan(heroicLord).BossHealth);
 
     // RU4.8 / RU4.9 / RU4.10 / RU4.11 turn limit, the Gnomebliterator's bank, global rules, no Coin.
     var plague = AtPlagueLord(r);
@@ -493,9 +520,9 @@ Guard("RU4", () =>
     r.BeginMatch(esc);
     r.RecordOutcome(esc, DungeonRunOutcome.Win, null, End(escaped: true));
     var others = esc.Bosses.Where((b, i) => i != 3).Select(r.BossOf).ToList();
-    Check("RU4.12 a Hearthstone escape in round 4 removes its slot, replaces round 4's boss with another level-4 boss not in the run, keeps the wins and opens a tavern visit (Blocked \"Q7\" while the deal is open)",
+    Check("RU4.12 a Hearthstone escape in round 4 removes its slot, replaces round 4's boss with another level-4 boss not in the run, keeps the wins and opens a tavern visit (the deal drawn, owner Q7: 4 cards, 4 of Bob's minions; not blocked)",
         !esc.Deck.Contains(RunMatchEnds.Hearthstone) && esc.Deck.Count == size - 1 && esc.Bosses[3] != old && d.ChapterAt(1).Levels[4].Contains(esc.Bosses[3]) && !others.Contains(r.BossOf(esc.Bosses[3]))
-            && esc.Wins == 3 && esc.Phase == RetailPhase.PreMatch && esc.Tavern != null && r.Blocked(esc) == "Q7" && escAllowed,
+            && esc.Wins == 3 && esc.Phase == RetailPhase.PreMatch && esc.Tavern != null && esc.Tavern.Hand.Count == 4 && esc.Tavern.HostMinions.Count == 4 && r.Blocked(esc) == null && escAllowed,
         old + " -> " + esc.Bosses[3] + "; deck " + size + " -> " + esc.Deck.Count + "; " + r.Blocked(esc));
 
     // RU4.13 store round trip; LOOT, GIL, TRL and DAL saves carry none of the new members.
@@ -551,8 +578,15 @@ Guard("RU5", () =>
     var chooser = r.NewFinaleRun(false, null, null, 9);
     var cp = r.BuildPlan(chooser);
     Check("RU5.1b with the first pick made in the match the player is ULDA_Explorers with RelayChooseFirst", cp.RelayChooseFirst && cp.PlayerHero.Id == RetailRun.ExplorersHero && chooser.Class == null && r.Unplayable(chooser) == null);
-    Check("RU5.3 a Heroic finale is Blocked \"Q15\" while Tekahn's Heroic powers are open; a Normal one is not",
-        r.Blocked(r.NewFinaleRun(true, "DRUID", null, 9)) == "Q15" && r.Blocked(s) == null, r.Blocked(r.NewFinaleRun(true, "DRUID", null, 9)) ?? "null");
+    // RU5.3 the Heroic finale (owner 2026-12-07 Q15): not blocked; Tekahn's phase powers 67p1 and 67p2 at cost 0, then 67p3 at its own;
+    // the Normal finale's forms keep the cards' costs.
+    var heroicFinale = r.NewFinaleRun(true, "DRUID", null, 9);
+    var hfp = r.BuildPlan(heroicFinale);
+    string FormPowers(RunMatchPlan p) => Seq(p.BossForms.Select(x => x.Power.Id + "@" + (x.PowerCost?.ToString() ?? "-")));
+    Check("RU5.3 the Heroic finale plays Tekahn's Normal phase powers, 67p1 and 67p2 at cost 0 and 67p3 (owner Q15), starting at 67p1 at 0; not blocked; the Normal finale keeps the cards' costs",
+        r.Blocked(heroicFinale) == null && r.Blocked(s) == null && FormPowers(hfp) == "ULDA_BOSS_67p1@0,ULDA_BOSS_67p2@0,ULDA_BOSS_67p3@-" && hfp.BossHeroPowerId == "ULDA_BOSS_67p1"
+            && hfp.BossHeroPowerCost == 0 && plan.BossHeroPowerCost == null && FormPowers(plan) == "ULDA_BOSS_67p1@-,ULDA_BOSS_67p2@-,ULDA_BOSS_67p3@-",
+        FormPowers(hfp) + " | " + FormPowers(plan) + " | " + hfp.BossHeroPowerId + "@" + hfp.BossHeroPowerCost);
     // RU5.4 a lost finale stores nothing.
     var rec = new RetailAdventureRecord { Adventure = d.Id, Mode = 5, Run = r.NewFinaleRun(false, "DRUID", null, 9) };
     r.BeginMatch(rec.Run);
@@ -576,20 +610,20 @@ Guard("RU6", () =>
 {
     var r = Rules();
     var d = r.Data;
-    // RU6.1 Q9: after a won round the passive is offered, then the run waits in its picks with no bundle, Blocked "Q9".
+    // RU6.1 Q9 (owner 2026-12-07): after a won round the passive is offered, then three bundles of three cards, each from one of
+    // three distinct buckets of the explorer (Druid/Priest), copies allowed; not blocked.
     var q9 = Tombs(r);
     r.BeginMatch(q9);
     r.RecordOutcome(q9, DungeonRunOutcome.Win, null);
     bool passive1 = q9.PendingTreasure != null && q9.PendingTreasure.Kind == RetailAdventureData.KindPassive;
     r.PickTreasure(q9, 0);
-    Check("RU6.1 Q9 open: after win 1 the passive offer, then Picks with nothing on offer, Blocked \"Q9\" (the run is kept)",
-        passive1 && q9.Phase == RetailPhase.Picks && q9.PendingLoot.Count == 0 && r.Blocked(q9) == "Q9" && r.Unplayable(q9) == null, q9.Phase + "/" + r.Blocked(q9));
-    // With Q1 and Q9 switched (tables in, no bundle pool) a run plays through: passives after 1 and 5, treasures after 3 and 7.
-    var dq = Switched(x =>
-    {
-        x.BossHealthTable.Normal.Value = Enumerable.Range(1, 8).ToDictionary(i => i, i => 10 * i);
-        x.Loot.Buckets.Open = null;
-    });
+    var druidBuckets = d.BucketsOf("DRUID").ToList();
+    var offered = q9.PendingLoot.Select(b => druidBuckets.FirstOrDefault(x => x.Title == b.Title && b.Cards.All(x.Members.Contains))).ToList();
+    Check("RU6.1 Q9: after win 1 the passive offer, then 3 bundles of 3 cards from 3 distinct Druid/Priest buckets; not blocked",
+        passive1 && q9.Phase == RetailPhase.Picks && q9.PendingLoot.Count == 3 && q9.PendingLoot.All(b => b.Cards.Count == 3) && offered.All(b => b != null) && offered.Distinct().Count() == 3
+            && r.Blocked(q9) == null && r.Unplayable(q9) == null, q9.Phase + "/" + r.Blocked(q9) + "/" + Seq(q9.PendingLoot.Select(b => b.Title)));
+    // With Q1 switched (tables in) a run plays through: passives after 1 and 5, treasures after 3 and 7.
+    var dq = Switched(x => x.BossHealthTable.Normal.Value = Enumerable.Range(1, 8).ToDictionary(i => i, i => 10 * i));
     var rq = Rules(dq);
     var s = rq.NewTombsRun("DRUID", 1, DeckN(dq, "DRUID", 0), null, Sig0(dq, "DRUID"), false, null, 21);
     var kinds = new List<string>();
@@ -600,7 +634,7 @@ Guard("RU6", () =>
         if (s.Tavern != null)
         {
             var tp = rq.BuildPlan(s);
-            visits.Add(s.Tavern.AfterRound + ":" + rq.Blocked(s) + ":" + tp.Tavern.Gold + ":" + tp.Tavern.HostBoardSize + "/" + tp.Tavern.PlayerBoardSize + ":" + tp.Tavern.HouseSpecialDeck
+            visits.Add(s.Tavern.AfterRound + ":" + (rq.Blocked(s) ?? "-") + ":" + tp.Tavern.Gold + ":" + tp.Tavern.HostBoardSize + "/" + tp.Tavern.PlayerBoardSize + ":" + tp.Tavern.HouseSpecialDeck
                 + ":" + (tp.Tavern.StarterSlots.SequenceEqual(s.Starter) ? "starter" : "-") + ":" + (tp.Tavern.PowerOptions.Contains(s.Power) ? "power!" : "powers")
                 + ":" + Seq(tp.Tavern.DiscoverPools.Keys.OrderBy(k => k, StringComparer.Ordinal)));
             rq.BeginMatch(s);
@@ -620,9 +654,9 @@ Guard("RU6", () =>
     }
     Check("RU6.1b passives after 1 and 5, treasures after 3 and 7, nothing after 2, 4 and 6", Seq(kinds) == "1:passive,3:treasure,5:passive,7:treasure", Seq(kinds));
     Check("RU6.2 three distinct unowned options each", offerBad.Count == 0, string.Join(" | ", offerBad));
-    // RU6.3 a visit after wins 3 and 5, Blocked "Q7" while the deal is open; its plan: Gold 2 then 3, boards 4 / 4, starters, powers, House Special -1.
-    Check("RU6.3 a tavern visit opens after wins 3 and 5 and is Blocked \"Q7\" while the deal is open; Gold 2 then 3, boards 4/4, StarterSlots, PowerOptions without the current power, House Special -1, the Discover pools",
-        visits.Count == 2 && visits[0].StartsWith("3:Q7:2:4/4:-1:starter:powers:") && visits[1].StartsWith("5:Q7:3:4/4:-1:starter:powers:") && visits[0].Contains("minion-any"),
+    // RU6.3 a visit after wins 3 and 5, not blocked (owner Q7); its plan: Gold 2 then 3, boards 4 / 4, starters, powers, no House Special deck.
+    Check("RU6.3 a tavern visit opens after wins 3 and 5, not blocked; Gold 2 then 3, boards 4/4, StarterSlots, PowerOptions without the current power, House Special -1 (not dealt without VIP), the Discover pools",
+        visits.Count == 2 && visits[0].StartsWith("3:-:2:4/4:-1:starter:powers:") && visits[1].StartsWith("5:-:3:4/4:-1:starter:powers:") && visits[0].Contains("minion-any"),
         string.Join(" | ", visits));
 
     // RU6.4 Pack Mule: remove@0 (a starter slot), then an enchant on every other starter slot.
@@ -682,6 +716,95 @@ Guard("RU6", () =>
         loss.Outcome == DungeonRunOutcome.Loss && loss.HealthLeft == 120 && loss.Chapter == 1 && loss.Explorer == "DRUID" && !loss.Heroic && concede.HealthLeft == 80
             && win.Outcome == DungeonRunOutcome.Win && tie == null && won.Phase == RetailPhase.Won);
     // RU6.10 is c-retail-dal's own run (0 lines against the baseline).
+
+    // RU6.11-RU6.16 the tavern deal (owner 2026-12-07 Q7, as the Heist's): visits drawn after win 3, seeds 1-200, with and without
+    // VIP Membership (its Gold switched in where a plan needs it: still open, Q7).
+    var tv = d.Tavern;
+    string vipPassive = tv.Vip.Passive;
+    RetailRunState AtVisit(RetailRun rr, long seed, bool vip, Action<RetailRunState> change = null)
+    {
+        var x = rr.NewTombsRun("DRUID", 1, DeckN(rr.Data, "DRUID", 0), null, Sig0(rr.Data, "DRUID"), false, null, seed);
+        x.Wins = 3;
+        if (vip) x.Passives.Add(vipPassive);
+        change?.Invoke(x);
+        x.Tavern = rr.DrawTavernVisit(x);
+        return x;
+    }
+    var baseIds = new HashSet<string>(tv.Cards.Select(c => c.Id));
+    var vipIds = new HashSet<string>(tv.Vip.Cards.Select(c => c.Id));
+    var minionPool = new HashSet<string>(r.TombsDiscoverPool(Tombs(r), "minion"));
+    var dealBad = new List<string>();
+    var vipSeen = new HashSet<string>();
+    var hostClasses = new HashSet<string>();
+    var hsDecks = new HashSet<int>();
+    int hsDealt = 0;
+    for (int seed = 1; seed <= 200; seed++)
+        foreach (bool vip in new[] { false, true })
+        {
+            var x = AtVisit(r, seed, vip);
+            var v = x.Tavern;
+            var slots = r.TavernMinionSlots(x);
+            int hand = vip ? tv.Vip.Hand : tv.Deal.Value.CardsDealt, board = vip ? 7 : 4;
+            string at = "seed " + seed + (vip ? " VIP" : "");
+            if (v.Hand.Count != hand || v.Hand.Distinct().Count() != hand || v.Hand.Any(id => !baseIds.Contains(id) && !(vip && vipIds.Contains(id)))) dealBad.Add(at + " hand " + Seq(v.Hand));
+            if (v.HostMinions.Count != board || v.HostMinions.Distinct().Count() != board || v.HostMinions.Any(id => !minionPool.Contains(id))) dealBad.Add(at + " Bob " + Seq(v.HostMinions));
+            if (v.PlayerSlots.Count != Math.Min(board, slots.Count) || v.PlayerSlots.Distinct().Count() != v.PlayerSlots.Count || v.PlayerSlots.Any(i => !slots.Contains(i))) dealBad.Add(at + " slots " + Seq(v.PlayerSlots));
+            bool hsIn = v.Hand.Contains(tv.HouseSpecial.Card);
+            if (hsIn != (v.HouseSpecialDeck >= 0) || v.HouseSpecialDeck >= tv.HouseSpecial.Decks.Count) dealBad.Add(at + " House Special deck " + v.HouseSpecialDeck);
+            if (hsIn) { hsDealt++; hsDecks.Add(v.HouseSpecialDeck); }
+            if (vip) vipSeen.UnionWith(v.Hand.Where(vipIds.Contains));
+            hostClasses.UnionWith(v.HostMinions.Select(id => SabberStoneCore.Model.Cards.FromId(id).Class.ToString()));
+            if (r.Blocked(x) != (vip ? "Q7" : null)) dealBad.Add(at + " blocked " + r.Blocked(x));
+            if (!SameVisit(v, AtVisit(r, seed, vip).Tavern)) dealBad.Add(at + ": not reproducible");
+        }
+    bool SameVisit(RetailTavernVisit a, RetailTavernVisit b) => a.Host == b.Host && a.Name == b.Name && a.HouseSpecialDeck == b.HouseSpecialDeck
+        && a.Hand.SequenceEqual(b.Hand) && a.HostMinions.SequenceEqual(b.HostMinions) && a.PlayerSlots.SequenceEqual(b.PlayerSlots);
+    // A deck with no spell and a run with no minion slot (all its minions are removed): no deck-spell or friendly-minion card is dealt.
+    var needsBad = new List<string>();
+    var spellNeed = new HashSet<string>(tv.Cards.Concat(tv.Vip.Cards).Where(c => c.Needs == RetailAdventureData.NeedsDeckSpell).Select(c => c.Id));
+    var minionNeed = new HashSet<string>(tv.Cards.Concat(tv.Vip.Cards).Where(c => c.Needs == RetailAdventureData.NeedsFriendlyMinion).Select(c => c.Id));
+    for (int seed = 1; seed <= 100; seed++)
+    {
+        var noSpell = AtVisit(r, seed, false, x => x.Deck.RemoveAll(id => SabberStoneCore.Model.Cards.FromId(id).Type == SabberStoneCore.Enums.CardType.SPELL));
+        if (noSpell.Tavern.Hand.Any(spellNeed.Contains)) needsBad.Add("seed " + seed + " no spell: " + Seq(noSpell.Tavern.Hand));
+        var noMinion = AtVisit(r, seed, false, x => x.Deck.RemoveAll(id => SabberStoneCore.Model.Cards.FromId(id).Type == SabberStoneCore.Enums.CardType.MINION));
+        if (noMinion.Tavern.PlayerSlots.Count != 0 || noMinion.Tavern.Hand.Any(minionNeed.Contains)) needsBad.Add("seed " + seed + " no minion: " + Seq(noMinion.Tavern.Hand));
+    }
+    Check("RU6.11 the hand: 4 distinct tavern cards (VIP: 9, its three cards dealable too), each with something to act on (no deck-spell card without a spell, no friendly-minion card without a minion); the same seed the same visit",
+        dealBad.Count(x => x.Contains("hand") || x.Contains("reproducible")) == 0 && needsBad.Count == 0 && vipSeen.SetEquals(vipIds) && spellNeed.Count > 0 && minionNeed.Count > 0,
+        string.Join(" | ", dealBad.Concat(needsBad).Take(4)) + "; VIP cards seen " + Seq(vipSeen));
+    Check("RU6.12 Bob's minions: 4 distinct (VIP 7) from the explorer's two classes' draftable minions (Druid and Priest both drawn)",
+        dealBad.Count(x => x.Contains("Bob")) == 0 && hostClasses.Contains("DRUID") && hostClasses.Contains("PRIEST"), Seq(hostClasses.OrderBy(x => x)));
+    Check("RU6.13 the player's minions: 4 distinct deck slots holding a minion (VIP 7; fewer: all)", dealBad.Count(x => x.Contains("slots")) == 0);
+    // RU6.14 Gold 2 then 3; VIP: Blocked "Q7" while its Gold is open (above), its Gold and boards 7 / 7 with the value switched in.
+    var dv = Switched(x => x.Tavern.Vip.Gold.Value = 6);
+    var rv = Rules(dv);
+    var vipVisit = AtVisit(rv, 3, true);
+    var vipPlan = rv.BuildPlan(vipVisit);
+    var second = AtVisit(r, 3, false, x => x.TavernsDone.Add(3));
+    second.Tavern.AfterRound = 5;
+    Check("RU6.14 Gold 2 at the first visit and 3 at the second; a VIP visit is Blocked \"Q7\" while its Gold is open, and with it switched in (6) its plan has that Gold and boards 7/7",
+        r.BuildPlan(AtVisit(r, 3, false)).Tavern.Gold == 2 && r.BuildPlan(second).Tavern.Gold == 3 && dealBad.Count(x => x.Contains("blocked")) == 0
+            && rv.Blocked(vipVisit) == null && vipPlan.Tavern.Gold == 6 && vipPlan.Tavern.HostBoardSize == 7 && vipPlan.Tavern.PlayerBoardSize == 7,
+        vipPlan.Tavern.Gold + " " + vipPlan.Tavern.HostBoardSize + "/" + vipPlan.Tavern.PlayerBoardSize);
+    // RU6.15 End Turn (a no-loss win) or a concede ends the visit: the next match is the next boss, the wins and the run kept.
+    var endTurn = AtVisit(r, 4, false);
+    r.BeginMatch(endTurn);
+    r.RecordOutcome(endTurn, DungeonRunOutcome.Win, null, End(noLoss: true));
+    var conceded = AtVisit(r, 4, false);
+    r.BeginMatch(conceded);
+    r.RecordOutcome(conceded, DungeonRunOutcome.Concede, null, End());
+    Check("RU6.15 End Turn or a concede ends the visit: no visit, the visit recorded, wins 3, the run in pre-match for the next boss",
+        new[] { endTurn, conceded }.All(x => x.Tavern == null && x.TavernsDone.Contains(3) && x.Wins == 3 && x.Phase == RetailPhase.PreMatch && x.LostTo == null),
+        endTurn.Phase + "/" + conceded.Phase);
+    // RU6.16 House Special (owner Q8): uniform over the four decks, drawn with the visit when dealt; a store round trip keeps the visit.
+    var hsVisit = Enumerable.Range(1, 400).Select(seed => AtVisit(rv, seed, true)).First(x => x.Tavern.HouseSpecialDeck >= 0);
+    var hsBack = RoundTrip(hsVisit);
+    var plainBack = RoundTrip(AtVisit(r, 5, false));
+    Check("RU6.16 House Special's deck is drawn only when dealt, each of the 4 decks over the seeds, and reaches the plan; a store round trip keeps the visit (no HouseSpecialDeck attribute when none)",
+        hsDealt > 0 && hsDecks.SetEquals(Enumerable.Range(0, 4)) && rv.BuildPlan(hsVisit).Tavern.HouseSpecialDeck == hsVisit.Tavern.HouseSpecialDeck && SameVisit(hsBack.Tavern, hsVisit.Tavern)
+            && Xml(SaveOf(hsBack)).Contains("HouseSpecialDeck=") && !Xml(SaveOf(plainBack)).Contains("HouseSpecialDeck=") && SameVisit(plainBack.Tavern, AtVisit(r, 5, false).Tavern),
+        hsDealt + " dealt; decks " + Seq(hsDecks.OrderBy(x => x)));
 });
 
 // ------------------------------------------------------------ RU7 progress, Plague Lord Health, unlocks, signatures, anomaly, rewards (Task 11)
@@ -727,8 +850,9 @@ Guard("RU7", () =>
     var dFalse = Switched(x => x.PlagueLords.PerMode.Value = false);
     bool trueOk = RetailProgressRules.PlagueStore(dTrue, nTrue, hTrue, true) == hTrue && RetailProgressRules.PlagueStore(dTrue, nTrue, hTrue, false) == nTrue && hTrue.PlagueHealth.Count == 0;
     bool falseOk = RetailProgressRules.PlagueStore(dFalse, nTrue, hTrue, true) == nTrue && Staged(RetailProgressRules.PlagueStore(dFalse, nTrue, hTrue, true), 1, true) == 150;
-    bool openOk = RetailProgressRules.PlagueStore(d, nTrue, hTrue, true) == hTrue && r.Blocked(AtPlagueLord(r, heroic: true)) == "Q3" && Staged(hTrue, 1, true) == 0;
-    Check("RU7.4 perMode true: each mode its own store (a Normal loss leaves Heroic at its start); false: one store (Heroic reads Normal's 150); open: the mode's own, a Heroic fight Blocked \"Q3\"",
+    // The file (owner 2026-12-07 Q3): per mode, the Heroic start 300, a Heroic fight not blocked.
+    bool openOk = d.PlagueLords.PerMode.Value == true && RetailProgressRules.PlagueStore(d, nTrue, hTrue, true) == hTrue && r.Blocked(AtPlagueLord(r, heroic: true)) == null && Staged(hTrue, 1, true) == 300;
+    Check("RU7.4 perMode true: each mode its own store (a Normal loss leaves Heroic at its start); false: one store (Heroic reads Normal's 150); the file: per mode, the Heroic start 300, not blocked (owner Q3)",
         trueOk && falseOk && openOk, trueOk + "/" + falseOk + "/" + openOk);
 
     // RU7.5 decks at 8 / 16 / 24 boss wins of the explorer, per mode.
@@ -887,7 +1011,6 @@ Guard("RU8", () =>
     var druid = Row(d, "DRUID");
     var sigs = druid.Signatures.OrderBy(t => t.Sort).ToList();
     long Printed(string encounter) => RetailRun.PrintedHealth(r.EncounterRow(encounter));
-    long[] lordPrinted = d.Chapters.Where(c => c.Chapter <= 4).OrderBy(c => c.Chapter).Select(c => Printed(c.FinalBoss)).ToArray();
 
     // RU8.1 no run, Normal: 9 Elise boss wins (deck 2 open, deck 3 locked), her counters and signatures, the locked-in loadout.
     var p = new RetailProgress();
@@ -912,15 +1035,15 @@ Guard("RU8", () =>
             && Is(k1, RetailKeys.FinalBossHealth, 300, 300, 300, 300) && Is(k1, RetailKeys.SeenRunComplete, 1) && !k1.ContainsKey(RetailKeys.IsRunActive) && !k1.ContainsKey(RetailKeys.ScenarioId),
         Text(RetailKeys.Server(r, null, p, Db, 5).Where(k => k.Id > 0 || k.Subkey.Contains("SELECTED") || k.Subkey.Contains("FINAL") || k.Subkey.Contains("DRUID"))));
 
-    // RU8.2 Heroic: the same keys from the Heroic record only; the Heroic start is open (Q3), so 439 shows the printed Health.
+    // RU8.2 Heroic: the same keys from the Heroic record only; 439 shows the Heroic start 300 (owner 2026-12-07 Q3).
     var hp = new RetailProgress { Loadout = new RetailHeistLoadout { Class = "DRUID", Chapter = 2, DeckId = DeckN(d, "DRUID", 0), Power = druid.Powers[0].Power, Signature = sigs[0].Card } };
     hp.BossWins.Add(new RetailCount { Class = "DRUID", Count = 2 });
     var k2 = Map(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId));
     var k2u = Map(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId, unlockEverything: true));
     var sigSubkeys = d.Classes.SelectMany(c => c.Signatures).Where(t => t.Condition == RetailAdventureData.SigPlagueDamage).ToList();
-    Check("RU8.2 no run, Heroic: BOSS_WINS 2, RUN_WINS 0, 488/492 0, chapter II's Heroic scenario 3434, the free signature in 443, 439 the Plague Lords' printed Health (Heroic start open, Q3); UnlockEverything reads BOSS_WINS 24, RUN_WINS 3 and every plague-damage subkey at 50",
+    Check("RU8.2 no run, Heroic: BOSS_WINS 2, RUN_WINS 0, 488/492 0, chapter II's Heroic scenario 3434, the free signature in 443, 439 the Heroic start 300 (owner Q3); UnlockEverything reads BOSS_WINS 24, RUN_WINS 3 and every plague-damage subkey at 50",
         Is(k2, RetailKeys.BossWinsKey("DRUID"), 2) && Is(k2, RetailKeys.RunWinsKey("DRUID"), 0) && Is(k2, "#488", 0) && Is(k2, "#492", 0) && Is(k2, "#314", 0)
-            && Is(k2, RetailKeys.SelectedScenario, 3434) && Is(k2, RetailKeys.SelectedLoadoutTreasure, Db(sigs[0].Card)) && Is(k2, RetailKeys.FinalBossHealth, lordPrinted)
+            && Is(k2, RetailKeys.SelectedScenario, 3434) && Is(k2, RetailKeys.SelectedLoadoutTreasure, Db(sigs[0].Card)) && Is(k2, RetailKeys.FinalBossHealth, 300, 300, 300, 300)
             && sigSubkeys.Count == 4 && Is(k2u, RetailKeys.BossWinsKey("HUNTER"), 24) && Is(k2u, RetailKeys.RunWinsKey("MAGE"), 3)
             && sigSubkeys.All(t => Is(k2u, "#" + t.Subkey, 50)) && Is(k2u, "#490", 0),
         Seq(k2[RetailKeys.FinalBossHealth]) + " | " + Text(RetailKeys.Server(r, null, hp, Db, d.Heroic.ModeId, unlockEverything: true).Where(k => k.Id > 400 || (k.Subkey ?? "").Contains("WINS"))));
@@ -932,9 +1055,9 @@ Guard("RU8", () =>
     var k3 = Map(RetailKeys.Server(r, null, new RetailProgress(), Db, 5, plagueStore: store));
     var k3h = Map(RetailKeys.Server(r, null, new RetailProgress(), Db, 7, plagueStore: store));
     var k3p = Map(RetailKeys.Server(r, null, store, Db, 5));
-    Check("RU8.3 FINAL_BOSS_HEALTH per wing from the store: wing 1992 (Vesh) 150, Icarax 75, the others the Normal start 300; Heroic from the same store keeps its rows and shows printed Health elsewhere; with no store the mode's record is the store",
+    Check("RU8.3 FINAL_BOSS_HEALTH per wing from the store: wing 1992 (Vesh) 150, Icarax 75, the others the Normal start 300; Heroic from the same store keeps its rows and shows the Heroic start 300 elsewhere; with no store the mode's record is the store",
         d.ChapterAt(1).Wing == 1992 && d.ChapterAt(1).FinalBoss == "ulda_39_vesh" && Is(k3, RetailKeys.FinalBossHealth, 150, 300, 300, 75)
-            && Is(k3h, RetailKeys.FinalBossHealth, 150, lordPrinted[1], lordPrinted[2], 75) && Is(k3p, RetailKeys.FinalBossHealth, 150, 300, 300, 75),
+            && Is(k3h, RetailKeys.FinalBossHealth, 150, 300, 300, 75) && Is(k3p, RetailKeys.FinalBossHealth, 150, 300, 300, 75),
         Seq(k3[RetailKeys.FinalBossHealth]) + " | " + Seq(k3h[RetailKeys.FinalBossHealth]));
 
     // RU8.4 an active round-8 run (Vesh staged at 120) gives ULD map §F's keys; a regular round (Q1 open) leaves NEXT_BOSS_HEALTH out;
@@ -967,24 +1090,26 @@ Guard("RU8", () =>
     var v5 = Visit(false);
     var k5 = Map(RetailKeys.Server(r, v5, null, Db));
     var k5h = Map(RetailKeys.Server(r, Visit(true), null, Db));
-    Check("RU8.5 a pending visit: SCENARIO_OVERRIDE 3438 (Heroic 3439), 8 NEXT_BOSS_FIGHT slots of Bazaar Bob, NEXT_BOSS_HEALTH 40, SCENARIO_ID the chapter's; Play is refused with Q7",
+    var vipV = Visit(false);
+    vipV.Passives.Add(d.Tavern.Vip.Passive);
+    Check("RU8.5 a pending visit: SCENARIO_OVERRIDE 3438 (Heroic 3439), 8 NEXT_BOSS_FIGHT slots of Bazaar Bob, NEXT_BOSS_HEALTH 40, SCENARIO_ID the chapter's; Play is allowed (owner Q7), refused with Q7 for a VIP visit (its Gold open)",
         Is(k5, RetailKeys.ScenarioOverride, 3438) && Is(k5h, RetailKeys.ScenarioOverride, 3439) && Is(k5, RetailKeys.NextBossFight, Enumerable.Repeat(Db("ULDA_BOSS_99h"), 8).ToArray())
             && Is(k5, RetailKeys.NextBossHealth, 40) && Is(k5, RetailKeys.ScenarioId, 3428) && Is(k5h, RetailKeys.ScenarioId, 3433)
-            && RetailDriverRules.BlockedPlay(r, v5) == "Q7",
+            && RetailDriverRules.BlockedPlay(r, v5) == null && RetailDriverRules.BlockedPlay(r, vipV) == "Q7",
         Text(RetailKeys.Server(r, v5, null, Db).Where(k => k.Subkey != null && (k.Subkey.Contains("BOSS") || k.Subkey.Contains("SCENARIO")))));
 
-    // RU8.6 BlockedPlay follows Blocked: the Random deck (Q6), a visit (Q7), a regular round (Q1), a Heroic Plague Lord (Q3), the Heroic
-    // finale (Q15); none for a Normal Plague Lord, the Normal finale, an ended run, no run or no rules.
+    // RU8.6 BlockedPlay follows Blocked: a regular round (Q1, the Random deck's first too), a VIP visit (Q7, its Gold); none for a
+    // plain visit, a Plague Lord or the finale in either mode (owner 2026-12-07 Q3, Q7, Q15), an ended run, no run or no rules.
     var random = r.NewTombsRun("DRUID", 1, DeckN(d, "DRUID", 3), null, sigs[0].Card, false, null, 3);
     var ended = AtPlagueLord(r);
     ended.Phase = RetailPhase.Lost;
     var cases6 = new (string Name, RetailRunState S, string Want)[]
     {
-        ("random", random, "Q6"), ("visit", v5, "Q7"), ("round3", s4b, "Q1"), ("heroic-lord", AtPlagueLord(r, heroic: true), "Q3"),
-        ("heroic-finale", r.NewFinaleRun(true, null, null, 5), "Q15"), ("lord", s4, null), ("finale", s4c, null), ("ended", ended, null), ("none", null, null),
+        ("random", random, "Q1"), ("visit", v5, null), ("vip-visit", vipV, "Q7"), ("round3", s4b, "Q1"), ("heroic-lord", AtPlagueLord(r, heroic: true), null),
+        ("heroic-finale", r.NewFinaleRun(true, null, null, 5), null), ("lord", s4, null), ("finale", s4c, null), ("ended", ended, null), ("none", null, null),
     };
     var bad6 = cases6.Where(c => RetailDriverRules.BlockedPlay(r, c.S) != c.Want || RetailDriverRules.BlockedPlay(r, c.S) != r.Blocked(c.S)).Select(c => c.Name + "=" + RetailDriverRules.BlockedPlay(r, c.S)).ToList();
-    Check("RU8.6 BlockedPlay follows Blocked (Q6, Q7, Q1, Q3, Q15; none for a Normal Plague Lord, the Normal finale, an ended run or no run); no rules: none",
+    Check("RU8.6 BlockedPlay follows Blocked (Q1, Q7 for a VIP visit; none for a plain visit, a Plague Lord or the finale in either mode, an ended run or no run); no rules: none",
         bad6.Count == 0 && RetailDriverRules.BlockedPlay(null, s4b) == null, string.Join(", ", bad6));
 
     // RU8.7 the PlayWithoutRun table and the signature selection (443).
