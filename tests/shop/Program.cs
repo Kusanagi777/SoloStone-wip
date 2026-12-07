@@ -28,6 +28,7 @@ try {
     NativeShopLedgerTests.Run(Check, Reject, Fresh);
     NativeShopArtTests.Run(Check);
     NativeShopOpenTests.Run(Check);
+    WildBoosterTests.Run(Check);
     DeckReceiptDriftTests.Run(Check, Reject, Fresh);
     AzalinaDeckPurchaseTests.Run(Check, Reject, Fresh);
     FabledOwnershipTests.Run(Check, Reject, Fresh);
