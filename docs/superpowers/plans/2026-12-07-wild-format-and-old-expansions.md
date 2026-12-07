@@ -932,6 +932,18 @@ The wave sizes from W3 on are this plan's sizing ("left to the builder"). The re
 
 Nothing here is filled by a guess. The plan says where each item blocks.
 
+### Owner answers (2026-12-07, binding)
+
+- O1: keep the committed Standard booster ids (no Standard change).
+- W0-2: a rank tier's reward is paid once across Standard and Wild (confirm retail's rule with a source in W0-E; if a
+  source says otherwise, report it).
+- W1-3: hero cards of opened sets become craftable (Legendary craft cost).
+- W1-5: fix every "from another class" check on the shared helper now (chunk W1-F, with W1.1).
+- X2 (for the UNG_061 / LOOT_051 / W1-5 fixes only): re-record the verify and bosspilot lines those fixes move; list each
+  line and its cause in the W1-F report and the close-out.
+- X6: EXPERT1 opens in W2 as a fair pack on booster 1.
+- Start: approved (W0 and W1).
+
 ### Owner questions
 
 | Id | Question | Blocks |
