@@ -26,13 +26,14 @@ namespace SabberStoneCore.Model.RandomPools
         // Diagnostics only: (source card id or null, legacy?) for every accessor call. Tests and fuzz census set it.
         public static Action<string, bool> Census { get; set; }
 
-        // Hook for the Wild pool: cards that Wild adds on top of Standard. Empty until Wild pools exist.
+        // The Wild pool: the cards Wild adds on top of Standard, the Wild-legal cards of WildFormat outside Standard.
         // Never Cards.AllWild or the frozen legacy lists: those hold stub cards from unimplemented sets.
         internal static IReadOnlyList<OfflinePoolPolicy.Member> WildExtra(OfflinePoolManifest manifest) =>
-            Array.Empty<OfflinePoolPolicy.Member>();
+            WildFormat.WildMembers(manifest);
 
-        private sealed class Slot { public readonly ConcurrentDictionary<(GenerationFormat, PoolDestination), MatchRandomPool> Pools =
-            new ConcurrentDictionary<(GenerationFormat, PoolDestination), MatchRandomPool>(); }
+        // Keyed by format, destination and the Wild opened-set key ("" for Standard, WildFormat.OpenedKey for Wild).
+        private sealed class Slot { public readonly ConcurrentDictionary<(GenerationFormat, PoolDestination, string), MatchRandomPool> Pools =
+            new ConcurrentDictionary<(GenerationFormat, PoolDestination, string), MatchRandomPool>(); }
         private static readonly ConditionalWeakTable<OfflinePoolManifest, Slot> PerManifest = new ConditionalWeakTable<OfflinePoolManifest, Slot>();
         private static readonly MatchRandomPool LegacyStandard = new MatchRandomPool(FormatType.FT_STANDARD);
         private static readonly MatchRandomPool LegacyWild = new MatchRandomPool(FormatType.FT_WILD);
@@ -114,7 +115,8 @@ namespace SabberStoneCore.Model.RandomPools
             if (legacy) return game.FormatType == FormatType.FT_STANDARD ? LegacyStandard : LegacyWild;
             var manifest = game.OfflinePools ?? OfflinePoolManifest.Installed;
             var slot = PerManifest.GetValue(manifest, _ => new Slot());
-            return slot.Pools.GetOrAdd((game.PoolFormat, destination), key => new MatchRandomPool(manifest, key.Item1, key.Item2));
+            string wildKey = game.PoolFormat == GenerationFormat.Wild ? WildFormat.OpenedKey : "";
+            return slot.Pools.GetOrAdd((game.PoolFormat, destination, wildKey), key => new MatchRandomPool(manifest, key.Item1, key.Item2));
         }
 
         /// <summary>Every generatable card (the AllStandard shape): no heroes.</summary>

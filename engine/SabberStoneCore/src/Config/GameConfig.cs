@@ -404,7 +404,7 @@ namespace SabberStoneCore.Config
 		/// <summary>
 		/// Which card pool this match's random effects (random minions, random cards, random spells, Discover)
 		/// draw from. It is the match's pool policy and is deliberately not derived from <see cref="FormatType"/>,
-		/// which also reaches the client. Wild is Standard plus an empty extension hook until Wild pools exist.
+		/// which also reaches the client. Wild is Standard plus the Wild-legal cards of <see cref="Model.RandomPools.WildFormat"/>.
 		/// </summary>
 		public GenerationFormat PoolFormat { get; set; } = GenerationFormat.Standard;
 

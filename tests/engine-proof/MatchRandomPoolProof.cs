@@ -5,7 +5,7 @@ using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Model.RandomPools;
 
 // #141: the legacy random tasks read the match's offline pool (GameConfig.PoolFormat), not the frozen V1 lists.
-// This proof pins the accessor itself: membership against the manifest, current-value cost buckets, the Wild hook,
+// This proof pins the accessor itself: membership against the manifest, current-value cost buckets, the Wild pool,
 // legacy identity, per-manifest isolation and the policy surviving clone and snapshot.
 internal static class MatchRandomPoolProof
 {
@@ -141,11 +141,18 @@ internal static class MatchRandomPoolProof
         var wild = Cards.RandomPool(NewGame(format: GenerationFormat.Wild), PoolDestination.Hand);
         Check(!wild.Legacy, "Wild policy is not legacy");
         Check(wild.Format == GenerationFormat.Wild && standard.Format == GenerationFormat.Standard, "formats are keyed");
-        Check(standard.All.Select(c => c.Id).SequenceEqual(wild.All.Select(c => c.Id)), "Wild equals Standard until a Wild list exists");
+        // G1 (Wild format): Wild = Standard + WildFormat's members, and the Standard part is the Standard pool unchanged.
+        var wildMembers = WildFormat.WildMembers(NewGame(format: GenerationFormat.Wild).OfflinePools).Select(m => m.CardId).ToHashSet();
+        Check(wild.All.Take(standard.All.Count).Select(c => c.Id).SequenceEqual(standard.All.Select(c => c.Id)),
+            "Wild = Standard + WildMembers: the Standard part is unchanged");
+        Check(wild.All.Skip(standard.All.Count).All(c => wildMembers.Contains(c.Id)) && wild.All.Count > standard.All.Count,
+            "Wild = Standard + WildMembers: the rest are Wild members");
         var standardIds = standard.All.Select(c => c.Id).ToHashSet();
         var legacyOnly = Cards.AllWild.Where(c => !standardIds.Contains(c.Id)).Select(c => c.Id).ToHashSet();
         Check(legacyOnly.Count > 500, "premise: AllWild holds many non-Standard cards");
-        Check(!wild.All.Any(c => legacyOnly.Contains(c.Id)), "Wild policy never reads AllWild");
+        // The frozen lists hold stub cards; a Wild card comes from WildFormat, never from AllWild alone.
+        Check(wild.All.Where(c => legacyOnly.Contains(c.Id)).All(c => wildMembers.Contains(c.Id) && c.Implemented),
+            "Wild policy never reads AllWild: its non-Standard cards are Wild members");
         // FormatType is not the key: FT_STANDARD and FT_WILD games with the same policy share one pool.
         Check(ReferenceEquals(standard, Cards.RandomPool(NewGame(formatType: FormatType.FT_STANDARD), PoolDestination.Hand)),
             "FormatType does not select the pool");
