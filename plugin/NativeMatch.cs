@@ -1421,7 +1421,7 @@ public sealed class NativeMatch
     internal const int DungeonRunTurnCap = 100;
     // [WIN] Step 9 (lane X, D11): this fight's cap, from its plan (RunMatchPlan.TurnCap: 100 on every released schedule, 150 for
     // a tuned relay fight, less on a restarted floor); DungeonRunTurnCap when the plan has none.
-    internal int DungeonRunTurnLimit => runPlan != null && runPlan.TurnCap > 0 ? runPlan.TurnCap : DungeonRunTurnCap;
+    internal int DungeonRunTurnLimit => runPlan != null && (runPlan.NoTurnLimit || runPlan.TurnCap > 0) ? runPlan.TurnLimit : DungeonRunTurnCap;
     // Why a run fight was ended from outside the rules: "turn-limit" or "fault" (the boss AI failed). Null otherwise.
     internal string DungeonRunEnding { get; private set; }
 

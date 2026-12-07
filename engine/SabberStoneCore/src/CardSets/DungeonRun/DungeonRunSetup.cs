@@ -131,6 +131,26 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IList<string> Counters { get; set; } = new List<string>();
 		/// <summary>The run player's relay heroes (the Tombs finale), in the order they enter when the hero before dies.</summary>
 		public IList<RunFightHero> PlayerRelay { get; set; } = new List<RunFightHero>();
+		/// <summary>
+		/// The retail Tombs finale (plan 2026-12-06 Task 4): a dead relay hero is held (Immune, at 1 Health) and replaced at the
+		/// start of the run player's next turn by a choice: one of the remaining relay heroes (their hero cards), then one of that
+		/// hero's powers among its <see cref="PlayerRelay"/> entries (reading R5). False, the default and the combined mode's,
+		/// keeps the relay order of <see cref="PlayerRelay"/>.
+		/// </summary>
+		public bool RelayChoice { get; set; }
+		/// <summary>The same choice (every relay hero, then its powers) before the run player's first mulligan; false by default.</summary>
+		public bool RelayChooseFirst { get; set; }
+		/// <summary>
+		/// A relay hero's entry replaces only the deck and draws until the hand is full (W Tekahn: "the current deck is replaced
+		/// ... then the player draws cards until their hand is full"); false, the default, sets the hand aside and draws
+		/// <see cref="Actions.EncounterRules.RelayDraw"/>.
+		/// </summary>
+		public bool RelayDrawToFull { get; set; }
+		/// <summary>
+		/// Card ids (Tekahn's Soul Pyre, ULDA_BOSS_67p3) whose damage killing the run player's hero ends the fight as a loss even
+		/// while relay heroes remain; empty by default.
+		/// </summary>
+		public IList<string> RelayLossSources { get; set; } = new List<string>();
 		/// <summary>The boss is an imported encounter: its deck may hold 10 to 60 cards (NativeMatch's 30-card check is relaxed).</summary>
 		public bool EncounterDeck { get; set; }
 		/// <summary>The encounter's run id (DungeonRunBoss.Id), for logs and the harvest; null on a custom boss.</summary>
@@ -151,6 +171,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		// sets them only on a schedule of stamp 4 and above)
 		/// <summary>The turn at which the match ends as a turn limit (the match host and the harnesses read it); 100 by default.</summary>
 		public int TurnCap { get; set; } = 100;
+		/// <summary>
+		/// The fight has no turn limit (the retail Plague Lords and Tekahn, W Plague_Lords); <see cref="TurnLimit"/> is then
+		/// <see cref="int.MaxValue"/>. False, the default, keeps <see cref="TurnCap"/> and its positive-value check.
+		/// </summary>
+		public bool NoTurnLimit { get; set; }
+		/// <summary>The turn limit the match host applies: <see cref="TurnCap"/>, or none with <see cref="NoTurnLimit"/>.</summary>
+		public int TurnLimit => NoTurnLimit ? int.MaxValue : TurnCap;
 		/// <summary>
 		/// Entering a boss form that has a Health threshold and no Health of its own clamps the boss's maximum Health to the
 		/// threshold (step 9 D11, Tekahn on acts-v4t). False keeps every form change as before.
@@ -325,6 +352,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IReadOnlyList<Card> Deck { get; set; }
 		/// <summary>Cards drawn after the deck replacement.</summary>
 		public int Draw { get; set; }
+		/// <summary>
+		/// The phase's extras (the retail Plague Lords, W Plague_Lords: Vesh 5, the others 3): put on top of the new deck and drawn
+		/// after the swap, only when the form is entered by its Health threshold (never when a fight starts in the form). Empty by
+		/// default.
+		/// </summary>
+		public IReadOnlyList<Card> DrawFirst { get; set; } = new Card[0];
+		/// <summary>After the swap the boss draws until its hand holds this many (Tekahn: 9); 0, the default, draws nothing more.</summary>
+		public int DrawTo { get; set; }
+		/// <summary>
+		/// The retail Plague Lord phase rules (W Plague_Lords), false by default: a Health "set" (no damage event, Flex-plosion)
+		/// never enters the form, which is checked again at the boss's next damage; entering it keeps the old deck's Surprise!
+		/// Murlocs! (ULDA_801t) in the new deck and puts the Corrupted Blood (TRL_541t) copies the boss's draws made this turn into
+		/// the new deck after the draws.
+		/// </summary>
+		public bool HoldOnSet { get; set; }
 	}
 
 	/// <summary>An encounter's start block (encounters-v1.json "start"); it lands after both mulligans (EncounterRules.ResolveStart).</summary>
@@ -376,6 +418,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>The passives the run player picks one of at its first turn's start (<see cref="RunMatchPlan.PlayerOpeningPassives"/>).</summary>
 		public IReadOnlyList<string> PlayerOpeningPassives { get; }
 		public IReadOnlyList<string> GlobalRules { get; }
+		/// <summary>The retail Tombs relay rules (<see cref="RunMatchPlan.RelayChoice"/> and the three after it).</summary>
+		public bool RelayChoice { get; }
+		public bool RelayChooseFirst { get; }
+		public bool RelayDrawToFull { get; }
+		public IReadOnlyList<string> RelayLossSources { get; }
+		/// <summary>A boss form keeps the retail Plague Lord phase rules (<see cref="RunForm.HoldOnSet"/>).</summary>
+		public bool HoldsOnSet { get; }
 		/// <summary>The start block or the hero cards hold something to place after the mulligan.</summary>
 		public bool HasStart => (Start != null && !Start.IsEmpty) || PlayerHeroCards.Count > 0 || GlobalRules.Any(DungeonRunGlobalRules.HasStart);
 
@@ -389,6 +438,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			PlayerRelay = (plan.PlayerRelay ?? new List<RunFightHero>()).ToArray();
 			PlayerOpeningPassives = (plan.PlayerOpeningPassives ?? new List<string>()).ToArray();
 			GlobalRules = (plan.GlobalRules ?? new List<string>()).ToArray();
+			RelayChoice = plan.RelayChoice;
+			RelayChooseFirst = plan.RelayChooseFirst;
+			RelayDrawToFull = plan.RelayDrawToFull;
+			RelayLossSources = (plan.RelayLossSources ?? new List<string>()).Where(id => id != null).Distinct().ToArray();
+			HoldsOnSet = BossForms.Any(f => f != null && f.HoldOnSet);
 		}
 
 		/// <summary>The plan needs encounter rules at all (false on every run before phase 8: the config field stays null).</summary>
@@ -605,7 +659,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (RunEncounter.Needed(plan)) config.Encounter = new RunEncounter(plan);
 			// Step 9: the escape, the restarts and the form ratchet. Nothing is set for a plan with the defaults (every run before
 			// stamp 4), so every earlier run's config is unchanged.
-			if (plan.TurnCap < 1) throw new ArgumentException("Run plan turn cap must be positive.");
+			if (!plan.NoTurnLimit && plan.TurnCap < 1) throw new ArgumentException("Run plan turn cap must be positive.");
+			if ((plan.RelayChoice || plan.RelayChooseFirst || plan.RelayDrawToFull || (plan.RelayLossSources?.Count ?? 0) > 0) && (plan.PlayerRelay?.Count ?? 0) == 0)
+				throw new ArgumentException("Run plan relay rules need relay heroes.");
 			if (RunMatchEnds.Needed(plan)) config.MatchEnds = new RunMatchEnds(plan);
 			// The retail Heist: Bob's tavern, Bolan's quests, the run round. Nothing is set for a plan without them.
 			if (plan.Tavern != null) ConfigureTavern(config, plan);
@@ -704,6 +760,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (DungeonRunContent.TryGet(player.Hero.Card.Id, out RunContent hero) && hero.Kind == RunContentKind.Hero
 				&& StartOfGameRules.HasEffect(player.Hero.Card))
 				player.Hero[StartOfGameRules.Pending] = 1;
+			// The retail Tombs finale: the relay choice before the first mulligan (the opening hand is dealt again from the pick's deck).
+			if (plan.RelayChooseFirst) EncounterRules.OfferRelayFirst(game);
 		}
 
 		/// <summary>

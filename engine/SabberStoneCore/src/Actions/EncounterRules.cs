@@ -32,7 +32,8 @@ namespace SabberStoneCore.Actions
 		// numbers of families that took none),
 		// never a number in its own file, so two families cannot collide. 32660-32699 are the global rules'
 		// (DungeonRunGlobalRules: 32660-32662 taken by family 05 and the wave 2 integration, 32680 by family 06, whose
-		// rule-state tags are 32680-32699).
+		// rule-state tags are 32680-32699), but for 32663-32666, taken by the retail Tombs phase and relay rules
+		// (EncounterRules.F24.cs: PhaseDamage, TurnFirstId, RelayPending, RelayLoss).
 		// All of them are private: NativeMatch never sends them (IsPrivateTag joins NativeMatch.IsDecisionInternalTag).
 		/// <summary>On the boss's controller: the index of its current form (<see cref="RunEncounter.BossForms"/>).</summary>
 		public const GameTag FormIndex = (GameTag)32630;
@@ -149,6 +150,17 @@ namespace SabberStoneCore.Actions
 		/// DungeonRunEncounters.TombSummonsPerTurn; the first of family 06's rule-state tags 32680-32699).
 		/// </summary>
 		public const GameTag RuleTombSummons = (GameTag)32680;
+		/// <summary>
+		/// The retail Plague Lord phases (<see cref="RunForm.HoldOnSet"/>): on the boss's controller, 1 once its hero took damage or
+		/// lost Health since the forms were last resolved (a Health "set" leaves it 0, so the phase holds).
+		/// </summary>
+		public const GameTag PhaseDamage = (GameTag)32663;
+		/// <summary>On the game (a <see cref="RunForm.HoldOnSet"/> encounter only): the first entity id of the current turn.</summary>
+		public const GameTag TurnFirstId = (GameTag)32664;
+		/// <summary>On the run player's controller (<see cref="RunMatchPlan.RelayChoice"/>): 1 while its dead relay hero waits for the choice.</summary>
+		public const GameTag RelayPending = (GameTag)32665;
+		/// <summary>On the run player's controller: 1 when its hero's fatal damage came from a <see cref="RunMatchPlan.RelayLossSources"/> card.</summary>
+		public const GameTag RelayLoss = (GameTag)32666;
 		/// <summary>First tag of the global rules' range (DungeonRunGlobalRules: one mark per attached rule copy).</summary>
 		public const int RuleTagsFrom = 32660, RuleTagsTo = 32699;
 
@@ -206,6 +218,7 @@ namespace SabberStoneCore.Actions
 		internal static void AfterTurnStartDraw(Game game)
 		{
 			OfferOpeningPassives(game);
+			OfferRelay(game); // the retail Tombs finale: a dead relay hero's replacement is chosen at the run player's turn start
 			QuestTurnStart(game); // the retail Heist: Commander Bolan's quests summon at the start of his turn (EncounterRules.F18.cs)
 			Controller c = game.CurrentPlayer;
 			HeroPower power = c?.Hero?.HeroPower;
@@ -320,7 +333,11 @@ namespace SabberStoneCore.Actions
 			{
 				ResolveUnderbellyRats(game); // family 15, The Rat King: a living Underbelly Rat replaces a dead hero (EncounterRules.F15.cs)
 				if (enc.BossForms.Count > 1) ResolveBoss(game, enc);
-				if (enc.PlayerRelay.Count > 0) ResolveRelay(game, enc);
+				if (enc.PlayerRelay.Count > 0)
+				{
+					if (enc.RelayChoice) ResolveRelayChoice(game, enc); // the retail Tombs finale (EncounterRules.F24.cs)
+					else ResolveRelay(game, enc);
+				}
 			}
 			ResolveRewind(game);
 		}
@@ -335,10 +352,17 @@ namespace SabberStoneCore.Actions
 				RunForm form = enc.BossForms[next];
 				Hero hero = boss.Hero;
 				bool dead = hero.ToBeDestroyed || hero.Health <= 0;
-				if (form.HealthAtMost > 0 && !dead && hero.Health <= form.HealthAtMost) { SwapForm(boss, next); continue; }
+				if (form.HealthAtMost > 0 && !dead && hero.Health <= form.HealthAtMost)
+				{
+					// The retail Plague Lords: a Health "set" keeps the phase until the boss is next damaged (W Plague_Lords).
+					if (form.HoldOnSet && boss[PhaseDamage] == 0) break;
+					SwapForm(boss, next, byThreshold: true);
+					continue;
+				}
 				if (form.OnDeath && dead) SwapForm(boss, next);
 				break;
 			}
+			if (enc.HoldsOnSet && boss[PhaseDamage] != 0) boss[PhaseDamage] = 0;
 		}
 
 		/// <summary>
@@ -347,9 +371,10 @@ namespace SabberStoneCore.Actions
 		/// hero entity (Controller.AddHeroAndPower: the old hero and power go to the set-aside zone; weapon and Armor stay); a
 		/// form without one keeps the hero and replaces only the power. Health: a "healthAtMost" form with keepExcess keeps the
 		/// remaining Health (the new hero's maximum is the form's Health); every other form starts at its full Health. Then the
-		/// new power's trigger and aura start, and a form with a deck replaces the boss's deck (<see cref="ReplaceDeck"/>).
+		/// new power's trigger and aura start, and a form with a deck replaces the boss's deck (<see cref="ReplaceDeck"/>; the retail
+		/// phase rules of <see cref="EnterFormDeck"/>: <paramref name="byThreshold"/> draws the form's extras).
 		/// </summary>
-		public static void SwapForm(Controller boss, int index)
+		public static void SwapForm(Controller boss, int index, bool byThreshold = false)
 		{
 			Game game = boss.Game;
 			RunEncounter enc = Of(game);
@@ -388,7 +413,7 @@ namespace SabberStoneCore.Actions
 			boss[FormIndex] = index;
 			boss[FormChanges] = boss[FormChanges] + 1;
 			ActivatePower(boss.Hero.HeroPower);
-			if (form.Deck != null) ReplaceDeck(boss, form.Deck, form.Draw);
+			if (form.Deck != null) EnterFormDeck(boss, form, byThreshold);
 		}
 
 		// PlayCard.PlayHeroCore's aura rebinding for a hero that changed outside a hero card play.
@@ -407,9 +432,10 @@ namespace SabberStoneCore.Actions
 		/// <summary>
 		/// Replaces <paramref name="c"/>'s deck: the cards left go to the set-aside zone, <paramref name="cards"/> are created in
 		/// the deck and shuffled with the game RNG, a deck fact tells the owner's own-deck ledger its new list
-		/// (<see cref="DeckReplaced"/>), and <paramref name="draw"/> cards are drawn.
+		/// (<see cref="DeckReplaced"/>), and <paramref name="draw"/> cards are drawn. <paramref name="top"/> (a retail phase's extras)
+		/// are put on top after the shuffle, the first of them topmost, so the first draws take them.
 		/// </summary>
-		public static void ReplaceDeck(Controller c, IReadOnlyList<Card> cards, int draw)
+		public static void ReplaceDeck(Controller c, IReadOnlyList<Card> cards, int draw, IReadOnlyList<Card> top = null)
 		{
 			foreach (IPlayable card in c.DeckZone.ToArray()) c.SetasideZone.Add(c.DeckZone.Remove(card));
 			foreach (Card card in cards)
@@ -418,7 +444,14 @@ namespace SabberStoneCore.Actions
 				Entity.FromCard(c, card, zone: c.DeckZone);
 			}
 			c.DeckZone.Shuffle();
-			DeckReplaced(c, cards.Select(card => card.Id));
+			int onTop = 0;
+			for (int i = (top?.Count ?? 0) - 1; i >= 0; i--)
+			{
+				if (c.DeckZone.IsFull) break;
+				Entity.FromCard(c, top[i], zone: c.DeckZone);
+				onTop++;
+			}
+			DeckReplaced(c, cards.Select(card => card.Id).Concat(top == null ? Enumerable.Empty<string>() : top.Skip(top.Count - onTop).Select(card => card.Id)));
 			for (int i = 0; i < draw && !c.DeckZone.IsEmpty; i++) Generic.Draw(c);
 		}
 
@@ -484,6 +517,8 @@ namespace SabberStoneCore.Actions
 		{
 			if (bossForm > 0) game.Player2[FormIndex] = bossForm;
 			if (bossDamage > 0) game.Player2.Hero.Damage = Math.Min(bossDamage, game.Player2.Hero.BaseHealth - 1);
+			// The retail Plague Lords (reading R7): banked damage is damage in the fight and can change the phase, with extras.
+			if (bossDamage > 0 && Of(game)?.HoldsOnSet == true) game.Player2[PhaseDamage] = 1;
 			if (playerDamage > 0) game.Player1.Hero.Damage = Math.Min(playerDamage, game.Player1.Hero.BaseHealth - 1);
 		}
 
@@ -522,8 +557,9 @@ namespace SabberStoneCore.Actions
 		{
 			if (game == null) return null;
 			Controller player = game.Player1, boss = game.Player2;
+			// A relay choice's offered hero cards (RelayPending on the entity, the retail Tombs finale) were never a hero of the fight.
 			var heroes = game.IdEntityDic.Values.OfType<Hero>().Where(h => h.Controller == player
-					&& (ReferenceEquals(player.Hero, h) || h.Zone == player.SetasideZone))
+					&& (ReferenceEquals(player.Hero, h) || h.Zone == player.SetasideZone && h[RelayPending] == 0))
 				.OrderBy(h => h.Id).Select(h => h.Card.Id).ToList();
 			// Step 9: an escape or a restart leaves the boss alive with the Health it has (its hero leaves the table without dying).
 			bool bossDead = !EndedByScript(game) && (boss.Hero.ToBeDestroyed || boss.Hero.Health <= 0);

@@ -17,6 +17,10 @@ using static Core2026Proof;
 // TH2 a px that differs from its Normal power in numbers or in its target shows the px numbers or target;
 // TH3 the boss's fair view after a px power that copies or steals the run player's cards (27px, 43px, 65px) holds none of the
 //     run player's hidden cards.
+// Group "tombs-plague-lords" (Task 4, E4): the retail Plague Lord phases (RunForm.DrawFirst, DrawTo, HoldOnSet;
+// RunMatchPlan.BossFormStart with BossHealth, NoTurnLimit), TP1-TP8, with forms built from uld-v1.json's phases.
+// Group "tombs-finale" (Task 4, E5): the Tombs finale relay (RunMatchPlan.RelayChoice, RelayChooseFirst, RelayDrawToFull,
+// RelayLossSources), TF1-TF7.
 internal static partial class TombsRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Missiles = "EX1_277", Golem = "CS2_186", Raider = "CS2_168", Bomb = "BOT_031";
@@ -266,5 +270,377 @@ internal static partial class TombsRetailProof
         Press(g);
         Check(golem.Damage == 4 && wisp.Damage == 0 && wisp.Zone?.Type == Zone.PLAY, "Golem damage " + golem.Damage + ", boss's Wisp damage " + wisp.Damage + " in " + wisp.Zone?.Type);
         Check(yeti.Zone?.Type != Zone.PLAY || yeti.Damage == 7, "Yeti damage " + yeti.Damage);
+    }
+
+    // ------------------------------------------------------------------ tombs-plague-lords (Task 4)
+
+    private static readonly string[] PlagueLords = { "ulda_37_xatma", "ulda_38_kzrath", "ulda_39_vesh", "ulda_40_icarax" };
+
+    [GroupProof("tombs-plague-lords")]
+    internal static void PlagueLordPhases()
+    {
+        Failures.Clear();
+        foreach (string enc in PlagueLords)
+            Case("TP1 " + enc + ": 300 to 200 enters phase 2 (its deck, power and hero), draws its extras, maximum Health 200", () =>
+            {
+                var (g, plan, phases) = PlagueFight(enc, false);
+                var boss = g.Player2;
+                int hand = boss.HandZone.Count;
+                Hit(g, 100);
+                var p2 = phases[1];
+                Check(boss[EncounterRules.FormIndex] == 1 && boss[EncounterRules.FormChanges] == 1, "form " + boss[EncounterRules.FormIndex]);
+                Check(boss.Hero.Card.Id == p2.Hero && boss.Hero.HeroPower.Card.Id == p2.Power, boss.Hero.Card.Id + " " + boss.Hero.HeroPower.Card.Id);
+                Check(boss.Hero.BaseHealth == 200 && boss.Hero.Health == 200, "Health " + boss.Hero.Health + "/" + boss.Hero.BaseHealth);
+                Check(Same(boss.DeckZone.Select(p => p.Card.Id), p2.List), "deck is not the phase-2 list");
+                int extras = p2.Extras.Count;
+                Check(extras == (enc == "ulda_39_vesh" ? 5 : 3), "extras " + extras);
+                Check(boss.HandZone.Count == hand + extras && Same(boss.HandZone.Skip(hand).Select(p => p.Card.Id), p2.Extras), "hand " + hand + " -> " + boss.HandZone.Count);
+            });
+        Case("TP1 Heroic: K'zrath's phase 2 takes the Heroic list, extras and power where the data has a px", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_38_kzrath", true);
+            Hit(g, 100);
+            Check(g.Player2.Hero.HeroPower.Card.Id == phases[1].Power && Same(g.Player2.DeckZone.Select(p => p.Card.Id), phases[1].List), "power " + g.Player2.Hero.HeroPower.Card.Id);
+            Hit(g, 100);
+            Check(g.Player2.Hero.HeroPower.Card.Id == "ULDA_BOSS_38px3", "phase 3 power " + g.Player2.Hero.HeroPower.Card.Id);
+        });
+        Case("TP2 a fight that starts in phase 2 at 150 Health: 150/150, phase 2's deck, no extra drawn", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_37_xatma", false, health: 150, formStart: 1);
+            var boss = g.Player2;
+            Check(boss.Hero.Health == 150 && boss.Hero.BaseHealth == 150 && boss[EncounterRules.FormIndex] == 1 && boss[EncounterRules.FormChanges] == 0, "Health " + boss.Hero.Health + "/" + boss.Hero.BaseHealth);
+            Check(boss.Hero.Card.Id == phases[1].Hero && boss.Hero.HeroPower.Card.Id == phases[1].Power, "hero " + boss.Hero.Card.Id);
+            Check(Same(boss.DeckZone.Concat(boss.HandZone).Select(p => p.Card.Id), phases[1].List) && boss.HandZone.Count == 4, "deck and hand are not the phase-2 list, hand " + boss.HandZone.Count);
+            Hit(g, 50);
+            Check(boss[EncounterRules.FormIndex] == 2 && boss.Hero.BaseHealth == 100 && boss.Hero.Health == 100, "100 enters phase 3: form " + boss[EncounterRules.FormIndex] + " Health " + boss.Hero.Health);
+        });
+        Case("TP3 one hit from 250 to 90 enters phases 2 and 3 in order (R7), with both phases' extras", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_37_xatma", false, health: 250);
+            var boss = g.Player2;
+            int hand = boss.HandZone.Count;
+            Hit(g, 160);
+            Check(boss[EncounterRules.FormIndex] == 2 && boss[EncounterRules.FormChanges] == 2, "form " + boss[EncounterRules.FormIndex] + ", changes " + boss[EncounterRules.FormChanges]);
+            Check(boss.Hero.Health == 90 && boss.Hero.BaseHealth == 100 && boss.Hero.HeroPower.Card.Id == phases[2].Power, "Health " + boss.Hero.Health + "/" + boss.Hero.BaseHealth);
+            Check(Same(boss.DeckZone.Select(p => p.Card.Id), phases[2].List), "deck is not the phase-3 list");
+            Check(boss.HandZone.Count == Math.Min(10, hand + phases[1].Extras.Count + phases[2].Extras.Count), "hand " + hand + " -> " + boss.HandZone.Count);
+        });
+        Case("TP4 Flex-plosion sets 250 to 125, then 63, and the phase holds; the next 1 damage enters phases 2 and 3", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_37_xatma", false, health: 250);
+            var boss = g.Player2;
+            Flex(g);
+            Check(boss.Hero.Health == 125 && boss[EncounterRules.FormIndex] == 0 && boss.Hero.HeroPower.Card.Id == phases[0].Power, "after one Flex-plosion: " + boss.Hero.Health + ", form " + boss[EncounterRules.FormIndex]);
+            Flex(g);
+            Check(boss.Hero.Health == 63 && boss[EncounterRules.FormIndex] == 0, "after two: " + boss.Hero.Health + ", form " + boss[EncounterRules.FormIndex]);
+            Hit(g, 1);
+            Check(boss[EncounterRules.FormIndex] == 2 && boss[EncounterRules.FormChanges] == 2 && boss.Hero.Health == 62 && boss.Hero.BaseHealth == 100, "after 1 damage: form " + boss[EncounterRules.FormIndex] + " Health " + boss.Hero.Health + "/" + boss.Hero.BaseHealth);
+        });
+        Case("TP4 (TP8) a combined-mode form (no HoldOnSet) still takes Flex-plosion as damage and enters its phase", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_37_xatma", false, health: 250, retail: false);
+            Flex(g);
+            Check(g.Player2[EncounterRules.FormIndex] == 1 && g.Player2.Hero.Health == 125, "form " + g.Player2[EncounterRules.FormIndex] + " Health " + g.Player2.Hero.Health);
+        });
+        Case("TP5 Vesh's Surprise! Murlocs! survive both swaps", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_39_vesh", false);
+            var boss = g.Player2;
+            DungeonRunEncounters.ShuffleSurpriseMurlocs(boss, 2, boss.Hero);
+            Hit(g, 100);
+            Check(boss[EncounterRules.FormIndex] == 1 && Same(boss.DeckZone.Select(p => p.Card.Id), phases[1].List.Concat(new[] { DungeonRunEncounters.SurpriseMurlocs, DungeonRunEncounters.SurpriseMurlocs })), "phase 2 deck: " + boss.DeckZone.Count(p => p.Card.Id == DungeonRunEncounters.SurpriseMurlocs) + " Murlocs");
+            Hit(g, 100);
+            Check(boss[EncounterRules.FormIndex] == 2 && boss.DeckZone.Count(p => p.Card.Id == DungeonRunEncounters.SurpriseMurlocs) == 2, "phase 3: " + boss.DeckZone.Count(p => p.Card.Id == DungeonRunEncounters.SurpriseMurlocs) + " Murlocs");
+        });
+        Case("TP6 a Corrupted Blood the boss draws in the turn of a swap leaves its 2 copies in the new deck", () =>
+        {
+            var (g, plan, phases) = PlagueFight("ulda_37_xatma", false, health: 102, formStart: 1);
+            var boss = g.Player2;
+            Entity.FromCard(boss, Cards.FromId(EncounterRules.CorruptedBlood), zone: boss.DeckZone); // on top: the turn's draw
+            int inList = phases[2].List.Count(id => id == EncounterRules.CorruptedBlood);
+            End(g);
+            Check(boss[EncounterRules.FormIndex] == 2 && boss.Hero.Health == 99, "form " + boss[EncounterRules.FormIndex] + " Health " + boss.Hero.Health);
+            Check(boss.DeckZone.Count(p => p.Card.Id == EncounterRules.CorruptedBlood) == inList + 2, "Corrupted Blood in the new deck: " + boss.DeckZone.Count(p => p.Card.Id == EncounterRules.CorruptedBlood) + ", list " + inList);
+        });
+        Case("TP7 NoTurnLimit: no turn limit (TurnCap's check is skipped), and the fight passes turn 100", () =>
+        {
+            var plan = new RunMatchPlan { NoTurnLimit = true, TurnCap = 0 };
+            Check(plan.TurnLimit == int.MaxValue && new RunMatchPlan().TurnLimit == 100 && !new RunMatchPlan().NoTurnLimit, "TurnLimit " + plan.TurnLimit);
+            var (g, p2, phases) = PlagueFight("ulda_37_xatma", false, longDecks: true);
+            Check(p2.TurnLimit == int.MaxValue, "the Plague Lord plan's limit " + p2.TurnLimit);
+            while (g.State == State.RUNNING && g.Turn <= 101) End(g);
+            Check(g.State == State.RUNNING && g.Turn > 100, "turn " + g.Turn + ", state " + g.State);
+        });
+        if (Failures.Count != 0)
+            throw new Exception($"Tombs Plague Lords: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Tombs Plague Lords: retail phases by threshold (deck, power, extras, maximum Health), the phase-2 start, R7, Flex-plosion's hold, Surprise! Murlocs!, Corrupted Blood, no turn limit");
+    }
+
+    private sealed record Phase(string Hero, string Power, int Health, List<string> List, List<string> Extras, int DrawTo);
+
+    private static System.Text.Json.JsonElement UldData =>
+        _uld ??= System.Text.Json.JsonDocument.Parse(File.ReadAllText("data/retail-adventures/uld-v1.json")).RootElement;
+    private static System.Text.Json.JsonElement? _uld;
+
+    private static List<string> Expand(System.Text.Json.JsonElement list) =>
+        list.EnumerateArray().SelectMany(e => Enumerable.Repeat(e.GetProperty("id").GetString(), e.GetProperty("count").GetInt32())).ToList();
+
+    // One boss's phases from uld-v1.json: phase 1 is the level deck's own list, phases 2 and 3 their lists and extras.
+    private static List<Phase> Phases(string enc, bool heroic)
+    {
+        var d = UldData.GetProperty("levelDecks").GetProperty(enc);
+        string mode = heroic ? "heroic" : "normal";
+        var result = new List<Phase>();
+        foreach (var p in d.GetProperty("phases").EnumerateArray())
+        {
+            string power = heroic && p.TryGetProperty("heroicPower", out var hp) && hp.ValueKind == System.Text.Json.JsonValueKind.String ? hp.GetString() : p.GetProperty("power").GetString();
+            bool first = p.GetProperty("phase").GetInt32() == 1;
+            result.Add(new Phase(p.GetProperty("hero").GetString(), power, p.GetProperty("health").GetInt32(),
+                first ? Expand(d.GetProperty(mode)) : Expand(p.GetProperty(mode)),
+                first ? new List<string>() : p.GetProperty(mode + "Extras").EnumerateArray().Select(e => e.GetString()).ToList(),
+                p.TryGetProperty("drawTo", out var dt) ? dt.GetInt32() : 0));
+        }
+        return result;
+    }
+
+    private static List<RunForm> Forms(List<Phase> phases, bool retail) => phases.Select((p, i) => i == 0
+        ? new RunForm { Hero = Cards.FromId(p.Hero), Power = Cards.FromId(p.Power) }
+        : new RunForm
+        {
+            Hero = Cards.FromId(p.Hero), Power = Cards.FromId(p.Power), Health = p.Health, HealthAtMost = p.Health, KeepExcess = true,
+            Deck = p.List.Select(Cards.FromId).ToList(), DrawFirst = retail ? p.Extras.Select(Cards.FromId).ToList() : new List<Card>(),
+            DrawTo = retail ? p.DrawTo : 0, HoldOnSet = retail,
+        }).ToList();
+
+    // A Plague Lord (or Tekahn) fight at `health` in phase `formStart` + 1: the run player (Mage, Yetis) to act with 10 Mana.
+    private static (Game, RunMatchPlan, List<Phase>) PlagueFight(string enc, bool heroic, int health = 300, int formStart = 0, bool retail = true,
+        bool longDecks = false, Action<RunMatchPlan> more = null, int seed = 7)
+    {
+        var phases = Phases(enc, heroic);
+        var start = phases[formStart];
+        var bossDeck = start.List.Select(Cards.FromId).ToList();
+        if (longDecks) bossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 60).ToList();
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerHeroHealth = longDecks ? 1000 : (int?)null,
+            PlayerDeck = Enumerable.Repeat(Cards.FromId(Yeti), 30).ToList(),
+            BossHero = Cards.FromId(start.Hero), BossHeroPowerId = start.Power, BossHealth = health, BossDeck = bossDeck,
+            BossForms = longDecks ? null : Forms(phases, retail), BossFormStart = longDecks ? 0 : formStart, NoTurnLimit = true,
+            EncounterId = enc, EncounterDeck = true, NoCoin = true,
+        };
+        more?.Invoke(plan);
+        var g = StartRun(plan, seed);
+        return (g, plan, phases);
+    }
+
+    private static Game StartRun(RunMatchPlan plan, int seed, bool mulligan = true)
+    {
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = true, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        if (!mulligan) return g;
+        Mulligans(g);
+        return g;
+    }
+
+    private static void Mulligans(Game g)
+    {
+        Check(g.Process(ChooseTask.Mulligan(g.Player1, new List<int>())), "run player's mulligan");
+        Check(g.Process(ChooseTask.Mulligan(g.Player2, new List<int>())), "boss's mulligan");
+        g.MainBegin();
+        Mana(g.Player1);
+    }
+
+    // `amount` damage from the run player's hero to the boss's, then the death phase (where the forms resolve). Vesh's phase 1
+    // (Made of Murlocs: "You are Immune. After a Murloc dies, lose 3 Health") loses the Health instead.
+    private static void Hit(Game g, int amount)
+    {
+        if (g.Player2.Hero.IsImmune) EncounterRules.LoseHealth(g.Player2.Hero, amount);
+        else Generic.DamageCharFunc(g.Player1.Hero, g.Player2.Hero, amount, false);
+        g.DeathProcessingAndAuraUpdate();
+    }
+
+    private static void Flex(Game g)
+    {
+        var card = InHand(g.Player1, "ULDA_118");
+        PlayFrom(g, card);
+    }
+
+    private static bool Same(IEnumerable<string> a, IEnumerable<string> b) =>
+        a.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(b.OrderBy(x => x, StringComparer.Ordinal));
+
+    // ------------------------------------------------------------------ tombs-finale (Task 4)
+
+    private sealed record Explorer(string Class, string Hero, List<string> Powers, List<string> Deck);
+
+    private static List<Explorer> Explorers() => UldData.GetProperty("classes").EnumerateArray().Select(c =>
+    {
+        string cls = c.GetProperty("class").GetString();
+        return new Explorer(cls, c.GetProperty("hero").GetString(),
+            c.GetProperty("powers").EnumerateArray().Select(p => p.GetProperty("power").GetString()).ToList(),
+            UldData.GetProperty("finale").GetProperty("relayDeckCards").GetProperty(cls).EnumerateArray().Select(e => e.GetString()).ToList());
+    }).ToList();
+
+    // Tekahn's finale: the run player starts as the first explorer (Reno, HP1) unless `chooseFirst`; the relay holds every
+    // explorer with two powers each (HP1, HP2), Health 50, its relay deck; RelayChoice, RelayDrawToFull and Soul Pyre's loss.
+    private static Game Finale(bool chooseFirst = false, int formStart = 0, int seed = 7, bool mulligan = true)
+    {
+        var ex = Explorers();
+        var phases = Phases("ulda_67_tekahn", false);
+        var start = phases[formStart];
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId(chooseFirst ? "ULDA_Explorers" : ex[0].Hero), PlayerHeroPowerId = chooseFirst ? "CS2_034" : ex[0].Powers[0],
+            PlayerHeroHealth = 50, PlayerDeck = (chooseFirst ? Enumerable.Repeat(Yeti, 30).ToList() : ex[0].Deck).Select(Cards.FromId).ToList(),
+            BossHero = Cards.FromId(start.Hero), BossHeroPowerId = start.Power, BossHealth = start.Health,
+            BossDeck = start.List.Select(Cards.FromId).ToList(), BossForms = Forms(phases, true), BossFormStart = formStart, NoTurnLimit = true,
+            EncounterId = "ulda_67_tekahn", EncounterDeck = true, NoCoin = true,
+            PlayerRelay = ex.SelectMany(e => e.Powers.Take(2).Select(p => new RunFightHero
+            {
+                Hero = Cards.FromId(e.Hero), Power = Cards.FromId(p), Health = 50, Deck = e.Deck.Select(Cards.FromId).ToList(),
+            })).ToList(),
+            RelayChoice = true, RelayChooseFirst = chooseFirst, RelayDrawToFull = true, RelayLossSources = new List<string> { "ULDA_BOSS_67p3" },
+        };
+        return StartRun(plan, seed, mulligan);
+    }
+
+    // The run player's hero takes `amount` damage from the boss's hero on the boss's turn.
+    private static void KillOnBossTurn(Game g)
+    {
+        if (g.CurrentPlayer == g.Player1) End(g);
+        Generic.DamageCharFunc(g.Player2.Hero, g.Player1.Hero, g.Player1.Hero.Health, false);
+        g.DeathProcessingAndAuraUpdate();
+    }
+
+    private static List<string> Offered(Controller c) => c.Choice?.Choices.Select(id => c.Game.IdEntityDic[id].Card.Id).ToList() ?? new List<string>();
+
+    private static void Pick(Game g, string cardId)
+    {
+        var c = g.Player1;
+        Check(c.Choice != null, "no choice open");
+        int id = c.Choice.Choices.First(x => g.IdEntityDic[x].Card.Id == cardId);
+        Check(g.Process(ChooseTask.Pick(c, id)), "pick " + cardId + " refused");
+    }
+
+    [GroupProof("tombs-finale")]
+    internal static void FinaleRelay()
+    {
+        Failures.Clear();
+        var ex = Explorers();
+        Case("TF1 Tekahn at a phase change with 4 cards in hand ends with 9", () =>
+        {
+            var g = Finale();
+            var boss = g.Player2;
+            while (boss.HandZone.Count > 4) boss.SetasideZone.Add(boss.HandZone.Remove(boss.HandZone[0]));
+            Hit(g, 100);
+            Check(boss[EncounterRules.FormIndex] == 1 && boss.HandZone.Count == 9 && boss.Hero.HeroPower.Card.Id == "ULDA_BOSS_67p2", "form " + boss[EncounterRules.FormIndex] + ", hand " + boss.HandZone.Count);
+        });
+        Case("TF2/TF3 an explorer killed on Tekahn's turn is held, then replaced at the run player's turn start by the choice", () =>
+        {
+            var g = Finale();
+            var player = g.Player1;
+            KillOnBossTurn(g);
+            Check(g.State == State.RUNNING && player.Hero.Card.Id == ex[0].Hero && player.Hero.Health == 1 && player.Hero.IsImmune && player[EncounterRules.RelayPending] == 1,
+                "held: " + player.Hero.Card.Id + " " + player.Hero.Health + " state " + g.State);
+            Check(player.Choice == null, "a choice before the run player's turn");
+            End(g);
+            var heroes = Offered(player);
+            Check(Same(heroes, ex.Skip(1).Select(e => e.Hero)), "hero offer " + string.Join(",", heroes));
+            var elise = ex.First(e => e.Hero == "ULDA_Elise");
+            var before = player.HandZone.Select(p => p.Id).ToHashSet();
+            Pick(g, elise.Hero);
+            var powers = Offered(player);
+            Check(Same(powers, elise.Powers.Take(2)), "power offer " + string.Join(",", powers));
+            Pick(g, elise.Powers[1]);
+            Check(player.Choice == null && player.Hero.Card.Id == elise.Hero && player.Hero.HeroPower.Card.Id == elise.Powers[1], "hero " + player.Hero.Card.Id + " " + player.Hero.HeroPower.Card.Id);
+            Check(player.Hero.BaseHealth == 50 && player.Hero.Health == 50 && !player.Hero.IsImmune && player[EncounterRules.RelayPending] == 0, "Health " + player.Hero.Health + "/" + player.Hero.BaseHealth);
+            Check(player.HandZone.IsFull, "hand " + player.HandZone.Count);
+            var drawn = player.HandZone.Where(p => !before.Contains(p.Id)).Select(p => p.Card.Id);
+            var deck = player.DeckZone.Select(p => p.Card.Id).ToList();
+            Check(Same(deck.Concat(drawn), elise.Deck), "TF3 the new deck and the cards drawn are not Elise's list");
+            Check(!deck.SequenceEqual(elise.Deck.Skip(elise.Deck.Count - deck.Count)) && !deck.SequenceEqual(elise.Deck.Take(deck.Count)), "TF3 the deck is not shuffled");
+            var used = DungeonRunSetup.Harvest(g).HeroesUsed;
+            Check(used.SequenceEqual(new[] { ex[0].Hero, elise.Hero }), "heroes used " + string.Join(",", used));
+            Check(Same(EncounterRules.RelayRemaining(player), ex.Where(e => e.Hero != ex[0].Hero && e.Hero != elise.Hero).Select(e => e.Hero)), "remaining " + string.Join(",", EncounterRules.RelayRemaining(player)));
+        });
+        Case("TF4 a Soul Pyre death with explorers left loses the game", () =>
+        {
+            var g = Finale(formStart: 2);
+            var player = g.Player1;
+            Check(g.Player2.Hero.HeroPower.Card.Id == "ULDA_BOSS_67p3", "Soul Pyre is not the power");
+            player.Hero.Damage = player.Hero.BaseHealth - 3;
+            var yeti = InHand(player, Yeti);
+            PlayFrom(g, yeti);
+            Check(g.State == State.COMPLETE && player.PlayState == PlayState.LOST, "state " + g.State + ", " + player.PlayState + ", Health " + player.Hero.Health);
+        });
+        Case("TF4 a death from another source with explorers left does not", () =>
+        {
+            var g = Finale(formStart: 2);
+            KillOnBossTurn(g);
+            Check(g.State == State.RUNNING && g.Player1[EncounterRules.RelayPending] == 1, "state " + g.State);
+        });
+        Case("TF5 the last explorer's death loses the game", () =>
+        {
+            var g = Finale();
+            var player = g.Player1;
+            for (int round = 0; round < 3; round++)
+            {
+                KillOnBossTurn(g);
+                End(g);
+                var next = Offered(player);
+                Check(next.Count == 3 - round || (round == 2 && next.Count == 2), "offer " + next.Count + " in round " + round);
+                Pick(g, next[0]);
+                if (player.Choice != null) Pick(g, Offered(player)[0]);
+            }
+            Check(EncounterRules.RelayRemaining(player).Count == 0, "remaining " + EncounterRules.RelayRemaining(player).Count);
+            KillOnBossTurn(g);
+            Check(g.State == State.COMPLETE && player.PlayState == PlayState.LOST, "state " + g.State + " " + player.PlayState);
+        });
+        for (int seed = 1; seed <= 2; seed++)
+        {
+            int sd = seed;
+            Case("TF6 the fair AI (harness seat) makes the relay choice without a fault, seed " + sd, () =>
+            {
+                var g = Finale(seed: sd);
+                KillOnBossTurn(g);
+                End(g);
+                var budget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
+                var profile = NpcCatalog.All[0].WithBudget(budget);
+                var pilot = new GoldenPilot(profile);
+                int index = 0, decisions = 0;
+                while (g.Player1.Choice != null)
+                {
+                    Check(++decisions <= 4, "no end of the choice after 4 decisions");
+                    var (task, trace) = BotDriver.Decide(g, g.Player1.PlayerId, DeckStyle.Tempo,
+                        st => pilot.DecidePilot(st, new GoldenContext(g.Turn, index, unchecked(997 * g.Turn + index * 31), profile)), ref index, pilot.Options);
+                    Check(trace?.Kind != "fallback", "the search fell back: " + trace?.FallbackReason);
+                    Check(task is ChooseTask, "not a choice: " + task);
+                    Check(g.Process(task), "the engine refused " + task);
+                }
+                Check(g.Player1.Hero.Card.Id != ex[0].Hero && g.Player1.Hero.Health == 50 && g.State == State.RUNNING, "hero " + g.Player1.Hero.Card.Id);
+            });
+        }
+        Case("TF7 RelayChooseFirst offers the four explorers, then powers, before the first mulligan", () =>
+        {
+            var g = Finale(chooseFirst: true, mulligan: false);
+            var player = g.Player1;
+            var heroes = Offered(player);
+            Check(player.Choice?.ChoiceType == ChoiceType.GENERAL && Same(heroes, ex.Select(e => e.Hero)), "offer " + string.Join(",", heroes));
+            var brann = ex.First(e => e.Hero == "ULDA_Brann");
+            Pick(g, brann.Hero);
+            Check(Same(Offered(player), brann.Powers.Take(2)), "powers " + string.Join(",", Offered(player)));
+            Pick(g, brann.Powers[0]);
+            Check(player.Choice?.ChoiceType == ChoiceType.MULLIGAN && player.Hero.Card.Id == brann.Hero && player.Hero.Health == 50, "after the picks: " + player.Choice?.ChoiceType + " " + player.Hero.Card.Id);
+            Check(player.HandZone.Count == 3 && player.Choice.Choices.SequenceEqual(player.HandZone.Select(p => p.Id)), "hand " + player.HandZone.Count);
+            Check(Same(player.HandZone.Concat(player.DeckZone).Select(p => p.Card.Id), brann.Deck), "hand and deck are not Brann's list");
+            Mulligans(g);
+            Check(g.State == State.RUNNING && g.CurrentPlayer == player && player.Hero.Card.Id == brann.Hero, "after the mulligan: " + g.State);
+            Check(DungeonRunSetup.Harvest(g).HeroesUsed.SequenceEqual(new[] { "ULDA_Explorers", brann.Hero }), "heroes used " + string.Join(",", DungeonRunSetup.Harvest(g).HeroesUsed));
+        });
+        if (Failures.Count != 0)
+            throw new Exception($"Tombs finale: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Tombs finale: Tekahn draws to 9, the relay choice at the turn start (heroes, then powers), the deck and the full hand, Soul Pyre's loss, the last death, the fair AI, the choice before the first mulligan");
     }
 }

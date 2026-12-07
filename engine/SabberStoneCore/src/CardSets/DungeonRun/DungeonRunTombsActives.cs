@@ -307,7 +307,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (op.Hero != null && Standing(op.Hero))
 			{
 				int damage = FlexHalfDown(op.Hero.Health);
-				if (damage > 0) ctx.Damage(op.Hero.Id, damage);
+				// A retail Plague Lord's Health is "set" (W Plague_Lords): no damage event, and its phase holds until it is next
+				// damaged (EncounterRules.SetsHealth; every other fight deals the damage as before).
+				if (damage > 0 && EncounterRules.SetsHealth(op.Hero)) EncounterRules.SetHealth(op.Hero, op.Hero.Health - damage);
+				else if (damage > 0) ctx.Damage(op.Hero.Id, damage);
 			}
 		}
 

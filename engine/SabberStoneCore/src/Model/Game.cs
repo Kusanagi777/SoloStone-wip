@@ -350,6 +350,8 @@ namespace SabberStoneCore.Model
 		/// <summary>Gets the next entity identifier.</summary>
 		/// <value>The next entity id.</value>
 		public int NextId => _idIndex++;
+		/// <summary>The id the next entity will get (no id is taken).</summary>
+		internal int PeekNextId => _idIndex;
 
 		private int _oopIndex;
 		/// <summary>Gets the next order of play index.</summary>
@@ -1241,6 +1243,7 @@ namespace SabberStoneCore.Model
 		public void MainReady()
 		{
 			Facts.TurnStarted();
+			Actions.EncounterRules.TurnReady(this); // the retail Plague Lords: the turn's first entity id (Corrupted Blood's copies)
             long extraTurnOperation=TurnQueueRules.ConsumeStarted(this);
             if(extraTurnOperation!=0) Facts.ExtraTurnStarted(extraTurnOperation);
 			if (History)
