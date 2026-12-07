@@ -181,6 +181,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
         Logger.LogInfo("ISOLATED identity=" + identity + " localData=" + localData + (launch.Deck ? " host=deck" : ""));
         diagnosticLog = Logger;
         LocalProfile.DeckRepairLog = message => Logger.LogInfo(message);
+        NativeUIProjection.WildPackLog = message => Logger.LogInfo(message);
 #if !STANDARD_PROOF
         LocalProfileBackups.Log = message => diagnosticLog.LogWarning(message);
 #endif

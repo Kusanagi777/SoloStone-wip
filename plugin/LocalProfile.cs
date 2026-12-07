@@ -1070,7 +1070,9 @@ public sealed partial class LocalProfile : IDisposable
 
     public void BuyPack() => Purchase("pack-standard", 1, LocalEconomy.PackPrice, Guid.NewGuid().ToString());
 
+    // Legacy, then Standard's types, then the opened Wild types this client can show (a closed set's packs wait, still counted).
     private string NextPackType() => new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes)
+        .Concat(FairPackRules.WildPackTypes.Where(FairPackRules.IsOpenable))
         .FirstOrDefault(type => data.UnopenedPacks.Any(pack => pack.PackType == type && pack.Count > 0))
         ?? throw new InvalidOperationException("No local packs are available.");
 
@@ -1149,6 +1151,9 @@ public sealed partial class LocalProfile : IDisposable
     // One pack drawn into next (inventory, sequence, counters, collection, acquisition, gold, achievements).
     private static LocalPackResult DrawPack(LocalProfileData next, string packType)
     {
+        // A Wild set closed again (or whose booster this client did not resolve) keeps its packs counted but unopened.
+        if (FairPackRules.IsWildType(packType) && !FairPackRules.IsOpenable(packType))
+            throw new InvalidOperationException("Packs of " + packType + " cannot be opened now: the Wild set is not open or this client has no booster for it.");
         if (!FairPackRules.IsKnown(packType) || !next.UnopenedPacks.Any(pack => pack.PackType == packType && pack.Count > 0))
             throw new InvalidOperationException("No local packs of that type are available.");
         // Acquisition as it stood before this pack (a single open reads the committed save here).

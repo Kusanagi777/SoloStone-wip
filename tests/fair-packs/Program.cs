@@ -16,9 +16,10 @@ static class Program
     static string Receipt(FairPackDraw draw) => string.Join(",", draw.CardIds) + ":" +
         $"{draw.After.PacksOpened}/{draw.After.PacksSinceLegendary}/{draw.After.PacksSinceEpic}/{draw.After.FirstLegendaryReceived}";
 
-    static void Main()
+    static void Main(string[] args)
     {
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        if (args.SequenceEqual(new[] { "--wild-opened" })) { WildPackChecks.WildStatisticsChild(); return; }
         RandomSequences();
         Calibration();
         Manifest();
@@ -27,6 +28,7 @@ static class Program
         ActiveMeta();
         Boundaries();
         Golden();
+        WildPackChecks.Run();
         int packs = Environment.GetEnvironmentVariable("HS_FAIRPACK_FULL") == "1" ? 1_000_000 : 100_000;
         foreach (string type in FairPackRules.PackTypes) Statistics(type, packs);
         Console.WriteLine("FairPackTests PASS");
@@ -260,7 +262,7 @@ static class Program
         }
     }
 
-    static void Statistics(string type, int packs)
+    internal static void Statistics(string type, int packs)
     {
         var pool = FairPackRules.Eligible(type, 1).ToDictionary(c => c.Id);
         var rarityPools = pool.Values.GroupBy(c => c.Rarity).ToDictionary(g => g.Key, g => g.Select(c => c.Id).ToArray());
@@ -324,7 +326,9 @@ static class Program
             Check(trials > 0 && Math.Abs((double)hits / trials - target) < 6 * Math.Sqrt(target * (1 - target) / trials), "Premium rate " + type + "/" + name);
         }
         var targets = new[] { .015, .02, .05, .12, .10 };
-        for (int bucket = 0; bucket < 5; bucket++) {
+        // A pool without a Signature-capable Legendary (an older Wild set) has no Signature bucket to measure.
+        bool signatures = pool.Keys.Any(id => pool[id].Rarity == Rarity.LEGENDARY && LocalCardPremium.HasPackSignature(id));
+        for (int bucket = 0; bucket < (signatures ? 5 : 4); bucket++) {
             long total = qualityCounts[bucket, 0] + qualityCounts[bucket, 1] + qualityCounts[bucket, 3];
             Rate(qualityCounts[bucket, 1], total, targets[bucket], "Golden bucket " + bucket);
             if (bucket == 4) Rate(qualityCounts[bucket, 3], total, 1.0 / 6, "Signature");

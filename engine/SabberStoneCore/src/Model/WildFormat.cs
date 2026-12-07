@@ -34,6 +34,18 @@ namespace SabberStoneCore.Model.RandomPools
             internal Exclusion(string cardId, string reason, string source) { CardId = cardId; Reason = reason; Source = source; }
         }
 
+        /// <summary>
+        /// A card a set's pack holds although its <see cref="Card.Set"/> is another set: a card retail moved to an always-Wild
+        /// set (Hall of Fame) and back into its own set's packs. The optional "include" rows of a set, each with a source.
+        /// </summary>
+        public sealed class Inclusion
+        {
+            public string CardId { get; }
+            public string Reason { get; }
+            public string Source { get; }
+            internal Inclusion(string cardId, string reason, string source) { CardId = cardId; Reason = reason; Source = source; }
+        }
+
         public sealed class Set
         {
             public string Name { get; }
@@ -45,10 +57,14 @@ namespace SabberStoneCore.Model.RandomPools
             public bool Opened { get; }
             public string PackPoolSha256 { get; }
             public IReadOnlyList<Exclusion> Exclusions { get; }
-            internal Set(string name, int setId, int wave, bool? pack, bool opened, string packPoolSha256, Exclusion[] exclusions)
+            /// <summary>Cards of another (always-Wild) set that this set's pack holds; empty when the row has no "include".</summary>
+            public IReadOnlyList<Inclusion> Includes { get; }
+            internal Set(string name, int setId, int wave, bool? pack, bool opened, string packPoolSha256, Exclusion[] exclusions,
+                Inclusion[] includes)
             {
                 Name = name; SetId = setId; Wave = wave; Pack = pack; Opened = opened; PackPoolSha256 = packPoolSha256;
                 Exclusions = Array.AsReadOnly(exclusions);
+                Includes = Array.AsReadOnly(includes);
             }
         }
 
@@ -154,14 +170,31 @@ namespace SabberStoneCore.Model.RandomPools
 
         /// <summary>
         /// A planned set's pack pool, whether or not it is opened: its cards as if opened (<see cref="SetCards"/> with every
-        /// wave card of the set), minus FREE rarity and the set's exclusions. Ordered ordinal by card id.
+        /// wave card of the set), minus FREE rarity and the set's exclusions, plus its includes. Ordered ordinal by card id.
+        /// An include must be a collectible, implemented, non-FREE deck card of an always-Wild set other than this one, and
+        /// neither a wave card nor neverWild, so it is Wild-legal whatever is opened; anything else throws.
         /// </summary>
         public static IReadOnlyList<Card> PackCards(string setName)
         {
             var set = Sets.FirstOrDefault(s => s.Name == setName) ?? throw new ArgumentException("Not a planned Wild set: " + setName, nameof(setName));
+            return PackCards(set);
+        }
+
+        internal static IReadOnlyList<Card> PackCards(Set set)
+        {
             var excluded = new HashSet<string>(set.Exclusions.Select(e => e.CardId), StringComparer.Ordinal);
+            var data = Data.Value;
+            var included = set.Includes.Select(row =>
+            {
+                Card card = Cards.All.FirstOrDefault(c => c.Id == row.CardId);
+                if (card == null || !DeckCard(card) || card.Rarity == Rarity.FREE || (int)card.Set == set.SetId
+                    || !data.AlwaysWild.ContainsKey((int)card.Set) || data.NeverWild.ContainsKey(card.Id) || AddedCards.Contains(card.Id))
+                    throw new InvalidDataException("Invalid Wild pack include: " + set.Name + " " + row.CardId);
+                return card;
+            }).ToArray();
             return Array.AsReadOnly(SetCards(set.SetId, ignoreOpened: true)
                 .Where(c => c.Rarity != Rarity.FREE && !excluded.Contains(c.Id))
+                .Concat(included)
                 .OrderBy(c => c.Id, StringComparer.Ordinal).ToArray());
         }
 
@@ -240,7 +273,7 @@ namespace SabberStoneCore.Model.RandomPools
             var sets = new List<Set>();
             foreach (var row in Objects(ArrayOf(root, "sets"), "sets"))
             {
-                Keys(row, "sets", "name", "id", "wave", "pack", "opened", "exclusions", "packPoolSha256");
+                Keys(row, "sets", new[] { "include" }, "name", "id", "wave", "pack", "opened", "exclusions", "packPoolSha256");
                 string name = Text(row, "name");
                 int id = Int(row, "id"), wave = Int(row, "wave");
                 if (id <= 0 || wave <= 0) throw new InvalidDataException("Invalid Wild set id or wave: " + name);
@@ -260,7 +293,20 @@ namespace SabberStoneCore.Model.RandomPools
                     if (exclusions.Any(x => x.CardId == exclusion.CardId)) throw new InvalidDataException("Duplicate exclusion: " + exclusion.CardId);
                     exclusions.Add(exclusion);
                 }
-                sets.Add(new Set(name, id, wave, pack, opened, hash, exclusions.ToArray()));
+                var includes = new List<Inclusion>();
+                if (row.ContainsKey("include"))
+                {
+                    if (pack != true) throw new InvalidDataException("A pack include on a set without a pack: " + name);
+                    foreach (var e in Objects(ArrayOf(row, "include"), "include"))
+                    {
+                        Keys(e, "include", "cardId", "reason", "source");
+                        var inclusion = new Inclusion(Text(e, "cardId"), Text(e, "reason"), Text(e, "source"));
+                        if (includes.Any(x => x.CardId == inclusion.CardId) || exclusions.Any(x => x.CardId == inclusion.CardId))
+                            throw new InvalidDataException("Duplicate or excluded include: " + inclusion.CardId);
+                        includes.Add(inclusion);
+                    }
+                }
+                sets.Add(new Set(name, id, wave, pack, opened, hash, exclusions.ToArray(), includes.ToArray()));
             }
             if (sets.Count == 0 || sets.Select(s => s.Name).Distinct(StringComparer.Ordinal).Count() != sets.Count ||
                 sets.Select(s => s.SetId).Distinct().Count() != sets.Count)
@@ -297,9 +343,12 @@ namespace SabberStoneCore.Model.RandomPools
             return result;
         }
 
-        private static void Keys(Dictionary<string, object> row, string label, params string[] keys)
+        private static void Keys(Dictionary<string, object> row, string label, params string[] keys) => Keys(row, label, Array.Empty<string>(), keys);
+
+        // Every required key must be present; an optional key may be.
+        private static void Keys(Dictionary<string, object> row, string label, string[] optional, params string[] keys)
         {
-            foreach (var key in row.Keys) if (!keys.Contains(key)) throw new InvalidDataException("Unknown " + label + " key: " + key);
+            foreach (var key in row.Keys) if (!keys.Contains(key) && !optional.Contains(key)) throw new InvalidDataException("Unknown " + label + " key: " + key);
             foreach (var key in keys) if (!row.ContainsKey(key)) throw new InvalidDataException("Missing " + label + " key: " + key);
         }
 

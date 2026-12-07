@@ -255,7 +255,17 @@ public sealed class LocalShop
     internal static IReadOnlyList<string> SupportedCheatPetForms => Default.catalog.PetForms.Values
         .SelectMany(forms => forms).Distinct(StringComparer.Ordinal).OrderBy(form => form, StringComparer.Ordinal).ToArray();
     public int Version => catalog.Version;
-    public IReadOnlyList<LocalShopProduct> Products => catalog.Products.Select(LocalProfile.Clone).ToArray();
+    // The catalogue's products with the Wild pack products after its last pack product (none while no Wild set is opened).
+    public IReadOnlyList<LocalShopProduct> Products => products.Select(LocalProfile.Clone).ToArray();
+    private readonly List<LocalShopProduct> products;
+    private readonly List<LocalShopProduct> wildPackProducts;
+    // One product per opened Wild pack set (FairPackRules.WildPackTypes), in release order. catalog-v1.json does not list them.
+    public IReadOnlyList<LocalShopProduct> WildPackProducts => wildPackProducts.Select(LocalProfile.Clone).ToArray();
+    internal const string WildPackProductPrefix = "pack-wild-";
+    internal static string WildPackProductId(string type) => WildPackProductPrefix + type.ToLowerInvariant().Replace('_', '-');
+    private LocalShopProduct WildPackProduct(string type) => new LocalShopProduct { Id = WildPackProductId(type), Kind = "Pack",
+        Price = LocalEconomy.PackPrice, MinQuantity = 1, MaxQuantity = 50, PackType = type,
+        Description = catalog.Products.First(p => p.Kind == "Pack" && p.PackType == FairPackRules.Standard).Description };
     internal IEnumerable<string> HeroSkinIds => heroSkinClasses.Keys;
     internal string HeroSkinClass(string cardId) => cardId != null && (heroSkinClasses.TryGetValue(cardId, out string found)
         || catalog.ClientHeroSkins.TryGetValue(cardId, out found)) ? found : null;
@@ -279,7 +289,10 @@ public sealed class LocalShop
                 && !AchievementExclusiveCosmetics.IsProduct(p)).ToList() };
         catalog = this.catalog;
         // Per-instance indexes: TestOverride/replacement catalogues must never reuse another shop's entries.
-        productsById = catalog.Products.ToDictionary(p => p.Id, StringComparer.Ordinal);
+        wildPackProducts = FairPackRules.WildPackTypes.Select(WildPackProduct).ToList();
+        products = catalog.Products.ToList();
+        products.InsertRange(products.FindLastIndex(p => p.Kind == "Pack") + 1, wildPackProducts);
+        productsById = products.ToDictionary(p => p.Id, StringComparer.Ordinal);
         recipeProducts = catalog.Products.Where(p => p.Kind == "Recipe").ToDictionary(p => p.RecipeId, StringComparer.Ordinal);
         heroSkinClasses = catalog.Products.Where(p => p.Kind == "HeroSkin").ToDictionary(p => p.HeroSkin, p => p.Class, StringComparer.Ordinal);
         // Earned portraits remain valid skins for their class (selection, favourites, cosmetic pool).
@@ -515,6 +528,12 @@ public sealed class LocalShop
             throw new InvalidOperationException("Achievement-exclusive cosmetics cannot have purchase receipts.");
         var current = id != null && productsById.TryGetValue(id, out var product) ? product : null;
         if (current != null) return LocalProfile.Clone(current);
+        // A Wild pack bought while its set was opened keeps its receipt valid after the set closed again.
+        if (id != null && id.StartsWith(WildPackProductPrefix, StringComparison.Ordinal))
+        {
+            string type = FairPackRules.PlannedWildPackTypes.FirstOrDefault(t => WildPackProductId(t) == id);
+            if (type != null) return WildPackProduct(type);
+        }
         if (id == "hero-mage") return Product("heroskin-HERO_08a");
         if (id == "hero-warrior") return Product("heroskin-HERO_01a");
         // Skins that became earn-only keep their historic purchase receipts valid whatever the catalogue lists.
@@ -1038,10 +1057,15 @@ public sealed partial class LocalProfile
         FairPackRules.PackTypes.Where(type => type != FairPackRules.Standard)
             .SelectMany(type => FairPackRules.Eligible(type, FairPackRules.RuleVersion).Select(card => new { card.Id, Type = type }))
             .ToDictionary(card => card.Id, card => card.Type, StringComparer.Ordinal));
-    private static readonly Lazy<Dictionary<string, HashSet<string>>> packCardIds = new Lazy<Dictionary<string, HashSet<string>>>(() =>
-        FairPackRules.PackTypes.ToDictionary(type => type, type =>
-            new HashSet<string>(FairPackRules.Eligible(type, FairPackRules.RuleVersion).Select(card => card.Id), StringComparer.Ordinal), StringComparer.Ordinal));
+    // Per pack type, built on first use: a Wild type's pool is built only for a save that holds its packs or receipts.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<string>> packCardIds =
+        new System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<string>>(StringComparer.Ordinal);
+    private static HashSet<string> PackCardIds(string type) => packCardIds.GetOrAdd(type, key =>
+        new HashSet<string>(FairPackRules.Eligible(key, FairPackRules.RuleVersion).Select(card => card.Id), StringComparer.Ordinal));
     internal static string CardPackType(string id) => id != null && cardPackTypes.Value.TryGetValue(id, out string type) ? type : null;
+    // A Standard type, else the Wild type (among those this save has counters for) whose pool holds the card.
+    private static string CardPackType(LocalProfileData profile, string id) => CardPackType(id)
+        ?? profile.PackCounters.Select(row => row.PackType).Where(FairPackRules.IsWildType).FirstOrDefault(type => PackCardIds(type).Contains(id));
     private static bool NeedsExpandedDeckCatalog(IEnumerable<string> ids) {
         return ids.Any(id => KnownLedgerCard(id) && !LocalDecks.IsCustomCard(id));
     }
@@ -1092,6 +1116,9 @@ public sealed partial class LocalProfile
         var row = profile.UnopenedPacks.SingleOrDefault(p => p.PackType == type);
         if (row == null) { row = new LocalPackCount { PackType = type }; profile.UnopenedPacks.Add(row); }
         row.Count = checked(row.Count + count);
+        // A Wild type's counters row is added on its first packs; a save that never had one serializes as before.
+        if (FairPackRules.IsWildType(type) && !profile.PackCounters.Any(p => p.PackType == type))
+            profile.PackCounters.Add(new LocalPackProgress { PackType = type });
     }
     private static FairPackCounters CountersAfter(FairPackCounters before, IEnumerable<string> ids) {
         var after = before.Copy();
@@ -1114,10 +1141,10 @@ public sealed partial class LocalProfile
         && a.PacksOpened == b.PacksOpened && a.PacksSinceLegendary == b.PacksSinceLegendary
         && a.PacksSinceEpic == b.PacksSinceEpic && a.FirstLegendaryReceived == b.FirstLegendaryReceived;
     private static void ValidateFairReceipt(LocalPackResult pack) {
-        if (!FairPackRules.PackTypes.Contains(pack.PackType) || (pack.PackRuleVersion < 1 || pack.PackRuleVersion > FairPackRules.RuleVersion) || pack.PoolVersion != 0
+        if (!(FairPackRules.PackTypes.Contains(pack.PackType) || FairPackRules.IsWildType(pack.PackType)) || (pack.PackRuleVersion < 1 || pack.PackRuleVersion > FairPackRules.RuleVersion) || pack.PoolVersion != 0
             || pack.Cards == null || pack.Cards.Count != 5) throw new InvalidOperationException("Invalid fair pack receipt.");
         ValidateCounters(pack.CountersBefore);
-        var eligible = packCardIds.Value[pack.PackType];
+        var eligible = PackCardIds(pack.PackType);
         if (pack.Cards.Any(c => c == null || !eligible.Contains(c.Id) || c.DuplicateGold != 0 || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset
                 || (c.Premium != 0 && (pack.PackRuleVersion == 1 || c.Premium != 1 && c.Premium != 3))
                 || (c.Premium == 3 && (Cards.FromId(c.Id).Rarity != Rarity.LEGENDARY || !LocalCardPremium.HasPackSignature(c.Id))))
@@ -1129,9 +1156,11 @@ public sealed partial class LocalProfile
         if (p.LegacyUnopenedPacks != 0 || p.UnopenedPacks == null || p.UnopenedPacks.Any(row => row == null || !FairPackRules.IsKnown(row.PackType)
                 || row.Count < 0 || row.Count > 1000000) || p.UnopenedPacks.Sum(row => (long)row.Count) > 1000000
             || p.UnopenedPacks.Select(row => row.PackType).Distinct().Count() != p.UnopenedPacks.Count
-            || p.PackCounters == null || p.PackCounters.Count != FairPackRules.PackTypes.Count + 1
-            || p.PackCounters.Any(row => row == null || !FairPackRules.IsKnown(row.PackType))
-            || p.PackCounters.Select(row => row.PackType).Distinct().Count() != p.PackCounters.Count)
+            || p.PackCounters == null || p.PackCounters.Any(row => row == null || !FairPackRules.IsKnown(row.PackType))
+            // Exactly [Legacy] + PackTypes, plus at most one row per planned Wild type (added with its first packs).
+            || p.PackCounters.Count(row => !FairPackRules.IsWildType(row.PackType)) != FairPackRules.PackTypes.Count + 1
+            || p.PackCounters.Select(row => row.PackType).Distinct().Count() != p.PackCounters.Count
+            || p.UnopenedPacks.Any(row => FairPackRules.IsWildType(row.PackType) && !p.PackCounters.Any(c => c.PackType == row.PackType)))
             throw new InvalidOperationException("Invalid typed pack ledger.");
         foreach (var progress in p.PackCounters) ValidateCounters(progress.Counters);
         if (p.PackCounters.Sum(row => (long)row.Counters.PacksOpened) > p.PackSequence)
@@ -1151,7 +1180,7 @@ public sealed partial class LocalProfile
                 <= Math.Max(Playset(entry.Id), entry.Acquired)) continue;
             var card = Cards.FromId(entry.Id);
             // Legacy/Core cards never gained extras before V10 and cannot gain them now.
-            string type = CardPackType(card.Id);
+            string type = CardPackType(p, card.Id);
             // Premium copies of cards outside packs (Core, event grants) were never extras-checked; only packs roll premium.
             if (type == null && entry.Premium != 0) continue;
             if (type == null) throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");

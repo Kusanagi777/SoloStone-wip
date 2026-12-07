@@ -998,7 +998,7 @@ internal static class NativeUIProjection
         if (pendingPacks > 0 && !FairPackRules.IsKnown(pendingType))
             throw new ArgumentException("Unknown pending pack type", nameof(pendingType));
         var stacks = new List<(int boosterId, int count)>();
-        foreach (string type in new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes))
+        foreach (string type in ShownPackTypes())
         {
             counts.TryGetValue(type, out int count);
             count = ProjectedPackCount(count, type == pendingType ? pendingPacks : 0, revealRunning);
@@ -1010,8 +1010,21 @@ internal static class NativeUIProjection
         IReadOnlyList<(int boosterId, int count)> stacks) =>
         actorBoosterIds.Except(stacks.Select(stack => stack.boosterId)).ToArray();
     internal static string PackTypeForBooster(int boosterId) =>
-        new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes)
-            .FirstOrDefault(type => FairPackRules.NativeBoosterId(type) == boosterId);
+        ShownPackTypes().FirstOrDefault(type => FairPackRules.NativeBoosterId(type) == boosterId);
+    // FairPackRules.AllPackTypes without a type whose booster this client did not resolve: an opened Wild set's packs stay
+    // counted in the save but get no stack. Each such type is logged once per session.
+    internal static IEnumerable<string> ShownPackTypes()
+    {
+        foreach (string type in FairPackRules.AllPackTypes)
+        {
+            if (FairPackRules.TryNativeBoosterId(type, out _)) { yield return type; continue; }
+            bool first;
+            lock (unshownWildPacks) first = unshownWildPacks.Add(type);
+            if (first) WildPackLog("WILD_PACK " + type + " not shown: no booster resolved from this client");
+        }
+    }
+    private static readonly HashSet<string> unshownWildPacks = new HashSet<string>(StringComparer.Ordinal);
+    internal static Action<string> WildPackLog = Console.WriteLine;
     internal static bool TryProjectPackOpenability(bool probeActive, int boosterId,
         ref bool openable, ref string lockedReason)
     {

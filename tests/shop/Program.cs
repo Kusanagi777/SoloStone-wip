@@ -19,6 +19,7 @@ string Fresh(string name, int gold = 100000) {
     var data = Read(path); data.GoldBalance = gold; WelcomeGiftTests.OwnGrantOnly(data); Write(path, data); return path;
 }
 try {
+    if (args.Length == 3 && args[0] == "--wild-packs") { WildPackLedgerTests.RunChild(args[1], args[2]); return; }
     if (args.Contains("--crafting-only")) { CraftingLedgerTests.Run(root); return; }
     if (args.Contains("--perf-only")) { ProfilePerformanceTests.Run(root); return; }
     PetGrowthTests.Run(Check, Reject, Fresh, root);
@@ -46,6 +47,7 @@ try {
     TieredCosmeticsTests.Run(root, Check, Reject);
     RecipeAvailabilityTests.Run(root);
     WildDeckRulesTests.Run();
+    WildPackLedgerTests.Run(root);
     using var cosmetics = new CosmeticsFixture();
     CatalogueIndexTests.Run(Check);
     ProfilePerformanceTests.Run(root);
