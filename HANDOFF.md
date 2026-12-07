@@ -993,6 +993,143 @@ combined mode's playmat now shows Blackrock Crash's art and title, default visua
 logs "No Scenarios found" (harmless); `docs/design/restoration-ledger.{md,csv}` (generated) were not regenerated and still
 show BRMA01_3 unscripted and the old encounters hash.
 
+### 3.12 Retail Tombs of Terror (ULDUM 513, Normal and Heroic, `wip/retail-uld`, 2026-12-07)
+
+Plan `docs/superpowers/plans/2026-12-06-tombs-of-terror-retail.md`; client map
+`docs/superpowers/specs/2026-12-06-tombs-of-terror-retail-client-map.md` ("ULD map"). Binding: the owner's rulings of
+2026-12-06 (Q2, the sourced part of Q3, Q5, Q10-Q13, card backs 178/179 by convention), readings R1-R11 (confirmed
+2026-12-07), the second batch of 2026-12-07 (Q3 Heroic 300 per mode and chapter, Q4 the owner's pool lists, Q6, Q7 as the
+Heist, Q8 uniform, Q9 buckets.json, Q15 the Normal 67p1/67p2 at cost 0) and the third batch of 2026-12-07 (Q1, VIP Gold,
+Q14 Jythiros in, Gorebite 19). The Heist and general rulings carry over (R11). Data `data/retail-adventures/uld-v1.json`
+(both modes, every value with its source, no open value left); suites `verify/suites/adv/c-retail-uld` (RU1-RU8, 132
+checks, run entry 82, build entry 102) and `c-retail-uld-run` (the fair AI, modes finale / plague / runs / decks / ties,
+build entry 103, built only); engine-proof groups tombs-heroic-powers, tombs-plague-lords, tombs-finale, tombs-tavern,
+tombs-counters, tombs-jythiros.
+
+What it adds, in short:
+- explorer runs: four dual-class explorers, a signature treasure (Jr/Sr upgrade after Plague Lord wins), three Hero Powers
+  and four decks with their unlock counters (six new run counters, R9), four chapters with their twists, an optional
+  anomaly (none in Chapter V), eight fights per chapter from the level pools, per-level boss decks per mode and phase;
+- the 38 Heroic px powers and Jythiros's Riddle of the Sphinx (ULDA_BOSS_58p, family 21; Chapter III levels 5 and 6);
+- the Plague Lords: persistent Health per mode and chapter (300 start, 300 again once beaten; tie stores nothing, loss and
+  concede store the Health left), phases 201-300 / 101-200 / 100 or less with power, deck and extras per phase (R7: one
+  hit crossing two thresholds enters both; the Gnomebliterator's banked damage counts), Flex-plosion's "set" holds the
+  phase until the next damage (`RunForm.HoldOnSet`);
+- Chapter V: one match against Tekahn with the four explorers in relay (50 Health each, deck 1 plus the unlocked
+  signatures, draw to a full hand, a Soul Pyre death with explorers left is a loss, Tekahn draws to 9 at a phase change,
+  no stored Health; Heroic powers at cost 0, Q15); private tags 32663-32666;
+- Bazaar Bob's tavern after rounds 3 and 5 as a real match (the Heist's deal, the ULD tavern cards and their run edits,
+  House Special, VIP), the Hearthstone escape, loot from the 88 Tombs buckets of `buckets.json` (Q9);
+- progress: crowns, Heroic and Chapter V gates (R1, R3, Q11), 3 owed packs per chapter (R2), card backs 178 / 179, the ULD
+  key projection (439 per chapter) and the driver for modes 5 and 7.
+
+SoloStone readings and flags (in the data, `"flag": "soloStone"` where data):
+- Q1 boss Health is 10 x round, both modes. A Beautiful Oasis prints 30 but follows the rule (50 at level 5, 60 at
+  level 6): flagged.
+- Gorebite, Normal level 3: 19 cards (the O16 copy rule wins over the level's 20; owner "Yes" to 19): flagged.
+- VIP Membership Gold goes by visit: 6 at the first tavern visit, 7 at the second. VIP taken after round 5 covers only
+  the second visit (7).
+- Flex-plosion halves a Plague Lord (250 -> 125, the card text and the engine's FlexHalfDown; the plan's "250 to 50" was
+  wrong) and the wiki's "set" rule holds its phase (review M4).
+- Card backs 178 Titanic Tasks / 179 Tomb Invader by id convention, unconfirmed (as Heist Q10).
+- Jythiros (chunk 7's choices, unsourced, none contradicts a source): the riddle offers the hand cards he can pay for
+  this turn (cost modifiers and Overload counted; none, no riddle); the guess lasts until his next riddle; a guessed
+  weapon, hero or location is set aside with no triggers (spell: countered; minion: as Counter); the offered copies show
+  printed costs; shown cards stay playable (wiki over research); the wiki's "near the end can show an already played
+  card" is not built; his extra row's tier 3 / midrange is a SoloStone choice; the off-turn riddle goes to the human
+  through `Player1.Choice` (Plague of Madness precedent). The wiki note that after Chapter III he appears in any completed
+  chapter is NOT built.
+- The 10 cards of Jythiros's Heroic list that the combined mode refuses for a boss (8 player treasures, ULD_003,
+  GILA_826) are lifted under the 2026-12-04 lift ruling ("retail list cards ... lifted for this adventure's bosses"); the
+  owner should confirm it covers the new boss. Jythiros stays rejected in the combined mode (c-enc-21 S7).
+- Driver readings (ULD map): the client shows the chapter book, then the explorer tray, then the playmat loadout
+  (signature, Hero Power, deck); Chapter V starts from the book through the existing FindGame prefix (no new Harmony
+  patch); FINAL_BOSS_HEALTH (439) as a list per chapter, index chapter - 1 (provisional, as the DAL wing index).
+
+Owner questions found (kept as built; answers wanted):
+- Review I2 (PLAUSIBLE): an explorer that dies on its own turn by a non-Soul Pyre source is held Immune at 1 Health and
+  can still play, attack and use its power for the rest of that turn; the replacement comes at its next turn start (W).
+  What a dead explorer may do in between is unsourced.
+- Review M5: a Hearthstone escape from a Plague Lord fight stores no Health, spends the Gnomebliterator bank, keeps the
+  round's boss and opens a third tavern visit (Gold index clamped). Unsourced.
+- Jythiros: the "any completed chapter after Chapter III" note; the lift ruling for his Heroic list.
+- Q6 says "(and neutral)", but the shared random-dual generator draws only the two classes' cards (as the Heist's); not
+  changed (shared data).
+- Q9 bucket weighting: the Heist's synergy weighting (DAL Q11 by R11); the owner's text does not say.
+- Balance: the fair AI lost every finale and nearly every Plague Lord fight with starter decks (chunk 4).
+
+Open items:
+- `docs/design/restoration-ledger.{md,csv}` (generated) not regenerated: still lists ULDA_BOSS_58p unscripted and the
+  px powers support-only (review M7; no check reads it).
+- DAL's Bolan still has no hero key in `RetailKeys.HeroOf`; the extra-row lookup is Tombs-only, so DAL is unchanged.
+
+Open O4 (lines that moved only because this branch scripted new cards; NOT re-recorded, owner O4). Against
+`verify/baseline`, on top of 3.11's open lines (c-admission, c-content's count line, c-gen-9, RL2.4 / RG2.10 / RT2.11,
+c-enc-14 P8, c-sched-9, bp enc14) and 3.8's drift (c-secretsearch), which are unchanged:
+- c-enc-model J13 label: "the 29 rule-cast powers ..." -> "the 31 ... (23, the five Heroic Heist px ones, A Quest! and the
+  two Heroic Tombs px ones)" (3.11's line moves again).
+- c-enc-19, c-enc-20, c-enc-21, c-enc-22 S11: the label and detail now probe BOTA_BOSS_20p4 (no script defines it); the
+  baseline probed ULDA_BOSS_08px / 59px and the like, scripted now (review I1).
+- c-enc-21 S4: the label adds the seven Heroic Tombs px powers and "Jythiros's power is scripted for the retail ...".
+- randplay: "regkeys(nonTB)=5920 hash=651087FDD1B71AB4" (3.11) -> "5948 hash=0847C1756642D590".
+- bp enc19b (ulda_15_herring: decisions 42 -> 45, power 3 -> 4), enc21a (ulda_45_belloc: turns 30 -> 32, decisions
+  76 -> 80) and enc22a (ulda_65_thrud twice and ulda_69_isiset, boss wins 11 -> 12): 1 vs 2 identical, 0 faults.
+  PLAUSIBLY the newly scripted cards in the engine's random pools; not traced, and bp enc19-enc22 were not run at 3.11, so
+  the DAL engine changes are not ruled out.
+
+Close-out (Task 19, 2026-12-07; review 0 Critical, 2 Important, 7 Minor; not pushed; logs in the session's `uld/final`):
+- Review (`fix(adventures): review findings`): I1 (c-enc-19..22 S11 probed a scripted power and passed on another
+  refusal), M1 (the relay loss records only the killing blow), M2 (a misplaced doc comment), M3 (a Hearthstone escape's
+  visit reused the regular visit's seed) fixed; I2, M4-M7 kept (above).
+- `tests/run.py --ci`: 34 of 38 passed at first. ai-golden (the hero power sweep: `tools/ai-table-gen` regenerated
+  `plugin/Npc/TriggerValueData.cs`, ULDA_BOSS_36px joins HeroPowerAttack) and engine-proof (ReprintIdentitySourceCheck:
+  nine exact-id sites of the relay, Corrupted Blood, Surprise! Murlocs!, the Riddle and House Special, allowlisted with
+  reasons) fixed in `fix(adventures): close-out suite findings`, then PASS. fx-harmony skipped (no mono); progression
+  fails only as root (ProfileCatalogChecks, as 3.10); `--adventure-rewards-only` PASS.
+- `build-all`: 145 builds, 0 errors. `runs.sh 1 all` and `same.sh`: only the O4 lines above, 3.11's and 3.8's, plus two
+  failures: c-content's passive list (fixed in `fix(adventures): close-out run findings`, now 913/0) and c-enc-16 P13
+  (below). c-retail-uld run 1 = run 2.
+- `bp.sh`: enc19a/b, enc20a/b, enc21a/b, enc22a/b, enc24 and encounters-relay: 1 vs 2 identical, 0 faults, 0 fallbacks;
+  0 lines vs baseline but the three O4 modes above.
+- c-retail-uld-run (N=3, then HEROIC=1 N=1): finale 12 + 4 fights, plague 48 + 16, runs 222 + 44 fights (48 + 16 runs,
+  53 tavern visits), decks 133 + 133, ties 12 + 4: faults 0, fallbacks 0 everywhere. The first runs pass found two
+  product bugs, fixed in `fix(adventures): close-out run findings` and rerun (runs, decks, ties): ULDA_602 Study Break's
+  opening flag on the spell it adds made the retail ApplyEdits refuse the whole visit (pin RU6.8b, c-retail-uld 132/0);
+  ULDA_306 Stolen Titan Secrets' override was refused as "not part of this adventure" (now the combined mode's rule,
+  below). Left: decks reports failed=1 in each mode, Bazhial at level 7: the harness asserts a regular boss has no
+  forms, but his encounter row carries the Lich's Phylactery form (the boss deck is the level deck); a harness reading,
+  not fixed (the close-out's fix-batch limit). No run was won (balance, below).
+- c-retail-dal-run N=1: 203 fights, 40 visits, `faults=0 fallbacks=0 failed=0`; c-retail-dal 77/0, 0 lines vs baseline.
+- Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS. Release scan (build outputs removed
+  first): exit 1, 92 hits (25 waived), as 3.11; none on a line this branch wrote.
+
+Items the close-out found (kept for the owner):
+- c-enc-16 P13 fails on the branch base already: DAL's `QuestBossPending` (32651, 3.11's O6 revised) is the private tag
+  c-enc-16 pins as family 16's unused reserved tag. Not this branch's; renumber the tag or re-word the pin.
+- ULDA_306 Stolen Titan Secrets keeps a copied power for the rest of the run only when the admission table admits it for
+  the run player (`DungeonRun.PowerOverrideError`, the combined mode's rule); a boss power is refused and lasts its own
+  fight. The card says "for the rest of this run": the owner may want boss powers kept.
+
+Baseline to record with the owner's yes: c-retail-uld, entry 82, 132/0, from run 2 on the final engine (run 1 = run 2).
+The O4 lines above stay unrecorded.
+
+Not run here (client tier, the owner's PC): native-match with R7 and live mouse drags of a tavern card, the relay choice
+and Jythiros's riddle (the off-turn prompt); native-bindings (no new member patched, `plugin/client-bindings.txt`
+unchanged); engine-proof-client. Also [LIVE]: the explorer tray's class (239), 443 and the Jr/Sr satchel, 439 on the book
+pages, Chapter V's Play from the book, the Plague Lord phase display, the tavern's ULDA_Tavern path and the Hearthstone
+escape, card backs and prefabs.
+
+Owner's live-test steps: the plan's "Owner's live-test steps" (11 items; item 4's Q1 block no longer applies, every
+question is answered). In short: `SoloStone.exe dev-update <folder>` with the Installer build's two DLLs, `UnlockEverything`
+off, send back every `RETAIL_ADVENTURE` and `DUNGEON_RUN_PICKER` line; check the other modes, the chooser (Heroic locked
+until a Normal chapter is completed), the book / tray / loadout with its counters, chapter play (10 x round Health, +5
+Health a win, bundles, passives, treasures, round 8's Plague Lord and its phases), Heroic (px powers, card back 179),
+Plague Lord persistence (439), the tavern (2 / 3 Gold, VIP 6 / 7, drags, End Turn, the escape), Chapter V's relay,
+crowns, packs and card backs, a lost run and restarts at each stage. On a PC with the client, also
+`python tests/run.py --client <Hearthstone folder>`.
+
+Known deviations: the HUB hop at a run's start and end and around each tavern visit (as 3.7, 3.9-3.11).
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
