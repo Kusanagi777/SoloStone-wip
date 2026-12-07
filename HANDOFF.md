@@ -1130,7 +1130,7 @@ Fourth batch (owner 2026-12-07 A3-A7, after the close-out; commit `fix(adventure
   RU9.1-RU9.5 new. c-retail-uld 137/0, run 1 = run 2; c-retail-uld-run N=1 runs and decks (Normal and Heroic) and
   finale: 0 faults, 0 fallbacks, 0 failed; c-retail-dal 77/0, unchanged against its baseline.
 
-Baseline to record with the owner's yes: c-retail-uld, entry 82, from run 2 after the fourth batch (above).
+Baseline recorded with the owner's approval (2026-12-07): c-retail-uld, entry 82, 137/0, from the second run after the fourth batch (run 1 = run 2).
 The O4 lines above stay unrecorded.
 
 Not run here (client tier, the owner's PC): native-match with R7 and live mouse drags of a tavern card, the relay choice
