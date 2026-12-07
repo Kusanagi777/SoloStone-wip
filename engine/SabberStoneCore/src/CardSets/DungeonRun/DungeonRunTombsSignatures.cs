@@ -502,10 +502,22 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				}), null, KingKrush);
 
 			// ---------------- Pack Mule (a Tombs treasure of the four explorers; upgrades when an act is cleared)
+			// In a tavern visit of the retail Tombs (Bazaar Bob's cards, plan 2026-12-06-tombs-of-terror-retail Task 6) both report
+			// their run edits instead (EncounterRules.TavernPackMule, TavernUpgradedPackMule); every fight plays them as before.
 			Active("ULDA_019", "Pack Mule", "Reduce the Cost of your 10 starter cards by (1).", 1,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => PackMule(g, c, s)) }));
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (EncounterRules.IsTavern(g)) EncounterRules.TavernPackMule(g, c);
+					else PackMule(g, c, s);
+				}) }));
 			Active("ULDA_024", "Upgraded Pack Mule", "Reduce the Cost of all cards in your deck by (1).", 2,
-				() => Def(new Power { PowerTask = new AddEnchantmentTask("ULDA_024e", EntityType.DECK) }));
+				() => Def(new Power
+				{
+					PowerTask = ComplexTask.Create(
+						new ConditionTask(EntityType.SOURCE, new SelfCondition(p => EncounterRules.IsTavern(p.Game))),
+						new FlagTask(true, new CustomTask((g, c, s, t, stack) => EncounterRules.TavernUpgradedPackMule(g, c))),
+						new FlagTask(false, new AddEnchantmentTask("ULDA_024e", EntityType.DECK))),
+				}));
 		}
 	}
 }

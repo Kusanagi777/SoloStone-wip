@@ -581,7 +581,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power
 				{
 					// For the next fight only (RunHelpers.GrantNextFight, applied by the run layer after a won fight); nothing in this match.
-					PowerTask = new CustomTask((g, c, s, t, stack) => { if (c == g.Player1) RunHelpers.GrantNextFight(g, TeaTimeMana, TeaTimeDraws); }),
+					// In a tavern visit of the retail Tombs (a VIP card, plan 2026-12-06-tombs-of-terror-retail Task 6): a next-fight edit.
+					PowerTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						if (c != g.Player1) return;
+						if (EncounterRules.IsTavern(g)) EncounterRules.TavernTeaTime(g, TeaTimeMana, TeaTimeDraws);
+						else RunHelpers.GrantNextFight(g, TeaTimeMana, TeaTimeDraws);
+					}),
 				}));
 		}
 	}

@@ -118,24 +118,84 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const string OpEnchant = "enchant";
 		/// <summary>The slot's card always starts in the opening hand (DALA_905 Right Hand Man); names no card.</summary>
 		public const string OpOpening = "opening";
-		/// <summary><see cref="OpAdd"/>, <see cref="OpReplace"/>, <see cref="OpRemove"/>, <see cref="OpEnchant"/> or <see cref="OpOpening"/>.</summary>
+		/// <summary>
+		/// The run's hero power becomes <see cref="CardId"/> for the rest of the run (the retail Tombs tavern: ULDA_038 Explorer
+		/// Retraining); names no slot.
+		/// </summary>
+		public const string OpPower = "power";
+		/// <summary>
+		/// The next boss fight's bonus (the retail Tombs tavern: ULDA_504 Tea Time): <see cref="CardId"/> is "mana/draws"
+		/// (<see cref="NextFight"/>, <see cref="TryNextFight"/>); names no slot.
+		/// </summary>
+		public const string OpNextFight = "next-fight";
+		/// <summary>
+		/// The run deck is replaced by one of the visit's decks (the retail Tombs tavern: ULDA_607 House Special, RunTavern.BombasticDecks):
+		/// <see cref="CardId"/> is the deck's index (<see cref="ReplaceDeck"/>, <see cref="DeckIndex"/>); names no slot.
+		/// </summary>
+		public const string OpReplaceDeck = "replace-deck";
+		/// <summary>
+		/// <see cref="OpAdd"/>, <see cref="OpReplace"/>, <see cref="OpRemove"/>, <see cref="OpEnchant"/>, <see cref="OpOpening"/>,
+		/// <see cref="OpPower"/>, <see cref="OpNextFight"/> or <see cref="OpReplaceDeck"/>.
+		/// </summary>
 		public string Op { get; }
 		/// <summary>
-		/// The run deck slot (index into <see cref="RunMatchPlan.PlayerDeck"/>); -1 for an add. An enchant may name a slot past
-		/// the deck: the deck size plus the index of an add of the same match (DALA_906 Round of Drinks' added minions).
+		/// The run deck slot (index into <see cref="RunMatchPlan.PlayerDeck"/>); -1 for an add, a power, a next-fight or a
+		/// replace-deck. An enchant or an opening may name a slot past the deck: the deck size plus the index of an add of the same
+		/// match (DALA_906 Round of Drinks' added minions, ULDA_602 Study Break's spell).
 		/// </summary>
 		public int SlotIndex { get; }
-		/// <summary>The card id an add or a replace puts in the run deck, or the enchantment id of an enchant; null for a remove or an opening.</summary>
+		/// <summary>
+		/// The card id an add or a replace puts in the run deck, the enchantment id of an enchant, the hero power of a power, "mana/draws"
+		/// of a next-fight or the deck index of a replace-deck; null for a remove or an opening.
+		/// </summary>
 		public string CardId { get; }
 		public RunEdit(string op, int slotIndex, string cardId)
 		{
-			if (op != OpAdd && op != OpReplace && op != OpRemove && op != OpEnchant && op != OpOpening)
+			if (op != OpAdd && op != OpReplace && op != OpRemove && op != OpEnchant && op != OpOpening && op != OpPower && op != OpNextFight
+				&& op != OpReplaceDeck)
 				throw new ArgumentException("Unknown run edit " + op + ".", nameof(op));
-			if (op == OpAdd ? slotIndex != -1 : slotIndex < 0) throw new ArgumentOutOfRangeException(nameof(slotIndex));
+			if (NamesNoSlot(op) ? slotIndex != -1 : slotIndex < 0) throw new ArgumentOutOfRangeException(nameof(slotIndex));
 			if ((op == OpRemove || op == OpOpening) != (cardId == null))
-				throw new ArgumentException("A remove or an opening names no card; an add, a replace or an enchant names one.", nameof(cardId));
+				throw new ArgumentException("A remove or an opening names no card; every other edit names one.", nameof(cardId));
+			if (op == OpNextFight && !ParseNextFight(cardId, out _, out _)) throw new ArgumentException("A next-fight names \"mana/draws\".", nameof(cardId));
+			if (op == OpReplaceDeck && ParseIndex(cardId) < 0) throw new ArgumentException("A replace-deck names a deck index.", nameof(cardId));
 			Op = op; SlotIndex = slotIndex; CardId = cardId;
 		}
+
+		private static bool NamesNoSlot(string op) => op == OpAdd || op == OpPower || op == OpNextFight || op == OpReplaceDeck;
+
+		/// <summary>A <see cref="OpNextFight"/> edit: <paramref name="mana"/> extra Mana Crystals and <paramref name="draws"/> extra cards.</summary>
+		public static RunEdit NextFight(int mana, int draws)
+		{
+			if (mana < 0 || draws < 0) throw new ArgumentOutOfRangeException(mana < 0 ? nameof(mana) : nameof(draws));
+			return new RunEdit(OpNextFight, -1, mana.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + draws.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
+
+		/// <summary>A <see cref="OpReplaceDeck"/> edit naming deck <paramref name="index"/>.</summary>
+		public static RunEdit ReplaceDeck(int index) =>
+			new RunEdit(OpReplaceDeck, -1, index >= 0 ? index.ToString(System.Globalization.CultureInfo.InvariantCulture) : throw new ArgumentOutOfRangeException(nameof(index)));
+
+		/// <summary>A <see cref="OpNextFight"/> edit's bonus; false for any other edit.</summary>
+		public bool TryNextFight(out int mana, out int draws)
+		{
+			mana = draws = 0;
+			return Op == OpNextFight && ParseNextFight(CardId, out mana, out draws);
+		}
+
+		/// <summary>A <see cref="OpReplaceDeck"/> edit's deck index; -1 for any other edit.</summary>
+		public int DeckIndex => Op == OpReplaceDeck ? ParseIndex(CardId) : -1;
+
+		private static bool ParseNextFight(string text, out int mana, out int draws)
+		{
+			mana = draws = 0;
+			string[] parts = text?.Split('/');
+			return parts != null && parts.Length == 2 && (mana = ParseIndex(parts[0])) >= 0 && (draws = ParseIndex(parts[1])) >= 0;
+		}
+
+		private static int ParseIndex(string text) =>
+			text != null && text.Length > 0 && text.All(char.IsDigit)
+			&& int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int v) ? v : -1;
+
 		public override string ToString() => Op + (SlotIndex >= 0 ? "@" + SlotIndex : "") + (CardId != null ? ":" + CardId : "");
 	}
 
@@ -390,6 +450,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>Adds an edit naming slot <paramref name="slot"/> (a remove, an enchant or an opening).</summary>
 		internal static void EditSlot(Game game, string op, int slot, string cardId) => Result(game).Add(new RunEdit(op, slot, cardId));
+
+		/// <summary>Adds an edit that names no slot (the retail Tombs tavern: a power, a next-fight or a replace-deck).</summary>
+		internal static void EditRun(Game game, RunEdit edit) => Result(game).Add(edit);
 
 		/// <summary>How many adds this match made so far.</summary>
 		internal static int AddCount(Game game) => game?.RunResult?.Edits.Count(e => e.Op == RunEdit.OpAdd) ?? 0;

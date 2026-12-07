@@ -18,6 +18,7 @@ namespace SabberStoneCore.Actions
         public static bool BlocksPlay(IPlayable target) => target.Zone == target.Controller.HandZone
             && (Has(target, GameTag.CANT_PLAY) || CardSets.Client.Sets.ArrivalRules.BlocksPlay(target)
                 || CardSets.DungeonRun.RunPlayerRules.BlocksPlay(target) || EncounterRules.PlaysNoCards(target.Controller)
+                || EncounterRules.TavernBlocksPlay(target)
                 || Wave6Rules.BlocksInnerHandCard(target));
         public static bool IsSleeping(IEntity target) => target.Zone == target.Controller.BoardZone && Has(target, GameTag.CANT_ATTACK);
 

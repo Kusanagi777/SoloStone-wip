@@ -73,10 +73,12 @@ namespace SabberStoneCore.Actions
 			var setup = new CustomTask((g, c, s, t, stack) =>
 			{
 				IReadOnlyList<IPlayable> deck = RunHelpers.TavernDeck(g);
+				int placed = 0;
 				foreach (int slot in tavern.PlayerSlots ?? new List<int>())
 				{
 					Card card = slot < deck.Count ? deck[slot]?.Card : null;
-					if (card == null || card.Type != CardType.MINION || p.BoardZone.IsFull) continue;
+					if (card == null || card.Type != CardType.MINION || p.BoardZone.IsFull || placed >= tavern.PlayerBoardSize) continue;
+					placed++;
 					var minion = (Minion)Entity.FromCard(p, card);
 					minion[TavernSlotTag] = slot + 1;
 					Generic.SummonBlock.Invoke(g, minion, -1, p.Hero);
@@ -84,7 +86,7 @@ namespace SabberStoneCore.Actions
 					foreach (string mod in mods ?? new string[0])
 						if (minion.Zone == p.BoardZone) Generic.AddEnchantmentBlock(g, Cards.FromId(mod), p.Hero, minion);
 				}
-				foreach (Card card in tavern.HostMinions ?? new List<Card>())
+				foreach (Card card in (tavern.HostMinions ?? new List<Card>()).Take(Math.Max(0, tavern.HostBoardSize)))
 					if (card != null && !host.BoardZone.IsFull) Generic.SummonBlock.Invoke(g, (Minion)Entity.FromCard(host, card), -1, host.Hero);
 				foreach (Card card in tavern.Hand ?? new List<Card>())
 					if (card != null && !p.HandZone.IsFull) Generic.AddHandPhase.Invoke(p, Entity.FromCard(p, card));
@@ -112,12 +114,18 @@ namespace SabberStoneCore.Actions
 				Generic.AddEnchantmentBlock(g, card, c.Hero, onBoard);
 		}
 
-		/// <summary>The run deck slots of the visit no edit of this match removed, in slot order.</summary>
+		/// <summary>
+		/// The run deck slots of the visit no edit of this match removed, in slot order; after a House Special (a replace-deck edit)
+		/// only its kept slots (<see cref="RunTavern.KeepSlots"/>).
+		/// </summary>
 		private static List<int> LiveSlots(Game g, Func<IPlayable, bool> where = null)
 		{
 			IReadOnlyList<IPlayable> deck = RunHelpers.TavernDeck(g);
 			var removed = new HashSet<int>(RunHelpers.RemovedSlots(g));
-			return Enumerable.Range(0, deck.Count).Where(i => deck[i] != null && !removed.Contains(i) && (where == null || where(deck[i]))).ToList();
+			bool replaced = g.RunResult?.Edits.Any(e => e.Op == RunEdit.OpReplaceDeck) == true;
+			var kept = new HashSet<int>(HeistOf(g)?.Tavern?.KeepSlots ?? new List<int>());
+			return Enumerable.Range(0, deck.Count).Where(i => deck[i] != null && !removed.Contains(i) && (!replaced || kept.Contains(i))
+				&& (where == null || where(deck[i]))).ToList();
 		}
 
 		/// <summary>Up to <paramref name="count"/> distinct items of <paramref name="items"/>, drawn uniformly with the game RNG, in draw order.</summary>
@@ -268,14 +276,220 @@ namespace SabberStoneCore.Actions
 			for (int i = 0; i < slots.Count && i < choice.Choices.Count; i++) g.IdEntityDic[choice.Choices[i]][TavernSlotTag] = slots[i] + 1;
 		}
 
-		/// <summary>DALA_912 Brood: "Fill the tavern with new minions." The host's board is replaced by four distinct minions of the visit's pool.</summary>
+		/// <summary>
+		/// DALA_912 Brood: "Fill the tavern with new minions." The host's board is replaced by <see cref="RunTavern.HostBoardSize"/>
+		/// (4 by default) distinct minions of the visit's pool.
+		/// </summary>
 		internal static void TavernBrood(Game g, Controller c)
 		{
 			Controller host = c.Opponent;
 			foreach (Minion m in host.BoardZone.ToArray()) LeaveBoard(m);
 			var pool = (HeistOf(g)?.Tavern?.HostPool ?? new List<string>()).Distinct().Select(Cards.FromId).Where(card => card != null).ToList();
-			foreach (Card card in Sample(g, pool, 4))
+			foreach (Card card in Sample(g, pool, HeistOf(g)?.Tavern?.HostBoardSize ?? 4))
 				if (!host.BoardZone.IsFull) Generic.SummonBlock.Invoke(g, (Minion)Entity.FromCard(host, card), -1, host.Hero);
 		}
+
+		// ------------------------------------------------------------------ the retail Tombs of Terror's tavern cards (plan Task 6)
+		// Bazaar Bob's new cards (ULDA_601-608, ULDA_038) and the VIP cards (ULDA_504, ULDA_024, ULDA_607); ULDA_911 Kindle and
+		// ULDA_912 Recruit run DALA_911's and DALA_901's effects. Pack Mule, Upgraded Pack Mule and Tea Time are also run treasures
+		// of the combined mode: their scripts take these effects only in a tavern visit (IsTavern). Each reports run edits; a buff
+		// also lands on the board entity at once. The readings are the plan's R10.
+
+		private static RunTavern TavernOf(Game g) => HeistOf(g)?.Tavern;
+
+		/// <summary>The cards of the visit's Discover pool <paramref name="name"/> (<see cref="RunTavern.DiscoverPools"/>), distinct, in pool order.</summary>
+		private static List<Card> Pool(Game g, string name)
+		{
+			IList<string> ids = null;
+			TavernOf(g)?.DiscoverPools?.TryGetValue(name, out ids);
+			return (ids ?? new List<string>()).Distinct().Select(Cards.FromId).Where(card => card != null).ToList();
+		}
+
+		/// <summary>The run deck slot an add of this match lands in: the deck size plus the index of the add among this match's adds.</summary>
+		private static int NextAddSlot(Game g) => g.Player1DeckSlotIds.Count + RunHelpers.AddCount(g);
+
+		/// <summary>A Discover of up to three distinct <paramref name="pool"/> cards; <paramref name="pick"/> gets the chosen card. False when there is none.</summary>
+		private static bool DiscoverFrom(Game g, Controller c, IEntity source, TaskStack stack, IReadOnlyList<Card> pool, Action<Game, Controller, Card> pick)
+		{
+			List<Card> offers = Sample(g, pool, 3);
+			if (offers.Count == 0) return false;
+			var task = new CustomTask((g2, c2, s2, t2, st2) =>
+			{
+				IPlayable chosen = st2?.Playables?.FirstOrDefault();
+				if (chosen != null) pick(g2, c2, chosen.Card);
+			});
+			return new EffectContext(g, c.Id, source.Id, stack: stack).Discover(offers.ToArray(), ChoiceAction.STACK, task);
+		}
+
+		/// <summary>
+		/// ULDA_601 Hiring Replacements: "Choose a friendly minion. Discover a minion to replace it in your Adventure Deck." The
+		/// slot is removed (the minion leaves play) and the discovered minion added: remove@slot, add:minion. Nothing when the
+		/// visit's minion pool is empty.
+		/// </summary>
+		internal static void TavernHiringReplacements(Game g, Controller c, IEntity source, IEntity target, TaskStack stack)
+		{
+			int slot = RunHelpers.TavernSlot(target as IPlayable);
+			List<Card> pool = Pool(g, RunTavern.PoolMinion);
+			if (slot < 0 || pool.Count == 0) return;
+			RunHelpers.EditSlot(g, RunEdit.OpRemove, slot, null);
+			LeaveBoard(target as Minion);
+			DiscoverFrom(g, c, source, stack, pool, (g2, c2, card) => RunHelpers.EditAdd(g2, card.Id));
+		}
+
+		/// <summary>The minion type Party of Four reads (reading R10): the card's first race; INVALID when it has none.</summary>
+		private static Race TypeOf(Card card) => card.Races.FirstOrDefault(r => r != Race.INVALID);
+
+		/// <summary>A minion of type <paramref name="type"/> (Amalgams, Race ALL, are of every type).</summary>
+		private static bool OfType(Card card, Race type) =>
+			type != Race.INVALID && (card.Races.Contains(type) || card.Races.Contains(Race.ALL) || (type == Race.ALL && TypeOf(card) != Race.INVALID));
+
+		/// <summary>Party of Four's replacements: <see cref="RunTavern.PoolTypedMinion"/>, or the minion pool when the visit gives none.</summary>
+		private static List<Card> PartyPool(Game g)
+		{
+			List<Card> typed = Pool(g, RunTavern.PoolTypedMinion);
+			return (typed.Count > 0 ? typed : Pool(g, RunTavern.PoolMinion)).Where(card => card.Type == CardType.MINION).ToList();
+		}
+
+		/// <summary>
+		/// ULDA_604 Party of Four: "Discover a minion. Replace enemy minions with minions of that type." The offers are minions of
+		/// the minion pool with a type that has replacements (a minion with no type is not offered); each host minion is replaced by
+		/// one of that type, distinct while the type has enough, drawn uniformly. The host's board only, once; no run edit.
+		/// </summary>
+		internal static void TavernPartyOfFour(Game g, Controller c, IEntity source, TaskStack stack)
+		{
+			List<Card> replacements = PartyPool(g);
+			List<Card> offers = Pool(g, RunTavern.PoolMinion).Where(card => card.Type == CardType.MINION && TypeOf(card) != Race.INVALID
+				&& replacements.Any(r => OfType(r, TypeOf(card)))).ToList();
+			DiscoverFrom(g, c, source, stack, offers, (g2, c2, chosen) =>
+			{
+				Controller host = c2.Opponent;
+				Minion[] old = host.BoardZone.ToArray();
+				List<Card> typed = PartyPool(g2).Where(r => OfType(r, TypeOf(chosen))).ToList();
+				if (typed.Count == 0) return;
+				foreach (Minion m in old) LeaveBoard(m);
+				List<Card> picks = Sample(g2, typed, old.Length);
+				while (picks.Count < old.Length) picks.Add(typed[g2.Random.Next(typed.Count)]);
+				foreach (Card card in picks)
+					if (!host.BoardZone.IsFull) Generic.SummonBlock.Invoke(g2, (Minion)Entity.FromCard(host, card), -1, host.Hero);
+			});
+		}
+
+		/// <summary>
+		/// ULDA_605 Fast Food: "Add all enemy minions to your Adventure Deck. They cost (1) less." Each is an add followed by an
+		/// enchant ULDA_605e on its added slot (as DALA_906 Round of Drinks), and the enchantment lands on the host's minion now.
+		/// </summary>
+		internal static void TavernFastFood(Game g, Controller c)
+		{
+			Card satiated = Cards.FromId("ULDA_605e");
+			foreach (Minion m in c.Opponent.BoardZone.ToArray())
+			{
+				int slot = NextAddSlot(g);
+				RunHelpers.EditAdd(g, m.Card.Id);
+				RunHelpers.EditSlot(g, RunEdit.OpEnchant, slot, "ULDA_605e");
+				Generic.AddEnchantmentBlock(g, satiated, c.Hero, m);
+			}
+		}
+
+		/// <summary>ULDA_603 Friendly Smith: "Discover a weapon from any class. Add it to your Adventure Deck with +2/+2." add:weapon, enchant@added:ULDA_603e.</summary>
+		internal static void TavernFriendlySmith(Game g, Controller c, IEntity source, TaskStack stack) =>
+			DiscoverFrom(g, c, source, stack, Pool(g, RunTavern.PoolWeapon).Where(card => card.Type == CardType.WEAPON).ToList(), (g2, c2, card) =>
+			{
+				int slot = NextAddSlot(g2);
+				RunHelpers.EditAdd(g2, card.Id);
+				RunHelpers.EditSlot(g2, RunEdit.OpEnchant, slot, "ULDA_603e");
+			});
+
+		/// <summary>ULDA_602 Study Break: "Discover a spell. Add it to your Adventure deck. It always starts in your hand." add:spell, opening@added.</summary>
+		internal static void TavernStudyBreak(Game g, Controller c, IEntity source, TaskStack stack) =>
+			DiscoverFrom(g, c, source, stack, Pool(g, RunTavern.PoolSpell).Where(card => card.Type == CardType.SPELL).ToList(), (g2, c2, card) =>
+			{
+				int slot = NextAddSlot(g2);
+				RunHelpers.EditAdd(g2, card.Id);
+				RunHelpers.EditSlot(g2, RunEdit.OpOpening, slot, null);
+			});
+
+		/// <summary>ULDA_019 Pack Mule in a tavern: "Reduce the Cost of your 10 starter cards by (1)." ULDA_019e on every live <see cref="RunTavern.StarterSlots"/> slot.</summary>
+		internal static void TavernPackMule(Game g, Controller c)
+		{
+			var starters = new HashSet<int>(TavernOf(g)?.StarterSlots ?? new List<int>());
+			foreach (int slot in LiveSlots(g).Where(starters.Contains)) EnchantSlot(g, c, slot, "ULDA_019e");
+		}
+
+		/// <summary>ULDA_024 Upgraded Pack Mule in a tavern: "Reduce the Cost of all cards in your deck by (1)." ULDA_024e on every live slot.</summary>
+		internal static void TavernUpgradedPackMule(Game g, Controller c)
+		{
+			foreach (int slot in LiveSlots(g)) EnchantSlot(g, c, slot, "ULDA_024e");
+		}
+
+		/// <summary>ULDA_504 Tea Time in a tavern: "Gain 4 Mana Crystals and draw 2 extra cards for the next boss only." A next-fight edit.</summary>
+		internal static void TavernTeaTime(Game g, int mana, int draws) => RunHelpers.EditRun(g, RunEdit.NextFight(mana, draws));
+
+		/// <summary>
+		/// ULDA_608 Do the Math: "Remove all cards from your Adventure deck that cost (2) or less." Every live slot whose card costs
+		/// 2 or less with its run mods and this visit's enchantments (reading R10), in slot order; its board minion leaves play.
+		/// </summary>
+		internal static void TavernDoTheMath(Game g, Controller c)
+		{
+			foreach (int slot in LiveSlots(g, p => p.Cost <= 2))
+			{
+				RunHelpers.EditSlot(g, RunEdit.OpRemove, slot, null);
+				foreach (Minion m in c.BoardZone.ToArray())
+					if (RunHelpers.TavernSlot(m) == slot) LeaveBoard(m);
+			}
+		}
+
+		/// <summary>
+		/// ULDA_606 Work, Work!: "Remove a friendly minion from your Adventure Deck. Give adjacent minions +2/+2." Its board
+		/// neighbours at the time (reading R10) get ULDA_606e: remove@slot, then enchant@left, enchant@right.
+		/// </summary>
+		internal static void TavernWorkWork(Game g, Controller c, IEntity target)
+		{
+			int slot = RunHelpers.TavernSlot(target as IPlayable);
+			if (slot < 0 || !(target is Minion m) || m.Zone != c.BoardZone) return;
+			int pos = m.ZonePosition;
+			var neighbours = new[] { pos - 1, pos + 1 }.Where(i => i >= 0 && i < c.BoardZone.Count).Select(i => c.BoardZone[i]).ToList();
+			RunHelpers.EditSlot(g, RunEdit.OpRemove, slot, null);
+			LeaveBoard(m);
+			foreach (Minion n in neighbours)
+			{
+				int at = RunHelpers.TavernSlot(n);
+				if (at >= 0) EnchantSlot(g, c, at, "ULDA_606e", n);
+			}
+		}
+
+		/// <summary>ULDA_038 Explorer Retraining: "Choose a new starting Hero Power." A choice of <see cref="RunTavern.PowerOptions"/>; the pick is a power edit.</summary>
+		internal static void TavernExplorerRetraining(Game g, Controller c, IEntity source, TaskStack stack)
+		{
+			var options = (TavernOf(g)?.PowerOptions ?? new List<string>()).Distinct().Select(Cards.FromId).Where(card => card != null).ToArray();
+			if (options.Length == 0) return;
+			var task = new CustomTask((g2, c2, s2, t2, st2) =>
+			{
+				IPlayable chosen = st2?.Playables?.FirstOrDefault();
+				if (chosen != null) RunHelpers.EditRun(g2, new RunEdit(RunEdit.OpPower, -1, chosen.Card.Id));
+			});
+			new EffectContext(g, c.Id, source.Id, stack: stack).Discover(options, ChoiceAction.STACK, task);
+		}
+
+		/// <summary>ULDA_607 House Special: "Replace your Adventure Deck with one of Bob's Bombastic Decks." replace-deck:<see cref="RunTavern.HouseSpecialDeck"/>.</summary>
+		internal static void TavernHouseSpecial(Game g, Controller c)
+		{
+			RunTavern tavern = TavernOf(g);
+			if (!HouseSpecialReady(tavern)) return;
+			var kept = new HashSet<int>(tavern.KeepSlots ?? new List<int>());
+			RunHelpers.EditRun(g, RunEdit.ReplaceDeck(tavern.HouseSpecialDeck));
+			// The board minions of replaced slots leave play: no later card of the visit edits a slot the deck no longer has.
+			foreach (Minion m in c.BoardZone.ToArray())
+				if (RunHelpers.TavernSlot(m) >= 0 && !kept.Contains(RunHelpers.TavernSlot(m))) LeaveBoard(m);
+		}
+
+		private static bool HouseSpecialReady(RunTavern tavern) =>
+			tavern != null && tavern.HouseSpecialDeck >= 0 && tavern.HouseSpecialDeck < (tavern.BombasticDecks?.Count ?? 0);
+
+		/// <summary>ULDA_607 House Special cannot be played in a visit whose deck choice is open (owner question Q8: HouseSpecialDeck -1).</summary>
+		internal static bool TavernBlocksPlay(IPlayable card) =>
+			card?.Card.Id == HouseSpecialId && IsTavern(card.Game) && !HouseSpecialReady(TavernOf(card.Game));
+
+		/// <summary>ULDA_607 House Special.</summary>
+		public const string HouseSpecialId = "ULDA_607";
 	}
 }

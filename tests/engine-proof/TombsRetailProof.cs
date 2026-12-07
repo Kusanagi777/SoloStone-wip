@@ -21,6 +21,8 @@ using static Core2026Proof;
 // RunMatchPlan.BossFormStart with BossHealth, NoTurnLimit), TP1-TP8, with forms built from uld-v1.json's phases.
 // Group "tombs-finale" (Task 4, E5): the Tombs finale relay (RunMatchPlan.RelayChoice, RelayChooseFirst, RelayDrawToFull,
 // RelayLossSources), TF1-TF7.
+// Group "tombs-tavern" (Task 6, E6, E7): Bazaar Bob's tavern cards and their run edits (RunTavern's Tombs fields, the RunEdit ops
+// power, next-fight and replace-deck), TT0-TT10.
 internal static partial class TombsRetailProof
 {
     private const string Yeti = "CS2_182", Wisp = "CS2_231", Missiles = "EX1_277", Golem = "CS2_186", Raider = "CS2_168", Bomb = "BOT_031";
@@ -642,5 +644,269 @@ internal static partial class TombsRetailProof
         if (Failures.Count != 0)
             throw new Exception($"Tombs finale: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS Tombs finale: Tekahn draws to 9, the relay choice at the turn start (heroes, then powers), the deck and the full hand, Soul Pyre's loss, the last death, the fair AI, the choice before the first mulligan");
+    }
+
+    // ------------------------------------------------------------------ tombs-tavern (Task 6)
+
+    // The visit's run deck: slots 0-9 are the starter cards (Pack Mule), 10 a weapon, 11 a Yeti that House Special keeps (a
+    // stand-in for a twist or passive slot). The run player's board: slots 0, 2, 4, 6 (Yeti, Wisp, War Golem, River Crocolisk).
+    private static readonly string[] UldDeckIds = { Yeti, Missiles, Wisp, "CS2_025", Golem, "CS2_029", "CS2_120", "CS2_119", "CS2_189", "CS2_092", "CS2_106", Yeti };
+    private static readonly int[] UldSlots4 = { 0, 2, 4, 6 }, UldSlots7 = { 0, 2, 4, 6, 7, 8, 11 };
+    private static readonly string[] UldHost4 = { "CS2_119", "CS2_122", "CS2_168", "CS2_171" };
+    private static readonly string[] UldHost7 = { "CS2_119", "CS2_122", "CS2_168", "CS2_171", "CS2_120", "CS2_172", "EX1_506" };
+    private static readonly string[] UldMinions = { "CS2_120", "CS2_168", "EX1_506", Yeti, "CS2_172" };
+    private static readonly string[] UldTyped = { "CS2_120", "CS2_172", "CS2_171", "EX1_506", "CS2_168", "EX1_508" };
+    private static readonly string[] UldSpells = { "CS2_025", "CS2_024", Missiles, "CS2_029" };
+    private static readonly string[] UldWeapons = { "CS2_106", "EX1_567", "CS2_080" };
+    private static readonly string[] UldPowers = { "ULDA_Elise_HP2", "ULDA_Elise_HP3" };
+    private static readonly string[] UldNew =
+        { "ULDA_912", "ULDA_911", "ULDA_601", "ULDA_604", "ULDA_605", "ULDA_603", "ULDA_019", "ULDA_602", "ULDA_608", "ULDA_606", "ULDA_038", "ULDA_504", "ULDA_024", "ULDA_607" };
+
+    private static RunMatchPlan UldVisitPlan(IEnumerable<string> hand, int gold, bool vip, int houseSpecial)
+    {
+        var slots = vip ? UldSlots7 : UldSlots4;
+        var host = vip ? UldHost7 : UldHost4;
+        return new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId("HERO_08"), PlayerHeroPowerId = "CS2_034", PlayerDeck = UldDeckIds.Select(Cards.FromId).ToList(),
+            PlayerDeckSlots = Enumerable.Range(0, UldDeckIds.Length).Select(_ => new RunDeckSlot { Mods = new string[0] }).ToList(),
+            Tavern = new RunTavern
+            {
+                Host = Cards.FromId("ULDA_BOSS_99h"), HostMinions = host.Select(Cards.FromId).ToList(), PlayerSlots = slots.ToList(),
+                Hand = hand.Select(Cards.FromId).ToList(), Gold = gold, HostPool = UldMinions.ToList(),
+                HostBoardSize = vip ? 7 : 4, PlayerBoardSize = vip ? 7 : 4,
+                StarterSlots = Enumerable.Range(0, 10).ToList(), PowerOptions = UldPowers.ToList(),
+                BombasticDecks = Enumerable.Range(0, 4).Select(i => (IList<Card>)Enumerable.Repeat(Cards.FromId(i == 3 ? "BOT_283" : Wisp), 30).ToList()).ToList(),
+                HouseSpecialDeck = houseSpecial, KeepSlots = new List<int> { 11 },
+                DiscoverPools = new Dictionary<string, IList<string>>
+                {
+                    [RunTavern.PoolMinion] = UldMinions.ToList(), [RunTavern.PoolSpell] = UldSpells.ToList(),
+                    [RunTavern.PoolWeapon] = UldWeapons.ToList(), [RunTavern.PoolTypedMinion] = UldTyped.ToList(),
+                },
+            },
+        };
+    }
+
+    private static Game UldVisit(IEnumerable<string> hand, int seed = 7, int gold = 4, bool vip = false, int houseSpecial = 2, RunMatchPlan plan = null)
+    {
+        plan ??= UldVisitPlan(hand, gold, vip, houseSpecial);
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
+        DungeonRunSetup.Configure(cfg, plan);
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        return g;
+    }
+
+    private static Minion OnBoard(Game g, int slot) => g.Player1.BoardZone.First(m => RunHelpers.TavernSlot(m) == slot);
+
+    private static PlayerTask PlayOf(Game g, string id, IPlayable target = null)
+    {
+        var card = g.Player1.HandZone.FirstOrDefault(p => p.Card.Id == id);
+        return card == null ? null
+            : g.Player1.Options().FirstOrDefault(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == card.Id && (target == null || t.Target?.Id == target.Id));
+    }
+
+    // Plays the hand card `id` (at `target`) at the visit's own Gold, and picks the first offer of a choice.
+    private static void Buy(Game g, string id, IPlayable target = null)
+    {
+        var task = PlayOf(g, id, target);
+        Check(task != null, "legal play missing: " + id);
+        Check(g.Process(task), "play rejected: " + id);
+        Choices(g);
+    }
+
+    private static List<RunEdit> EditList(Game g) => DungeonRunSetup.HarvestResult(g)?.Edits.ToList() ?? new List<RunEdit>();
+    private static string Edits(Game g) => string.Join(",", EditList(g).Select(e => e.ToString()));
+    private static string Single(Game g, string op) => EditList(g).Where(e => e.Op == op).Select(e => e.CardId).SingleOrDefault();
+    private static bool HasMod(IPlayable p, string id) => p.AppliedEnchantments?.Any(e => e.Card.Id == id) == true;
+
+    // TT1: one tavern card bought (at `target` when given) gives exactly `expected` edits; `more` checks the rest.
+    private static void UldEdit(string id, Func<Game, IPlayable> target, Func<Game, string> expected, Func<Game, bool> more = null, string what = "")
+    {
+        Case("TT1 " + id + " " + Cards.FromId(id).Name + " gives its exact edits" + what, () =>
+        {
+            var g = UldVisit(new[] { id });
+            Check(g.Player1.HandZone.Single().Cost == Cards.FromId(id).Cost, "cost " + g.Player1.HandZone.Single().Cost);
+            Buy(g, id, target?.Invoke(g));
+            string want = expected(g);
+            Check(Edits(g) == want, "edits " + Edits(g) + ", want " + want);
+            Check(more == null || more(g), "board or result check");
+            End(g);
+            Check(g.Player1.PlayState == PlayState.WON && DungeonRunSetup.Harvest(g).NoLoss, "the visit ended as " + g.Player1.PlayState);
+        });
+    }
+
+    private static string Slots(IEnumerable<int> slots, string op, string card) => string.Join(",", slots.Select(i => op + "@" + i + (card == null ? "" : ":" + card)));
+
+    [GroupProof("tombs-tavern")]
+    internal static void TombsTavern()
+    {
+        Failures.Clear();
+        int size = UldDeckIds.Length;
+        Case("TT0 the 14 new cards are scripted at the client's Costs (0: 601, 604, 911; 2: 606, 608, 504, 024; 4: 607; 1: the rest)", () =>
+        {
+            var costs = new Dictionary<string, int>
+            {
+                ["ULDA_912"] = 1, ["ULDA_911"] = 0, ["ULDA_601"] = 0, ["ULDA_604"] = 0, ["ULDA_605"] = 1, ["ULDA_603"] = 1, ["ULDA_019"] = 1,
+                ["ULDA_602"] = 1, ["ULDA_608"] = 2, ["ULDA_606"] = 2, ["ULDA_038"] = 1, ["ULDA_504"] = 2, ["ULDA_024"] = 2, ["ULDA_607"] = 4,
+            };
+            foreach (var (id, cost) in costs)
+                Check(Cards.FromId(id).Cost == cost && Cards.FromId(id).Power?.PowerTask != null, id + " cost " + Cards.FromId(id).Cost);
+            Check(UldNew.All(costs.ContainsKey), "the list");
+        });
+        UldEdit("ULDA_912", g => g.Player2.BoardZone[0], g => "add:CS2_119");
+        UldEdit("ULDA_911", null, g => "remove@" + EditList(g).Single().SlotIndex, g => new[] { 1, 3, 5, 9 }.Contains(EditList(g).Single().SlotIndex));
+        UldEdit("ULDA_601", g => OnBoard(g, 4), g => "remove@4,add:" + Single(g, RunEdit.OpAdd),
+            g => UldMinions.Contains(Single(g, RunEdit.OpAdd)) && g.Player1.BoardZone.Count == 3 && g.Player1.BoardZone.All(m => RunHelpers.TavernSlot(m) != 4));
+        UldEdit("ULDA_604", null, g => "", g => g.Player2.BoardZone.Count == 4);
+        UldEdit("ULDA_605", null, g => string.Join(",", UldHost4.Select((h, i) => "add:" + h + ",enchant@" + (size + i) + ":ULDA_605e")),
+            g => g.Player2.BoardZone.All(m => HasMod(m, "ULDA_605e")));
+        UldEdit("ULDA_603", null, g => "add:" + Single(g, RunEdit.OpAdd) + ",enchant@" + size + ":ULDA_603e", g => UldWeapons.Contains(Single(g, RunEdit.OpAdd)));
+        UldEdit("ULDA_019", null, g => Slots(Enumerable.Range(0, 10), RunEdit.OpEnchant, "ULDA_019e"),
+            g => HasMod(OnBoard(g, 0), "ULDA_019e") && HasMod(RunHelpers.TavernDeck(g)[9], "ULDA_019e") && !HasMod(RunHelpers.TavernDeck(g)[10], "ULDA_019e"));
+        UldEdit("ULDA_602", null, g => "add:" + Single(g, RunEdit.OpAdd) + ",opening@" + size, g => UldSpells.Contains(Single(g, RunEdit.OpAdd)));
+        UldEdit("ULDA_608", null, g => Slots(new[] { 1, 2, 3, 6, 8 }, RunEdit.OpRemove, null),
+            g => g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m)).SequenceEqual(new[] { 0, 4 }));
+        UldEdit("ULDA_606", g => OnBoard(g, 2), g => "remove@2,enchant@0:ULDA_606e,enchant@4:ULDA_606e",
+            g => OnBoard(g, 0).AttackDamage == 6 && OnBoard(g, 0).Health == 7 && OnBoard(g, 4).AttackDamage == 9 && OnBoard(g, 4).Health == 9
+                && OnBoard(g, 6).AttackDamage == 2 && g.Player1.BoardZone.Count == 3);
+        UldEdit("ULDA_038", null, g => "power:" + Single(g, RunEdit.OpPower), g => UldPowers.Contains(Single(g, RunEdit.OpPower)));
+        UldEdit("ULDA_504", null, g => "next-fight:4/2",
+            g => EditList(g).Single().TryNextFight(out int m, out int d) && m == 4 && d == 2 && DungeonRunSetup.HarvestResult(g).NextFight == null);
+        UldEdit("ULDA_024", null, g => Slots(Enumerable.Range(0, size), RunEdit.OpEnchant, "ULDA_024e"),
+            g => HasMod(RunHelpers.TavernDeck(g)[10], "ULDA_024e") && HasMod(OnBoard(g, 6), "ULDA_024e"));
+        UldEdit("ULDA_607", null, g => "replace-deck:2", g => EditList(g).Single().DeckIndex == 2 && g.Player1.BoardZone.Count == 0);
+        Case("TT1 Hiring Replacements, Work, Work! and Recruit target as their text says (a friendly or an enemy minion)", () =>
+        {
+            var g = UldVisit(new[] { "ULDA_601", "ULDA_606", "ULDA_912" });
+            Check(PlayOf(g, "ULDA_601", g.Player2.BoardZone[0]) == null && PlayOf(g, "ULDA_601", OnBoard(g, 0)) != null, "Hiring Replacements targets");
+            Check(PlayOf(g, "ULDA_606", g.Player2.BoardZone[0]) == null && PlayOf(g, "ULDA_606", OnBoard(g, 0)) != null, "Work, Work! targets");
+            Check(PlayOf(g, "ULDA_912", OnBoard(g, 0)) == null && PlayOf(g, "ULDA_912", g.Player2.BoardZone[0]) != null, "Recruit targets");
+        });
+        Case("TT1 Work, Work! at the board's edge buffs its one neighbour", () =>
+        {
+            var g = UldVisit(new[] { "ULDA_606" });
+            Buy(g, "ULDA_606", OnBoard(g, 0));
+            Check(Edits(g) == "remove@0,enchant@2:ULDA_606e", "edits " + Edits(g));
+        });
+        Case("TT2 a 7 / 7 board plan places seven each, with VIP's House Special in hand; a 4 / 4 plan caps a longer list at four", () =>
+        {
+            var g = UldVisit(new[] { "ULDA_504", "ULDA_024", "ULDA_607" }, gold: 7, vip: true);
+            Check(g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m)).SequenceEqual(UldSlots7), "player board " + string.Join(",", g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m))));
+            Check(g.Player2.BoardZone.Select(m => m.Card.Id).SequenceEqual(UldHost7), "host board " + string.Join(",", g.Player2.BoardZone.Select(m => m.Card.Id)));
+            Check(g.Player1.RemainingMana == 7 && g.Player1.HandZone.Count == 3, "Mana " + g.Player1.RemainingMana);
+            var plan = UldVisitPlan(new[] { "ULDA_504" }, 2, vip: true, 2);
+            plan.Tavern.PlayerBoardSize = 4; plan.Tavern.HostBoardSize = 4;
+            var h = UldVisit(null, plan: plan);
+            Check(h.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m)).SequenceEqual(UldSlots7.Take(4)) && h.Player2.BoardZone.Select(m => m.Card.Id).SequenceEqual(UldHost7.Take(4)),
+                "4 / 4 caps: " + h.Player1.BoardZone.Count + " / " + h.Player2.BoardZone.Count);
+            var v = UldVisit(new[] { "DALA_912" }, gold: 7, vip: true);
+            Buy(v, "DALA_912");
+            Check(v.Player2.BoardZone.Count == 5, "Brood fills a VIP host board from a 5-card pool: " + v.Player2.BoardZone.Count);
+        });
+        Case("TT3 with 3 Gold, Do the Math (2) and one 1-cost card can both be played, never two 2-cost cards", () =>
+        {
+            var g = UldVisit(new[] { "ULDA_608", "ULDA_606", "ULDA_605" }, gold: 3);
+            Buy(g, "ULDA_608");
+            Check(g.Player1.RemainingMana == 1, "Mana left " + g.Player1.RemainingMana);
+            Check(PlayOf(g, "ULDA_606", OnBoard(g, 0)) == null, "a second 2-cost card is playable");
+            Buy(g, "ULDA_605");
+            Check(g.Player1.RemainingMana == 0, "Mana left " + g.Player1.RemainingMana);
+        });
+        Case("TT4 Pack Mule touches only the starter slots, and only the live ones after a Dismiss", () =>
+        {
+            var g = UldVisit(new[] { "DALA_902", "ULDA_019" });
+            Buy(g, "DALA_902", OnBoard(g, 0));
+            Buy(g, "ULDA_019");
+            Check(Edits(g) == "remove@0," + Slots(Enumerable.Range(1, 9), RunEdit.OpEnchant, "ULDA_019e"), "edits " + Edits(g));
+            var plan = UldVisitPlan(new[] { "ULDA_019" }, 4, false, 2);
+            plan.Tavern.StarterSlots = new List<int> { 2, 5, 11 };
+            var h = UldVisit(null, plan: plan);
+            Buy(h, "ULDA_019");
+            Check(Edits(h) == "enchant@2:ULDA_019e,enchant@5:ULDA_019e,enchant@11:ULDA_019e", "edits " + Edits(h));
+        });
+        Case("TT5 House Special: unplayable at -1 or past the decks; deck 2 gives replace-deck:2 and keeps the kept slot's minion", () =>
+        {
+            Check(PlayOf(UldVisit(new[] { "ULDA_607" }, houseSpecial: -1), "ULDA_607") == null, "playable at -1");
+            Check(PlayOf(UldVisit(new[] { "ULDA_607" }, houseSpecial: 4), "ULDA_607") == null, "playable at 4 of 4 decks");
+            var g = UldVisit(new[] { "ULDA_607", "ULDA_019" }, gold: 7, vip: true, houseSpecial: 2);
+            Buy(g, "ULDA_607");
+            Buy(g, "ULDA_019");
+            Check(Edits(g) == "replace-deck:2", "a slot House Special replaced was edited after it: " + Edits(g));
+            Check(g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m)).SequenceEqual(new[] { 11 }), "board " + string.Join(",", g.Player1.BoardZone.Select(m => RunHelpers.TavernSlot(m))));
+            Check(RunEdit.ReplaceDeck(2).DeckIndex == 2 && new RunEdit(RunEdit.OpAdd, -1, "CS2_182").DeckIndex == -1, "DeckIndex");
+        });
+        Case("TT6 Tea Time gives next-fight mana 4 / draw 2, and no next fight of its in-match kind", () =>
+        {
+            var g = UldVisit(new[] { "ULDA_504" });
+            Buy(g, "ULDA_504");
+            var e = EditList(g).Single();
+            Check(e.Op == RunEdit.OpNextFight && e.TryNextFight(out int mana, out int draws) && mana == 4 && draws == 2 && e.SlotIndex == -1, "edit " + e);
+            Check(DungeonRunSetup.HarvestResult(g).NextFight == null, "the in-match bonus was granted too");
+            bool refused = false;
+            try { new RunEdit(RunEdit.OpNextFight, -1, "4"); } catch (ArgumentException) { refused = true; }
+            Check(refused, "a malformed next-fight was accepted");
+        });
+        Case("TT7 Explorer Retraining offers exactly PowerOptions; the pick is the power edit", () =>
+        {
+            var g = UldVisit(new[] { "ULDA_038" });
+            Check(g.Process(PlayOf(g, "ULDA_038")), "play rejected");
+            var offered = g.Player1.Choice?.Choices.Select(id => g.IdEntityDic[id].Card.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
+            Check(offered != null && offered.SequenceEqual(UldPowers.OrderBy(x => x, StringComparer.Ordinal)), "offers " + string.Join(",", offered ?? new List<string>()));
+            string second = g.IdEntityDic[g.Player1.Choice.Choices[1]].Card.Id;
+            Check(g.Process(ChooseTask.Pick(g.Player1, g.Player1.Choice.Choices[1])), "pick refused");
+            Check(Edits(g) == "power:" + second, "edits " + Edits(g));
+        });
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            int s = seed;
+            Case("TT8 Party of Four replaces only the host's board, once, with minions of the discovered type, seed " + s, () =>
+            {
+                var g = UldVisit(new[] { "ULDA_604" }, s);
+                var hostBefore = g.Player2.BoardZone.Select(m => m.Id).ToList();
+                var mine = g.Player1.BoardZone.Select(m => m.Id).ToList();
+                Check(g.Process(PlayOf(g, "ULDA_604")), "play rejected");
+                var offers = g.Player1.Choice.Choices.Select(id => g.IdEntityDic[id].Card).ToList();
+                Check(offers.Count == 3 && offers.All(c => c.Id != Yeti && c.Races.Any(r => r != Race.INVALID)), "offers " + string.Join(",", offers.Select(c => c.Id)));
+                var chosen = offers[0];
+                Choices(g);
+                var host = g.Player2.BoardZone.ToList();
+                Check(host.Count == 4 && host.All(m => !hostBefore.Contains(m.Id)) && host.All(m => m.Card.Races.Contains(chosen.Races[0])) && host.All(m => UldTyped.Contains(m.Card.Id)),
+                    "host board " + string.Join(",", host.Select(m => m.Card.Id)) + " for " + chosen.Id);
+                Check(g.Player1.BoardZone.Select(m => m.Id).SequenceEqual(mine) && EditList(g).Count == 0, "the run player's side changed");
+            });
+        }
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            int s = seed;
+            Case("TT9 the fair AI plays a whole ULD visit without a fault, seed " + s, () =>
+            {
+                var g = UldVisit(new[] { "ULDA_601", "ULDA_604", "ULDA_606", "ULDA_038", "ULDA_608", "ULDA_603" }, s, gold: 3);
+                var budget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
+                var profile = NpcCatalog.All[0].WithBudget(budget);
+                var pilot = new GoldenPilot(profile);
+                int index = 0, decisions = 0;
+                while (g.State != State.COMPLETE)
+                {
+                    Check(++decisions <= 30, "no end after 30 decisions");
+                    var (task, trace) = BotDriver.Decide(g, g.CurrentPlayer.PlayerId, DeckStyle.Tempo,
+                        st => pilot.DecidePilot(st, new GoldenContext(g.Turn, index, unchecked(997 * g.Turn + index * 31), profile)), ref index, pilot.Options);
+                    Check(trace?.Kind != "fallback", "the search fell back: " + trace?.FallbackReason);
+                    Check(g.CurrentPlayer == g.Player1, "the host acted");
+                    Check(g.Process(task), "the engine refused " + task);
+                }
+                Check(g.Player1.PlayState == PlayState.WON && DungeonRunSetup.Harvest(g).NoLoss, "the visit ended as " + g.Player1.PlayState);
+            });
+        }
+        Case("TT10 a Heist tavern plan keeps its defaults: 4 / 4 boards, no starter slots, no pools, House Special unplayable", () =>
+        {
+            var t = new RunTavern();
+            Check(t.HostBoardSize == 4 && t.PlayerBoardSize == 4 && t.HouseSpecialDeck == -1 && t.StarterSlots.Count == 0 && t.PowerOptions.Count == 0
+                && t.BombasticDecks.Count == 0 && t.DiscoverPools.Count == 0 && t.KeepSlots.Count == 0, "RunTavern defaults");
+        });
+        if (Failures.Count != 0)
+            throw new Exception($"Tombs tavern: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
+        Console.WriteLine("PASS Tombs tavern: the 14 new cards' edits and costs, 7 / 7 boards, Gold, Pack Mule's starters, House Special, Tea Time, Explorer Retraining, Party of Four, the fair AI, the Heist defaults");
     }
 }

@@ -231,10 +231,38 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public IList<Card> Hand { get; set; } = new List<Card>();
 		/// <summary>The run player's Mana Crystals ("Gold").</summary>
 		public int Gold { get; set; } = 2;
-		/// <summary>Card ids DALA_912 Brood refills the host's board from (4 distinct).</summary>
+		/// <summary>Card ids DALA_912 Brood refills the host's board from (<see cref="HostBoardSize"/> distinct).</summary>
 		public IList<string> HostPool { get; set; } = new List<string>();
 		/// <summary>Card ids DALA_907 Recruit a Veteran Discovers from (3 distinct offers).</summary>
 		public IList<string> LegendaryPool { get; set; } = new List<string>();
+
+		// ---- the retail Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail Task 6). Each default keeps a Heist visit as it was.
+		/// <summary>The most host minions placed at the start, and the minions Brood fills the host's board with (VIP Membership: 7).</summary>
+		public int HostBoardSize { get; set; } = 4;
+		/// <summary>The most run deck minions placed on the run player's board at the start (<see cref="PlayerSlots"/> in order; VIP: 7).</summary>
+		public int PlayerBoardSize { get; set; } = 4;
+		/// <summary>The run deck slots of the starter cards (ULDA_019 Pack Mule: "your 10 starter cards"); empty: none.</summary>
+		public IList<int> StarterSlots { get; set; } = new List<int>();
+		/// <summary>The hero powers ULDA_038 Explorer Retraining offers (reading R10: the explorer's unlocked powers but the current one).</summary>
+		public IList<string> PowerOptions { get; set; } = new List<string>();
+		/// <summary>Bob's Bombastic Decks (ULDA_607 House Special replaces the run deck with one of them).</summary>
+		public IList<IList<Card>> BombasticDecks { get; set; } = new List<IList<Card>>();
+		/// <summary>
+		/// The index into <see cref="BombasticDecks"/> House Special gives; -1 (the default, while owner question Q8 is open) or an
+		/// index past the list: House Special cannot be played.
+		/// </summary>
+		public int HouseSpecialDeck { get; set; } = -1;
+		/// <summary>
+		/// The Discover pools of the Tombs tavern cards, card ids by pool name: <see cref="PoolMinion"/> (ULDA_601 Hiring
+		/// Replacements, ULDA_604 Party of Four's offer), <see cref="PoolSpell"/> (ULDA_602 Study Break), <see cref="PoolWeapon"/>
+		/// (ULDA_603 Friendly Smith) and <see cref="PoolTypedMinion"/> (Party of Four's replacements; absent: <see cref="PoolMinion"/>).
+		/// </summary>
+		public IDictionary<string, IList<string>> DiscoverPools { get; set; } = new Dictionary<string, IList<string>>(StringComparer.Ordinal);
+		/// <summary>The run deck slots House Special keeps (its text: "except Twist and Passive cards").</summary>
+		public IList<int> KeepSlots { get; set; } = new List<int>();
+
+		/// <summary>The <see cref="DiscoverPools"/> names (uld-v1.json "tavern.discoverPools"; reading R10).</summary>
+		public const string PoolMinion = "minion", PoolSpell = "spell", PoolWeapon = "any-class-weapon", PoolTypedMinion = "minion-any";
 	}
 
 	/// <summary>One of Commander Bolan's quests (dal-v1.json "bolan.quests"; a SoloStone adaptation table, owner 2026-12-06).</summary>

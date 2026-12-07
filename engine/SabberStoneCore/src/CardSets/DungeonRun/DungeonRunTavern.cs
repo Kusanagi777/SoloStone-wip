@@ -10,7 +10,7 @@ using SabberStoneCore.Tasks.SimpleTasks;
 namespace SabberStoneCore.CardSets.DungeonRun
 {
 	// The retail Dalaran Heist, Bob's tavern (plan 2026-12-06 Task 6): the 14 tavern cards DALA_901-914, registered with family
-	// 18 (the Heist's encounters; the registry has family slots 01-25 only). They are spells the run player plays in a tavern
+	// 18 (the Heist's encounters; the registry has family slots 01-25 only), and the retail Tombs of Terror's own (TombsTavernCards). They are spells the run player plays in a tavern
 	// visit (RunMatchPlan.Tavern); each reports run edits through RunHelpers, and a buff also lands on the board entity at once.
 	// Their Costs and texts are the client's (0: Dismiss, You're All Fired!, Kindle, Brood; 1: the other ten, as the owner's
 	// screenshot). A targeted card's play requirements are the engine's reading of its text ("Choose an enemy minion" /
@@ -22,6 +22,18 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			"DALA_901", "DALA_902", "DALA_903", "DALA_904", "DALA_905", "DALA_906", "DALA_907",
 			"DALA_908", "DALA_909", "DALA_910", "DALA_911", "DALA_912", "DALA_913", "DALA_914",
+		};
+
+		/// <summary>
+		/// The retail Tombs of Terror's own tavern cards (plan 2026-12-06-tombs-of-terror-retail Task 6), in id order: Bazaar Bob's
+		/// new cards and the two DAL cards under their ULDA ids (ULDA_911 Kindle, ULDA_912 Recruit). The VIP cards ULDA_504 Tea
+		/// Time and ULDA_024 Upgraded Pack Mule and the tavern's ULDA_019 Pack Mule are run treasures of family F11/F12
+		/// (DungeonRunContent), whose scripts take their tavern effect in a visit; ULDA_607 House Special is here.
+		/// </summary>
+		public static readonly string[] TombsTavernCards =
+		{
+			"ULDA_038", "ULDA_601", "ULDA_602", "ULDA_603", "ULDA_604", "ULDA_605", "ULDA_606", "ULDA_607", "ULDA_608",
+			"ULDA_911", "ULDA_912",
 		};
 
 		private static void Tavern()
@@ -42,6 +54,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			TavernCard("DALA_912", null, (g, c, s, t, st) => EncounterRules.TavernBrood(g, c));
 			TavernCard("DALA_913", friendly, (g, c, s, t, st) => EncounterRules.TavernTallTales(g, c, t));
 			TavernCard("DALA_914", null, (g, c, s, t, st) => EncounterRules.TavernSpellChoice(g, c, s, st, remove: false));
+
+			// The retail Tombs of Terror (Costs and texts are the client's: 0 for ULDA_601, 604 and 911; 2 for 606 and 608; 4 for 607;
+			// 1 for the others). Kindle and Recruit are DALA_911's and DALA_901's effects under the ULDA ids.
+			TavernCard("ULDA_038", null, (g, c, s, t, st) => EncounterRules.TavernExplorerRetraining(g, c, s, st));
+			TavernCard("ULDA_601", friendly, (g, c, s, t, st) => EncounterRules.TavernHiringReplacements(g, c, s, t, st));
+			TavernCard("ULDA_602", null, (g, c, s, t, st) => EncounterRules.TavernStudyBreak(g, c, s, st));
+			TavernCard("ULDA_603", null, (g, c, s, t, st) => EncounterRules.TavernFriendlySmith(g, c, s, st));
+			TavernCard("ULDA_604", null, (g, c, s, t, st) => EncounterRules.TavernPartyOfFour(g, c, s, st));
+			TavernCard("ULDA_605", null, (g, c, s, t, st) => EncounterRules.TavernFastFood(g, c));
+			TavernCard("ULDA_606", friendly, (g, c, s, t, st) => EncounterRules.TavernWorkWork(g, c, t));
+			TavernCard("ULDA_607", null, (g, c, s, t, st) => EncounterRules.TavernHouseSpecial(g, c));
+			TavernCard("ULDA_608", null, (g, c, s, t, st) => EncounterRules.TavernDoTheMath(g, c));
+			TavernCard("ULDA_911", null, (g, c, s, t, st) => EncounterRules.TavernSpellChoice(g, c, s, st, remove: true));
+			TavernCard("ULDA_912", enemy, (g, c, s, t, st) => EncounterRules.TavernRecruit(g, c, t));
 		}
 
 		private static void TavernCard(string id, PlayReq[] reqs, Action<Game, Controller, IEntity, IPlayable, TaskStack> effect) =>
