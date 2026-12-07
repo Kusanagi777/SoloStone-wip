@@ -1624,7 +1624,9 @@ internal sealed class RetailRun
     /// A won match's run deck edits (RunMatchResult.Edits: LOOTA_805 / LOOTA_813 adds, a Coffer's treasure), all or none: slot
     /// indices are the plan's deck order (the run deck when the match began). Its slot log lines (DALA_718, DALA_719: the cards'
     /// "this run" records, owner 2026-12-06) are appended first, by the same order, and move with their cards through the edits.
-    /// A power override and a next-fight bonus are not part of this adventure and are refused.
+    /// A power override (ULDA_306 Stolen Titan Secrets, a Tombs treasure) becomes the run's power under the combined mode's rule
+    /// (<see cref="DungeonRun.PowerOverrideError"/>: a scripted hero power the admission table admits for the run player; a boss
+    /// power is refused and kept for its own fight only). A next-fight bonus outside the Tombs tavern is refused.
     /// </summary>
     internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result) => ApplyMatchResult(s, result, null, null);
 
@@ -1655,7 +1657,12 @@ internal sealed class RetailRun
         }
         // DALA_904 Good Food (a tavern visit): +5 starting Health for the rest of the run each.
         if (result.HealthBonus != 0) s.HealthBonus += result.HealthBonus;
-        if (result.PowerOverride != null) notes.Add("power override refused: not part of this adventure");
+        if (result.PowerOverride != null)
+        {
+            string refusedPower = DungeonRun.PowerOverrideError(result.PowerOverride);
+            if (refusedPower == null) s.Power = result.PowerOverride;
+            else notes.Add("power override refused: " + refusedPower);
+        }
         if (result.NextFight != null && !result.NextFight.IsEmpty) notes.Add("next-fight bonus refused: not part of this adventure");
         return notes;
     }
@@ -1663,8 +1670,9 @@ internal sealed class RetailRun
     /// <summary>
     /// Applies a match's run deck edits to <paramref name="s"/>, all or none; returns why they were refused, or null. Slot indices
     /// are the plan's deck order (the run deck when the match began); an enchant may also name an add of the same match (the deck
-    /// size plus the add's index, DALA_906 Round of Drinks). The kept cards stay in order with their mods, opening flags and slot
-    /// logs (a removed card drops its own; a replaced card drops them, the card changed), then the adds, in order.
+    /// size plus the add's index, DALA_906 Round of Drinks), and so may an opening flag (ULDA_602 Study Break). The kept cards
+    /// stay in order with their mods, opening flags and slot logs (a removed card drops its own; a replaced card drops them, the
+    /// card changed), then the adds, in order.
     /// </summary>
     internal static string ApplyEdits(RetailRunState s, IReadOnlyList<RunEdit> edits) => ApplyEdits(s, edits, null, null);
 
@@ -1727,7 +1735,7 @@ internal sealed class RetailRun
             }
             if (e.CardId != null && !Known(e.CardId)) return e.CardId + " is not an engine card";
             if (e.Op == RunEdit.OpAdd) { adds++; continue; }
-            int limit = e.Op == RunEdit.OpEnchant ? cards.Count : n;
+            int limit = e.Op == RunEdit.OpEnchant || e.Op == RunEdit.OpOpening ? cards.Count : n;
             if (e.SlotIndex < 0 || e.SlotIndex >= limit || removed[e.SlotIndex]) return "a match edit names a slot outside the deck";
             switch (e.Op)
             {

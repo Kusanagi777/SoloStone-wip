@@ -738,6 +738,12 @@ Guard("RU6", () =>
     r.ApplyTavernResult(keep, Result(Ed(RunEdit.OpNextFight, -1, "1/1"), Ed(RunEdit.OpRemove, 2, null)));
     var kb = RoundTrip(keep);
     Check("RU6.8 a store round trip keeps NextFight and Starter", kb.NextFight?.Mana == 1 && kb.NextFight?.Draw == 1 && kb.Starter.SequenceEqual(Enumerable.Range(0, 9)), Seq(kb.Starter));
+    // RU6.8b Study Break (ULDA_602): add:spell, then opening@ the add's slot (the deck size plus its index), as the engine writes it.
+    var sb = Tombs(r);
+    int sbAt = sb.Deck.Count;
+    var n8 = r.ApplyTavernResult(sb, Result(Ed(RunEdit.OpAdd, -1, "CS2_029"), Ed(RunEdit.OpOpening, sbAt, null)));
+    Check("RU6.8b Study Break's [add:CS2_029, opening@added] is applied: the added spell starts in hand", n8.Count == 0 && sb.Deck.Count == sbAt + 1 && sb.Deck[sbAt] == "CS2_029" && sb.Opening.Contains(sbAt),
+        Seq(n8) + "; opening " + Seq(sb.Opening));
     // RU6.9 Plague Lord results.
     RetailPlagueResult ResultOf(DungeonRunOutcome o, RunMatchEnd e) { var x = AtPlagueLord(r, health: 200); r.BeginMatch(x); return r.PlagueResultFor(x, o, e); }
     var loss = ResultOf(DungeonRunOutcome.Loss, End(120));
