@@ -18,6 +18,8 @@ public sealed partial class LocalProfile
         .Concat(LocalShop.StandardCollectionCards)
         .Where(card => card != null && card.Collectible && card.Implemented && LocalCardCatalog.InActiveMeta(card)
             && (card.Type != CardType.HERO || collectionCardIds.Value.Contains(card.Id) && !LocalCoreProgression.Heroes.Contains(card.Id)))
+        // The cards of opened Wild sets (none until a set opens), their hero cards included.
+        .Concat(LocalShop.WildCollectionCards)
         .GroupBy(card => card.Id, StringComparer.Ordinal).Select(group => group.First())
         .OrderBy(card => card.Id, StringComparer.Ordinal).ToArray());
     private static readonly Lazy<LocalCardCount[]> supportedCheatPremium = new Lazy<LocalCardCount[]>(() => {

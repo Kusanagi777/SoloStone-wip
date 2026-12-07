@@ -39,9 +39,13 @@ public static class LocalCrafting
     public const int CommonCraft = 40, RareCraft = 100, EpicCraft = 400, LegendaryCraft = 1600;
     private static readonly IReadOnlyDictionary<string, EngineCard> Definitions =
         Cards.All.ToDictionary(card => card.Id, StringComparer.Ordinal);
+    // The cards of opened Wild sets (none until a set opens). Their hero cards are craftable too (owner 2026-12-07, W1-3), at
+    // their rarity's price. Declared before CraftableIds, which reads it.
+    private static readonly HashSet<string> WildIds = new HashSet<string>(
+        LocalShop.WildCollectionCards.Select(card => card.Id), StringComparer.Ordinal);
     private static readonly HashSet<string> CraftableIds = new HashSet<string>(
         // Fabled primaries and sideboard owners are ordinary legendaries here (owner 2026-10-30).
-        LocalShop.StandardCollectionCards.Select(card => card.Id), StringComparer.Ordinal);
+        LocalShop.StandardCollectionCards.Select(card => card.Id).Concat(WildIds), StringComparer.Ordinal);
 
     private static readonly HashSet<string> GrantOnlyIds = new HashSet<string>(
         LocalWelcomeGift.HistoricalCardIds, StringComparer.Ordinal);
@@ -62,7 +66,8 @@ public static class LocalCrafting
         if (!Definitions.TryGetValue(cardId, out var card)) return CraftIneligibility.UnknownCard;
         if (card[GameTag.PREMIUM] != 0) return CraftIneligibility.Premium;
         if (card.Type != CardType.MINION && card.Type != CardType.SPELL && card.Type != CardType.WEAPON
-            && card.Type != (CardType)39) return CraftIneligibility.HeroOrNonCard; // Location, absent from the legacy engine enum.
+            && card.Type != (CardType)39 // Location, absent from the legacy engine enum.
+            && !(card.Type == CardType.HERO && WildIds.Contains(cardId))) return CraftIneligibility.HeroOrNonCard;
         if (!card.Collectible) return CraftIneligibility.NotCollectible;
         if (card.Rarity == Rarity.FREE || LocalEconomy.StarterCollection.ContainsKey(cardId)) return CraftIneligibility.FreeCard;
         if (!CraftableIds.Contains(cardId)) return CraftIneligibility.NotInCraftableSets;

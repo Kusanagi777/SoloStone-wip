@@ -67,6 +67,12 @@ if (args.SequenceEqual(new[] { "--grind-tiers-only" }))
     return;
 }
 
+if (args.SequenceEqual(new[] { "--wild-opened" }))
+{
+    WildOwnershipChecks.OpenedSetOwnable();
+    return;
+}
+
 if (args.Length == 0)
 {
     var arenaRoot = Path.Combine(Path.GetTempPath(), "hs-arena-" + Guid.NewGuid());
@@ -79,6 +85,7 @@ if (args.Length == 0)
     Directory.CreateDirectory(dungeonRunRoot);
     try { DungeonRunProfileChecks.Run(dungeonRunRoot); } finally { Directory.Delete(dungeonRunRoot, true); }
     CraftingChecks.Run();
+    WildOwnershipChecks.Run();
     TurnTimerOptionChecks.Run();
     FpsCounterOptionChecks.Run();
     DeckInferenceOptionChecks.Run();

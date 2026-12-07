@@ -593,6 +593,17 @@ public sealed class LocalShop
         .Concat(Cards.All.Where(card => IsActiveExtraCard(card.Id) && IsStandardCard(card)))
 #endif
         ;
+    // Wild: the cards of every opened set (WildFormat.SetCards), ownable and craftable beside the Standard collection.
+    // Empty until a set opens. Built once, after a harness override of the opened sets, like ledgerCards.
+    internal static IEnumerable<EngineCard> WildCollectionCards => wildCollectionCards.Value;
+    private static readonly Lazy<EngineCard[]> wildCollectionCards = new Lazy<EngineCard[]>(() =>
+#if ENGINE_SOURCE
+        SabberStoneCore.Model.RandomPools.WildFormat.Sets.Where(set => SabberStoneCore.Model.RandomPools.WildFormat.IsOpened(set.SetId))
+            .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)).ToArray()
+#else
+        new EngineCard[0]
+#endif
+        );
     // A Wild deck (format "Wild") holds Wild-legal cards in place of Standard ones; standardOnly is then not read.
     internal static void ValidateDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, bool complete, bool stored = false, bool standardOnly = true, string format = null) {
         var cards = ids?.ToArray() ?? throw new InvalidOperationException("Missing deck cards.");
@@ -1049,6 +1060,7 @@ public sealed partial class LocalProfile
     }
     private static readonly Lazy<EngineCard[]> ledgerCards = new Lazy<EngineCard[]>(() => LocalCardCatalog.Current
         .Concat(LocalShop.StandardCollectionCards)
+        .Concat(LocalShop.WildCollectionCards)
 #if ENGINE_SOURCE
         // Fabled companions are deck cards outside the collectible pack pool.
         .Concat(SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds
