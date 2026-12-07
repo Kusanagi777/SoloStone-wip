@@ -724,8 +724,8 @@ Guard("Rows", () =>
     Check("S10 the tier pools: three rows in enc-t1, eight in enc-t2, three in enc-t3, three in enc-t4", rows.Count(r => r.tier == "1") == 3 && rows.Count(r => r.tier == "2") == 8
         && rows.Count(r => r.tier == "3") == 3 && rows.Count(r => r.tier == "4") == 3);
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
-    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_59_dire_bat").Power = "DALA_BOSS_75p"), null);
-    Check("S11 the validator refuses a row whose power is not scripted (Bolan's DALA_BOSS_75p; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
+    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_59_dire_bat").Power = "BOTA_BOSS_20p4"), null);
+    Check("S11 the validator refuses a row whose power is not scripted (the Puzzle Lab's BOTA_BOSS_20p4 Death Ray, which no script defines; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)", badPower.Any(e => e.Contains("not scripted")), string.Join(" | ", badPower.Take(2)));
     var noForm = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_52_bazhial").Forms.Clear()), null);
     Check("S12 the validator refuses Baz'hial's row without its form (flag forms and the forms go together)", noForm.Count > 0, string.Join(" | ", noForm.Take(2)));
 });

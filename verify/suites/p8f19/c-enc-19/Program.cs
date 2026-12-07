@@ -812,8 +812,8 @@ Guard("Rows", () =>
     Check("S10 the tier pools: two rows in enc-t1, nine in enc-t2, four in enc-t3, three in enc-t4", rows.Count(r => r.tier == "1") == 2 && rows.Count(r => r.tier == "2") == 9
         && rows.Count(r => r.tier == "3") == 4 && rows.Count(r => r.tier == "4") == 3);
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
-    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_08_sinkhole").Power = "DALA_BOSS_75p"), null);
-    Check("S11 the validator refuses a row whose power is not scripted (Bolan's DALA_BOSS_75p; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
+    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_08_sinkhole").Power = "BOTA_BOSS_20p4"), null);
+    Check("S11 the validator refuses a row whose power is not scripted (the Puzzle Lab's BOTA_BOSS_20p4 Death Ray, which no script defines; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)", badPower.Any(e => e.Contains("not scripted")), string.Join(" | ", badPower.Take(2)));
 });
 
 Console.WriteLine($"SearchTelemetry swallowed leaf exceptions {SearchTelemetry.SwallowedLeafErrors}");

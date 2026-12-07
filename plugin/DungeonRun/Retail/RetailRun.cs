@@ -219,6 +219,8 @@ internal sealed class RetailRun
     internal const long BossStream = 1, TreasureStream = 2, LootStream = 3, MatchStream = 4, BossDeckStream = 5, ShrineStream = 6;
     /// <summary>The Heist's tavern visit draw (the round it follows, then the part: host, name, host minions, player slots, hand).</summary>
     internal const long TavernStream = 7;
+    /// <summary>The last component of a Hearthstone escape's tavern visit draws (the Tombs), apart from the regular visit's.</summary>
+    internal const long EscapeVisit = 1;
     /// <summary>The Heist's anomaly preview (RetailProgressRules.EnsureAnomaly).</summary>
     internal const long AnomalyStream = 8;
     /// <summary>The component of <see cref="TreasureStream"/> Bolan's reward draws use (after the wins), apart from the treasure offer's draws.</summary>
@@ -935,11 +937,6 @@ internal sealed class RetailRun
     }
 
     /// <summary>
-    /// The copies of <paramref name="c"/> a Heist pool boss's deck may hold: its listed count when the pool states one; else one
-    /// (owner 2026-12-05 Q2a), or, in a pool with fewer copies than the level's size (<paramref name="extended"/>), up to 2 of a
-    /// non-Legendary and 1 of a Legendary (owner 2026-12-06, chunk 1 O16, the Rumble Run Q3 rule).
-    /// </summary>
-    /// <summary>
     /// A Plague Lord phase's deck (plan 2026-12-06-tombs-of-terror-retail Task 5): the phase's list in the mode, counts expanded,
     /// whole and in list order (phase 1's lists are the level deck's own: empty here).
     /// </summary>
@@ -958,6 +955,11 @@ internal sealed class RetailRun
         return open != null && open.Size.IsOpen ? open.Size.Open : null;
     }
 
+    /// <summary>
+    /// The copies of <paramref name="c"/> a Heist pool boss's deck may hold: its listed count when the pool states one; else one
+    /// (owner 2026-12-05 Q2a), or, in a pool with fewer copies than the level's size (<paramref name="extended"/>), up to 2 of a
+    /// non-Legendary and 1 of a Legendary (owner 2026-12-06, chunk 1 O16, the Rumble Run Q3 rule).
+    /// </summary>
     internal static int PoolLimit(RetailDeckCard c, bool extended) =>
         c.Listed ? c.Count : !extended ? 1 : Cards.FromId(c.Id)?.Rarity == SabberStoneCore.Enums.Rarity.LEGENDARY ? 1 : 2;
 
@@ -1096,11 +1098,15 @@ internal sealed class RetailRun
     /// hand (<see cref="RetailTavern.Hand"/> distinct tavern cards, uniform over those with something to act on at the visit's
     /// start, F-1; fewer: all).
     /// </summary>
-    internal RetailTavernVisit DrawTavernVisit(RetailRunState s)
+    internal RetailTavernVisit DrawTavernVisit(RetailRunState s, bool escape = false)
     {
         var t = Data.Tavern ?? throw new InvalidOperationException("The adventure " + Data.Id + " has no tavern.");
         int after = s.Wins;
-        int Seed(long part, long draw = 0) => StableSeed.Derive(s.Seed, TavernStream, after, part, draw);
+        // A Hearthstone escape's visit (the Tombs) has its own draws: in round 4 or 6 it would otherwise repeat the regular visit
+        // after round 3 or 5 (the same Wins). Every regular visit keeps its seed.
+        int Seed(long part, long draw = 0) => escape
+            ? StableSeed.Derive(s.Seed, TavernStream, after, part, draw, EscapeVisit)
+            : StableSeed.Derive(s.Seed, TavernStream, after, part, draw);
         var tron = t.Bartendotron;
         bool rare = tron != null && tron.ChanceDenominator > 0 && StableSeed.Index(Seed(0), tron.ChanceDenominator) < tron.ChanceNumerator;
         var host = rare ? tron : t.Bob;
@@ -1544,7 +1550,7 @@ internal sealed class RetailRun
             else notes.Add("escape: level " + round + " has no other boss; the round keeps its boss");
         }
         s.Phase = RetailPhase.PreMatch;
-        if (Data.Tavern != null) s.Tavern = DrawTavernVisit(s);
+        if (Data.Tavern != null) s.Tavern = DrawTavernVisit(s, escape: true);
         return notes;
     }
 

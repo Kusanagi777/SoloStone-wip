@@ -137,9 +137,10 @@ namespace SabberStoneCore.Actions
 		/// <summary>
 		/// Character.TakeDamage, after a hero took damage (Armor included): the boss's <see cref="PhaseDamage"/> mark (a
 		/// <see cref="RunForm.HoldOnSet"/> encounter), and the run player's <see cref="RelayLoss"/> mark when the hit is fatal (an
-		/// encounter with <see cref="RunMatchPlan.RelayLossSources"/>). Nothing outside such an encounter.
+		/// encounter with <see cref="RunMatchPlan.RelayLossSources"/>). Nothing outside such an encounter. Only the killing blow
+		/// records (<paramref name="wasStanding"/>: the hero stood before this hit); a later hit on the dead hero changes nothing.
 		/// </summary>
-		internal static void HeroDamaged(Hero hero, IEntity source)
+		internal static void HeroDamaged(Hero hero, IEntity source, bool wasStanding = true)
 		{
 			Game game = hero.Game;
 			RunEncounter enc = Of(game);
@@ -147,7 +148,7 @@ namespace SabberStoneCore.Actions
 			Controller c = hero.Controller;
 			if (!ReferenceEquals(c.Hero, hero)) return;
 			if (enc.HoldsOnSet && c == game.Player2) c[PhaseDamage] = 1;
-			if (enc.RelayLossSources.Count > 0 && c == game.Player1 && (hero.ToBeDestroyed || hero.Health <= 0))
+			if (enc.RelayLossSources.Count > 0 && c == game.Player1 && wasStanding && (hero.ToBeDestroyed || hero.Health <= 0))
 				c[RelayLoss] = source?.Card != null && enc.RelayLossSources.Contains(source.Card.Id) ? 1 : 0;
 		}
 

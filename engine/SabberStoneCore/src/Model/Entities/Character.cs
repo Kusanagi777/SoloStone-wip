@@ -508,7 +508,7 @@ namespace SabberStoneCore.Model.Entities
 			int dealt = Actions.DamageArithmetic.Add(Math.Max(0, amount), Math.Max(0, armor - (hero?.Armor ?? 0)));
 			// The retail Tombs rules (EncounterRules.F24.cs): a Plague Lord phase enters at the boss's next damage; a relay hero's
 			// fatal damage source is recorded. One null check outside an encounter match.
-			if (hero != null && dealt > 0) Actions.EncounterRules.HeroDamaged(hero, source);
+			if (hero != null && dealt > 0) Actions.EncounterRules.HeroDamaged(hero, source, fatalCandidate);
 
 			if (Actions.QuestRules.HasDamageListener(source.Controller))
 				Actions.QuestRules.DamageResolved(source.Controller, new DamageResolvedFact(source, this, dealt));
