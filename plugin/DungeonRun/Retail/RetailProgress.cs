@@ -42,6 +42,23 @@ public sealed class RetailHeistLoadout
     [XmlAttribute] public int Chapter;
     [XmlAttribute] public int DeckId;
     [XmlAttribute] public string Power;
+    /// <summary>The Tombs' signature treasure (its Jr or Sr card); null, and not written, on a Heist loadout.</summary>
+    [XmlAttribute] public string Signature;
+    public bool ShouldSerializeSignature() => Signature != null;
+}
+
+/// <summary>A Plague Lord's stored Health (the Tombs, per chapter: subkey 439 per wing, owner Q3): the chapter and its Health.</summary>
+public sealed class RetailPlagueHealth
+{
+    [XmlAttribute] public int Chapter;
+    [XmlAttribute] public int Health;
+}
+
+/// <summary>A Plague Lord an explorer defeated (the Tombs' Jr / Sr upgrade counts distinct chapters per explorer).</summary>
+public sealed class RetailPlagueWin
+{
+    [XmlAttribute] public string Explorer;
+    [XmlAttribute] public int Chapter;
 }
 
 /// <summary>One kept client save-key write: the subkey (GameSaveKeySubkeyId value) and its values.</summary>
@@ -102,6 +119,19 @@ public sealed class RetailProgress
     public bool ShouldSerializeAnomalyPreview() => AnomalyPreview != null;
     public bool ShouldSerializeLoadout() => Loadout != null;
 
+    // ---- the retail Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail Task 11; each at its default on every other record,
+    // which keeps its bytes). The loadout is the Heist's (Loadout, with its Signature).
+    /// <summary>The Plague Lords' stored Health per chapter (none stored: the mode's start).</summary>
+    public List<RetailPlagueHealth> PlagueHealth = new List<RetailPlagueHealth>();
+    /// <summary>The Plague Lords each explorer defeated (explorer, chapter), each pair once.</summary>
+    public List<RetailPlagueWin> PlagueWins = new List<RetailPlagueWin>();
+    /// <summary>The chapters whose final boss was fought (a win or a loss), in the order first fought.</summary>
+    public List<int> ChaptersFought = new List<int>();
+
+    public bool ShouldSerializePlagueHealth() => PlagueHealth != null && PlagueHealth.Count > 0;
+    public bool ShouldSerializePlagueWins() => PlagueWins != null && PlagueWins.Count > 0;
+    public bool ShouldSerializeChaptersFought() => ChaptersFought != null && ChaptersFought.Count > 0;
+
     internal int RunWinsOf(string cls) => RunWins.FirstOrDefault(c => c.Class == cls)?.Count ?? 0;
     internal int BossWinsOf(string cls) => BossWins.FirstOrDefault(c => c.Class == cls)?.Count ?? 0;
     internal int CounterOf(string name) => Counters.FirstOrDefault(c => c.Class == name)?.Count ?? 0;
@@ -129,6 +159,8 @@ internal static class RetailProgressRules
         internal List<string> Notes = new List<string>();
         internal List<RetailGrant> Grants = new List<RetailGrant>();
         internal bool RunEnded;
+        /// <summary>A Plague Lord fight's end (RetailRun.PlagueResultFor), for the Health store; null for every other fight and a tie.</summary>
+        internal RetailPlagueResult Plague;
     }
 
     /// <summary>
@@ -136,21 +168,44 @@ internal static class RetailProgressRules
     /// a boss win for the class on a won round, and, when the run ended now, its end (<see cref="RecordRunEnd"/>: crown, card
     /// back, owed rewards, each once). The caller commits the record (retail-adventures.xml only).
     /// </summary>
+    /// <remarks>
+    /// The Tombs (plan Task 11): <paramref name="plagueStore"/> is the record that holds the run's Plague Lord Health
+    /// (<see cref="PlagueStore"/>); with it, a Plague Lord fight's end is stored (<see cref="RecordPlagueResult"/>) and the next Plague
+    /// Lord is staged (<see cref="StageIfDue"/>). The finale counts no boss win and no counter (reading R6: no single explorer plays
+    /// it); the first fight against a chapter's final boss owes its final-boss-fought entries (reading R2).
+    /// </remarks>
     internal static FightRecord RecordFight(RetailRun rules, RetailAdventureRecord record, DungeonRunOutcome outcome, RunMatchResult result,
-        RunMatchEnd end, string utc)
+        RunMatchEnd end, string utc, RetailProgress plagueStore = null)
     {
         var s = record?.Run ?? throw new InvalidOperationException("No run in progress.");
         if (record.Progress == null) record.Progress = new RetailProgress();
         int wins = s.Wins;
         // A Heist tavern visit is no boss fight: no boss win, counter or owed reward (plan Task 10, Open O2).
         bool tavern = s.Tavern != null;
-        var fight = new FightRecord();
+        bool finale = !tavern && rules.IsFinale(s);
+        string boss = tavern || s.Wins >= s.Bosses.Count ? null : rules.CurrentBoss(s);
+        int chapter = s.Chapter;
+        var fight = new FightRecord { Plague = rules.PlagueResultFor(s, outcome, end) };
         fight.Notes.AddRange(rules.RecordOutcome(s, outcome, result, end));
-        if (s.Wins > wins) RecordBossWin(record.Progress, s.Class);
+        if (s.Wins > wins && !finale) RecordBossWin(record.Progress, s.Class);
         // The run's stat counters (owner 2026-12-06 O2: the run player's side, every boss fight whatever its outcome; a fault
-        // restages the match and counts nothing). Only a plan that asked for counters fills them (the Heist's).
-        if (!tavern && outcome != DungeonRunOutcome.Fault && result?.CounterValues != null)
-            foreach (var counter in result.CounterValues.Where(c => c.Value != 0)) Add(record.Progress.Counters, counter.Key, counter.Value);
+        // restages the match and counts nothing). Only a plan that asked for counters fills them (the Heist's, the Tombs'). The
+        // Tombs' plague-lord-damage is the explorer's own (subkeys 486-489).
+        if (!tavern && !finale && outcome != DungeonRunOutcome.Fault && result?.CounterValues != null)
+            foreach (var counter in result.CounterValues.Where(c => c.Value != 0))
+                Add(record.Progress.Counters, counter.Key == RetailRun.PlagueLordDamage && rules.Data.PlagueLords != null ? PlagueCounter(s.Class) : counter.Key, counter.Value);
+        // The Tombs: the first fight against the chapter's final boss, win or loss (reading R2), owes its packs, on the mode its entries
+        // name (Normal).
+        var ch = rules.Data.ChapterAt(chapter);
+        if (boss != null && ch?.FinalBoss == boss && outcome != DungeonRunOutcome.Fault && outcome != DungeonRunOutcome.Tie && end?.Restarted != true && end?.Escaped != true)
+        {
+            if (!record.Progress.ChaptersFought.Contains(chapter)) record.Progress.ChaptersFought.Add(chapter);
+            foreach (var owed in rules.Data.Rewards.Owed.Where(o => o.Condition == RetailAdventureData.FinalBossFought && o.Chapter == chapter
+                && (o.Mode == 0 || o.Mode == ModeOf(rules.Data, s))))
+                fight.Grants.AddRange(Owe(record.Progress, owed, utc));
+        }
+        if (fight.Plague != null && plagueStore != null) RecordPlagueResult(rules.Data, plagueStore, fight.Plague, record.Progress);
+        if (plagueStore != null) StageIfDue(rules, s, plagueStore);
         // A boss won in a chapter's round (owner Q10): the owed entries of that chapter, round and mode, once each.
         if (s.Wins > wins && s.Chapter > 0)
             foreach (var owed in rules.Data.Rewards.Owed.Where(o => o.Condition == RetailAdventureData.BossWon && o.Chapter == s.Chapter && o.Round == s.Wins
@@ -174,14 +229,23 @@ internal static class RetailProgressRules
         var grants = new List<RetailGrant>();
         if (s == null || s.Phase != RetailPhase.Won && s.Phase != RetailPhase.Lost) throw new InvalidOperationException("The run has not ended.");
         bool won = s.Phase == RetailPhase.Won;
+        // The Tombs' finale (reading R6): no explorer's RUN_WINS or crown moves; the chapter is won (R1), and a finale whose first
+        // explorer was picked in the match (Class null) counts for no explorer.
+        bool finale = d.Finale != null && s.Bosses != null && s.Bosses.Count > 0 && s.Bosses[s.Bosses.Count - 1] == d.Finale.Encounter;
         if (won)
         {
-            Bump(p.RunWins, s.Class);
-            if (d.Rewards.CrownPerClass && !p.Crowns.Contains(s.Class)) p.Crowns.Add(s.Class);
-            // A chapter adventure (the Heist): the chapter is won, a crown for the hero on it (crownPerChapter).
+            if (!finale)
+            {
+                Bump(p.RunWins, s.Class);
+                if (d.Rewards.CrownPerClass && !p.Crowns.Contains(s.Class)) p.Crowns.Add(s.Class);
+            }
+            // A chapter adventure (the Heist, the Tombs): the chapter is won, a crown for the hero on it (crownPerChapter).
             if (s.Chapter > 0)
             {
                 if (!p.ChaptersWon.Contains(s.Chapter)) p.ChaptersWon.Add(s.Chapter);
+            }
+            if (s.Chapter > 0 && s.Class != null)
+            {
                 var row = p.ChapterWins.FirstOrDefault(c => c.Chapter == s.Chapter && c.Class == s.Class);
                 if (row == null) p.ChapterWins.Add(row = new RetailChapterCount { Chapter = s.Chapter, Class = s.Class });
                 row.Count++;
@@ -353,6 +417,153 @@ internal static class RetailProgressRules
         }
         var s = rules.NewHeistRun(l.Class, l.Chapter, l.DeckId, l.Power, heroic, anomaly, seed);
         if (p.AnomalyOn) p.AnomalyPreview = null;
+        return s;
+    }
+
+    // ------------------------------------------------------------------ the Tombs of Terror (plan Task 11)
+
+    /// <summary>The counter that holds explorer <paramref name="explorer"/>'s plague-lord-damage (subkeys 486-489: each explorer has its own).</summary>
+    internal static string PlagueCounter(string explorer) => RetailRun.PlagueLordDamage + "/" + explorer;
+
+    /// <summary>
+    /// The record that holds the run's Plague Lord Health: the mode's own (<paramref name="heroic"/> for a Heroic run) when
+    /// plagueLords.perMode is true, the Normal record when it is false. While perMode is open (Q3) it is the mode's own; a Heroic
+    /// Plague Lord fight is blocked by Q3 anyway (<see cref="RetailRun.Blocked"/>), so no stand-in is needed.
+    /// </summary>
+    internal static RetailProgress PlagueStore(RetailAdventureData d, RetailProgress normal, RetailProgress heroic, bool heroicRun)
+    {
+        if (!heroicRun) return normal;
+        return d.PlagueLords?.PerMode?.Value == false ? normal : heroic;
+    }
+
+    /// <summary>
+    /// The Health chapter <paramref name="chapter"/>'s Plague Lord starts its next fight with: the Health stored on
+    /// <paramref name="store"/>, or the mode's start (plagueLords.normalStart; heroicStart, which throws while it is open, Q3).
+    /// </summary>
+    internal static int StagePlagueLord(RetailAdventureData d, RetailProgress store, int chapter, bool heroic)
+    {
+        var row = store?.PlagueHealth.FirstOrDefault(h => h.Chapter == chapter);
+        if (row != null) return row.Health;
+        var pl = d.PlagueLords ?? throw new InvalidOperationException("The adventure " + d.Id + " has no Plague Lords.");
+        if (!heroic) return pl.NormalStart;
+        return pl.HeroicStart?.Value ?? throw new InvalidOperationException("The Heroic Plague Lord start Health is open (" + pl.HeroicStart?.Open + ").");
+    }
+
+    /// <summary>
+    /// Records a Plague Lord fight's end on <paramref name="store"/>: a loss or concede stores the Health left; a win stores the mode's
+    /// start again and adds (explorer, chapter) to PlagueWins on <paramref name="mode"/> (the mode's own record; null: the store); a
+    /// tie never reaches here (reading R8: <see cref="RetailRun.PlagueResultFor"/> reports none).
+    /// </summary>
+    internal static void RecordPlagueResult(RetailAdventureData d, RetailProgress store, RetailPlagueResult r, RetailProgress mode = null)
+    {
+        if (store == null || r == null || r.Outcome == DungeonRunOutcome.Tie || r.Outcome == DungeonRunOutcome.Fault) return;
+        var row = store.PlagueHealth.FirstOrDefault(h => h.Chapter == r.Chapter);
+        if (r.Outcome == DungeonRunOutcome.Win)
+        {
+            // The start again: with the start known it is stored; with it open (a Heroic start, Q3, which no fight reaches) the row is
+            // removed, and staging gives the start once it is answered.
+            int? start = r.Heroic ? d.PlagueLords?.HeroicStart?.Value : d.PlagueLords?.NormalStart;
+            if (start == null) { if (row != null) store.PlagueHealth.Remove(row); }
+            else
+            {
+                if (row == null) store.PlagueHealth.Add(row = new RetailPlagueHealth { Chapter = r.Chapter });
+                row.Health = start.Value;
+            }
+            var wins = mode ?? store;
+            if (r.Explorer != null && !wins.PlagueWins.Any(w => w.Explorer == r.Explorer && w.Chapter == r.Chapter))
+                wins.PlagueWins.Add(new RetailPlagueWin { Explorer = r.Explorer, Chapter = r.Chapter });
+            return;
+        }
+        if (row == null) store.PlagueHealth.Add(row = new RetailPlagueHealth { Chapter = r.Chapter });
+        row.Health = Math.Max(1, r.HealthLeft);
+    }
+
+    /// <summary>
+    /// Stages the Plague Lord of <paramref name="s"/>'s next fight: when that fight is a Plague Lord's, the run's PlagueLordHealth is the
+    /// Health on <paramref name="store"/> (<see cref="StagePlagueLord"/>); 0 (the start, <see cref="RetailRun.PlagueHealthOf"/>) while
+    /// the start is open. Nothing for any other fight or an ended run.
+    /// </summary>
+    internal static void StageIfDue(RetailRun rules, RetailRunState s, RetailProgress store)
+    {
+        if (s == null || !s.Active || s.Tavern != null || s.Bosses == null || s.Wins < 0 || s.Wins >= s.Bosses.Count) return;
+        if (!rules.IsPlagueLord(s.Bosses[s.Wins]) || rules.IsFinale(s)) return;
+        var pl = rules.Data.PlagueLords;
+        bool known = !s.Heroic || pl.HeroicStart?.Value != null || store?.PlagueHealth.Any(h => h.Chapter == s.Chapter) == true;
+        s.PlagueLordHealth = known ? StagePlagueLord(rules.Data, store, s.Chapter, s.Heroic) : 0;
+    }
+
+    /// <summary>
+    /// Whether chapter <paramref name="chapter"/> is open in its mode: a Heroic chapter needs its Normal chapter won
+    /// (<see cref="HeroicChapterOpen"/>), and a chapter with the chapters-completed gate (Chapter V) needs its listed chapters won on
+    /// <paramref name="mode"/>, the mode's own record (Q11, reading R3). UnlockEverything opens every chapter.
+    /// </summary>
+    internal static bool ChapterOpen(RetailAdventureData d, RetailProgress mode, RetailProgress normal, int chapter, bool heroic, bool unlockEverything)
+    {
+        if (unlockEverything) return true;
+        var ch = d.ChapterAt(chapter);
+        if (ch == null) return false;
+        if (heroic && !HeroicChapterOpen(normal, chapter, false)) return false;
+        if (ch.Gate == RetailAdventureData.GateChaptersCompleted && !ch.GateChapters.All(c => mode != null && mode.ChaptersWon.Contains(c))) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// The card signature treasure <paramref name="t"/> of explorer <paramref name="explorer"/> offers on the mode's record
+    /// <paramref name="p"/>: null while it is locked (boss-wins, plague-lord-damage or run-wins below its value; UnlockEverything opens
+    /// it); its Sr card (<see cref="RetailLoadoutTreasure.Upgrade"/>) once the explorer has beaten UpgradeValue different Plague Lords
+    /// in this mode (PlagueWins; the finale never counts, reading R6), else its card.
+    /// </summary>
+    internal static string SignatureOffered(RetailLoadoutTreasure t, RetailProgress p, string explorer, bool unlockEverything)
+    {
+        bool open;
+        switch (t.Condition)
+        {
+            case RetailAdventureData.SigFree: open = true; break;
+            case RetailAdventureData.SigBossWins: open = p != null && p.BossWinsOf(explorer) >= t.Value; break;
+            case RetailAdventureData.SigPlagueDamage: open = p != null && p.CounterOf(PlagueCounter(explorer)) >= t.Value; break;
+            case RetailAdventureData.SigRunWins: open = p != null && p.RunWinsOf(explorer) >= t.Value; break;
+            default: open = false; break;
+        }
+        if (!open && !unlockEverything) return null;
+        if (t.Upgrade != null && t.UpgradeValue > 0 && p != null
+            && p.PlagueWins.Where(w => w.Explorer == explorer).Select(w => w.Chapter).Distinct().Count() >= t.UpgradeValue) return t.Upgrade;
+        return t.Card;
+    }
+
+    /// <summary>Explorer <paramref name="explorer"/>'s open powers on the mode's record (<see cref="PowerOpen"/>), for <see cref="RetailRun.UnlockedPowers"/>.</summary>
+    internal static IReadOnlyList<string> UnlockedPowers(RetailAdventureData d, RetailProgress p, string explorer, bool unlockEverything)
+    {
+        var row = d.FindClass(explorer);
+        if (row == null) return new List<string>();
+        if (row.Powers.Count == 0) return new List<string> { row.Power };
+        return row.Powers.Where(w => PowerOpen(w, p, unlockEverything)).Select(w => w.Power).ToList();
+    }
+
+    /// <summary>Explorer <paramref name="explorer"/>'s offered signature treasures on the mode's record (<see cref="SignatureOffered"/>), for <see cref="RetailRun.UnlockedSignatures"/>.</summary>
+    internal static IReadOnlyList<string> UnlockedSignatures(RetailAdventureData d, RetailProgress p, string explorer, bool unlockEverything) =>
+        d.FindClass(explorer)?.Signatures.OrderBy(t => t.Sort).Select(t => SignatureOffered(t, p, explorer, unlockEverything)).Where(c => c != null).ToList()
+        ?? new List<string>();
+
+    /// <summary>
+    /// Starts a Tombs run from the loadout on <paramref name="p"/> (the mode's record) on <paramref name="seed"/>
+    /// (<see cref="RetailRun.NewTombsRun"/>): the anomaly as <see cref="StartHeistRun"/> does, but only in a chapter that allows one
+    /// (Chapter V never carries one, and a stored preview stays for a later run); with <paramref name="plagueStore"/> the Plague Lord
+    /// of the first fight is staged (<see cref="StageIfDue"/>).
+    /// </summary>
+    internal static RetailRunState StartTombsRun(RetailRun rules, RetailProgress p, bool heroic, long seed, RetailProgress plagueStore = null)
+    {
+        var l = p.Loadout ?? throw new InvalidOperationException("No Tombs loadout is chosen.");
+        var ch = rules.Data.ChapterAt(l.Chapter) ?? throw new ArgumentException("The adventure " + rules.Data.Id + " has no chapter " + l.Chapter + ".");
+        string anomaly = null;
+        bool useAnomaly = p.AnomalyOn && ch.AllowsAnomaly;
+        if (useAnomaly)
+        {
+            EnsureAnomaly(rules.Data, p, seed);
+            anomaly = p.AnomalyPreview;
+        }
+        var s = rules.NewTombsRun(l.Class, l.Chapter, l.DeckId, l.Power, l.Signature, heroic, anomaly, seed);
+        if (useAnomaly) p.AnomalyPreview = null;
+        if (plagueStore != null) StageIfDue(rules, s, plagueStore);
         return s;
     }
 

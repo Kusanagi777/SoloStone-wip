@@ -69,6 +69,26 @@ public sealed class RetailTavernVisit
     public List<string> Hand = new List<string>();
 }
 
+/// <summary>The next boss fight's bonus (ULDA_504 Tea Time): extra empty Mana Crystals at the start and extra opening-hand cards.</summary>
+public sealed class RetailNextFight
+{
+    [XmlAttribute] public int Mana;
+    [XmlAttribute] public int Draw;
+}
+
+/// <summary>
+/// A Plague Lord fight's end (plan 2026-12-06-tombs-of-terror-retail Task 10), for the Plague Lord Health store (Task 11): the chapter,
+/// the mode, the explorer, the outcome and the boss's Health left (a loss or concede). A tie reports none (reading R8).
+/// </summary>
+internal sealed class RetailPlagueResult
+{
+    internal int Chapter;
+    internal bool Heroic;
+    internal string Explorer;
+    internal DungeonRunOutcome Outcome;
+    internal int HealthLeft;
+}
+
 /// <summary>One retail run (XmlSerializer-ready; list fields are omitted when empty).</summary>
 public sealed class RetailRunState
 {
@@ -158,6 +178,25 @@ public sealed class RetailRunState
     public bool ShouldSerializeTavern() => Tavern != null;
     public bool ShouldSerializeTavernsDone() => TavernsDone != null && TavernsDone.Count > 0;
     public bool ShouldSerializeSlotLogs() => SlotLogs != null && SlotLogs.Count > 0;
+
+    // ---- the retail Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail Tasks 8-10; each at its default on every other run,
+    // which then keeps its saved bytes)
+    /// <summary>The explorer's signature treasure the run started with (in the run deck after the starter); null on every other run.</summary>
+    [XmlAttribute] public string Signature;
+    /// <summary>The run deck slots of the starter cards (ULDA_019 Pack Mule's "starter cards"), ascending; they move with their cards.</summary>
+    public List<int> Starter = new List<int>();
+    /// <summary>The next boss fight's bonus (ULDA_504 Tea Time, a tavern edit; reading R10), kept through a tie's retry; null for none.</summary>
+    public RetailNextFight NextFight;
+    /// <summary>ULDA_115 Gnomebliterator's damage banked for the run's next Plague Lord fight (spent by that fight).</summary>
+    [XmlAttribute] public int PlagueBank;
+    /// <summary>The Plague Lord's Health staged for the run's last round (RetailProgressRules.StagePlagueLord); 0: not staged.</summary>
+    [XmlAttribute] public int PlagueLordHealth;
+
+    public bool ShouldSerializeSignature() => Signature != null;
+    public bool ShouldSerializeStarter() => Starter != null && Starter.Count > 0;
+    public bool ShouldSerializeNextFight() => NextFight != null;
+    public bool ShouldSerializePlagueBank() => PlagueBank != 0;
+    public bool ShouldSerializePlagueLordHealth() => PlagueLordHealth != 0;
 
     /// <summary>True while the run can still be played (not won or lost).</summary>
     [XmlIgnore] public bool Active => Phase != RetailPhase.Won && Phase != RetailPhase.Lost;
@@ -270,16 +309,326 @@ internal sealed class RetailRun
             Adventure = Data.Id, Class = row.Class, Hero = row.Hero, Power = playerPower, Seed = seed, Phase = RetailPhase.PreMatch,
             Deck = cards, Chapter = chapter, Heroic = heroic, Anomaly = anomaly, DeckId = deckId,
         };
+        s.Bosses = DrawChapterBosses(ch, seed);
+        return s;
+    }
+
+    /// <summary>
+    /// A chapter's bosses, round by round (owner Q5, DAL Q5 carried over to the Tombs: uniform over the round's level pool, no boss
+    /// twice, counted by <see cref="BossOf"/>, never a boss the chapter holds out of that level: Jythiros, Q14; stream
+    /// <see cref="BossStream"/>, the round).
+    /// </summary>
+    private List<string> DrawChapterBosses(RetailChapter ch, long seed)
+    {
+        var bosses = new List<string>();
         var drawn = new HashSet<string>(StringComparer.Ordinal);
         for (int round = 1; round <= ch.Rounds; round++)
         {
-            if (!ch.Levels.TryGetValue(round, out var level)) throw new InvalidDataException("Chapter " + chapter + " of " + Data.Id + " has no level " + round + ".");
-            var candidates = level.Where(id => Data.BossesRepeat || !drawn.Contains(BossOf(id))).ToList();
-            if (candidates.Count == 0) throw new InvalidDataException("Chapter " + chapter + " level " + round + " of " + Data.Id + " has no boss left to draw.");
-            s.Bosses.Add(candidates[StableSeed.Index(StableSeed.Derive(seed, BossStream, round), candidates.Count)]);
-            drawn.Add(BossOf(s.Bosses[s.Bosses.Count - 1]));
+            if (!ch.Levels.TryGetValue(round, out var level)) throw new InvalidDataException("Chapter " + ch.Chapter + " of " + Data.Id + " has no level " + round + ".");
+            var candidates = level.Where(id => (Data.BossesRepeat || !drawn.Contains(BossOf(id))) && !HeldAt(ch, id, round)).ToList();
+            if (candidates.Count == 0) throw new InvalidDataException("Chapter " + ch.Chapter + " level " + round + " of " + Data.Id + " has no boss left to draw.");
+            bosses.Add(candidates[StableSeed.Index(StableSeed.Derive(seed, BossStream, round), candidates.Count)]);
+            drawn.Add(BossOf(bosses[bosses.Count - 1]));
         }
+        return bosses;
+    }
+
+    // A boss the chapter holds out of a level until the owner rules (uld-v1.json "held": Jythiros, Q14).
+    private static bool HeldAt(RetailChapter ch, string id, int round) => ch.Held.Any(h => h.Boss == id && (h.Levels.Count == 0 || h.Levels.Contains(round)));
+
+    // ------------------------------------------------------------------ the retail Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail)
+
+    /// <summary>The kind of a Plague Lord's run counter (uld-v1.json "counters"; reading R9): the damage the run player deals to a Plague Lord.</summary>
+    internal const string PlagueLordDamage = "plague-lord-damage";
+    /// <summary>The finale's hero before the first relay pick (W Tekahn, ULDA_Explorers), when the pick is made in the match.</summary>
+    internal const string ExplorersHero = "ULDA_Explorers";
+
+    /// <summary>The explorer row of <paramref name="explorer"/>: its class name (MAGE) or its hero card (ULDA_Reno); null when the data has none.</summary>
+    internal RetailClass ExplorerRow(string explorer) =>
+        explorer == null ? null : Data.FindClass(explorer) ?? Data.Classes.FirstOrDefault(c => c.Hero == explorer);
+
+    /// <summary>Whether <paramref name="encounter"/> is one of the data's Plague Lords (uld-v1.json "plagueLords.encounters").</summary>
+    internal bool IsPlagueLord(string encounter) => Data.PlagueLords != null && encounter != null && Data.PlagueLords.Encounters.Contains(encounter);
+
+    /// <summary>Whether <paramref name="s"/>'s current fight is the finale (uld-v1.json "finale.encounter": Tekahn).</summary>
+    internal bool IsFinale(RetailRunState s) =>
+        Data.Finale != null && s?.Bosses != null && s.Wins >= 0 && s.Wins < s.Bosses.Count && s.Bosses[s.Wins] == Data.Finale.Encounter;
+
+    /// <summary>
+    /// The power of <paramref name="row"/> a run starts with: one of its powers by its engine or client id (null: the basic power);
+    /// null when the row has no such power.
+    /// </summary>
+    private static string PowerOf(RetailClass row, string power)
+    {
+        if (power == null) return row.Power;
+        if (row.Powers.Count == 0) return power == row.Power || power == row.ClientPower ? row.Power : null;
+        return row.Powers.FirstOrDefault(p => p.Power == power || p.ClientPower == power)?.Power;
+    }
+
+    /// <summary>
+    /// The explorers' unlocked Hero Powers (explorer class -&gt; power ids, the run's mode; the runtime sets it from the mode's record
+    /// with RetailProgressRules.PowerOpen): the finale's relay entries and Explorer Retraining's options (reading R10). Unset: the free
+    /// powers only.
+    /// </summary>
+    internal Func<string, IReadOnlyList<string>> UnlockedPowers { get; set; }
+
+    /// <summary>
+    /// The explorers' unlocked signature treasures, as offered (explorer class -&gt; cards, the Jr / Sr upgrade applied: the runtime sets it
+    /// with RetailProgressRules.SignatureOffered): the finale's relay decks. Unset: the free signatures only.
+    /// </summary>
+    internal Func<string, IReadOnlyList<string>> UnlockedSignatures { get; set; }
+
+    private IReadOnlyList<string> PowersOf(string cls)
+    {
+        var row = Data.FindClass(cls);
+        if (UnlockedPowers != null) return UnlockedPowers(cls) ?? new List<string>();
+        if (row == null) return new List<string>();
+        return row.Powers.Count == 0 ? new List<string> { row.Power } : row.Powers.Where(p => p.Subkey == 0 || p.Counter == null).Select(p => p.Power).ToList();
+    }
+
+    private IReadOnlyList<string> SignaturesOf(string cls)
+    {
+        if (UnlockedSignatures != null) return UnlockedSignatures(cls) ?? new List<string>();
+        return Data.FindClass(cls)?.Signatures.Where(x => x.Condition == RetailAdventureData.SigFree).Select(x => x.Card).ToList() ?? new List<string>();
+    }
+
+    /// <summary>
+    /// A new Tombs of Terror run (plan Task 8): explorer <paramref name="explorer"/> (class name or hero card), the cards of deck
+    /// <paramref name="deckId"/> (their slots are the run's <see cref="RetailRunState.Starter"/>; the Random deck, Q6: none while it is
+    /// open, and <see cref="Blocked"/> stops the run), then the signature treasure <paramref name="signature"/> (a signature of the
+    /// explorer, its Jr or Sr card: it is in the run's deck), the power <paramref name="power"/>, chapter <paramref name="chapter"/>'s
+    /// bosses (<see cref="DrawChapterBosses"/>), the mode and the anomaly (none in a chapter that allows none). A finale chapter
+    /// (Chapter V) is <see cref="NewFinaleRun"/> with the explorer and power. Throws <see cref="ArgumentException"/> for an explorer,
+    /// chapter, deck, power, signature, mode or anomaly the data lacks.
+    /// </summary>
+    internal RetailRunState NewTombsRun(string explorer, int chapter, int deckId, string power, string signature, bool heroic, string anomaly, long seed)
+    {
+        var row = ExplorerRow(explorer) ?? throw new ArgumentException("The adventure " + Data.Id + " has no explorer " + (explorer ?? "(none)") + ".", nameof(explorer));
+        var ch = Data.ChapterAt(chapter) ?? throw new ArgumentException("The adventure " + Data.Id + " has no chapter " + chapter + ".", nameof(chapter));
+        if (heroic && Data.Heroic == null) throw new ArgumentException("The adventure " + Data.Id + " has no Heroic mode.", nameof(heroic));
+        if (anomaly != null && (Data.Anomaly == null || !Data.Anomaly.Pool.Contains(anomaly) || !ch.AllowsAnomaly))
+            throw new ArgumentException("Chapter " + chapter + " of " + Data.Id + " has no anomaly " + anomaly + ".", nameof(anomaly));
+        if (Data.Finale != null && ch.FinalBoss == Data.Finale.Encounter) return NewFinaleRun(heroic, row.Class, power, seed);
+        var deck = row.Decks.FirstOrDefault(d => d.DeckId == deckId)
+            ?? throw new ArgumentException("The explorer " + row.Class + " of " + Data.Id + " has no deck " + deckId + ".", nameof(deckId));
+        string playerPower = PowerOf(row, power) ?? throw new ArgumentException("The explorer " + row.Class + " has no power " + power + ".", nameof(power));
+        var sig = row.Signatures.FirstOrDefault(x => signature != null && (x.Card == signature || x.Upgrade == signature))
+            ?? throw new ArgumentException("The explorer " + row.Class + " of " + Data.Id + " has no signature treasure " + (signature ?? "(none)") + ".", nameof(signature));
+        List<string> cards;
+        if (deck.GeneratorValue?.IsOpen == true) cards = new List<string>();
+        else if (deck.Generator != null)
+        {
+            var shared = Shared.Data.FindDeck(deck.Generator) ?? throw new ArgumentException("The deck " + deckId + " names no shared generator " + deck.Generator + ".", nameof(deckId));
+            var sharedRow = Shared.Data.FindClass(shared.Class) ?? Shared.Data.FindClass(row.Class)
+                ?? throw new ArgumentException("The shared deck " + shared.Id + " has no class row.", nameof(deckId));
+            cards = Shared.GenerateStarter(sharedRow, shared, seed);
+        }
+        else cards = new List<string>(deck.Cards);
+        var s = new RetailRunState
+        {
+            Adventure = Data.Id, Class = row.Class, Hero = row.Hero, Power = playerPower, Seed = seed, Phase = RetailPhase.PreMatch,
+            Deck = cards, Chapter = chapter, Heroic = heroic, Anomaly = anomaly, DeckId = deckId, Signature = signature,
+            Starter = Enumerable.Range(0, cards.Count).ToList(),
+        };
+        s.Deck.Add(signature);
+        s.Bosses = DrawChapterBosses(ch, seed);
         return s;
+    }
+
+    /// <summary>
+    /// A new Chapter V run (plan Task 9): the finale, one match against Tekahn with the explorers in relay. With
+    /// <paramref name="firstExplorer"/> the run player starts as that explorer with <paramref name="firstPower"/> (null: its basic
+    /// power); with null (ULD map §H: the first pick is made in the match) the plan sets RelayChooseFirst. The run deck is empty: each
+    /// explorer's deck is its relay deck (<see cref="BuildFinalePlan"/>).
+    /// </summary>
+    internal RetailRunState NewFinaleRun(bool heroic, string firstExplorer, string firstPower, long seed)
+    {
+        var f = Data.Finale ?? throw new ArgumentException("The adventure " + Data.Id + " has no finale.");
+        var ch = Data.Chapters.FirstOrDefault(c => c.FinalBoss == f.Encounter) ?? throw new InvalidDataException("No chapter of " + Data.Id + " ends with the finale " + f.Encounter + ".");
+        if (heroic && Data.Heroic == null) throw new ArgumentException("The adventure " + Data.Id + " has no Heroic mode.", nameof(heroic));
+        var s = new RetailRunState
+        {
+            Adventure = Data.Id, Seed = seed, Phase = RetailPhase.PreMatch, Chapter = ch.Chapter, Heroic = heroic, Bosses = DrawChapterBosses(ch, seed),
+        };
+        if (firstExplorer != null)
+        {
+            var row = ExplorerRow(firstExplorer) ?? throw new ArgumentException("The adventure " + Data.Id + " has no explorer " + firstExplorer + ".", nameof(firstExplorer));
+            s.Class = row.Class;
+            s.Hero = row.Hero;
+            s.Power = PowerOf(row, firstPower) ?? throw new ArgumentException("The explorer " + row.Class + " has no power " + firstPower + ".", nameof(firstPower));
+            s.DeckId = f.RelayDecks.TryGetValue(row.Class, out int relayDeck) ? relayDeck : 0;
+        }
+        else if (firstPower != null) throw new ArgumentException("A finale whose first explorer is picked in the match names no power.", nameof(firstPower));
+        return s;
+    }
+
+    /// <summary>
+    /// The open owner question that stops <paramref name="s"/>'s next step (plan Global Constraints, Task 8), or null: "Q6" a run of a
+    /// Random deck while its composition is open; "Q7" a pending tavern visit while the deal is open; "Q9" a pending bundle while the
+    /// loot pools are open; "Q15" a Heroic finale while Tekahn's Heroic powers are open; "Q3" a Heroic Plague Lord fight while the
+    /// Heroic start (or the per-mode switch) is open; "Q1" a regular boss fight while the mode's Health table is open; "Q4" a boss whose
+    /// deck has no size (<see cref="DeckBlock"/>). The run is kept; the driver refuses Play with the question. Null for an ended run and
+    /// for every run of data without open values.
+    /// </summary>
+    internal string Blocked(RetailRunState s)
+    {
+        if (s == null || !s.Active || s.Bosses == null || s.Wins < 0 || s.Wins >= s.Bosses.Count) return null;
+        var deck = Data.FindClass(s.Class)?.Decks.FirstOrDefault(d => d.DeckId == s.DeckId);
+        if (!IsFinale(s) && deck?.GeneratorValue?.IsOpen == true) return deck.GeneratorValue.Open;
+        if (s.Tavern != null) return Data.Tavern?.Deal?.IsOpen == true ? Data.Tavern.Deal.Open : null;
+        if (s.Phase == RetailPhase.Picks) return BundleBlocked(s) ? Data.Loot.Buckets.Open : null;
+        string boss = CurrentBoss(s);
+        if (IsFinale(s)) return s.Heroic && Data.Finale.HeroicPowers?.IsOpen == true ? Data.Finale.HeroicPowers.Open : null;
+        if (IsPlagueLord(boss))
+        {
+            var pl = Data.PlagueLords;
+            if (s.Heroic && pl.HeroicStart?.IsOpen == true) return pl.HeroicStart.Open;
+            if (s.Heroic && pl.PerMode?.IsOpen == true) return pl.PerMode.Open;
+            return null;
+        }
+        var table = s.Heroic ? Data.BossHealthTable?.Heroic : Data.BossHealthTable?.Normal;
+        if (table?.IsOpen == true) return table.Open;
+        return Data.LevelDecks.TryGetValue(boss, out var ld) ? DeckBlock(ld, Round(s)) : null;
+    }
+
+    // A won round's bundle offer is due (the run is in its picks with nothing else on offer) while the loot pools are open (Q9).
+    private bool BundleBlocked(RetailRunState s) =>
+        Data.Loot?.Buckets?.IsOpen == true && s.Phase == RetailPhase.Picks && s.PendingTreasure == null && s.PendingReward == null && (s.PendingLoot?.Count ?? 0) == 0;
+
+    /// <summary>
+    /// A staged Plague Lord's Health (plan Task 8): the run's <see cref="RetailRunState.PlagueLordHealth"/>, or, when none is staged,
+    /// the mode's start (Normal 300, Q3; Heroic: the open value, which <see cref="Blocked"/> stops first).
+    /// </summary>
+    internal int PlagueHealthOf(RetailRunState s)
+    {
+        if (s.PlagueLordHealth > 0) return s.PlagueLordHealth;
+        var pl = Data.PlagueLords ?? throw new InvalidDataException("The adventure " + Data.Id + " has no Plague Lords.");
+        if (!s.Heroic) return pl.NormalStart;
+        return pl.HeroicStart?.Value ?? throw new InvalidDataException("The Heroic Plague Lord start Health is open (" + pl.HeroicStart?.Open + ").");
+    }
+
+    /// <summary>The phase (1-based) a Plague Lord at <paramref name="health"/> is in: the band of plagueLords.phases that holds it (owner Q12).</summary>
+    internal int PhaseOf(int health)
+    {
+        var bands = Data.PlagueLords?.Phases ?? new List<RetailPhaseBand>();
+        var band = bands.FirstOrDefault(b => health >= b.From && health <= b.To)
+            ?? (health > bands.Max(b => b.To) ? bands.OrderBy(b => b.Phase).First() : bands.OrderBy(b => b.Phase).Last());
+        return band.Phase;
+    }
+
+    /// <summary>
+    /// A phased boss's forms (a Plague Lord, Tekahn) in the run's mode (plan Tasks 8 and 9, W Plague_Lords): form 0 is phase 1
+    /// (its hero and power; its deck is the level deck's), forms 1-2 phases 2 and 3 with their hero, power, Health cap (its threshold),
+    /// whole list, extras drawn first, DrawTo and the retail phase rules (HoldOnSet). A Heroic phase plays its px power where it has
+    /// one; Tekahn's Heroic phase 1 and 2 powers are the finale's open value (Q15).
+    /// </summary>
+    private List<RunForm> PhaseForms(string encounter, bool heroic)
+    {
+        var phases = Data.LevelDecks[encounter].Phases.OrderBy(p => p.Phase).ToList();
+        var forms = new List<RunForm>();
+        foreach (var p in phases)
+        {
+            var form = new RunForm { Hero = Cards.FromId(p.Hero), Power = Cards.FromId(DungeonRunSetup.PowerCardId(PhasePower(encounter, p, heroic))) };
+            if (p.Phase > 1)
+            {
+                form.Health = p.Health;
+                form.HealthAtMost = p.Health;
+                form.KeepExcess = true;
+                form.Deck = DrawPhaseDeck(p, heroic).Select(Cards.FromId).ToList();
+                form.DrawFirst = (heroic ? p.HeroicExtras : p.NormalExtras).Select(Cards.FromId).ToList();
+                form.DrawTo = p.DrawTo;
+                form.HoldOnSet = true;
+            }
+            forms.Add(form);
+        }
+        return forms;
+    }
+
+    private string PhasePower(string encounter, RetailPhaseDeck p, bool heroic)
+    {
+        if (!heroic) return p.Power;
+        if (Data.Finale != null && encounter == Data.Finale.Encounter && Data.Finale.HeroicPowers != null && p.HeroicPower == null)
+        {
+            var powers = Data.Finale.HeroicPowers;
+            if (powers.IsOpen || powers.Value == null || !powers.Value.TryGetValue(p.Phase, out string id))
+                throw new InvalidDataException("Tekahn's Heroic phase " + p.Phase + " power is open (" + powers.Open + ").");
+            return id;
+        }
+        return p.HeroicPower ?? p.Power;
+    }
+
+    /// <summary>
+    /// A Plague Lord's plan fields (plan Task 8): the forms of its phases, the start form (the phase band of the staged Health minus 1)
+    /// with that phase's hero, power and deck already in the plan, the staged Health as its maximum (W: the Health left after a loss is
+    /// the new maximum), no turn limit, and the Gnomebliterator's banked damage as damage at the fight's start (reading R7).
+    /// </summary>
+    private void ApplyPlagueLord(RetailRunState s, RunMatchPlan plan, DungeonRunBoss boss)
+    {
+        int health = PlagueHealthOf(s);
+        var forms = PhaseForms(boss.Id, s.Heroic);
+        int start = Math.Max(0, Math.Min(forms.Count - 1, PhaseOf(health) - 1));
+        plan.BossForms = forms;
+        plan.BossFormStart = start;
+        plan.BossHealth = health;
+        plan.BossHero = forms[start].Hero;
+        plan.BossHeroPowerId = forms[start].Power.Id;
+        if (start > 0) plan.BossDeck = forms[start].Deck.ToList();
+        plan.NoTurnLimit = Data.PlagueLords.NoTurnLimit;
+        if (s.PlagueBank > 0) plan.BossCarriedDamage = s.PlagueBank;
+    }
+
+    /// <summary>
+    /// The Chapter V finale's match plan (plan Task 9): Tekahn with his three phases in the mode (<see cref="PhaseForms"/>: DrawTo 9),
+    /// 300 Health (phase 1), no turn limit, no twist (reading R4) and no anomaly; the run player as the run's first explorer (its power,
+    /// its relay deck plus its unlocked signatures, 50 Health) or, with none, the explorers' hero and RelayChooseFirst; the relay: one
+    /// entry per explorer and unlocked power (<paramref name="unlockedPowers"/>), Health 50, deck = the explorer's relay deck (deck 1,
+    /// Q13) plus <paramref name="unlockedSignatures"/> (shuffleSignatures; never the Hearthstone, W Tekahn); RelayChoice (reading R5),
+    /// RelayDrawToFull and RelayLossSources from the data.
+    /// </summary>
+    internal RunMatchPlan BuildFinalePlan(RetailRunState s, Func<string, IReadOnlyList<string>> unlockedPowers, Func<string, IReadOnlyList<string>> unlockedSignatures)
+    {
+        var f = Data.Finale ?? throw new InvalidOperationException("The adventure " + Data.Id + " has no finale.");
+        unlockedPowers = unlockedPowers ?? new Func<string, IReadOnlyList<string>>(PowersOf);
+        unlockedSignatures = unlockedSignatures ?? new Func<string, IReadOnlyList<string>>(SignaturesOf);
+        var boss = CurrentBossRow(s);
+        var forms = PhaseForms(boss.Id, s.Heroic);
+        var phase1 = Data.LevelDecks[boss.Id].Phases.OrderBy(p => p.Phase).First();
+        List<EngineCard> DeckOf(string cls) =>
+            (f.RelayDeckCards.TryGetValue(cls, out var cards) ? cards : new List<string>())
+                .Concat(f.ShuffleSignatures ? unlockedSignatures(cls) ?? new List<string>() : new List<string>())
+                .Where(id => id != RunMatchEnds.Hearthstone).Select(Cards.FromId).ToList();
+        var first = Data.FindClass(s.Class);
+        var plan = new RunMatchPlan
+        {
+            PlayerHero = Cards.FromId(first?.Hero ?? ExplorersHero),
+            PlayerHeroPowerId = first == null ? null : s.Power ?? first.Power,
+            PlayerDeck = DeckOf((first ?? Data.Classes[0]).Class),
+            PlayerHeroHealth = f.ExplorerHealth,
+            BossHero = forms[0].Hero,
+            BossHeroPowerId = forms[0].Power.Id,
+            BossHealth = phase1.Health > 0 ? phase1.Health : PrintedHealth(boss),
+            ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(true),
+            ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(true),
+            PlayerGeneratedSecrets = true,
+            RunContext = new RunContext(s.Wins, null, TreasurePool(), null, new List<string>(), null, null, ClassesOf(s)),
+            NoCoin = true,
+            Round = Round(s),
+        };
+        Shared.ApplyBossFields(boss, plan, BossDeckFor(s), null, true, plan.PlayerHero.Id, null);
+        plan.BossForms = forms;
+        plan.BossFormStart = 0;
+        plan.NoTurnLimit = Data.PlagueLords?.NoTurnLimit ?? true;
+        foreach (var row in Data.Classes)
+            foreach (string power in unlockedPowers(row.Class) ?? new List<string>())
+                plan.PlayerRelay.Add(new RunFightHero
+                {
+                    Hero = Cards.FromId(row.Hero), Power = Cards.FromId(DungeonRunSetup.PowerCardId(power)), Health = f.ExplorerHealth, Deck = DeckOf(row.Class),
+                });
+        plan.RelayChoice = true;
+        plan.RelayChooseFirst = first == null;
+        plan.RelayDrawToFull = f.DrawToFull;
+        foreach (string id in f.LossSources) plan.RelayLossSources.Add(id);
+        return plan;
     }
 
     /// <summary>The number of rounds of <paramref name="s"/>: its chapter's in a chapter adventure, else the data's.</summary>
@@ -364,8 +713,22 @@ internal sealed class RetailRun
     /// <summary>Whether <paramref name="encounter"/> is Commander Bolan (the data's "bolan" encounter).</summary>
     internal bool IsBolan(string encounter) => Data.Bolan != null && encounter != null && encounter == Data.Bolan.Encounter;
 
-    /// <summary>The current boss's Health: the round's ruled Health (owner Q3), or the encounter's printed Health.</summary>
-    internal int BossHealth(RetailRunState s) => Data.RoundAt(Round(s))?.BossHealth ?? PrintedHealth(CurrentBossRow(s));
+    /// <summary>
+    /// The current boss's Health: the round's ruled Health (owner Q3), or the encounter's printed Health. The retail Tombs ("bossHealth"
+    /// rule "table", plan Task 8): a Plague Lord's staged Health (<see cref="PlagueHealthOf"/>), the finale's 300 (phase 1, the hero card),
+    /// else the mode's table at the round (Q1: an open table has no value, and <see cref="Blocked"/> stops the fight first).
+    /// </summary>
+    internal int BossHealth(RetailRunState s)
+    {
+        if (Data.BossHealthRule != RetailAdventureData.HealthTable || Data.BossHealthTable == null)
+            return Data.RoundAt(Round(s))?.BossHealth ?? PrintedHealth(CurrentBossRow(s));
+        if (IsFinale(s)) return PrintedHealth(CurrentBossRow(s));
+        if (IsPlagueLord(CurrentBoss(s))) return PlagueHealthOf(s);
+        var table = s.Heroic ? Data.BossHealthTable.Heroic : Data.BossHealthTable.Normal;
+        if (table == null || table.IsOpen || table.Value == null || !table.Value.TryGetValue(Round(s), out int health))
+            throw new InvalidDataException("The " + (s.Heroic ? "Heroic" : "Normal") + " boss Health of round " + Round(s) + " is open (" + table?.Open + ").");
+        return health;
+    }
 
     /// <summary>
     /// An encounter's printed Health: its row's own "health" when it has one, else its hero card's Health (the client's boss
@@ -576,6 +939,8 @@ internal sealed class RetailRun
         if (s.Phase != RetailPhase.PreMatch) throw new InvalidOperationException("A match starts only from pre-match (the run is " + s.Phase + ").");
         // A Heist tavern visit is the next match while one is drawn (plan Task 10).
         if (s.Tavern != null) return BuildTavernPlan(s);
+        // The Tombs' Chapter V finale (plan Task 9): the explorers' relay against Tekahn.
+        if (IsFinale(s)) return BuildFinalePlan(s, UnlockedPowers, UnlockedSignatures);
         var row = Data.FindClass(s.Class) ?? throw new InvalidDataException("The run's class " + s.Class + " is not a class of " + Data.Id + ".");
         var boss = CurrentBossRow(s);
         var plan = new RunMatchPlan
@@ -631,6 +996,15 @@ internal sealed class RetailRun
         // A restored deck is the boss's whole deck: the row's start cards shuffled into the combined mode's deck (Grubb's Chuck,
         // his treasure drop in retail) do not reach it.
         if (plan.Start != null && Data.BossDecks.ContainsKey(boss.Id)) plan.Start.BossDeckAdd = new List<EngineCard>();
+        // The retail Tombs (plan Task 8; nothing of this on any other run): Tea Time's bonus for this boss fight (reading R10), the
+        // plague-lord-damage counter, a Plague Lord's phases, and the Hearthstone's escape while the run deck holds it.
+        if (s.NextFight != null && (s.NextFight.Mana > 0 || s.NextFight.Draw > 0)) plan.NextFight = new RunNextFight(s.NextFight.Mana, s.NextFight.Draw);
+        if (Data.PlagueLords != null)
+        {
+            if (Data.Counters.ContainsKey(PlagueLordDamage) && !plan.Counters.Contains(PlagueLordDamage)) plan.Counters.Add(PlagueLordDamage);
+            if (IsPlagueLord(boss.Id)) ApplyPlagueLord(s, plan, boss);
+            plan.EscapeAllowed = s.Deck.Contains(RunMatchEnds.Hearthstone);
+        }
         foreach (string source in RestartsFor(s)) plan.Restarts.Add(source);
         // Alternate Timeline: "your opponent's Health stays the same": the run hero's damage of the game it ended.
         if (s.CarriedDamage > 0) plan.PlayerCarriedDamage = Math.Max(0, plan.PlayerCarriedDamage) + s.CarriedDamage;
@@ -702,6 +1076,9 @@ internal sealed class RetailRun
         var host = rare ? tron : t.Bob;
         var visit = new RetailTavernVisit { AfterRound = after, Host = host.Hero };
         if (host.Names.Count > 0) visit.Name = host.Names[StableSeed.Index(Seed(1), host.Names.Count)];
+        // The Tombs' deal (Q7: the cards dealt, Bob's minions and the player's placed minions) is open: the visit holds its host and
+        // name only, and Blocked stops it until the owner rules (chunk 6, Task 17, draws the rest).
+        if (t.Deal != null && t.Deal.IsOpen) return visit;
         visit.HostMinions = Sample(rare ? MechPool() : TavernHostPool(s), t.HostBoard, part => Seed(2, part));
         visit.PlayerSlots = Sample(TavernMinionSlots(s), t.PlayerBoard, part => Seed(3, part));
         bool spell = s.Deck.Any(id => CardOf(id)?.Type == SabberStoneCore.Enums.CardType.SPELL);
@@ -774,7 +1151,7 @@ internal sealed class RetailRun
         var v = s.Tavern ?? throw new InvalidOperationException("No tavern visit is drawn.");
         var t = Data.Tavern ?? throw new InvalidDataException("The adventure " + Data.Id + " has no tavern.");
         var row = Data.FindClass(s.Class) ?? throw new InvalidDataException("The run's class " + s.Class + " is not a class of " + Data.Id + ".");
-        return new RunMatchPlan
+        var plan = new RunMatchPlan
         {
             PlayerHero = Cards.FromId(s.Hero ?? row.Hero),
             PlayerHeroPowerId = DungeonRunSetup.PlanPower(s.Power ?? row.Power, s.Passives),
@@ -791,6 +1168,74 @@ internal sealed class RetailRun
                 Hand = v.Hand.Select(Cards.FromId).ToList(), Gold = t.Gold, HostPool = TavernHostPool(s), LegendaryPool = TavernLegendaryPool(s),
             },
         };
+        if (IsTombsTavern(t)) ApplyTombsTavern(s, t, plan.Tavern);
+        return plan;
+    }
+
+    // A tavern with the Tombs' widening (VIP Membership, House Special or a deal; the Heist's has none and keeps its plan).
+    private static bool IsTombsTavern(RetailTavern t) => t.Vip != null || t.HouseSpecial != null || t.Deal != null;
+
+    /// <summary>
+    /// The Tombs tavern's plan parts no open question blocks (plan Task 10): the visit's Gold (goldByVisit by the visits played so far;
+    /// VIP Membership's once Q7 fills it), the boards (4 / 4, VIP 7 / 7), the starter slots (Pack Mule), Explorer Retraining's options
+    /// (the explorer's unlocked powers but the current one, reading R10), the Bombastic Decks and House Special's deck (-1 while Q8 is
+    /// open: the card cannot be played), the Discover pools (reading R10) and the slots House Special keeps (twist and passive cards).
+    /// </summary>
+    private void ApplyTombsTavern(RetailRunState s, RetailTavern t, RunTavern tavern)
+    {
+        if (t.GoldByVisit.Count > 0) tavern.Gold = t.GoldByVisit[Math.Min(s.TavernsDone.Count, t.GoldByVisit.Count - 1)];
+        bool vip = t.Vip != null && s.Passives.Contains(t.Vip.Passive);
+        tavern.PlayerBoardSize = vip ? t.Vip.PlayerBoard : t.PlayerBoard > 0 ? t.PlayerBoard : tavern.PlayerBoardSize;
+        tavern.HostBoardSize = vip ? t.Vip.HostBoard : t.HostBoard > 0 ? t.HostBoard : tavern.HostBoardSize;
+        if (vip && t.Vip.Gold?.Value is int gold) tavern.Gold = gold;
+        tavern.StarterSlots = new List<int>(s.Starter ?? new List<int>());
+        tavern.PowerOptions = PowersOf(s.Class).Where(p => p != s.Power).ToList();
+        if (t.HouseSpecial != null)
+        {
+            tavern.BombasticDecks = t.HouseSpecial.Decks.Select(d => (IList<EngineCard>)d.Select(Cards.FromId).ToList()).ToList();
+            // Q8 (the deck House Special gives) is open: no deck, and the card cannot be played. Chunk 6 (Task 16) maps the answer.
+            tavern.HouseSpecialDeck = -1;
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            if (t.HouseSpecial.Keep.Contains(RetailAdventureData.KeepPassive)) keep.UnionWith(s.Passives);
+            string twist = Data.ChapterAt(s.Chapter)?.Twist;
+            if (twist != null && t.HouseSpecial.Keep.Contains(RetailAdventureData.KeepTwist)) keep.Add(twist);
+            tavern.KeepSlots = Enumerable.Range(0, s.Deck.Count).Where(i => keep.Contains(s.Deck[i])).ToList();
+        }
+        var pools = new Dictionary<string, IList<string>>(StringComparer.Ordinal);
+        foreach (string pool in t.DiscoverPools.Values.Concat(new[] { RunTavern.PoolTypedMinion }).Distinct(StringComparer.Ordinal))
+            pools[pool] = TombsDiscoverPool(s, pool);
+        tavern.DiscoverPools = pools;
+    }
+
+    private List<string> _typedMinions;
+
+    /// <summary>
+    /// A Tombs tavern Discover pool (reading R10): "minion" and "spell", the run's draftable cards of the explorer's classes (the
+    /// combined tavern's pools, DungeonRunTavernNode.DiscoverPool, per class, joined); "any-class-weapon", every admitted collectible
+    /// weapon (its "anyClassWeapon"); "minion-any" (Party of Four's replacements), every collectible minion with a minion type that a
+    /// run player may add to the deck (the class waived), ordinal.
+    /// </summary>
+    internal List<string> TombsDiscoverPool(RetailRunState s, string pool)
+    {
+        var classes = Data.FindClass(s.Class)?.AllClasses ?? new[] { s.Class };
+        switch (pool)
+        {
+            case RunTavern.PoolWeapon:
+                return DungeonRunTavernNode.DiscoverPool(Shared, ProbeState(s), "anyClassWeapon");
+            case RunTavern.PoolTypedMinion:
+            {
+                if (_typedMinions != null) return _typedMinions;
+                var probe = new DungeonRunState { Class = Data.Classes[0].Class, CatalogVersion = Shared.Data.CatalogVersion };
+                _typedMinions = Cards.All.Where(c => c.Collectible && c.Type == SabberStoneCore.Enums.CardType.MINION
+                        && c.Races.Count > 0)
+                    .Select(c => c.Id).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal)
+                    .Where(id => DungeonRunDeck.AddError(Shared, probe, id, true, out _) == null).ToList();
+                return _typedMinions;
+            }
+            default:
+                return classes.SelectMany(cls => DungeonRunTavernNode.DiscoverPool(Shared, new DungeonRunState { Class = cls, CatalogVersion = Shared.Data.CatalogVersion }, pool))
+                    .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        }
     }
 
     private static EngineCard CardOf(string id)
@@ -811,7 +1256,8 @@ internal sealed class RetailRun
         try
         {
             if (s.Adventure != Data.Id) return "it is a run of " + (s.Adventure ?? "(no adventure)") + ", not " + Data.Id;
-            if (Data.FindClass(s.Class) == null) return "its class " + (s.Class ?? "(none)") + " is not a class of " + Data.Id;
+            // A Tombs finale whose first explorer is picked in the match names no class.
+            if (Data.FindClass(s.Class) == null && !(s.Class == null && IsFinale(s))) return "its class " + (s.Class ?? "(none)") + " is not a class of " + Data.Id;
             // A chapter adventure's run names one of its chapters (and Heroic only where the data has it); no other run names one.
             if (Data.HasChapters && Data.ChapterAt(s.Chapter) == null) return "its chapter " + s.Chapter + " is not a chapter of " + Data.Id;
             if (!Data.HasChapters && s.Chapter != 0) return "it names chapter " + s.Chapter + ", which " + Data.Id + " has not";
@@ -829,6 +1275,10 @@ internal sealed class RetailRun
                     return "its deck mod " + mod?.Enchantment + " on slot " + mod?.Slot + " is outside its " + deckSize + " cards or no engine card";
             foreach (int slot in s.Opening ?? new List<int>())
                 if (slot < 0 || slot >= deckSize) return "its opening slot " + slot + " is outside its " + deckSize + " cards";
+            foreach (int slot in s.Starter ?? new List<int>())
+                if (slot < 0 || slot >= deckSize) return "its starter slot " + slot + " is outside its " + deckSize + " cards";
+            if (s.Signature != null && Data.FindClass(s.Class)?.Signatures.Any(x => x.Card == s.Signature || x.Upgrade == s.Signature) != true)
+                return "its signature treasure " + s.Signature + " is not one of its explorer's";
             foreach (string id in s.PendingReward?.Offered ?? new List<string>())
                 if (id == null || Data.Bolan == null || !Data.Bolan.Rewards.Contains(id)) return "its offered reward " + (id ?? "(none)") + " is not a reward of " + Data.Id;
             // A shrine adventure's run holds one of its scripted shrines and its boss's shrine resolves; no other run holds one.
@@ -849,6 +1299,9 @@ internal sealed class RetailRun
             foreach (var bundle in s.PendingLoot ?? new List<RetailBundle>())
                 foreach (string id in bundle.Cards)
                     if (id == null || !Known(id)) return "its offered loot card " + (id ?? "(none)") + " is not an engine card";
+            // A run an open owner question stops (the Tombs, plan Global Constraints) is kept: its next step has no plan until the owner
+            // rules, and the driver refuses Play with the question (RetailRun.Blocked).
+            if (Blocked(s) != null) return null;
             // The current round's fight, as PrepareFight builds it (a run in Picks: the next fight with the deck it holds now).
             var probe = s.ShallowCopy();
             probe.Phase = RetailPhase.PreMatch;
@@ -864,9 +1317,13 @@ internal sealed class RetailRun
                 DungeonRunSetup.Configure(new SabberStoneCore.Config.GameConfig(), BuildTavernPlan(probe));
                 probe.Tavern = null;
             }
+            // A tavern visit the open deal (Q7) stops leaves the fight after it unchecked as well.
+            if (Blocked(probe) != null) return null;
             var plan = BuildPlan(probe);
             DungeonRunSetup.Configure(new SabberStoneCore.Config.GameConfig(), plan);
-            DungeonRunBossPilot.Build(CurrentBossRow(probe), plan, Shared.Data, runClasses: new[] { probe.Class });
+            var runClasses = IsFinale(probe) ? Data.Classes.SelectMany(c => c.AllClasses).Distinct().ToArray()
+                : (Data.FindClass(probe.Class)?.AllClasses ?? new[] { probe.Class }).ToArray();
+            DungeonRunBossPilot.Build(CurrentBossRow(probe), plan, Shared.Data, runClasses: runClasses);
             return null;
         }
         catch (Exception failure) { return failure.GetType().Name + ": " + failure.Message; }
@@ -914,9 +1371,11 @@ internal sealed class RetailRun
         return ids.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
 
-    private static IEnumerable<SabberStoneCore.Enums.CardClass> ClassesOf(RetailRunState s)
+    // The run's classes: the class row's (a Tombs explorer's two; every other row: its one), or the run's class alone.
+    private IEnumerable<SabberStoneCore.Enums.CardClass> ClassesOf(RetailRunState s)
     {
-        if (Enum.TryParse(s.Class, out SabberStoneCore.Enums.CardClass c) && c != SabberStoneCore.Enums.CardClass.INVALID) yield return c;
+        foreach (string name in Data.FindClass(s.Class)?.AllClasses ?? (IReadOnlyList<string>)new[] { s.Class })
+            if (Enum.TryParse(name, out SabberStoneCore.Enums.CardClass c) && c != SabberStoneCore.Enums.CardClass.INVALID) yield return c;
     }
 
     // ------------------------------------------------------------------ match lifecycle
@@ -946,6 +1405,8 @@ internal sealed class RetailRun
         if (s.Phase != RetailPhase.InMatch) throw new InvalidOperationException("No match in progress (the run is " + s.Phase + ").");
         if (s.Tavern != null) return RecordTavern(s, outcome, result, notes);
         if (end != null && end.Restarted && outcome != DungeonRunOutcome.Concede) return RecordRestart(s, end, notes);
+        // The Tombs' Hearthstone (ULDA_111, plan Task 8): an escape to the tavern (a Win marked Escaped).
+        if (end != null && end.Escaped && outcome != DungeonRunOutcome.Fault && Data.PlagueLords != null) return RecordEscape(s, end, notes);
         if (end != null && end.NoLoss && outcome != DungeonRunOutcome.Fault) outcome = DungeonRunOutcome.Win;
         if (outcome == DungeonRunOutcome.Fault) { s.Phase = RetailPhase.PreMatch; return notes; }
         // A tie retried (owner 2026-12-05 Q1, Rumble Run): the same boss, round, decks and Health, nothing recorded; a reshuffled
@@ -957,6 +1418,7 @@ internal sealed class RetailRun
             return notes;
         }
         ClearRestart(s);
+        SpendFightBonuses(s, outcome, end);
         if (outcome != DungeonRunOutcome.Win)
         {
             s.LostTo = CurrentBoss(s);
@@ -981,10 +1443,93 @@ internal sealed class RetailRun
     {
         s.Phase = RetailPhase.PreMatch;
         if (outcome == DungeonRunOutcome.Fault) return notes;
-        notes.AddRange(ApplyMatchResult(s, result));
+        notes.AddRange(Data.Tavern != null && IsTombsTavern(Data.Tavern) ? ApplyTavernResult(s, result) : ApplyMatchResult(s, result));
         s.TavernsDone.Add(s.Tavern.AfterRound);
         s.Tavern = null;
         return notes;
+    }
+
+    /// <summary>
+    /// A Tombs tavern visit's result (plan Task 10): the run deck edits as a Heist visit's (<see cref="ApplyMatchResult"/>), with the
+    /// Tombs ops: "power" (ULDA_038 Explorer Retraining) sets the run's power, "next-fight" (ULDA_504 Tea Time) sets the next boss
+    /// fight's bonus, "replace-deck" (ULDA_607 House Special) keeps the visit's KeepSlots and replaces every other card with the chosen
+    /// Bombastic Deck (no mod, opening flag or starter slot on the new cards); enchants and removes move the starter slots and mods.
+    /// </summary>
+    internal List<string> ApplyTavernResult(RetailRunState s, RunMatchResult result)
+    {
+        if (result == null || result.IsEmpty) return new List<string>();
+        var t = Data.Tavern;
+        var hs = t?.HouseSpecial;
+        // The slots House Special keeps: the plan's (BuildTavernPlan), as the visit's run deck stood.
+        var keep = new HashSet<int>();
+        if (hs != null)
+        {
+            var kept = new HashSet<string>(StringComparer.Ordinal);
+            if (hs.Keep.Contains(RetailAdventureData.KeepPassive)) kept.UnionWith(s.Passives);
+            string twist = Data.ChapterAt(s.Chapter)?.Twist;
+            if (twist != null && hs.Keep.Contains(RetailAdventureData.KeepTwist)) kept.Add(twist);
+            for (int i = 0; i < s.Deck.Count; i++) if (kept.Contains(s.Deck[i])) keep.Add(i);
+        }
+        IReadOnlyList<string> DeckAt(int index) => hs != null && index >= 0 && index < hs.Decks.Count ? hs.Decks[index] : null;
+        return ApplyMatchResult(s, result, DeckAt, keep);
+    }
+
+    /// <summary>
+    /// The Hearthstone's escape (ULDA_111, F37444; plan Task 8): the card's slot leaves the run deck (with its mods), the round's boss is
+    /// replaced by a new uniform draw from the same level pool without the run's bosses (stream <see cref="BossStream"/>, the round, 1),
+    /// and a tavern visit follows. The wins do not change; the fight's bonuses are spent.
+    /// </summary>
+    private List<string> RecordEscape(RetailRunState s, RunMatchEnd end, List<string> notes)
+    {
+        ClearRestart(s);
+        SpendFightBonuses(s, DungeonRunOutcome.Win, end);
+        int slot = s.Deck.IndexOf(RunMatchEnds.Hearthstone);
+        if (slot >= 0)
+        {
+            string refused = ApplyEdits(s, new[] { new RunEdit(RunEdit.OpRemove, slot, null) });
+            if (refused != null) notes.Add("escape edit refused: " + refused);
+        }
+        else notes.Add("escape: the run deck holds no " + RunMatchEnds.Hearthstone);
+        var ch = Data.ChapterAt(s.Chapter);
+        int round = Round(s);
+        if (ch != null && ch.Levels.TryGetValue(round, out var level))
+        {
+            var taken = new HashSet<string>(s.Bosses.Select(BossOf), StringComparer.Ordinal);
+            var candidates = level.Where(id => !taken.Contains(BossOf(id)) && !HeldAt(ch, id, round)).ToList();
+            if (candidates.Count > 0) s.Bosses[s.Wins] = candidates[StableSeed.Index(StableSeed.Derive(s.Seed, BossStream, round, 1), candidates.Count)];
+            else notes.Add("escape: level " + round + " has no other boss; the round keeps its boss");
+        }
+        s.Phase = RetailPhase.PreMatch;
+        if (Data.Tavern != null) s.Tavern = DrawTavernVisit(s);
+        return notes;
+    }
+
+    /// <summary>
+    /// A decided boss fight (a win, an escape, a loss; never a tie, a fault or a restart, which play the same fight again) spends the
+    /// Tombs' one-fight bonuses (plan Task 8): Tea Time's (reading R10) and, against a Plague Lord, the Gnomebliterator's banked damage;
+    /// any other won fight banks its casts (RunMatchEnd.GnomebliteratorDamage), as the combined mode does. Nothing on other runs.
+    /// </summary>
+    private void SpendFightBonuses(RetailRunState s, DungeonRunOutcome outcome, RunMatchEnd end)
+    {
+        s.NextFight = null;
+        if (Data.PlagueLords == null) return;
+        if (IsPlagueLord(CurrentBoss(s))) s.PlagueBank = 0;
+        else if (outcome == DungeonRunOutcome.Win && end != null && end.GnomebliteratorDamage > 0) s.PlagueBank += end.GnomebliteratorDamage;
+    }
+
+    /// <summary>
+    /// What a Plague Lord fight's end reports for the Health store (plan Task 10; call before <see cref="RecordOutcome"/>): a win, or
+    /// a loss / concede / turn limit with the boss's Health left (at least 1); null for a tie (reading R8), a fault, a restart, an
+    /// escape, the finale (W: nothing is stored) and every other fight.
+    /// </summary>
+    internal RetailPlagueResult PlagueResultFor(RetailRunState s, DungeonRunOutcome outcome, RunMatchEnd end)
+    {
+        if (s == null || s.Phase != RetailPhase.InMatch || s.Tavern != null || !s.Active || IsFinale(s) || !IsPlagueLord(CurrentBoss(s))) return null;
+        if (outcome == DungeonRunOutcome.Tie || outcome == DungeonRunOutcome.Fault || end != null && (end.Restarted && outcome != DungeonRunOutcome.Concede || end.Escaped)) return null;
+        if (end != null && end.NoLoss) outcome = DungeonRunOutcome.Win;
+        var r = new RetailPlagueResult { Chapter = s.Chapter, Heroic = s.Heroic, Explorer = s.Class, Outcome = outcome };
+        if (outcome != DungeonRunOutcome.Win) r.HealthLeft = Math.Max(1, end?.BossRemainingHealth ?? PlagueHealthOf(s));
+        return r;
     }
 
     /// <summary>
@@ -1031,7 +1576,14 @@ internal sealed class RetailRun
     /// "this run" records, owner 2026-12-06) are appended first, by the same order, and move with their cards through the edits.
     /// A power override and a next-fight bonus are not part of this adventure and are refused.
     /// </summary>
-    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result)
+    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result) => ApplyMatchResult(s, result, null, null);
+
+    /// <summary>
+    /// <see cref="ApplyMatchResult(RetailRunState, RunMatchResult)"/> with the Tombs tavern's ops (<paramref name="deckAt"/> non-null:
+    /// <see cref="ApplyTavernResult"/>): power, next-fight and replace-deck (the deck at an index, keeping <paramref name="keep"/>).
+    /// Without <paramref name="deckAt"/> those ops are refused with the rest of the edits (no other adventure makes them).
+    /// </summary>
+    internal static List<string> ApplyMatchResult(RetailRunState s, RunMatchResult result, Func<int, IReadOnlyList<string>> deckAt, ICollection<int> keep)
     {
         var notes = new List<string>();
         if (result == null || result.IsEmpty) return notes;
@@ -1047,7 +1599,8 @@ internal sealed class RetailRun
         }
         if (result.Edits.Count > 0)
         {
-            string refused = ApplyEdits(s, result.Edits);
+            string refused = deckAt == null && result.Edits.Any(e => TombsOp(e.Op)) ? "the tavern edit " + result.Edits.First(e => TombsOp(e.Op)) + " is not part of this adventure"
+                : ApplyEdits(s, result.Edits, deckAt, keep);
             if (refused != null) notes.Add("edits refused: " + refused);
         }
         // DALA_904 Good Food (a tavern visit): +5 starting Health for the rest of the run each.
@@ -1063,7 +1616,19 @@ internal sealed class RetailRun
     /// size plus the add's index, DALA_906 Round of Drinks). The kept cards stay in order with their mods, opening flags and slot
     /// logs (a removed card drops its own; a replaced card drops them, the card changed), then the adds, in order.
     /// </summary>
-    internal static string ApplyEdits(RetailRunState s, IReadOnlyList<RunEdit> edits)
+    internal static string ApplyEdits(RetailRunState s, IReadOnlyList<RunEdit> edits) => ApplyEdits(s, edits, null, null);
+
+    // The Tombs tavern's ops (RunEdit.OpPower, OpNextFight, OpReplaceDeck): they name no slot.
+    private static bool TombsOp(string op) => op == RunEdit.OpPower || op == RunEdit.OpNextFight || op == RunEdit.OpReplaceDeck;
+
+    /// <summary>
+    /// <see cref="ApplyEdits(RetailRunState, IReadOnlyList{RunEdit})"/> with the Tombs tavern's ops (plan Task 10; <paramref name="deckAt"/>
+    /// non-null): a power sets the run's power, a next-fight the next boss fight's bonus, a replace-deck drops every card but the
+    /// <paramref name="keep"/> slots and the adds after it, and puts the deck <paramref name="deckAt"/>(index) after the kept cards with
+    /// no mod, opening flag or starter slot; later edits may name only kept slots and later adds. The starter slots move with their
+    /// cards (a replaced or removed card is no longer a starter card).
+    /// </summary>
+    internal static string ApplyEdits(RetailRunState s, IReadOnlyList<RunEdit> edits, Func<int, IReadOnlyList<string>> deckAt, ICollection<int> keep)
     {
         int n = s.Deck.Count;
         var cards = new List<string>(s.Deck);
@@ -1071,6 +1636,7 @@ internal sealed class RetailRun
         foreach (var m in s.DeckMods ?? new List<RetailDeckMod>())
             if (m != null && m.Slot >= 0 && m.Slot < n) mods[m.Slot].Add(m.Enchantment);
         var opening = Enumerable.Range(0, n).Select(i => s.Opening != null && s.Opening.Contains(i)).ToList();
+        var starter = Enumerable.Range(0, n).Select(i => s.Starter != null && s.Starter.Contains(i)).ToList();
         var logs = Enumerable.Range(0, n).Select(_ => new List<string>()).ToList();
         foreach (var l in s.SlotLogs ?? new List<RetailSlotLog>())
             if (l != null && l.Slot >= 0 && l.Slot < n && l.Card != null) logs[l.Slot].Add(l.Card);
@@ -1079,13 +1645,38 @@ internal sealed class RetailRun
             cards.Add(e.CardId);
             mods.Add(new List<string>());
             opening.Add(false);
+            starter.Add(false);
             logs.Add(new List<string>());
         }
         var removed = new bool[cards.Count];
+        string power = null;
+        RetailNextFight nextFight = null;
+        List<string> newDeck = null;
+        int adds = 0;
         foreach (var e in edits)
         {
+            if (TombsOp(e.Op))
+            {
+                if (deckAt == null) return "the edit " + e + " is not part of this adventure";
+                if (e.Op == RunEdit.OpPower)
+                {
+                    if (!Known(e.CardId)) return e.CardId + " is not an engine card";
+                    power = e.CardId;
+                }
+                else if (e.TryNextFight(out int mana, out int draws)) nextFight = new RetailNextFight { Mana = mana, Draw = draws };
+                else if (e.Op == RunEdit.OpReplaceDeck)
+                {
+                    var deckCards = deckAt(e.DeckIndex);
+                    if (deckCards == null || deckCards.Any(id => id == null || !Known(id))) return "the replace-deck names no deck of the visit (" + e.CardId + ")";
+                    newDeck = new List<string>(deckCards);
+                    // Every card but the kept slots, and every add made so far, leaves the deck.
+                    for (int i = 0; i < n; i++) if (keep == null || !keep.Contains(i)) removed[i] = true;
+                    for (int i = n; i < n + adds; i++) removed[i] = true;
+                }
+                continue;
+            }
             if (e.CardId != null && !Known(e.CardId)) return e.CardId + " is not an engine card";
-            if (e.Op == RunEdit.OpAdd) continue;
+            if (e.Op == RunEdit.OpAdd) { adds++; continue; }
             int limit = e.Op == RunEdit.OpEnchant ? cards.Count : n;
             if (e.SlotIndex < 0 || e.SlotIndex >= limit || removed[e.SlotIndex]) return "a match edit names a slot outside the deck";
             switch (e.Op)
@@ -1094,6 +1685,7 @@ internal sealed class RetailRun
                     cards[e.SlotIndex] = e.CardId;
                     mods[e.SlotIndex].Clear();
                     opening[e.SlotIndex] = false;
+                    starter[e.SlotIndex] = false;
                     logs[e.SlotIndex].Clear();
                     break;
                 case RunEdit.OpEnchant: mods[e.SlotIndex].Add(e.CardId); break;
@@ -1104,20 +1696,29 @@ internal sealed class RetailRun
         var deck = new List<string>();
         var deckMods = new List<RetailDeckMod>();
         var openingSlots = new List<int>();
+        var starterSlots = new List<int>();
         var slotLogs = new List<RetailSlotLog>();
         for (int i = 0; i < cards.Count; i++)
         {
+            // House Special's deck goes after the kept cards, before the adds that follow it.
+            if (i == n && newDeck != null) deck.AddRange(newDeck);
             if (removed[i]) continue;
             int at = deck.Count;
             deck.Add(cards[i]);
             deckMods.AddRange(mods[i].Select(id => new RetailDeckMod { Slot = at, Enchantment = id }));
             if (opening[i]) openingSlots.Add(at);
+            if (starter[i]) starterSlots.Add(at);
             slotLogs.AddRange(logs[i].Select(id => new RetailSlotLog { Slot = at, Card = id }));
         }
+        if (cards.Count == n && newDeck != null) deck.AddRange(newDeck);
         s.Deck = deck;
         s.DeckMods = deckMods;
         s.Opening = openingSlots;
         s.SlotLogs = slotLogs;
+        // A run without starter slots (every run outside the Tombs) keeps its list as it was.
+        if (s.Starter != null && (s.Starter.Count > 0 || starterSlots.Count > 0)) s.Starter = starterSlots;
+        if (power != null) s.Power = power;
+        if (nextFight != null) s.NextFight = nextFight;
         return null;
     }
 
@@ -1151,9 +1752,14 @@ internal sealed class RetailRun
         // A boss drop (owner Q4; Open O2 reading, provisional): the last loot offer becomes the beaten boss's card.
         string drop = DropOf(s, s.Bosses[s.Wins - 1]);
         if (drop != null && s.PendingLoot.Count > 0) s.PendingLoot[s.PendingLoot.Count - 1] = new RetailBundle { Title = null, Cards = { drop } };
-        if (s.PendingReward != null || s.PendingTreasure != null || s.PendingLoot.Count > 0) s.Phase = RetailPhase.Picks;
+        // The Tombs' bundle after every won round but the last (plan Task 10) while the loot pools are open (Q9): the run stays in its
+        // picks, and once nothing else is on offer Blocked stops it with the question.
+        if (s.PendingReward != null || s.PendingTreasure != null || s.PendingLoot.Count > 0 || LootOpen) s.Phase = RetailPhase.Picks;
         else PicksDone(s);
     }
+
+    // The loot pools are an open value (the Tombs' Q9): no bundle can be drawn or taken.
+    private bool LootOpen => Data.Loot?.Buckets?.IsOpen == true;
 
     /// <summary>The kind of Bolan's reward offer (<see cref="RetailRunState.PendingReward"/>).</summary>
     internal const string KindReward = "reward";
@@ -1188,7 +1794,7 @@ internal sealed class RetailRun
         if (index < 0 || index >= s.PendingReward.Offered.Count) throw new ArgumentOutOfRangeException(nameof(index));
         Take(s, s.PendingReward.Offered[index]);
         s.PendingReward = null;
-        if (s.PendingTreasure == null && s.PendingLoot.Count == 0) PicksDone(s);
+        if (s.PendingTreasure == null && s.PendingLoot.Count == 0 && !LootOpen) PicksDone(s);
     }
 
     // A taken treasure or reward: its deck card joins the deck (a treasure), else it is held (a passive).
@@ -1302,7 +1908,7 @@ internal sealed class RetailRun
         if (index < 0 || index >= s.PendingTreasure.Offered.Count) throw new ArgumentOutOfRangeException(nameof(index));
         Take(s, s.PendingTreasure.Offered[index]);
         s.PendingTreasure = null;
-        if (s.PendingLoot.Count == 0) PicksDone(s);
+        if (s.PendingLoot.Count == 0 && !LootOpen) PicksDone(s);
     }
 
     /// <summary>Takes loot offer <paramref name="index"/> (after the treasure offer, when one is open): its cards join the deck.</summary>

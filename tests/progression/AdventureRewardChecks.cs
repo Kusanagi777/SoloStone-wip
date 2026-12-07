@@ -69,6 +69,25 @@ internal static class AdventureRewardChecks
             Check(reloaded.OwnsCardBack(PrizeOfShadows) && reloaded.OwnsCardBack(GotAwayWithIt) && reloaded.AdventureGrants.Count == 2,
                 "the Heist save reloads with both receipts and both card backs");
 
+        // Retail Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail, Task 11, RU7.14): Titanic Tasks (178) for all five chapters
+        // won in Normal and Tomb Invader (179) in Heroic, each its own receipt, granted once; the save reloads.
+        const int TitanicTasks = 178, TombInvader = 179;
+        string tombs = Path.Combine(dir, "tombs"); Directory.CreateDirectory(tombs);
+        string tombsPath = Path.Combine(tombs, "profile.xml");
+        using (var profile = new LocalProfile(tombsPath))
+        {
+            profile.SelectCardBack(0);
+            Check(profile.GrantAdventureCardBack("ULDUM", "titanic-tasks", TitanicTasks) && profile.GrantAdventureCardBack("ULDUM", "tomb-invader", TombInvader)
+                && profile.OwnsCardBack(TitanicTasks) && profile.OwnsCardBack(TombInvader) && profile.AdventureGrants.Count == 2,
+                "granting (ULDUM, titanic-tasks, 178) and (ULDUM, tomb-invader, 179) writes two receipts and owns both card backs");
+            byte[] before = File.ReadAllBytes(tombsPath);
+            Check(!profile.GrantAdventureCardBack("ULDUM", "titanic-tasks", TitanicTasks) && !profile.GrantAdventureCardBack("ULDUM", "tomb-invader", TombInvader)
+                && File.ReadAllBytes(tombsPath).SequenceEqual(before), "a second Tombs grant of either returns false and the file's bytes are unchanged");
+        }
+        using (var reloaded = new LocalProfile(tombsPath))
+            Check(reloaded.OwnsCardBack(TitanicTasks) && reloaded.OwnsCardBack(TombInvader) && reloaded.AdventureGrants.Count == 2,
+                "the Tombs save reloads with both receipts and both card backs");
+
         // Retail Rumble Run (plan 2026-12-05, Task 7, owner Q7): the Rumble Runner (153) is also the ladder's Diamond card back,
         // so a profile may own it already. The adventure grant then writes its own receipt once and owns 153 once; the save
         // reloads (both receipts explain the one card back).
