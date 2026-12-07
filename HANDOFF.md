@@ -1112,7 +1112,7 @@ Fourth batch (owner 2026-12-07 A3-A7, after the close-out; commit `fix(adventure
   is replaced at that turn start as before. Pins: engine-proof TF3b, c-retail-uld RU9.1.
 - A4 (review M5): a Hearthstone escape from a Plague Lord fight stores the Plague Lord's Health as a concession does (per
   mode and chapter), keeps the Gnomebliterator's bank, keeps the round's Plague Lord and opens no tavern visit; Tea Time's
-  next-fight bonus is still spent (as built). Pin RU9.2.
+  next-fight bonus was still spent (B2 below changes that). Pin RU9.2.
 - A5: ULDA_306 keeps any copied power for the rest of the run, boss Hero Powers included: an owner-ruled lift in
   uld-v1.json `admissionLifts` (`ULDA_306`, scope `power-override`, source `owner-a5`) skips only the player admission
   check of that override (`RetailRun.PowerOverrideLifted`; the scripted / hero-power checks stay; the combined mode and the
@@ -1129,6 +1129,18 @@ Fourth batch (owner 2026-12-07 A3-A7, after the close-out; commit `fix(adventure
 - Moved c-retail-uld lines: RU2.2 (label: the A5 lift is no boss lift), RU4.1 (label: the Random deck's neutral cards);
   RU9.1-RU9.5 new. c-retail-uld 137/0, run 1 = run 2; c-retail-uld-run N=1 runs and decks (Normal and Heroic) and
   finale: 0 faults, 0 fallbacks, 0 failed; c-retail-dal 77/0, unchanged against its baseline.
+
+Fifth batch (owner 2026-12-07 B1-B4; commit `fix(adventures): Tombs owner answers B1-B4`):
+- B1 (corrected by the owner the same day): a Hearthstone escape from a Plague Lord fight does not spend the
+  Gnomebliterator's bank; its damage counts twice (once in the stored Health, again next fight). A4 stands as built.
+- B2: that escape does not spend Tea Time's next-fight bonus either; it applies to the next boss fight (the same Plague
+  Lord, as no tavern visit follows). `RetailRun.RecordEscape` spends no bonus on a Plague Lord escape. Pin RU9.2 (label
+  moved: "RU9.2 A4, B1, B2: ... keeps the Gnomebliterator's 20 banked and Tea Time's 4/2 ...; the next plan has 140, the
+  bank, the 4/2 and no escape").
+- B3: a right Jythiros guess on a weapon, hero or location is set aside at once, Mana spent, no effect (as built).
+- B4: an explorer dying at the run player's turn start is replaced at that turn start and the turn goes on (as built).
+- c-retail-uld 137/0, run 1 = run 2; against the baseline (entry 82) only RU9.2's line differs (not recorded: the owner
+  decides). c-retail-uld-run MODE=runs N=1, Normal and Heroic: 0 faults, 0 fallbacks, 0 failed.
 
 Baseline recorded with the owner's approval (2026-12-07): c-retail-uld, entry 82, 137/0, from the second run after the fourth batch (run 1 = run 2).
 The O4 lines above stay unrecorded.

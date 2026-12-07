@@ -1213,9 +1213,9 @@ Guard("RU8", () =>
 });
 
 // ------------------------------------------------------------ RU9 the owner's fourth batch (2026-12-07, A3-A7)
-// RU9.1 A3: an explorer that dies on its own turn ends that turn at once. RU9.2 A4: a Hearthstone escape from a Plague Lord fight
-// stores its Health, keeps the Gnomebliterator's bank and opens no tavern visit. RU9.3 A5: Stolen Titan Secrets keeps any copied
-// power for the run (the owner-ruled "power-override" lift). RU9.4 A6: the Random deck adds neutral cards. RU9.5 A7: Jythiros's
+// RU9.1 A3: an explorer that dies on its own turn ends that turn at once. RU9.2 A4 with the fifth batch's B1 and B2: a Hearthstone
+// escape from a Plague Lord fight stores its Health, keeps the Gnomebliterator's bank and Tea Time's bonus and opens no tavern visit.
+// RU9.3 A5: Stolen Titan Secrets keeps any copied power for the run (the owner-ruled "power-override" lift). RU9.4 A6: the Random deck adds neutral cards. RU9.5 A7: Jythiros's
 // lists are the owner's, his level-5 deck loses 5 seeded cards, the riddle shows the Cost with modifiers and counters a right guess.
 SabberStoneCore.Model.Game RU9Game(RunMatchPlan plan, int seed)
 {
@@ -1267,11 +1267,13 @@ Guard("RU9", () =>
         ownTurn && played && held && ended && offered,
         "own turn " + ownTurn + ", played " + played + ", held " + held + ", current " + (fg.CurrentPlayer == p1 ? "player" : "boss") + ", offered " + offered);
 
-    // RU9.2 A4 (review M5): an escape from Vesh at 140 Health with 20 Gnomebliterator damage banked and the Hearthstone in the deck.
+    // RU9.2 A4 (review M5), B1, B2: an escape from Vesh at 140 Health with 20 Gnomebliterator damage banked, Tea Time's 4/2 and the
+    // Hearthstone in the deck.
     var rec = new RetailAdventureRecord { Adventure = d.Id, Mode = 5, Progress = new RetailProgress() };
     var es = AtPlagueLord(r);
     es.Deck.Add(RunMatchEnds.Hearthstone);
     es.PlagueBank = 20;
+    es.NextFight = new RetailNextFight { Mana = 4, Draw = 2 };
     rec.Run = es;
     RetailProgressRules.StageIfDue(r, es, rec.Progress);
     string lord = es.Bosses[7];
@@ -1280,12 +1282,13 @@ Guard("RU9", () =>
     r.BeginMatch(es);
     var ef = RetailProgressRules.RecordFight(r, rec, DungeonRunOutcome.Win, null, End(140, escaped: true), "u", rec.Progress);
     var ep = r.BuildPlan(es);
-    Check("RU9.2 A4: a Hearthstone escape from a Plague Lord fight stores its Health (140, as a concede), keeps the Gnomebliterator's 20 banked, opens no tavern visit and keeps the round's Plague Lord; the next plan has 140, the bank and no escape",
+    Check("RU9.2 A4, B1, B2: a Hearthstone escape from a Plague Lord fight stores its Health (140, as a concede), keeps the Gnomebliterator's 20 banked and Tea Time's 4/2, opens no tavern visit and keeps the round's Plague Lord; the next plan has 140, the bank, the 4/2 and no escape",
         allowed && ef.Notes.Count == 0 && ef.Plague?.Outcome == DungeonRunOutcome.Concede && ef.Plague.HealthLeft == 140 && rec.Progress.PlagueHealth.Single(h => h.Chapter == 1).Health == 140
-            && es.PlagueLordHealth == 140 && es.PlagueBank == 20 && es.Tavern == null && es.Wins == 7 && es.Bosses[7] == lord && es.Phase == RetailPhase.PreMatch
-            && !es.Deck.Contains(RunMatchEnds.Hearthstone) && es.Deck.Count == deckBefore - 1 && !ef.RunEnded && rec.Progress.PlagueWins.Count == 0
-            && ep.BossHealth == 140 && ep.BossFormStart == 1 && ep.BossCarriedDamage == 20 && !ep.EscapeAllowed,
-        Seq(ef.Notes) + "; stored " + Seq(rec.Progress.PlagueHealth.Select(h => h.Chapter + ":" + h.Health)) + "; bank " + es.PlagueBank + "; tavern " + (es.Tavern != null) + "; plan " + ep.BossHealth + "/" + ep.BossCarriedDamage);
+            && es.PlagueLordHealth == 140 && es.PlagueBank == 20 && es.NextFight?.Mana == 4 && es.NextFight?.Draw == 2 && es.Tavern == null && es.Wins == 7 && es.Bosses[7] == lord
+            && es.Phase == RetailPhase.PreMatch && !es.Deck.Contains(RunMatchEnds.Hearthstone) && es.Deck.Count == deckBefore - 1 && !ef.RunEnded && rec.Progress.PlagueWins.Count == 0
+            && ep.BossHealth == 140 && ep.BossFormStart == 1 && ep.BossCarriedDamage == 20 && ep.NextFight?.Mana == 4 && ep.NextFight?.Draws == 2 && !ep.EscapeAllowed,
+        Seq(ef.Notes) + "; stored " + Seq(rec.Progress.PlagueHealth.Select(h => h.Chapter + ":" + h.Health)) + "; bank " + es.PlagueBank + "; next " + es.NextFight?.Mana + "/" + es.NextFight?.Draw
+            + "; tavern " + (es.Tavern != null) + "; plan " + ep.BossHealth + "/" + ep.BossCarriedDamage + "/" + ep.NextFight?.Mana + "/" + ep.NextFight?.Draws);
 
     // RU9.3 A5: the data's power-override lift, then a won round whose ULDA_306 copied a boss power the player admission refuses.
     var lift = d.AdmissionLifts.Where(l => l.Scope == RetailAdventureData.LiftPowerOverride).ToList();

@@ -1529,15 +1529,15 @@ internal sealed class RetailRun
     /// The Hearthstone's escape (ULDA_111, F37444; plan Task 8): the card's slot leaves the run deck (with its mods), the round's boss is
     /// replaced by a new uniform draw from the same level pool without the run's bosses (stream <see cref="BossStream"/>, the round, 1),
     /// and a tavern visit follows. The wins do not change; the fight's bonuses are spent. An escape from a Plague Lord fight (owner
-    /// 2026-12-07 A4, review M5) keeps the round's Plague Lord, opens no tavern visit and keeps the Gnomebliterator's bank; its Health
-    /// is stored as a concession's (<see cref="PlagueResultFor"/>).
+    /// 2026-12-07 A4, review M5) keeps the round's Plague Lord and opens no tavern visit; its Health is stored as a concession's
+    /// (<see cref="PlagueResultFor"/>). It spends no bonus (owner 2026-12-07 A4, B1, B2): the Gnomebliterator's bank is kept (its
+    /// damage counts again next fight, besides the stored Health) and Tea Time's next-fight bonus applies to the next boss fight.
     /// </summary>
     private List<string> RecordEscape(RetailRunState s, RunMatchEnd end, List<string> notes)
     {
         ClearRestart(s);
         bool lord = IsPlagueLord(CurrentBoss(s));
-        if (lord) s.NextFight = null;
-        else SpendFightBonuses(s, DungeonRunOutcome.Win, end);
+        if (!lord) SpendFightBonuses(s, DungeonRunOutcome.Win, end);
         int slot = s.Deck.IndexOf(RunMatchEnds.Hearthstone);
         if (slot >= 0)
         {
@@ -1565,8 +1565,8 @@ internal sealed class RetailRun
     }
 
     /// <summary>
-    /// A decided boss fight (a win, an escape, a loss; never a tie, a fault or a restart, which play the same fight again) spends the
-    /// Tombs' one-fight bonuses (plan Task 8): Tea Time's (reading R10) and, against a Plague Lord, the Gnomebliterator's banked damage;
+    /// A decided boss fight (a win, an escape but from a Plague Lord, a loss; never a tie, a fault or a restart, which play the same
+    /// fight again) spends the Tombs' one-fight bonuses (plan Task 8): Tea Time's (reading R10) and, against a Plague Lord, the Gnomebliterator's banked damage;
     /// any other won fight banks its casts (RunMatchEnd.GnomebliteratorDamage), as the combined mode does. Nothing on other runs.
     /// </summary>
     private void SpendFightBonuses(RetailRunState s, DungeonRunOutcome outcome, RunMatchEnd end)
