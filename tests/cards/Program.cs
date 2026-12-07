@@ -384,6 +384,13 @@ Scenario("JasperSpellstoneSpellDamage", () => {
         Check(golem.Damage == damage, id + " with Spell Damage +1 dealt " + golem.Damage);
     }
 });
+Scenario("VendettaTakesSpellDamage", () => {
+    var game = Fixture(CardClass.ROGUE);
+    Entity.FromCard(game.Player1, Cards.FromId("CS2_142"), zone: game.Player1.BoardZone);
+    var golem = (Minion)Entity.FromCard(game.Player2, Cards.FromId("CS2_186"), zone: game.Player2.BoardZone);
+    PlayFor(game, game.Player1, "DAL_716", task => task.Target?.Id == golem.Id);
+    Check(golem.Damage == 5, "DAL_716 with Spell Damage +1 dealt " + golem.Damage);
+});
 Scenario("SpectralCutlassIgnoresNeutral", () => {
     var game = Fixture(CardClass.ROGUE);
     PlayFor(game, game.Player1, "GIL_672");
