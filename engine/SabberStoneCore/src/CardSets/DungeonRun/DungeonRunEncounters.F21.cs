@@ -25,7 +25,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// (HearthstoneJSON 36393), also where it would do nothing; not pressing it then, or not aiming it where it would do nothing,
 	// is the boss's AI policy (DungeonRunEncounters.BossWouldUse), which reads only public facts or the boss's own hand (a
 	// deck by its count only). Every random choice uses the game RNG and is reported as a random event. Jythiros of
-	// Questions (58) is rejected (reference/encounters/F21.json). A run shrine is never copied (What's in the Jar? and Sand
+	// Questions (58) is rejected by the combined mode (reference/encounters/F21.json); his Riddle of the Sphinx is scripted for the
+	// retail Tombs of Terror (owner 2026-12-07 Q14). A run shrine is never copied (What's in the Jar? and Sand
 	// Shapin' may be aimed at one, and then do nothing) and a destroy aimed at one makes it go dormant (ShrineRules).
 	public static partial class DungeonRunEncounters
 	{
@@ -352,6 +353,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				},
 			});
 			Enchantment("ULDA_BOSS_56e", () => new Power { Enchant = new Enchant(Effects.StealthEff) });
+
+			// ---------------- Jythiros of Questions (ULDA_BOSS_58h), the retail Tombs of Terror only (owner 2026-12-07 Q14: in; the
+			// combined mode keeps the encounter rejected, reference/encounters/F21.json)
+			// Riddle of the Sphinx (passive): "Guess which card the Boss will play to banish it." Right after the encounter boss's
+			// turn-start draw the run player, off turn, picks one of the boss's hand cards it can pay for this turn; the boss playing
+			// that card this turn has it countered, whatever its type (EncounterRules.AskRiddle, CounterGuessed). The boss's AI is not
+			// told what the riddle offers beyond the public guess on the power.
+			var riddleFollow = SabberStoneCore.CardSets.Standard.Wave4M4CardsGen.Follow(EncounterRules.Riddle,
+				(g, c, s, chosen, data) => EncounterRules.RiddleAnswered(s, chosen));
+			Passive(EncounterRules.Riddle, () => new Power()).AfterDraw = new CustomTask((g, c, s, t, stack) =>
+				EncounterRules.AskRiddle(g, c, (HeroPower)s, SabberStoneCore.CardSets.Standard.Wave4M4CardsGen.FollowUp(riddleFollow)));
 
 			// ---------------- Winged Guardian (ULDA_BOSS_57h)
 			// Titan's Beast (2): "Set a minion's Attack and Health to 3." Any minion (ULDA_BOSS_57e).

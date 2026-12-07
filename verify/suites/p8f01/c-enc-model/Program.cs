@@ -798,10 +798,10 @@ Guard("J", () =>
             "DALA_BOSS_65p", "DALA_BOSS_68p", "DALA_BOSS_72p", "DALA_BOSS_43p", "DALA_BOSS_62px", "DALA_BOSS_68px",
             "ULDA_BOSS_03p", "ULDA_BOSS_06p", "ULDA_BOSS_11p", "ULDA_BOSS_14p", "ULDA_BOSS_16p",
             "ULDA_BOSS_20p", "ULDA_BOSS_21p", "ULDA_BOSS_29p", "ULDA_BOSS_30p",
-            "ULDA_BOSS_45p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p",
+            "ULDA_BOSS_45p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p", "ULDA_BOSS_58p",
             "ULDA_BOSS_63p", "ULDA_BOSS_69p", "ULDA_BOSS_73p",
             "GILA_BOSS_49p",
-            "ULDA_BOSS_37p2", "ULDA_BOSS_38p3", "ULDA_BOSS_39p1", "ULDA_BOSS_67p3", "ULDA_BOSS_38px3" })); // Trapped Room's Alarm, the first passive registered here; then family 08's seven, family 09's one, family 12's ten, family 14's six, family 15's five, family 16's four, family 17's three, family 18's four (families 14-18 then their Heroic Heist px passives: three, four, two, one and two), family 19's five, family 20's four, family 21's five, family 22's three, family 23's one and family 24's four, then its Heroic Tombs px passive (D-4: the rule-cast powers are clickable ones, DungeonRunEncounters.RuleCastPowers)
+            "ULDA_BOSS_37p2", "ULDA_BOSS_38p3", "ULDA_BOSS_39p1", "ULDA_BOSS_67p3", "ULDA_BOSS_38px3" })); // Trapped Room's Alarm, the first passive registered here; then family 08's seven, family 09's one, family 12's ten, family 14's six, family 15's five, family 16's four, family 17's three, family 18's four (families 14-18 then their Heroic Heist px passives: three, four, two, one and two), family 19's five, family 20's four, family 21's six (Jythiros's Riddle of the Sphinx since the Tombs retail work, owner 2026-12-07 Q14), family 22's three, family 23's one and family 24's four, then its Heroic Tombs px passive (D-4: the rule-cast powers are clickable ones, DungeonRunEncounters.RuleCastPowers)
     Check("J14 every scripted encounter card is implemented in the card database", DungeonRunEncounters.All.All(e => Cards.FromId(e.Id).Implemented), string.Join(",", DungeonRunEncounters.All.Where(e => !Cards.FromId(e.Id).Implemented).Select(e => e.Id)));
 });
 

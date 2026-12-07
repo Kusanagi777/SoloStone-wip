@@ -342,10 +342,10 @@ internal static class RetailAdventureValidator
     /// <summary>The tavern cards: 14 distinct, each costing 0 or 1 Gold (owner 2026-12-05 Q6).</summary>
     internal const int TavernCards = 14;
     /// <summary>
-    /// The open owner questions of Tombs of Terror after the answers of 2026-12-07: an open value names one of these (Q1 the boss
-    /// Health, Q4 Gorebite's Normal level-3 size, Q7 VIP Membership's Gold).
+    /// The open owner questions an open value may name. None since the owner's third batch of answers (2026-12-07: Q1 the boss
+    /// Health, Q4 Gorebite's Normal level-3 size, Q7 VIP Membership's Gold): every open value is an error.
     /// </summary>
-    internal static readonly HashSet<string> OpenQuestions = new HashSet<string>(StringComparer.Ordinal) { "Q1", "Q4", "Q7" };
+    internal static readonly HashSet<string> OpenQuestions = new HashSet<string>(StringComparer.Ordinal);
 
     // The keys of a chapter adventure with a Heroic mode (RetailAdventureData.ParseChapterKeys). An adventure without them
     // gets no error from here.
@@ -698,6 +698,10 @@ internal static class RetailAdventureValidator
                 card(t.Vip.Passive, at + " VIP passive", false);
                 if (t.Vip.Cards.Count == 0) errors.Add(at + ": a VIP tavern with no cards");
                 if (t.Vip.PlayerBoard <= 0 || t.Vip.HostBoard <= 0 || t.Vip.PlayerBoard > 7 || t.Vip.HostBoard > 7 || t.Vip.Hand <= 0) errors.Add(at + ": VIP boards or hand out of range");
+                // The VIP Gold: one value (an open one while unruled) or one per visit.
+                if (t.Vip.Gold == null && t.Vip.GoldByVisit.Count == 0) errors.Add(at + ": a VIP tavern with no Gold");
+                if (t.Vip.GoldByVisit.Any(g => g <= 0)) errors.Add(at + ": VIP gold of a visit " + string.Join(",", t.Vip.GoldByVisit));
+                if (t.Vip.GoldByVisit.Count > 0 && t.Vip.GoldByVisit.Count != t.AfterRounds.Count) errors.Add(at + ": VIP gold for " + t.Vip.GoldByVisit.Count + " visits, " + t.AfterRounds.Count + " visits");
             }
             if (t.HouseSpecial != null)
             {

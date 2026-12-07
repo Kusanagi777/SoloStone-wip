@@ -240,12 +240,18 @@ internal sealed class RetailTavern
     internal Dictionary<string, string> DiscoverPools = new Dictionary<string, string>(StringComparer.Ordinal);
 }
 
-/// <summary>The VIP Membership tavern ("tavern.vip"): the passive, both boards, the hand, the Gold (open Q7) and its exclusive cards.</summary>
+/// <summary>
+/// The VIP Membership tavern ("tavern.vip"): the passive, both boards, the hand, the Gold and its exclusive cards. The Gold is one
+/// value ("gold", an open value while the owner had not ruled) or one per visit ("goldByVisit"; Tombs of Terror: 6 then 7, owner
+/// 2026-12-07 Q7).
+/// </summary>
 internal sealed class RetailTavernVip
 {
     internal string Passive, Source;
     internal int PlayerBoard, HostBoard, Hand;
     internal RetailOpenValue<int?> Gold;
+    /// <summary>The Gold of each visit ("goldByVisit", optional; overrides <see cref="Gold"/> per visit index).</summary>
+    internal List<int> GoldByVisit = new List<int>();
     internal List<RetailTavernCard> Cards = new List<RetailTavernCard>();
 }
 
@@ -1387,8 +1393,10 @@ internal sealed class RetailAdventureData
                 t.Vip = new RetailTavernVip
                 {
                     Passive = Text(vrow, "passive", vat), PlayerBoard = Int(vrow, "playerBoard", vat), HostBoard = Int(vrow, "hostBoard", vat), Hand = Int(vrow, "hand", vat),
-                    Gold = OpenOf<int?>(d, Get(vrow, "gold", vat), vat + ".gold", (v, a) => ToInt(v, a)), Source = SourceOf(d, vrow, vat),
+                    Gold = vrow.ContainsKey("gold") ? OpenOf<int?>(d, Get(vrow, "gold", vat), vat + ".gold", (v, a) => ToInt(v, a)) : null,
+                    Source = SourceOf(d, vrow, vat),
                 };
+                if (vrow.ContainsKey("goldByVisit")) t.Vip.GoldByVisit = Ints(vrow, "goldByVisit", vat);
                 ExtraSources(d, vrow, vat);
                 int vk = 0;
                 foreach (var card in Rows(vrow, "cards", vat))

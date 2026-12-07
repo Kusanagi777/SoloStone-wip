@@ -25,15 +25,14 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //                with the dealt hand, Bob never acting), the run player takes offer 0, then the next in turn (k mod the offer's size).
 //                One G line per fight, one V line per visit, one R line per run; a run a question stops prints "BLOCKED <id>" and ends.
 //   MODE=decks   every boss's deck of every level of chapters I-IV in the mode (BOSSES=id,... narrows them), one game each, against
-//                the explorers' deck 1 taken in turn; a level a question stops (Gorebite's Normal level 3, Q4) prints BLOCKED.
+//                the explorers' deck 1 taken in turn (Jythiros in III/5 and III/6, owner Q14); a level a question stops prints BLOCKED.
 //   MODE=ties    N fights at round 3 per explorer (EXPLORERS=): the first game is recorded as a tie (retried, reshuffled), the retry
 //                is played; the retried plan's boss deck and Health are the tie's, its match seed a fresh one.
-//   HEROIC=1 plays every mode in Heroic. While a question stops a mode's first fight (Q1, the boss Health, stops every regular round)
-//                the harness prints "BLOCKED <id>" and exits 0. Q1_STANDIN=<health> fills both Q1 tables in memory with that Health
-//                at every level, to exercise runs, decks and ties before the owner rules: a harness stand-in, never a value of the data.
+//   HEROIC=1 plays every mode in Heroic. While a question stops a mode's first fight the harness prints "BLOCKED <id>" and exits 0
+//                (no question is open since the owner's third batch of answers, 2026-12-07).
 // Common: SEED_BASE (default 5130000); TURN_CAP (default 300) caps a game with no turn limit (a capped game is a failure).
 // Expected: RETAIL_RUN faults=0 fallbacks=0 failed=0 blocked=; per fight the run hero's Health (50; a chapter's 15 + 5 per win), the
-// boss's Health from the data (Tekahn 300, a Plague Lord its staged Health, a regular boss the mode's Q1 table at its level), its
+// boss's Health from the data (Tekahn 300, a Plague Lord its staged Health, a regular boss 10 x its round, owner Q1), its
 // phases' lists, extras and DrawTo (a regular boss: its level deck and, in Heroic, its px power), the phases entered in order, no
 // Coin, the chapter's twist (when a match rule) and the run's anomaly (the finale: none), the relay's decks and Health, the stored
 // Plague Lord Health after the fight (a loss: the boss's Health left; a win: the mode's start); per visit the dealt table and Gold.
@@ -53,6 +52,8 @@ static object FromJson(System.Text.Json.JsonElement e)
 NpcWorldJson.Parser = text => { using var doc = System.Text.Json.JsonDocument.Parse(text); return FromJson(doc.RootElement); };
 
 string Env(string name) => Environment.GetEnvironmentVariable(name) is string v && v.Length > 0 ? v : null;
+// The Gold of a visit: by visit index (the last value for a later visit); -1 when the list is empty.
+static int GoldOf(List<int> byVisit, int done) => byVisit == null || byVisit.Count == 0 ? -1 : byVisit[Math.Min(done, byVisit.Count - 1)];
 string[] List(string name) => Env(name)?.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
 string root = VerifyPaths.Data;
 string R(string f) => File.ReadAllText(Path.Combine(root, f));
@@ -61,10 +62,6 @@ var data = DungeonRunData.Parse(R("dungeon-run/run-v1.json"), R("dungeon-run/poo
 var retail = RetailAdventureData.Parse(R("retail-adventures/uld-v1.json"), R("dungeon-run/reference/buckets.json"));
 var errors = RetailAdventureValidator.Validate(retail, data, _ => true);
 if (errors.Count > 0) throw new Exception("uld-v1.json does not validate: " + string.Join(" | ", errors.Take(5)));
-// Q1_STANDIN: the harness's stand-in for the open boss Health tables (in memory only; the data keeps Q1 open).
-if (Env("Q1_STANDIN") is string standIn && retail.BossHealthTable != null)
-    foreach (var table in new[] { retail.BossHealthTable.Normal, retail.BossHealthTable.Heroic })
-        if (table != null && table.IsOpen) { table.Value = Enumerable.Range(1, retail.Rounds.Count).ToDictionary(i => i, i => int.Parse(standIn)); table.Open = null; }
 var rules = new RetailRun(retail, new DungeonRun(data));
 string mode = Env("MODE") ?? "finale";
 int n = Env("N") is string ns ? int.Parse(ns) : 1;
@@ -271,7 +268,7 @@ bool Visit(string head, RetailAdventureRecord rec)
         int hand = vip ? retail.Tavern.Vip.Hand : retail.Tavern.Deal.Value.CardsDealt;
         Check(plan.Tavern != null && plan.Tavern.Host.Id == v.Host && plan.GlobalRules.Count == 0 && plan.Counters.Count == 0, "the visit's plan is not the tavern's", problems);
         Check(v.Hand.Count <= hand && v.HostMinions.Count == (vip ? retail.Tavern.Vip.HostBoard : retail.Tavern.HostBoard)
-            && plan.Tavern.Gold == (vip ? retail.Tavern.Vip.Gold.Value ?? -1 : retail.Tavern.GoldByVisit[Math.Min(s.TavernsDone.Count, retail.Tavern.GoldByVisit.Count - 1)])
+            && plan.Tavern.Gold == GoldOf(vip ? retail.Tavern.Vip.GoldByVisit : retail.Tavern.GoldByVisit, s.TavernsDone.Count)
             && plan.Tavern.HouseSpecialDeck == v.HouseSpecialDeck, $"the deal: hand {v.Hand.Count}, Bob {v.HostMinions.Count}, Gold {plan.Tavern.Gold}, House Special {plan.Tavern.HouseSpecialDeck}", problems);
         var cfg = new GameConfig { RandomSeed = RetailRun.MatchSeed(s), Shuffle = true, SkipMulligan = false, History = false, Logging = false, FormatType = FormatType.FT_WILD };
         DungeonRunSetup.Configure(cfg, plan);
@@ -312,7 +309,7 @@ RetailRunState ChapterRun(RetailClass c, int chapter, long seed) =>
     rules.NewTombsRun(c.Class, chapter, c.Decks.OrderBy(d => d.Sort).First().DeckId, null, FreeSignatures(c)[0], heroic, null, seed);
 // The question that stops a mode's first fight, or null.
 string FirstBlock(RetailRunState s) { string q = rules.Blocked(s); if (q != null) { blocked.Add(q); Console.WriteLine("BLOCKED " + q + " (mode " + mode + (heroic ? ", Heroic" : "") + ")"); } return q; }
-// The question that stops a later step of a run (a VIP visit, Q7; Gorebite's Normal level 3, Q4), printed and counted, or null.
+// The question that stops a later step of a run (none is open since the owner's third batch, 2026-12-07), printed and counted, or null.
 string StepBlock(string head, RetailRunState s) { string q = rules.Blocked(s); if (q != null) { blocked.Add(q); Console.WriteLine("BLOCKED " + q + " " + head + " round " + (s.Wins + 1) + (s.Tavern != null ? " (tavern visit)" : " boss " + rules.CurrentBoss(s))); } return q; }
 
 switch (mode)

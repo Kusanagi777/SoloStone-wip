@@ -141,6 +141,8 @@ namespace SabberStoneCore.Actions
 
 				Trigger.ValidateTriggers(game, source, SequenceType.PlayCard);
 				game.Resolution.CaptureValidation(SequenceType.PlayCard);
+				// Riddle of the Sphinx (the retail Tombs' Jythiros): the guessed card is countered, whatever its type.
+				if (!EncounterRules.CounterGuessed(c, source, playedFromHand))
 				switch (source)
 				{
 					case BoardObject location:

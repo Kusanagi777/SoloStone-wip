@@ -679,9 +679,9 @@ Guard("Rows", () =>
     var unscripted = powers.Concat(enchantments).Where(id => !C(id).Implemented || DungeonRunEncounters.Find(id)?.Family != "21").ToList();
     // The engine's card text of Lich's Phylactery carries its loader's " @spelldmg" marker after the client text.
     var retexted = powers.Concat(enchantments).Where(id => !SameText(id) && C(id).Text != factById[id].GetProperty("text").GetString() + " @spelldmg").ToList();
-    Check("S4 every power and enchantment of the family is scripted by family 21 and keeps the client's text (18 powers, 6 enchantments, and the seven Heroic Tombs px powers 41px, 42px, 43px, 49px, 53px, 57px and 59px); Jythiros's power and the dummy are not scripted",
-        unscripted.Count == 0 && retexted.Count == 0 && powers.Length == 18 && !DungeonRunEncounters.IsScripted("ULDA_BOSS_58p") && !DungeonRunEncounters.IsScripted("ULDA_BOSS_42d")
-        && DungeonRunEncounters.All.Count(e => e.Family == "21") == 24 + 7, string.Join(",", unscripted.Concat(retexted)) + " | " + string.Join(" | ", retexted.Select(id => C(id).Text)));
+    Check("S4 every power and enchantment of the family is scripted by family 21 and keeps the client's text (18 powers, 6 enchantments, and the seven Heroic Tombs px powers 41px, 42px, 43px, 49px, 53px, 57px and 59px); Jythiros's power is scripted for the retail Tombs only (owner 2026-12-07 Q14; the combined mode still rejects him, S7), the dummy is not",
+        unscripted.Count == 0 && retexted.Count == 0 && powers.Length == 18 && DungeonRunEncounters.IsScripted("ULDA_BOSS_58p") && DungeonRunEncounters.Find("ULDA_BOSS_58p").Family == "21"
+        && !DungeonRunEncounters.IsScripted("ULDA_BOSS_42d") && DungeonRunEncounters.All.Count(e => e.Family == "21") == 24 + 7 + 1, string.Join(",", unscripted.Concat(retexted)) + " | " + string.Join(" | ", retexted.Select(id => C(id).Text)));
     Check("S5 the five passive powers are the registry's passive ones (never an option), the thirteen others clickable, the two rule-cast ones among them (D-4); each power's Cost is the client's",
         powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).RuleCast == ruleCast.Contains(p) && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
             && C(p).Cost == FactCost(p)));
@@ -724,8 +724,8 @@ Guard("Rows", () =>
     Check("S10 the tier pools: three rows in enc-t1, eight in enc-t2, three in enc-t3, three in enc-t4", rows.Count(r => r.tier == "1") == 3 && rows.Count(r => r.tier == "2") == 8
         && rows.Count(r => r.tier == "3") == 3 && rows.Count(r => r.tier == "4") == 3);
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
-    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_59_dire_bat").Power = "ULDA_BOSS_58p"), null);
-    Check("S11 the validator refuses a row whose power is not scripted (Jythiros's ULDA_BOSS_58p; the Heroic px powers are scripted since the Tombs retail work)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
+    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_59_dire_bat").Power = "DALA_BOSS_75p"), null);
+    Check("S11 the validator refuses a row whose power is not scripted (Bolan's DALA_BOSS_75p; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
     var noForm = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_52_bazhial").Forms.Clear()), null);
     Check("S12 the validator refuses Baz'hial's row without its form (flag forms and the forms go together)", noForm.Count > 0, string.Join(" | ", noForm.Take(2)));
 });

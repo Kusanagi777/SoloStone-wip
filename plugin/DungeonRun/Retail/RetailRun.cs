@@ -1217,7 +1217,7 @@ internal sealed class RetailRun
 
     /// <summary>
     /// The Tombs tavern's plan parts no open question blocks (plan Task 10): the visit's Gold (goldByVisit by the visits played so far;
-    /// VIP Membership's once Q7 fills it), the boards (4 / 4, VIP 7 / 7), the starter slots (Pack Mule), Explorer Retraining's options
+    /// VIP Membership's own goldByVisit, owner 2026-12-07 Q7), the boards (4 / 4, VIP 7 / 7), the starter slots (Pack Mule), Explorer Retraining's options
     /// (the explorer's unlocked powers but the current one, reading R10), the Bombastic Decks and House Special's deck (-1 while Q8 is
     /// open: the card cannot be played), the Discover pools (reading R10) and the slots House Special keeps (twist and passive cards).
     /// </summary>
@@ -1227,7 +1227,9 @@ internal sealed class RetailRun
         bool vip = t.Vip != null && s.Passives.Contains(t.Vip.Passive);
         tavern.PlayerBoardSize = vip ? t.Vip.PlayerBoard : t.PlayerBoard > 0 ? t.PlayerBoard : tavern.PlayerBoardSize;
         tavern.HostBoardSize = vip ? t.Vip.HostBoard : t.HostBoard > 0 ? t.HostBoard : tavern.HostBoardSize;
-        if (vip && t.Vip.Gold?.Value is int gold) tavern.Gold = gold;
+        // VIP Membership's Gold: one per visit (owner 2026-12-07 Q7: 6 at the first visit, 7 at the second), else its one value.
+        if (vip && t.Vip.GoldByVisit.Count > 0) tavern.Gold = t.Vip.GoldByVisit[Math.Min(s.TavernsDone.Count, t.Vip.GoldByVisit.Count - 1)];
+        else if (vip && t.Vip.Gold?.Value is int gold) tavern.Gold = gold;
         tavern.StarterSlots = new List<int>(s.Starter ?? new List<int>());
         tavern.PowerOptions = PowersOf(s.Class).Where(p => p != s.Power).ToList();
         if (t.HouseSpecial != null)

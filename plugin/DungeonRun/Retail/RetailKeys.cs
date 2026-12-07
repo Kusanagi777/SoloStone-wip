@@ -117,7 +117,10 @@ internal static class RetailKeys
         }
 
         var row = d.FindClass(run.Class);
-        string HeroOf(string encounter) => rules.Shared.Data.Bosses.FirstOrDefault(b => b.Id == encounter)?.HeroCard;
+        // The Tombs' retail-only row (Jythiros, owner 2026-12-07 Q14) has its hero too; the Heist keeps its keys as they were (its
+        // Commander Bolan, a retail-only row, has none here).
+        string HeroOf(string encounter) => rules.Shared.Data.Bosses.FirstOrDefault(b => b.Id == encounter)?.HeroCard
+            ?? (d.PlagueLords != null ? d.ExtraEncounters.FirstOrDefault(b => b.Id == encounter)?.HeroCard : null);
         var beaten = run.Bosses.Take(Math.Min(run.Wins, run.Bosses.Count)).Select(HeroOf).ToList();
         bool ended = run.Phase == RetailPhase.Won || run.Phase == RetailPhase.Lost;
         W(IsRunActive, new long[] { ended ? 0 : 1 });

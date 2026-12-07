@@ -940,11 +940,13 @@
         "5": [
           "ulda_02_zafarr",
           "ulda_05_glack",
+          "ulda_58_jythiros",
           "ulda_20_kham",
           "ulda_44_trap_room"
         ],
         "6": [
           "ulda_02_zafarr",
+          "ulda_58_jythiros",
           "ulda_20_kham",
           "ulda_06_chu",
           "ulda_44_trap_room"
@@ -966,17 +968,7 @@
       "twistSource": "client-wings",
       "scenarioSource": "client-scenarios",
       "levelsSource": "w-tot-template",
-      "held": [
-        {
-          "boss": "ulda_58_jythiros",
-          "levels": [
-            5,
-            6
-          ],
-          "source": "w-jythiros",
-          "heldSource": "owner-q14b"
-        }
-      ]
+      "jythirosSource": "owner-q14c"
     },
     {
       "chapter": 4,
@@ -1084,18 +1076,26 @@
   "bossHealth": {
     "rule": "table",
     "normal": {
-      "open": "Q1",
-      "question": "Regular boss Health per level on Normal: the hero cards print 10 and no source gives the values",
-      "value": null,
-      "source": "owner-q1"
+      "1": 10,
+      "2": 20,
+      "3": 30,
+      "4": 40,
+      "5": 50,
+      "6": 60,
+      "7": 70
     },
     "heroic": {
-      "open": "Q1",
-      "question": "Regular boss Health per level on Heroic: no source gives the values",
-      "value": null,
-      "source": "owner-q1"
+      "1": 10,
+      "2": 20,
+      "3": 30,
+      "4": 40,
+      "5": 50,
+      "6": 60,
+      "7": 70
     },
-    "source": "owner-q1"
+    "source": "owner-q1c",
+    "normalSource": "owner-q1c",
+    "heroicSource": "owner-q1c"
   },
   "bossDraw": {
     "weighting": "uniform",
@@ -9434,6 +9434,257 @@
       "listLevelSource": "w-ulda_57_winged_guardian",
       "source": "w-ulda_57_winged_guardian"
     },
+    "ulda_58_jythiros": {
+      "kind": "list",
+      "normal": [
+        {
+          "id": "DAL_354",
+          "count": 1
+        },
+        {
+          "id": "AT_037",
+          "count": 1
+        },
+        {
+          "id": "ULD_134",
+          "count": 1
+        },
+        {
+          "id": "ULD_430",
+          "count": 1
+        },
+        {
+          "id": "KAR_076",
+          "count": 1
+        },
+        {
+          "id": "DAL_578",
+          "count": 1
+        },
+        {
+          "id": "ULD_216",
+          "count": 1
+        },
+        {
+          "id": "UNG_015",
+          "count": 1
+        },
+        {
+          "id": "ULD_268",
+          "count": 1
+        },
+        {
+          "id": "DAL_721",
+          "count": 1
+        },
+        {
+          "id": "ULD_186",
+          "count": 1
+        },
+        {
+          "id": "DAL_415",
+          "count": 1
+        },
+        {
+          "id": "KAR_073",
+          "count": 1
+        },
+        {
+          "id": "ULD_158",
+          "count": 1
+        },
+        {
+          "id": "ULD_161",
+          "count": 1
+        },
+        {
+          "id": "ULD_195",
+          "count": 1
+        },
+        {
+          "id": "ULD_708",
+          "count": 1
+        },
+        {
+          "id": "ULD_206",
+          "count": 1
+        },
+        {
+          "id": "ULD_271",
+          "count": 1
+        },
+        {
+          "id": "ULD_003",
+          "count": 1
+        },
+        {
+          "id": "EX1_007",
+          "count": 1
+        },
+        {
+          "id": "BOT_700",
+          "count": 1
+        },
+        {
+          "id": "CFM_621",
+          "count": 1
+        },
+        {
+          "id": "GVG_096",
+          "count": 1
+        },
+        {
+          "id": "BOT_548",
+          "count": 1
+        },
+        {
+          "id": "ULD_208",
+          "count": 1
+        },
+        {
+          "id": "GVG_110",
+          "count": 1
+        },
+        {
+          "id": "ULD_178",
+          "count": 1
+        },
+        {
+          "id": "ULD_177",
+          "count": 1
+        },
+        {
+          "id": "ULD_193",
+          "count": 1
+        }
+      ],
+      "heroic": [
+        {
+          "id": "KARA_00_07",
+          "count": 1
+        },
+        {
+          "id": "ULDA_113",
+          "count": 1
+        },
+        {
+          "id": "LOOTA_826",
+          "count": 1
+        },
+        {
+          "id": "ULDA_407",
+          "count": 1
+        },
+        {
+          "id": "GILA_854",
+          "count": 1
+        },
+        {
+          "id": "KARA_13_12H",
+          "count": 1
+        },
+        {
+          "id": "DALA_705",
+          "count": 1
+        },
+        {
+          "id": "ULDA_036",
+          "count": 1
+        },
+        {
+          "id": "LOEA_01H",
+          "count": 1
+        },
+        {
+          "id": "LOOTA_806",
+          "count": 1
+        },
+        {
+          "id": "LOOTA_838",
+          "count": 1
+        },
+        {
+          "id": "DALA_712",
+          "count": 1
+        },
+        {
+          "id": "ULDA_403",
+          "count": 1
+        },
+        {
+          "id": "ULDA_043",
+          "count": 1
+        },
+        {
+          "id": "GILA_826",
+          "count": 1
+        },
+        {
+          "id": "CFM_308",
+          "count": 1
+        },
+        {
+          "id": "UNG_027",
+          "count": 1
+        },
+        {
+          "id": "ULD_216",
+          "count": 1
+        },
+        {
+          "id": "OG_229",
+          "count": 1
+        },
+        {
+          "id": "LOOT_415",
+          "count": 1
+        },
+        {
+          "id": "ULD_003",
+          "count": 1
+        },
+        {
+          "id": "CFM_621",
+          "count": 1
+        },
+        {
+          "id": "EX1_558",
+          "count": 1
+        },
+        {
+          "id": "FP1_030",
+          "count": 1
+        },
+        {
+          "id": "EX1_016",
+          "count": 1
+        },
+        {
+          "id": "GVG_110",
+          "count": 1
+        },
+        {
+          "id": "ULD_178",
+          "count": 1
+        },
+        {
+          "id": "EX1_298",
+          "count": 1
+        },
+        {
+          "id": "EX1_561",
+          "count": 1
+        },
+        {
+          "id": "ULD_721",
+          "count": 1
+        }
+      ],
+      "listLevel": 6,
+      "belowLevelRemove": 5,
+      "listLevelSource": "w-jythiros",
+      "source": "w-jythiros"
+    },
     "ulda_59_dire_bat": {
       "kind": "list",
       "normal": [
@@ -12172,31 +12423,17 @@
         "ULD_190"
       ],
       "poolSizes": {
-        "2": 15
+        "2": 15,
+        "3": 19
       },
       "heroicPoolSizes": {
         "2": 15,
         "3": 20
       },
-      "openSizes": [
-        {
-          "level": 3,
-          "mode": "normal",
-          "size": {
-            "open": "Q4",
-            "question": "Gorebite's Normal pool size at level 3: the level size is 20 (DAL Q2b), but his 10-card Normal pool holds only 19 copies under O16 (Ixlid is Legendary); 19, or 20 with another copy rule?",
-            "value": null,
-            "allowed": [
-              19,
-              20
-            ],
-            "source": "owner-q4-open"
-          }
-        }
-      ],
       "source": "w-ulda_77_gorebite",
       "poolSizesSource": "owner-q4b",
-      "copiesSource": "owner-q4b"
+      "copiesSource": "owner-q4b",
+      "level3Source": "owner-q4c"
     },
     "ulda_78_octosari": {
       "kind": "list",
@@ -12370,6 +12607,23 @@
       "source": "w-ulda_79_armadillobot"
     }
   },
+  "extraEncounters": [
+    {
+      "id": "ulda_58_jythiros",
+      "name": "Jythiros of Questions",
+      "provenance": "ULDA",
+      "family": "21",
+      "hero": "ULDA_BOSS_58h",
+      "power": "ULDA_BOSS_58p",
+      "tier": "3",
+      "archetype": "midrange",
+      "level": {
+        "source": "wiki-level-table",
+        "original": 6
+      },
+      "source": "owner-q14c"
+    }
+  ],
   "anomaly": {
     "pool": [
       "ULDA_721",
@@ -12551,16 +12805,10 @@
       "playerBoard": 7,
       "hostBoard": 7,
       "hand": 9,
-      "gold": {
-        "open": "Q7",
-        "question": "VIP Membership's Gold: 6 or 7 (the wiki says 6-7; no source rules which)",
-        "value": null,
-        "allowed": [
-          6,
-          7
-        ],
-        "source": "owner-q7"
-      },
+      "goldByVisit": [
+        6,
+        7
+      ],
       "cards": [
         {
           "id": "ULDA_504",
@@ -12580,7 +12828,8 @@
       ],
       "source": "w-bob",
       "boardsSource": "w-bob",
-      "handSource": "w-bob"
+      "handSource": "w-bob",
+      "goldSource": "owner-q7c"
     },
     "houseSpecial": {
       "card": "ULDA_607",
@@ -12803,7 +13052,27 @@
       "source": "owner-lifts"
     },
     {
+      "id": "DALA_705",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "DALA_712",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
       "id": "GIL_840",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "GILA_826",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "GILA_854",
       "scope": "boss",
       "source": "owner-lifts"
     },
@@ -12823,7 +13092,37 @@
       "source": "owner-lifts"
     },
     {
+      "id": "ULD_003",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
       "id": "ULD_429",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_036",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_043",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_113",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_403",
+      "scope": "boss",
+      "source": "owner-lifts"
+    },
+    {
+      "id": "ULDA_407",
       "scope": "boss",
       "source": "owner-lifts"
     },
@@ -12868,8 +13167,6 @@
     "owner-q13": "owner 2026-12-06 Q13: finale relay decks: deck 1 of each explorer always (scenario 3432 names 2572 for Reno)",
     "owner-card-backs": "owner 2026-12-06: card backs 178 Normal / 179 Heroic by id convention, flagged unconfirmed (as Heist Q10)",
     "owner-carried": "owner 2026-12-06 carried over from the Heist rulings: no Coin (the player goes first), a stored run that no longer builds is trashed, one form per boss and no repeats (DAL Q5), tie reshuffle (DAL Q3), offers of three distinct and unowned (DAL Q11), boss lists played whole (DAL O11), counters on the run player's side in every boss fight, ties included (DAL O2)",
-    "owner-q1": "owner 2026-12-06 Q1 (open, no source): regular boss Health per level, Normal and Heroic",
-    "owner-q7": "owner 2026-12-06 Q7 (open, no source): the tavern deal",
     "owner-lifts": "owner 2026-12-04: boss decks restored to the retail lists (the px Heroic powers and the retail list cards the combined mode's table refuses for a boss are lifted for this adventure's bosses)",
     "w-ulda_01_cardish": "https://hearthstone.wiki.gg/wiki/Waste_Wanderer_Cardish",
     "w-ulda_02_zafarr": "https://hearthstone.wiki.gg/wiki/Dark_Ritualist_Zafarr",
@@ -12950,12 +13247,14 @@
     "w-ulda_79_armadillobot": "https://hearthstone.wiki.gg/wiki/Armadillobot",
     "owner-q3b": "owner 2026-12-07 Q3: Heroic Plague Lords start at 300; Plague Lord Health is stored per mode and per chapter; back to 300 once beaten",
     "owner-q4b": "owner 2026-12-07 Q4: the wiki pool lists (images 26-28) are the pools; the size is the level's (DAL Q2/O15: level 1 10, level 2 15, level 3 20), copies per DAL O16 (up to 2 of a non-Legendary, 1 of a Legendary)",
-    "owner-q4-open": "owner 2026-12-07 Q4 follow-up (open): Gorebite's Normal pool at level 3 holds 19 copies under O16 (Ixlid is Legendary), fewer than the level size 20",
     "owner-q6b": "owner 2026-12-07 Q6: the Random deck is the project generator at the starter size (10) over the explorer's two classes, as Heist Q7",
     "owner-q7b": "owner 2026-12-07 Q7: the tavern deal as the Heist's (Q6 and its implementation): 4 of the player's minions, 4 random minions on Bob's side, the cards dealt as the Heist deals them; VIP Membership 7 minions per side and 9 cards; VIP Gold (6 or 7) still open",
     "owner-q8b": "owner 2026-12-07 Q8: House Special picks uniformly among the four Bombastic Decks",
     "owner-q9b": "owner 2026-12-07 Q9: the loot pools are buckets.json 'Tombs of Terror' (88 buckets, 22 per explorer); each bundle is 3 cards drawn at random from one bucket, copies possible, 3 options; no quest is offered automatically; the bucket weighting carries over from the Heist (DAL Q11, R11)",
-    "owner-q14b": "owner 2026-12-07 Q14: Jythiros stays out ('decided', read as the recommendation)",
-    "owner-q15b": "owner 2026-12-07 Q15 (image 29): Tekahn's Heroic phase 1 and 2 Hero Powers are Awaken the Flame and Curse of Flame (the Normal ULDA_BOSS_67p1 and 67p2) at cost 0; phase 3 is Soul Pyre (ULDA_BOSS_67p3)"
+    "owner-q15b": "owner 2026-12-07 Q15 (image 29): Tekahn's Heroic phase 1 and 2 Hero Powers are Awaken the Flame and Curse of Flame (the Normal ULDA_BOSS_67p1 and 67p2) at cost 0; phase 3 is Soul Pyre (ULDA_BOSS_67p3)",
+    "owner-q1c": "owner 2026-12-07 Q1: a regular boss's Health is 10 x its round (the Rastakhan's Rumble rule: round 1 10 ... round 7 70), Heroic the same as Normal; the Plague Lords (300, persistent) and Tekahn keep their own rules. A Beautiful Oasis prints 30 and takes its round's value (50 at level 5, 60 at level 6), flagged",
+    "owner-q7c": "owner 2026-12-07 Q7: VIP Membership's Gold is 6 on the first tavern visit and 7 on the second (+4 over the 2 / 3 of a plain visit)",
+    "owner-q4c": "owner 2026-12-07 Q4 follow-up: Gorebite's Normal pool at level 3 draws 19 cards, the 19 copies his 10-card pool holds under O16 (Ixlid is Legendary): the copy rule wins over the level size 20; flagged",
+    "owner-q14c": "owner 2026-12-07 Q14: Jythiros of Questions is in (the owner's 'No' to 'he stays out'): Chapter III level 5, his gold form at level 6 (one form per boss, DAL Q5), built per plan Task 18"
   }
 }
