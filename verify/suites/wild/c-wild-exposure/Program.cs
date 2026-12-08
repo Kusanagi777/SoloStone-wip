@@ -28,7 +28,9 @@ using SabberStoneCore.Tasks.PlayerTasks;
 // Game g: seed SEED_BASE + g (default 9300000), the fair AI on both sides, turn cap 100. At every pending Discover or Choose that
 // a side is about to answer on its own turn, the game is saved (Game.SaveSnapshot) and loaded back (Game.LoadSnapshot); the
 // loaded game must offer the same options (entity and card ids) with the Wild pool, or it counts a snapfail. Play goes on with
-// the loaded game. "played" = the card left the hand by a play action of either side.
+// the loaded game. "played" = the card left the hand by a play action of either side. A set card that changes in hand counts as
+// itself (W1.3): a hand entity once seen as a set card keeps that origin (Shifting Scroll, a Worgen), and an Unidentified card's
+// revealed forms (its Entourage, ChangeUnidentifiedTask on entering the hand) count as it.
 // Output: one G line per game, one "C card=<id> decks=<n> drawn=<n> played=<n>" line per card, and the summary line last:
 //   S set=<SET> cards=<n> unplayed=<n> games=<n> faults=<n> fallbacks=<n> swallowed=<n> snapshots=<n> snapfail=<n> poolsha=<hex>
 // Pass (G4): unplayed=0 faults=0 fallbacks=0 swallowed=0 snapfail=0, and run 1 = run 2 (bp.sh same wildset-<SET>).
@@ -67,6 +69,11 @@ bool Neutral(Card card) => HeroesFor(card).Count == heroes.Length;
 // The filler: Wild-legal Classic (EXPERT1) cards, then Standard cards, not of the set under test, no Legendary, no sideboard or
 // deck-size card, no Death Knight card (runes), ordinal by id.
 var setIds = new HashSet<string>(setCards.Select(c => c.Id), StringComparer.Ordinal);
+// An Unidentified set card's revealed forms, to the set card.
+var revealedFrom = new Dictionary<string, string>(StringComparer.Ordinal);
+foreach (var c in setCards)
+    if (c.Power?.Trigger?.SingleTask is SabberStoneCore.Tasks.SimpleTasks.ChangeUnidentifiedTask && c.Entourage != null)
+        foreach (string form in c.Entourage) revealedFrom[form] = c.Id;
 bool Filler(Card c) => c.Collectible && c.Implemented && LocalCardCatalog.IsWildLegal(c) && !setIds.Contains(c.Id) && c.Rarity != Rarity.LEGENDARY
     && (c.Type == CardType.MINION || c.Type == CardType.SPELL) && !DeckbuildingRules.HasSideboard(c.Id) && LocalDecks.DeckSize(new[] { c.Id }) == 30
     && c.Class != CardClass.DEATHKNIGHT;
@@ -166,26 +173,39 @@ string Play(int g, string heroA, string[] a, string heroB, string[] b, int[] kee
     var pa = Pilot("g" + g + ".a", heroA, a);
     var pb = Pilot("g" + g + ".b", heroB, b);
     var game = new Game(cfg);
+    var seen = new HashSet<(int, string)>();
+    var origin = new Dictionary<int, string>();
+    // The set card a hand entity counts as: its own id, its origin once seen as a set card, or an Unidentified card's.
+    string SetCardOf(IPlayable e) => setIds.Contains(e.Card.Id) ? e.Card.Id : origin.TryGetValue(e.Id, out string o) ? o
+        : revealedFrom.TryGetValue(e.Card.Id, out string u) ? u : null;
+    void Look(Game at)
+    {
+        foreach (var p in new[] { at.Player1, at.Player2 })
+            foreach (var e in p.HandZone)
+            {
+                string id = SetCardOf(e);
+                if (id == null) continue;
+                origin[e.Id] = id;
+                if (seen.Add((p.PlayerId, id))) Bump(drawn, id);
+            }
+    }
     game.StartGame();
+    // Origins of the opening hands before any turn starts (a card that changes at the start of a turn, such as Shifting Scroll).
+    foreach (var p in new[] { game.Player1, game.Player2 })
+        foreach (var e in p.HandZone) if (SetCardOf(e) is string first) origin[e.Id] = first;
     var keepIds = new HashSet<string>((keep ?? new int[0]).Select(k => a[k]), StringComparer.Ordinal);
     void Mulligan(Controller who, (LocalDeck Deck, DeckPlan Plan, NpcProfile Profile) p, CardClass opponent, HashSet<string> must)
     {
         var view = new MulliganView(who.Choice.Choices.Select(id => new MulliganCard(id, game.IdEntityDic[id].Card.Id, game.IdEntityDic[id].Card.Cost)),
             false, p.Deck.CardIds, opponent);
         var kept = BotDriver.Mulligan(view, new DeckPlanMulligan(p.Plan)).ToList();
-        foreach (int id in who.Choice.Choices) if (must.Contains(game.IdEntityDic[id].Card.Id) && !kept.Contains(id)) kept.Add(id);
+        foreach (int id in who.Choice.Choices) if (must.Contains(SetCardOf(game.IdEntityDic[id]) ?? game.IdEntityDic[id].Card.Id) && !kept.Contains(id)) kept.Add(id);
         game.Process(ChooseTask.Mulligan(who, kept));
     }
     Mulligan(game.Player1, pa, game.Player2.Hero.Card.Class, keepIds);
     Mulligan(game.Player2, pb, game.Player1.Hero.Card.Class, new HashSet<string>());
     game.MainBegin();
     games++;
-    var seen = new HashSet<(int, string)>();
-    void Look(Game at)
-    {
-        foreach (var p in new[] { at.Player1, at.Player2 })
-            foreach (var e in p.HandZone) if (setIds.Contains(e.Card.Id) && seen.Add((p.PlayerId, e.Card.Id))) Bump(drawn, e.Card.Id);
-    }
     Look(game);
     var sideA = new FairSide(game, game.Player1.PlayerId, pa.Deck.Style, new GoldenPilot(pa.Profile, pa.Plan, null, null), pa.Profile, "g" + g + " p1");
     var sideB = new FairSide(game, game.Player2.PlayerId, pb.Deck.Style, new GoldenPilot(pb.Profile, pb.Plan, null, null), pb.Profile, "g" + g + " p2");
@@ -217,7 +237,7 @@ string Play(int g, string heroA, string[] a, string heroB, string[] b, int[] kee
                     else throw new SwapGame(loaded);
                 }
                 var task = side.Decide();
-                if (task is PlayCardTask play && play.Source != null) Bump(played, play.Source.Card.Id);
+                if (task is PlayCardTask play && play.Source != null && SetCardOf(play.Source) is string playedId) Bump(played, playedId);
                 return task;
             }
             try
