@@ -1661,12 +1661,16 @@ internal static class NativeShop
     {
         if (!NativeUIProbe.Active || Profile == null) return "local projection not active";
         if (!GameDbf.IsLoaded) return "shop DBF unavailable";
-        foreach (var product in NativeShopPurchase.Products.Where(p => p.Kind == "Pack"))
-        {
-            int booster = FairPackRules.NativeBoosterId(product.PackType);
-            var record = GameDbf.Booster.GetRecord(booster);
-            if (record == null || string.IsNullOrEmpty(record.StorePrefab)) return "booster " + booster + " store asset reference missing";
-        }
+        // Seeding (NativeEntryValid) excludes a pack whose booster record or store art is missing, so one bad booster never
+        // fails the shop. Before seeding the offered list is unchecked; after it, every offered pack must still have both.
+        if (seeded)
+            foreach (var product in NativeShopPurchase.Products.Where(p => p.Kind == "Pack"))
+            {
+                int booster = FairPackRules.NativeBoosterId(product.PackType);
+                var record = GameDbf.Booster.GetRecord(booster);
+                string missing = BoosterResolution.StoreArtProblem(booster, record != null, record?.StorePrefab);
+                if (missing != null) return missing;
+            }
         // A GameDbf reload drops injected rows while bundles remain; SellableDeckProductPage would null-deref.
         if (NativeShopPurchase.Products.Any(NativeShopDecks.Missing))
         {
@@ -1692,6 +1696,7 @@ internal static class NativeShop
     private static void Tick()
     {
         if (!Isolated) return;
+        ResolveWildBoosters();
         try
         {
             try { ExpireTilePress(); }
@@ -1932,6 +1937,7 @@ internal static class NativeShop
         try
         {
             products = __instance; seeded = false; NativeShopPurchase.CatalogueVersion++;
+            ResolveWildBoosters();
             NativeShopDecks.Inject(Refuse);
             NativeShopPurchase.Seed(NativeEntryValid, Refuse);
             ((IDictionary)Read(products, "ProductMap")).Clear(); products.ProductCatalog.Clear(); products.ShopPlacementIds.Clear();
@@ -1974,6 +1980,36 @@ internal static class NativeShop
         }
         catch (Exception error) { Fail("catalog seed", error); return false; }
     }
+    // Task W0.5: the Wild pack sets' boosters, read from this client's booster table once per process, after GameDbf loaded
+    // and before the catalogue is seeded. Nothing is committed: the ids are only logged and registered for this process.
+    // A failure leaves every Wild pack set craft only (no booster registered) and never touches the shop.
+    private static bool wildBoostersResolved;
+    private static void ResolveWildBoosters()
+    {
+        if (wildBoostersResolved || !GameDbf.IsLoaded || GameDbf.Booster == null) return;
+        wildBoostersResolved = true;
+        try
+        {
+            // The client's booster record may link its card set; the first int (or int enum) property named *CardSet*.
+            var type = typeof(BoosterDbfRecord);
+            var names = AccessTools.GetPropertyNames(type);
+            var link = names.Select(name => AccessTools.Property(type, name)).FirstOrDefault(property => property != null
+                && property.GetIndexParameters().Length == 0 && property.Name.IndexOf("CardSet", StringComparison.Ordinal) >= 0
+                && (property.PropertyType == typeof(int) || property.PropertyType.IsEnum && Enum.GetUnderlyingType(property.PropertyType) == typeof(int)));
+            if (link == null) log?.LogInfo("WILD_PACK booster record has no card-set property: " + string.Join(",", names));
+            var rows = GameDbf.Booster.GetRecords().Where(record => record != null).Select(record => {
+                int set = link == null ? 0 : Convert.ToInt32(link.GetValue(record, null), System.Globalization.CultureInfo.InvariantCulture);
+                return new BoosterRow { Id = record.ID, CardSetId = set > 0 ? set : (int?)null, StorePrefab = record.StorePrefab };
+            }).ToArray();
+            var sets = SabberStoneCore.Model.RandomPools.WildFormat.Sets;
+            var planned = FairPackRules.PlannedWildPackTypes.Select(name => (name, sets.Single(set => set.Name == name).SetId)).ToArray();
+            var reserved = new HashSet<int>(new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes).Select(FairPackRules.NativeBoosterId));
+            var resolved = BoosterResolution.Resolve(rows, planned, reserved);
+            foreach (var entry in resolved) log?.LogInfo(BoosterResolution.LogLine(entry));
+            FairPackRules.RegisterRuntimeBoosters(BoosterResolution.FoundMap(resolved));
+        }
+        catch (Exception error) { log?.LogWarning("WILD_PACK booster resolution failed, Wild packs stay craft only: " + (error.InnerException ?? error).Message); }
+    }
     private static bool NativeEntryValid(LocalShopProduct product)
     {
         int id = NativeShopPurchase.NativeItemId(product);
@@ -1984,7 +2020,10 @@ internal static class NativeShop
         if (product.Kind == "HubTheme") return true; // The look itself is checked live before verify=false (catalogue).
         if (product.Kind == "Board") return product.Board == LocalHubCosmetics.RandomBoard || GameDbf.Board.GetRecord(product.Board.Value) != null;
         if (product.Kind == "Pet") return product.Pet == null || NativeUIProbe.PetEntryValid(product);
-        return GameDbf.Booster.GetRecord(id) != null;
+        // A pack without its booster record or store art goes to the excluded path with its reason; the rest stay offered.
+        var booster = GameDbf.Booster.GetRecord(id);
+        string missing = BoosterResolution.StoreArtProblem(id, booster != null, booster?.StorePrefab);
+        return missing == null ? true : throw new InvalidOperationException(missing);
     }
     private static bool UpdateAvailability(ProductCatalog __instance)
     {

@@ -337,10 +337,10 @@ partial class NativeBundleHarness
         _ => null
     };
     private sealed class DbfTable {
-        internal readonly HashSet<int> Missing = new();
-        internal DbfRecord GetRecord(int id) => id > 0 && !Missing.Contains(id) ? new DbfRecord() : null;
+        internal readonly HashSet<int> Missing = new(), NoStoreArt = new();
+        internal DbfRecord GetRecord(int id) => id > 0 && !Missing.Contains(id) ? new DbfRecord { StorePrefab = NoStoreArt.Contains(id) ? "" : "store" } : null;
     }
-    private sealed class DbfRecord { internal DbfRecord CardRecord => this; internal string NoteMiniGuid => "DMF_COIN1"; }
+    private sealed class DbfRecord { internal DbfRecord CardRecord => this; internal string NoteMiniGuid => "DMF_COIN1"; internal string StorePrefab; }
     private static class GameDbf {
         internal static readonly DbfTable Card = new(), CardBack = new(), CosmeticCoin = new(), SellableDeck = new(), Booster = new(), Board = new();
     }
