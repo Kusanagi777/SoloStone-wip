@@ -391,6 +391,38 @@ Scenario("VendettaTakesSpellDamage", () => {
     PlayFor(game, game.Player1, "DAL_716", task => task.Target?.Id == golem.Id);
     Check(golem.Damage == 5, "DAL_716 with Spell Damage +1 dealt " + golem.Damage);
 });
+// Review W0+W1 I-2: the opened sets' $N damage spells take Spell Damage (both branches of a Combo card), as their texts say.
+Scenario("OpenedSetSpellsTakeSpellDamage", () => {
+    foreach (var (id, own, damage, combo) in new[] {
+        ("CFM_690", CardClass.ROGUE, 3, false), ("CFM_690", CardClass.ROGUE, 3, true), ("LOOT_060", CardClass.SHAMAN, 9, false),
+        ("LOOT_043t3", CardClass.WARLOCK, 8, false), ("BRM_011", CardClass.SHAMAN, 3, false), ("KAR_076", CardClass.SHAMAN, 6, false),
+        ("EX1_124", CardClass.ROGUE, 3, false), ("EX1_124", CardClass.ROGUE, 5, true), ("LOOT_285t2", CardClass.WARRIOR, 6, false) })
+    {
+        var game = Fixture(own);
+        Entity.FromCard(game.Player1, Cards.FromId("CS2_142"), zone: game.Player1.BoardZone);
+        var target = (Minion)Entity.FromCard(game.Player2, Cards.FromId("NEW1_030"), zone: game.Player2.BoardZone);
+        if (combo) PlayFor(game, game.Player1, "CS2_168");
+        PlayFor(game, game.Player1, id, task => task.Target?.Id == target.Id);
+        Check(target.Damage == damage, id + (combo ? " (Combo)" : "") + " with Spell Damage +1 dealt " + target.Damage);
+    }
+});
+// The guard for every opening: a spell of an opened Wild set (or a Wild-legal always-Wild card, or a spell token of one)
+// whose text takes Spell Damage must not deal its damage only through DamageTask/DamageNumberTask without the flag.
+// Split damage (EnqueueTask with the flag around one-damage hits) and scripted lambdas are not judged here.
+Scenario("OpenedSetSpellDamageGuard", () => {
+    var wild = SabberStoneCore.Model.RandomPools.WildFormat.Sets.Where(set => set.Opened).ToArray();
+    var scope = wild.SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)
+            .Concat(set.Pack == true ? SabberStoneCore.Model.RandomPools.WildFormat.PackCards(set.Name) : Array.Empty<Card>()))
+        .Concat(Cards.All.Where(card => SabberStoneCore.Model.RandomPools.WildFormat.AlwaysWildSets.ContainsKey((int)card.Set)
+            && card.Set != CardSet.CORE && SabberStoneCore.Model.RandomPools.WildFormat.IsWildLegal(card)))
+        .Select(card => card.Id).ToHashSet(StringComparer.Ordinal);
+    foreach (var token in Cards.All.Where(card => !card.Collectible && card.Type == CardType.SPELL && scope.Any(id => card.Id.Length > id.Length
+        && card.Id.StartsWith(id, StringComparison.Ordinal) && "tab".Contains(card.Id[id.Length])))) scope.Add(token.Id);
+    var missing = scope.Select(Cards.FromId).Where(card => card.Type == CardType.SPELL && card.IsAffectedBySpellDamage)
+        .Where(card => { var (without, with) = DamageFlags(card.Power); return without > 0 && with == 0; })
+        .Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+    Check(missing.Length == 0, "opened-set spells deal damage without Spell Damage: " + string.Join(",", missing));
+});
 Scenario("SpectralCutlassIgnoresNeutral", () => {
     var game = Fixture(CardClass.ROGUE);
     PlayFor(game, game.Player1, "GIL_672");
@@ -460,6 +492,37 @@ static PlayerTask Play(Game game, string id, Func<PlayerTask, bool> choose = nul
     var selected = choose == null ? options.First() : options.First(choose);
     Check(game.Process(selected), "scenario process failed: " + id);
     return selected;
+}
+
+// Counts the damage tasks under a card's power without and with the Spell Damage flag (fields, arrays and closures).
+static (int without, int with) DamageFlags(object power)
+{
+    int without = 0, with = 0;
+    var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+    const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+        | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+    void Walk(object value)
+    {
+        if (value == null || value is string || value is Card || value.GetType().IsPrimitive || value.GetType().IsEnum || !seen.Add(value)) return;
+        if (value is Delegate callback) { foreach (var part in callback.GetInvocationList()) Walk(part.Target); return; }
+        if (value is System.Collections.IEnumerable items && value is not System.Collections.IDictionary) { foreach (var item in items) Walk(item); return; }
+        var type = value.GetType();
+        if (type.Name == "DamageTask" || type.Name == "DamageNumberTask")
+        { if ((bool)type.GetProperty("SpellDmg")!.GetValue(value)!) with++; else without++; }
+        if (type.Name == "EnqueueTask" || type.Name == "EnqueueNumberTask")
+        { if ((bool)type.GetField("_spellDmg", fields)!.GetValue(value)!) with++; }
+        if (!(type.Namespace ?? "").StartsWith("SabberStoneCore", StringComparison.Ordinal) && !type.Name.Contains('<')) return;
+        for (var level = type; level != null && level != typeof(object); level = level.BaseType)
+            foreach (var field in level.GetFields(fields))
+            {
+                if (field.FieldType == typeof(bool) && field.Name.Contains("spellDmg", StringComparison.OrdinalIgnoreCase)
+                    && !type.Name.StartsWith("Damage", StringComparison.Ordinal) && !type.Name.StartsWith("Enqueue", StringComparison.Ordinal)
+                    && (bool)field.GetValue(value)!) with++;
+                if (!field.FieldType.IsPrimitive) Walk(field.GetValue(value));
+            }
+    }
+    Walk(power);
+    return (without, with);
 }
 
 static void Scenario(string name, Action test)

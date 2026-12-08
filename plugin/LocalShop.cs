@@ -568,12 +568,17 @@ public sealed class LocalShop
     public DeckRecipe Recipe(string id) => LocalProfile.Clone(RecipeRef(id));
     internal DeckRecipe RecipeRef(string id) => Library.FindRecipe(id) ?? throw new InvalidOperationException("Unknown shop recipe.");
     internal const string GrantOnlyDeckMessage = "This deck needs event cards you don't own. They come from the welcome gift and can't be bought.";
-    private static readonly HashSet<string> grantOnlyIds = new HashSet<string>(LocalWelcomeGift.HistoricalCardIds, StringComparer.Ordinal);
+    // The welcome gift's cards and the Wild set gifts' cards, as LocalCrafting's grant-only list (review W0+W1 minor 8).
+    private static readonly HashSet<string> grantOnlyIds = new HashSet<string>(
+        LocalWelcomeGift.HistoricalCardIds.Concat(LocalWildGifts.CardIds), StringComparer.Ordinal);
+    internal const string WildGiftDeckMessage = "This deck needs Wild gift cards you don't own. They come with their Wild set and can't be bought.";
     internal static bool GrantOnly(string id) => grantOnlyIds.Contains(id);
+    private static string GrantOnlyMessage(string id) => LocalWildGifts.CardIds.Contains(id) ? WildGiftDeckMessage : GrantOnlyDeckMessage;
     internal static string DeckPurchaseBlocker(RecipeMissingCopies missing) =>
-        missing.Cards.Any(card => card.Missing > 0 && GrantOnly(card.Id)) ? GrantOnlyDeckMessage : null;
+        missing.Cards.Where(card => card.Missing > 0 && GrantOnly(card.Id)).Select(card => GrantOnlyMessage(card.Id))
+            .OrderBy(message => message == GrantOnlyDeckMessage ? 0 : 1).FirstOrDefault();
     public static int CopyPrice(EngineCard card) => GrantOnly(card.Id)
-        ? throw new InvalidOperationException(GrantOnlyDeckMessage) : LocalCardCatalog.IsCore(card.Id)
+        ? throw new InvalidOperationException(GrantOnlyMessage(card.Id)) : LocalCardCatalog.IsCore(card.Id)
         ? throw new InvalidOperationException("Core cards unlock through class progression.") : CopyPrice(card.Rarity);
     // Decision 2026-10-25 (owner may overrule): a ready-made deck is playable at once, so it sells every missing copy,
     // Core copies class level has not unlocked yet included, at the per-rarity price. Only a Core card with no unlock
@@ -612,13 +617,17 @@ public sealed class LocalShop
         .Concat(Cards.All.Where(card => IsActiveExtraCard(card.Id) && IsStandardCard(card)))
 #endif
         ;
-    // Wild: the cards of every opened set (WildFormat.SetCards), ownable and craftable beside the Standard collection.
-    // Empty until a set opens. Built once, after a harness override of the opened sets, like ledgerCards.
+    // Wild: the cards of every opened set (WildFormat.SetCards) and the includes of its pack (GILNEAS' six Hall of Fame
+    // cards, W1-2), ownable and craftable beside the Standard collection. Empty until a set opens. Built once, after a
+    // harness override of the opened sets, like ledgerCards.
     internal static IEnumerable<EngineCard> WildCollectionCards => wildCollectionCards.Value;
     private static readonly Lazy<EngineCard[]> wildCollectionCards = new Lazy<EngineCard[]>(() =>
 #if ENGINE_SOURCE
         SabberStoneCore.Model.RandomPools.WildFormat.Sets.Where(set => SabberStoneCore.Model.RandomPools.WildFormat.IsOpened(set.SetId))
-            .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)).ToArray()
+            .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)
+                .Concat(set.Pack == true ? SabberStoneCore.Model.RandomPools.WildFormat.PackCards(set.Name)
+                    .Where(card => (int)card.Set != set.SetId) : Enumerable.Empty<EngineCard>()))
+            .GroupBy(card => card.Id, StringComparer.Ordinal).Select(group => group.First()).ToArray()
 #else
         new EngineCard[0]
 #endif
@@ -1069,17 +1078,23 @@ public sealed partial class LocalProfile
     private static bool NeedsExpandedDeckCatalog(IEnumerable<string> ids) {
         return ids.Any(id => KnownSavedCard(id) && !LocalDecks.IsCustomCard(id));
     }
-    internal static LocalDeck LedgerDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, bool complete) {
+    // stored: a deck already saved, read for display, projection or a load check. It may hold retained cards of a re-closed
+    // Wild set (C3) and copies above today's limit, as the load validators allow; saving and starting a deck pass false.
+    internal static LocalDeck LedgerDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, bool complete,
+        bool stored = false) {
         var cards = ids?.ToArray() ?? throw new ArgumentNullException(nameof(ids));
         if (!NeedsExpandedDeckCatalog(cards)) return (complete ? LocalDecks.Custom(name, hero, cards) : LocalDecks.Draft(name, hero, cards)).WithSideboards(sideboards, complete);
-        LocalShop.ValidateDeck(name, hero, cards, sideboards, complete, standardOnly: false);
+        LocalShop.ValidateDeck(name, hero, cards, sideboards, complete, stored, standardOnly: false);
         return new LocalDeck(name, hero, cards).WithSideboards(sideboards, complete);
     }
     // The one card universe of a complete personal deck: deck completeness, the start checks and the match itself
     // all use it, so a deck the builder accepts can start (LocalDecks.Custom alone misses pack cards such as CATA_485).
+    internal const string ClosedWildSetDeckMessage = "This deck holds cards of a Wild set that is closed now. It can't be played until the set opens again.";
     internal static LocalDeck PlayableDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards) {
         // The expanded ledger path accepts every stored hero; a match needs an implemented one, as Custom requires.
         if (!LocalDecks.PlayerHeroes.Contains(hero)) throw new InvalidOperationException("Unsupported local hero.");
+        if (ids != null && ids.Any(id => !KnownLedgerCard(id) && RetainedWildCard(id)))
+            throw new InvalidOperationException(ClosedWildSetDeckMessage);
         return LedgerDeck(name, hero, ids, sideboards, true);
     }
     private static readonly Lazy<EngineCard[]> ledgerCards = new Lazy<EngineCard[]>(() => LocalCardCatalog.Current
@@ -1319,7 +1334,7 @@ public sealed partial class LocalProfile
                     throw new InvalidOperationException("Legacy Legend deck cannot contain a snapshot.");
             } else {
                 if (!LocalShop.ValidId(d.MatchId)) throw new InvalidOperationException("Invalid Legend match ID.");
-                LedgerDeck(d.DeckName, d.Hero, d.Cards, d.Sideboards, true);
+                LedgerDeck(d.DeckName, d.Hero, d.Cards, d.Sideboards, true, stored: true);
             }
         }
         if (p.MilestoneCatchUp != null) {

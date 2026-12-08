@@ -520,7 +520,7 @@ internal static partial class NativeUIProbe
         decks.Clear();
         foreach (LocalCustomDeck custom in Profile.CustomDecks)
         {
-            var localCustom = LocalProfile.LedgerDeck(custom.Name, custom.Hero, custom.Cards, custom.Sideboards, false);
+            var localCustom = LocalProfile.LedgerDeck(custom.Name, custom.Hero, custom.Cards, custom.Sideboards, false, stored: true);
             decks.Add(custom.Id, localCustom);
         }
         if (Profile.PackRevealPending) RememberPendingReceipt();

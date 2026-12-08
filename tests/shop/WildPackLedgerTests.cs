@@ -103,6 +103,27 @@ internal static class WildPackLedgerTests
             Check(p.PendingPacks.Single().PackType == T, "ReclosedSetKeepsCards: the pending " + T + " reveal is kept");
         }
         Check(Refusal(() => { using var p = new LocalProfile(path); p.SelectCardBack(0); }) == null, "ReclosedSetKeepsCards: the save writes again");
+        // Review C-1: the readers of saved decks (native bootstrap, deck editor, shop and recipe projections, rematch) take the
+        // kept draft; starting it is refused with a clear reason, and it is not a playable deck.
+        using (var p = new LocalProfile(path))
+        {
+            foreach (var deck in p.CustomDecks) LocalProfile.LedgerDeck(deck.Name, deck.Hero, deck.Cards, deck.Sideboards, false, stored: true);
+            var kept = p.CustomDecks.First(deck => deck.Cards.Contains(Crafted));
+            Check(Refusal(() => LocalProfile.LedgerDeck(kept.Name, kept.Hero, kept.Cards, kept.Sideboards, false)) != null,
+                "ReclosedSetKeepsCards: saving the kept draft again is refused while " + T + " is closed");
+            Check(!p.IsDeckComplete(kept.Id) && Refusal(() => LocalProfile.PlayableDeck(kept.Name, kept.Hero, kept.Cards, kept.Sideboards))
+                == LocalProfile.ClosedWildSetDeckMessage, "ReclosedSetKeepsCards: the kept draft cannot start, with a clear reason");
+        }
+        // A Legend deck snapshot that holds the retained card: the save loads and writes again.
+        var legend = Read(path);
+        var filler = LocalShop.StandardCollectionCards.Where(card => card.Class == CardClass.NEUTRAL && card.Rarity == Rarity.COMMON
+            && card.Type == CardType.MINION).Select(card => card.Id).Distinct().Take(15).ToArray();
+        legend.LegendDeck = new LocalLegendDeck { MatchId = Guid.NewGuid().ToString(), DeckName = "Legend " + T, Hero = "HERO_08",
+            Cards = filler.SelectMany(id => new[] { id, id }).Take(29).Append(Crafted).ToList() };
+        string legendPath = Path.Combine(Path.GetDirectoryName(path)!, "wild-packs-legend.xml");
+        Write(legendPath, legend);
+        Check(Refusal(() => { using var p = new LocalProfile(legendPath); p.SelectCardBack(0); }) == null,
+            "ReclosedSetKeepsCards: a Legend snapshot holding an " + T + " card loads and the save writes again");
         Child("reopened", path);
     }
 

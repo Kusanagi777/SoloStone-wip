@@ -14,9 +14,10 @@ internal static class CatalogueIndexTests
             .Concat(OfflinePoolPolicy.Load().Members.Where(row => row.Scope == "Standard").Select(row => row.CardId)
                 .Concat(SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds).Select(Cards.FromId).Where(IsStandard))
             .Concat(all.Where(card => extras.Contains(card.Id) && IsStandard(card)))
-            // Wild: every card of an opened set is ownable.
+            // Wild: every card of an opened set, and its pack's includes (GILNEAS' Hall of Fame six), is ownable.
             .Concat(SabberStoneCore.Model.RandomPools.WildFormat.Sets.Where(set => set.Opened)
-                .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)))
+                .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)
+                    .Concat(set.Pack == true ? SabberStoneCore.Model.RandomPools.WildFormat.PackCards(set.Name) : Array.Empty<SabberStoneCore.Model.Card>())))
             .Concat(SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds.SelectMany(SabberStoneCore.Actions.FabledRules.Bundle)
                 .Select(Cards.FromId).Where(card => card != null && !LocalCardCatalog.IsCore(card.Id)))
             .Select(card => card.Id).ToHashSet(StringComparer.Ordinal);

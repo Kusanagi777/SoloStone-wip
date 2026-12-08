@@ -142,7 +142,7 @@ public sealed partial class LocalProfile
         if (played == null || !played.PersonalDeck) return "played deck not recorded";
         LocalCustomDeck saved = data.CustomDecks.SingleOrDefault(deck => "custom:" + deck.Id == match.Deck);
         if (saved == null) return "deck deleted";
-        LocalDeck now = LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false);
+        LocalDeck now = LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
         bool same = now.Hero == played.StartingHero && SameCards(AchievementCards(now.CardIds), played.MainDeck)
             && SameCards(AchievementCards(now.Sideboards.SelectMany(row => row.Value)), played.Sideboards);
         return same ? null : "deck changed since the match";

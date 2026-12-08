@@ -99,7 +99,7 @@ internal static partial class NativeUIProbe
         try
         {
             if (import != null) importProjections[saved.Id] = import;
-            decks.Add(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false));
+            decks.Add(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true));
             var header = ExpectedHeader(saved.Id);
             editedDraftId = saved.Id;
             lastDeckOperation = "create:" + saved.Id;
@@ -238,7 +238,7 @@ internal static partial class NativeUIProbe
             unrestoredCraftingRecipes.Remove(id);
 
             LocalCustomDeck saved = Profile.GetDraft(id);
-            decks[id] = LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false);
+            decks[id] = LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
             CollectionDeck baseDeck = CollectionManager.Get().GetBaseDeck(id)
                 ?? throw new InvalidOperationException("Native base deck is missing: " + id);
             NetCache.DeckHeader header = DeckHeaders().Decks.Single(deck => deck.ID == id);
@@ -626,7 +626,7 @@ internal static partial class NativeUIProbe
     private static NetCache.DeckHeader ExpectedHeader(long id)
     {
         LocalCustomDeck saved = Profile.GetDraft(id);
-        LocalDeck deck = saved == null ? decks[id] : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false);
+        LocalDeck deck = saved == null ? decks[id] : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
         return ExpectedHeader(id, deck, saved == null ? "Loaner: " + deck.Name : saved.Name, ExpectedRanks()[id],
             saved == null ? null : Profile.DeckCosmetics(id), saved?.Format);
     }
@@ -659,7 +659,7 @@ internal static partial class NativeUIProbe
         if (!SupportedNativeEnvelope(deck)) return "unsupported envelope";
         LocalCustomDeck saved = Profile.GetDraft(id);
         LocalDeck local = saved == null ? (decks.TryGetValue(id, out LocalDeck loaner) ? loaner : null)
-            : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false);
+            : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
         if (local == null) return "unknown deck";
         NetCache.DeckHeader expected = ExpectedHeader(id);
         bool header = deck.ID == id && deck.Name == expected.Name && deck.HeroCardID == expected.Hero

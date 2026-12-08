@@ -304,7 +304,9 @@ public static class LocalCrafting
         // Premium copies are rewards (including Core cards), so the Normal craftable-set filter does not apply.
         return premium >= 1 && premium <= 3 && !string.IsNullOrEmpty(cardId) && Definitions.TryGetValue(cardId, out var card)
             && card[GameTag.PREMIUM] == 0 && card.Collectible
-            && (card.Type == CardType.MINION || card.Type == CardType.SPELL || card.Type == CardType.WEAPON || card.Type == (CardType)39)
+            && (card.Type == CardType.MINION || card.Type == CardType.SPELL || card.Type == CardType.WEAPON || card.Type == (CardType)39
+                // An opened Wild set's hero cards are craftable (owner answer W1-3), so their premium copies are too.
+                || card.Type == CardType.HERO && WildIds.Contains(cardId))
             && PremiumDust.TryGetValue(card.Rarity, out disenchantValue);
     }
 

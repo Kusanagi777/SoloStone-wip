@@ -182,7 +182,7 @@ internal static partial class NativeUIProbe
             committed = true;
             committedRecipePickers.Add(__instance);
             Navigation.RemoveHandler(__instance.OnNavigateBack);
-            decks[id] = LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false);
+            decks[id] = LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
             stage = "fill-native";
             // CommitFakeDeckChanges uses CopyContents/AddCardsFrom, which rejects unowned sideboard cards.
             // Fill the real working deck with allowInvalid, preserving both main and sideboard ghosts.

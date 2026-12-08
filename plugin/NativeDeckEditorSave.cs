@@ -132,7 +132,7 @@ internal static partial class NativeUIProbe
     internal static void ProjectSavedDraft(LocalCustomDeck saved, CollectionDeck working, CollectionDeck prior,
         NetCache.DeckHeader header, long rank)
     {
-        var expected = ExpectedHeader(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false),
+        var expected = ExpectedHeader(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true),
             saved.Name, rank, saved.Cosmetics, saved.Format);
         working.SetRuneOrder(NativeDeckRunes.Order(saved.Hero, saved.Cards));
         working.SortOrder = rank;

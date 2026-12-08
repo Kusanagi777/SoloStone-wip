@@ -107,7 +107,8 @@ public sealed partial class LocalProfile
         foreach (var match in profile.Matches.Concat(profile.Pending == null ? Enumerable.Empty<LocalMatchRecord>() : new[] { profile.Pending }))
         {
             if (match.Mode != null && !CasualRules.IsCasual(match.Mode) && !ArenaRules.IsArena(match.Mode)) throw new InvalidOperationException("Unknown match mode.");
-            if (match.Format != null && (!IsWildMatch(match) || ArenaRules.IsArena(match.Mode) || match.NeverSettles))
+            // A debug scenario or run fight may be armed on Wild while pending; it is dropped at settlement, never a Matches row.
+            if (match.Format != null && (!IsWildMatch(match) || ArenaRules.IsArena(match.Mode) || match.NeverSettles && match != profile.Pending))
                 throw new InvalidOperationException("Invalid match format.");
             bool settled = match != profile.Pending;
             // Arena (#6): a run's match has neither a ladder nor a Casual receipt and must name its run; no other mode may.

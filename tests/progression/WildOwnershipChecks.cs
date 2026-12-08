@@ -21,9 +21,12 @@ internal static class WildOwnershipChecks
     static IEnumerable<string> LedgerIds() => ((Lazy<EngineCard[]>)typeof(LocalProfile)
         .GetField("ledgerCards", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!).Value.Select(card => card.Id);
 
-    // The cards of the sets the data file opened (W1.4 on): they join the ledger and the craftable ids beside Standard's.
+    // The cards of the sets the data file opened (W1.4 on), with their packs' includes (W1-2): they join the ledger and the
+    // craftable ids beside Standard's.
     static HashSet<string> DataOpenedIds() => new HashSet<string>(WildFormat.Sets.Where(set => set.Opened)
-        .SelectMany(set => WildFormat.SetCards(set.SetId)).Select(card => card.Id), StringComparer.Ordinal);
+        .SelectMany(OpenedCards).Select(card => card.Id), StringComparer.Ordinal);
+    static IEnumerable<EngineCard> OpenedCards(WildFormat.Set set) => WildFormat.SetCards(set.SetId)
+        .Concat(set.Pack == true ? WildFormat.PackCards(set.Name).Where(card => (int)card.Set != set.SetId) : Enumerable.Empty<EngineCard>());
 
     internal static void StandardLedgerUnchanged()
     {
@@ -41,9 +44,66 @@ internal static class WildOwnershipChecks
     {
         StandardLedgerUnchanged();
         ClosedSetNotOwnable();
+        PackIncludesUsable();
+        OpenedHeroCardsPremium();
         Child("--wild-opened", "OpenedSetOwnable");
         Child("--wild-gifts", "SetGiftGrantedOnce");
         Console.WriteLine("PASS Wild ownership checks");
+    }
+
+    // Review I-1 (owner ruling W1-2): while GILNEAS is opened, its pack's six Hall of Fame includes are collection cards like
+    // the set's own: crafted, shown, saved in a Wild deck (also after a reload) and disenchanted.
+    static void PackIncludesUsable()
+    {
+        var gilneas = WildFormat.Sets.Single(set => set.Name == "GILNEAS");
+        if (!gilneas.Opened) { Console.WriteLine("  PackIncludesUsable: GILNEAS is not opened in the data file, nothing to check"); return; }
+        var includes = gilneas.Includes.Select(row => row.CardId).ToArray();
+        var craftable = new HashSet<string>(LocalCrafting.CraftableCardIds, StringComparer.Ordinal);
+        Check(includes.Length == 6 && includes.All(id => LocalProfile.KnownLedgerCard(id) && LocalCrafting.TryGetPrice(id, out _, out _)
+            && craftable.Contains(id) && LocalCardCatalog.IsWildLegal(Cards.FromId(id))), "PackIncludesUsable: the six are ledger, craftable and Wild-legal");
+        const string genn = "GIL_692";
+        Check(includes.Contains(genn), "PackIncludesUsable: " + genn + " is an include");
+        var serializer = new XmlSerializer(typeof(LocalProfileData));
+        string root = Path.Combine(Path.GetTempPath(), "hs-wild-includes-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        try
+        {
+            string path = Path.Combine(root, "profile.xml");
+            using (var profile = new LocalProfile(path)) profile.SelectCardBack(0);
+            LocalProfileData data;
+            using (var file = File.OpenRead(path)) data = (LocalProfileData)serializer.Deserialize(file)!;
+            data.DustBalance = 5000;
+            using (var file = File.Create(path)) serializer.Serialize(file, data);
+            long deckId;
+            using (var profile = new LocalProfile(path))
+            {
+                Check(new LocalCraftingLedger(profile).CommitBatch(genn, CraftDirection.Craft, 1, 0).Ok && profile.Collection[genn] == 1,
+                    "PackIncludesUsable: " + genn + " is crafted");
+                Check(NativeUIProjection.NativeCollectiblePool(LocalCrafting.CraftableCardIds).Contains(genn),
+                    "PackIncludesUsable: " + genn + " is registered as a native collectible (Normal and Golden)");
+                var draft = profile.CreateDraft("Wild HOF", "HERO_08", LocalProfile.WildDeckFormat);
+                profile.SaveDraft(draft.Id, draft.Name, draft.Hero, new[] { genn }, draft.SortOrder, format: LocalProfile.WildDeckFormat);
+                deckId = draft.Id;
+            }
+            using (var profile = new LocalProfile(path))
+            {
+                Check(profile.GetDraft(deckId).Cards.SequenceEqual(new[] { genn }), "PackIncludesUsable: the Wild deck holding " + genn + " reloads");
+                Check(new LocalCraftingLedger(profile).CommitBatch(genn, CraftDirection.Disenchant, 1, 1).Ok && profile.Collection.GetValueOrDefault(genn) == 0,
+                    "PackIncludesUsable: " + genn + " is disenchanted");
+            }
+        }
+        finally { Directory.Delete(root, true); }
+        Console.WriteLine("  PackIncludesUsable: the six GILNEAS includes are crafted, deckable and disenchanted");
+    }
+
+    // Review minor 1 (owner answer W1-3): an opened set's hero card is craftable, so its Golden copy is priced too.
+    static void OpenedHeroCardsPremium()
+    {
+        var heroes = LocalShop.WildCollectionCards.Where(card => card.Type == CardType.HERO && card.Rarity != Rarity.FREE).Select(card => card.Id).ToArray();
+        if (heroes.Length == 0) { Console.WriteLine("  OpenedHeroCardsPremium: no opened hero card, nothing to check"); return; }
+        Check(heroes.All(id => LocalCrafting.TryGetPrice(id, out _, out _) && LocalCrafting.TryGetPrice(id, 1, out _, out int dust) && dust > 0),
+            "OpenedHeroCardsPremium: every opened hero card has a Normal and a Golden price");
+        Console.WriteLine("  OpenedHeroCardsPremium: " + heroes.Length + " hero cards priced Normal and Golden");
     }
 
     static void Child(string flag, string name)
@@ -137,7 +197,8 @@ internal static class WildOwnershipChecks
         typeof(WildFormat).GetMethod("OverrideOpenedForHarness", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, new object[] { new[] { "OG", "NAXX" } });
         // The two sets and any other set the data file opened (W1.4 on).
-        var setCards = WildFormat.Sets.Where(set => set.Opened || set.Name == "OG" || set.Name == "NAXX").SelectMany(set => WildFormat.SetCards(set.SetId)).ToArray();
+        var setCards = WildFormat.Sets.Where(set => set.Opened || set.Name == "OG" || set.Name == "NAXX").SelectMany(OpenedCards)
+            .GroupBy(card => card.Id, StringComparer.Ordinal).Select(group => group.First()).ToArray();
         Check(setCards.Length > 0 && LocalShop.WildCollectionCards.Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal)
             .SequenceEqual(setCards.Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal)), "OpenedSetOwnable: WildCollectionCards are the opened sets' cards");
         var setIds = new HashSet<string>(setCards.Select(card => card.Id), StringComparer.Ordinal);
