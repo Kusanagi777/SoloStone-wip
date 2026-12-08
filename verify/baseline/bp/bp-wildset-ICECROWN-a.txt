@@ -1,0 +1,165 @@
+G g=0 seed=9300000 decks=0,1 p1=HERO_08 p2=HERO_08 result=p1 turns=33 decisions=135 fallbacks=0 snapshots=0
+G g=1 seed=9300001 decks=2,3 p1=HERO_08 p2=HERO_08 result=p1 turns=21 decisions=79 fallbacks=0 snapshots=0
+G g=2 seed=9300002 decks=4,5 p1=HERO_08 p2=HERO_08 result=p2 turns=16 decisions=67 fallbacks=0 snapshots=0
+G g=3 seed=9300003 decks=6,7 p1=HERO_04 p2=HERO_04 result=p2 turns=22 decisions=93 fallbacks=0 snapshots=0
+G g=4 seed=9300004 decks=8,9 p1=HERO_04 p2=HERO_04 result=p2 turns=18 decisions=73 fallbacks=0 snapshots=0
+G g=5 seed=9300005 decks=10,11 p1=HERO_04 p2=HERO_04 result=p2 turns=20 decisions=87 fallbacks=0 snapshots=0
+G g=6 seed=9300006 decks=12,13 p1=HERO_09 p2=HERO_09 result=p2 turns=14 decisions=45 fallbacks=0 snapshots=0
+G g=7 seed=9300007 decks=14,15 p1=HERO_09 p2=HERO_09 result=p2 turns=18 decisions=67 fallbacks=0 snapshots=0
+G g=8 seed=9300008 decks=16,17 p1=HERO_09 p2=HERO_09 result=p2 turns=14 decisions=41 fallbacks=0 snapshots=0
+G g=9 seed=9300009 decks=18,19 p1=HERO_01 p2=HERO_01 result=p1 turns=18 decisions=75 fallbacks=0 snapshots=0
+G g=10 seed=9300010 decks=20,21 p1=HERO_01 p2=HERO_01 result=p1 turns=35 decisions=137 fallbacks=0 snapshots=0
+G g=11 seed=9300011 decks=22,23 p1=HERO_01 p2=HERO_01 result=p1 turns=17 decisions=61 fallbacks=0 snapshots=0
+G g=12 seed=9300012 decks=24,25 p1=HERO_06 p2=HERO_06 result=p1 turns=36 decisions=166 fallbacks=0 snapshots=0
+G g=13 seed=9300013 decks=26,27 p1=HERO_06 p2=HERO_06 result=p1 turns=25 decisions=100 fallbacks=0 snapshots=0
+G g=14 seed=9300014 decks=28,29 p1=HERO_06 p2=HERO_06 result=p1 turns=27 decisions=133 fallbacks=0 snapshots=0
+G g=15 seed=9300015 decks=30,31 p1=HERO_05 p2=HERO_05 result=p2 turns=22 decisions=83 fallbacks=0 snapshots=4
+G g=16 seed=9300016 decks=32,33 p1=HERO_05 p2=HERO_05 result=p2 turns=16 decisions=56 fallbacks=0 snapshots=0
+G g=17 seed=9300017 decks=34,35 p1=HERO_05 p2=HERO_05 result=p2 turns=18 decisions=70 fallbacks=0 snapshots=5
+G g=18 seed=9300018 decks=36,37 p1=HERO_03 p2=HERO_03 result=p2 turns=22 decisions=98 fallbacks=0 snapshots=0
+G g=19 seed=9300019 decks=38,39 p1=HERO_03 p2=HERO_03 result=p1 turns=15 decisions=59 fallbacks=0 snapshots=0
+G g=20 seed=9300020 decks=40,41 p1=HERO_03 p2=HERO_03 result=p2 turns=20 decisions=88 fallbacks=0 snapshots=0
+G g=21 seed=9300021 decks=42,43 p1=HERO_02 p2=HERO_02 result=p1 turns=25 decisions=111 fallbacks=0 snapshots=0
+G g=22 seed=9300022 decks=44,45 p1=HERO_02 p2=HERO_02 result=p2 turns=8 decisions=24 fallbacks=0 snapshots=0
+G g=23 seed=9300023 decks=46,47 p1=HERO_02 p2=HERO_02 result=p2 turns=16 decisions=55 fallbacks=0 snapshots=0
+G g=24 seed=9300024 decks=48,49 p1=HERO_07 p2=HERO_07 result=p2 turns=20 decisions=82 fallbacks=0 snapshots=0
+G g=25 seed=9300025 decks=50,51 p1=HERO_07 p2=HERO_07 result=p1 turns=25 decisions=86 fallbacks=0 snapshots=0
+G g=26 seed=9300026 decks=52,53 p1=HERO_07 p2=HERO_07 result=p2 turns=18 decisions=69 fallbacks=0 snapshots=0
+G g=27 seed=9300027 decks=54,55 p1=HERO_10 p2=HERO_10 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=0
+G g=28 seed=9300028 decks=56,57 p1=HERO_11 p2=HERO_11 result=p2 turns=18 decisions=69 fallbacks=0 snapshots=0
+C card=ICC_018 decks=4 drawn=3 played=3
+C card=ICC_019 decks=4 drawn=3 played=3
+C card=ICC_021 decks=4 drawn=2 played=2
+C card=ICC_023 decks=4 drawn=4 played=5
+C card=ICC_025 decks=4 drawn=4 played=3
+C card=ICC_026 decks=4 drawn=3 played=3
+C card=ICC_027 decks=4 drawn=2 played=2
+C card=ICC_028 decks=4 drawn=3 played=5
+C card=ICC_029 decks=4 drawn=3 played=4
+C card=ICC_031 decks=4 drawn=3 played=4
+C card=ICC_032 decks=4 drawn=2 played=0
+C card=ICC_034 decks=4 drawn=3 played=5
+C card=ICC_038 decks=4 drawn=4 played=5
+C card=ICC_039 decks=4 drawn=2 played=1
+C card=ICC_041 decks=4 drawn=3 played=1
+C card=ICC_047 decks=4 drawn=3 played=5
+C card=ICC_049 decks=4 drawn=4 played=5
+C card=ICC_050 decks=4 drawn=3 played=0
+C card=ICC_051 decks=4 drawn=4 played=7
+C card=ICC_052 decks=4 drawn=3 played=0
+C card=ICC_054 decks=4 drawn=4 played=8
+C card=ICC_055 decks=4 drawn=3 played=5
+C card=ICC_056 decks=4 drawn=2 played=2
+C card=ICC_058 decks=4 drawn=3 played=3
+C card=ICC_062 decks=4 drawn=2 played=2
+C card=ICC_064 decks=4 drawn=4 played=6
+C card=ICC_065 decks=4 drawn=3 played=5
+C card=ICC_067 decks=4 drawn=4 played=5
+C card=ICC_068 decks=4 drawn=4 played=4
+C card=ICC_069 decks=4 drawn=4 played=6
+C card=ICC_071 decks=4 drawn=3 played=1
+C card=ICC_075 decks=4 drawn=2 played=3
+C card=ICC_078 decks=4 drawn=1 played=1
+C card=ICC_079 decks=4 drawn=3 played=5
+C card=ICC_081 decks=4 drawn=3 played=4
+C card=ICC_082 decks=4 drawn=4 played=2
+C card=ICC_083 decks=4 drawn=4 played=5
+C card=ICC_085 decks=4 drawn=4 played=5
+C card=ICC_086 decks=4 drawn=4 played=0
+C card=ICC_088 decks=4 drawn=3 played=1
+C card=ICC_089 decks=4 drawn=2 played=2
+C card=ICC_090 decks=4 drawn=3 played=1
+C card=ICC_091 decks=4 drawn=4 played=5
+C card=ICC_092 decks=4 drawn=4 played=4
+C card=ICC_093 decks=4 drawn=3 played=4
+C card=ICC_094 decks=4 drawn=3 played=4
+C card=ICC_096 decks=4 drawn=3 played=2
+C card=ICC_097 decks=4 drawn=4 played=4
+C card=ICC_098 decks=4 drawn=2 played=3
+C card=ICC_099 decks=4 drawn=3 played=1
+C card=ICC_200 decks=4 drawn=4 played=3
+C card=ICC_201 decks=4 drawn=3 played=3
+C card=ICC_204 decks=4 drawn=1 played=1
+C card=ICC_206 decks=4 drawn=4 played=0
+C card=ICC_207 decks=4 drawn=1 played=0
+C card=ICC_210 decks=4 drawn=3 played=3
+C card=ICC_212 decks=4 drawn=2 played=1
+C card=ICC_213 decks=4 drawn=3 played=0
+C card=ICC_214 decks=4 drawn=3 played=0
+C card=ICC_215 decks=4 drawn=1 played=0
+C card=ICC_218 decks=4 drawn=3 played=5
+C card=ICC_220 decks=4 drawn=4 played=6
+C card=ICC_221 decks=4 drawn=3 played=4
+C card=ICC_233 decks=4 drawn=3 played=2
+C card=ICC_235 decks=4 drawn=2 played=2
+C card=ICC_236 decks=4 drawn=3 played=3
+C card=ICC_238 decks=4 drawn=3 played=3
+C card=ICC_240 decks=4 drawn=3 played=4
+C card=ICC_243 decks=4 drawn=2 played=1
+C card=ICC_244 decks=4 drawn=4 played=3
+C card=ICC_245 decks=4 drawn=3 played=1
+C card=ICC_252 decks=4 drawn=2 played=3
+C card=ICC_257 decks=4 drawn=2 played=6
+C card=ICC_281 decks=4 drawn=4 played=3
+C card=ICC_289 decks=4 drawn=2 played=1
+C card=ICC_314 decks=4 drawn=1 played=1
+C card=ICC_405 decks=4 drawn=1 played=1
+C card=ICC_407 decks=4 drawn=3 played=6
+C card=ICC_408 decks=4 drawn=3 played=4
+C card=ICC_415 decks=4 drawn=1 played=1
+C card=ICC_419 decks=4 drawn=3 played=4
+C card=ICC_450 decks=4 drawn=3 played=4
+C card=ICC_466 decks=4 drawn=2 played=3
+C card=ICC_467 decks=4 drawn=4 played=4
+C card=ICC_468 decks=4 drawn=2 played=4
+C card=ICC_469 decks=4 drawn=3 played=0
+C card=ICC_481 decks=4 drawn=3 played=2
+C card=ICC_700 decks=4 drawn=2 played=2
+C card=ICC_701 decks=4 drawn=3 played=2
+C card=ICC_702 decks=4 drawn=1 played=1
+C card=ICC_705 decks=4 drawn=3 played=3
+C card=ICC_706 decks=4 drawn=2 played=3
+C card=ICC_801 decks=4 drawn=4 played=5
+C card=ICC_802 decks=4 drawn=1 played=0
+C card=ICC_807 decks=4 drawn=4 played=5
+C card=ICC_808 decks=4 drawn=4 played=7
+C card=ICC_809 decks=4 drawn=1 played=1
+C card=ICC_810 decks=4 drawn=3 played=3
+C card=ICC_811 decks=4 drawn=1 played=1
+C card=ICC_812 decks=4 drawn=3 played=0
+C card=ICC_820 decks=4 drawn=2 played=2
+C card=ICC_823 decks=4 drawn=4 played=2
+C card=ICC_825 decks=4 drawn=3 played=1
+C card=ICC_827 decks=4 drawn=4 played=0
+C card=ICC_828 decks=4 drawn=3 played=2
+C card=ICC_829 decks=4 drawn=2 played=0
+C card=ICC_830 decks=4 drawn=2 played=0
+C card=ICC_831 decks=4 drawn=1 played=1
+C card=ICC_832 decks=4 drawn=2 played=2
+C card=ICC_833 decks=4 drawn=3 played=2
+C card=ICC_834 decks=4 drawn=3 played=3
+C card=ICC_835 decks=4 drawn=3 played=2
+C card=ICC_836 decks=4 drawn=1 played=1
+C card=ICC_837 decks=4 drawn=4 played=5
+C card=ICC_838 decks=4 drawn=1 played=1
+C card=ICC_841 decks=4 drawn=2 played=0
+C card=ICC_849 decks=4 drawn=2 played=0
+C card=ICC_850 decks=4 drawn=2 played=2
+C card=ICC_851 decks=4 drawn=2 played=2
+C card=ICC_852 decks=4 drawn=3 played=3
+C card=ICC_853 decks=4 drawn=1 played=1
+C card=ICC_854 decks=4 drawn=2 played=0
+C card=ICC_855 decks=4 drawn=3 played=3
+C card=ICC_856 decks=4 drawn=3 played=0
+C card=ICC_858 decks=4 drawn=4 played=3
+C card=ICC_900 decks=4 drawn=2 played=2
+C card=ICC_901 decks=4 drawn=3 played=4
+C card=ICC_902 decks=4 drawn=3 played=3
+C card=ICC_903 decks=4 drawn=4 played=6
+C card=ICC_904 decks=4 drawn=2 played=2
+C card=ICC_905 decks=4 drawn=4 played=2
+C card=ICC_910 decks=4 drawn=3 played=1
+C card=ICC_911 decks=4 drawn=3 played=3
+C card=ICC_912 decks=4 drawn=3 played=4
+C card=ICC_913 decks=4 drawn=2 played=0
+S set=ICECROWN cards=135 unplayed=20 games=29 faults=0 fallbacks=0 swallowed=0 snapshots=9 snapfail=0 poolsha=e0bdfd73bb817f7c3b9d74ca63e900692235b3445e2e9cd9164c7667b7e4f7cc

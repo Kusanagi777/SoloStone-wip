@@ -1,0 +1,10 @@
+G g=0 seed=9312000 card=FP1_010 p1=HERO_08 p2=HERO_05 result=p2 turns=18 decisions=73 fallbacks=0 snapshots=0
+G g=1 seed=9312001 card=FP1_010 p1=HERO_04 p2=HERO_03 result=p1 turns=17 decisions=70 fallbacks=0 snapshots=0
+G g=2 seed=9312002 card=FP1_010 p1=HERO_09 p2=HERO_02 result=p2 turns=30 decisions=141 fallbacks=0 snapshots=0
+G g=3 seed=9312003 card=FP1_010 p1=HERO_01 p2=HERO_07 result=p1 turns=13 decisions=36 fallbacks=0 snapshots=0
+G g=4 seed=9312004 card=FP1_010 p1=HERO_06 p2=HERO_10 result=p2 turns=28 decisions=124 fallbacks=0 snapshots=0
+G g=5 seed=9312005 card=FP1_010 p1=HERO_05 p2=HERO_11 result=p2 turns=18 decisions=77 fallbacks=0 snapshots=0
+G g=6 seed=9312006 card=FP1_010 p1=HERO_03 p2=HERO_08 result=p2 turns=20 decisions=77 fallbacks=0 snapshots=0
+G g=7 seed=9312007 card=FP1_010 p1=HERO_02 p2=HERO_04 result=p2 turns=18 decisions=84 fallbacks=0 snapshots=0
+C card=FP1_010 decks=8 drawn=8 played=4
+S set=NAXX cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=2d19ede439cdaaa83b574461bda862a7f2b44f2657b2f718d91da3b18514dd66

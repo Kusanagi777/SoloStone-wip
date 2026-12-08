@@ -77,6 +77,8 @@
 #                        snapfail=0 and run 1 = run 2:
 #                        bp.sh wildset <SET> <k>             every card of the set (wildset-<SET>[-f<FROM>][-n<N>][-s<SEED_BASE>])
 #                        bp.sh wildcard <SET> <id,id> <k>    the named cards in the opening hand, GAMES games each (wildcard-<SET>)
+#                        records (owner answer X4): baseline/bp/bp-wildset-<SET>-a.txt and bp-wildcard-<SET>-s<seed>-a.txt;
+#                        each wildcard round's cards and GAMES: baseline/bp/wild-exposure-rounds.txt
 #   bp.sh same <name>    compare the two logs of a one-run-per-call mode (a vs b, and vs the baseline)
 # A harness that overflows its stack does not exit: every run is wrapped in `timeout` (exit 124 = stopped by it; LIMIT=<s>).
 . "$(dirname "$0")/../lib/env.sh"

@@ -1,0 +1,10 @@
+G g=0 seed=9313000 card=OG_120 p1=HERO_08 p2=HERO_05 result=p1 turns=19 decisions=73 fallbacks=0 snapshots=0
+G g=1 seed=9313001 card=OG_120 p1=HERO_08 p2=HERO_03 result=p2 turns=20 decisions=80 fallbacks=0 snapshots=0
+G g=2 seed=9313002 card=OG_120 p1=HERO_08 p2=HERO_02 result=p1 turns=23 decisions=97 fallbacks=0 snapshots=0
+G g=3 seed=9313003 card=OG_120 p1=HERO_08 p2=HERO_07 result=p1 turns=11 decisions=37 fallbacks=0 snapshots=1
+G g=4 seed=9313004 card=OG_120 p1=HERO_08 p2=HERO_10 result=p1 turns=41 decisions=164 fallbacks=0 snapshots=0
+G g=5 seed=9313005 card=OG_120 p1=HERO_08 p2=HERO_11 result=p1 turns=21 decisions=84 fallbacks=0 snapshots=0
+G g=6 seed=9313006 card=OG_120 p1=HERO_08 p2=HERO_08 result=p2 turns=16 decisions=58 fallbacks=0 snapshots=0
+G g=7 seed=9313007 card=OG_120 p1=HERO_08 p2=HERO_04 result=p1 turns=17 decisions=79 fallbacks=0 snapshots=0
+C card=OG_120 decks=8 drawn=8 played=1
+S set=OG cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=1 snapfail=0 poolsha=9c15ea40e49f400e73d94826d6e89f137daa164d725e9b1089b0103dda10b88c

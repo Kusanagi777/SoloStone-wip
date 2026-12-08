@@ -1,0 +1,51 @@
+G g=0 seed=9311000 card=UNG_086 p1=HERO_06 p2=HERO_05 result=p2 turns=14 decisions=56 fallbacks=0 snapshots=0
+G g=1 seed=9311001 card=UNG_086 p1=HERO_06 p2=HERO_03 result=p2 turns=18 decisions=69 fallbacks=0 snapshots=0
+G g=2 seed=9311002 card=UNG_086 p1=HERO_06 p2=HERO_02 result=p2 turns=26 decisions=116 fallbacks=0 snapshots=0
+G g=3 seed=9311003 card=UNG_086 p1=HERO_06 p2=HERO_07 result=p1 turns=13 decisions=39 fallbacks=0 snapshots=0
+G g=4 seed=9311004 card=UNG_109 p1=HERO_06 p2=HERO_10 result=p2 turns=32 decisions=144 fallbacks=0 snapshots=2
+G g=5 seed=9311005 card=UNG_109 p1=HERO_06 p2=HERO_11 result=p2 turns=14 decisions=58 fallbacks=0 snapshots=1
+G g=6 seed=9311006 card=UNG_109 p1=HERO_06 p2=HERO_08 result=p2 turns=16 decisions=64 fallbacks=0 snapshots=1
+G g=7 seed=9311007 card=UNG_109 p1=HERO_06 p2=HERO_04 result=p1 turns=17 decisions=84 fallbacks=0 snapshots=1
+G g=8 seed=9311008 card=UNG_813 p1=HERO_09 p2=HERO_09 result=p1 turns=25 decisions=111 fallbacks=0 snapshots=0
+G g=9 seed=9311009 card=UNG_813 p1=HERO_01 p2=HERO_01 result=p2 turns=14 decisions=51 fallbacks=0 snapshots=0
+G g=10 seed=9311010 card=UNG_813 p1=HERO_06 p2=HERO_06 result=p2 turns=14 decisions=53 fallbacks=0 snapshots=0
+G g=11 seed=9311011 card=UNG_813 p1=HERO_05 p2=HERO_05 result=p1 turns=17 decisions=70 fallbacks=0 snapshots=0
+G g=12 seed=9311012 card=UNG_848 p1=HERO_01 p2=HERO_03 result=p2 turns=14 decisions=52 fallbacks=0 snapshots=0
+G g=13 seed=9311013 card=UNG_848 p1=HERO_06 p2=HERO_02 result=p1 turns=15 decisions=59 fallbacks=0 snapshots=0
+G g=14 seed=9311014 card=UNG_848 p1=HERO_05 p2=HERO_07 result=p2 turns=12 decisions=55 fallbacks=0 snapshots=0
+G g=15 seed=9311015 card=UNG_848 p1=HERO_03 p2=HERO_10 result=p2 turns=26 decisions=110 fallbacks=0 snapshots=0
+G g=16 seed=9311016 card=UNG_851 p1=HERO_06 p2=HERO_11 result=p2 turns=14 decisions=55 fallbacks=0 snapshots=0
+G g=17 seed=9311017 card=UNG_851 p1=HERO_05 p2=HERO_08 result=p2 turns=20 decisions=69 fallbacks=0 snapshots=0
+G g=18 seed=9311018 card=UNG_851 p1=HERO_03 p2=HERO_04 result=p1 turns=17 decisions=70 fallbacks=0 snapshots=0
+G g=19 seed=9311019 card=UNG_851 p1=HERO_02 p2=HERO_09 result=p2 turns=18 decisions=74 fallbacks=0 snapshots=0
+G g=20 seed=9311020 card=UNG_852 p1=HERO_06 p2=HERO_01 result=p1 turns=23 decisions=95 fallbacks=0 snapshots=0
+G g=21 seed=9311021 card=UNG_852 p1=HERO_06 p2=HERO_06 result=p2 turns=18 decisions=81 fallbacks=0 snapshots=0
+G g=22 seed=9311022 card=UNG_852 p1=HERO_06 p2=HERO_05 result=p1 turns=19 decisions=78 fallbacks=0 snapshots=0
+G g=23 seed=9311023 card=UNG_852 p1=HERO_06 p2=HERO_03 result=p1 turns=19 decisions=81 fallbacks=0 snapshots=0
+G g=24 seed=9311024 card=UNG_900 p1=HERO_03 p2=HERO_02 result=p2 turns=22 decisions=81 fallbacks=0 snapshots=0
+G g=25 seed=9311025 card=UNG_900 p1=HERO_02 p2=HERO_07 result=p1 turns=15 decisions=57 fallbacks=0 snapshots=0
+G g=26 seed=9311026 card=UNG_900 p1=HERO_07 p2=HERO_10 result=p1 turns=11 decisions=44 fallbacks=0 snapshots=0
+G g=27 seed=9311027 card=UNG_900 p1=HERO_10 p2=HERO_11 result=p1 turns=19 decisions=76 fallbacks=0 snapshots=0
+G g=28 seed=9311028 card=UNG_907 p1=HERO_02 p2=HERO_08 result=p2 turns=16 decisions=65 fallbacks=0 snapshots=0
+G g=29 seed=9311029 card=UNG_907 p1=HERO_07 p2=HERO_04 result=p2 turns=20 decisions=77 fallbacks=0 snapshots=0
+G g=30 seed=9311030 card=UNG_907 p1=HERO_10 p2=HERO_09 result=p1 turns=21 decisions=93 fallbacks=0 snapshots=0
+G g=31 seed=9311031 card=UNG_907 p1=HERO_11 p2=HERO_01 result=p2 turns=20 decisions=81 fallbacks=0 snapshots=0
+G g=32 seed=9311032 card=UNG_950 p1=HERO_04 p2=HERO_06 result=p2 turns=20 decisions=83 fallbacks=0 snapshots=0
+G g=33 seed=9311033 card=UNG_950 p1=HERO_04 p2=HERO_05 result=p2 turns=12 decisions=44 fallbacks=0 snapshots=0
+G g=34 seed=9311034 card=UNG_950 p1=HERO_04 p2=HERO_03 result=p2 turns=12 decisions=45 fallbacks=0 snapshots=0
+G g=35 seed=9311035 card=UNG_950 p1=HERO_04 p2=HERO_02 result=p1 turns=15 decisions=64 fallbacks=0 snapshots=0
+G g=36 seed=9311036 card=UNG_952 p1=HERO_04 p2=HERO_07 result=p1 turns=15 decisions=54 fallbacks=0 snapshots=0
+G g=37 seed=9311037 card=UNG_952 p1=HERO_04 p2=HERO_10 result=p1 turns=19 decisions=77 fallbacks=0 snapshots=0
+G g=38 seed=9311038 card=UNG_952 p1=HERO_04 p2=HERO_11 result=p1 turns=17 decisions=61 fallbacks=0 snapshots=0
+G g=39 seed=9311039 card=UNG_952 p1=HERO_04 p2=HERO_08 result=p1 turns=21 decisions=79 fallbacks=0 snapshots=0
+C card=UNG_086 decks=4 drawn=4 played=2
+C card=UNG_109 decks=4 drawn=4 played=6
+C card=UNG_813 decks=4 drawn=4 played=3
+C card=UNG_848 decks=4 drawn=4 played=2
+C card=UNG_851 decks=4 drawn=4 played=3
+C card=UNG_852 decks=4 drawn=4 played=1
+C card=UNG_900 decks=4 drawn=4 played=1
+C card=UNG_907 decks=4 drawn=4 played=3
+C card=UNG_950 decks=4 drawn=4 played=2
+C card=UNG_952 decks=4 drawn=4 played=8
+S set=UNGORO cards=10 unplayed=0 games=40 faults=0 fallbacks=0 swallowed=0 snapshots=5 snapfail=0 poolsha=66c05f3ea125f8cbb3d8c69546bb9b2d9ff0e9c08e02c712d1e4b59d584f42af

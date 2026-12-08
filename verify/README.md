@@ -119,8 +119,11 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
 - `baseline/hall.txt`: unchanged (wave 3). 16 harnesses differ from it since the merge (the 37.0 card rows and three
   upstream rules: the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target); it is
   re-recorded once the owner confirms those rules.
-- The Wild exposure harness `wild/c-wild-exposure` (build entry 104; Wild plan Task W0.8) has no record: it is built only,
-  like the other fair-AI harnesses, and each run is checked against the pass rule, not a baseline. `bp.sh wildset <SET> 1`,
+- The Wild exposure harness `wild/c-wild-exposure` (build entry 104; Wild plan Task W0.8) is built only, like the other
+  fair-AI harnesses, and each run is checked against the pass rule. Since 2026-12-08 (owner answer X4) its results also
+  have a record: `baseline/bp/bp-wildset-<SET>-a.txt` for the nine W1 sets and HOF, and `bp-wildcard-<SET>-s<seed>-a.txt`
+  for each wildcard round (the round's cards and `GAMES` are in `baseline/bp/wild-exposure-rounds.txt`), all from the
+  head of `wip/wild` after the W1 close-out; `bp.sh same` compares a run with them. `bp.sh wildset <SET> 1`,
   `... 2`, then `bp.sh same wildset-<SET>` (and `bp.sh wildcard <SET> <id,id> <k>` for a card no deck played). Pass:
   the last line `S set=... unplayed=0 games=... faults=0 fallbacks=0 swallowed=0 snapshots=... snapfail=0 poolsha=...`,
   run 1 = run 2, and the set's fair-pack groups. Self-check on 2026-12-08, Hall of Fame: `cards=23 unplayed=0 games=16
