@@ -68,10 +68,10 @@ PASS K1 a plain Kingsbane that lost 1 Durability is shuffled back as a 1/3 with 
 NOTE K: the buffed Kingsbane before it breaks: 2/2 damage 2, enchantments NEW1_024o
 PASS K2 Captain Greenskin's +1/+1 is kept: the copy is a 2/4 with no damage (it lost 2 before)  (2/4 dmg 0 ench )
 PASS K3 the copy equipped again is a 2/4, and stays a 2/4 over three trips (the enchantment is counted once)  (2,4,2,4,2,4)
-NOTE G: 340 games (339 ended), 4741 cards made during play, 1345 distinct; 1436 made by the setup (not the plan's); with no script: 9: AT_132_SHAMANa,AT_132_SHAMANb,AT_132_SHAMANc,AT_132_SHAMANd,BOT_218t,LOOTA_BOSS_15h,LOOTA_BOSS_32h,ULDA_BOSS_37h2,ULDA_BOSS_38h2
-NOTE G games digest 181FC93B41A43B11, made-card digest 067505D8FF6C0DD4
+NOTE G: 340 games (339 ended), 4721 cards made during play, 1344 distinct; 1436 made by the setup (not the plan's); with no script: 9: AT_132_SHAMANa,AT_132_SHAMANb,AT_132_SHAMANc,AT_132_SHAMANd,BOT_218t,LOOTA_BOSS_15h,LOOTA_BOSS_32h,ULDA_BOSS_37h2,ULDA_BOSS_38h2
+NOTE G games digest D6FBC7B4AF75B914, made-card digest 0E3AF0E07A65C64F
 PASS G1 340 seeded run games are played (v4 defaults, every loadout in turn, encounter bosses), no fault  (340 games, 0 faults)
-PASS G2 the games make many cards during play (the check below has something to see)  (4741 / 1345)
+PASS G2 the games make many cards during play (the check below has something to see)  (4721 / 1344)
 PASS G3 0 unscripted cards are generated in the 340 games (during play and by the setup)  (0)
 NOTE W0 AT_035t SPELL 'Nerubian Ambush!' castswhendrawn 1 summonedwhendrawn 0 topdeck 0 | <b>Casts When Drawn</b> Summon a 4/4 Nerubian for your opponent.
 NOTE W0 AT_130 MINION 'Sea Reaver' castswhendrawn 1 summonedwhendrawn 0 topdeck 0 | When you draw this, deal 1 damage to your minions.
