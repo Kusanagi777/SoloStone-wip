@@ -1,0 +1,2909 @@
+{
+  "schemaVersion": 1,
+  "adventure": "TRL",
+  "adventureDbId": 432,
+  "modeId": 5,
+  "adventureDataId": 1168,
+  "bossCardBack": 153,
+  "identitySource": "client-1168",
+  "classes": [
+    {
+      "class": "DRUID",
+      "tagClass": 2,
+      "hero": "TRLA_209h_Druid",
+      "power": "CS2_017",
+      "upgradedPower": "AT_132_DRUID",
+      "guestHero": 16,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "HUNTER",
+      "tagClass": 3,
+      "hero": "TRLA_209h_Hunter",
+      "power": "DS1h_292",
+      "upgradedPower": "AT_132_HUNTER",
+      "guestHero": 17,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "MAGE",
+      "tagClass": 4,
+      "hero": "TRLA_209h_Mage",
+      "power": "CS2_034",
+      "upgradedPower": "AT_132_MAGE",
+      "guestHero": 15,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "PALADIN",
+      "tagClass": 5,
+      "hero": "TRLA_209h_Paladin",
+      "power": "CS2_101",
+      "upgradedPower": "AT_132_PALADIN",
+      "guestHero": 18,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "PRIEST",
+      "tagClass": 6,
+      "hero": "TRLA_209h_Priest",
+      "power": "CS1h_001",
+      "upgradedPower": "AT_132_PRIEST",
+      "guestHero": 19,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "ROGUE",
+      "tagClass": 7,
+      "hero": "TRLA_209h_Rogue",
+      "power": "CS2_083b",
+      "upgradedPower": "AT_132_ROGUE",
+      "guestHero": 20,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "SHAMAN",
+      "tagClass": 8,
+      "hero": "TRLA_209h_Shaman",
+      "power": "CS2_049",
+      "upgradedPower": "AT_132_SHAMAN",
+      "guestHero": 22,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "WARLOCK",
+      "tagClass": 9,
+      "hero": "TRLA_209h_Warlock",
+      "power": "CS2_056",
+      "upgradedPower": "AT_132_WARLOCK",
+      "guestHero": 23,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    },
+    {
+      "class": "WARRIOR",
+      "tagClass": 10,
+      "hero": "TRLA_209h_Warrior",
+      "power": "CS2_102",
+      "upgradedPower": "AT_132_WARRIOR",
+      "guestHero": 21,
+      "starter": [],
+      "source": "w-rumble-run",
+      "tagClassSource": "client-ordered-classes",
+      "heroSource": "client-guest-heroes",
+      "guestHeroSource": "client-guest-heroes",
+      "powerSource": "owner-q7",
+      "upgradedPowerSource": "owner-q7",
+      "starterSource": "client-1168"
+    }
+  ],
+  "shrines": [
+    {
+      "id": "TRLA_116",
+      "class": "DRUID",
+      "tier": "low",
+      "name": "Bonds of Balance",
+      "starterDeckId": 2044,
+      "starter": [
+        "AT_039",
+        "CS2_005",
+        "EX1_160",
+        "EX1_570",
+        "ICC_079",
+        "KAR_300",
+        "TRL_240",
+        "TRL_243",
+        "TRL_407",
+        "TRL_507"
+      ],
+      "source": "w-loti",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_115",
+      "class": "DRUID",
+      "tier": "med",
+      "name": "Gonk's Mark",
+      "starterDeckId": 2045,
+      "starter": [
+        "CS2_012",
+        "CS2_131",
+        "CS2_172",
+        "EX1_160",
+        "GIL_663",
+        "KAR_300",
+        "LOE_050",
+        "LOOT_117",
+        "OG_249",
+        "TRL_521"
+      ],
+      "source": "w-loti",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_112",
+      "class": "DRUID",
+      "tier": "high",
+      "name": "Gonk's Armament",
+      "starterDeckId": 2046,
+      "starter": [
+        "AT_082",
+        "EX1_154",
+        "GIL_637",
+        "GVG_032",
+        "LOOT_048",
+        "LOOT_051",
+        "OG_051",
+        "TRL_010",
+        "TRL_407",
+        "TRL_535"
+      ],
+      "source": "w-loti",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_163",
+      "class": "HUNTER",
+      "tier": "low",
+      "name": "Halazzi's Guise",
+      "starterDeckId": 2048,
+      "starter": [
+        "CFM_316",
+        "CS2_119",
+        "CS2_127",
+        "EX1_162",
+        "EX1_539",
+        "FP1_011",
+        "TRL_347",
+        "TRL_348",
+        "TRL_405",
+        "UNG_912"
+      ],
+      "source": "w-zuljin",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_162",
+      "class": "HUNTER",
+      "tier": "med",
+      "name": "Halazzi's Hunt",
+      "starterDeckId": 2047,
+      "starter": [
+        "CFM_315",
+        "CS2_084",
+        "DS1_070",
+        "EX1_162",
+        "EX1_531",
+        "EX1_534",
+        "GVG_043",
+        "LOOT_078",
+        "NEW1_031",
+        "TRL_348"
+      ],
+      "source": "w-zuljin",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_110",
+      "class": "HUNTER",
+      "tier": "high",
+      "name": "Halazzi's Trap",
+      "starterDeckId": 2049,
+      "starter": [
+        "BOT_402",
+        "BRM_013",
+        "CFM_669",
+        "CS2_084",
+        "DS1_185",
+        "EX1_610",
+        "LOOT_222",
+        "NEW1_031",
+        "TRL_347",
+        "TRL_349"
+      ],
+      "source": "w-zuljin",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_128",
+      "class": "MAGE",
+      "tier": "low",
+      "name": "Jan'alai's Flame",
+      "starterDeckId": 2051,
+      "starter": [
+        "AT_003",
+        "AT_004",
+        "AT_006",
+        "AT_083",
+        "AT_094",
+        "CS2_029",
+        "GIL_147",
+        "GIL_561",
+        "ICC_092",
+        "UNG_084"
+      ],
+      "source": "w-malacrass",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_108",
+      "class": "MAGE",
+      "tier": "med",
+      "name": "Jan'alai's Mantle",
+      "starterDeckId": 2052,
+      "starter": [
+        "AT_007",
+        "AT_097",
+        "BOT_413",
+        "CFM_619",
+        "CS2_025",
+        "ICC_069",
+        "KAR_009",
+        "LOOT_101",
+        "TRL_317",
+        "UNG_846"
+      ],
+      "source": "w-malacrass",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_129",
+      "class": "MAGE",
+      "tier": "high",
+      "name": "Jan'alai's Progeny",
+      "starterDeckId": 2050,
+      "starter": [
+        "CFM_021",
+        "CS2_024",
+        "CS2_033",
+        "EX1_275",
+        "EX1_283",
+        "GVG_002",
+        "ICC_855",
+        "KAR_036",
+        "TRL_533",
+        "UNG_818"
+      ],
+      "source": "w-malacrass",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_138",
+      "class": "PALADIN",
+      "tier": "low",
+      "name": "Shirvallah's Grace",
+      "starterDeckId": 2053,
+      "starter": [
+        "AT_074",
+        "CS2_092",
+        "CS2_097",
+        "EX1_008",
+        "EX1_371",
+        "LOOT_088",
+        "OG_223",
+        "TRL_307",
+        "TRL_509",
+        "UNG_953"
+      ],
+      "source": "w-thekal",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_137",
+      "class": "PALADIN",
+      "tier": "med",
+      "name": "Shirvallah's Vengeance",
+      "starterDeckId": 2055,
+      "starter": [
+        "BOT_447",
+        "CS2_097",
+        "EX1_082",
+        "GVG_057",
+        "GVG_090",
+        "ICC_700",
+        "ICC_820",
+        "LOOT_398",
+        "TRL_307",
+        "TRL_543"
+      ],
+      "source": "w-thekal",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_105",
+      "class": "PALADIN",
+      "tier": "high",
+      "name": "Shirvallah's Protection",
+      "starterDeckId": 2054,
+      "starter": [
+        "AT_105",
+        "CFM_753",
+        "CFM_759",
+        "CS2_131",
+        "CS2_189",
+        "GIL_685",
+        "OG_223",
+        "TRL_304",
+        "TRL_514",
+        "TRL_517"
+      ],
+      "source": "w-thekal",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_146",
+      "class": "PRIEST",
+      "tier": "low",
+      "name": "Bwonsamdi's Tome",
+      "starterDeckId": 2058,
+      "starter": [
+        "CS2_004",
+        "EX1_345",
+        "GVG_082",
+        "ICC_802",
+        "KAR_036",
+        "LOOT_353",
+        "LOOT_534",
+        "NEW1_020",
+        "TRL_131",
+        "TRL_509"
+      ],
+      "source": "w-talanji",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_147",
+      "class": "PRIEST",
+      "tier": "med",
+      "name": "Bwonsamdi's Covenant",
+      "starterDeckId": 2056,
+      "starter": [
+        "AT_055",
+        "AT_105",
+        "CFM_659",
+        "CS2_117",
+        "CS2_181",
+        "EX1_011",
+        "EX1_621",
+        "GVG_012",
+        "TRL_128",
+        "TRL_407"
+      ],
+      "source": "w-talanji",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_114",
+      "class": "PRIEST",
+      "tier": "high",
+      "name": "Bwonsamdi's Sanctum",
+      "starterDeckId": 2057,
+      "starter": [
+        "BOT_509",
+        "CFM_120",
+        "EX1_556",
+        "ICC_098",
+        "ICC_702",
+        "ICC_802",
+        "LOE_006",
+        "OG_335",
+        "UNG_032",
+        "UNG_037"
+      ],
+      "source": "w-talanji",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_106",
+      "class": "ROGUE",
+      "tier": "low",
+      "name": "Bottled Terror",
+      "starterDeckId": 2043,
+      "starter": [
+        "AT_029",
+        "CFM_694",
+        "CS2_073",
+        "CS2_146",
+        "CS2_188",
+        "EX1_131",
+        "GIL_534",
+        "GVG_075",
+        "NEW1_016",
+        "TRL_507"
+      ],
+      "source": "w-hooktusk",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_186",
+      "class": "ROGUE",
+      "tier": "med",
+      "name": "Treasure from Below",
+      "starterDeckId": 2059,
+      "starter": [
+        "AT_030",
+        "CFM_325",
+        "CFM_630",
+        "CS2_072",
+        "CS2_146",
+        "EX1_126",
+        "EX1_128",
+        "EX1_145",
+        "NEW1_018",
+        "UNG_061"
+      ],
+      "source": "w-hooktusk",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_187",
+      "class": "ROGUE",
+      "tier": "high",
+      "name": "Pirate's Mark",
+      "starterDeckId": 2060,
+      "starter": [
+        "BOT_087",
+        "CFM_630",
+        "CS2_072",
+        "CS2_075",
+        "CS2_142",
+        "EX1_126",
+        "EX1_129",
+        "KAR_036",
+        "LOE_012",
+        "TRL_312"
+      ],
+      "source": "w-hooktusk",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_155",
+      "class": "SHAMAN",
+      "tier": "low",
+      "name": "Krag'wa's Grace",
+      "starterDeckId": 2061,
+      "starter": [
+        "BRM_011",
+        "CFM_310",
+        "CS2_053",
+        "EX1_055",
+        "EX1_248",
+        "GVG_038",
+        "KAR_073",
+        "TRL_351",
+        "TRL_509",
+        "TRL_522"
+      ],
+      "source": "w-zentimo",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_109",
+      "class": "SHAMAN",
+      "tier": "med",
+      "name": "Krag'wa's Lure",
+      "starterDeckId": 2062,
+      "starter": [
+        "BRM_012",
+        "CFM_061",
+        "CS2_168",
+        "EX1_247",
+        "EX1_251",
+        "EX1_258",
+        "EX1_259",
+        "ICC_220",
+        "LOE_046",
+        "UNG_928"
+      ],
+      "source": "w-zentimo",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_154",
+      "class": "SHAMAN",
+      "tier": "high",
+      "name": "Tribute from the Tides",
+      "starterDeckId": 2063,
+      "starter": [
+        "CS2_042",
+        "EX1_259",
+        "GIL_836",
+        "ICC_466",
+        "OG_156",
+        "TRL_012",
+        "TRL_514",
+        "UNG_803",
+        "UNG_809",
+        "UNG_938"
+      ],
+      "source": "w-zentimo",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_113",
+      "class": "WARLOCK",
+      "tier": "low",
+      "name": "Blood Pact",
+      "starterDeckId": 2041,
+      "starter": [
+        "CS2_065",
+        "EX1_320",
+        "EX1_596",
+        "GIL_191",
+        "GIL_508",
+        "GVG_018",
+        "GVG_045",
+        "KAR_712",
+        "LOOT_043",
+        "TRL_509"
+      ],
+      "source": "w-jeklik",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_178",
+      "class": "WARLOCK",
+      "tier": "med",
+      "name": "Dark Reliquary",
+      "starterDeckId": 2069,
+      "starter": [
+        "CS2_065",
+        "EX1_306",
+        "EX1_308",
+        "OG_109",
+        "TRL_245",
+        "TRL_247",
+        "TRL_509",
+        "TRL_514",
+        "TRL_551",
+        "UNG_833"
+      ],
+      "source": "w-jeklik",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_179",
+      "class": "WARLOCK",
+      "tier": "high",
+      "name": "Hir'eek's Hunger",
+      "starterDeckId": 2042,
+      "starter": [
+        "BOT_222",
+        "CFM_900",
+        "CS2_062",
+        "EX1_181",
+        "EX1_319",
+        "EX1_597",
+        "GIL_561",
+        "GIL_693",
+        "NEW1_019",
+        "TRL_407"
+      ],
+      "source": "w-jeklik",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_171",
+      "class": "WARRIOR",
+      "tier": "low",
+      "name": "Akali's Horn",
+      "starterDeckId": 2066,
+      "starter": [
+        "CS2_104",
+        "CS2_108",
+        "EX1_393",
+        "EX1_412",
+        "EX1_603",
+        "EX1_607",
+        "GVG_051",
+        "ICC_467",
+        "OG_218",
+        "OG_312"
+      ],
+      "source": "w-voone",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_170",
+      "class": "WARRIOR",
+      "tier": "med",
+      "name": "Akali's War Drum",
+      "starterDeckId": 2067,
+      "starter": [
+        "AT_017",
+        "CS2_106",
+        "GIL_681",
+        "ICC_027",
+        "KAR_062",
+        "LOOT_118",
+        "NEW1_023",
+        "TRL_323",
+        "TRL_362",
+        "TRL_523"
+      ],
+      "source": "w-voone",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    },
+    {
+      "id": "TRLA_104",
+      "class": "WARRIOR",
+      "tier": "high",
+      "name": "Akali's Champion",
+      "starterDeckId": 2065,
+      "starter": [
+        "BOT_059",
+        "CFM_653",
+        "CS2_106",
+        "EX1_402",
+        "ICC_062",
+        "LOOT_367",
+        "TRL_010",
+        "TRL_323",
+        "TRL_407",
+        "TRL_526"
+      ],
+      "source": "w-voone",
+      "starterSource": "client-shrine-decks",
+      "starterDeckIdSource": "client-shrine-decks"
+    }
+  ],
+  "champions": {
+    "WARRIOR": "trl_200_voone",
+    "SHAMAN": "trl_201_zentimo",
+    "ROGUE": "trl_202_hooktusk",
+    "PALADIN": "trl_203_thekal",
+    "HUNTER": "trl_204_zuljin",
+    "DRUID": "trl_205_loti",
+    "WARLOCK": "trl_206_jeklik",
+    "MAGE": "trl_207_malacrass",
+    "PRIEST": "trl_208_talanji",
+    "source": "w-rumble-run"
+  },
+  "health": {
+    "start": 20,
+    "perWin": 5,
+    "source": "w-rumble-run"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 0,
+      "shrineTier": "low",
+      "deckRule": "low-draw",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 2,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 0,
+      "shrineTier": "low",
+      "deckRule": "low-draw",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 3,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 0,
+      "shrineTier": "med",
+      "deckRule": "med-draw",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 4,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 0,
+      "shrineTier": "med",
+      "deckRule": "med-no-round5",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 5,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 0,
+      "shrineTier": "med",
+      "deckRule": "med",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 6,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 0,
+      "shrineTier": "high",
+      "deckRule": "high",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 7,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 1,
+      "shrineTier": "high",
+      "deckRule": "high",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    },
+    {
+      "round": 8,
+      "pool": [
+        "trl_200_voone",
+        "trl_201_zentimo",
+        "trl_202_hooktusk",
+        "trl_203_thekal",
+        "trl_204_zuljin",
+        "trl_205_loti",
+        "trl_206_jeklik",
+        "trl_207_malacrass",
+        "trl_208_talanji"
+      ],
+      "bossManaBonus": 2,
+      "shrineTier": "high",
+      "deckRule": "high",
+      "source": "w-rumble-run",
+      "poolSource": "owner-q2",
+      "bossManaBonusSource": "owner-q7",
+      "deckRuleSource": "owner-q3"
+    }
+  ],
+  "bossDraw": {
+    "weighting": "uniform",
+    "repeats": false,
+    "source": "owner-q2",
+    "repeatsSource": "owner-carried"
+  },
+  "bossHealth": {
+    "rule": "per-round",
+    "rounds": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80
+    ],
+    "source": "w-rumble-run"
+  },
+  "picks": [
+    {
+      "afterRound": 2,
+      "kind": "treasure",
+      "pool": "companions",
+      "source": "oog-visual-guide"
+    },
+    {
+      "afterRound": 4,
+      "kind": "treasure",
+      "pool": "companions",
+      "source": "oog-visual-guide"
+    },
+    {
+      "afterRound": 6,
+      "kind": "passive",
+      "pool": "shrineUpgrades",
+      "source": "oog-visual-guide"
+    }
+  ],
+  "treasureOffer": {
+    "options": 3,
+    "distinct": true,
+    "excludeOwned": false,
+    "source": "owner-q6"
+  },
+  "treasurePools": {
+    "source": "w-rumble-run",
+    "companions": [
+      {
+        "id": "TRLA_121",
+        "card": true,
+        "classes": [
+          "DRUID"
+        ]
+      },
+      {
+        "id": "TRLA_122",
+        "card": true,
+        "classes": [
+          "DRUID"
+        ]
+      },
+      {
+        "id": "TRLA_123",
+        "card": true,
+        "classes": [
+          "DRUID"
+        ]
+      },
+      {
+        "id": "TRLA_124",
+        "card": true,
+        "classes": [
+          "DRUID"
+        ]
+      },
+      {
+        "id": "TRLA_125",
+        "card": true,
+        "classes": [
+          "DRUID"
+        ]
+      },
+      {
+        "id": "TRLA_127",
+        "card": true,
+        "classes": [
+          "DRUID"
+        ]
+      },
+      {
+        "id": "TRLA_164",
+        "card": true,
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "TRLA_165",
+        "card": true,
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "TRLA_166",
+        "card": true,
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "TRLA_167",
+        "card": true,
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "TRLA_168",
+        "card": true,
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "TRLA_169",
+        "card": true,
+        "classes": [
+          "HUNTER"
+        ]
+      },
+      {
+        "id": "TRLA_130",
+        "card": true,
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "TRLA_131",
+        "card": true,
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "TRLA_132",
+        "card": true,
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "TRLA_133",
+        "card": true,
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "TRLA_134",
+        "card": true,
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "TRLA_135",
+        "card": true,
+        "classes": [
+          "MAGE"
+        ]
+      },
+      {
+        "id": "TRLA_139",
+        "card": true,
+        "classes": [
+          "PALADIN"
+        ]
+      },
+      {
+        "id": "TRLA_140",
+        "card": true,
+        "classes": [
+          "PALADIN"
+        ]
+      },
+      {
+        "id": "TRLA_141",
+        "card": true,
+        "classes": [
+          "PALADIN"
+        ]
+      },
+      {
+        "id": "TRLA_142",
+        "card": true,
+        "classes": [
+          "PALADIN"
+        ]
+      },
+      {
+        "id": "TRLA_143",
+        "card": true,
+        "classes": [
+          "PALADIN"
+        ]
+      },
+      {
+        "id": "TRLA_144",
+        "card": true,
+        "classes": [
+          "PALADIN"
+        ]
+      },
+      {
+        "id": "TRLA_148",
+        "card": true,
+        "classes": [
+          "PRIEST"
+        ]
+      },
+      {
+        "id": "TRLA_149",
+        "card": true,
+        "classes": [
+          "PRIEST"
+        ]
+      },
+      {
+        "id": "TRLA_150",
+        "card": true,
+        "classes": [
+          "PRIEST"
+        ]
+      },
+      {
+        "id": "TRLA_151",
+        "card": true,
+        "classes": [
+          "PRIEST"
+        ]
+      },
+      {
+        "id": "TRLA_152",
+        "card": true,
+        "classes": [
+          "PRIEST"
+        ]
+      },
+      {
+        "id": "TRLA_153",
+        "card": true,
+        "classes": [
+          "PRIEST"
+        ]
+      },
+      {
+        "id": "TRLA_188",
+        "card": true,
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "TRLA_189",
+        "card": true,
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "TRLA_190",
+        "card": true,
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "TRLA_191",
+        "card": true,
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "TRLA_192",
+        "card": true,
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "TRLA_193",
+        "card": true,
+        "classes": [
+          "ROGUE"
+        ]
+      },
+      {
+        "id": "TRLA_156",
+        "card": true,
+        "classes": [
+          "SHAMAN"
+        ]
+      },
+      {
+        "id": "TRLA_157",
+        "card": true,
+        "classes": [
+          "SHAMAN"
+        ]
+      },
+      {
+        "id": "TRLA_158",
+        "card": true,
+        "classes": [
+          "SHAMAN"
+        ]
+      },
+      {
+        "id": "TRLA_159",
+        "card": true,
+        "classes": [
+          "SHAMAN"
+        ]
+      },
+      {
+        "id": "TRLA_160",
+        "card": true,
+        "classes": [
+          "SHAMAN"
+        ]
+      },
+      {
+        "id": "TRLA_161",
+        "card": true,
+        "classes": [
+          "SHAMAN"
+        ]
+      },
+      {
+        "id": "TRLA_180",
+        "card": true,
+        "classes": [
+          "WARLOCK"
+        ]
+      },
+      {
+        "id": "TRLA_181",
+        "card": true,
+        "classes": [
+          "WARLOCK"
+        ]
+      },
+      {
+        "id": "TRLA_182",
+        "card": true,
+        "classes": [
+          "WARLOCK"
+        ]
+      },
+      {
+        "id": "TRLA_183",
+        "card": true,
+        "classes": [
+          "WARLOCK"
+        ]
+      },
+      {
+        "id": "TRLA_184",
+        "card": true,
+        "classes": [
+          "WARLOCK"
+        ]
+      },
+      {
+        "id": "TRLA_185",
+        "card": true,
+        "classes": [
+          "WARLOCK"
+        ]
+      },
+      {
+        "id": "TRLA_172",
+        "card": true,
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "TRLA_173",
+        "card": true,
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "TRLA_174",
+        "card": true,
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "TRLA_175",
+        "card": true,
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "TRLA_176",
+        "card": true,
+        "classes": [
+          "WARRIOR"
+        ]
+      },
+      {
+        "id": "TRLA_177",
+        "card": true,
+        "classes": [
+          "WARRIOR"
+        ]
+      }
+    ],
+    "shrineUpgrades": [
+      "TRLA_801",
+      "TRLA_802",
+      "TRLA_803",
+      "TRLA_804",
+      "TRLA_805",
+      "TRLA_806",
+      "TRLA_807",
+      "TRLA_808",
+      "TRLA_809"
+    ]
+  },
+  "loot": {
+    "offers": 3,
+    "cardsPerBundle": 3,
+    "distinctBuckets": true,
+    "duplicates": true,
+    "bucketSource": "buckets.json#Rumble Run",
+    "weighting": "synergy",
+    "synergyBase": 1,
+    "synergyPerSharedCard": 1,
+    "neutralBuckets": false,
+    "roundScaling": false,
+    "skipEmptyBuckets": true,
+    "source": "owner-q5",
+    "duplicatesSource": "owner-q5",
+    "skipEmptyBucketsSource": "w-rumble-run-buckets"
+  },
+  "tie": {
+    "rule": "retry",
+    "source": "owner-q1",
+    "deal": "reshuffle",
+    "dealSource": "owner-q1"
+  },
+  "entryGate": {
+    "rule": "client",
+    "source": "owner-q7"
+  },
+  "runRules": {
+    "coin": "none",
+    "unbuildableRun": "trash",
+    "source": "owner-carried",
+    "coinSource": "w-rumble-run",
+    "unbuildableRunSource": "owner-q7"
+  },
+  "rewards": {
+    "crownPerClass": true,
+    "crownSource": "owner-q7",
+    "cardBack": {
+      "id": 153,
+      "name": "Rumble Runner",
+      "condition": "run-won",
+      "source": "b-22821792",
+      "idSource": "client-1168"
+    },
+    "owed": [],
+    "source": "owner-q7"
+  },
+  "shrineOffer": {
+    "options": 3,
+    "distinctClasses": true,
+    "afterLoss": [
+      "played",
+      "random",
+      "lost-to"
+    ],
+    "source": "owner-q4",
+    "afterLossSource": "hp-rumble-run"
+  },
+  "bossDecks": {},
+  "championDecks": {
+    "trl_200_voone": {
+      "lowPool": [
+        "EX1_603",
+        "EX1_604",
+        "OG_218",
+        "AT_067",
+        "GIL_803",
+        "GIL_547",
+        "GIL_655",
+        "KAR_028",
+        "EX1_414",
+        "TRL_506",
+        "ICC_467",
+        "BOT_296",
+        "TRL_532",
+        "LOOT_365",
+        "TRL_528",
+        "GVG_113",
+        "OG_300"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        "TRL_321",
+        "TRLA_173",
+        "AT_071",
+        "ICC_091",
+        "TRL_362",
+        "LOE_022",
+        "TRL_326",
+        "TRLA_176",
+        "EX1_407",
+        "UNG_957",
+        "TRL_323",
+        "TRL_325",
+        "GVG_052",
+        "LOOT_380",
+        "BOT_069",
+        "GIL_681",
+        "LOOT_118",
+        "CFM_621",
+        "EX1_043",
+        "AT_017",
+        "ICC_029",
+        "TRL_526",
+        "ICC_027",
+        "KAR_033",
+        "TRL_569",
+        "KAR_061",
+        "UNG_848",
+        "EX1_572",
+        "NEW1_030",
+        "OG_317"
+      ],
+      "round5Only": [
+        "TRLA_173",
+        "TRLA_176"
+      ],
+      "round3Size": 16,
+      "round3Singles": true,
+      "high": [
+        {
+          "id": "CS2_108",
+          "count": 2
+        },
+        {
+          "id": "EX1_410",
+          "count": 2
+        },
+        {
+          "id": "EX1_402",
+          "count": 2
+        },
+        "EX1_603",
+        {
+          "id": "EX1_606",
+          "count": 2
+        },
+        {
+          "id": "BOT_042",
+          "count": 2
+        },
+        {
+          "id": "EX1_604",
+          "count": 2
+        },
+        {
+          "id": "ICC_062",
+          "count": 2
+        },
+        {
+          "id": "KAR_091",
+          "count": 2
+        },
+        "TRLA_175",
+        {
+          "id": "CFM_756",
+          "count": 2
+        },
+        "TRLA_174",
+        {
+          "id": "GVG_053",
+          "count": 2
+        },
+        {
+          "id": "TRL_324",
+          "count": 2
+        },
+        "TRL_325",
+        "LOOT_519",
+        "TRLA_177",
+        {
+          "id": "BOT_447",
+          "count": 2
+        }
+      ],
+      "source": "w-voone",
+      "lowPoolSource": "w-voone",
+      "lowSizesSource": "w-voone",
+      "round5OnlySource": "w-voone",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_201_zentimo": {
+      "lowPool": [
+        "EX1_238",
+        "AT_053",
+        "TRL_082",
+        "ICC_089",
+        "CS2_053",
+        "TRL_058",
+        "UNG_817",
+        "KAR_021",
+        "UNG_025",
+        "TRL_345",
+        "TRL_351",
+        "EX1_509",
+        "LOE_046",
+        "EX1_506",
+        "NEW1_020",
+        "EX1_507",
+        "UNG_937"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        {
+          "id": "CFM_313",
+          "count": 2
+        },
+        {
+          "id": "LOOT_060",
+          "count": 2
+        },
+        {
+          "id": "OG_026",
+          "count": 2
+        },
+        {
+          "id": "BRM_011",
+          "count": 2
+        },
+        {
+          "id": "TRL_352",
+          "count": 2
+        },
+        {
+          "id": "AT_052",
+          "count": 2
+        },
+        "TRLA_159",
+        {
+          "id": "ICC_081",
+          "count": 2
+        },
+        {
+          "id": "EX1_248",
+          "count": 2
+        },
+        {
+          "id": "EX1_259",
+          "count": 2
+        },
+        "EX1_258",
+        {
+          "id": "OG_024",
+          "count": 2
+        },
+        "BOT_407",
+        {
+          "id": "EX1_250",
+          "count": 2
+        },
+        "TRL_060",
+        {
+          "id": "TRL_351",
+          "count": 2
+        },
+        {
+          "id": "ICC_090",
+          "count": 2
+        }
+      ],
+      "round5Only": [
+        "TRLA_159"
+      ],
+      "round3Size": 17,
+      "high": [
+        {
+          "id": "GIL_531",
+          "count": 2
+        },
+        "TRLA_159",
+        "UNG_938",
+        "TRLA_157",
+        {
+          "id": "CS2_042",
+          "count": 2
+        },
+        "TRL_345",
+        {
+          "id": "CFM_312",
+          "count": 2
+        },
+        "AT_054",
+        "GIL_820",
+        "ICC_851",
+        "LOOT_347",
+        "EX1_019",
+        "EX1_093",
+        {
+          "id": "GIL_622",
+          "count": 2
+        },
+        "OG_320",
+        "ICC_025",
+        "LOOT_526",
+        "EX1_043",
+        "GVG_099",
+        "CFM_668",
+        "LOOT_167",
+        {
+          "id": "BOT_511",
+          "count": 2
+        },
+        "NEW1_041",
+        "CFM_902",
+        "EX1_112"
+      ],
+      "source": "w-zentimo",
+      "lowPoolSource": "w-zentimo",
+      "lowSizesSource": "w-zentimo",
+      "round5OnlySource": "w-zentimo",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_202_hooktusk": {
+      "lowPool": [
+        "TRL_074",
+        "KAR_069",
+        "TRL_071",
+        "EX1_131",
+        "GVG_025",
+        "TRL_124",
+        "ICC_850",
+        "AT_032",
+        "OG_267",
+        "GIL_557",
+        "CFM_637",
+        "CS2_146",
+        "TRL_507",
+        "GVG_075",
+        "NEW1_027",
+        "NEW1_024"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 15
+      },
+      "med": [
+        {
+          "id": "KAR_069",
+          "count": 2
+        },
+        {
+          "id": "TRL_071",
+          "count": 2
+        },
+        {
+          "id": "GVG_025",
+          "count": 2
+        },
+        {
+          "id": "OG_267",
+          "count": 2
+        },
+        {
+          "id": "GIL_672",
+          "count": 2
+        },
+        {
+          "id": "TRL_157",
+          "count": 2
+        },
+        {
+          "id": "KAR_070",
+          "count": 2
+        },
+        "TRL_409",
+        {
+          "id": "TRL_127",
+          "count": 2
+        },
+        "TRLA_193",
+        "GIL_598",
+        {
+          "id": "CS2_146",
+          "count": 2
+        },
+        {
+          "id": "TRL_507",
+          "count": 2
+        },
+        {
+          "id": "GVG_075",
+          "count": 2
+        },
+        {
+          "id": "GIL_681",
+          "count": 2
+        },
+        {
+          "id": "NEW1_027",
+          "count": 2
+        },
+        "NEW1_024"
+      ],
+      "round5Only": [
+        "TRLA_193"
+      ],
+      "round3Size": 17,
+      "high": [
+        {
+          "id": "CS2_072",
+          "count": 2
+        },
+        {
+          "id": "CFM_630",
+          "count": 2
+        },
+        "EX1_126",
+        {
+          "id": "GIL_506",
+          "count": 2
+        },
+        {
+          "id": "AT_031",
+          "count": 2
+        },
+        "EX1_124",
+        {
+          "id": "EX1_129",
+          "count": 2
+        },
+        {
+          "id": "AT_035",
+          "count": 2
+        },
+        "TRLA_189",
+        {
+          "id": "OG_176",
+          "count": 2
+        },
+        {
+          "id": "BOT_087",
+          "count": 2
+        },
+        "ICC_811",
+        "TRLA_192",
+        {
+          "id": "LOE_012",
+          "count": 2
+        },
+        "TRLA_193",
+        "EX1_012",
+        {
+          "id": "EX1_044",
+          "count": 2
+        },
+        {
+          "id": "EX1_284",
+          "count": 2
+        },
+        "EX1_563"
+      ],
+      "source": "w-hooktusk",
+      "lowPoolSource": "w-hooktusk",
+      "lowSizesSource": "w-hooktusk",
+      "round5OnlySource": "w-hooktusk",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_203_thekal": {
+      "lowPool": [
+        "UNG_961",
+        "CS2_087",
+        "OG_223",
+        "LOOT_088",
+        "UNG_953",
+        "GVG_058",
+        "AT_074",
+        "CS2_092",
+        "TRL_309",
+        "UNG_952",
+        "UNG_004",
+        "LOOT_216",
+        "TRL_300",
+        "KAR_036",
+        "BOT_413",
+        "NEW1_026",
+        "LOE_053",
+        "LOOT_414"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        {
+          "id": "OG_198",
+          "count": 2
+        },
+        {
+          "id": "TRL_543",
+          "count": 2
+        },
+        "EX1_619",
+        {
+          "id": "GVG_057",
+          "count": 2
+        },
+        "EX1_382",
+        "CFM_815",
+        "TRLA_143",
+        {
+          "id": "CS2_097",
+          "count": 2
+        },
+        {
+          "id": "TRL_545",
+          "count": 2
+        },
+        "BOT_234",
+        "EX1_354",
+        "OG_229",
+        "GIL_596",
+        "EX1_383",
+        {
+          "id": "BOT_447",
+          "count": 2
+        },
+        {
+          "id": "UNG_803",
+          "count": 2
+        },
+        {
+          "id": "TRL_546",
+          "count": 2
+        },
+        {
+          "id": "UNG_087",
+          "count": 2
+        },
+        {
+          "id": "CFM_667",
+          "count": 2
+        },
+        "BOT_548"
+      ],
+      "round5Only": [
+        "TRLA_143"
+      ],
+      "round3Size": 17,
+      "high": [
+        {
+          "id": "GIL_145",
+          "count": 2
+        },
+        {
+          "id": "EX1_382",
+          "count": 2
+        },
+        "OG_222",
+        {
+          "id": "ICC_071",
+          "count": 2
+        },
+        {
+          "id": "ICC_858",
+          "count": 2
+        },
+        "TRLA_144",
+        {
+          "id": "UNG_952",
+          "count": 2
+        },
+        "UNG_015",
+        "TRLA_142",
+        "LOOT_500",
+        "AT_081",
+        "OG_229",
+        {
+          "id": "FP1_024",
+          "count": 2
+        },
+        "EX1_590",
+        {
+          "id": "CS2_181",
+          "count": 2
+        },
+        {
+          "id": "TRL_535",
+          "count": 2
+        },
+        {
+          "id": "BOT_448",
+          "count": 2
+        },
+        {
+          "id": "ICC_705",
+          "count": 2
+        },
+        {
+          "id": "TRL_513",
+          "count": 2
+        }
+      ],
+      "source": "w-thekal",
+      "lowPoolSource": "w-thekal",
+      "lowSizesSource": "w-thekal",
+      "round5OnlySource": "w-thekal",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_204_zuljin": {
+      "lowPool": [
+        "DS1_185",
+        "EX1_610",
+        "EX1_611",
+        "EX1_531",
+        "EX1_554",
+        "NEW1_031",
+        "TRL_349",
+        "EX1_536",
+        "EX1_539",
+        "EX1_538",
+        "LOOT_077",
+        "DS1_070",
+        "DS1_178",
+        "EX1_534",
+        "EX1_543",
+        "EX1_029",
+        "CS2_172",
+        "EX1_162",
+        "EX1_017",
+        "TRL_015"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        {
+          "id": "TRL_348",
+          "count": 2
+        },
+        {
+          "id": "GVG_017",
+          "count": 2
+        },
+        "TRL_901",
+        "TRLA_165",
+        {
+          "id": "LOOT_077",
+          "count": 2
+        },
+        "TRL_900",
+        "TRLA_169",
+        {
+          "id": "EX1_534",
+          "count": 2
+        },
+        "UNG_919",
+        "LOOT_522",
+        "GVG_049",
+        {
+          "id": "OG_308",
+          "count": 2
+        },
+        "LOOT_511",
+        "EX1_543",
+        {
+          "id": "TRL_505",
+          "count": 2
+        },
+        {
+          "id": "EX1_017",
+          "count": 2
+        },
+        {
+          "id": "GIL_682",
+          "count": 2
+        },
+        {
+          "id": "TRL_550",
+          "count": 2
+        },
+        {
+          "id": "UNG_099",
+          "count": 2
+        },
+        "TRL_542"
+      ],
+      "round5Only": [
+        "TRLA_165",
+        "TRLA_169"
+      ],
+      "round3Size": 16,
+      "high": [
+        {
+          "id": "CS2_084",
+          "count": 2
+        },
+        {
+          "id": "BOT_402",
+          "count": 2
+        },
+        {
+          "id": "AT_060",
+          "count": 2
+        },
+        "KAR_004",
+        "EX1_611",
+        {
+          "id": "ICC_200",
+          "count": 2
+        },
+        {
+          "id": "NEW1_031",
+          "count": 2
+        },
+        {
+          "id": "EX1_536",
+          "count": 2
+        },
+        "AT_056",
+        "TRLA_167",
+        {
+          "id": "LOOT_077",
+          "count": 2
+        },
+        "TRLA_168",
+        {
+          "id": "GIL_518",
+          "count": 2
+        },
+        {
+          "id": "TRL_347",
+          "count": 2
+        },
+        {
+          "id": "LOOT_080",
+          "count": 2
+        },
+        "TRLA_166",
+        "LOOT_522",
+        {
+          "id": "OG_211",
+          "count": 2
+        },
+        "EX1_543",
+        "TRL_564"
+      ],
+      "source": "w-zuljin",
+      "lowPoolSource": "w-zuljin",
+      "lowSizesSource": "w-zuljin",
+      "round5OnlySource": "w-zuljin",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_205_loti": {
+      "lowPool": [
+        "TRL_243",
+        "CS2_005",
+        "LOOT_051",
+        "EX1_578",
+        "TRL_223",
+        "TRL_240",
+        "UNG_078",
+        "OG_047",
+        "ICC_079",
+        "CS2_012",
+        "EX1_570",
+        "AT_039",
+        "TRL_241",
+        "EX1_055",
+        "TRL_407",
+        "EX1_093",
+        "TRL_015"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        {
+          "id": "AT_037",
+          "count": 2
+        },
+        {
+          "id": "OG_048",
+          "count": 2
+        },
+        {
+          "id": "BOT_420",
+          "count": 2
+        },
+        {
+          "id": "AT_044",
+          "count": 2
+        },
+        {
+          "id": "CS2_012",
+          "count": 2
+        },
+        {
+          "id": "GIL_571",
+          "count": 2
+        },
+        "BOT_404",
+        {
+          "id": "TRL_254",
+          "count": 2
+        },
+        "TRL_244",
+        {
+          "id": "GIL_553",
+          "count": 2
+        },
+        "TRLA_122",
+        {
+          "id": "KAR_065",
+          "count": 2
+        },
+        {
+          "id": "TRL_255",
+          "count": 2
+        },
+        {
+          "id": "TRL_232",
+          "count": 2
+        },
+        "UNG_852",
+        "TRL_506",
+        {
+          "id": "UNG_099",
+          "count": 2
+        },
+        "TRL_542"
+      ],
+      "round5Only": [
+        "TRLA_122"
+      ],
+      "round3Size": 17,
+      "high": [
+        {
+          "id": "TRL_223",
+          "count": 2
+        },
+        {
+          "id": "UNG_078",
+          "count": 2
+        },
+        {
+          "id": "GIL_637",
+          "count": 2
+        },
+        "TRLA_123",
+        "CS2_012",
+        {
+          "id": "LOOT_056",
+          "count": 2
+        },
+        {
+          "id": "EX1_570",
+          "count": 2
+        },
+        {
+          "id": "EX1_166",
+          "count": 2
+        },
+        {
+          "id": "LOOT_309",
+          "count": 2
+        },
+        "TRLA_122",
+        "TRLA_125",
+        "TRL_241",
+        {
+          "id": "TRL_232",
+          "count": 2
+        },
+        "GVG_035",
+        "CFM_308",
+        "ICC_085",
+        {
+          "id": "LOOT_413",
+          "count": 2
+        },
+        "UNG_851",
+        "BRM_031",
+        "ICC_314",
+        "EX1_572"
+      ],
+      "source": "w-loti",
+      "lowPoolSource": "w-loti",
+      "lowSizesSource": "w-loti",
+      "round5OnlySource": "w-loti",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_206_jeklik": {
+      "lowPool": [
+        "EX1_181",
+        "BOT_568",
+        "CS2_065",
+        "ICC_041",
+        "BOT_913",
+        "AT_021",
+        "BOT_443",
+        "BRM_005",
+        "CS2_062",
+        "ICC_218",
+        "BOT_226",
+        "EX1_317",
+        "LOOT_018",
+        "FP1_022",
+        "GIL_565",
+        "ICC_075",
+        "GVG_100",
+        "BOT_521",
+        "CFM_663",
+        "LOOT_415",
+        "CFM_751",
+        "LOOT_368",
+        "ICC_905"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        "UNG_829",
+        {
+          "id": "KAR_089",
+          "count": 2
+        },
+        {
+          "id": "TRL_245",
+          "count": 2
+        },
+        {
+          "id": "EX1_308",
+          "count": 2
+        },
+        "UNG_836",
+        {
+          "id": "OG_109",
+          "count": 2
+        },
+        "TRLA_181",
+        {
+          "id": "AT_021",
+          "count": 2
+        },
+        {
+          "id": "ICC_218",
+          "count": 2
+        },
+        {
+          "id": "TRL_551",
+          "count": 2
+        },
+        {
+          "id": "KAR_205",
+          "count": 2
+        },
+        "UNG_832",
+        "LOOT_417",
+        {
+          "id": "EX1_310",
+          "count": 2
+        },
+        {
+          "id": "UNG_830",
+          "count": 2
+        },
+        {
+          "id": "AT_025",
+          "count": 2
+        },
+        {
+          "id": "TRL_247",
+          "count": 2
+        },
+        "NEW1_030"
+      ],
+      "round5Only": [
+        "TRLA_181"
+      ],
+      "round3Excluded": [
+        "UNG_829"
+      ],
+      "round3Size": 17,
+      "high": [
+        {
+          "id": "EX1_319",
+          "count": 2
+        },
+        {
+          "id": "LOOT_014",
+          "count": 2
+        },
+        {
+          "id": "LOOT_013",
+          "count": 2
+        },
+        {
+          "id": "AT_026",
+          "count": 2
+        },
+        {
+          "id": "UNG_835",
+          "count": 2
+        },
+        {
+          "id": "OG_116",
+          "count": 2
+        },
+        {
+          "id": "CFM_900",
+          "count": 2
+        },
+        "TRLA_183",
+        {
+          "id": "LOOT_043",
+          "count": 2
+        },
+        {
+          "id": "EX1_313",
+          "count": 2
+        },
+        {
+          "id": "TRLA_182",
+          "count": 2
+        },
+        {
+          "id": "CS2_064",
+          "count": 2
+        },
+        {
+          "id": "CFM_751",
+          "count": 2
+        },
+        "LOE_077",
+        "LOE_110",
+        {
+          "id": "CFM_667",
+          "count": 2
+        },
+        "TRL_541"
+      ],
+      "source": "w-jeklik",
+      "lowPoolSource": "w-jeklik",
+      "lowSizesSource": "w-jeklik",
+      "round5OnlySource": "w-jeklik",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_207_malacrass": {
+      "lowPool": [
+        "TRL_390",
+        "AT_003",
+        "TRL_057",
+        "TRL_319",
+        "TRL_315",
+        "AT_006",
+        "TRL_317",
+        "CS2_032",
+        "TRL_316",
+        "TRL_524",
+        "GIL_561",
+        "AT_083",
+        "TRL_096",
+        "GIL_646",
+        "AT_132",
+        "TRL_532",
+        "AT_127",
+        "AT_099",
+        "EX1_298"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        "AT_004",
+        "BOT_453",
+        "CS2_025",
+        "UNG_941",
+        "BOT_600",
+        "EX1_608",
+        "CS2_023",
+        "GIL_147",
+        "LOE_002",
+        "EX1_295",
+        "UNG_024",
+        "TRLA_134",
+        "AT_007",
+        "BOT_254",
+        "CFM_065",
+        "OG_090",
+        "TRL_317",
+        "LOOT_106",
+        "LOE_003",
+        "CS2_028",
+        "UNG_955",
+        "EX1_559",
+        "KAR_076",
+        "CS2_032",
+        "CFM_687",
+        "AT_009",
+        "EX1_100",
+        "CFM_621",
+        "LOE_011",
+        "OG_134"
+      ],
+      "round5Only": [
+        "TRLA_134"
+      ],
+      "round3Size": 17,
+      "round3Singles": true,
+      "high": [
+        {
+          "id": "NEW1_012",
+          "count": 2
+        },
+        {
+          "id": "GIL_801",
+          "count": 2
+        },
+        {
+          "id": "CS2_024",
+          "count": 2
+        },
+        "TRLA_132",
+        "EX1_179",
+        {
+          "id": "GVG_002",
+          "count": 2
+        },
+        "ICC_252",
+        {
+          "id": "BRM_002",
+          "count": 2
+        },
+        {
+          "id": "CS2_026",
+          "count": 2
+        },
+        "TRLA_131",
+        {
+          "id": "GIL_664",
+          "count": 2
+        },
+        {
+          "id": "CS2_033",
+          "count": 2
+        },
+        "TRLA_133",
+        {
+          "id": "CS2_028",
+          "count": 2
+        },
+        "EX1_559",
+        {
+          "id": "UNG_205",
+          "count": 2
+        },
+        "EX1_012",
+        {
+          "id": "EX1_284",
+          "count": 2
+        },
+        "EX1_563"
+      ],
+      "source": "w-malacrass",
+      "lowPoolSource": "w-malacrass",
+      "lowSizesSource": "w-malacrass",
+      "round5OnlySource": "w-malacrass",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    },
+    "trl_208_talanji": {
+      "lowPool": [
+        "TRL_128",
+        "GVG_012",
+        "CS2_235",
+        "CS2_004",
+        "BOT_558",
+        "CS2_236",
+        "UNG_034",
+        "UNG_029",
+        "LOOT_209",
+        "BOT_219",
+        "GIL_813",
+        "LOOT_410",
+        "UNG_963",
+        "BOT_529",
+        "BOT_258",
+        "GIL_681",
+        "EX1_043",
+        "EX1_572"
+      ],
+      "lowSizes": {
+        "1": 10,
+        "2": 13
+      },
+      "med": [
+        {
+          "id": "CS2_235",
+          "count": 2
+        },
+        {
+          "id": "TRL_501",
+          "count": 2
+        },
+        {
+          "id": "AT_011",
+          "count": 2
+        },
+        {
+          "id": "GIL_835",
+          "count": 2
+        },
+        "TRLA_150",
+        {
+          "id": "GVG_010",
+          "count": 2
+        },
+        {
+          "id": "OG_234",
+          "count": 2
+        },
+        "GIL_156",
+        {
+          "id": "GIL_190",
+          "count": 2
+        },
+        "EX1_350",
+        "TRL_407",
+        {
+          "id": "CS2_117",
+          "count": 2
+        },
+        {
+          "id": "CS2_181",
+          "count": 2
+        },
+        {
+          "id": "CFM_067",
+          "count": 2
+        },
+        {
+          "id": "AT_085",
+          "count": 2
+        },
+        {
+          "id": "LOOT_291",
+          "count": 2
+        },
+        {
+          "id": "GIL_646",
+          "count": 2
+        }
+      ],
+      "round5Only": [
+        "TRLA_150"
+      ],
+      "round3Size": 17,
+      "high": [
+        "TRLA_148",
+        {
+          "id": "BOT_509",
+          "count": 2
+        },
+        "TRLA_150",
+        {
+          "id": "UNG_037",
+          "count": 2
+        },
+        {
+          "id": "LOOT_187",
+          "count": 2
+        },
+        {
+          "id": "OG_335",
+          "count": 2
+        },
+        {
+          "id": "GIL_805",
+          "count": 2
+        },
+        "TRLA_149",
+        {
+          "id": "ICC_214",
+          "count": 2
+        },
+        {
+          "id": "FP1_029",
+          "count": 2
+        },
+        {
+          "id": "ICC_702",
+          "count": 2
+        },
+        "OG_256",
+        "UNG_900",
+        {
+          "id": "OG_147",
+          "count": 2
+        },
+        "FP1_015",
+        "FP1_014",
+        "EX1_016",
+        "TRL_537",
+        "GVG_114",
+        "TRL_541",
+        "OG_133"
+      ],
+      "source": "w-talanji",
+      "lowPoolSource": "w-talanji",
+      "lowSizesSource": "w-talanji",
+      "round5OnlySource": "w-talanji",
+      "round3Source": "owner-q3",
+      "drawSource": "owner-q3"
+    }
+  },
+  "admissionLifts": [
+    {
+      "id": "TRLA_122",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_123",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_125",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_131",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_132",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_133",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_134",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_142",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_143",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_144",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_149",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_150",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_157",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_159",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_165",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_166",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_167",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_169",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_173",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_174",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_175",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_176",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_177",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_181",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_182",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_183",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_189",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_192",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_193",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRLA_148",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "ICC_851",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "TRL_409",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    },
+    {
+      "id": "BOT_402",
+      "scope": "boss",
+      "source": "owner-rejected-encounters"
+    }
+  ],
+  "provisional": [
+    {
+      "path": "loot.weighting",
+      "question": "Owner Q5 ruled bundles weighted by the Dungeon Run Q8 synergy reading; the reading applied is the Dungeon Run's provisional one (bucket weight = 1 + distinct cards of the bucket's pool already in the deck, three buckets drawn without replacement). Confirm the reading (plan Open O3)."
+    },
+    {
+      "path": "championDecks.draw",
+      "question": "Owner Q3 fixed the eligible cards and the copy limits of the round 1-3 champion decks, not the draw. The reading applied: rounds 1-2 pick one card at a time uniformly among the low-pool cards still under their copy limit; round 3 takes 17 (Voone, Zul'jin 16) copies uniformly without replacement from the eligible copies. Confirm (plan Open O1)."
+    },
+    {
+      "path": "tie.deal",
+      "question": "Owner Q1 ruled a tie retried with the same boss, round, decks and Health, and said nothing about the shuffle. The reading applied: the retried game is dealt from a fresh match seed (the round, the boss deck and the shrines stay; the opening hand and draws differ). Confirm, or deal the same opening again (\"same\") (plan Open O5)."
+    }
+  ],
+  "sources": {
+    "client-1168": "client ADVENTURE_DATA 1168 (adventureId 432, modeId 5, gameSaveDataServerKeyId 51, gameSaveDataClientKeyId 52, bossCardBackId 153, dungeonCrawlSkipHeroSelect 1, dungeonCrawlMustPickShrine 1, requirementsDescription: Requires unlocking every class.)",
+    "client-guest-heroes": "client ADVENTURE_GUEST_HEROES 6-14 and GUEST_HERO 15-23 of adventure 432 (TRLA_209h_<Class>, Rikkar of each class; unlockEvent 164); GUEST_HERO 14 TRLA_209h is the neutral Rikkar shown before a shrine is picked",
+    "client-ordered-classes": "client GameUtils.ORDERED_HERO_CLASSES minus CLASS_EXCLUSIONS 2663 (classes 14, 1); TAG_CLASS numbers",
+    "client-shrine-decks": "client DECK 2041-2069 TRLA_<id>_<Class>_Player and their DECK_CARD rows (build 254477): each shrine's PLAYER_BASE_SHRINE_DECK_ID (tag 1099), 10 cards",
+    "w-rumble-run": "https://hearthstone.wiki.gg/wiki/Rumble_Run",
+    "w-rumble-run-buckets": "https://hearthstone.wiki.gg/wiki/Rumble_Run#Card_Buckets",
+    "w-voone": "https://hearthstone.wiki.gg/wiki/War_Master_Voone_(boss)",
+    "w-zentimo": "https://hearthstone.wiki.gg/wiki/Zentimo_(boss)",
+    "w-hooktusk": "https://hearthstone.wiki.gg/wiki/Captain_Hooktusk_(boss)",
+    "w-thekal": "https://hearthstone.wiki.gg/wiki/High_Priest_Thekal_(boss)",
+    "w-zuljin": "https://hearthstone.wiki.gg/wiki/Zul'jin_(boss)",
+    "w-loti": "https://hearthstone.wiki.gg/wiki/Wardruid_Loti_(boss)",
+    "w-jeklik": "https://hearthstone.wiki.gg/wiki/High_Priestess_Jeklik_(boss)",
+    "w-malacrass": "https://hearthstone.wiki.gg/wiki/Hex_Lord_Malacrass_(boss)",
+    "w-talanji": "https://hearthstone.wiki.gg/wiki/Princess_Talanji_(boss)",
+    "b-22821792": "https://hearthstone.blizzard.com/en-us/news/22821792",
+    "oog-visual-guide": "https://outof.games/news/153-rumble-run-visual-guide",
+    "hp-rumble-run": "https://hearthpwn.com/guides/rumble-run",
+    "owner-q1": "owner 2026-12-05 Q1: a tie retries the round (the same boss, round, decks and Health), unlimited; Rumble Run only",
+    "owner-q2": "owner 2026-12-05 Q2: a uniform random order of the 8 classes other than the shrine's, one champion each; no constraint on the final boss",
+    "owner-q3": "owner 2026-12-05 Q3: rounds 1-2 draw 10 / 13 (Hooktusk 15) from the low pool, at most 2 of a non-Legendary and 1 of a Legendary; round 3 draws 17 (Voone, Zul'jin 16) from the med list without its challenge-5-only cards and Jeklik's Lakkari Sacrifice, at most the listed quantity, Voone and Malacrass no duplicates",
+    "owner-q4": "owner 2026-12-05 Q4: first run, after a completed run and after a trashed or missing run three random shrines of three different classes, uniform over the 27; after a loss the shrine played, the shrine lost to and one random shrine of a third class",
+    "owner-q5": "owner 2026-12-05 Q5: three distinct buckets of the run class's 10 (Shaman: the wiki's 10), three cards each drawn uniformly with replacement, weighted by the Dungeon Run Q8 synergy reading",
+    "owner-q6": "owner 2026-12-05 Q6: companions three distinct of the run class's 6, each offer drawn independently (a companion taken after round 2 may be offered again after round 4); the passive after round 6 three distinct of the 9, uniform",
+    "owner-q7": "owner 2026-12-05 Q7: boss Mana +1 in round 7, +2 in round 8; the Dungeon Run's upgraded Hero Power forms; a stored run that no longer builds is trashed; deck sizes as listed (run deck cap max(40, size)); the client's entry gate; crowns per shrine class; the Rumble Runner card back 153 once, no packs owed",
+    "owner-carried": "owner 2026-12-05 carried over: no Coin (the player goes first), one form per boss, no boss repeats",
+    "owner-rejected-encounters": "owner 2026-12-04: build the previously rejected encounters; restore authentic boss decks (design 2026-12-04 decisions)"
+  }
+}

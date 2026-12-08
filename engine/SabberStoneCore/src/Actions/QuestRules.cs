@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Enums;
 using SabberStoneCore.EffectSystem;
+using SabberStoneCore.Kettle;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks;
@@ -11,11 +12,13 @@ namespace SabberStoneCore.Actions
 {
     public static class QuestRules
     {
+        public const GameTag QuestlineTag = (GameTag)1725;
+
         private static readonly Dictionary<int, Func<IPlayable, DamageResolvedFact, ISimpleTask>> DamageListeners =
             new Dictionary<int, Func<IPlayable, DamageResolvedFact, ISimpleTask>>();
 
         public static void RegisterDamageListener(int dbfId, Func<IPlayable, DamageResolvedFact, ISimpleTask> recipe) =>
-            DamageListeners.Add(dbfId, recipe);
+            DamageListeners[dbfId] = recipe;
 
         public static bool HasDamageListener(Controller controller)
         {
@@ -189,20 +192,25 @@ namespace SabberStoneCore.Actions
         public static bool CanInstall(Controller controller, Card card)
         {
             var zone = controller.SecretZone;
-            if (card[(GameTag)1192] != 0) return zone.OccupiedSecretSlots + (zone.Quest != null && !zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0) ? 1 : 0) < 5
-                && !zone.ModernQuests.Any(q => q.Card.Id == card.Id) && zone.Quest?.Card.Id != card.Id;
-            if (zone.Quest != null) return false;
+            if (card[(GameTag)1192] != 0) return zone.OccupiedSecretSlots + (zone.HasLegacyQuest && !zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0)
+                    ? (zone.Quest != null ? 1 : 0) + zone.ExtraQuests.Count : 0) < 5
+                && !zone.ModernQuests.Any(q => q.Card.IsSameCardAs(card)) && !(zone.Quest != null && zone.Quest.Card.IsSameCardAs(card))
+                && !zone.ExtraQuests.Any(q => q.Card.IsSameCardAs(card));
+            // Cards wave 10: the legacy Quests begun beside the slot's (Quest Accepted!) count for the one-Quest rule too.
+            if (zone.HasLegacyQuest) return false;
             if (zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0) && zone.IsFull) return false;
             if (zone.ModernQuests.Any(q => q.Card[(GameTag)1192] == 0))
                 return ComponentGroups.TryGetValue(card.AssetId, out int group) && !zone.IsFull
-                    && zone.ModernQuests.Where(q => q.Card[(GameTag)1192] == 0).All(q => q.Card.AssetId != card.AssetId
+                    && zone.ModernQuests.Where(q => q.Card[(GameTag)1192] == 0).All(q => !q.Card.IsSameCardAs(card)
                         && ComponentGroups.TryGetValue(q.Card.AssetId, out int other) && other == group);
             if (Groups.TryGetValue(card.AssetId, out var components)) return zone.FreeSpace >= components.Length;
             // Legacy-only games retain their independent quest slot.
             return !QuestDefinition.TryGet(card.AssetId, out _) || !zone.IsFull;
         }
 
-        public static bool Install(Spell spell)
+        /// <param name="force">Cards wave 10: an effect that begins a quest ignoring the one-Quest rule (Quest Accepted!, and the next stage of
+        /// a Questline it began while a legacy Quest is active): only a full secret area stops it.</param>
+        public static bool Install(Spell spell, bool force = false)
         {
             if (Groups.TryGetValue(spell.Card.AssetId, out var components))
             {
@@ -218,15 +226,40 @@ namespace SabberStoneCore.Actions
                 return true;
             }
             if (!QuestDefinition.TryGet(spell.Card.AssetId, out var definition)
-                || !CanInstall(spell.Controller, spell.Card)) return false;
+                || !(force ? !spell.Controller.SecretZone.IsFull : CanInstall(spell.Controller, spell.Card))) return false;
             spell.QuestState = new QuestState();
             if (DamageListeners.ContainsKey(spell.Card.AssetId)) spell.Controller.MayHaveModernDamageListeners = true;
             spell.QuestProgress = 0;
             spell[GameTag.QUEST_PROGRESS_TOTAL] = definition.RequiredProgress;
-            spell.Controller.SecretZone.Add(spell);
+            if (force) spell.Controller.SecretZone.AddModernQuestUnchecked(spell);
+            else spell.Controller.SecretZone.Add(spell);
             spell.Power.Trigger?.Activate(spell);
             spell.IsExhausted = true;
             return true;
+        }
+
+        // Retail sends a quest's progress as a TRIGGER block at effectIndex 1 and its completion as a sibling TRIGGER
+        // block at effectIndex 0 with the QUEST or QUESTLINE trigger keyword; the client builds the
+        // quest-complete animation and the history tile from that second block (opposing_maestra, friendly_maestra and
+        // transformed_on_board, builds 88998 and 39954).
+        private static bool IsProgressBlock(PowerHistoryBlockStart block, Spell spell) =>
+            block?.BlockType == BlockType.TRIGGER && block.Source == spell.Id && !block.TriggerKeyword.HasValue;
+
+        internal static void MarkProgressBlock(Spell spell)
+        {
+            if (!spell.Game.History || spell.Zone != spell.Controller.SecretZone) return;
+            var block = spell.Game.PowerHistory.CurrentBlock;
+            if (IsProgressBlock(block, spell)) block.EffectIndex = 1;
+        }
+
+        internal static void BeginCompletionBlock(Spell spell)
+        {
+            if (!spell.Game.History) return;
+            var block = spell.Game.PowerHistory.CurrentBlock;
+            if (!IsProgressBlock(block, spell)) return;
+            spell.Game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
+            spell.Game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, spell.Id, "", -1, 0, effectIndex: 0,
+                triggerKeyword: spell.Card[QuestlineTag] != 0 ? (int)QuestlineTag : (int)GameTag.QUEST));
         }
 
         public static bool Advance(Spell spell, int amount = 1)
@@ -240,26 +273,37 @@ namespace SabberStoneCore.Actions
             int before = spell.QuestProgress;
             int total = spell.QuestTotalProgress;
             if (before >= total) return false;
-            spell.QuestProgress = (int)Math.Min(total, (long)before + amount);
-            if (spell.QuestProgress < total) return true;
+            var block = spell.Game.PowerHistory?.CurrentBlock;
+            bool ownBlock = spell.Game.History && !IsProgressBlock(block, spell);
+            if (ownBlock) spell.Game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, spell.Id, "", -1, 0, effectIndex: 1));
+            try
+            {
+                spell.QuestProgress = (int)Math.Min(total, (long)before + amount);
+                if (spell.QuestProgress < total) { MarkProgressBlock(spell); return true; }
 
-            state.Completing = true;
-            state.RewardedGeneration = state.CompletionGeneration;
-            if (!definition.Repeatable) spell.ActivatedTrigger?.Remove();
-            GrantReward(spell, definition);
-            if (definition.Repeatable)
-            {
-                spell.QuestProgress = 0;
-                state.CompletionGeneration++;
-                state.Completing = false;
+                MarkProgressBlock(spell);
+                BeginCompletionBlock(spell);
+                state.Completing = true;
+                state.RewardedGeneration = state.CompletionGeneration;
+                if (!definition.Repeatable) spell.ActivatedTrigger?.Remove();
+                GrantReward(spell, definition);
+                if (definition.Repeatable)
+                {
+                    spell.QuestProgress = 0;
+                    state.CompletionGeneration++;
+                    state.Completing = false;
+                }
+                else
+                {
+                    spell[GameTag.REVEALED] = 1;
+                    spell.Controller.SecretZone.Remove(spell);
+                    spell.Controller.GraveyardZone.Add(spell);
+                    // Cards wave 5 (H7): the next stage of a Questline goes into play right after the reward.
+                    if (definition.RewardKind == QuestRewardKind.Custom) QuestlineRules.Completed(spell);
+                }
+                return true;
             }
-            else
-            {
-                spell[GameTag.REVEALED] = 1;
-                spell.Controller.SecretZone.Remove(spell);
-                spell.Controller.GraveyardZone.Add(spell);
-            }
-            return true;
+            finally { if (ownBlock) spell.Game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd()); }
         }
 
         internal static void SettleHandCountChanges(Controller controller)
@@ -351,6 +395,9 @@ namespace SabberStoneCore.Actions
                     break;
                 case QuestRewardKind.PlayerEffect:
                     AddPlayerEffect(controller, spell, card.Id);
+                    break;
+                case QuestRewardKind.Custom:
+                    QuestlineRules.Reward(spell);
                     break;
                 default: throw new ArgumentOutOfRangeException();
             }

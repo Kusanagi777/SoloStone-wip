@@ -1,8 +1,10 @@
+using SabberStoneCore.Identity;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Actions;
+using SabberStoneCore.Config;
 using SabberStoneCore.Enums;
 
 namespace SabberStoneCore.Model
@@ -11,8 +13,12 @@ namespace SabberStoneCore.Model
     {
         private static readonly CardClass[] PlayableClasses = PoolRequirement.PlayableClasses.Select(PoolRequirement.HeroClass).ToArray();
         private static readonly int PlayableClassMask = PlayableClasses.Aggregate(0, (mask, c) => mask | 1 << ((int)c - 1));
-        private static readonly ConcurrentDictionary<(string, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int), IReadOnlyList<Card>> Cache =
-            new ConcurrentDictionary<(string, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int), IReadOnlyList<Card>>();
+        // The last key field is "" for Standard and "wild:" + WildFormat.OpenedKey for Wild.
+        private static readonly ConcurrentDictionary<(string, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int, string), IReadOnlyList<Card>> Cache =
+            new ConcurrentDictionary<(string, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int, string), IReadOnlyList<Card>>();
+
+        /// <summary>The playable classes, in the order <see cref="PrintedClassMask"/> reads them.</summary>
+        internal static IReadOnlyList<CardClass> PlayableClassList => PlayableClasses;
 
         public static int PrintedClassMask(Card source)
         {
@@ -24,23 +30,33 @@ namespace SabberStoneCore.Model
             return mask;
         }
 
+        /// <summary>The Standard-format candidates (no game, so no Wild pool).</summary>
         public static IReadOnlyList<Card> Candidates(OfflinePoolManifest manifest, CardClass heroClass,
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null) =>
             Candidates(manifest, heroClass, filter, sourceDbfId, destination, true, sourceClassMask);
 
         private static IReadOnlyList<Card> Candidates(OfflinePoolManifest manifest, CardClass heroClass,
-            OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination, bool allowDiscoverFallback, int? sourceClassMask = null)
+            OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination, bool allowDiscoverFallback, int? sourceClassMask = null,
+            GenerationFormat format = GenerationFormat.Standard)
         {
             if (manifest == null) throw new ArgumentNullException(nameof(manifest));
             if (!Enum.IsDefined(typeof(PoolDestination), destination)) throw new ArgumentOutOfRangeException(nameof(destination));
             // Runtime definitions may keep another card's class under a neutral generated-token ID.
             int classes = allowDiscoverFallback && filter.DiscoverFallback && filter.ClassMode == PoolClassMode.ControllerAndNeutral
                 ? (sourceClassMask ?? PrintedClassMask(Cards.FromAssetId(sourceDbfId))) & PlayableClassMask : 0;
-            return Cache.GetOrAdd((manifest.Hash, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes), _ => {
-                var eligible = (filter.Scope == PoolScope.Wild ? manifest.Standard.Concat(manifest.Past).OrderBy(m => m.DbfId)
-                    : filter.Scope == PoolScope.Standard ? (IEnumerable<OfflinePoolPolicy.Member>)manifest.Standard : manifest.Past)
-                .Where(m => m.DbfId != sourceDbfId &&
+            // A Wild game (GameConfig.PoolFormat) adds WildFormat's members to the Standard and Wild scopes; Past is unchanged.
+            bool wild = format == GenerationFormat.Wild;
+            string wildKey = wild ? "wild:" + RandomPools.WildFormat.OpenedKey : "";
+            return Cache.GetOrAdd((manifest.Hash, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes, wildKey), _ => {
+                int sourceIdentity = Cards.FromAssetId(sourceDbfId)?.Identity ?? sourceDbfId;
+                var eligible = (filter.Scope == PoolScope.Past ? manifest.Past
+                    : wild ? WildScope(manifest, filter.Scope == PoolScope.Wild)
+                    : filter.Scope == PoolScope.Wild ? manifest.Standard.Concat(manifest.Past).OrderBy(m => m.DbfId)
+                    : (IEnumerable<OfflinePoolPolicy.Member>)manifest.Standard)
+                // The source's reprints are the source too (#225).
+                .Where(m => !IsSource(m.DbfId, sourceDbfId, sourceIdentity) &&
                     // Colossal bodies may be generated off-board, never selected for a direct summon/transform.
+                    // Tag 2247 marks a Colossal body. Tag 4538 marks a Herald Colossal, which is rejected from every pool.
                     (!m.Tags.TryGetValue(2247, out int colossal) || colossal <= 0 ||
                         (destination == PoolDestination.Hand || destination == PoolDestination.Deck) &&
                         (!m.Tags.TryGetValue(4538, out int herald) || herald <= 0))).ToArray();
@@ -55,6 +71,15 @@ namespace SabberStoneCore.Model
             });
         }
 
+        // Standard (and Past, for the Wild scope) plus WildFormat's members, deduped by dbfId (the first, catalog, member
+        // wins) and ordered by dbfId.
+        private static IEnumerable<OfflinePoolPolicy.Member> WildScope(OfflinePoolManifest manifest, bool withPast)
+        {
+            var members = withPast ? manifest.Standard.Concat(manifest.Past) : manifest.Standard;
+            var seen = new HashSet<int>();
+            return members.Concat(RandomPools.WildFormat.WildMembers(manifest)).Where(m => seen.Add(m.DbfId)).OrderBy(m => m.DbfId).ToArray();
+        }
+
         private static OfflinePoolManifest Manifest(Game game)
         {
             if (game == null) throw new ArgumentNullException(nameof(game));
@@ -62,15 +87,23 @@ namespace SabberStoneCore.Model
             return game.OfflinePools ?? throw new InvalidOperationException("Offline pools require StartGame.");
         }
 
+        private static bool IsSource(int dbfId, int sourceDbfId, int sourceIdentity) =>
+            dbfId == sourceDbfId || sourceDbfId != 0 && Cards.FromAssetId(dbfId)?.Identity == sourceIdentity;
+
         public static IReadOnlyList<Card> Candidates(Game game, CardClass heroClass,
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null) =>
-            ForGame(game, Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, sourceClassMask));
+            ForGame(game, Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, true, sourceClassMask, game.PoolFormat));
 
         public static Card[] SampleDistinct(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null) =>
             SampleDistinct(Manifest(game), game.Random, filter, heroClass, sourceDbfId, destination, sourceClassMask, game.ExcludesGeneratedSecretsNow, game);
 
         public static Card Pick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination = PoolDestination.Hand) =>
             Pick(Manifest(game), game.Random, filter, heroClass, sourceDbfId, destination, game.ExcludesGeneratedSecretsNow, game);
+
+        /// <summary>Whether <see cref="Pick(Game, OfflinePoolFilter, CardClass, int, PoolDestination)"/> would find a card: the same
+        /// pool, and no random draw.</summary>
+        public static bool CanPick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination = PoolDestination.Hand) =>
+            ForGame(game, Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, false, null, game.PoolFormat)).Count > 0;
 
         // Run games (GameConfig.Player1/Player2ExcludeGeneratedSecrets, per generating controller) never generate Secrets. The filtered list is kept per pool list,
         // and the pool lists are themselves cached, so each filtered pool is built once.
@@ -142,6 +175,8 @@ namespace SabberStoneCore.Model
                 (f.ClassMode == PoolClassMode.ControllerAndNeutral && (m.Classes.Contains(hero) || m.Classes.Contains("NEUTRAL"))) ||
                 (f.ClassMode == PoolClassMode.OtherClass && !m.Classes.Contains(hero) && !m.Classes.Contains("NEUTRAL")) ||
                 (f.ClassMode == PoolClassMode.Exact && m.Classes.Contains(ClassName(f.ExactClass.Value)));
+            // Tag 4754 marks an Old God. Old Gods are left out of ordinary pools; they appear only when the
+            // filter asks for the tag itself or names the card.
             bool oldGod = m.Tags.TryGetValue(4754,out int oldGodTag) && oldGodTag > 0;
             return (!f.ExactAttack.HasValue || m.Attack == f.ExactAttack.Value) &&
                 (!f.AttackParity.HasValue || m.Attack % 2 == f.AttackParity.Value) &&
@@ -157,7 +192,7 @@ namespace SabberStoneCore.Model
         }
 
         // Native class 14 has no named value in the legacy engine enum.
-        private static string ClassName(CardClass value) => (int)value == 14 ? "DEMONHUNTER" : value.ToString();
+        internal static string ClassName(CardClass value) => (int)value == 14 ? "DEMONHUNTER" : value.ToString();
         private static int School(string school)
         {
             switch (school)
@@ -187,18 +222,33 @@ namespace SabberStoneCore.Model
             bool noSecrets = false, Game game = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
-            var candidates = Candidates(manifest, heroClass, filter, sourceDbfId, destination, sourceClassMask);
+            var candidates = Candidates(manifest, heroClass, filter, sourceDbfId, destination, true, sourceClassMask,
+                game?.PoolFormat ?? GenerationFormat.Standard);
             if (game != null) candidates = ForGame(game, candidates);
             else if (noSecrets) candidates = NoSecrets(candidates);
-            if (candidates.Count <= 3) return candidates.ToArray();
+            // Two printings of one card are one choice (#225): a pick that repeats a chosen card is dropped and redrawn, so a pool
+            // without reprints consumes exactly the draws it always did.
+            if (candidates.Count <= 3) return CardIdentity.Distinct(candidates.ToArray());
             var indices = Enumerable.Range(0, candidates.Count).ToArray();
             var result = new Card[3];
+            int live = indices.Length;
             for (int i = 0; i < result.Length; i++)
             {
+                if (live - i <= 0) return result.Take(i).ToArray();
                 // Existing Game.Random API: Next(bound) consumes exactly one primitive draw.
-                int j = i + random.Next(indices.Length - i);
+                int j = i + random.Next(live - i);
                 int swap = indices[i]; indices[i] = indices[j]; indices[j] = swap;
-                result[i] = candidates[indices[i]];
+                Card pick = candidates[indices[i]];
+                bool repeated = false;
+                for (int k = 0; k < i; k++) if (result[k].IsSameCardAs(pick)) { repeated = true; break; }
+                if (repeated)
+                {
+                    live--;
+                    int tail = indices[live]; indices[live] = indices[i]; indices[i] = tail;
+                    i--;
+                    continue;
+                }
+                result[i] = pick;
             }
             return result;
         }
@@ -208,10 +258,20 @@ namespace SabberStoneCore.Model
             bool noSecrets = false, Game game = null)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
-            var candidates = Candidates(manifest, heroClass, filter, sourceDbfId, destination, false);
+            var candidates = Candidates(manifest, heroClass, filter, sourceDbfId, destination, false, null,
+                game?.PoolFormat ?? GenerationFormat.Standard);
             if (game != null) candidates = ForGame(game, candidates);
             else if (noSecrets) candidates = NoSecrets(candidates);
             return candidates.Count == 0 ? null : candidates[random.Next(candidates.Count)];
+        }
+
+        /// <summary>Pick with rejected cards left out first: the same pool and empty-pool fallback setting (off) as Pick, one Next(count) draw.
+        /// The pool passes this game's generation filter first (<see cref="ForGame(Game, IReadOnlyList{Card})"/>), as in every other
+        /// game overload: the same list outside a run match, so non-run draws do not change.</summary>
+        internal static Card Pick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId, PoolDestination destination, Func<Card, bool> exclude)
+        {
+            var candidates = ForGame(game, Candidates(Manifest(game), heroClass, filter, sourceDbfId, destination, false, null, game.PoolFormat)).Where(card => !exclude(card)).ToArray();
+            return candidates.Length == 0 ? null : candidates[game.Random.Next(candidates.Length)];
         }
     }
 }

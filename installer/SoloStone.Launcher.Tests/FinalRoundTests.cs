@@ -176,7 +176,7 @@ static partial class Program
             if(entries.Count>0) using(var archive=System.IO.Compression.ZipFile.Open(zip,System.IO.Compression.ZipArchiveMode.Create))
                 foreach(var row in entries) using(var stream=archive.CreateEntry(row.Key).Open()) stream.Write(row.Value,0,row.Value.Length);
             string setupFile=Path.Combine(folder,"SoloStone-Setup-1.2.3.exe");
-            if(File.Exists(zip)) File.WriteAllText(Path.Combine(folder,"build-result.json"),"{\"hookBuild\":false,\"version\":\"1.2.3\",\"saveSchema\":15,\"zip\":{\"name\":\"SoloStone-1.2.3.zip\",\"size\":1,\"sha256\":\""+Hashes.FileHash(zip)+"\"}"
+            if(File.Exists(zip)) File.WriteAllText(Path.Combine(folder,"build-result.json"),"{\"hookBuild\":false,\"devUpdate\":false,\"version\":\"1.2.3\",\"saveSchema\":15,\"zip\":{\"name\":\"SoloStone-1.2.3.zip\",\"size\":1,\"sha256\":\""+Hashes.FileHash(zip)+"\"}"
                 +(File.Exists(setupFile)?",\"setup\":{\"name\":\"SoloStone-Setup-1.2.3.exe\",\"size\":1,\"sha256\":\""+Hashes.FileHash(setupFile)+"\"}":"")+"}");
             return folder;
         };
@@ -206,6 +206,10 @@ static partial class Program
         Check(tampered((d,r)=>File.WriteAllBytes(Path.Combine(d,"SoloStone-Setup-1.2.3.exe"),new byte[]{8,8,8})).Contains("not the file this build made"),"a hook setup renamed into place is refused by its hash");
         Check(tampered((d,r)=>File.WriteAllText(r,File.ReadAllText(r).Replace("\"hookBuild\":false","\"hookBuild\":true"))).Contains("live-test"),"a hook build's record is refused");
         Check(tampered((d,r)=>File.WriteAllText(r,File.ReadAllText(r).Replace("\"hookBuild\":false,",""))).Contains("live-test"),"so is one that does not say");
+        Check(tampered((d,r)=>File.WriteAllText(r,File.ReadAllText(r).Replace("\"devUpdate\":false","\"devUpdate\":true"))).Contains("developer build"),"a developer build's record is refused");
+        Check(tampered((d,r)=>File.WriteAllText(r,File.ReadAllText(r).Replace("\"devUpdate\":false,",""))).Contains("developer build"),"so is one that does not say");
+        Check(check(build((d,e)=>e["SoloStone.exe"]=System.Text.Encoding.Unicode.GetBytes("x"+Token("dev","-update")),true),true).Contains("developer update command"),"a launcher with the developer update is refused, whatever its record says");
+        Check(check(build((d,e)=>File.WriteAllBytes(Path.Combine(d,"SoloStone-"+ReleaseScan.DevLabel+"-Setup-1.2.3.exe"),new byte[1]),true),true).Contains("developer build"),"a developer build's file name is refused");
         Check(tampered((d,r)=>File.Delete(r)).Contains("build-result.json"),"a missing record is refused");
         Check(tampered((d,r)=>File.WriteAllText(r,File.ReadAllText(r).Replace("SoloStone-Setup-1.2.3.exe","SoloStone-TEST-Setup-1.2.3.exe"))).Contains("does not list"),"a record naming another setup is refused");
         Check(tampered((d,r)=>File.WriteAllText(r,File.ReadAllText(r).Replace("\"version\":\"1.2.3\"","\"version\":\"1.2.4\""))).Contains("1.2.4"),"so is another version's");
@@ -436,10 +440,12 @@ static partial class Program
         File.Delete(saved); Check(!cBackups.SavesUnchanged(manifest,c.Saves),"a removed file is"); File.WriteAllText(saved,text);
         File.WriteAllText(saved,text.Substring(0,text.Length-1)+"!"); Check(!cBackups.SavesUnchanged(manifest,c.Saves),"so is the same size with other bytes"); File.WriteAllText(saved,text+" "); Check(!cBackups.SavesUnchanged(manifest,c.Saves),"and another size"); File.WriteAllText(saved,text);
         string moved=Path.Combine(c.Saves,"renamed.xml"); File.Move(saved,moved); Check(!cBackups.SavesUnchanged(manifest,c.Saves),"and another path"); File.Move(moved,saved);
-        // Unreadable: no permissions on Unix; held open with no sharing on Windows (Unix file modes throw there).
-        if(OperatingSystem.IsWindows()) {
-            using(new FileStream(saved,FileMode.Open,FileAccess.Read,FileShare.None)) Check(!cBackups.SavesUnchanged(manifest,c.Saves),"an unreadable save counts as changed");
-        } else {
+        if(RunsAsRoot()) Skip("an unreadable save counts as changed: root can read a file with no permissions");
+        else if(OperatingSystem.IsWindows()) {
+            // Windows has no Unix file modes; a file another handle holds with no sharing cannot be read either.
+            using(new FileStream(saved,FileMode.Open,FileAccess.ReadWrite,FileShare.None)) Check(!cBackups.SavesUnchanged(manifest,c.Saves),"an unreadable save counts as changed");
+        }
+        else {
             File.SetUnixFileMode(saved,UnixFileMode.None);
             try { Check(!cBackups.SavesUnchanged(manifest,c.Saves),"an unreadable save counts as changed"); } finally { File.SetUnixFileMode(saved,UnixFileMode.UserRead|UnixFileMode.UserWrite); }
         }
@@ -451,6 +457,8 @@ static partial class Program
         File.WriteAllText(Path.Combine(p.Saves,"profile.xml"),ProfileXml(15,"<Match>open</Match>"));
         Check(PlayerStart(p,pOffer).Outcome==UpdateOutcome.Refused && p.Host.HandOffs==pHandOffs && new Backups(p.Root).List().Length==1,"a pending match still refuses, with no backup spent");
     }
+    [System.Runtime.InteropServices.DllImport("libc", EntryPoint="geteuid")] static extern uint GetEffectiveUserId();
+    static bool RunsAsRoot() => !OperatingSystem.IsWindows() && GetEffectiveUserId()==0;
     // What the message says is what happens, when the swap fails before it has a journal.
     static void EarlyFailures(string temp) {
         var none=System.Threading.CancellationToken.None;

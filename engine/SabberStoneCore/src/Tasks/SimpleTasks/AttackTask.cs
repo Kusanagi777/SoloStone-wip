@@ -21,6 +21,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 	{
 		private readonly EntityType _aType;
 		private readonly EntityType _dType;
+		internal EntityType DefenderType => _dType;
 
 		public AttackTask(EntityType attacker, EntityType defender)
 		{
@@ -41,9 +42,26 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			if (defender is Minion dormant && dormant.Untouchable) return TaskState.STOP;
             if (attacker is Minion sleeping && sleeping.Untouchable) return TaskState.STOP;
+			// An attacker or defender that is out of play, mortally wounded or pending destroy takes part in no triggered attack:
+			// nothing is proposed and no attack trigger fires (CombatRules.CanFight). Checked before the depth limit, so a skipped
+			// attack never ends the game.
+			if (!CombatRules.CanFight(attacker) || !CombatRules.CanFight(defender)) return TaskState.STOP;
+
+			// The attack resolves inside this event, so a trigger its own combat feeds (Barricade Basher with Armorsmith) nests
+			// here without end. Past Game.MaxTriggeredAttackDepth the game ends in a draw; after that no triggered attack runs,
+			// which also keeps the unwinding linear when each level queued more than one attack.
+			if (game.CycleBudgetExhausted) return TaskState.STOP;
+			if (game.TriggeredAttackDepth >= Game.MaxTriggeredAttackDepth)
+			{
+				game.EndUnsettled($"Triggered attack depth limit={Game.MaxTriggeredAttackDepth}", game.Logging
+					? $"{attacker} would start a triggered attack nested {Game.MaxTriggeredAttackDepth} deep; the game ends." : "");
+				return TaskState.STOP;
+			}
 
 			EventMetaData temp = game.CurrentEventData;
-			Generic.AttackBlock.Invoke(attacker.Controller, attacker, defender, true, false);
+			game.TriggeredAttackDepth++;
+			try { Generic.AttackBlock.Invoke(attacker.Controller, attacker, defender, true, false); }
+			finally { game.TriggeredAttackDepth--; }
 			attacker.Controller.NumOptionsPlayedThisTurn--;
 			game.CurrentEventData = temp;
 

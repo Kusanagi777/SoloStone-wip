@@ -600,7 +600,7 @@
     },
     {
      "kind": "power",
-     "note": "Hatching Time (2) reduces the Cost of each Beast in the boss's hand by (1) (enchantment ULDA_BOSS_23e). Offered while the boss holds a Beast."
+     "note": "Hatching Time (2) reduces the Cost of each Beast in the boss's hand by (1) (enchantment ULDA_BOSS_23e). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the boss holds a Beast."
     },
     {
      "kind": "deck",
@@ -1042,7 +1042,7 @@
     },
     {
      "kind": "power",
-     "note": "Gatling Wand (2) deals 2 damage split among the run player's minions: two 1-damage hits, each on a random enemy minion still alive (Arcane Missiles' rule, minions only; a dormant run shrine is left out). Offered while the run player has a minion."
+     "note": "Gatling Wand (2) deals 2 damage split among the run player's minions: two 1-damage hits, each on a random enemy minion still alive (Arcane Missiles' rule, minions only; a dormant run shrine is left out). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the run player has a minion."
     }
    ]
   },
@@ -1166,7 +1166,7 @@
     },
     {
      "kind": "power",
-     "note": "\"Retired\" Treasure Hunter (2) puts a copy of a random card of the run player's hand into the boss's hand, with the card's in-hand enchantments (Mind Vision's rule, the power's template). The boss learns that one card: the copy is its own; the run player sees which card was copied. In the boss's fair-view search the run player's hand holds only masked cards, so there the copy is made only from a card the boss already saw go into that hand (else nothing): the search never reads the hidden hand. Offered while the run player's hand (a public count) holds a card and the boss's hand has room."
+     "note": "\"Retired\" Treasure Hunter (2) puts a copy of a random card of the run player's hand into the boss's hand, with the card's in-hand enchantments (Mind Vision's rule, the power's template). The boss learns that one card: the copy is its own; the run player sees which card was copied. In the boss's fair-view search the run player's hand holds only masked cards, so there the copy is made only from a card the boss already saw go into that hand (else nothing): the search never reads the hidden hand. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the run player's hand (a public count) holds a card and the boss's hand has room."
     }
    ]
   },
@@ -1699,7 +1699,7 @@
     },
     {
      "kind": "power",
-     "note": "Pillaged Relics (2): the boss chooses any minion; it gets, at random, +1/+1 (enchantment ULDA_BOSS_31e1), Divine Shield or Taunt."
+     "note": "Pillaged Relics (2): the boss chooses a friendly minion, as retail has it (HearthstoneJSON 36393: a friendly target, although the text says \"a minion\"); it gets, at random, +1/+1 (enchantment ULDA_BOSS_31e1), Divine Shield or Taunt."
     }
    ]
   },
@@ -1839,7 +1839,7 @@
     },
     {
      "kind": "power",
-     "note": "Whispering Sentinel (1) summons a 1/1 Wisp (CS2_231) for the boss and gives it Lifesteal (Lightforged Blessing's enchantment DAL_568e: the client has no enchantment of the power's own); it needs a free slot."
+     "note": "Whispering Sentinel (1) summons a 1/1 Wisp (CS2_231) for the boss and gives it Lifesteal (Lightforged Blessing's enchantment DAL_568e: the client has no enchantment of the power's own). It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also on a full board, where it summons nothing; the boss's AI presses it only while its board has room."
     }
    ]
   },
@@ -2183,7 +2183,7 @@
     },
     {
      "kind": "power",
-     "note": "Vengeful Construct (3): the boss chooses a minion of either side with 2 or less Health; it and the minions next to it on its board are destroyed (a run shrine goes dormant, as from any destroy effect; a dormant one is left as it is)."
+     "note": "Vengeful Construct (3): any minion of either side is a choice, as retail has it (HearthstoneJSON 36393: no requirement names the Health); one with 2 or less Health is destroyed with the minions next to it on its board, and on one with more the use does nothing (the engine's reading of the text's test, flagged for the owner; the boss's AI aims it only at a minion with 2 or less Health) (a run shrine goes dormant, as from any destroy effect; a dormant one is left as it is)."
     }
    ]
   },
@@ -2367,7 +2367,7 @@
     },
     {
      "kind": "power",
-     "note": "Madness Incarnate (1): the boss's hero gains +1 Attack this turn (enchantment ULDA_BOSS_36e), then attacks up to three different random enemy minions, one after another (forced attacks: a frozen or exhausted hero attacks too, a Taunt does not redirect, a Stealthed or Immune minion is not picked, a minion that died is not picked; the hero takes each minion's damage, an equipped weapon loses Durability, and the attacks stop when either hero dies). Offered while the run player has a minion it can attack."
+     "note": "Madness Incarnate (1): the boss's hero gains +1 Attack this turn (enchantment ULDA_BOSS_36e), then attacks up to three different random enemy minions, one after another (forced attacks: a frozen or exhausted hero attacks too, a Taunt does not redirect, a Stealthed or Immune minion is not picked, a minion that died is not picked; the hero takes each minion's damage, an equipped weapon loses Durability, and the attacks stop when either hero dies). Retail requires an enemy minion (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted); the boss's AI presses it while the run player has a minion it can attack."
     }
    ]
   }

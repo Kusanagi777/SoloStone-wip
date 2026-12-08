@@ -1,5 +1,5 @@
 // c-treasures-F8: phase 6 family F8 of the unified Dungeon Run, the Dalaran Heist passive treasures (DALA_728, 731, 733, 735,
-// 736, 737, 738, 739, 741, 743, 744, 745, 746, 747, 748; DALA_740 is rejected with a stated reason). For every id: the engine
+// 736, 737, 738, 739, 741, 743, 744, 745, 746, 747, 748; DALA_740 has content for the retail Heist only, by the owner's Wisdomball rule, and no row here). For every id: the engine
 // content (scripted, keyed and shelled by its own client id, name and text as facts/violet-hold-2026-09.json has them) and its
 // effect shell, the run data (run-v1.json rows scoped to the 35 Heist starters, pool Heist), the validator and admission checks,
 // a scripted regression game through the run setup path (DungeonRun.NewRun on a Heist villain's hero row -> BuildPlan ->
@@ -190,8 +190,9 @@ void Finish(Game g)
 }
 
 // ---------------------------------------------------------------- T1 content
-Check("T1 16 F8 ids, DALA_740 the one without content", f8.Length == 16 && f8.Distinct().Count() == 16 && shipped.Length == 15
-    && !DungeonRunContent.TryGet("DALA_740", out _) && DungeonRunContent.ForShell("DALA_740") == null);
+Check("T1 16 F8 ids; DALA_740 is a PassiveTreasure for the retail Heist only (the Wisdomball rule, engine-proof heist-wisdomball)",
+    f8.Length == 16 && f8.Distinct().Count() == 16 && shipped.Length == 15
+    && DungeonRunContent.TryGet("DALA_740", out var wisdom) && wisdom.Kind == RunContentKind.PassiveTreasure && wisdom.ShellId == "DALA_740");
 foreach (string id in shipped)
 {
     var content = DungeonRunContent.Get(id);
@@ -229,7 +230,8 @@ Check("T1 DALA_736 Stargazing is GILA_513 Cult of the Wolf's rule: both effects 
     && C("GILA_513e").Power.Aura != null && C("GILA_513e").Power.Trigger?.Type == TriggerType.INSPIRE);
 Check("T1 tokens: Scroll of Wonder (LOOT_106t, Casts When Drawn), Cursed! (LOE_007t), Boom Bot (GVG_110t) are scripted client cards",
     new[] { DungeonRunContent.ScrollOfWonder, DungeonRunContent.RafaamCurse, DungeonRunContent.BoomBot }.All(x => C(x).Implemented && clientIds.Contains(x))
-    && C(DungeonRunContent.ScrollOfWonder)[GameTag.TOPDECK] == 1 && C(DungeonRunContent.ScrollOfWonder).Power.TopdeckTask != null
+    // 37.0 card data: Scroll of Wonder carries CASTSWHENDRAWN (1077) where it had TOPDECK (377); the engine casts it from its TopdeckTask.
+    && C(DungeonRunContent.ScrollOfWonder)[GameTag.CASTSWHENDRAWN] == 1 && C(DungeonRunContent.ScrollOfWonder).Power.TopdeckTask != null
     && C(DungeonRunContent.RafaamCurse).Power.Trigger != null && C(DungeonRunContent.BoomBot)[GameTag.DEATHRATTLE] == 1
     && FactText(DungeonRunContent.ScrollOfWonder).Contains("Casts When Drawn") && factById[DungeonRunContent.RafaamCurse].GetProperty("name").GetString() == "Cursed!"
     && factById[DungeonRunContent.BoomBot].GetProperty("name").GetString() == "Boom Bot" && C(DungeonRunContent.BoomBot).ATK == 1 && C(DungeonRunContent.BoomBot).Health == 1);
@@ -279,9 +281,11 @@ Check("T1 DALA_738 pool: the six Knights of the Frozen Throne Death Knight power
         Check($"T2 admission {id}: the boss's generation never yields it", DungeonRunAdmission.GeneratedRejectsBoss(true).Contains(id));
     }
     var w = DungeonRunAdmission.Classify(C("DALA_740"), "DALA_740", AdmitScope.Player, null, catalogRun: true);
-    Check("T2 admission DALA_740: rejected in every scope with the stated data-gap reason and a none: lift",
-        w.Subject && !w.Admitted && w.Admit == AdmitScope.None && w.Reason.Contains(DungeonRunContent.WisdomballRejection)
-        && DungeonRunAdmission.IsNoneLift(w.Lift) && !DungeonRunAdmission.Classify(C("DALA_740"), "DALA_740", AdmitScope.Player, null, false).Admitted);
+    Check("T2 admission DALA_740: the run-treasure-wisdomball row admits the player (catalog and legacy verdicts), never the boss",
+        w.Subject && w.Admitted && w.Admit == AdmitScope.Player && DungeonRunAdmission.RuleFor("DALA_740")?.Family == "run-treasure-wisdomball"
+        && DungeonRunAdmission.RuleFor("DALA_740").Reason.Contains("heist-wisdomball")
+        && DungeonRunAdmission.Classify(C("DALA_740"), "DALA_740", AdmitScope.Player, null, false).Admitted
+        && !DungeonRunAdmission.Classify(C("DALA_740"), "DALA_740", AdmitScope.Boss, null, true).Admitted, w.Family + " " + w.Admit);
     foreach (string p in DungeonRunContent.PrincesRingPowers)
         Check($"T2 admission {p}: the DALA_738 pool power is admitted for the run player", DungeonRunAdmission.Classify(C(p), p, AdmitScope.Player, null, true).Admitted);
 }
@@ -618,11 +622,11 @@ foreach (string row in new[] { Eudora, Tekahn })
     Check("T18 DALA_748: a spell whose Health cost would kill me is not offered", !p1.Options().OfType<PlayCardTask>().Any(o => o.Source == big), p1.Hero.Health.ToString());
 }
 
-// ---------------------------------------------------------------- T19 DALA_740 Wondrous Wisdomball (rejected)
+// ---------------------------------------------------------------- T19 DALA_740 Wondrous Wisdomball (retail Heist only)
 {
-    Check("T19 DALA_740: no engine script (unscripted client card), no content, no treasure row, never offered",
-        !C("DALA_740").Implemented && !DungeonRunContent.TryGet("DALA_740", out _) && data.FindTreasure("DALA_740") == null);
-    Check("T19 DALA_740: the client carries the hidden helper cards the rejection names",
+    Check("T19 DALA_740: scripted, content keyed by its own id, no treasure row in the combined mode, never offered there",
+        C("DALA_740").Implemented && DungeonRunContent.TryGet("DALA_740", out _) && data.FindTreasure("DALA_740") == null);
+    Check("T19 DALA_740: the client carries the hidden helper cards the Wisdomball rule uses",
         new[] { "DALA_740ts", "DALA_740ts2", "DALA_740ts3", "DALA_740ts4", "DALA_740ts5", "DALA_740e2", "DALA_740e3" }.All(factById.ContainsKey));
 }
 

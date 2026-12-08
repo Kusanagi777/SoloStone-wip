@@ -31,18 +31,23 @@ internal sealed class DungeonRunBossPilot
         IReadOnlyList<string> runClasses = null)
     {
         if (boss == null) throw new ArgumentNullException(nameof(boss));
-        if (plan?.BossDeck == null || plan.BossHero == null) throw new ArgumentException("Run plan has no boss.");
-        DeckArchetype archetype = ParseArchetype(boss.Archetype);
+        // Bob's tavern (the retail Heist, RunMatchPlan.Tavern): the host stands in for the boss, with no deck; he takes no turn.
+        var bossHero = plan?.Tavern?.Host ?? plan?.BossHero;
+        var bossDeck = plan?.Tavern != null ? new List<SabberStoneCore.Model.Card>() : plan?.BossDeck;
+        if (bossDeck == null || bossHero == null) throw new ArgumentException("Run plan has no boss.");
+        // A boss with no deck and no archetype (the retail Heist's Commander Bolan, a retail-only row: he plays no card, only his
+        // power by rule; a tavern host) gets the control style; every other row names its archetype (the validators require one).
+        DeckArchetype archetype = boss.Archetype == null && bossDeck.Count == 0 ? DeckArchetype.Control : ParseArchetype(boss.Archetype);
         string deckId = DeckPrefix + boss.Id;
-        var ids = plan.BossDeck.Select(card => card.Id).ToArray();
+        var ids = bossDeck.Select(card => card.Id).ToArray();
 
-        var deck = new LocalDeck(deckId, boss.Name, plan.BossHero.Id, boss.Name, "Dungeon Run boss",
+        var deck = new LocalDeck(deckId, boss.Name, bossHero.Id, boss.Name, "Dungeon Run boss",
             NpcDeckLibrary.StyleFor(archetype), new string[0], ids, "dungeon-run");
         var boards = plan.BossSideboards ?? new Dictionary<string, string[]>();
         if (boards.Count > 0)
             deck.WithSideboards(boards.Select(row => new LocalSideboard { Source = row.Key, Cards = row.Value.ToList() }), complete: true);
 
-        var entry = new NpcDeckEntry(deckId, 1, boss.Name, plan.BossHero.Class.ToString(), plan.BossHero.Id, "dungeon-run", "dungeon-run",
+        var entry = new NpcDeckEntry(deckId, 1, boss.Name, bossHero.Class.ToString(), bossHero.Id, "dungeon-run", "dungeon-run",
             null, new NpcDeckTags(archetype, 3, 1, 0, 3, LadderBand.Bronze, LadderBand.Legend), null,
             ids.GroupBy(id => id, StringComparer.Ordinal).Select(g => new NpcDeckCard(g.Key, g.Count())),
             boards.Select(row => new NpcDeckSideboard(row.Key, row.Value.GroupBy(id => id, StringComparer.Ordinal).Select(g => new NpcDeckCard(g.Key, g.Count())))));

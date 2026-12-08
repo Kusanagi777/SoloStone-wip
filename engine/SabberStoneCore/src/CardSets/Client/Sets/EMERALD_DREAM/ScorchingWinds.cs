@@ -23,6 +23,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
             55276, 55858, 55859, 55860, 55861, 55935, 56170, 56173, 57316, 57483, 57484, 58970,
             69501, 69502,
         };
+        /// <summary>A Fire spell by its card (cards wave 4, batch M5).</summary>
+        internal static bool IsFireCard(Card c) => c.Type == CardType.SPELL && (c[GameTag.SPELL_SCHOOL] == 2 || LegacyFireSpells.Contains(c.AssetId));
         internal static bool IsFireSpell(IPlayable p) => p is Spell && (p.Card[GameTag.SPELL_SCHOOL] == 2 || LegacyFireSpells.Contains(p.Card.AssetId));
 
         internal static void Configure(Card card)

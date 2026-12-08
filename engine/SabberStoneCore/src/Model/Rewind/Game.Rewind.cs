@@ -9,6 +9,14 @@ namespace SabberStoneCore.Model
     {
         public RewindTransaction Rewind { get; internal set; }
         public bool RewindDisabled { get; private set; }
+        [field: NonSerialized] public Action<string> RewindBoundaryDiagnostic { get; set; }
+
+        internal void WarnRewindBoundary(string message)
+        {
+            Log(LogLevel.WARNING, Enums.BlockType.PLAY, "Rewind", message);
+            try { RewindBoundaryDiagnostic?.Invoke(message); }
+            catch { } // Diagnostic sinks cannot interrupt an authoritative action.
+        }
 
         internal void BeginRewindAnswer()
         {
@@ -25,6 +33,18 @@ namespace SabberStoneCore.Model
             validated = validated ?? LoadRewindBaseline(baseline, OfflinePools, strictEvidence: false);
             long next = _nextDecisionId, options = _optionsDecisionId;
             int entity = _idIndex, oop = _oopIndex;
+            var boundaryDiagnostic = RewindBoundaryDiagnostic;
+            // The run-only settings are not in the snapshot ([field: NonSerialized]); without them a Rewind in a Dungeon Run
+            // fight would lose the encounter's rules, the match's ends and the boss seat (the boss's rule uses and AI policy).
+            var runConfig = _gameConfig;
+            var runContext = runConfig.RunContext;
+            var encounter = runConfig.Encounter;
+            int runBoss = runConfig.RunBossPlayerId;
+            var matchEnds = runConfig.MatchEnds;
+            var heist = runConfig.Heist;
+            // Temporal Loop's baseline is runtime state of the live game (Game.TurnLoop.cs): a restore keeps it.
+            var turnLoop = SaveTurnLoop();
+            var cycleDiagnostic = CycleBudgetExhaustedDiagnostic;
             string evidence = HistoryFacts.EvidenceFailure ?? validated.HistoryFacts.EvidenceFailure;
             try
             {
@@ -34,6 +54,14 @@ namespace SabberStoneCore.Model
             }
             finally
             {
+                RewindBoundaryDiagnostic = boundaryDiagnostic;
+                CycleBudgetExhaustedDiagnostic = cycleDiagnostic;
+                _gameConfig.RunContext = runContext;
+                _gameConfig.Encounter = encounter;
+                _gameConfig.RunBossPlayerId = runBoss;
+                _gameConfig.MatchEnds = matchEnds;
+                _gameConfig.Heist = heist;
+                LoadTurnLoop(turnLoop);
                 // Even an unexpected failure must not reuse decision or entity IDs already sent to the client.
                 _nextDecisionId = Math.Max(_nextDecisionId, next);
                 _optionsDecisionId = Math.Max(_optionsDecisionId, options);

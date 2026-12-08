@@ -20,6 +20,9 @@ using System.Linq;
 
 namespace SabberStoneCore.Config
 {
+	/// <summary>Pool policy of a match for random generation.</summary>
+	public enum GenerationFormat { Standard, Wild }
+
 	/// <summary>
 	/// Holds all configuration values to create a new <see cref="Game"/> instance.
 	/// </summary>
@@ -138,6 +141,13 @@ namespace SabberStoneCore.Config
 		[field: NonSerialized]
 		public int Player2OpeningHandBonus { get; set; }
 
+		/// <summary>
+		/// The second player is not dealt The Coin (a retail Dungeon Run: the run player always goes first and nobody gets the
+		/// Coin). False, the default, deals it as always.
+		/// </summary>
+		[field: NonSerialized]
+		public bool NoCoin { get; set; }
+
 		/// <summary>Largest opening-hand bonus: a second player's 4 cards plus The Coin, plus this, fill a 10-card hand.</summary>
 		public const int MaxOpeningHandBonus = 5;
 
@@ -175,12 +185,31 @@ namespace SabberStoneCore.Config
 		public CardSets.DungeonRun.RunEncounter Encounter { get; set; }
 
 		/// <summary>
+		/// Dungeon Run: the <see cref="Model.Entities.Controller.PlayerId"/> of the fight's encounter boss (DungeonRunSetup.Configure
+		/// seats the boss as player 2); 0 outside a run match. Read only by the boss AI's hero power policy
+		/// (CardSets.DungeonRun.DungeonRunEncounters.IsEncounterBoss / BossWouldUse), never by a game rule. A clone shares it;
+		/// not carried by snapshots, as <see cref="Encounter"/>. Owner decision, kept as is: since the boss's rule uses (AutoCast,
+		/// the Vault's room and 5-Mana end, Mirage's illusion triggers) also read it, a Rewind load, which rebuilds the config,
+		/// leaves it 0: the boss then uses no power by rule and its AI policy is off for the rest of that game.
+		/// </summary>
+		[field: NonSerialized]
+		public int RunBossPlayerId { get; set; }
+
+		/// <summary>
 		/// Step 9: what a Dungeon Run fight may end with besides a win or a loss (CardSets.DungeonRun.RunMatchEnds: the ULDA_111
 		/// escape, the GILA_911 and GILA_BOSS_48t restarts, the form ratchet). Immutable, so a clone shares it; null on every
 		/// match before step 9, where every Actions.EncounterRules step-9 hook is a no-op.
 		/// </summary>
 		[field: NonSerialized]
 		public CardSets.DungeonRun.RunMatchEnds MatchEnds { get; set; }
+
+		/// <summary>
+		/// The retail Dalaran Heist's match rules (CardSets.DungeonRun.RunHeist: Bob's tavern, Commander Bolan's quests and
+		/// Immune hero, the run round DALA_740 Wondrous Wisdomball reads). Immutable, so a clone shares it; null on every other
+		/// match, where every hook that reads it is a no-op.
+		/// </summary>
+		[field: NonSerialized]
+		public CardSets.DungeonRun.RunHeist Heist { get; set; }
 
 		/// <summary>
 		/// Gets or sets the format of the game.
@@ -371,6 +400,29 @@ namespace SabberStoneCore.Config
 		/// <summary>Stable key of the id sets that apply to one generating player, for per-set pool caches.</summary>
 		internal string ExcludedGeneratedKey(int generatorPlayer) => _excludedGeneratedKey + "#"
 			+ (generatorPlayer == 1 ? "1:" + _player1ExcludedGeneratedKey : generatorPlayer == 2 ? "2:" + _player2ExcludedGeneratedKey : "0:");
+
+		/// <summary>
+		/// Which card pool this match's random effects (random minions, random cards, random spells, Discover)
+		/// draw from. It is the match's pool policy and is deliberately not derived from <see cref="FormatType"/>,
+		/// which also reaches the client. Wild is Standard plus the Wild-legal cards of <see cref="Model.RandomPools.WildFormat"/>.
+		/// </summary>
+		public GenerationFormat PoolFormat { get; set; } = GenerationFormat.Standard;
+
+		// Replay hosts set this for records written before the random pool policy was recorded: they keep the
+		// frozen legacy lists, like UnversionedDarkGiftReplay does for gifts. MemberwiseClone preserves it.
+		internal bool UnversionedRandomPoolReplay { get; set; }
+
+		/// <summary>
+		/// Run-mode rule (Dungeon Run; owner decision "a" of the upstream 0.4.0 integration): this match's random effects
+		/// (random minions, random cards, random spells, Discover, deck filling) draw from the frozen legacy lists of
+		/// <see cref="FormatType"/> (Cards.AllWild and friends, LegacyGenerationV1), exactly as before the match random pool
+		/// existed, instead of the pool <see cref="PoolFormat"/> builds from the offline manifest. DungeonRunSetup.Configure
+		/// sets it for every run match; no other game sets it. It is not a replay flag: the offline manifest stays available
+		/// (OfflineCardPools and the client-set recipes keep working), and the run's generation filter
+		/// (<see cref="ExcludeGeneratedSecrets"/>, <see cref="ExcludedGeneratedIds"/>) applies on top as before. Live game
+		/// state like the run filter: clones and snapshots keep it.
+		/// </summary>
+		public bool RunPoolsLegacy { get; set; }
 
 		// Replay hosts supply verified historical membership; ordinary games use the installed catalog.
 		[field: NonSerialized]

@@ -175,8 +175,9 @@ namespace SabberStoneCore.Model.Entities
 			_logging = !costProbe && game.Logging;
 			if (_history)
 			{
-				if (!tags.ContainsKey(GameTag.ENTITY_ID))
-					tags.Add(GameTag.ENTITY_ID, Id);
+				// Write to our own data: a caller dictionary may have been copied.
+				if (!_data.ContainsKey(GameTag.ENTITY_ID))
+					_data.Add(GameTag.ENTITY_ID, Id);
 			}
 		}
 
@@ -275,7 +276,7 @@ namespace SabberStoneCore.Model.Entities
 				if (_logging)
 					Game.Log(LogLevel.DEBUG, BlockType.TRIGGER, "Entity", !Game.Logging? "":$"{this} set data {t} to {value}");
 				if (_history && ((int)t < 1000 || t == GameTag.TAG_SCRIPT_DATA_NUM_6 || t == Actions.TemporaryRules.Temporary || t == GameTag.DORMANT || t == GameTag.DORMANT_VISUAL || t == GameTag.DORMANT_AWAKENED_THIS_TURN || t == GameTag.REBORN || t == GameTag.HAS_BEEN_REBORN
-                    || t == GameTag.REWIND || t == GameTag.USED_REWIND || t == Actions.CombatRules.FireImmune
+                    || t == GameTag.REWIND || t == GameTag.USED_REWIND || t == Actions.CombatRules.Tag4128
                     || t == Actions.BonusEffects.Keyword1 || t == Actions.BonusEffects.Keyword2
                     || t == GameTag.PREPARE || t == GameTag.DECK_ACTION_COST || t == GameTag.PREPARING
                     || t == GameTag.LOCATION_ACTION_COST || t == GameTag.LOCATION_ACTION_COOLDOWN
@@ -314,8 +315,10 @@ namespace SabberStoneCore.Model.Entities
             bool combined = Card.Shatter != null && this[Actions.ShatterRules.AlreadyCombined] != 0;
             bool attachmentPrivacy = this[Actions.HandProgressRules.PrivateAttachmentTarget] != 0;
             int pendingSummon = this[Actions.SwapRules.PendingSummon];
+            int stolenBy = Actions.Wave8Rules.KeepsStolenMark(this) ? this[Actions.Wave8Rules.StolenBy] : 0;
 			_data.Reset();
             if (pendingSummon != 0) _data[Actions.SwapRules.PendingSummon] = pendingSummon;
+            if (stolenBy != 0) _data[Actions.Wave8Rules.StolenBy] = stolenBy;
             if (copySource != 0) _data[Actions.PayloadRules.CopySourceController] = copySource;
             if (attachmentPrivacy) _data[Actions.HandProgressRules.PrivateAttachmentTarget] = Id;
             if (heldForm) _data[Actions.HandProgressRules.HeldForm] = 1;

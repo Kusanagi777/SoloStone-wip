@@ -1,0 +1,19 @@
+dala_43_norroa     DALA tfinale floor 16 TRLA_209h_Priest/rumble_priest_114/CS1h_001    deck 24 -> player   turns  19 decisions  27 fallbacks  0 health  70 mana+3 power  0 checks ok schedule acts-v4h
+ulda_47_jar        ULDA t2      floor  4 TRLA_209h_Rogue/rumble_rogue_106/CS2_083b      deck 25 -> player   turns  20 decisions  54 fallbacks  0 health  22 mana+0 power  8 checks ok schedule acts-v4h rules ULDA_801
+ulda_39_vesh       ULDA tmajor3 floor 15 TRLA_209h_Shaman/rumble_shaman_109/CS2_049     deck 34 -> boss     turns  16 decisions  48 fallbacks  0 health 300 mana+3 power  0 checks ok form 0>0 left 252 banked 252 schedule acts-v4t rules ULDA_803
+ulda_05_glack      ULDA t2      floor  6 TRLA_209h_Warlock/rumble_warlock_113/CS2_056   deck 30 -> boss     turns   9 decisions  16 fallbacks  0 health  30 mana+0 power  1 checks ok schedule acts-v4t rules DALA_832
+ulda_54_janak      ULDA t2      floor  6 TRLA_209h_Warrior/rumble_warrior_104/CS2_102   deck 29 -> player   turns  10 decisions  13 fallbacks  0 health  35 mana+0 power  1 checks ok schedule acts-v4h rules ULDA_802
+loot_39_kraxx      LOOT t2      floor  4 DRUID/druid_barkbough/druid_rootcall           deck 21 -> boss     turns  24 decisions  60 fallbacks  0 health  22 mana+0 power 10 checks ok schedule acts-v4t rules DALA_829
+ulda_31_drasar     ULDA t1      floor  1 HUNTER/hunter_scrapyard/trapper_snare          deck 10 -> player   turns  15 decisions  30 fallbacks  0 health  10 mana+0 power  2 checks ok schedule acts-v4h rules DALA_829
+loot_09_frostfur   LOOT t1      floor  2 MAGE/mage_kindled/carto_survey                 deck 14 -> boss     turns  23 decisions  42 fallbacks  0 health  14 mana+0 power  5 checks ok schedule acts-v4t rules DALA_829
+loot_29_blackseed  LOOT t3      floor  9 PALADIN/paladin_wagon/paladin_vow_of_light     deck 28 -> boss     turns  12 decisions  25 fallbacks  0 health  45 mana+1 power  5 checks ok schedule acts-v4t rules DALA_832
+hedge_witch        solostone t       floor  3 PRIEST/priest_grave/priest_ward_of_faith       deck 16 -> boss     turns   8 decisions  23 fallbacks  0 health  18 mana+0 power  0 checks ok schedule acts-v4h rules ULDA_801
+gila_50_whisperer  GIL  t2      floor  7 ROGUE/rogue_corsair/carto_shortcut             deck 30 -> boss     turns  18 decisions  42 fallbacks  0 health  39 mana+0 power  0 checks ok schedule acts-v4t rules DALA_832
+ulda_52_bazhial    ULDA t4      floor 14 SHAMAN/shaman_kindred/shaman_spirit_kindling   deck 34 -> player   turns  31 decisions  56 fallbacks  0 health  67 mana+2 power  1 checks ok schedule acts-v4t rules ULDA_804
+hollow_regent      solostone t       floor  5 WARLOCK/warlock_ashen/warlock_fiend_gate       deck 23 -> FAULT InvalidOperationException: Local draft must fit its 30-card limit. turns   0 decisions   0 fallbacks  0 health  26 mana+1 power  0 checks ok
+dala_51_millificent DALA t3      floor 12 WARRIOR/warrior_redfury/CS2_102                deck 18 -> boss     turns  36 decisions 100 fallbacks  0 health  54 mana+1 power 14 checks ok schedule acts-v4t rules ULDA_804
+dala_60_khadgar    DALA tfinale floor 19 DEATHKNIGHT/deathknight_rimeguard/deathknight_grave_call deck 22 -> boss     turns  20 decisions  55 fallbacks  0 health  76 mana+3 power  4 checks ok schedule acts-v4h
+gila_25_ivan       GIL  t2      floor  7 DEMONHUNTER/demonhunter_outcast/demonhunter_glaivewhirl deck 16 -> boss     turns  21 decisions  48 fallbacks  0 health  34 mana+0 power  4 checks ok schedule acts-v4h rules DALA_832
+default sweep: 16 runs from 32 with no named schedule, acts-v4h 7, acts-v4t 9; adventures met DALA=3 GIL=2 LOOT=3 ULDA=6 solostone=2
+encounter run: schedule default; power unused: -; form unreached: ulda_39_vesh
+games 16, boss wins 10, faults 1, fallbacks 0, failed checks 0, swallowed leaf exceptions 0, power-unused 0, form-unreached 1

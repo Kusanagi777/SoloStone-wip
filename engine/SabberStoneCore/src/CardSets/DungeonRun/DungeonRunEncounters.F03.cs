@@ -92,12 +92,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			if (!(source is Spell quest)) return;
 			Controller owner = quest.Controller;
-			if (quest.Zone != owner.SecretZone || owner.SecretZone.Quest != quest) return;
+			if (quest.Zone != owner.SecretZone || !owner.SecretZone.HoldsLegacyQuest(quest)) return;
 			quest.QuestProgress++;
 			if (quest.QuestProgress < quest.QuestTotalProgress) return;
 			quest.ActivatedTrigger?.Remove();
 			quest[GameTag.REVEALED] = 1;
-			owner.SecretZone.Quest = null;
+			owner.SecretZone.RemoveLegacyQuest(quest);
 			owner.GraveyardZone.Add(quest);
 			HeroPower old = owner.Hero.HeroPower;
 			if (old != null && old[EncounterRules.PowerActive] != 0) EncounterRules.DeactivatePower(old);
@@ -203,7 +203,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var byId = new SortedDictionary<string, Card>(StringComparer.Ordinal);
 			using (g.GenerateFor(receiver))
 				foreach (Card card in RandomCardTask.GetCardList(source, type, race: race))
-					if (card.Implemented && card.Type == type && !byId.ContainsKey(card.Id)) byId.Add(card.Id, card);
+					if (SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == type && !byId.ContainsKey(card.Id)) byId.Add(card.Id, card);
 			return new List<Card>(byId.Values);
 		}
 
@@ -270,7 +270,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		internal static List<Card> PuzzleBoxPool(Game g, Controller c, IEntity s)
 		{
 			List<Card> pool = Scripted(g, c, s, CardType.SPELL);
-			pool.RemoveAll(card => card.Id == PuzzleBox || card.HideStat || card.IsQuest);
+			pool.RemoveAll(card => card.Id == PuzzleBox || card.HideStat || card.IsUngeneratedQuest);
 			return pool;
 		}
 

@@ -26,15 +26,19 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.ExcludeFromLegacyRandomPools = true;
             card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
                 var work = new TaskStack();
-                foreach (var minion in c.BoardZone.GetAll().Where(m => !m.IsDormant).ToArray())
+                foreach (var minion in c.BoardZone.Interactable)
                 {
-                    if (minion.Zone != c.BoardZone || minion.IsDead || minion.IsDormant) continue;
+                    if (minion.Zone != c.BoardZone || minion.IsDead) continue;
                     var original = minion.Card;
                     int cost = minion.Cost;
-                    work.Number = cost >= 10 ? cost : cost + 1;
-                    // D2: offline-empty exact tiers do nothing, never substitute a nearby tier.
-                    var chosen = new EffectContext(g, c.Id, s.Id, stack: work)
-                        .PickRandomCard(Filter(), PoolCostBinding.StackNumber, DbfId);
+                    // Retail's evolve rule (CostTransformRules): Cost + 1 capped at 10, 11 or more keeps its Cost, and an empty
+                    // Cost rerolls at the nearest Cost that has a minion; with none at any Cost the minion stays.
+                    var context = new EffectContext(g, c.Id, s.Id, stack: work);
+                    int tier = CostTransformRules.ResolveCost(cost, 1, n => {
+                        work.Number = n; return context.CanPickRandomCard(Filter(), PoolCostBinding.StackNumber, DbfId); });
+                    if (tier < 0) continue;
+                    work.Number = tier;
+                    var chosen = context.PickRandomCard(Filter(), PoolCostBinding.StackNumber, DbfId);
                     if (chosen == null) continue;
                     var result = Generic.ChangeEntityBlock(c, minion, chosen, true);
                     // "Summon {0}" (builder 19) names an entity: a stored copy of the original, made first so the attachment's first

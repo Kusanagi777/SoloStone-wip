@@ -1,0 +1,165 @@
+G g=0 seed=9300000 decks=0,1 p1=HERO_08 p2=HERO_08 result=p1 turns=23 decisions=79 fallbacks=0 snapshots=1
+G g=1 seed=9300001 decks=2,3 p1=HERO_08 p2=HERO_08 result=p1 turns=17 decisions=54 fallbacks=0 snapshots=0
+G g=2 seed=9300002 decks=4,5 p1=HERO_08 p2=HERO_08 result=p1 turns=25 decisions=100 fallbacks=0 snapshots=0
+G g=3 seed=9300003 decks=6,7 p1=HERO_08 p2=HERO_04 result=p1 turns=21 decisions=82 fallbacks=0 snapshots=0
+G g=4 seed=9300004 decks=8,9 p1=HERO_04 p2=HERO_04 result=p2 turns=22 decisions=108 fallbacks=0 snapshots=3
+G g=5 seed=9300005 decks=10,11 p1=HERO_04 p2=HERO_04 result=p1 turns=13 decisions=54 fallbacks=0 snapshots=1
+G g=6 seed=9300006 decks=12,13 p1=HERO_04 p2=HERO_04 result=p2 turns=26 decisions=123 fallbacks=0 snapshots=1
+G g=7 seed=9300007 decks=14,15 p1=HERO_09 p2=HERO_09 result=p2 turns=16 decisions=62 fallbacks=0 snapshots=0
+G g=8 seed=9300008 decks=16,17 p1=HERO_09 p2=HERO_09 result=p1 turns=21 decisions=77 fallbacks=0 snapshots=0
+G g=9 seed=9300009 decks=18,19 p1=HERO_09 p2=HERO_09 result=p1 turns=23 decisions=98 fallbacks=0 snapshots=0
+G g=10 seed=9300010 decks=20,21 p1=HERO_01 p2=HERO_01 result=p2 turns=24 decisions=97 fallbacks=0 snapshots=0
+G g=11 seed=9300011 decks=22,23 p1=HERO_01 p2=HERO_01 result=p1 turns=15 decisions=57 fallbacks=0 snapshots=0
+G g=12 seed=9300012 decks=24,25 p1=HERO_01 p2=HERO_01 result=p2 turns=12 decisions=37 fallbacks=0 snapshots=0
+G g=13 seed=9300013 decks=26,27 p1=HERO_06 p2=HERO_06 result=p2 turns=24 decisions=93 fallbacks=0 snapshots=0
+G g=14 seed=9300014 decks=28,29 p1=HERO_06 p2=HERO_06 result=p2 turns=18 decisions=75 fallbacks=0 snapshots=0
+G g=15 seed=9300015 decks=30,31 p1=HERO_06 p2=HERO_06 result=p1 turns=19 decisions=80 fallbacks=0 snapshots=0
+G g=16 seed=9300016 decks=32,33 p1=HERO_05 p2=HERO_05 result=p2 turns=20 decisions=72 fallbacks=0 snapshots=0
+G g=17 seed=9300017 decks=34,35 p1=HERO_05 p2=HERO_05 result=p2 turns=24 decisions=88 fallbacks=0 snapshots=0
+G g=18 seed=9300018 decks=36,37 p1=HERO_05 p2=HERO_05 result=p1 turns=11 decisions=43 fallbacks=0 snapshots=0
+G g=19 seed=9300019 decks=38,39 p1=HERO_03 p2=HERO_03 result=p2 turns=18 decisions=82 fallbacks=0 snapshots=1
+G g=20 seed=9300020 decks=40,41 p1=HERO_03 p2=HERO_03 result=p1 turns=29 decisions=144 fallbacks=0 snapshots=4
+G g=21 seed=9300021 decks=42,43 p1=HERO_03 p2=HERO_02 result=p1 turns=17 decisions=66 fallbacks=0 snapshots=0
+G g=22 seed=9300022 decks=44,45 p1=HERO_02 p2=HERO_02 result=p2 turns=22 decisions=100 fallbacks=0 snapshots=0
+G g=23 seed=9300023 decks=46,47 p1=HERO_02 p2=HERO_02 result=p2 turns=20 decisions=84 fallbacks=0 snapshots=0
+G g=24 seed=9300024 decks=48,49 p1=HERO_02 p2=HERO_07 result=p1 turns=25 decisions=95 fallbacks=0 snapshots=0
+G g=25 seed=9300025 decks=50,51 p1=HERO_07 p2=HERO_07 result=p2 turns=20 decisions=69 fallbacks=0 snapshots=0
+G g=26 seed=9300026 decks=52,53 p1=HERO_07 p2=HERO_07 result=p2 turns=16 decisions=60 fallbacks=0 snapshots=1
+G g=27 seed=9300027 decks=54,55 p1=HERO_07 p2=HERO_10 result=p1 turns=21 decisions=89 fallbacks=0 snapshots=0
+G g=28 seed=9300028 decks=56,57 p1=HERO_10 p2=HERO_11 result=p2 turns=20 decisions=87 fallbacks=0 snapshots=0
+G g=29 seed=9300029 decks=58,59 p1=HERO_11 p2=HERO_11 result=p1 turns=19 decisions=79 fallbacks=0 snapshots=0
+C card=OG_006 decks=4 drawn=2 played=2
+C card=OG_023 decks=4 drawn=4 played=6
+C card=OG_024 decks=4 drawn=3 played=3
+C card=OG_026 decks=4 drawn=3 played=4
+C card=OG_027 decks=4 drawn=3 played=4
+C card=OG_028 decks=4 drawn=2 played=2
+C card=OG_031 decks=4 drawn=3 played=5
+C card=OG_033 decks=4 drawn=2 played=3
+C card=OG_034 decks=4 drawn=2 played=2
+C card=OG_042 decks=4 drawn=2 played=0
+C card=OG_044 decks=4 drawn=2 played=2
+C card=OG_045 decks=4 drawn=3 played=4
+C card=OG_047 decks=4 drawn=4 played=5
+C card=OG_048 decks=4 drawn=3 played=3
+C card=OG_051 decks=4 drawn=2 played=2
+C card=OG_061 decks=4 drawn=4 played=5
+C card=OG_070 decks=4 drawn=3 played=4
+C card=OG_072 decks=4 drawn=3 played=4
+C card=OG_073 decks=4 drawn=3 played=2
+C card=OG_080 decks=4 drawn=1 played=1
+C card=OG_081 decks=4 drawn=2 played=0
+C card=OG_082 decks=4 drawn=3 played=0
+C card=OG_083 decks=4 drawn=3 played=3
+C card=OG_085 decks=4 drawn=3 played=1
+C card=OG_086 decks=4 drawn=3 played=3
+C card=OG_087 decks=4 drawn=2 played=3
+C card=OG_090 decks=4 drawn=3 played=5
+C card=OG_094 decks=4 drawn=1 played=1
+C card=OG_096 decks=4 drawn=2 played=3
+C card=OG_100 decks=4 drawn=2 played=0
+C card=OG_101 decks=4 drawn=5 played=7
+C card=OG_102 decks=4 drawn=4 played=3
+C card=OG_104 decks=4 drawn=3 played=3
+C card=OG_109 decks=4 drawn=4 played=2
+C card=OG_113 decks=4 drawn=2 played=2
+C card=OG_114 decks=4 drawn=0 played=0
+C card=OG_116 decks=4 drawn=3 played=3
+C card=OG_118 decks=4 drawn=4 played=4
+C card=OG_120 decks=4 drawn=2 played=0
+C card=OG_121 decks=4 drawn=1 played=1
+C card=OG_122 decks=4 drawn=2 played=2
+C card=OG_123 decks=4 drawn=3 played=2
+C card=OG_131 decks=4 drawn=0 played=0
+C card=OG_133 decks=4 drawn=1 played=0
+C card=OG_134 decks=4 drawn=2 played=1
+C card=OG_138 decks=4 drawn=4 played=4
+C card=OG_141 decks=4 drawn=1 played=0
+C card=OG_142 decks=4 drawn=4 played=5
+C card=OG_145 decks=4 drawn=2 played=3
+C card=OG_147 decks=4 drawn=3 played=2
+C card=OG_149 decks=4 drawn=4 played=6
+C card=OG_150 decks=4 drawn=2 played=2
+C card=OG_151 decks=4 drawn=4 played=6
+C card=OG_152 decks=4 drawn=3 played=1
+C card=OG_153 decks=4 drawn=3 played=3
+C card=OG_156 decks=4 drawn=2 played=4
+C card=OG_158 decks=4 drawn=3 played=4
+C card=OG_161 decks=4 drawn=3 played=3
+C card=OG_162 decks=4 drawn=3 played=4
+C card=OG_173 decks=4 drawn=3 played=0
+C card=OG_174 decks=4 drawn=3 played=4
+C card=OG_176 decks=4 drawn=3 played=2
+C card=OG_179 decks=4 drawn=4 played=4
+C card=OG_188 decks=4 drawn=4 played=5
+C card=OG_195 decks=4 drawn=3 played=2
+C card=OG_198 decks=4 drawn=4 played=4
+C card=OG_200 decks=4 drawn=2 played=3
+C card=OG_202 decks=4 drawn=3 played=3
+C card=OG_206 decks=4 drawn=2 played=3
+C card=OG_207 decks=4 drawn=2 played=2
+C card=OG_209 decks=4 drawn=1 played=1
+C card=OG_211 decks=4 drawn=2 played=2
+C card=OG_216 decks=4 drawn=2 played=2
+C card=OG_218 decks=4 drawn=4 played=4
+C card=OG_220 decks=4 drawn=1 played=1
+C card=OG_221 decks=4 drawn=4 played=5
+C card=OG_222 decks=4 drawn=2 played=2
+C card=OG_223 decks=4 drawn=3 played=3
+C card=OG_229 decks=4 drawn=1 played=1
+C card=OG_234 decks=4 drawn=0 played=0
+C card=OG_239 decks=4 drawn=2 played=0
+C card=OG_241 decks=4 drawn=2 played=3
+C card=OG_247 decks=4 drawn=4 played=4
+C card=OG_248 decks=4 drawn=2 played=2
+C card=OG_249 decks=4 drawn=4 played=5
+C card=OG_254 decks=4 drawn=4 played=2
+C card=OG_255 decks=4 drawn=1 played=1
+C card=OG_256 decks=4 drawn=2 played=3
+C card=OG_267 decks=4 drawn=3 played=5
+C card=OG_271 decks=4 drawn=2 played=0
+C card=OG_272 decks=4 drawn=3 played=4
+C card=OG_273 decks=4 drawn=3 played=4
+C card=OG_276 decks=4 drawn=2 played=2
+C card=OG_280 decks=4 drawn=2 played=1
+C card=OG_281 decks=4 drawn=2 played=2
+C card=OG_282 decks=4 drawn=2 played=2
+C card=OG_283 decks=4 drawn=3 played=2
+C card=OG_284 decks=4 drawn=3 played=4
+C card=OG_286 decks=4 drawn=3 played=1
+C card=OG_290 decks=4 drawn=2 played=0
+C card=OG_291 decks=4 drawn=3 played=4
+C card=OG_292 decks=4 drawn=2 played=2
+C card=OG_293 decks=4 drawn=1 played=1
+C card=OG_295 decks=4 drawn=3 played=5
+C card=OG_300 decks=4 drawn=3 played=1
+C card=OG_301 decks=4 drawn=1 played=1
+C card=OG_302 decks=4 drawn=3 played=2
+C card=OG_303 decks=4 drawn=2 played=3
+C card=OG_308 decks=4 drawn=3 played=1
+C card=OG_309 decks=4 drawn=2 played=2
+C card=OG_310 decks=4 drawn=3 played=3
+C card=OG_311 decks=4 drawn=4 played=5
+C card=OG_312 decks=4 drawn=3 played=4
+C card=OG_313 decks=4 drawn=1 played=1
+C card=OG_314 decks=4 drawn=4 played=4
+C card=OG_315 decks=4 drawn=3 played=6
+C card=OG_316 decks=4 drawn=2 played=1
+C card=OG_317 decks=4 drawn=1 played=0
+C card=OG_318 decks=4 drawn=2 played=2
+C card=OG_320 decks=4 drawn=4 played=5
+C card=OG_321 decks=4 drawn=3 played=2
+C card=OG_322 decks=4 drawn=3 played=3
+C card=OG_323 decks=4 drawn=4 played=5
+C card=OG_325 decks=4 drawn=3 played=3
+C card=OG_326 decks=4 drawn=3 played=2
+C card=OG_327 decks=4 drawn=4 played=6
+C card=OG_328 decks=4 drawn=3 played=4
+C card=OG_330 decks=4 drawn=2 played=3
+C card=OG_334 decks=4 drawn=3 played=4
+C card=OG_335 decks=4 drawn=3 played=4
+C card=OG_337 decks=4 drawn=4 played=3
+C card=OG_338 decks=4 drawn=1 played=0
+C card=OG_339 decks=4 drawn=3 played=2
+C card=OG_340 decks=4 drawn=1 played=0
+S set=OG cards=134 unplayed=17 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=12 snapfail=0 poolsha=9c15ea40e49f400e73d94826d6e89f137daa164d725e9b1089b0103dda10b88c

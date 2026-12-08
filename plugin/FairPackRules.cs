@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,6 +30,10 @@ public static class FairPackRules
     public const int RuleVersion = 2;
     public const string Standard = "STANDARD";
     public const string Legacy = "LEGACY";
+    // Pack rolls are deterministic and a pending pack is re-generated from its seed and sequence when a profile is validated,
+    // so the data behind a rule version must never change silently. ManifestHash pins the embedded eligibility file;
+    // SignatureHashV2 pins the set of Signature-capable cards that rule 2 draws from. If either has to change, add a new
+    // RuleVersion instead of editing the hash.
     public const string SignatureHashV2 = "123334e1e60aef43b02fc32de5e240c48d017f21ce0bd3ed712cea0a2500aa25";
     public const string ManifestHash = "7ce9533f2bd8ae14d49eec7d392a9224db134bdf592a027da80caf8838dc0611";
 
@@ -48,10 +53,105 @@ public static class FairPackRules
     public static string MetaHash => Catalogue.Value.MetaHash;
     public static IReadOnlyList<string> PackTypes => Catalogue.Value.PackTypes;
     public static string NewestSet => Catalogue.Value.NewestSet;
-    public static bool IsKnown(string packType) => Catalogue.Value.IsKnown(packType);
+    // A Wild type (every planned set with a pack) stays known whether or not its set is opened, so saves holding its packs load.
+    public static bool IsKnown(string packType) => Catalogue.Value.IsKnown(packType) || IsWildType(packType);
 
-    // Pinned Assembly-CSharp.dll BoosterDbId enum, carried by the generated policy catalogue.
-    public static int NativeBoosterId(string packType) => Catalogue.Value.NativeBoosterId(packType);
+    // Pinned Assembly-CSharp.dll BoosterDbId enum, carried by the generated policy catalogue. A Wild type's booster is resolved
+    // at runtime from the player's client (RegisterRuntimeBoosters); one without a resolved booster throws.
+    public static int NativeBoosterId(string packType)
+    {
+        if (!IsWildType(packType)) return Catalogue.Value.NativeBoosterId(packType);
+        if (TryNativeBoosterId(packType, out int id)) return id;
+        throw new InvalidOperationException("No booster resolved for Wild pack type " + packType + ".");
+    }
+
+    public static bool TryNativeBoosterId(string packType, out int id)
+    {
+        id = 0;
+        if (IsWildType(packType)) {
+            var map = runtimeBoosters;
+            return map != null && map.TryGetValue(packType, out id);
+        }
+        if (!Catalogue.Value.IsKnown(packType)) return false;
+        id = Catalogue.Value.NativeBoosterId(packType);
+        return true;
+    }
+
+    // Wild packs (Task W0.4). Planned = every set of the Wild format with pack: true, in release order; Wild = the opened ones.
+    // Both are process constants: the opened sets come from the embedded data (plus a harness override set at start).
+    private static readonly Lazy<WildTypes> Wild = new Lazy<WildTypes>(LoadWildTypes);
+    public static IReadOnlyList<string> PlannedWildPackTypes => Wild.Value.Planned;
+    public static IReadOnlyList<string> WildPackTypes => Wild.Value.Opened;
+    // [Legacy] + PackTypes + WildPackTypes: every type a native pack stack can show.
+    public static IReadOnlyList<string> AllPackTypes => Wild.Value.All;
+    public static bool IsWildType(string packType) => packType != null && Wild.Value.PlannedSet.Contains(packType);
+    // A pack the player can open now: Legacy, a Standard type, or an opened Wild type whose booster this client resolved.
+    public static bool IsOpenable(string packType) => packType == Legacy || PackTypes.Contains(packType)
+        || (WildPackTypes.Contains(packType) && TryNativeBoosterId(packType, out _));
+
+    private static volatile IReadOnlyDictionary<string, int> runtimeBoosters;
+    private static readonly object BoosterLock = new object();
+    // Once per process, after the client's booster table loaded: the Wild types whose booster was found (W0.5).
+    public static void RegisterRuntimeBoosters(IReadOnlyDictionary<string, int> map)
+    {
+        if (map == null) throw new ArgumentNullException(nameof(map));
+        var copy = new Dictionary<string, int>(StringComparer.Ordinal);
+        var reserved = new HashSet<int>(new[] { Legacy }.Concat(PackTypes).Select(type => Catalogue.Value.NativeBoosterId(type)));
+        foreach (var pair in map)
+        {
+            if (!IsWildType(pair.Key)) throw new ArgumentException("Not a planned Wild pack type: " + pair.Key, nameof(map));
+            if (pair.Value <= 0 || reserved.Contains(pair.Value) || copy.ContainsValue(pair.Value))
+                throw new ArgumentException("Invalid or shared Wild booster id for " + pair.Key, nameof(map));
+            copy.Add(pair.Key, pair.Value);
+        }
+        lock (BoosterLock)
+        {
+            if (runtimeBoosters != null) throw new InvalidOperationException("Wild boosters were already registered in this process.");
+            runtimeBoosters = new System.Collections.ObjectModel.ReadOnlyDictionary<string, int>(copy);
+        }
+    }
+
+    private sealed class WildTypes
+    {
+        internal IReadOnlyList<string> Planned, Opened, All;
+        internal HashSet<string> PlannedSet;
+    }
+
+    private static WildTypes LoadWildTypes()
+    {
+#if ENGINE_SOURCE
+        var sets = SabberStoneCore.Model.RandomPools.WildFormat.Sets.Where(set => set.Pack == true).ToArray();
+        var planned = sets.Select(set => set.Name).ToArray();
+        // A Wild type shares the pack ledger with Standard's: its name must never be a Standard or Legacy type.
+        if (planned.Any(type => type == Legacy || type == Standard || Catalogue.Value.IsKnown(type)))
+            throw new InvalidOperationException("A Wild pack type collides with a Standard pack type.");
+        var opened = sets.Where(set => SabberStoneCore.Model.RandomPools.WildFormat.IsOpened(set.SetId)).Select(set => set.Name).ToArray();
+        return new WildTypes { Planned = Array.AsReadOnly(planned), Opened = Array.AsReadOnly(opened),
+            All = Array.AsReadOnly(new[] { Legacy }.Concat(PackTypes).Concat(opened).ToArray()),
+            PlannedSet = new HashSet<string>(planned, StringComparer.Ordinal) };
+#else
+        throw new InvalidOperationException("Wild packs require the source engine's Wild format.");
+#endif
+    }
+
+    private static readonly ConcurrentDictionary<string, Pool> WildPools = new ConcurrentDictionary<string, Pool>(StringComparer.Ordinal);
+
+    // A Wild type's pool: WildFormat.PackCards. An opened set's pool must match its pinned hash, because a pending pack is
+    // re-generated from its seed; a correction needs a new pack rule version.
+    private static Pool WildPool(string type)
+    {
+        return WildPools.GetOrAdd(type, _ => {
+#if ENGINE_SOURCE
+            var set = SabberStoneCore.Model.RandomPools.WildFormat.Sets.Single(row => row.Name == type);
+            var cards = SabberStoneCore.Model.RandomPools.WildFormat.PackCards(type);
+            if (set.PackPoolSha256 != null && SabberStoneCore.Model.RandomPools.WildFormat.PackPoolSha256(cards) != set.PackPoolSha256)
+                throw new InvalidOperationException("Wild pack pool hash mismatch: " + type);
+            return new Pool(cards);
+#else
+            throw new InvalidOperationException("Wild packs require the source engine's Wild format.");
+#endif
+        });
+    }
 
     public static IReadOnlyList<EngineCard> Eligible(string packType, int ruleVersion) => GetPool(packType, ruleVersion).Cards;
 
@@ -141,7 +241,12 @@ public static class FairPackRules
         rarities[slot < 0 ? 0 : slot] = rarity;
     }
 
-    private static Pool GetPool(string packType, int version) => Catalogue.Value.GetPool(packType, version);
+    private static Pool GetPool(string packType, int version)
+    {
+        if (!IsWildType(packType)) return Catalogue.Value.GetPool(packType, version);
+        if (version < 1 || version > RuleVersion) throw new ArgumentOutOfRangeException(nameof(version), "Unknown fair-pack rule version.");
+        return WildPool(packType);
+    }
 
     internal sealed class PackCatalogue
     {

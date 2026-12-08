@@ -30,10 +30,14 @@ namespace SabberStoneCore.CardSets.Client.Sets
                         Generic.SummonBlock(g, body, owner.BoardZone.SlotCount, s);
                         g.DeathProcessingAndAuraUpdate();
                     }
-                foreach (var minion in c.BoardZone.Where(m => !m.IsDormant && !m.ToBeDestroyed).ToArray())
+                foreach (var minion in c.BoardZone.Interactable.Where(m => !m.Untouchable && !m.ToBeDestroyed).ToArray())
                 {
                     if (minion.Zone != c.BoardZone || minion.ToBeDestroyed) continue;
-                    var chosen = EventCardPools.PickMinion(g, c, s, minion.Card.Cost + 1, PoolDestination.Transform);
+                    // Retail's evolve rule (CostTransformRules): Cost + 1 capped at 10, 11 or more keeps its Cost, and an empty Cost
+                    // rerolls at the nearest Cost that has a minion; with none at any Cost the minion stays.
+                    int cost = CostTransformRules.ResolveCost(minion.Card.Cost, 1,
+                        n => EventCardPools.MinionCandidates(g, c, s, n, PoolDestination.Transform).Length > 0);
+                    var chosen = cost < 0 ? null : EventCardPools.PickMinion(g, c, s, cost, PoolDestination.Transform);
                     if (chosen != null) Generic.TransformBlock(c, chosen, minion);
                     g.DeathProcessingAndAuraUpdate();
                 }

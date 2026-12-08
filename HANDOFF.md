@@ -3,6 +3,12 @@
 For a Claude Code session in a fresh clone of this private repository (Linux container). It has never seen the
 Windows PC where phases 1-8 (so far) were built. Read this file first, then `verify/README.md`.
 
+**This file's rules come first.** Since the upstream 0.4.0 merge the tree also holds upstream's `AGENTS.md`, `CLAUDE.md`,
+`.github/CONTRIBUTING.md` and `.github/CODEOWNERS`, written for the public repository (feature branches and pull requests
+there, the release scan and CI as the gate, re-recording goldens). Where any upstream document conflicts with this file,
+this file's rules take precedence (section 6 and the re-record rules of section 5; the release scan does not run here).
+The latest landing is `handoff/integrate-upstream-0.4.0.md`.
+
 SoloStone is an offline Hearthstone mod: a SabberStone engine fork in `engine/` and a BepInEx plugin in `plugin/`.
 The work below folds the five solo adventures into one Dungeon Run mode. Until this export none of it was committed;
 the branch `feat/dungeon-run-engine` of this repository holds all of it.
@@ -47,10 +53,18 @@ parent session's summary. No file here holds the original nine-step text verbati
 | 5 Deck changes, taverns | done | `plugin/DungeonRun/DungeonRunDeck.cs`, `DungeonRunTavern.cs`, `data/dungeon-run/tavern-v1.json` |
 | 6 Heroes, powers, treasures | done | `data/dungeon-run/run-v1.json`, `engine/SabberStoneCore/src/CardSets/DungeonRun/DungeonRun{Heist,MonsterHunt,Tombs}*.cs`, `DungeonRunActives.cs` |
 | 7 Shrines, teammates | done | `engine/.../CardSets/DungeonRun/DungeonRunShrines*.cs` (S2, S3, U, T1, T2, D) |
-| 8 Encounters | families 01-24 merged; the close-out (family 25) done on `wip/c25`, its full regression pending | see below |
+| 8 Encounters | families 01-24 merged; the close-out (family 25) done on `wip/c25`; its full regression ran with the 0.4.0 landing (`final.sh` stage c25; `handoff/integrate-upstream-0.4.0.md`) | see below |
 | 9 Economy, scaling, prevention | implemented (lanes R, E, X, G; acts-v4h/v4t are the defaults) and tested on `wip/t-int` (seven test lanes, the full regression, the reduced calibration and the 48t/ULD_152 gate; `handoff/phase9/tests.md`). Calibration values and the [WIN] checks are open (section 3.3) | `handoff/phase9/implementation.md`, `plan.md`, `values.md`; `plugin/DungeonRun/DungeonRun.{Rules,Economy,Outcomes}.cs` |
 
 The design record is `docs/design/dungeon-run.md` (sections "Phase 8: the encounter model" and "Wave 1/2/3/4/5/6").
+
+**Upstream 0.4.0 and the card waves (landed on `wip/land040`, 2026-11-27/30).** Upstream SoloStone 0.4.0 is merged
+(`e004e3e`, a real merge of `wip/upstream-0.4.0`) with its follow-ups: Dungeon Run matches keep the frozen legacy Wild
+lists (`GameConfig.RunPoolsLegacy`), bosses ignore the NPC difficulty, Underbelly Network takes upstream's cooldown, our
+engine fixes are kept, the NPC-AI tables are regenerated and the catalog's average costs re-tuned to the 37.0 card data.
+Cards wave 1 (666 cards) and wave 2 (461 cards, batches B1-B9) are in, outside every pool and list that existed before,
+and Exotic Mountseller (DAL_774) summons a 3-Cost Beast. The record, with the owner decisions, every moved verify line and
+its cause, what was re-recorded and what is open: `handoff/integrate-upstream-0.4.0.md`.
 
 Step 8 progress:
 - The encounter model is merged: `data/dungeon-run/encounters-v1.json` (generated from
@@ -70,8 +84,9 @@ Step 8 progress:
 - Generators now: encounters "255 rows, 296 decks (125 authentic, 171 changed), 876 adaptations, 4 rejected"; catalog
   "506 entries (452 offerable pool, 2 withdrawn, 52 fixed), 6508 admitted and 1 excluded".
 - Family 25 needed no encounter scripts: `DungeonRunEncounters.F25.cs` and `DungeonRunAdmission.F25.cs` stay empty stubs.
-- `verify/` is proven on Linux (the cloud container, waves 4-6): the whole regression ran there and `verify/baseline`
-  holds the wave-6 Linux results (README section 6 lists the two platform differences).
+- `verify/` is proven on Linux (the cloud container, waves 4-6 and the 0.4.0 landing): the whole regression ran there,
+  and `verify/baseline` holds the final tree's results of the 0.4.0 landing (Linux, 2026-11-30), except the results
+  `handoff/integrate-upstream-0.4.0.md` section 7.3 leaves out (README section 6 lists the two platform differences).
 
 ## 3. What is left
 
@@ -90,7 +105,7 @@ game restart, phase 9) and Enhance-a-matic left out of Toki's deck.
 |---|---|---|
 | 11 Monster Hunt bosses B | GILA_BOSS_40, 41, 42, 43, 44, 51, 52, 54, 55, 56, 57, 58, 62 (h+p each); GILA_BOSS_52h2, 52p2, 41t, 43t, 55t, 55t2, 57t | 13 encounters. Crooked Pete 52 becomes Beastly Pete when he would die: first use of the model's `forms` inside a match. Forced attacks (41), double Deathrattles (43), Wisps and control (55), Raeth 57 must exclude shrine corpses (`ShrineRules.IsCorpse`), Grum 58 shuffle into owner's deck. |
 | 12 Monster Hunt bosses C | GILA_BOSS_24, 30, 39, 45, 46, 47, 50, 63, 64, 65, 66, 67, 68 (h+p); 24t, 68t | 13 encounters, 10 passive. Global Echo (50), both-player draw damage (45), boss own-deck ledger (39), adjacency (67), Hypnotize 64: both hands into decks and redrawn (hidden-zone belief reset for both sides). |
-| 13 Rumble Run opponents + boss shrines | TRLA_200h-208h, TRLA_065p, TRLA_107, the 27 shrines TRLA_104-116, 128/129, 137/138, 146/147, 154/155, 162/163, 170/171, 178/179, 186/187 | 9 champions x 3 shrines. Lift `BossShrineLift` per shrine with a boss-scope admission row and a boss-side test each; `RunMatchPlan` has only `PlayerShrine` today; TRLA_110 needs boss-side generated Secrets, TRLA_186 boss-side hidden steal, TRLA_146 boss generation filter, TRLA_147/137/179 hero-damage redirection. Only TRLA_065p Steady Throw is unscripted. |
+| 13 Rumble Run opponents + boss shrines | TRLA_200h-208h, TRLA_065p, TRLA_107, the 27 shrines TRLA_104-116, 128/129, 137/138, 146/147, 154/155, 162/163, 170/171, 178/179, 186/187 | 9 champions x 3 shrines. Lift `BossShrineLift` per shrine with a boss-scope admission row and a boss-side test each; `RunMatchPlan` has only `PlayerShrine` today; TRLA_110 needs boss-side generated Secrets, TRLA_186 boss-side hidden steal, TRLA_146 boss generation filter, TRLA_147/137/179 hero-damage redirection. TRLA_065p Steady Throw is scripted (`DungeonRunEncounters.F13.cs`; corrected by the Rumble Run close-out, research E7). |
 | 14 Dalaran Heist A | DALA_BOSS_01-15 (h+p); 03t-03t4, 06dk, 07p2, 14t | 15 encounters. Forms (Dazzik 06, Belnaara 07p -> 07p2), Akazamzarak feats changing both decks, Nici 15 doubles healing. Heist heroes print 30 (10 at level 1): tier from the wiki level tables. |
 | 15 Dalaran Heist B | DALA_BOSS_16-20, 22-30 (h+p); 25t, 30t | 14 encounters. Hand swap (16), Choose-One-both (17, no engine hook yet), Overload recast (20), hero replacement on death (Rat King 30). Mama Diggs 29 has no result table in client text. |
 | 16 Dalaran Heist C | DALA_BOSS_31-42, 44, 45 (h+p); 36t, 38t | 14 encounters. Board rotation (34; shrines never change controller), Golden tag (31), crafted pet (36t has no text), old Treasures into the boss deck (37), Partygoer list not in client text (38). |
@@ -150,8 +165,8 @@ casts of the stage-B review).
   (fixed at the user's request; released games move), Flame Leviathan hitting minions only and the opening deal firing
   draw effects (PR #3's port and its review; randplay digest D636637696A3BCE4, engine md5 b8159b68), and seven
   harness or fixture defects (tests.md section 2). The final-tree regression was stopped at
-  the user's request (63 of 177 lines, all exit 0), so `verify/baseline` is still wave 6's and the calibration
-  aggregation (agg.py, check_targets.py) was not rerun on the final tree. Known calibration misses: c-rules-9 T2 and K1,
+  the user's request (63 of 177 lines, all exit 0), so `verify/baseline` stayed wave 6's until the 0.4.0 landing
+  re-recorded it, and the calibration aggregation (agg.py, check_targets.py) was not rerun on the final tree. Known calibration misses: c-rules-9 T2 and K1,
   c-econ-9 A2 and A10 (tests.md section 6).
 - **Step 9 was implemented** on `wip/s9` (worktree `/home/user/wt/s9`); the record is
   `handoff/phase9/implementation.md` (per plan item: done, not done, deviations; the uncalibrated values; the [WIN] edits;
@@ -184,6 +199,22 @@ casts of the stage-B review).
   `twists-per-act`, `plague-twists-per-act` and `health-policy`.
 
 ### 3.4 Open issues
+
+From the upstream 0.4.0 landing (`handoff/integrate-upstream-0.4.0.md` section 5; each needs an owner decision or an
+engine fix with its own regression):
+- Old Dungeon Run saves replay differently on the merged engine (c-enc-25 L1/L4 fail on purpose until the owner chooses:
+  re-record the fixtures, accept, or a compatibility path).
+- Engine and pilot bugs the merged trajectories now reach: a NullReferenceException with Zentimo and Tribute Dance
+  (`bp.sh pairs9 7`), an unbounded Barricade Basher / Armorsmith recursion in the boss search (`bp.sh enc22-seeds-a`,
+  stack overflow), a boss pilot loop on a no-op Evolvomancy under Coldarra Drake (`bp.sh seeds07 19000`). All three are
+  fixed on `wip/fix3`, not landed yet, and their baselines wait for the owner's re-record (landing record 5.3b, "Still to
+  do"). The third is now fixed by retail's evolve reroll (`01d3c02`, which reverted the first fix's `CanEvolve` gate) plus
+  the boss pilot's hero power loop guard (`a9e83f4`, `GoldenPilot.RestsHeroPower`); `94f46db`'s gate on Light's Will was
+  reverted for retail (`329d67b`).
+- Angelic Presence (ULDA_709) is stale while a Discover is pending (`bp.sh rules06 ULDA_709`; already in BASE).
+- The hall waits for the owner to confirm three upstream rules (location cooldown #193 beyond Underbelly Network, Hideous
+  Husk's steal cap, the Treant's taught-spell target) and the 37.0 numbers in 18 audit tests.
+- c-dkdh-play: Omen (EDR_421, 10 Mana) is never playable in its three games (explained, left failing).
 
 Closed in wave 4: **`bp.sh rules01 DALA_850`** no longer faults. Unstable Evolution's hand copy (LOOT_504t) lacks the
 client's tag 1114, so Anomaly - Arcane cut it to (0); `DungeonRunEncounters.Repeatable` names it (c-enc-engine G7c), the
@@ -328,9 +359,13 @@ Spec `docs/superpowers/specs/2026-11-25-dungeon-run-build-deck-design.md` (appro
   collection; the run menu's Build step (`NativeDungeonRunUI`: filter, 6 cards per page, Remove last, Done; Back keeps or
   drops the list as the spec says); the native picker's Build Deck pouch (last, the old Random pouch's slot and art; the
   Random pick is gone), which hands the choice to the run menu's Build step through the HUB.
-- Not done (a second plan, after the owner runs phase 0's `tool members` with `installer/build-deck-members.txt` and
-  pastes the output): the Collection Manager editor mode (spec phases 3-4).
+- Not done here: the Collection Manager editor mode (spec phases 3-4). It was built afterwards from the owner's two
+  member dumps; see section 3.6, `docs/superpowers/specs/2026-11-26-dungeon-run-build-deck-editor-design.md` and
+  `docs/superpowers/plans/2026-11-26-dungeon-run-build-deck-editor-phases-3-4.md`.
 - The owner's PC checks (rebuild the plugin, install, then in the client):
+  On the 3.6 (wip/t-ed) build these plank checks need a fallback: a profile with fewer than 10 legal copies, 111
+  native decks, or a prior editor failure (or temporarily `DualAndDkInEditor` false for the Tombs check 5); check 4's
+  Back from Power to Build holds only for a plank-built list (an editor-built one re-opens the editor, 3.6 check 17).
   1. Build Deck shows last on every row, in the native picker (every tray: classes, Rikkar, Monster Hunt, Heist, Tombs)
      and in the run menu's Deck step, unlocked on a fresh profile, including the Heist and Tombs heroes.
   2. The Build page fits the screen: up to 12 buttons (the filter, 6 cards, Previous, Next, Remove last, Done, Back);
@@ -351,6 +386,920 @@ Spec `docs/superpowers/specs/2026-11-25-dungeon-run-build-deck-design.md` (appro
   9. Clicking outside the board during Build keeps the list (the menu stays open while cards are picked); Back still
      leaves the Build step. A built Heist or Tombs run's hub line names its deck "Build Deck".
 
+### 3.6 Build Deck editor (phases 3-4, `wip/t-ed`; the owner's PC checks are open)
+
+Build Deck now opens the client's Collection Manager (CM) on a temporary, session-only deck (ids 900000300..900000399;
+every save swallowed; removed at the HUB). Done hands the 10 cards to the run menu's Power step; Back returns to the
+Deck step; Back on Power after an editor Done re-opens the editor with the list. Dual-class and Death Knight rows use
+the editor too (`DungeonRunEditor.DualAndDkInEditor` ships true). The plank Build step stays the fallback (a collection
+that cannot reach 10, a tray at 111 native decks, any editor failure). Spec
+`docs/superpowers/specs/2026-11-26-dungeon-run-build-deck-editor-design.md` (section P is the risk table behind this
+list), plan `docs/superpowers/plans/2026-11-26-dungeon-run-build-deck-editor-phases-3-4.md`; tests
+`handoff/phase9/tests.md` section 8 (c-sched-9 BD22-BD31, 73 checks in all).
+- Done, tested here: the pure rules (`plugin/DungeonRun/DungeonRunEditor.cs`: id band, Builder gate, stage and flow
+  tables, header heroes, recovery) and the card mapping, add and Done reasons and texts.
+- Done, not compiled here: all client code (`plugin/NativeDungeonRunEditor.cs`, and the hooks added to
+  `NativeDeckEditor.cs`, `NativeUIProbe.cs`, `NativeCrafting.cs`, `NativeRecipePicker.cs`, `NativeDeckLimits.cs`,
+  `NativeDungeonRunUI.cs`, `NativeMenuFlow.cs`, `NativeUIProjection.cs`). The first Windows build is its first compile.
+
+**Switches** (each is `internal static readonly bool`: flip it, rebuild):
+
+| Switch (file) | Ships | Turn it on / off when |
+|---|---|---|
+| `EnableCountLabelHook` (`NativeDungeonRunEditor.cs`) | false | check 8 shows the tray label is not `n/10`: set true |
+| `EnablePageFilterHook` (`NativeDungeonRunEditor.cs`) | false | check 9 finds an owned legal card missing from the pages: set true |
+| `EnableHeroClassesHook` (`NativeDungeonRunEditor.cs`) | false | check 23 (dual tabs or cards) fails: set true first and re-check |
+| `DungeonRunEditor.DualAndDkInEditor` (`plugin/DungeonRun/DungeonRunEditor.cs`) | **true** | checks 23 (P12) or 24 (P13) fail and the hook above does not fix them: set false (dual and Death Knight rows go back to the plank) and update c-sched-9 BD25, which asserts the shipped gate |
+
+**P12 and P13 gate this release.** If either fails, set `DualAndDkInEditor` to false and change BD25 to expect the
+plank for those rows, then rebuild; single-class rows are unaffected.
+
+The owner's PC checks (rebuild the plugin first; each item says what to do "If it fails"). P-numbers are the rows of
+design section P:
+1. **Build and bindings.** Rebuild, then run `tool bindings --list-unresolved`, reconcile
+   `plugin/client-bindings.extra.txt` (the `NativeDungeonRunEditor` rows, sites and skips were written without the
+   client and may need their `site` lines adjusted), run `tool bindings --write` and commit
+   `plugin/client-bindings.txt`. Never hand-edit that file. Expected reconciliations: a
+   `CollectionManagerDisplay.ShowDeck (not on this type)` site (the nullable `ViewMode?` lookup; row `ShowDeck *` is
+   already bound), possibly a `DeckTrayCardListContent.AddCard` site (`Action<string>`) and a Patch site for the
+   field-held `deckHeroClasses` target; drop the `(unknown type)` site if the scanner reports it stale. If it fails:
+   CS0122 on `BookTab`: look up `AccessTools.Method(typeof(CollectionPageManager), "ShouldShowTab")` with no argument
+   types (`NativeDungeonRunEditor.cs:180`) and change `BookTab` to `object` in `RunBuildTabs`, `IsClassTab` and
+   `IsCosmeticTab` (their bodies use `ReferenceEquals`, `IsInstanceOfType` and `IList.Contains`). CS1061/CS0122 on
+   `EntityDef.GetName` (`:884`): delete that fallback line (the name then falls back to "this card").
+2. **Open (P2, P3, P19).** From the run menu's Deck step choose Build Deck: the HUB goes to CM, which opens on a deck
+   named "Build Deck" in card view, on the row's class page, with an empty tray. Repeat from the native picker's
+   Build Deck pouch. The log shows `DUNGEON_RUN_EDITOR opened`. Clicking the Build Deck box yourself during the open
+   also opens the editor (log `the player opened it`). If it fails: a failure in CM lands on the run menu's Deck step
+   with the caption 'The deck editor could not open. Build your deck here instead.', the band deck is removed and the
+   next Build Deck opens the plank (only a failure before CM loads lands directly on the plank Build step); for P2 try `true` for the first `ShowDeck` bool and dump `ShowDeckHelper`; for P3 wait more
+   frames or use `IsDoneEntering`.
+3. **Temporary deck (A1, A4, P4).** The log shows `created 900000300` with both decks non-null, no "new deck" naming
+   flow appears, and the log shows `created 9000003xx ... accepted; deck=True base=True header(published)=True
+   header(net)=True` (report any `(the two NetCacheDecks differ)` suffix). If it fails: send the log; the plank fallback holds.
+4. **HUB value (P1).** The log prints `(int)SceneMgr.Mode.HUB` (expected 3); Done offline shows no reconnect dialog.
+   If it fails: nothing to change, the `ExitAllowed` belt covers it.
+5. **Class tags and portrait (P11).** For one hero of each adventure (DALA, ULDA, GILA, TRLA) the log gives
+   `GetClass()` and `GetHeroClasses()`; note the deck-box portrait; whether `ULDA_Reno` gives `[MAGE, ROGUE]` natively
+   is the most useful line. If it fails: the class-hero fallback (A2) takes over by itself; otherwise a fixed hero per
+   adventure.
+6. **No collateral (P18, B2).** After Done and after Back the log has no `Unknown local deck` or
+   `Unmapped/unloaded native deck` and only "swallowed" lines for saves; TOURNAMENT binds normally afterwards. If it
+   fails: send the log.
+7. **Size and completeness (P10).** The deck box shows incomplete at 9 cards and complete at 10. If it fails: drop the
+   V1 hook (cosmetic; Done owns the check).
+8. **Tray label (P5).** The label reads `n/10`. If it fails: set `EnableCountLabelHook` true.
+9. **Findable cards (P9).** Every owned legal card is on the pages (format, rotation and set filters hide none). If it
+   fails: set `EnablePageFilterHook` true.
+10. **Add refusals (P6, P7).** A third copy, a second legendary, a card of another class and an 11th card each show
+    one transient message; test click, drag and right-click; clicking 5 times shows no stacked popups. If it fails:
+    P6, the add is refused silently with no message (dump `CollectionCardVisual OnRelease OnDrag`); P7, the AlertPopup
+    fallback with its debounce is used automatically.
+11. **Locks (P8).** On opening, the first page is not all shown locked; after 10 cards or the copy limit the illegal
+    cards are greyed; the native lock overlay for a refused card may name the deck-size rule (cosmetic). If it fails:
+    an optional `ShowLock` postfix after a `LockType` dump.
+12. **Golden copies (P15).** Add a golden copy of an owned card: the Done list matches the cards shown. If it fails:
+    map by `GetSlots()` counts instead of `GetCardsWithCardID`.
+13. **Tourist card (P22).** If a tourist card is a candidate, add it; the run admits it or not by its data. If it
+    fails: note it; no change.
+14. **Blocked actions (section H).** For the editor deck: no options menu; the deck name cannot be renamed; the
+    hero-skin, card-back, coin and pet tabs are absent, also right at the open; right-click crafting and disenchant
+    refuse with the message; Complete My Deck and the suggestions do nothing; New Deck, recipes and paste do nothing.
+    If it fails: send which one; `ShouldShowDeckOptionsMenu` may be inlined by the runtime and the options menu then
+    shows (the Convert belt still holds).
+15. **Done (P17).** Done at 9 cards shows "Your deck is not ready: it has 9 of 10 cards." and the editor stays; Done at
+    10 goes CM -> HUB, the run menu opens on Power, Confirm lists the 10 cards, the run starts with them. If it fails:
+    `DoneEditing` only instead of `SaveCurrentDeckAndEnterDeckListMode` + `Exit`.
+16. **Back (P16).** Back and Escape in the editor go CM -> HUB -> the run menu's Deck step with class and row kept;
+    the band deck is gone; `Options` 188 is unchanged. Also press Back or Escape on CM's deck list during the open,
+    before the deck shows. Native Exit is admitted there only when logged in or on a trip from the native picker
+    (`CollectionExitLoggedIn`, `NativeUIProbe.cs:1585-1586`: `Network.IsLoggedIn()`, or a previous mode of
+    TOURNAMENT). When it is admitted: the run menu's Deck step, log `Collection left for HUB before the editor opened`
+    then `removed`, and Play shows no Build Deck deck. Otherwise the exit is refused and the editor opens normally,
+    which also passes; do not apply the remedy below for that case. If it fails: also hook
+    `OnBackOutOfContainerContents`.
+17. **Re-open (P14).** After Done, Back on Power re-opens CM on the same 10 cards (premiums and, on Death Knight, the
+    runes); Done again returns to Power with the same list. If it fails: seed through `AddCard` while Creating.
+18. **Removal (K).** After Done and after Back the HUB log shows `removed 9000003xx (...): before ...; after
+    deck=False base=False header(published)=False header(net)=False`; normal Collection shows no Build Deck box;
+    TOURNAMENT shows the usual decks; restart the client after a Done: no band deck and the sweep logs nothing;
+    Escape at the HUB right after the return does nothing odd. If it fails: send the log.
+19. **Profile switch (P20).** Switch profile while the editor is open: no stray band deck afterwards. If it fails: the
+    sweep at Bootstrap and Recover cover it; send the log.
+20. **Plank fallbacks (M).** With 111 native decks Build Deck opens the plank; a profile with fewer than 10 legal
+    copies opens the plank with the "Not enough" line; after an editor failure the next Build Deck uses the plank.
+    If it fails: send the log.
+21. **Failure (L), optional.** There is no switch to force one. If one happens in CM (e.g. ShowDeck does not open edit
+    mode within 10 s): the Deck step with that caption, the band deck removed (`removed` in the log), and the next
+    Build Deck uses the plank.
+22. **Page turns (P21).** Page turns stay smooth with a full tray. If it fails: cache `AddCode` per (slot signature,
+    client id).
+23. **Dual rows (P12, gates the release).** On a MAGE_ROGUE row: the Mage, Rogue and Neutral tabs only (note whether
+    the deck-template tab shows; either is acceptable and does not gate P12, since recipes are refused for the
+    temporary deck); a Rogue class card on the Rogue tab is unlocked and can be added; the Mage page
+    jump at the open lands on Mage; searching on the temporary deck, the tabs follow the search. If it fails: set
+    `EnableHeroClassesHook` true and re-check; else set `DualAndDkInEditor` false and update BD25.
+24. **Death Knight rows (P13, gates the release).** The rune indicator fills as rune cards are added; a 4th-rune card
+    is greyed and refused with the message; Back on Power then re-opening shows the same runes. If it fails: the
+    ghosting alone is cosmetic; if a 4th rune is not refused, or the runes are lost on re-open, set
+    `DualAndDkInEditor` false and update BD25.
+25. **Nothing changes (global).** The constructed deck list, the profile drafts and every card count are as before,
+    including after a crafting, golden-upgrade and mass-disenchant attempt in the editor (each refused with
+    'Crafting is off while you build a Dungeon Run deck.'). If it fails: send which one; this is a bug.
+
+### 3.7 Retail Dungeon Run (Kobolds & Catacombs, `wip/retail-dr`; the owner's live test is open)
+
+The owner opens retail Dungeon Run (AdventureDbId 414, LOOT, DUNGEON_CRAWL) from the client's own Solo Adventures
+screen and plays it as retail. Spec `docs/superpowers/specs/2026-12-04-retail-solo-adventures-design.md` (steps 0-1),
+plan `docs/superpowers/plans/2026-12-04-dungeon-run-retail.md`, client map
+`docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md` (§A-§H, binding for every client member used).
+- Built and tested here (suite `verify/suites/adv/c-retail-loot`, RL1-RL6, 102 checks; `c-retail-loot-run`, whole runs
+  with the fair AI on both sides):
+  - data `data/retail-adventures/loot-v1.json` (every value names its source) and its loader and validator
+    (`plugin/DungeonRun/Retail/RetailAdventureData.cs`, `RetailAdventureValidator.cs`); the 11 restored authentic boss
+    decks (every card already scripted, no engine change);
+  - the run rules (`RetailRun.cs`: 9 classes, 10-card starters, 8 rounds from the 48 bosses, Health 15 +5 per win,
+    passives after rounds 1 and 5, treasures after 3 and 7, a loot pick after every won round but the last, final boss
+    +2 Mana, a loss or a tie ends the run), progress and rewards (`RetailProgress.cs`: crowns per class, the Candle
+    King card back 119 once on the ninth distinct class's win), the sidecar save `retail-adventures.xml`
+    (`RetailAdventureStore.cs`), the projection onto the client's LOOT save keys and the driver's decisions
+    (`RetailKeys.cs`);
+  - boss encounter fields as one helper shared with the combined mode (`DungeonRun.ApplyBossFields`, no behaviour
+    change); the adventure card-back grant on the profile (`LocalProfile.GrantAdventureCardBack`, own receipt).
+- Built, compiled against the owner's references, not run here: `plugin/RetailAdventureRuntime.cs` (staging through
+  `LocalLadder.StartRetailRun` on the combined mode's match path), `plugin/NativeAdventureDriver.cs` (the shared
+  dungeon-crawl driver: LOOT keys answered in the client's memory cache only, playmat picks and Play hooked, re-entry
+  after each fight), `plugin/NativeAdventureChooser.cs` (the HUB's Modes face opens Solo Adventures). Driver log lines
+  are `LogWarning` prefixed `RETAIL_ADVENTURE`. `[Adventures] UnlockEverything` (OfflineProbe config) ships off.
+- Owner rulings applied (2026-12-04, Q1-Q10 and the Treasure Vault; each is a data source "owner 2026-12-04 Qn"):
+  uniform boss draw (weight field kept); round-1 boss decks are exactly the wiki's 10 cards; boss Health 20 in rounds 2
+  and 3, 40 in round 5, the hero card's value elsewhere; the wiki's round list (Tad in round 6); the client's own entry
+  gate; no boss repeats in a run; a tie is a loss; the basic Hero Power, upgraded to the owner's listed forms (Justicar's
+  Ring); final boss 2 extra Mana; loot crates with a synergy bias; three distinct unowned treasures, the Vault's Coffers
+  draw from the 31; no packs owed (crowns and the Candle King only); combined-mode boss decks unchanged; the Treasure
+  Vault is a room (seven Coffers, the boss plays nothing, its Hero Power at 5 Mana ends the level in the player's win).
+- Owner rulings of 2026-12-05 on the review's questions (`wip/dr-followup`):
+  - No Coin (I1, retail [W-DR]): the player always goes first and nobody gets The Coin. Engine opening option
+    `GameConfig.NoCoin` (from `RunMatchPlan.NoCoin`; default off, so every other game, the combined mode included, still
+    deals it); `RetailRun.BuildPlan` sets it. The boss opens with its 4 cards, all of them in its mulligan.
+  - Abandon rule (M5): a stored active run that no longer builds (a hand-edited or damaged run, or a data or engine change
+    that dropped one of its bosses, cards, offers or passives) is deleted when the save is loaded, as soon as the rules are
+    loaded (`RetailRun.Unplayable` / `DropUnplayable`, called once per loaded save by `RetailAdventureRuntime`), with a
+    `RETAIL_ADVENTURE ... no longer builds and was deleted (<cause>)` line, and committed. It is not a loss: the record's
+    progress is untouched, and the playmat offers a new run. An ended run, or a run of an adventure that is disabled, is
+    kept.
+  - Potion of Vitality (M6, no change): the playmat's `HERO_HEALTH` key shows the undoubled Health (the run's 15 +5 per
+    win); the match starts at double.
+  - One form per boss (M7): "a boss never repeats" counts per boss, not per encounter id, so a boss's rank-1 and rank-2
+    forms (Candlebeard 12/31, Hamm 05/28, Mogark 11/30, Sturmi 04/27, Blackseed 06/29, Gutmook 19/33) exclude each other
+    (`RetailRun.BossOf`: the encounter row's name). Runs drawn before this keep their bosses.
+- Open owner question and provisional entry (1, `provisional` in the data file; c-retail-loot's `OpenQuestions` pins
+  the count): `loot.weighting`, the reading of Q8: crate weight = 1 + the number of distinct cards of the crate's pool
+  already in the deck, three crates drawn without replacement, each crate's three cards drawn with replacement (pinned by
+  RL3.32).
+- The review's open owner questions of 2026-12-04 (form repeats, the Coin, an abandon rule, the Potion Health display)
+  are ruled; see the rulings of 2026-12-05 above.
+- Owed rewards: none (Q10).
+- Known deviations from retail:
+  - after a fight the result routes to the HUB and the driver re-enters the playmat from there (retail returns to the
+    adventure directly); Back on the playmat goes to the HUB (retail: to the chooser);
+  - `IsAdventureEventActive` reads true for retail-ruled adventures during a chooser or driver session (map §H.3);
+  - the retail run deck cap is max(40, deck size) (retail has none; the native match needs one);
+  - the reward popup is in memory: a restart before the run-end screen is dismissed shows the graveyard again but not
+    the card-back popup (the card back is owned either way);
+  - the client's own all-classes popup counts Demon Hunter and never fires for nine classes (map §H.6); the no-run
+    playmat shows the placeholder Giant Rat card (map §H.4); Tad's Sunken Chest / Tad's Pole drops are not in the data.
+- Roll back (dev-update): a profile that holds the Candle King has an `<AdventureGrants>` receipt row. An older plugin
+  drops that element and then refuses the profile ("Ownership differs from purchase receipts."); the file is not changed
+  and opens again once this build is back. Roll back only before the ninth class's win, or roll forward again.
+- One adventure-screen session at a time: Solo Adventures and its driver refuse while Fan-made modes' picker is open. An
+  unreadable `retail-adventures.xml` is refused with a message naming it; the file is never overwritten.
+- Not run here (client tier, for the owner's PC): `native-bindings` and `engine-proof-client` (`python tests/run.py
+  --client <Hearthstone folder>`).
+- The owner's live test (`SoloStone.exe dev-update <folder>` with `SoloStone.Plugin.dll` and `SabberStoneCore.dll` from
+  the Installer build; start with `UnlockEverything` off; send back every `RETAIL_ADVENTURE` line):
+  1. The HUB's Modes face shows and opens Solo Adventures; Dungeon Run is listed and choosable; Back (and Escape) on the
+     chooser return to the HUB (both are hooked on the tray's own handlers; a `chooser fallback to HUB` line saying the
+     client left the chooser without the driver means a Choose hook was bypassed: send it). On a fresh profile the
+     client's own gate (every class, Demon Hunter and Death Knight included, at hero level > 0; map §H.2) may read
+     locked: note it, then retry with `UnlockEverything` on. LOOT's events read active (map §H.3).
+  2. With no run: the playmat comes first; Play opens the class tray with 9 classes (no Demon Hunter, no Death
+     Knight); Choose starts a run (`DeckPickerTrayDisplay.PlayGame` hook; the spike never covered the tray); Back on
+     the tray returns to the playmat.
+  3. Play on the playmat starts a local match from the adventure scene against the round's boss (15 Health, the class
+     Hero Power, the boss's card back 119); after the match the playmat comes back (through the HUB) with the next boss.
+     No Coin (owner I1): the player goes first, nobody holds The Coin, and the mulligan offers the player 3 cards. The
+     client's mulligan, with its game option HANDLE_COIN on and the player first, treats the boss's last two opening cards
+     as its "bonus" card and its "Coin" (MulliganManager.GetStartingLists: m_bonusCardIndex, m_coinCardIndex), but only
+     for layout: DealStartingCards holds them out of the hand's sort and HandleCoinCard puts the last one back
+     (SetDoNotSort, UpdateLayout); no list drops a card, and the plugin filters its own mulligan by card id (GAME_005),
+     not by position. Check that the boss's hand shows 4 face-down cards during the mulligan and 4 after it, laid out
+     normally, with nothing left floating, and that the boss can play all of them.
+  4. The picks after rounds 1 and 5 (passives), 3 and 7 (treasures) and the loot picks: three options each, the chosen
+     one in the deck list once (watch for a doubled entry after a pick: the DECK_CARD_LIST rewrite after a pick is
+     unproven), Health +5 per win, the final boss with 2 extra Mana. With Potion of Vitality the playmat shows the
+     undoubled Health and the match starts at double (owner M6). No boss comes up in both of its forms in one run.
+  5. A lost run: the graveyard screen, its dismissal, the next visit offers a new run.
+  6. A restart mid-run (on the playmat, with an offer open, and mid-match): the same round, boss, deck and Health; an
+     open offer shows the same three options; nothing granted twice.
+  7. A won run: the crown on the class tray; the ninth distinct class's win grants the Candle King once (popup).
+  8. Fan-made modes still opens the combined picker; `dungeon-run.xml` is untouched by retail play.
+- Suites at the close-out (2026-12-04, before the review): the 18 `tests/run.py` suites of the close-out list and
+  progression pass (progression with its root-only "unreadable profiles folder" check skipped locally: the container
+  runs as root; native-bindings-logic needed a stand-in for `NativeAdventureChooser`, fixed); `verify/bin/build-all.sh`
+  clean; `runs.sh 1 all`: c-retail-loot 102 / 0 and 0 differing lines; 33 entries differ from `verify/baseline/runs`
+  (c-enc-model 2 lines, c-sched-9 6, the c-enc-07..25 families, c-catalog's stale-catalog failure, ...), and every one
+  of them prints exactly the same at the base 144fb9b (rebuilt and rerun in a worktree): they come from the card waves
+  after the 0.4.0 baseline, not from this branch, and the baselines were not re-recorded. The plugin check (Installer
+  and default builds against the owner's references, Mono guard) passes at 76 warnings (Task 1's count).
+- Review and fixes (2026-12-04/05, commit "fix(adventures): review findings"): 0 Critical, 2 Important (the Solo
+  Adventures Choose/Back hooks moved to members Mono cannot inline, fixed; the boss's Coin, open question above), 8 Minor
+  (unreadable sidecar message, chooser key cleanup, one session at a time with Fan-made modes, two rule pins RL3.32 and
+  RL6.6, fixed; roll-back, form repeats, abandon rule, Potion Health display, flagged). After the fixes: c-retail-loot 104 /
+  0 (baseline gained exactly the two new lines); Task 8's harness with N=3: 27 runs, 82 fights, faults=0 fallbacks=0
+  failed=0; `bp.sh` for the LOOT modes (enc01, enc07a, enc07b, shrine07, seeds07 19000, enc08, enc08-tag, enc08-cards,
+  enc08-trapped, enc08-seeds, enc09, enc09-seeds, enc09-auto, enc09-finals, enc09-rooms, enc09-cards): every mode
+  identical twice, 0 faults / fallbacks / failed checks; 11 at 0 lines vs the wave-6 records, and the other five (enc07a 6,
+  enc07b 6, shrine07 8, seeds07 60, enc08-seeds 2) print exactly the same at 144fb9b (0 lines base vs branch); tests
+  cards, goldens, native-bindings-logic, native-match-logic, progression (root-only check skipped locally) pass; plugin
+  check 0 errors, 76 warnings, Mono guard PASS.
+- Follow-ups (2026-12-05, `wip/dr-followup`, the owner's rulings I1, M5, M6, M7 above): c-retail-loot 111 / 0 (the
+  baseline gains exactly RL3.33-RL3.36 and RL4.13-RL4.15; not re-recorded); the run harness with N=3 (now also checking no
+  Coin at each fight's start and one form per boss): 27 runs, 105 fights (79 player wins, 26 boss wins), faults=0
+  fallbacks=0 failed=0 (before: 82 fights, 55 player wins; the boss's Coin is gone and the bosses drawn changed); tests
+  engine-proof, goldens and cards pass (the engine option is off by default); plugin check 0 errors, 76 warnings, Mono
+  guard PASS. Live check for the owner: the mulligan layout of the boss's 4 cards (step 3 of the live test).
+
+### 3.8 The verify drift after the 0.4.0 baseline (`wip/verify-fix`, 2026-12-05)
+
+The retail close-out found 33 of 78 `runs.sh` entries differing from `verify/baseline/runs` (recorded at `6cffa2d`, the
+0.4.0 landing), all identical at 144fb9b. A rebuild at `6cffa2d` reproduces the baseline (0 lines) except c-dkdh-play and
+c-enc-25, whose output there already equals today's. By the owner's scope (2026-12-05) only the failing checks were fixed;
+the entries that pass with changed output were not investigated and no baseline was re-recorded.
+- Card waves 3-6 scripted cards that boss decks list as replaced "unscripted" (AT_088, GVG_016, GVG_065, PRO_001, DAL_742,
+  the Uldum and Rastakhan cards, ...; first waves 3 `f4b659f`/`bf65b1c`, 4 `c419d66`/`ea2abdd`, 5 `b4e708e`, 6 `3dc7e17`).
+  The boss decks stay frozen (WaveGate keeps those cards unimplemented for the frozen lists), so the checks c-enc-09 J1,
+  c-enc-10 P8, c-enc-11 P7, c-enc-12 P7, c-enc-13 A12, c-enc-14 P8, c-enc-16 P7, c-enc-17 P8, c-enc-18 M10 and
+  c-enc-19..22 S8 now read `WaveGate.Implemented`, as wave 3's review did for c-enc-08 P7 (`3705f1b`).
+- `61921a8` (owner's decisions): Evolvomancy and Greater Evolution say "a friendly minion"; Alternate Timeline is playable
+  only while the fight can restart. c-enc-07 E3 expects the reworded text for those two powers, c-ends-9 R17 is back to
+  "unplayable, a forced cast refused" (`653b5bb`, label kept by `163835b`).
+- c-catalog's stale-catalog check used Whizbang (BOT_914), a wave card since wave 9 (`584a643`, now refused as "a card a
+  wave added"); it uses BRMA01_3, still unscripted (`4414a30`).
+- c-enc-18 R2 (failing since before the baseline): `136bf1a`, the owner's boss Health and deck size per round (acts-v4h),
+  changed the shipped schedule without regenerating its byte copy `verify/fixtures/p8f18/fixtures/schedule-finale18.json`;
+  regenerated with `verify/tools/gen/p8f18/make_fixture.py` (acts-v3h unchanged) (`a024d80`).
+- Result: c-catalog 127/0 and c-enc-13 equal to the baseline; c-enc-07 170/0, c-enc-09..22 and c-ends-9 65/0 pass with
+  only the post-landing retail-rule texts differing (`6423ace..61921a8`, documented in those commits). cards and goldens
+  pass.
+- The three pre-existing failures, owner's decisions of 2026-12-05:
+  - c-dkdh-play EDR_421 (0.4.0 record 5.7): a card held but never affordable gets up to ten games, then passes with a "never affordable: max N Mana" line; Omen is played in its fourth game, 5/0 (`571a804`).
+  - c-enc-25 L1/L4 (5.1): saves made before the 37.0 data change are not replayed step for step; both replay.txt re-recorded on the 0.4.0 tree (recorders' REPLAY_ONLY=1, saves kept), 42/0 (`cccf7eb`).
+  - c-rules-9 T2/K1 (calibration, `handoff/phase9/tests.md` section 6): open until a balance pass; they run as KNOWN, "56 passed, 0 failed, 2 known (T2, K1)" (`2e79d13`).
+- Open, drifted but passing, not investigated (owner scope): c-admission, c-heroes-F6, c-treasures-F4/F5/F12, c-enc-model,
+  c-enc-secrets, c-enc-08, c-enc-15, c-enc-23, c-enc-24, c-secretsearch, randplay, c-sched-9, c-gen-9, and the passing
+  text drift of the fixed entries. Their baselines still hold the landing's output. Not rerun: the other `runs.sh`
+  entries, `bp.sh`, the hall. Record: the session scratchpad's `vfix/report.md`.
+- Baselines re-recorded (owner 2026-12-05, from the second run on `f1600b9`, every entry 0 failed and run 1 = run 2): new
+  c-retail-gil, c-retail-trl, c-enc-25 (`1b97f60`); c-dkdh-play, c-rules-9 (T2/K1 KNOWN), c-retail-loot, c-enc-model J13,
+  c-review-F18 R8 (`d2966f2`); c-enc-07..24, c-enc-secrets, c-ends-9 (retail play-requirement texts, `d51ae79`); c-heroes-F6,
+  c-treasures-F5/F12, c-secretsearch, randplay, c-sched-9, c-gen-9 (drift not traced, `81c3e02`). c-admission,
+  c-treasures-F4 and c-enc-13 already matched. `same.sh`: 0 differing lines for all 80 entries but c-secretsearch's
+  timing lines (SUMMARY 692/0 equal).
+
+### 3.9 Retail Monster Hunt (The Witchwood, `wip/retail-mh`, 2026-12-05)
+
+Plan `docs/superpowers/plans/2026-12-05-monster-hunt-retail.md`; client map
+`docs/superpowers/specs/2026-12-05-monster-hunt-retail-client-map.md` ("GIL map"). The owner answered O1, O3, O5-O8 and
+the Bandage ruling on 2026-12-05 (below); O2 and O4 are still open, as provisional entries in `gil-v1.json`.
+
+Owner answers, 2026-12-05 (binding; the provisional marks are removed from the data, the code and the checks):
+- O1: Infinite Toki's Alternate Timeline restarts a fight once (`restarts.source` `owner-o1`; c-retail-gil RG3.20).
+- O3: Final Challenge retries are unlimited (RG5.6).
+- O5: playing Darius's hero card in the Final Challenge summons 1 Cannon, after its damage (`heroCards[].cannons`,
+  `RunFightHero.Cannons`; engine-proof FC2, c-retail-gil RG5.2b). The combined mode's Hagatha fight adds none (FC5).
+- Q8 revised: Darius starts a retail Monster Hunt fight with 1 Cannon, in the middle of the board ("the cannon starts in
+  the middle"; `classes[].startCannons`, `RunMatchPlan.PlayerStartCannons`; RG3.18). It carries no edge mark, so it is placed
+  like any minion, and a Cannon added at an edge (GILA_610) still goes to an edge around it. The combined mode keeps two,
+  one at each edge.
+- O6: Shaw picks his passive at the start of his first turn, after the draw (FC1).
+- O7: the baselines whose only changes come from the scripted GILA_900p / GILA_506t / GILA_900h2 are re-recorded (below).
+- O8: Temporal Loop is usable only from the turn after Toki's hero card is played (FC3, TL8).
+- Bandage (GILA_506t) readies only minions that have already attacked this turn (engine-proof B1).
+
+Driver hooks only a live test proves (Task 12; each acts only inside a GIL session, or the chooser's for its gate, and
+never inside a Dungeon Run session). Run the owner's live test with `UnlockEverything` off and send back every
+`RETAIL_ADVENTURE` line:
+1. `AdventureConfig.CanPlayMode` postfix, mode 6 (GIL map §A.2): Modes -> Solo Adventures lists The Witchwood with two
+   mode buttons; Monster Hunt open, Final Challenge greyed with "Unlock by completing the Monster Hunt." until all four
+   hunters have a won run; with `UnlockEverything` on it opens at once. Choose on Final Challenge then lands on the
+   Final Challenge screen (subscene BONUS_CHALLENGE); a `refused` line or the playmat instead is a failure.
+2. `AdventureProgressMgr.OwnsWing` postfix and `GetWingEventTiming` prefix (GIL map §B.3): Monster Hunt with no run, press
+   Choose on the playmat: the adventurer picker shows four hunters (Tracker, Cannoneer, Houndmaster, Time-Tinker), none
+   locked, no "coming soon" or "locked" tooltip.
+3. `GuestHeroPickerTrayDisplay.PlayGame` prefix (GIL map §B.5): pick each hunter in turn (start a run, concede, dismiss
+   the run end): the log shows `HUNTER chosen guest=<1-4> ... -> <CLASS>: run started` and a local match starts against
+   round 1's boss with that hunter's portrait (from DECK_CLASS, GIL map §B.6), power and 10 cards (Darius: one Cannon, in
+   the middle of the board; a minion dropped left of it stays left of it); no server game
+   (`tried to queue a server game` is a failure). Back on the picker returns to the playmat.
+4. Boss drop crate (GIL map §E, `RetailKeys` writes `[0, card]`): after a win over Sazzmi, Wharrgarbl, Damph or Grubb
+   the third loot crate shows the drop card with an empty title; pick it: the deck list gains that card once.
+5. The Hagatha sign (GIL map §D.4): the fourth hunter's won run shows the Hagatha sign after the run-end screen; closing
+   it returns to the HUB (known deviation: retail opened the chooser on Final Challenge); the sign never shows again.
+6. `AdventureBonusChallengeDisplay.OnPlayButton` prefix (GIL map §F.2): Play on the Final Challenge screen starts a local
+   match as Shaw (20 Health, 12 cards, three hero cards in hand, a passive choice on turn 1) against Hagatha (no boss
+   card-back override, GIL map §G.2); playing Darius's card puts one Cannon on the left edge; Back and Escape on that screen
+   return to the HUB.
+7. `AdventureProgressMgr.CanPlayScenario` / `HasDefeatedScenario` postfixes (GIL map §F.3, §F.5): before the win the
+   reward chest on the Final Challenge screen is closed and shows "Defeat Hagatha to earn the Monster Hunter card back.";
+   after the win it shows open.
+8. The card back on the visit after a won Final Challenge (GIL map §G.3): after beating Hagatha the HUB re-enters the
+   Final Challenge screen and shows the Monster Hunter card back popup once; a second win shows nothing; a loss lets you
+   play again (a fresh attempt, owner O3).
+9. The boss card frame `Card_DungeonCrawl_Boss_Gil` and card back 131 on the playmat's boss cards and in run fights
+   (GIL map §G).
+10. Temporal Loop (GIL map §H): the client plays the Rewind animation for the reset; nothing desyncs (plan live item 6).
+11. The Dungeon Run is unchanged: its playmat, class tray and picks behave as in 3.7's live test.
+
+Close-out (Task 13, 2026-12-05; review 0 Critical, 0 Important, 7 Minor, 2 of them PLAUSIBLE). Fixed:
+- A restart reaching the Final Challenge as a fault restaged the attempt; `RetailFinalChallenge.RecordOutcome` now
+  decides a restart first, so it loses the attempt (c-retail-gil RG5.6) (`e593068`).
+- Temporal Loop on turn 1 (the first-settle baseline) is pinned by engine-proof TL10 (`e593068`).
+- c-heroes H4 and c-enc-25 A7/B1/B2/B3/B6 pinned GILA_900h2 / GILA_900p as unscripted or rejected. They now pin
+  BOTA_BOSS_03h, and GILA_900p as partial (`ai:turn-rewind;run:adventure-heroes`; 9 missing / 4 partial; E25 rejects
+  DALA_740 and ULDA_607) (`7893b7c`).
+
+Results:
+- `tests/run.py`: 37 passed and 7 skipped, all for the environment. `progression-standard-batches` needs local carddb data.
+  `fx-harmony` needs mono. Five are client tier.
+- Plugin check: 0 errors on all three builds. The Mono guard passes.
+- `build-all`: 139 builds, 0 errors. `runs.sh 1 all` passes.
+- `same.sh` against `verify/baseline`. Every difference is one of these, or 3.8's open drift:
+  - c-retail-loot: RL3.33-36 and RL4.13-15.
+  - c-rules-9: T2/K1 KNOWN.
+  - O7: GILA_900p, GILA_506t and GILA_900h2 are now scripted. c-enc-model B14 now names GILA_900p's admission. c-admission
+    4117 -> 4118, c-treasures-F4 236 -> 237, c-content 907 -> 908, c-secretscan items 853 -> 855. c-review-F18 R8 quotes
+    the reworded GILA_900h curation note. c-catalog's ledger golden was updated in the chunk that scripted them.
+  - c-enc-model J13 predates the branch (`1a1afc0`, 3.8).
+
+O7 re-record (owner 2026-12-05, one commit): c-admission 4118, c-treasures-F4 237, c-content 908 (the shell check of
+GILA_506t, the branch's only new run content), c-secretscan items 855 (GILA_506t as an active treasure for MAGE and
+PALADIN), and c-enc-model's B14 line only (its J13 line is 3.8's drift and stays). Each now matches its baseline (c-enc-model
+but J13).
+
+Baselines to record (new entries): c-retail-gil (entry 79, 115/0) and c-enc-25 (42/0). Baselines still to re-record:
+c-retail-loot (RL3.33-36, RL4.13-15) and c-rules-9 (T2/K1 KNOWN). c-review-F18 R8 quotes the reworded GILA_900h curation
+note, a text change rather than a newly scripted card, so it is not re-recorded under O7. Also re-record c-enc-25 L1/L4's
+replay if the owner wants the current tree.
+
+Owner answers run (2026-12-05): c-retail-gil 115/0; c-retail-gil-run MODE=final N=3 faults=0 fallbacks=0 failed=0 (1 win,
+card back 131, 9 hero cards); engine-proof groups final-challenge, monster-hunt-retail and temporal-loop PASS; goldens
+PASS (unchanged); plugin check 0 errors on all three builds, Mono guard PASS; c-treasures-F3 (the combined mode's Cannons)
+0 differing lines.
+
+Shared behaviour names, for the next adventure:
+- `RunMatchPlan.NoCoin` (`GameConfig.NoCoin`).
+- `Unplayable` / `DropUnplayable`: a stored run that no longer builds is deleted, not lost.
+- `BossOf`: a boss's forms are one boss.
+- `runRules`: records only.
+
+Not run here (client tier, needs the owner's PC):
+- native-match R7, plus a live mouse drag of GILA_900h2 and the Final Challenge hero cards.
+- native-bindings, after `tool bindings --write` for the six newly patched members (`plugin/client-bindings.txt` is
+  interim).
+- engine-proof-client.
+- There is no TemporalLoopTransportProof; live item 10 covers the reset.
+
+Provisional: O2 (the boss drop replaces the last loot offer) and O4 (the crate weighting reading), as `gil-v1.json`'s
+provisional entries.
+
+Known deviations:
+- The HUB hop at a run's start and end, and also after a Rewind or Alternate Timeline restart, which waits for Play on the
+  playmat (retail restarted at once).
+- Back and Escape on the Final Challenge screen go to the HUB.
+- The Hagatha sign leads to the HUB.
+- The card back popup is held in memory: a restart before the next visit loses the popup, but the card back stays owned.
+- Unverified (PLAUSIBLE): after the Final Challenge win the chest may show open without its unlock animation (live item 7).
+
+### 3.10 Retail Rumble Run (Rastakhan's Rumble, `wip/retail-trl`, 2026-12-05)
+
+Plan `docs/superpowers/plans/2026-12-05-rumble-run-retail.md`; client map
+`docs/superpowers/specs/2026-12-05-rumble-run-retail-client-map.md` ("TRL map"). Owner rulings of 2026-12-05 (Q1-Q7) are
+binding; O1 (`championDecks.draw`), O2 (shrines land after the mulligans), O3 (`loot.weighting`) and O5 (`tie.deal`
+"reshuffle") are provisional entries in `trl-v1.json`. The close-out (Task 12) adds its results here.
+
+Driver hooks only a live test proves (Task 11). Each acts only inside a TRL session (or the chooser's, for its gate) and never
+inside a Dungeon Run or Monster Hunt session; no new client member is patched (`plugin/client-bindings.txt` unchanged). Run
+with `UnlockEverything` off, send back every `RETAIL_ADVENTURE` line:
+1. Chooser (TRL map §A): Modes -> Solo Adventures lists Rastakhan's Rumble with one mode button (Rumble Run); with a fresh
+   profile it may read locked ("Requires unlocking every class."): note it and retry with `UnlockEverything` on. Back and
+   Escape return to the HUB.
+2. The shrine offer (TRL map §B.1-§B.2; `RetailAdventureRuntime.EnsureShrineOffer`, `RetailKeys` SHRINE_OPTIONS): the first
+   visit logs `TRL shrine offer drawn seed=...` and `keys written ... run=none shrineOffer=<three ids> chosen=0`; after the
+   deck-selection tutorial popup (first time only) the playmat shows "Choose a shrine" with those three shrines, of three
+   classes, in that order. The client's fallback (Krag'wa's Grace, Shirvallah's Vengeance, Pirate's Mark together) is a failure
+   unless the log's offer is exactly that.
+3. The shrine pick (`OnRewardOptionSelected` prefix, SHRINE_TREASURE, TRL map §B.3): pick the second shrine: the log shows
+   `REWARD PICKED type=SHRINE_TREASURE index=1` and `TRL pick shrine 1 -> <id>`, the portrait turns to Rikkar of that class, the
+   deck list shows the shrine's 10 cards plus the shrine, and the Play button appears. A second pick is not offered. Leave to
+   the HUB (or restart the game) and enter again: the same Rikkar and deck show with Play, not the offer.
+4. Play (`OnPlayButtonPress` prefix, TRL map §C): `PLAY with shrine 2 picked: starting its run`, `TRL new run shrine=<id>
+   class=<CLASS>`, then a local match against round 1's champion (10 Health, Rikkar 20, both shrines on the board after the
+   mulligan, O2). No class tray, no adventurer picker, no server game (`tried to queue a server game` is a failure).
+5. In the run (TRL map §D-§F): after each win the playmat shows Rikkar of the shrine's class (from DECK_CLASS), the deck list
+   with the shrine after the run deck (TRL map §D.2: a missing or doubled shrine is a finding), Health 20 + 5 per win, the next
+   champion at 10 x round; after rounds 2 and 4 the companion offer comes first, then the bundles; after round 6 the shrine
+   passive offer (TRLA_801-809), which then shows in the deck list. The boss cards use the Trl frame and card back 153 on the
+   playmat and in the fights (TRL map §G).
+6. The kill counter (TRL map §E.1) shows the totals over all shrine classes (ALL_CLASSES_TOTAL_BOSS_WINS / _RUN_WINS).
+7. A tie: the playmat offers the same champion with the same Health; Play replays the round (O5: a fresh deal).
+8. A lost run: the graveyard with the champion you lost to; after the run-end dismissal Back to the HUB; the next visit offers
+   [the shrine you played, a third class's shrine, the shrine of the champion you lost to (its tier of that round)].
+9. A won run: the banner "Rastakhan's Rumble Cleared!", then the Rumble Runner card back popup once (also when owned from the
+   ladder: `card back 153 already owned through its receipt` or `granted`, no "Ownership differs" on reload); a second won
+   run shows nothing; the next offer is three random shrines.
+10. Wing answers (TRL map §I.2): the driver answers wing 1662 ownership and its event inside a TRL session (its classes have
+    guest heroes). Nothing on the TRL path should read locked or "coming soon"; note any such text.
+11. The Dungeon Run and Monster Hunt are unchanged: their playmat, class tray / adventurer picker and picks as in 3.7 and 3.9.
+
+Close-out (Task 12, 2026-12-05; review 0 Critical, 0 Important, 5 Minor, 1 of them PLAUSIBLE; not pushed). Fixed:
+- A class tray or adventurer picker Choose on a Rumble Run session would have started a run with no shrine and no starter
+  (later trashed as unbuildable); `RetailAdventureRuntime.NewRun` now refuses it for a shrine adventure: its runs start
+  from the picked shrine only (`27784f0`). PLAUSIBLE: the client skips hero select for row 1168.
+- HANDOFF 3.1 row 13: TRLA_065p Steady Throw is scripted (research E7).
+
+Kept and flagged (no ruling either way): `tie.deal` "reshuffle" (O5) names `owner-q1` as its source, but Q1 does not
+settle the deal and the plan's own reading was "same"; it is a provisional entry. The deck list's shrine position (live
+item 5) is the TRL map's reading.
+
+Results:
+- `tests/run.py`: 36 passed and 7 skipped, all for the environment (`progression-standard-batches` needs local carddb data,
+  `fx-harmony` needs mono, five are client tier). `progression` failed only because the session runs as root, which reads
+  a mode-000 folder (ProfileCatalogChecks "an unreadable profiles folder drops nothing", unchanged since 0.4.0); rerun
+  without root's DAC override (`setpriv --bounding-set -dac_override,-dac_read_search`) it passes, TRL card back case
+  included.
+- Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS.
+- `build-all`: 140 builds, 0 errors. `runs.sh 1 all`: every entry passes (c-retail-trl 94/0, c-retail-loot 111/0,
+  c-retail-gil 115/0).
+- `same.sh` against `verify/baseline`: the same picture as 3.9's close-out (every difference is 3.8's open drift,
+  c-retail-loot's RL3.33-36/RL4.13-15, c-rules-9 T2/K1 KNOWN, c-enc-model J13, c-review-F18 R8), except c-secretsearch
+  (20 differing detail lines, 16 at 3.9; its detail lines differ between any two runs, the SUMMARY 692/0 is equal). No
+  line changed because of this branch (the DiscoverTask change reaches no combined-mode boss deck). Nothing for Open O4.
+
+Baselines to record: c-retail-trl (new entry 80, 94/0) and c-retail-gil (entry 79, 115/0, from 3.9). To re-record when
+the owner agrees: c-retail-loot (RL3.33-36, RL4.13-15), c-rules-9 (T2/K1 KNOWN), and 3.8's drifted entries.
+
+Not run here (client tier, the owner's PC): native-match with R7 and a live mouse drag of a played companion, native-bindings
+(no new member patched, `plugin/client-bindings.txt` unchanged), engine-proof-client, standard-native-client,
+transport-invariants; `bp.sh` and the Task 8 harness with N=3 were not part of this close-out's set.
+
+Provisional (owner's answer needed): O1 `championDecks.draw`, O2 shrines after the mulligans, O3 `loot.weighting`, O5
+`tie.deal`. Known deviations: the HUB hop at a run's start and end (as 3.7/3.9), the shrines landing after the mulligans
+(O2).
+
+### 3.11 Retail Dalaran Heist (DALARAN 438, Normal and Heroic, `wip/retail-dal`, 2026-12-06)
+
+Plan `docs/superpowers/plans/2026-12-06-dalaran-heist-retail.md`; client map
+`docs/superpowers/specs/2026-12-06-dalaran-heist-retail-client-map.md` ("DAL map"). The owner's rulings of 2026-12-05
+(Q1-Q14), the Bob and Bolan follow-up answers and the owner's answers of 2026-12-06 (O2, O3/Q14, O4 NO, O5 with the
+Wisdomball rule, O15, O16, O17) and the close-out answers of 2026-12-06 (fatigue and Lifesteal with the loop guard, O11,
+O6 revised, Tierra's row) are binding. Data `data/retail-adventures/dal-v1.json` (both modes, every value with its
+source); suites `verify/suites/adv/c-retail-dal` (RD1-RD8, 77 checks) and `c-retail-dal-run` (whole runs with the fair AI,
+build entry 101, built only); engine-proof groups heist-heroic-powers, heist-counters, heist-tavern, heist-bolan,
+heist-wisdomball, trigger-chain-guard. The owner's live-test list is the plan's "Owner's live-test steps" (12 items).
+
+What it adds, in short: the 47 Heroic px powers, BRMA01_3 Dark Iron Bouncer (Brawl's survivor), per-level boss decks per
+mode, the run stat counters for the Hero Power unlocks, Bob's tavern as a real match with the 14 tavern cards, Commander
+Bolan's quests, DALA_740 Wondrous Wisdomball, chapter and Heroic runs, picks, Bolan's reward, tavern visits, progress,
+crowns, owed packs and card backs 168/169, the DAL key projection and the driver for modes 5 and 7. The combined mode's
+picker now borrows Blackrock Crash (574, keys 389/390; owner Q14) and overlays row 1260's DUNGEON_CRAWL_PICK_HERO_FIRST
+for its session (restored by its End).
+
+SoloStone rules (flagged `"flag": "soloStone"` in the data, not retail):
+- the tavern deal (F-1: 4 distinct of the 14 after dropping those with nothing to act on), Bartendotron 1 in 10 per visit
+  (F-4), Bolan's June-2019 working design and the summons table (F-9, F-11), card backs 168 / 169 (Q10 convention);
+- DALA_740 Wondrous Wisdomball (owner 2026-12-06): the wiki's 21 pairs, each roll 2% x the run round on the game RNG, at
+  most one effect a turn. Readings: "few cards" = 2 or fewer; "multiple" = the second attack or summon in a turn; three
+  random / Taunt minions (ts3, ts5); 2-4 copies; the heal restores the damage just taken; pair 4 is the turn's draw and its
+  "rarely 1" is not modelled; pair 11's Treasure = a card of the run's treasure pool; pair 17 = Time Warp's extra turn;
+  pair 20 sets Fatigue to 0; pair 2 is a no-op; a shared trigger rolls each of its pairs in order (review M6);
+- the trigger chain guard (owner 2026-12-06, all games; `Game.MaxTriggerChainDepth` 128 nested task drains, or fewer when
+  the thread's stack runs low, `MaxTriggerChainTasks` 100000 tasks in one outermost drain): a chain past a bound stops, its
+  queued tasks are dropped, the game goes on and the cut is logged once per game (`Game.TriggerChainCut`). The deepest drain
+  the suites reach is 101 (CleanupCycleBudgetProof's nested cleanups), so no existing check changes.
+
+Owner answers at the close-out (2026-12-06, binding):
+- Fatigue damage never triggers Lifesteal (all games; `Character.TakeDamage` reads `HistoryRecorder.InFatigue`), plus the
+  trigger chain guard above. Fixes the stack overflow the suites found (Soup Vendor in Awilo's deck drawing on a Lifesteal
+  hero's fatigue heal); engine-proof trigger-chain-guard pins both.
+- O11 stands, binding (no longer provisional): boss lists are played whole even over 30 (Heroic Anarii and Kazamon 31, the
+  finales 35/35/40/40); ruling Q2b's 30 does not cut them (review I2 closed).
+- O6 revised: every Bolan quest summon with no room waits and lands at the start of Bolan's next turn with a free space,
+  nothing is skipped (the escort as before; Bolan-side summons in `QuestBossPending`, tag 32651, three bits per schedule step;
+  waiting summons land before the turn's own steps; a waiting random Murloc is drawn when it lands; a quest does not complete
+  while one of its kill targets waits). Review I1 closed; `bolan.missingRoom` left dal-v1.json "provisional" (RD1.11: 1 open).
+- Tierra's row (676d279) is kept: c-sched-9 attributes it (five value lines and eight removed lines of her substitutions).
+- DALA_718 Elistra the Immortal and DALA_719 Soulreaper's Scythe keep their "this run" records across a retail run's fights:
+  `RetailRunState.SlotLogs` (slot and card per line, after a won fight or a tavern visit, moved with their card through the
+  fight's edits, dropped with a replaced or removed card; a line naming a slot outside the deck or an unknown card is ignored,
+  a missing list reads empty), passed to the next plan's RunContext; LOOT, GIL and TRL saves unchanged (RD4.14).
+
+Provisional (owner's answer needed; dal-v1.json "provisional" holds the first):
+- O1 `loot.weighting` (the DR Q8 synergy reading, as the other three adventures).
+- O7 Take a Chance picks among every live deck slot, treasures included; O8 no twist or anomaly in the tavern; O9 the
+  anomaly preview is drawn on entry and kept until a run with the toggle on uses it; O10 golden Zayle owed on the first
+  Normal entry; O12 the Heist
+  buckets of `buckets.json` not re-checked against the wiki; O13 note only (48 quantity / 26 pool bosses).
+- Driver readings (DAL map): chapter first, then the hero (§B.2); crowns as HERO_CARD_WING_n at wing index n - 1 (§I.1);
+  Bolan's reward shown as the treasure offer while open (§H.2); NEXT_BOSS slots and the round index for Chapter V (§F.3).
+- Counters (O2 answered): the run player's side, every boss fight whatever its outcome, Normal and Heroic apart, never in
+  the tavern; ties count too (review M4). The 15 counters without an example read as the client's unlock text restated.
+
+Settled in the close-out: Bob's 4 (and Brood's refill) come from the run's draftable minions of the class (the combined
+tavern's "minion" Discover pool, class and neutral bundles alike, no cost cap): addendum recommendation 5, accepted by F-2..15
+(plan O14 closed). The passive pool is 29 (W-DH's 16 new and 13 returning, DALA_740 included); the answer to O5 says 30, but
+no 30th passive exists in the sources (review M5).
+
+Open O4 (lines that moved only because this branch scripted new cards or moved Tierra's row; NOT re-recorded, owner 2026-12-06):
+- c-admission: "NOTE Generated lists: 883 for both sides ..., 312 boss-only" -> "882 ..., 313 boss-only" and "4118 passed"
+  -> "4117 passed" (DALA_740 is a player-only run treasure now). c-content: the count line 908 -> 913 passed.
+- c-enc-model J13 label: "the 23 rule-cast powers clickable" -> "the 29 ... (23, the five Heroic Heist px ones and A Quest!)".
+- c-gen-9: U6/U7 883 / 873 -> 882 / 872 (U7's label adds "less DALA_740"); P3 46 -> 47 run pool methods, 272 -> 296 calls
+  (WisdomPool) and the "run pools called" NOTE; the G NOTE lines (cards made 4741 -> 4728, distinct 1345 -> 1342, both
+  digests) and G2's detail: PLAUSIBLY Tierra's new deck (game 236 is a Tierra fight) and DALA_740's admission; not traced.
+- c-retail-loot RL2.4, c-retail-gil RG2.10, c-retail-trl RT2.11: label and SHA-256 lines (encounters-v1.json "but for
+  Tierra's Dark Iron Bouncer", 676d279); c-enc-14 P8's detail loses "BRMA01_3>-:unscripted" (676d279).
+- randplay: "regkeys(nonTB)=5869 hash=8C032EC2DDBB5315" -> "5920 hash=651087FDD1B71AB4" (51 newly scripted cards).
+- bp: bp-enc14-a.txt's two dala_14_tierra lines (decisions and power counts). Not run here: bp-enc14-seeds-a.txt and
+  bp-pairs9-*.txt, which hold Tierra fights too.
+- c-sched-9 (the owner's close-out answer 4, Tierra's row kept): P8 passes again; P9's label "(5)" -> "(10, and 1 removal)" and
+  six new "NOTE P attributed: boss:dala_14_tierra ..." lines (8 differing lines, 74/0).
+
+Close-out (Task 17, 2026-12-06; review 0 Critical, 2 Important (both owner-pending readings, kept), 7 Minor; not pushed):
+- Review (`fix(adventures): review findings`): M1 (Bob's pool settled, comment) and M2 (verify README section 4: c-enc-25
+  and c-dkdh-play have baselines since 3.8) fixed; I1 and I2 closed by the owner's close-out answers (above); M3-M7 kept for
+  the owner.
+- `tests/run.py --ci`: 35 of 38 passed. fx-harmony skipped (no mono here); progression failed only because the session runs
+  as root (ProfileCatalogChecks, as 3.10); engine-proof failed on ReprintIdentitySourceCheck (six exact-id sites this branch
+  added: Bolan's quest enchantments and summons, the tavern's two id pools), allowlisted with reasons in the fix commit, then
+  PASS on rerun.
+- `build-all`: 0 errors. `runs.sh 1 all`: c-retail-dal 76/0. Four more checks pinned what this branch changed on purpose
+  and were updated in the fix commit (c-runlayer 244/0: the DALA_740 probe and the picker's ArtAdventure; c-content 913/0
+  and c-enc-model 155/0: the px passives and 29 rule-cast powers; c-gen-9 111/0: GeneratedRejects 882 / 872 and the
+  WisdomPool arguments). Left failing: c-sched-9 P8 "(1: dala_14_tierra)", Tierra's row of 676d279 (owner pending; if the
+  row stays, c-sched-9 needs an `attributed` entry for it, in that commit).
+- `same.sh` against `verify/baseline`: every entry 0 differing lines except the Open O4 lines above, c-sched-9 P8 and
+  c-secretsearch (16 detail lines, SUMMARY 692/0 equal). `bp.sh` enc14-enc18-finale: 1 vs 2 identical, 0 faults; 0 lines
+  vs baseline but enc14's two Tierra lines.
+- c-retail-dal-run, N=3 Normal: aborted by a stack overflow in run 1 of Hunter, Chapter IV, round 2 (Awilo; see the new
+  open items). The rest was run in parts (Chapters IV-V for the other eight classes, Hunter's Chapter V): faults 0, fallbacks
+  0; six Chapter V fights failed only on "slot logs refused" (DALA_718 / DALA_719, below). Chapters I-III's eight check
+  failures were harness readings, fixed (Potion of Vitality doubles the start Health; a tavern host's summon reaction adds
+  minions: Spiritsinger Umbra, Magmaw's appendages) and rechecked (Warrior, Hunter, Priest, Chapters II-III, N=3: 90
+  fights, failed 0). HEROIC=1 N=1: 127 fights, 17 visits, `RETAIL_RUN faults=0 fallbacks=0 failed=0`.
+- Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS. Release scan (build outputs removed first): exit 1,
+  92 hits (25 waived), none on a line this branch wrote (the two DALA_741 card texts, home paths in older docs).
+
+Items the suites found (the first two fixed after the owner's answers, above):
+- Stack overflow: fatigue damage healed a Lifesteal hero and Soup Vendor drew on the heal, without end (c-retail-dal-run
+  `CLASSES=HUNTER CHAPTERS=4 N=2`). Fixed: fatigue never lifesteals, and the trigger chain guard.
+- Slot logs: DALA_718 / DALA_719 forgot their "this run" records between fights. Fixed: `RetailRunState.SlotLogs`.
+- The tavern deals Bob's 4 minions as summons, so their reactions happen (Spiritsinger Umbra, a Colossal's appendages) and
+  the host can start with more than 4: kept as the engine's summon rules, a reading.
+
+Owner-answer fixes after the close-out (2026-12-06; two commits, not pushed; logs in the session's `dal/final2`):
+- `fix(engine)`: fatigue never lifesteals, the trigger chain guard, engine-proof trigger-chain-guard (TC1 the Soup Vendor
+  repro, TC2 the guard's two bounds). `fix(adventures)`: O6 revised (heist-bolan HB10: Megafin waits on a full board and the
+  quest is won after it lands; Plants does not complete while the fourth Voraxx waits; a waiting summon lands before the
+  turn's own steps), DALA_718 / DALA_719 records (RD4.14), O11 binding, c-sched-9's Tierra attribution, this section.
+- Checks: c-retail-dal-run `CLASSES=HUNTER CHAPTERS=4 N=2` now finishes (faults 0); N=3 all classes: 659 fights, 132
+  visits, `RETAIL_RUN faults=0 fallbacks=0 failed=0`; HEROIC=1 N=1: 127 fights, 17 visits, the same. engine-proof (on the
+  final engine), goldens, cards PASS. c-retail-dal 77/0; c-retail-loot 111/0, -gil 115/0, -trl 94/0 (0 lines vs baseline but
+  the O4 lines above); c-sched-9 74/0; c-collectibles-C 102/0 and c-enc-22 121/0 (the baselines naming fatigue and Lifesteal):
+  0 differing lines; c-gen-9 111/0, only the O4 lines above. bp enc14-enc18-finale (the engine change reaches every game): 1
+  vs 2 identical, 0 faults, 0 lines vs baseline but enc14's two Tierra lines. A drain probe (not committed) saw no drain
+  nested deeper than 8 in any of these runs; the runs and bp used the guard at depth 32 without the stack check, which
+  decides nothing below depth 32. Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS.
+
+Baseline recorded with the owner's approval (2026-12-06): c-retail-dal, entry 81, 77/0, from the second run on the final
+engine (run 1 = run 2). The O4 lines above stay unrecorded (the owner's O4 answer: no re-recording for scripted-card changes).
+
+Not run here (client tier, the owner's PC): native-match with R7 and a live mouse drag of a tavern card and of a boss-turn
+Bolan summon, native-bindings (no new member patched, `plugin/client-bindings.txt` unchanged), engine-proof-client. The
+fair AI does not play toward Bolan's quests: c-retail-dal-run counts a lost Bolan fight as an ordinary loss.
+
+Known deviations: the HUB hop at a run's start and end and before and after each tavern visit (as 3.7, 3.9, 3.10); the
+combined mode's playmat now shows Blackrock Crash's art and title, default visual style, no plot-twist card, and the client
+logs "No Scenarios found" (harmless); `docs/design/restoration-ledger.{md,csv}` (generated) were not regenerated and still
+show BRMA01_3 unscripted and the old encounters hash.
+
+### 3.12 Retail Tombs of Terror (ULDUM 513, Normal and Heroic, `wip/retail-uld`, 2026-12-07)
+
+Plan `docs/superpowers/plans/2026-12-06-tombs-of-terror-retail.md`; client map
+`docs/superpowers/specs/2026-12-06-tombs-of-terror-retail-client-map.md` ("ULD map"). Binding: the owner's rulings of
+2026-12-06 (Q2, the sourced part of Q3, Q5, Q10-Q13, card backs 178/179 by convention), readings R1-R11 (confirmed
+2026-12-07), the second batch of 2026-12-07 (Q3 Heroic 300 per mode and chapter, Q4 the owner's pool lists, Q6, Q7 as the
+Heist, Q8 uniform, Q9 buckets.json, Q15 the Normal 67p1/67p2 at cost 0) and the third batch of 2026-12-07 (Q1, VIP Gold,
+Q14 Jythiros in, Gorebite 19) and the fourth batch of 2026-12-07 (A3-A7, below). The Heist and general rulings carry over
+(R11). Data `data/retail-adventures/uld-v1.json`
+(both modes, every value with its source, no open value left); suites `verify/suites/adv/c-retail-uld` (RU1-RU9, 137
+checks, run entry 82, build entry 102) and `c-retail-uld-run` (the fair AI, modes finale / plague / runs / decks / ties,
+build entry 103, built only); engine-proof groups tombs-heroic-powers, tombs-plague-lords, tombs-finale, tombs-tavern,
+tombs-counters, tombs-jythiros.
+
+What it adds, in short:
+- explorer runs: four dual-class explorers, a signature treasure (Jr/Sr upgrade after Plague Lord wins), three Hero Powers
+  and four decks with their unlock counters (six new run counters, R9), four chapters with their twists, an optional
+  anomaly (none in Chapter V), eight fights per chapter from the level pools, per-level boss decks per mode and phase;
+- the 38 Heroic px powers and Jythiros's Riddle of the Sphinx (ULDA_BOSS_58p, family 21; Chapter III levels 5 and 6);
+- the Plague Lords: persistent Health per mode and chapter (300 start, 300 again once beaten; tie stores nothing, loss and
+  concede store the Health left), phases 201-300 / 101-200 / 100 or less with power, deck and extras per phase (R7: one
+  hit crossing two thresholds enters both; the Gnomebliterator's banked damage counts), Flex-plosion's "set" holds the
+  phase until the next damage (`RunForm.HoldOnSet`);
+- Chapter V: one match against Tekahn with the four explorers in relay (50 Health each, deck 1 plus the unlocked
+  signatures, draw to a full hand, a Soul Pyre death with explorers left is a loss, Tekahn draws to 9 at a phase change,
+  no stored Health; Heroic powers at cost 0, Q15); private tags 32663-32666;
+- Bazaar Bob's tavern after rounds 3 and 5 as a real match (the Heist's deal, the ULD tavern cards and their run edits,
+  House Special, VIP), the Hearthstone escape, loot from the 88 Tombs buckets of `buckets.json` (Q9);
+- progress: crowns, Heroic and Chapter V gates (R1, R3, Q11), 3 owed packs per chapter (R2), card backs 178 / 179, the ULD
+  key projection (439 per chapter) and the driver for modes 5 and 7.
+
+SoloStone readings and flags (in the data, `"flag": "soloStone"` where data):
+- Q1 boss Health is 10 x round, both modes. A Beautiful Oasis prints 30 but follows the rule (50 at level 5, 60 at
+  level 6): flagged.
+- Gorebite, Normal level 3: 19 cards (the O16 copy rule wins over the level's 20; owner "Yes" to 19): flagged.
+- VIP Membership Gold goes by visit: 6 at the first tavern visit, 7 at the second. VIP taken after round 5 covers only
+  the second visit (7).
+- Flex-plosion halves a Plague Lord (250 -> 125, the card text and the engine's FlexHalfDown; the plan's "250 to 50" was
+  wrong) and the wiki's "set" rule holds its phase (review M4).
+- Card backs 178 Titanic Tasks / 179 Tomb Invader by id convention, unconfirmed (as Heist Q10).
+- Jythiros (owner A7 of the fourth batch, below, over chunk 7's choices): the riddle offers the hand cards he can pay for
+  this turn, the drawn card included (cost modifiers and Overload counted; none, no riddle), each shown at that effective
+  Cost; it does not force a play (shown cards stay playable); the guess lasts until his next riddle; a right guess is
+  countered whatever its type (Mana spent, nothing resolves; a spell as Counterspell, a minion as the engine's Counter, a
+  weapon, hero or location, which the engine has no counter for, leaves for the set-aside zone at once, no "when played"
+  triggers); his extra row's tier 3 / midrange is a SoloStone choice; the off-turn riddle goes to the human through
+  `Player1.Choice` (Plague of Madness precedent). NOT built (A7): showing an already played card near the end of a battle,
+  the "any completed chapter after Chapter III" note, the replay of played cards.
+- The 10 cards of Jythiros's Heroic list that the combined mode refuses for a boss (8 player treasures, ULD_003,
+  GILA_826) are lifted under the 2026-12-04 lift ruling; the owner supplied the list (A7), which settles it. Jythiros stays
+  rejected in the combined mode (c-enc-21 S7).
+- Driver readings (ULD map): the client shows the chapter book, then the explorer tray, then the playmat loadout
+  (signature, Hero Power, deck); Chapter V starts from the book through the existing FindGame prefix (no new Harmony
+  patch); FINAL_BOSS_HEALTH (439) as a list per chapter, index chapter - 1 (provisional, as the DAL wing index).
+
+Owner questions found (kept as built; answers wanted; I2, M5, Q6's neutral cards, the Jythiros lift ruling and ULDA_306's
+boss powers were answered by the fourth batch, below):
+- Q9 bucket weighting: the Heist's synergy weighting (DAL Q11 by R11); the owner's text does not say.
+- Balance: the fair AI lost every finale and nearly every Plague Lord fight with starter decks (chunk 4).
+
+Open items:
+- `docs/design/restoration-ledger.{md,csv}` (generated) not regenerated: still lists ULDA_BOSS_58p unscripted and the
+  px powers support-only (review M7; no check reads it).
+- DAL's Bolan still has no hero key in `RetailKeys.HeroOf`; the extra-row lookup is Tombs-only, so DAL is unchanged.
+
+Open O4 (lines that moved only because this branch scripted new cards; NOT re-recorded, owner O4). Against
+`verify/baseline`, on top of 3.11's open lines (c-admission, c-content's count line, c-gen-9, RL2.4 / RG2.10 / RT2.11,
+c-enc-14 P8, c-sched-9, bp enc14) and 3.8's drift (c-secretsearch), which are unchanged:
+- c-enc-model J13 label: "the 29 rule-cast powers ..." -> "the 31 ... (23, the five Heroic Heist px ones, A Quest! and the
+  two Heroic Tombs px ones)" (3.11's line moves again).
+- c-enc-19, c-enc-20, c-enc-21, c-enc-22 S11: the label and detail now probe BOTA_BOSS_20p4 (no script defines it); the
+  baseline probed ULDA_BOSS_08px / 59px and the like, scripted now (review I1).
+- c-enc-21 S4: the label adds the seven Heroic Tombs px powers and "Jythiros's power is scripted for the retail ...".
+- randplay: "regkeys(nonTB)=5920 hash=651087FDD1B71AB4" (3.11) -> "5948 hash=0847C1756642D590".
+- bp enc19b (ulda_15_herring: decisions 42 -> 45, power 3 -> 4), enc21a (ulda_45_belloc: turns 30 -> 32, decisions
+  76 -> 80) and enc22a (ulda_65_thrud twice and ulda_69_isiset, boss wins 11 -> 12): 1 vs 2 identical, 0 faults.
+  PLAUSIBLY the newly scripted cards in the engine's random pools; not traced, and bp enc19-enc22 were not run at 3.11, so
+  the DAL engine changes are not ruled out.
+
+Close-out (Task 19, 2026-12-07; review 0 Critical, 2 Important, 7 Minor; not pushed; logs in the session's `uld/final`):
+- Review (`fix(adventures): review findings`): I1 (c-enc-19..22 S11 probed a scripted power and passed on another
+  refusal), M1 (the relay loss records only the killing blow), M2 (a misplaced doc comment), M3 (a Hearthstone escape's
+  visit reused the regular visit's seed) fixed; I2, M4-M7 kept (above).
+- `tests/run.py --ci`: 34 of 38 passed at first. ai-golden (the hero power sweep: `tools/ai-table-gen` regenerated
+  `plugin/Npc/TriggerValueData.cs`, ULDA_BOSS_36px joins HeroPowerAttack) and engine-proof (ReprintIdentitySourceCheck:
+  nine exact-id sites of the relay, Corrupted Blood, Surprise! Murlocs!, the Riddle and House Special, allowlisted with
+  reasons) fixed in `fix(adventures): close-out suite findings`, then PASS. fx-harmony skipped (no mono); progression
+  fails only as root (ProfileCatalogChecks, as 3.10); `--adventure-rewards-only` PASS.
+- `build-all`: 145 builds, 0 errors. `runs.sh 1 all` and `same.sh`: only the O4 lines above, 3.11's and 3.8's, plus two
+  failures: c-content's passive list (fixed in `fix(adventures): close-out run findings`, now 913/0) and c-enc-16 P13
+  (below). c-retail-uld run 1 = run 2.
+- `bp.sh`: enc19a/b, enc20a/b, enc21a/b, enc22a/b, enc24 and encounters-relay: 1 vs 2 identical, 0 faults, 0 fallbacks;
+  0 lines vs baseline but the three O4 modes above.
+- c-retail-uld-run (N=3, then HEROIC=1 N=1): finale 12 + 4 fights, plague 48 + 16, runs 222 + 44 fights (48 + 16 runs,
+  53 tavern visits), decks 133 + 133, ties 12 + 4: faults 0, fallbacks 0 everywhere. The first runs pass found two
+  product bugs, fixed in `fix(adventures): close-out run findings` and rerun (runs, decks, ties): ULDA_602 Study Break's
+  opening flag on the spell it adds made the retail ApplyEdits refuse the whole visit (pin RU6.8b, c-retail-uld 132/0);
+  ULDA_306 Stolen Titan Secrets' override was refused as "not part of this adventure" (now the combined mode's rule,
+  below). Left: decks reports failed=1 in each mode, Bazhial at level 7: the harness asserts a regular boss has no
+  forms, but his encounter row carries the Lich's Phylactery form (the boss deck is the level deck); a harness reading,
+  not fixed (the close-out's fix-batch limit). No run was won (balance, below).
+- c-retail-dal-run N=1: 203 fights, 40 visits, `faults=0 fallbacks=0 failed=0`; c-retail-dal 77/0, 0 lines vs baseline.
+- Plugin check: Installer 0 errors / 76 warnings, default 0 / 15, Mono guard PASS. Release scan (build outputs removed
+  first): exit 1, 92 hits (25 waived), as 3.11; none on a line this branch wrote.
+
+Items the close-out found (kept for the owner):
+- c-enc-16 P13 fails on the branch base already: DAL's `QuestBossPending` (32651, 3.11's O6 revised) is the private tag
+  c-enc-16 pins as family 16's unused reserved tag. Not this branch's; renumber the tag or re-word the pin.
+- (Answered by A5, below.) ULDA_306 Stolen Titan Secrets kept a copied power for the rest of the run only when the
+  admission table admits it for the run player (`DungeonRun.PowerOverrideError`, the combined mode's rule); a boss power
+  was refused and lasted its own fight.
+
+Fourth batch (owner 2026-12-07 A3-A7, after the close-out; commit `fix(adventures): Tombs owner answers A3-A7`):
+- A3 (review I2): an explorer that dies on the run player's own turn ends that turn at once
+  (`EncounterRules.ResolveRelayChoice` -> `AutoPlayRules.RequestTurnEnd`, the Slice and Dice turn end; it waits for the
+  action and an open choice to finish). A death in the run player's turn start (its triggers or draw), before its actions,
+  is replaced at that turn start as before. Pins: engine-proof TF3b, c-retail-uld RU9.1.
+- A4 (review M5): a Hearthstone escape from a Plague Lord fight stores the Plague Lord's Health as a concession does (per
+  mode and chapter), keeps the Gnomebliterator's bank, keeps the round's Plague Lord and opens no tavern visit; Tea Time's
+  next-fight bonus was still spent (B2 below changes that). Pin RU9.2.
+- A5: ULDA_306 keeps any copied power for the rest of the run, boss Hero Powers included: an owner-ruled lift in
+  uld-v1.json `admissionLifts` (`ULDA_306`, scope `power-override`, source `owner-a5`) skips only the player admission
+  check of that override (`RetailRun.PowerOverrideLifted`; the scripted / hero-power checks stay; the combined mode and the
+  Heist keep their rule). Pin RU9.3; c-retail-uld-run treats a refused override as a failure and notes each kept one.
+- A6: the Random deck (`generatorNeutral`, source `owner-a6`) adds neutral cards: the shared generator over the
+  explorer's two classes and NEUTRAL, its per-group split (3 + 3 + 4 of the starter size 10); the Heist's Random deck is
+  unchanged (class cards only: the ruling's "as the Heist's Random deck does" does not match the Heist, which has no
+  neutral card; owner question). Pins RU4.1 (moved), RU9.4.
+- A7 Jythiros: uld-v1.json's Normal and Heroic lists equal the owner's images 30-31 card for card (no data change), every
+  card scripted; level 5 loses 5 cards seeded per run and round (as built). The riddle's offered copies now show the
+  effective Cost (the filter already used it); a right guess is countered whatever its type (above). Pins RU9.5,
+  engine-proof TJ4. Not built: an already played card shown near the end of a battle, "any completed chapter after
+  Chapter III", the replay of played cards.
+- Moved c-retail-uld lines: RU2.2 (label: the A5 lift is no boss lift), RU4.1 (label: the Random deck's neutral cards);
+  RU9.1-RU9.5 new. c-retail-uld 137/0, run 1 = run 2; c-retail-uld-run N=1 runs and decks (Normal and Heroic) and
+  finale: 0 faults, 0 fallbacks, 0 failed; c-retail-dal 77/0, unchanged against its baseline.
+
+Fifth batch (owner 2026-12-07 B1-B4; commit `fix(adventures): Tombs owner answers B1-B4`):
+- B1 (corrected by the owner the same day): a Hearthstone escape from a Plague Lord fight does not spend the
+  Gnomebliterator's bank; its damage counts twice (once in the stored Health, again next fight). A4 stands as built.
+- B2: that escape does not spend Tea Time's next-fight bonus either; it applies to the next boss fight (the same Plague
+  Lord, as no tavern visit follows). `RetailRun.RecordEscape` spends no bonus on a Plague Lord escape. Pin RU9.2 (label
+  moved: "RU9.2 A4, B1, B2: ... keeps the Gnomebliterator's 20 banked and Tea Time's 4/2 ...; the next plan has 140, the
+  bank, the 4/2 and no escape").
+- B3: a right Jythiros guess on a weapon, hero or location is set aside at once, Mana spent, no effect (as built).
+- B4: an explorer dying at the run player's turn start is replaced at that turn start and the turn goes on (as built).
+- c-retail-uld 137/0, run 1 = run 2; against the baseline (entry 82) only RU9.2's line differs (not recorded: the owner
+  decides). c-retail-uld-run MODE=runs N=1, Normal and Heroic: 0 faults, 0 fallbacks, 0 failed.
+
+Baseline recorded with the owner's approval (2026-12-07): c-retail-uld, entry 82, 137/0, from the second run after the fourth batch (run 1 = run 2); re-recorded with the owner's approval after the fifth batch (only RU9.2's label changed).
+The O4 lines above stay unrecorded.
+
+Not run here (client tier, the owner's PC): native-match with R7 and live mouse drags of a tavern card, the relay choice
+and Jythiros's riddle (the off-turn prompt); native-bindings (no new member patched, `plugin/client-bindings.txt`
+unchanged); engine-proof-client. Also [LIVE]: the explorer tray's class (239), 443 and the Jr/Sr satchel, 439 on the book
+pages, Chapter V's Play from the book, the Plague Lord phase display, the tavern's ULDA_Tavern path and the Hearthstone
+escape, card backs and prefabs.
+
+Owner's live-test steps: the plan's "Owner's live-test steps" (11 items; item 4's Q1 block no longer applies, every
+question is answered). In short: `SoloStone.exe dev-update <folder>` with the Installer build's two DLLs, `UnlockEverything`
+off, send back every `RETAIL_ADVENTURE` and `DUNGEON_RUN_PICKER` line; check the other modes, the chooser (Heroic locked
+until a Normal chapter is completed), the book / tray / loadout with its counters, chapter play (10 x round Health, +5
+Health a win, bundles, passives, treasures, round 8's Plague Lord and its phases), Heroic (px powers, card back 179),
+Plague Lord persistence (439), the tavern (2 / 3 Gold, VIP 6 / 7, drags, End Turn, the escape), Chapter V's relay,
+crowns, packs and card backs, a lost run and restarts at each stage. On a PC with the client, also
+`python tests/run.py --client <Hearthstone folder>`.
+
+Known deviations: the HUB hop at a run's start and end and around each tavern visit (as 3.7, 3.9-3.11).
+
+### 3.13 Wild format (W0, `wip/wild`, 2026-12-08)
+
+Plan `docs/superpowers/plans/2026-12-07-wild-format-and-old-expansions.md` (its "Owner answers" are binding); spec
+`docs/superpowers/specs/2026-12-07-wild-format-and-old-expansions-design.md`. W0 is the infrastructure: no Wild set is
+opened yet, so no Wild pack tile is shown and nothing of a planned set can be granted, crafted or sold.
+
+What W0 changes:
+- `data/formats/wild-v1.json` (embedded, read by `WildFormat`): every planned set in order with `pack`, `opened`, the
+  pack pool hash and the W1 exclusions with their sources. Wild legality and the Wild random pool come from it; Standard
+  generation never sees a planned set.
+- A Wild format: the picker offers Wild (Classic and Twist stay "Coming later"), a deck records `"Format": "Wild"`, a
+  Wild queue (ranked, casual, practice) and a separate Wild rank. A tier's reward is paid once across both formats
+  (owner answer W0-2). A Wild deck code imports as a Wild deck.
+- Opened sets are ownable and craftable (hero cards at the Legendary cost, owner answer W1-3); a set that closes again
+  keeps its owned cards, decks and receipts loadable (the cards stay owned and shown, and are not Wild-legal until the
+  set reopens).
+- Wild pack types with pinned pools and the pack ledger; Wild boosters are resolved from the client at runtime. A
+  booster the client cannot show skips only its own tile and logs
+  `WILD_PACK <type> not shown: <product>: <reason>`.
+- The exposure harness `verify/suites/wild/c-wild-exposure` (built only) and the C2 research.
+- Card fixes: every "from another class" check uses the shared `CardClassRules.FromAnotherClass` (owner answer W1-5):
+  UNG_061 counts only cards from another class, and GIL_672, DAL_714/DAL_716 and TTN_925 no longer count Neutral
+  cards. LOOT_051, LOOT_051t1 and DAL_716 (Vendetta) take Spell Damage.
+- The Wild ladder check mirrors Standard's unrated placement opponent check.
+- The Wild Casual rating starts from the Wild ranked (ladder) rating: owner ruling W0-E-1 (2026-12-08), as built.
+
+Runs at the close-out (2026-12-08):
+- `tests/run.py` (ci): every suite PASS except `progression` as root (its "unreadable profiles folder" check cannot fail
+  for root; PASS as a non-root user). goldens and goldens-rerecord PASS: 0 changed golden games. fx-harmony skipped
+  (no mono). The shop suite passes again after the review fix.
+- `verify/bin/engine.sh` and `build-all.sh`: every build exit 0, engine 0 warnings.
+- `verify/bin/gen.sh`: encounters, catalog and curation unchanged; the restoration ledger drift is below (not W0).
+- `final.sh runs1 runs2 same`: every entry 0 failed; 1 vs 2 identical except c-secretsearch (3.8's known detail-line
+  drift; SUMMARY 692/0). selfplay games identical to the baseline, digest `B79E3FAF857F2844`. randplay: fingerprint
+  and digest `4FF39C8913AE14B9` unchanged; regkeys `5948 / 0847C1756642D590`, the same as before W0 (3.12's line).
+- bosspilot: no `verify/baseline/bp*` file holds UNG_061, LOOT_051 or the other X2 cards, so no bp mode was run.
+- Release scan (the AGENTS.md command): no hit beyond the base's. The base already fails it (92 hits: privacy paths,
+  phrase and size hits in older files); W0's three FREE-rarity wordings were reworded.
+
+Moved lines:
+- Re-recorded (owner answer X2): `verify/baseline/runs/c-heroes-F14.txt` T6 (Rikkar's rumble_rogue_186 against
+  hedge_witch: turns 22 -> 19, power-uses 10 -> 8, decisions 36 -> 34). The deck holds UNG_061; with the W1-F card fixes
+  reverted the line is the old one.
+- Moved by X2 cards, NOT re-recorded: c-gen-9's two `NOTE G` lines and G2's detail (cards made 4728 -> 4721, distinct
+  1342 -> 1344, both digests). With the W1-F card fixes reverted they are the pre-W0 values; the four games that change
+  hold UNG_061 (games 15, 247), LOOT_051 (247), DAL_714 (292) and GIL_672 (309). The baseline line still carries 3.11's
+  unrecorded O4 move (4741 -> 4728), so recording it would record O4 too: left for the owner.
+- Every other line that differs from `verify/baseline` is 3.11's and 3.12's open O4 list and 3.8's c-secretsearch,
+  unchanged by W0.
+
+Not run here (client tier, the owner's PC): `native-bindings`, `native-match` with R7 (and a live mouse drag),
+`engine-proof-client`, `transport-invariants`. `transport-invariants` does not compile at the W0 base either (below).
+The owner's live test is the plan's "Owner's live test: W0"; the package is the Installer build's two DLLs.
+
+Roll back: a save that holds Wild packs, a Wild ladder or a `"Wild"` deck does not load in an older build. Keep a copy
+of the profile before trying W0, and restore it before going back.
+
+Open items:
+- EXPERT1's pack on booster 1 collides with the LEGACY pack (X6 says a fair pack on booster 1): needs a rule before W2.
+- Several client boosters for one set (W0-D-1). Provisional: the lowest unreserved id, a booster with art preferred.
+- X9: the catalog wins for six tag values.
+- PRO_001 stays out of Wild.
+- The copy counter at `NativeUIProjection.cs:206` moves to `WildCopyKey` at W8.
+- The harness cannot yet build sideboard, Renathal, Fabled, BOT_914 or DAL_800 decks.
+- W1-F questions: the class meaning of NX2_004 and WW_364(t); `UldumRules`, ULD_328, `RepeatRules` and `AssembleRules`
+  are left as they are; the Discover "from another class" pools of DAL_416 and TRL_156 still offer Neutral cards.
+- A pending native reveal of a pack whose Wild set closed again (or whose booster did not resolve) cannot be replayed:
+  the reveal stays pending and crafting waits until the set reopens.
+- The plan's live test asks for `WILD_RANK` lines; no such line exists (the tier lines are `NATIVE_TIER_*`).
+- `tests/transport-invariants` does not compile (`LocalLadder.cs` uses `RetailDriverRules` / `RetailAdventureRuntime`,
+  which its project does not list, and the `PrepareRunMatch` stub takes the old arguments). The project is unchanged
+  since before W0, and the suite also needs the card export and a client.
+- `verify/bin/gen.sh`: the restoration ledger (`restoration-ledger.csv` / `.md`) comes out changed on rows of the retail
+  adventures (BRMA01_3, DALA_740 and its enchantments, DALA_BOSS_75p, ULDA_607, ULDA_BOSS_58p). The cause predates W0
+  and no Wild input changed; not recorded.
+
+#### W1 (`wip/wild`, 2026-12-08)
+
+W1 opens nine sets in Wild: OG, GANGS, UNGORO, ICECROWN, LOOTAPALOOZA, GILNEAS, NAXX, BRM and KARA (exposure runs and
+the `S` lines: `docs/superpowers/specs/2026-12-07-wild-sources-w1.md` "Exposure"). Their cards are ownable, craftable and
+Wild-legal; OG, GANGS, UNGORO, ICECROWN, LOOTAPALOOZA and GILNEAS have Wild packs (pinned `packPoolSha256`).
+
+What W1 changes:
+- Owner ruling W1-1b: the first OG pack grants C'Thun x1 and Beckoner of Evil x2; LOOT_357 Marin the Fox x1 is granted
+  once when LOOTAPALOOZA is open (at profile load). These three are grant only (no craft or disenchant, Normal or Golden).
+- Owner ruling W1-2: the six GILNEAS Hall of Fame cards are back in Witchwood packs, and (review fix) they are collection
+  cards while GILNEAS is open: crafted, saved in a Wild deck, imported and disenchanted like the set's own.
+- The close-out review fixes (`fix(wild): W0+W1 review findings`): a saved deck or Legend snapshot that holds a card of a
+  re-closed set loads, shows and saves (starting it is refused: "This deck holds cards of a Wild set that is closed
+  now."); Golden copies of an opened set's hero cards are priced; a debug scenario armed on Wild passes the save check
+  while pending; the recipe blocker knows the Wild gift cards.
+- Spell Damage (review I-2 and a sweep of every spell of the opened sets and the Wild-legal Classic / Hall of Fame cards):
+  CFM_690 (both branches), LOOT_060, LOOT_043t3, LOOT_285t2, BRM_011, KAR_076, EX1_124, EX1_137, EX1_578 (its card is
+  tagged as taking Spell Damage), EX1_596, EX1_607 and EX1_624 now take it. Their CORE_/VAN_ copies share the script
+  (none is Standard). A cards-suite guard (`OpenedSetSpellDamageGuard`) fails when an opened set's Spell Damage spell
+  deals its damage only without the flag; run it at every opening. Healing texts (`#`) are not Spell Damage and were not
+  touched.
+
+Runs at the W1 close-out (2026-12-08), before the fixes: `tests/run.py --ci` 36/38 PASS (progression as root only;
+PASS as a non-root user), fx-harmony skipped (no mono), goldens 0 changed; engine 0 warnings, build-all exit 0; gen.sh
+unchanged but for the ledger drift below; `final.sh runs1 runs2 same` every entry 0 failed, 1 vs 2 identical but
+c-secretsearch (3.8); selfplay digest `B79E3FAF857F2844`, randplay fingerprint, digest `4FF39C8913AE14B9` and regkeys
+`5948 / 0847C1756642D590`: every line as at W0's close-out, so opening the nine sets moved no Standard or adventure line.
+After the fixes: ci again 36/38 (same two), goldens 0 changed, progression non-root PASS; `final.sh runs1` identical to
+the run before the fixes except c-gen-9's games digest (below). bosspilot modes were not rerun (hours; owner's yes).
+
+Moved lines:
+- Re-recorded: none.
+- c-gen-9, NOT re-recorded (owner ruling W0.9-1: the owner decides). Baseline -> now:
+  `NOTE G ... 4741 cards made during play, 1345 distinct` -> `4721 ... 1344`; `NOTE G games digest 181FC93B41A43B11,
+  made-card digest 067505D8FF6C0DD4` -> `D6FBC7B4AF75B914, 0E3AF0E07A65C64F`; `PASS G2 ... (4741 / 1345)` ->
+  `(4721 / 1344)`. Causes: 3.11's O4 move (4741 -> 4728, 1345 -> 1342), the W1-F card fixes (games 15, 247, 292, 309:
+  UNG_061, LOOT_051, DAL_714, GIL_672) and EX1_124's Spell Damage (game 154, Reno's Spell Seeker deck holds Eviscerate:
+  hp -2 -> -3; with EX1_124 alone reverted the games digest is the W0 close-out's `8987E0E9864A9475`).
+- Every other line that differs from `verify/baseline` is the W0 list above (3.11 / 3.12 O4, 3.8 c-secretsearch).
+
+Open items (W1):
+- `ValidateWildLadder` requires `LadderRuleVersion == LadderRules.RuleVersion`: the next ladder rule bump makes saves
+  with Wild ranked receipts fail to load unless it adds a migration (review minor 3).
+- `WILD_PACK ... not shown: no booster resolved` is logged once per session, before resolution may have run (minor 4).
+- Wild boosters resolve in `Tick` / `SeedCatalog`; whether a tile can stay missing until the next reseed needs the live
+  check (minor 5).
+- A Wild pack product exists for every opened type whatever its booster status; test-control and other non-native paths
+  can buy a pack that cannot be opened yet (minor 6). Native seeding filters it.
+- Only LOOTAPALOOZA and GILNEAS were exposure-run on the harness that counts cards changing in hand; the other seven ran
+  on the earlier one (they reached unplayed=0 either way).
+- X4: the exposure baseline under `verify/baseline/bp` is still to be decided.
+- bosspilot modes were not rerun after the Spell Damage fixes; adventure decks hold EX1_124, EX1_137 and KAR_076.
+
+Owner questions (W1):
+- c-gen-9's G lines: record them now (with the O4 part), or keep them open?
+- Golden crafting of OG_280, OG_281 and LOOT_357: no source found. Provisional: refused (grant only).
+- A card that changes in hand (Unidentified items, LOOT_104, GIL_142) counts as played in the exposure harness when its
+  new form is played (W1-H-2, harness only). Keep?
+- `RankedMatchCount` (the Casual request threshold) counts Standard ranked games only; a player who plays only Wild
+  ranked never reaches it (review minor 7). Provisional: kept as built.
+- EX1_578 Savagery takes Spell Damage from its card tag (its text has no `$`). Provisional: yes, as the client tags it.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
@@ -370,14 +1319,17 @@ bash verify/bin/final.sh runs1 enc rules06 cross06 released released-all w1 w2 r
 ```
 
 `final.sh` stages and `bp.sh` modes are listed in `verify/README.md` section 4, with every expected number. In short:
-70 suite entries (`runs.sh`, `same.sh`: run 1 = run 2, 0 differing lines vs `verify/baseline/runs`), the hall
-(955 tests / 8285 checks), and the bosspilot modes (`bp.sh`: 196 results, each mode twice identical, 0 faults /
-fallbacks / failed checks / swallowed, 0 differing lines vs `verify/baseline/bp`, which holds every mode since wave 4).
-Headline numbers (wave 6): c-runlayer 244, c-catalog 127, c-content 905, c-admission 4120, c-acts 181, c-deckops 174,
-c-enc-model 141, c-enc-engine 124, c-enc-20 111, c-enc-21 100, c-enc-22 121, c-enc-23 68, c-enc-24 65, c-w5fix 29;
-selfplay digest 2CE546A18F96DCBC; randplay digest 1DE562A92D22C987 (regkeys 2588); released run 40/27, act 40/26.
-Engine md5 on Linux 317cf8451d56e7eebcb20629de20708f (builds are not byte-identical across platforms; not a failure by
-itself).
+77 suite entries (`runs.sh`, `same.sh`: run 1 = run 2, 0 differing lines vs `verify/baseline/runs`, except the entries
+README section 4 names), the hall
+(955 tests / 8285 checks at wave 3; 16 harnesses differ since the merge), and the bosspilot modes (`bp.sh`: 237 results, each mode twice identical, 0 faults /
+fallbacks / failed checks / swallowed, 0 differing lines vs `verify/baseline/bp`, which holds every mode; since the
+0.4.0 landing four modes are known to differ, and sweep25-c's recorded FAULT predates the landing, README section 4).
+Headline numbers (the 0.4.0 landing, README section 4): 77 run entries, c-runlayer 244, c-catalog 127, c-content 907,
+c-admission 4117, c-acts 181, c-deckops 182, c-enc-model 155, c-enc-engine 124, c-secretsearch 692, c-gen-9 111; known
+failures c-enc-18 R2, c-rules-9 T2/K1, c-enc-25 L1/L4 and c-dkdh-play EDR_421 (`handoff/integrate-upstream-0.4.0.md`
+section 5); selfplay digest B79E3FAF857F2844; randplay digest BDA5B49253AC50A6 (cards 11976, regkeys 2678); released run
+40/27, act 40/27. Engine md5 on Linux 62df7d2c6b6f838ddb8c306a9da49ef2 (builds are not byte-identical across platforms;
+not a failure by itself). Wave 6's numbers are README section 4a.
 
 Things to watch on Linux (README section 6): file-name case; fixtures compared with XmlSerializer output
 (`VerifyPaths.ReadText`); recorded hashes over Windows text (`VerifyPaths.WindowsText`, used by c-acts and c-deckops);
@@ -471,10 +1423,12 @@ Details: `docs/BUILDING.md`.
   - `bin/`: runners (`build-all.sh`, `engine.sh`, `builds.sh`, `runs.sh`, `same.sh`, `bp.sh`, `cross05.sh`,
     `cross06.sh`, `hall.sh`, `final.sh`, `gen.sh`); `lib/`: `env.sh`, the suite registry `suites.sh`, `VerifyPaths.cs`
   - `suites/<origin>/<name>/`: 83 suite projects + randplay; `suites/hall/`: the base harness and 38 audit harnesses
-  - `fixtures/`: inputs; `baseline/`: `runs/` (suite logs), `bp/` (every bosspilot mode, wave 6, Linux), `bp-port/`,
+  - `fixtures/`: inputs; `baseline/`: `runs/` (suite logs), `bp/` (every bosspilot mode, the 0.4.0 landing, Linux), `bp-port/`,
     `bp-w1/`, `bp-w2/` (older records, history), `hall.txt`
   - `tools/`: `port_paths.py`, `gen/<family>/` fixture and harness generators
   - `.out/`: gitignored build output and logs
+- `handoff/integrate-upstream-0.4.0.md`: the upstream 0.4.0 landing (merge, owner decisions, cards waves 1 and 2, the
+  BASE vs LAND comparison with every moved line's cause, the re-records, the open regressions, the owner's PC steps).
 - `handoff/phase8/` (reference; Windows paths of the original PC; do not run its scripts):
   - `inventory.json`: the 25 families with ids and notes, and the inventory report
   - `reports/`: `design.md` (the phase-8 design), `implement-encounter-model.md`, `map-encounters.md`, the family

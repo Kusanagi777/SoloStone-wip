@@ -1,0 +1,40 @@
+G g=0 seed=9300000 decks=0,1 p1=HERO_08 p2=HERO_08 result=p1 turns=35 decisions=138 fallbacks=0 snapshots=0
+G g=1 seed=9300001 decks=2,3 p1=HERO_08 p2=HERO_08 result=p2 turns=22 decisions=91 fallbacks=0 snapshots=0
+G g=2 seed=9300002 decks=4,5 p1=HERO_04 p2=HERO_04 result=p2 turns=16 decisions=65 fallbacks=0 snapshots=0
+G g=3 seed=9300003 decks=6,7 p1=HERO_04 p2=HERO_04 result=p1 turns=15 decisions=54 fallbacks=0 snapshots=0
+G g=4 seed=9300004 decks=8,9 p1=HERO_09 p2=HERO_09 result=p2 turns=20 decisions=80 fallbacks=0 snapshots=0
+G g=5 seed=9300005 decks=10,11 p1=HERO_09 p2=HERO_09 result=p1 turns=23 decisions=96 fallbacks=0 snapshots=0
+G g=6 seed=9300006 decks=12,13 p1=HERO_01 p2=HERO_06 result=p2 turns=26 decisions=127 fallbacks=0 snapshots=0
+G g=7 seed=9300007 decks=14,15 p1=HERO_06 p2=HERO_06 result=p2 turns=24 decisions=131 fallbacks=0 snapshots=0
+G g=8 seed=9300008 decks=16,17 p1=HERO_06 p2=HERO_05 result=p1 turns=17 decisions=67 fallbacks=0 snapshots=0
+G g=9 seed=9300009 decks=18,19 p1=HERO_03 p2=HERO_03 result=p2 turns=18 decisions=81 fallbacks=0 snapshots=0
+G g=10 seed=9300010 decks=20,21 p1=HERO_03 p2=HERO_03 result=p2 turns=18 decisions=68 fallbacks=0 snapshots=0
+G g=11 seed=9300011 decks=22,23 p1=HERO_02 p2=HERO_02 result=p1 turns=27 decisions=107 fallbacks=0 snapshots=0
+G g=12 seed=9300012 decks=24,25 p1=HERO_02 p2=HERO_02 result=p1 turns=23 decisions=101 fallbacks=0 snapshots=0
+G g=13 seed=9300013 decks=26,27 p1=HERO_07 p2=HERO_07 result=p1 turns=17 decisions=65 fallbacks=0 snapshots=0
+G g=14 seed=9300014 decks=28,29 p1=HERO_07 p2=HERO_07 result=p1 turns=21 decisions=99 fallbacks=0 snapshots=0
+G g=15 seed=9300015 decks=30,31 p1=HERO_10 p2=HERO_11 result=p1 turns=21 decisions=84 fallbacks=0 snapshots=0
+C card=CS2_031 decks=4 drawn=4 played=4
+C card=DS1_233 decks=4 drawn=3 played=3
+C card=EX1_016 decks=4 drawn=2 played=1
+C card=EX1_050 decks=4 drawn=4 played=5
+C card=EX1_062 decks=4 drawn=2 played=2
+C card=EX1_112 decks=4 drawn=3 played=3
+C card=EX1_128 decks=4 drawn=3 played=1
+C card=EX1_161 decks=4 drawn=4 played=4
+C card=EX1_284 decks=4 drawn=1 played=1
+C card=EX1_295 decks=4 drawn=4 played=5
+C card=EX1_298 decks=4 drawn=2 played=1
+C card=EX1_310 decks=4 drawn=3 played=3
+C card=EX1_316 decks=4 drawn=3 played=3
+C card=EX1_349 decks=4 drawn=2 played=1
+C card=EX1_620 decks=4 drawn=2 played=2
+C card=GIL_130 decks=4 drawn=2 played=1
+C card=GIL_530 decks=4 drawn=4 played=4
+C card=GIL_692 decks=4 drawn=3 played=3
+C card=GIL_826 decks=4 drawn=2 played=1
+C card=GIL_837 decks=4 drawn=2 played=3
+C card=GIL_838 decks=4 drawn=4 played=4
+C card=NEW1_004 decks=4 drawn=3 played=3
+C card=NEW1_016 decks=4 drawn=3 played=1
+S set=HOF cards=23 unplayed=0 games=16 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=-

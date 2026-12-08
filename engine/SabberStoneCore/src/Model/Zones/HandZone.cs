@@ -55,6 +55,8 @@ namespace SabberStoneCore.Model.Zones
         private bool _holdZoneEvents;
         // Space >= 0 marks an entered splitting parent: its count before entry, and a ZONE event still to fire.
         private readonly List<(int Id, int Generation, int Space)> _cardStateEntries = new List<(int, int, int)>();
+        /// <summary>Cards that only move inside the hand (a slide to the left, a swap with the deck) must not count as the hand shrinking (WW_333 Howdyfin).</summary>
+        internal int ShrinkHold;
         internal bool CardStateMutationActive => _cardStateMutationDepth != 0;
         internal bool CardStateDeferred => CardStateMutationActive || _cardStateEntryDepth != 0;
 
@@ -76,6 +78,7 @@ namespace SabberStoneCore.Model.Zones
                 {
                     if (--owner._cardStateMutationDepth == 0)
                     {
+                        Wave6Rules.HandShrank(owner.Controller, owner._cardStateBefore, owner.Count);
                         if (owner.Controller.SecretZone.ModernQuests.Count != 0)
                             QuestRules.HandCountChanged(owner.Controller, owner._cardStateBefore, owner.Count);
                         QuestRules.DeliverPendingRewards(owner.Controller);
@@ -130,6 +133,7 @@ namespace SabberStoneCore.Model.Zones
 			int before = _count;
 			base.Add(entity, zonePosition);
             PayloadRules.ReplaceCoin(entity);
+            QuickdrawRules.OnHandEntry(entity);
             LifecycleRules.AdmitRecruit(entity);
             bool restoring = TemporaryRules.IsReturningSavedHand(entity);
             if (!restoring) entity.Power?.HandEntryTask?.Process(Game, Controller, entity, null);
@@ -165,6 +169,7 @@ namespace SabberStoneCore.Model.Zones
                 if (entity.Card.Shatter != null) QueueCardStateEntry(entity);
             }
             DrainCardState();
+            if (entity is Spell && entity.Zone == this) RankRules.Refresh(Controller);
 		}
 
 		public override IPlayable Remove(IPlayable entity)
@@ -184,6 +189,7 @@ namespace SabberStoneCore.Model.Zones
 			entity.AppliedEnchantments?.ForEach(p => { if (!FollowRules.IsGrant(p)) p.ActivatedTrigger?.Remove(); });
 			int before = _count;
 			var removed = base.Remove(entity);
+			if (!CardStateMutationActive) Wave6Rules.HandShrank(Controller, before, _count);
 			if (!CardStateMutationActive && Controller.SecretZone.ModernQuests.Count != 0)
 				QuestRules.HandCountChanged(Controller, before, _count);
 			QuestRules.DeliverPendingRewards(Controller);
@@ -213,6 +219,7 @@ namespace SabberStoneCore.Model.Zones
             if (TemporaryRules.IsTemporary(entity)) TemporaryRules.OnHandExit(entity);
 			int before = _count;
 			var removed = base.Remove(entity);
+			if (!CardStateMutationActive) Wave6Rules.HandShrank(Controller, before, _count);
 			if (!CardStateMutationActive && Controller.SecretZone.ModernQuests.Count != 0)
 				QuestRules.HandCountChanged(Controller, before, _count);
 			QuestRules.DeliverPendingRewards(Controller);

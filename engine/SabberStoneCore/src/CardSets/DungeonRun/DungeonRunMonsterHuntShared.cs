@@ -82,7 +82,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			{
 				if (Array.IndexOf(exclude, id) >= 0) continue;
 				Card card = Cards.FromId(id);
-				if (card == null || !card.Implemented || game.FiltersGenerated && game.BlocksGenerated(card)) continue;
+				if (card == null || !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || game.FiltersGenerated && game.BlocksGenerated(card)) continue;
 				if (filter != null && !filter(card)) continue;
 				list.Add(card);
 			}
@@ -121,7 +121,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>The scripted minions of <paramref name="cost"/> the generating controller's generation may yield, ordinal by id.</summary>
 		private static IReadOnlyList<Card> RandomMinionPool(IEntity source, int cost) =>
 			RandomCardTask.GetCardList(source, CardType.MINION)
-				.Where(card => card.Implemented && card.Type == CardType.MINION && card.Cost == cost)
+				.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION && card.Cost == cost)
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First())
 				.OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 
@@ -293,7 +293,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Generic.TransformBlock(c, Cards.FromId("GILA_854t"), beauty);
 		}
 
-		// GILA_821a, GILA_821b: playable only with an enemy minion in play, as Deadly Shot (the requirement's value is the minimum).
+		// GILA_821a, GILA_821b, GILA_821c: playable only with an enemy minion in play, as Deadly Shot (36393:
+		// REQ_MINIMUM_ENEMY_MINIONS 1; the requirement's value is the minimum).
 		private static Dictionary<PlayReq, int> MinimumEnemyMinion => new Dictionary<PlayReq, int> { [PlayReq.REQ_MINIMUM_ENEMY_MINIONS] = 1 };
 
 		/// <summary>A minion stage's shape: its run cost and the client's printed stats.</summary>
@@ -420,8 +421,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => SneakAttack(g, c, s)) }));
 			Active("GILA_811", "Spyglass", "<b>Echo</b>\nPut a copy of a random card in your opponent's hand into yours. It costs (3) less.", 2,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Spyglass(g, c, s)) }));
+			// Bestiary and the Coin Pouch chain need a board slot (36393: REQ_NUM_MINION_SLOTS 1).
 			Active("GILA_812", "Bestiary", "[x]Fill your board with\ncopies of random minions\nfrom your opponent's deck.", 8,
-				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Bestiary(g, c, s)) }));
+				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Bestiary(g, c, s)) }, PlayReq.REQ_NUM_MINION_SLOTS));
 			Active("GILA_820", "Ricochet Shot", "Deal $3 damage to a random character. Repeat this 12 times.", 5,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => RicochetShot(g, c, s)) }));
 			Active("GILA_824", "Royal Gift", "Give a minion +2/+2 for each minion you control.", 4,
@@ -455,9 +457,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			ISimpleTask Then(Action<Game, Controller, IEntity, IPlayable> effect) =>
 				new CustomTask((g, c, s, t, stack) => { effect(g, c, s, t); Evolve(c, s); });
 			Active("GILA_816a", "Coin Pouch", "Summon a random 3-Cost minion. Upgrade this and shuffle it into your deck.", 2,
-				() => Def(new Power { PowerTask = Then((g, c, s, t) => SummonRandomOfCost(g, c, s, 3)) }), null, "GILA_816b");
+				() => Def(new Power { PowerTask = Then((g, c, s, t) => SummonRandomOfCost(g, c, s, 3)) }, PlayReq.REQ_NUM_MINION_SLOTS), null, "GILA_816b");
 			Active("GILA_816b", "Sack of Coins", "Summon a random 6-Cost minion. Upgrade this and shuffle it into your deck.", 2,
-				() => Def(new Power { PowerTask = Then((g, c, s, t) => SummonRandomOfCost(g, c, s, 6)) }), null, "GILA_816c");
+				() => Def(new Power { PowerTask = Then((g, c, s, t) => SummonRandomOfCost(g, c, s, 6)) }, PlayReq.REQ_NUM_MINION_SLOTS), null, "GILA_816c");
 			Active("GILA_816c", "Hefty Sack of Coins", "Summon a random 3, 6, and 9-Cost minion.", 3,
 				() => Def(new Power
 				{
@@ -465,7 +467,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					{
 						foreach (int cost in new[] { 3, 6, 9 }) SummonRandomOfCost(g, c, s, cost);
 					})
-				}));
+				}, PlayReq.REQ_NUM_MINION_SLOTS));
 			Active("GILA_817", "Creepy Curio", "Summon three 1/1 Ghosts. Upgrade this and shuffle it into your deck.", 1,
 				() => Def(new Power { PowerTask = ComplexTask.Create(new SummonTask("GILA_817t", 3), new CustomTask((g, c, s, t, stack) => Evolve(c, s))) }),
 				null, "GILA_817t", "GILA_818");
@@ -481,7 +483,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => new CardDef(MinimumEnemyMinion, new Power { PowerTask = Then((g, c, s, t) => DestroyRandomEnemies(g, c, 2)) }),
 				null, "GILA_821c");
 			Active("GILA_821c", "Crazed Mob", "<b>Silence</b> and destroy all enemy minions.", 2,
-				() => Def(new Power { PowerTask = ComplexTask.Create(new SilenceTask(EntityType.OP_MINIONS), new DestroyTask(EntityType.OP_MINIONS)) }));
+				() => new CardDef(MinimumEnemyMinion, new Power { PowerTask = ComplexTask.Create(new SilenceTask(EntityType.OP_MINIONS), new DestroyTask(EntityType.OP_MINIONS)) }));
 			Active("GILA_852a", "Old Militia Horn", "Give your minions +1/+1 and <b>Taunt</b>. Upgrade this and shuffle it into your deck.", 2,
 				() => Def(new Power { PowerTask = ComplexTask.Create(new AddEnchantmentTask("GILA_852ae", EntityType.MINIONS), new CustomTask((g, c, s, t, stack) => Evolve(c, s))) }),
 				null, "GILA_852b");

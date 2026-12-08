@@ -65,6 +65,19 @@ namespace SabberStoneCore.Model
             return !Metas.SelectMany(m => m.SetIds).Any(pair => pair.Value == (int)card.Set && !sets.Contains(pair.Key));
         }
 
+        // Standard format (#87): the active meta's own sets and its listed extra cards, nothing else. Unlike AllowsCard,
+        // a set that no meta lists (Basic, Classic, Hall of Fame, Vanilla, older expansions) is Wild, as on retail.
+        // Deck legality only: game pools keep using AllowsCard.
+        public bool IsStandard(Card card)
+        {
+            var meta = Metas.SingleOrDefault(m => m.Sets.SequenceEqual(Sets));
+            return card != null && meta != null && (meta.SetIds.Values.Contains((int)card.Set) || meta.ExtraCards.Contains(card.Id));
+        }
+        public bool IsStandardSet(int setId) =>
+            Metas.SingleOrDefault(m => m.Sets.SequenceEqual(Sets))?.SetIds.Values.Contains(setId) == true;
+        // A set some meta lists but the active one does not yet (a future expansion such as BE): not Wild, just unreleased.
+        public bool IsUnreleasedMetaSet(int setId) => inactiveSetIds.Contains(setId);
+
         public bool IsPackEligible(Card card) => card != null && !Metas.Any(m => m.ExtraCards.Contains(card.Id))
             && (Metas.SingleOrDefault(m => m.Id == ActiveMetaId)?.SetIds.Any(p => p.Key != "CORE" && p.Value == (int)card.Set)
                 ?? Members.Any(m => m.CardId == card.Id && PackEligibleSets.Contains(m.Set)));
@@ -175,6 +188,39 @@ namespace SabberStoneCore.Model
                     tags.Add(id, Number(tag, "value", int.MinValue));
                 }
                 Tags = new ReadOnlyDictionary<int, int>(tags);
+            }
+
+            private Member(Card card, string setName)
+            {
+                DbfId = card.AssetId; CardId = card.Id; Scope = "Wild"; Set = setName;
+                ProofKey = "wild-format"; RegistrationKind = "wild";
+                Type = (int)card.Type == 39 ? "LOCATION" : card.Type.ToString();
+                Cost = card.Cost; Attack = card[GameTag.ATK]; Health = card[GameTag.HEALTH];
+                Rarity = card.Rarity.ToString();
+                int school = card[GameTag.SPELL_SCHOOL];
+                SpellSchool = school >= 0 && school < SpellSchools.Length ? SpellSchools[school]
+                    : throw new InvalidDataException("Unknown spell school " + school + ": " + card.Id);
+                int mask = OfflineCardPools.PrintedClassMask(card);
+                var classes = OfflineCardPools.PlayableClassList.Where(c => (mask & 1 << ((int)c - 1)) != 0)
+                    .Select(OfflineCardPools.ClassName).ToArray();
+                Classes = Array.AsReadOnly(classes.Length == 0 ? new[] { "NEUTRAL" } : classes);
+                Races = Array.AsReadOnly(card.Races.Select(r => r.ToString()).Distinct(StringComparer.Ordinal).ToArray());
+                DependencyIds = Array.AsReadOnly(Array.Empty<string>());
+                Tags = new ReadOnlyDictionary<int, int>(card.Tags.Where(p => p.Value != 0).ToDictionary(p => (int)p.Key, p => p.Value));
+            }
+
+            private static readonly string[] SpellSchools = { "NONE", "ARCANE", "FIRE", "FROST", "NATURE", "HOLY", "SHADOW", "FEL" };
+
+            /// <summary>
+            /// A Wild pool member (Scope "Wild") built from the engine card, with the catalog's spellings: Type, Cost,
+            /// Attack, Health, Rarity and SpellSchool; Classes from <see cref="OfflineCardPools.PrintedClassMask"/>, else NEUTRAL;
+            /// Races as <see cref="Card.IsRace"/> reads them (ALL kept as the wildcard); every nonzero tag.
+            /// </summary>
+            internal static Member FromCard(Card card, string setName)
+            {
+                if (card == null) throw new ArgumentNullException(nameof(card));
+                if (string.IsNullOrWhiteSpace(setName)) throw new ArgumentException("Missing set name", nameof(setName));
+                return new Member(card, setName);
             }
         }
 

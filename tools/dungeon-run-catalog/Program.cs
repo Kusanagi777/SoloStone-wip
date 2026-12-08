@@ -571,7 +571,7 @@ namespace DungeonRunCatalogTool
             // generate Secrets: the secret-generated draft cards are admitted).
             var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Player, null, catalogRun: true);
             // An unscripted card the table also rejects records both, so neither lift is mistaken for the whole fix (ULD_003).
-            if (!card.Implemented) { m.Reason = "engine:unscripted" + (verdict.Admitted ? "" : "; admission:" + verdict.Family); return m; }
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) { m.Reason = "engine:unscripted" + (verdict.Admitted ? "" : "; admission:" + verdict.Family); return m; }
             if (!verdict.Admitted) { m.Reason = "admission:" + verdict.Family; return m; }
             string reason = DungeonRunValidator.PoolCardReason(id, classes, false, policy, catalogRun: true);
             // An off-class member of a granting hero's bucket (Monster Hunt Shaw and Tess) is legal inside that bucket only.

@@ -20,9 +20,9 @@ internal static partial class DungeonRunAdmission
             Family = "nemesis-board-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a nemesis's clickable hero power that resolves on the public boards: Chronoacceleration gives a friendly minion "
                 + "Mega-Windfury and destroys it at the end of the turn (GILA_BOSS_48p with its client enchantment GILA_BOSS_48e: Power "
-                + "Overwhelming's end-of-turn rule), Pistol Barrage deals 2 damage to a minion and the minions next to it (GILA_BOSS_59p, "
-                + "Cone of Cold's adjacency, no Spell Damage). Offered by the play requirements only (a friendly or any minion), which "
-                + "read the exact boards; no hidden zone is read or written (c-enc-23 A1-A8, C1-C5; the enc23 bosspilot mode)",
+                + "Overwhelming's end-of-turn rule), Pistol Barrage deals 2 damage to an enemy minion and the minions next to it "
+                + "(GILA_BOSS_59p, Cone of Cold's adjacency, no Spell Damage). Offered by retail's play requirements only (HearthstoneJSON "
+                + "36393: a friendly minion, an enemy minion), which read the exact boards; no hidden zone is read or written (c-enc-23 A1-A8, C1-C5; the enc23 bosspilot mode)",
             Ids = new[] { "GILA_BOSS_48p", "GILA_BOSS_59p" },
         },
         new AdmissionRule

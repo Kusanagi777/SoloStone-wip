@@ -1,0 +1,166 @@
+G g=0 seed=9300000 decks=0,1 p1=HERO_08 p2=HERO_08 result=p2 turns=22 decisions=94 fallbacks=0 snapshots=2
+G g=1 seed=9300001 decks=2,3 p1=HERO_08 p2=HERO_08 result=p1 turns=13 decisions=57 fallbacks=0 snapshots=0
+G g=2 seed=9300002 decks=4,5 p1=HERO_08 p2=HERO_08 result=p2 turns=18 decisions=70 fallbacks=0 snapshots=0
+G g=3 seed=9300003 decks=6,7 p1=HERO_04 p2=HERO_04 result=p1 turns=19 decisions=72 fallbacks=0 snapshots=3
+G g=4 seed=9300004 decks=8,9 p1=HERO_04 p2=HERO_04 result=p2 turns=16 decisions=63 fallbacks=0 snapshots=3
+G g=5 seed=9300005 decks=10,11 p1=HERO_04 p2=HERO_04 result=p2 turns=16 decisions=67 fallbacks=0 snapshots=5
+G g=6 seed=9300006 decks=12,13 p1=HERO_09 p2=HERO_09 result=p1 turns=31 decisions=147 fallbacks=0 snapshots=13
+G g=7 seed=9300007 decks=14,15 p1=HERO_09 p2=HERO_09 result=p2 turns=24 decisions=117 fallbacks=0 snapshots=4
+G g=8 seed=9300008 decks=16,17 p1=HERO_09 p2=HERO_09 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=2
+G g=9 seed=9300009 decks=18,19 p1=HERO_01 p2=HERO_01 result=p2 turns=28 decisions=125 fallbacks=0 snapshots=8
+G g=10 seed=9300010 decks=20,21 p1=HERO_01 p2=HERO_01 result=p2 turns=50 decisions=252 fallbacks=0 snapshots=23
+G g=11 seed=9300011 decks=22,23 p1=HERO_01 p2=HERO_01 result=p1 turns=21 decisions=77 fallbacks=0 snapshots=0
+G g=12 seed=9300012 decks=24,25 p1=HERO_01 p2=HERO_06 result=p2 turns=28 decisions=131 fallbacks=0 snapshots=4
+G g=13 seed=9300013 decks=26,27 p1=HERO_06 p2=HERO_06 result=p2 turns=20 decisions=83 fallbacks=0 snapshots=3
+G g=14 seed=9300014 decks=28,29 p1=HERO_06 p2=HERO_06 result=p1 turns=17 decisions=74 fallbacks=0 snapshots=1
+G g=15 seed=9300015 decks=30,31 p1=HERO_06 p2=HERO_06 result=p1 turns=21 decisions=92 fallbacks=0 snapshots=0
+G g=16 seed=9300016 decks=32,33 p1=HERO_05 p2=HERO_05 result=p2 turns=12 decisions=48 fallbacks=0 snapshots=4
+G g=17 seed=9300017 decks=34,35 p1=HERO_05 p2=HERO_05 result=p2 turns=22 decisions=101 fallbacks=0 snapshots=4
+G g=18 seed=9300018 decks=36,37 p1=HERO_05 p2=HERO_05 result=p1 turns=19 decisions=81 fallbacks=0 snapshots=4
+G g=19 seed=9300019 decks=38,39 p1=HERO_05 p2=HERO_03 result=p2 turns=20 decisions=78 fallbacks=0 snapshots=0
+G g=20 seed=9300020 decks=40,41 p1=HERO_03 p2=HERO_03 result=p1 turns=21 decisions=99 fallbacks=0 snapshots=2
+G g=21 seed=9300021 decks=42,43 p1=HERO_03 p2=HERO_03 result=p1 turns=17 decisions=73 fallbacks=0 snapshots=4
+G g=22 seed=9300022 decks=44,45 p1=HERO_03 p2=HERO_02 result=p2 turns=22 decisions=105 fallbacks=0 snapshots=2
+G g=23 seed=9300023 decks=46,47 p1=HERO_02 p2=HERO_02 result=p1 turns=25 decisions=113 fallbacks=0 snapshots=1
+G g=24 seed=9300024 decks=48,49 p1=HERO_02 p2=HERO_02 result=p2 turns=18 decisions=68 fallbacks=0 snapshots=2
+G g=25 seed=9300025 decks=50,51 p1=HERO_02 p2=HERO_07 result=p2 turns=30 decisions=114 fallbacks=0 snapshots=3
+G g=26 seed=9300026 decks=52,53 p1=HERO_07 p2=HERO_07 result=p2 turns=22 decisions=101 fallbacks=0 snapshots=10
+G g=27 seed=9300027 decks=54,55 p1=HERO_07 p2=HERO_07 result=p2 turns=21 decisions=82 fallbacks=0 snapshots=2
+G g=28 seed=9300028 decks=56,57 p1=HERO_07 p2=HERO_10 result=p1 turns=15 decisions=57 fallbacks=0 snapshots=1
+G g=29 seed=9300029 decks=58,59 p1=HERO_10 p2=HERO_11 result=p1 turns=17 decisions=71 fallbacks=0 snapshots=2
+C card=UNG_001 decks=4 drawn=4 played=5
+C card=UNG_002 decks=4 drawn=4 played=5
+C card=UNG_004 decks=4 drawn=3 played=2
+C card=UNG_009 decks=4 drawn=3 played=4
+C card=UNG_010 decks=4 drawn=3 played=2
+C card=UNG_011 decks=4 drawn=2 played=2
+C card=UNG_015 decks=4 drawn=2 played=2
+C card=UNG_018 decks=4 drawn=3 played=5
+C card=UNG_019 decks=4 drawn=3 played=3
+C card=UNG_020 decks=4 drawn=4 played=5
+C card=UNG_021 decks=4 drawn=3 played=3
+C card=UNG_022 decks=4 drawn=4 played=7
+C card=UNG_024 decks=4 drawn=4 played=7
+C card=UNG_025 decks=4 drawn=4 played=3
+C card=UNG_027 decks=4 drawn=2 played=2
+C card=UNG_028 decks=4 drawn=4 played=4
+C card=UNG_029 decks=4 drawn=3 played=4
+C card=UNG_030 decks=4 drawn=3 played=4
+C card=UNG_032 decks=4 drawn=3 played=2
+C card=UNG_034 decks=4 drawn=2 played=2
+C card=UNG_035 decks=4 drawn=2 played=2
+C card=UNG_037 decks=4 drawn=4 played=4
+C card=UNG_047 decks=4 drawn=4 played=5
+C card=UNG_049 decks=4 drawn=3 played=3
+C card=UNG_057 decks=4 drawn=2 played=3
+C card=UNG_058 decks=4 drawn=1 played=1
+C card=UNG_060 decks=4 drawn=4 played=5
+C card=UNG_061 decks=4 drawn=2 played=2
+C card=UNG_063 decks=4 drawn=2 played=3
+C card=UNG_064 decks=4 drawn=3 played=3
+C card=UNG_065 decks=4 drawn=1 played=1
+C card=UNG_067 decks=4 drawn=4 played=4
+C card=UNG_070 decks=4 drawn=1 played=1
+C card=UNG_071 decks=4 drawn=4 played=2
+C card=UNG_072 decks=4 drawn=2 played=3
+C card=UNG_073 decks=4 drawn=4 played=4
+C card=UNG_075 decks=4 drawn=3 played=4
+C card=UNG_076 decks=4 drawn=3 played=4
+C card=UNG_078 decks=4 drawn=4 played=7
+C card=UNG_079 decks=4 drawn=1 played=1
+C card=UNG_082 decks=4 drawn=3 played=4
+C card=UNG_083 decks=4 drawn=3 played=3
+C card=UNG_084 decks=4 drawn=3 played=4
+C card=UNG_085 decks=4 drawn=3 played=3
+C card=UNG_086 decks=4 drawn=2 played=0
+C card=UNG_087 decks=4 drawn=4 played=3
+C card=UNG_088 decks=4 drawn=2 played=3
+C card=UNG_089 decks=4 drawn=2 played=3
+C card=UNG_099 decks=4 drawn=3 played=4
+C card=UNG_100 decks=4 drawn=3 played=3
+C card=UNG_101 decks=4 drawn=2 played=4
+C card=UNG_103 decks=4 drawn=3 played=3
+C card=UNG_108 decks=4 drawn=3 played=3
+C card=UNG_109 decks=4 drawn=1 played=0
+C card=UNG_111 decks=4 drawn=4 played=5
+C card=UNG_113 decks=4 drawn=3 played=6
+C card=UNG_116 decks=4 drawn=4 played=4
+C card=UNG_201 decks=4 drawn=3 played=3
+C card=UNG_202 decks=4 drawn=4 played=3
+C card=UNG_205 decks=4 drawn=4 played=4
+C card=UNG_208 decks=4 drawn=2 played=3
+C card=UNG_211 decks=4 drawn=2 played=1
+C card=UNG_800 decks=4 drawn=3 played=4
+C card=UNG_801 decks=4 drawn=2 played=2
+C card=UNG_803 decks=4 drawn=3 played=4
+C card=UNG_806 decks=4 drawn=4 played=1
+C card=UNG_807 decks=4 drawn=1 played=1
+C card=UNG_808 decks=4 drawn=3 played=3
+C card=UNG_809 decks=4 drawn=3 played=5
+C card=UNG_810 decks=4 drawn=3 played=5
+C card=UNG_812 decks=4 drawn=3 played=1
+C card=UNG_813 decks=4 drawn=2 played=0
+C card=UNG_814 decks=4 drawn=3 played=6
+C card=UNG_816 decks=4 drawn=3 played=3
+C card=UNG_817 decks=4 drawn=3 played=4
+C card=UNG_818 decks=4 drawn=4 played=6
+C card=UNG_823 decks=4 drawn=3 played=3
+C card=UNG_829 decks=4 drawn=4 played=4
+C card=UNG_830 decks=4 drawn=4 played=4
+C card=UNG_831 decks=4 drawn=4 played=4
+C card=UNG_832 decks=4 drawn=4 played=1
+C card=UNG_833 decks=4 drawn=4 played=5
+C card=UNG_834 decks=4 drawn=3 played=4
+C card=UNG_835 decks=4 drawn=4 played=5
+C card=UNG_836 decks=4 drawn=2 played=1
+C card=UNG_838 decks=4 drawn=4 played=8
+C card=UNG_840 decks=4 drawn=2 played=2
+C card=UNG_843 decks=4 drawn=2 played=2
+C card=UNG_844 decks=4 drawn=3 played=5
+C card=UNG_845 decks=4 drawn=2 played=1
+C card=UNG_846 decks=4 drawn=2 played=2
+C card=UNG_847 decks=4 drawn=3 played=3
+C card=UNG_848 decks=4 drawn=2 played=0
+C card=UNG_851 decks=4 drawn=3 played=0
+C card=UNG_852 decks=4 drawn=1 played=0
+C card=UNG_854 decks=4 drawn=4 played=7
+C card=UNG_856 decks=4 drawn=2 played=1
+C card=UNG_900 decks=4 drawn=1 played=0
+C card=UNG_907 decks=4 drawn=0 played=0
+C card=UNG_910 decks=4 drawn=2 played=2
+C card=UNG_912 decks=4 drawn=4 played=7
+C card=UNG_913 decks=4 drawn=3 played=3
+C card=UNG_914 decks=4 drawn=2 played=2
+C card=UNG_915 decks=4 drawn=4 played=5
+C card=UNG_916 decks=4 drawn=3 played=4
+C card=UNG_917 decks=4 drawn=3 played=1
+C card=UNG_919 decks=4 drawn=3 played=3
+C card=UNG_920 decks=4 drawn=4 played=4
+C card=UNG_922 decks=4 drawn=2 played=2
+C card=UNG_923 decks=4 drawn=4 played=7
+C card=UNG_925 decks=4 drawn=2 played=4
+C card=UNG_926 decks=4 drawn=3 played=5
+C card=UNG_927 decks=4 drawn=2 played=2
+C card=UNG_928 decks=4 drawn=4 played=6
+C card=UNG_929 decks=4 drawn=4 played=4
+C card=UNG_933 decks=4 drawn=3 played=3
+C card=UNG_934 decks=4 drawn=4 played=4
+C card=UNG_937 decks=4 drawn=4 played=4
+C card=UNG_938 decks=4 drawn=3 played=4
+C card=UNG_940 decks=4 drawn=4 played=4
+C card=UNG_941 decks=4 drawn=2 played=2
+C card=UNG_942 decks=4 drawn=4 played=4
+C card=UNG_946 decks=4 drawn=3 played=3
+C card=UNG_948 decks=4 drawn=2 played=2
+C card=UNG_950 decks=4 drawn=2 played=0
+C card=UNG_952 decks=4 drawn=1 played=0
+C card=UNG_953 decks=4 drawn=3 played=2
+C card=UNG_954 decks=4 drawn=4 played=4
+C card=UNG_955 decks=4 drawn=1 played=1
+C card=UNG_956 decks=4 drawn=3 played=2
+C card=UNG_957 decks=4 drawn=4 played=4
+C card=UNG_960 decks=4 drawn=1 played=1
+C card=UNG_961 decks=4 drawn=4 played=6
+C card=UNG_962 decks=4 drawn=2 played=3
+C card=UNG_963 decks=4 drawn=2 played=1
+S set=UNGORO cards=135 unplayed=10 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=112 snapfail=0 poolsha=66c05f3ea125f8cbb3d8c69546bb9b2d9ff0e9c08e02c712d1e4b59d584f42af

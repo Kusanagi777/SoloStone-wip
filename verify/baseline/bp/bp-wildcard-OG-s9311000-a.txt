@@ -1,0 +1,86 @@
+G g=0 seed=9311000 card=OG_042 p1=HERO_08 p2=HERO_05 result=p2 turns=14 decisions=58 fallbacks=0 snapshots=0
+G g=1 seed=9311001 card=OG_042 p1=HERO_04 p2=HERO_03 result=p1 turns=23 decisions=100 fallbacks=0 snapshots=0
+G g=2 seed=9311002 card=OG_042 p1=HERO_09 p2=HERO_02 result=p1 turns=23 decisions=99 fallbacks=0 snapshots=0
+G g=3 seed=9311003 card=OG_042 p1=HERO_01 p2=HERO_07 result=p2 turns=32 decisions=125 fallbacks=0 snapshots=0
+G g=4 seed=9311004 card=OG_081 p1=HERO_08 p2=HERO_10 result=p2 turns=18 decisions=69 fallbacks=0 snapshots=0
+G g=5 seed=9311005 card=OG_081 p1=HERO_08 p2=HERO_11 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=6 seed=9311006 card=OG_081 p1=HERO_08 p2=HERO_08 result=p2 turns=22 decisions=90 fallbacks=0 snapshots=0
+G g=7 seed=9311007 card=OG_081 p1=HERO_08 p2=HERO_04 result=p1 turns=21 decisions=93 fallbacks=0 snapshots=0
+G g=8 seed=9311008 card=OG_082 p1=HERO_09 p2=HERO_09 result=p2 turns=24 decisions=101 fallbacks=0 snapshots=0
+G g=9 seed=9311009 card=OG_082 p1=HERO_01 p2=HERO_01 result=p2 turns=14 decisions=51 fallbacks=0 snapshots=0
+G g=10 seed=9311010 card=OG_082 p1=HERO_06 p2=HERO_06 result=p2 turns=14 decisions=53 fallbacks=0 snapshots=0
+G g=11 seed=9311011 card=OG_082 p1=HERO_05 p2=HERO_05 result=p2 turns=22 decisions=99 fallbacks=0 snapshots=0
+G g=12 seed=9311012 card=OG_100 p1=HERO_09 p2=HERO_03 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=13 seed=9311013 card=OG_100 p1=HERO_09 p2=HERO_02 result=p1 turns=52 decisions=202 fallbacks=0 snapshots=0
+G g=14 seed=9311014 card=OG_100 p1=HERO_09 p2=HERO_07 result=p1 turns=21 decisions=76 fallbacks=0 snapshots=0
+G g=15 seed=9311015 card=OG_100 p1=HERO_09 p2=HERO_10 result=p2 turns=20 decisions=85 fallbacks=0 snapshots=0
+G g=16 seed=9311016 card=OG_114 p1=HERO_07 p2=HERO_11 result=p2 turns=20 decisions=79 fallbacks=0 snapshots=0
+G g=17 seed=9311017 card=OG_114 p1=HERO_07 p2=HERO_08 result=p2 turns=16 decisions=53 fallbacks=0 snapshots=0
+G g=18 seed=9311018 card=OG_114 p1=HERO_07 p2=HERO_04 result=p2 turns=12 decisions=40 fallbacks=0 snapshots=0
+G g=19 seed=9311019 card=OG_114 p1=HERO_07 p2=HERO_09 result=p2 turns=16 decisions=65 fallbacks=0 snapshots=0
+G g=20 seed=9311020 card=OG_120 p1=HERO_08 p2=HERO_01 result=p2 turns=22 decisions=89 fallbacks=0 snapshots=0
+G g=21 seed=9311021 card=OG_120 p1=HERO_08 p2=HERO_06 result=p1 turns=21 decisions=84 fallbacks=0 snapshots=0
+G g=22 seed=9311022 card=OG_120 p1=HERO_08 p2=HERO_05 result=p1 turns=17 decisions=68 fallbacks=0 snapshots=0
+G g=23 seed=9311023 card=OG_120 p1=HERO_08 p2=HERO_03 result=p1 turns=21 decisions=88 fallbacks=0 snapshots=0
+G g=24 seed=9311024 card=OG_131 p1=HERO_03 p2=HERO_02 result=p2 turns=24 decisions=83 fallbacks=0 snapshots=0
+G g=25 seed=9311025 card=OG_131 p1=HERO_02 p2=HERO_07 result=p1 turns=19 decisions=66 fallbacks=0 snapshots=0
+G g=26 seed=9311026 card=OG_131 p1=HERO_07 p2=HERO_10 result=p1 turns=11 decisions=44 fallbacks=0 snapshots=0
+G g=27 seed=9311027 card=OG_131 p1=HERO_10 p2=HERO_11 result=p1 turns=19 decisions=76 fallbacks=0 snapshots=0
+G g=28 seed=9311028 card=OG_133 p1=HERO_02 p2=HERO_08 result=p2 turns=16 decisions=60 fallbacks=0 snapshots=0
+G g=29 seed=9311029 card=OG_133 p1=HERO_07 p2=HERO_04 result=p2 turns=20 decisions=77 fallbacks=0 snapshots=0
+G g=30 seed=9311030 card=OG_133 p1=HERO_10 p2=HERO_09 result=p1 turns=19 decisions=84 fallbacks=0 snapshots=0
+G g=31 seed=9311031 card=OG_133 p1=HERO_11 p2=HERO_01 result=p2 turns=18 decisions=73 fallbacks=0 snapshots=0
+G g=32 seed=9311032 card=OG_141 p1=HERO_07 p2=HERO_06 result=p2 turns=16 decisions=52 fallbacks=0 snapshots=0
+G g=33 seed=9311033 card=OG_141 p1=HERO_10 p2=HERO_05 result=p1 turns=21 decisions=82 fallbacks=0 snapshots=0
+G g=34 seed=9311034 card=OG_141 p1=HERO_11 p2=HERO_03 result=p2 turns=22 decisions=98 fallbacks=0 snapshots=0
+G g=35 seed=9311035 card=OG_141 p1=HERO_08 p2=HERO_02 result=p1 turns=19 decisions=81 fallbacks=0 snapshots=0
+G g=36 seed=9311036 card=OG_173 p1=HERO_10 p2=HERO_07 result=p1 turns=11 decisions=40 fallbacks=0 snapshots=0
+G g=37 seed=9311037 card=OG_173 p1=HERO_11 p2=HERO_10 result=p2 turns=18 decisions=68 fallbacks=0 snapshots=0
+G g=38 seed=9311038 card=OG_173 p1=HERO_08 p2=HERO_11 result=p2 turns=18 decisions=64 fallbacks=0 snapshots=0
+G g=39 seed=9311039 card=OG_173 p1=HERO_04 p2=HERO_08 result=p1 turns=21 decisions=73 fallbacks=0 snapshots=0
+G g=40 seed=9311040 card=OG_234 p1=HERO_09 p2=HERO_04 result=p2 turns=27 decisions=124 fallbacks=0 snapshots=0
+G g=41 seed=9311041 card=OG_234 p1=HERO_09 p2=HERO_09 result=p2 turns=16 decisions=67 fallbacks=0 snapshots=0
+G g=42 seed=9311042 card=OG_234 p1=HERO_09 p2=HERO_01 result=p1 turns=23 decisions=112 fallbacks=0 snapshots=0
+G g=43 seed=9311043 card=OG_234 p1=HERO_09 p2=HERO_06 result=p1 turns=19 decisions=79 fallbacks=0 snapshots=0
+G g=44 seed=9311044 card=OG_239 p1=HERO_07 p2=HERO_05 result=p2 turns=10 decisions=29 fallbacks=0 snapshots=0
+G g=45 seed=9311045 card=OG_239 p1=HERO_07 p2=HERO_03 result=p2 turns=24 decisions=92 fallbacks=0 snapshots=0
+G g=46 seed=9311046 card=OG_239 p1=HERO_07 p2=HERO_02 result=p1 turns=17 decisions=64 fallbacks=0 snapshots=0
+G g=47 seed=9311047 card=OG_239 p1=HERO_07 p2=HERO_07 result=p2 turns=20 decisions=71 fallbacks=0 snapshots=0
+G g=48 seed=9311048 card=OG_271 p1=HERO_04 p2=HERO_10 result=p1 turns=23 decisions=108 fallbacks=0 snapshots=0
+G g=49 seed=9311049 card=OG_271 p1=HERO_09 p2=HERO_11 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=0
+G g=50 seed=9311050 card=OG_271 p1=HERO_01 p2=HERO_08 result=p1 turns=17 decisions=58 fallbacks=0 snapshots=0
+G g=51 seed=9311051 card=OG_271 p1=HERO_06 p2=HERO_04 result=p2 turns=16 decisions=62 fallbacks=0 snapshots=0
+G g=52 seed=9311052 card=OG_290 p1=HERO_09 p2=HERO_09 result=p1 turns=21 decisions=82 fallbacks=0 snapshots=0
+G g=53 seed=9311053 card=OG_290 p1=HERO_01 p2=HERO_01 result=p1 turns=37 decisions=148 fallbacks=0 snapshots=0
+G g=54 seed=9311054 card=OG_290 p1=HERO_06 p2=HERO_06 result=p1 turns=23 decisions=104 fallbacks=0 snapshots=0
+G g=55 seed=9311055 card=OG_290 p1=HERO_05 p2=HERO_05 result=p2 turns=12 decisions=51 fallbacks=0 snapshots=0
+G g=56 seed=9311056 card=OG_317 p1=HERO_01 p2=HERO_03 result=p2 turns=18 decisions=94 fallbacks=0 snapshots=0
+G g=57 seed=9311057 card=OG_317 p1=HERO_06 p2=HERO_02 result=p1 turns=17 decisions=69 fallbacks=0 snapshots=0
+G g=58 seed=9311058 card=OG_317 p1=HERO_05 p2=HERO_07 result=p2 turns=20 decisions=78 fallbacks=0 snapshots=0
+G g=59 seed=9311059 card=OG_317 p1=HERO_03 p2=HERO_10 result=p1 turns=19 decisions=82 fallbacks=0 snapshots=0
+G g=60 seed=9311060 card=OG_338 p1=HERO_06 p2=HERO_11 result=p1 turns=21 decisions=96 fallbacks=0 snapshots=0
+G g=61 seed=9311061 card=OG_338 p1=HERO_05 p2=HERO_08 result=p1 turns=27 decisions=101 fallbacks=0 snapshots=0
+G g=62 seed=9311062 card=OG_338 p1=HERO_03 p2=HERO_04 result=p1 turns=15 decisions=54 fallbacks=0 snapshots=0
+G g=63 seed=9311063 card=OG_338 p1=HERO_02 p2=HERO_09 result=p2 turns=30 decisions=133 fallbacks=0 snapshots=0
+G g=64 seed=9311064 card=OG_340 p1=HERO_05 p2=HERO_01 result=p2 turns=18 decisions=67 fallbacks=0 snapshots=0
+G g=65 seed=9311065 card=OG_340 p1=HERO_03 p2=HERO_06 result=p2 turns=18 decisions=68 fallbacks=0 snapshots=0
+G g=66 seed=9311066 card=OG_340 p1=HERO_02 p2=HERO_05 result=p2 turns=30 decisions=128 fallbacks=0 snapshots=0
+G g=67 seed=9311067 card=OG_340 p1=HERO_07 p2=HERO_03 result=p2 turns=10 decisions=30 fallbacks=0 snapshots=0
+C card=OG_042 decks=4 drawn=4 played=3
+C card=OG_081 decks=4 drawn=4 played=1
+C card=OG_082 decks=4 drawn=4 played=4
+C card=OG_100 decks=4 drawn=4 played=6
+C card=OG_114 decks=4 drawn=4 played=8
+C card=OG_120 decks=4 drawn=4 played=0
+C card=OG_131 decks=4 drawn=4 played=2
+C card=OG_133 decks=4 drawn=4 played=0
+C card=OG_141 decks=4 drawn=4 played=2
+C card=OG_173 decks=4 drawn=4 played=4
+C card=OG_234 decks=4 drawn=4 played=8
+C card=OG_239 decks=4 drawn=4 played=1
+C card=OG_271 decks=4 drawn=4 played=6
+C card=OG_290 decks=4 drawn=4 played=4
+C card=OG_317 decks=4 drawn=4 played=1
+C card=OG_338 decks=4 drawn=4 played=3
+C card=OG_340 decks=4 drawn=4 played=3
+S set=OG cards=17 unplayed=2 games=68 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=9c15ea40e49f400e73d94826d6e89f137daa164d725e9b1089b0103dda10b88c

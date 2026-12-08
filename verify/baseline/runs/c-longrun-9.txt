@@ -1,0 +1,31 @@
+NOTE W acts-v3h: 452 runs (226 Victory, 226 scripted Defeat, 0 left out by FinaleExcludes), 34911 steps, 6740 fights, 0 escapes, 0 restarts; 35363 reloads; 6740 crash restages (hero switch 44, relay 0, Plague Lord 154 [ulda_37_xatma,ulda_38_kzrath,ulda_39_vesh,ulda_40_icarax], restarted 0)
+NOTE D4 acts-v3h legality exempt:bundle-grant draft class: 5242 card-steps, e.g. GIL_155 (acts-v3h HUNTER/hunter_kennel seed 9000031)
+NOTE D4 acts-v3h legality exempt:friendly-smith tavern class: 5643 card-steps, e.g. UNG_950 (acts-v3h HUNTER/hunter_kennel seed 9000031)
+NOTE D4 acts-v3h legality exempt:run-grant treasure class: 629 card-steps, e.g. TB_CoOpv3_006 (acts-v3h MAGE/mage_rimeward seed 9000060)
+NOTE W acts-v3t: 434 runs (217 Victory, 217 scripted Defeat, 18 left out by FinaleExcludes), 30414 steps, 5392 fights, 0 escapes, 0 restarts; 30848 reloads; 5392 crash restages (hero switch 34, relay 238, Plague Lord 133 [ulda_37_xatma,ulda_38_kzrath,ulda_39_vesh,ulda_40_icarax], restarted 0)
+NOTE D4 acts-v3t legality exempt:bundle-grant draft class: 4857 card-steps, e.g. GIL_571 (acts-v3t HUNTER/hunter_kennel seed 10000030)
+NOTE D4 acts-v3t legality exempt:friendly-smith tavern class: 5031 card-steps, e.g. BOT_286 (acts-v3t DRUID/druid_forked seed 10000020)
+NOTE D4 acts-v3t legality exempt:run-grant treasure class: 854 card-steps, e.g. TB_CoOpv3_006 (acts-v3t MAGE/mage_kindled seed 10000070)
+NOTE W acts-v4h: 452 runs (226 Victory, 226 scripted Defeat, 0 left out by FinaleExcludes), 29904 steps, 6582 fights, 12 escapes, 7 restarts; 30356 reloads; 6582 crash restages (hero switch 39, relay 0, Plague Lord 130 [ulda_37_xatma,ulda_38_kzrath,ulda_39_vesh,ulda_40_icarax], restarted 7)
+NOTE D4 acts-v4h legality exempt:bundle-grant draft class: 4821 card-steps, e.g. OG_313 (acts-v4h HUNTER/hunter_scrapyard seed 11000040)
+NOTE D4 acts-v4h legality exempt:friendly-smith tavern class: 6592 card-steps, e.g. TRL_304 (acts-v4h DRUID/druid_barkbough seed 11000010)
+NOTE D4 acts-v4h legality exempt:run-grant treasure class: 190 card-steps, e.g. TB_CoOpv3_002 (acts-v4h TRLA_209h_Rogue/rumble_rogue_106 seed 11001041)
+NOTE W acts-v4t: 434 runs (217 Victory, 217 scripted Defeat, 18 left out by FinaleExcludes), 25983 steps, 5281 fights, 9 escapes, 4 restarts; 26417 reloads; 5281 crash restages (hero switch 35, relay 233, Plague Lord 112 [ulda_37_xatma,ulda_38_kzrath,ulda_39_vesh,ulda_40_icarax], restarted 4)
+NOTE D4 acts-v4t legality exempt:bundle-grant draft class: 3422 card-steps, e.g. GVG_043 (acts-v4t ROGUE/rogue_corsair seed 12000160)
+NOTE D4 acts-v4t legality exempt:friendly-smith tavern class: 5454 card-steps, e.g. ICC_071 (acts-v4t DRUID/druid_barkbough seed 12000010)
+NOTE D4 acts-v4t legality exempt:run-grant treasure class: 43 card-steps, e.g. TB_CoOpv3_006 (acts-v4t TRLA_209h_Rogue/rumble_rogue_106 seed 12501809)
+PASS W1 the run set: 116 loadouts x 2 seeds + 22 rows x 10 seeds on each schedule (452 runs; acts-v3t and acts-v4t leave out DALA_Tekahn's 18)  (acts-v3h=452/-0 acts-v3t=434/-18 acts-v4h=452/-0 acts-v4t=434/-18)
+PASS W2 every run ends as its script says (Victory, or Defeat at the scripted floor), with at least one Victory and one Defeat per schedule  (acts-v3h=226V/226D/0bad acts-v3t=217V/217D/0bad acts-v4h=226V/226D/0bad acts-v4t=217V/217D/0bad)
+PASS D1 after every one of the 121212 steps the run reloaded from its file (Save, Load, Upgrade, Resume) equals its unbroken twin: the same step lines and the same save digest (profile included)  (0 digest, 0 line mismatches)
+PASS D1 every reload of a version-6 save is an Upgrade no-op (122984 reloads)  (0 upgraded)
+PASS D1 the step-9 match ends are walked on acts-v4h/v4t (escapes 21, Rewind restarts 11) and never on the released acts-v3h/v3t (no escape, no restart, no Rewind held, no Hearthstone in a deck)  (acts-v3h: 0e/0r/0rw/0hs acts-v3t: 0e/0r/0rw/0hs acts-v4h: 12e/7r/18rw/113hs acts-v4t: 9e/4r/11rw/99hs)
+PASS D2 a crash at InMatch at every one of the 23995 pre-matches restages identically (Attempt +1 and the floor's HeroSwitch excepted; plan and match seed unchanged)  (0 differ)
+PASS D2 the crashed floors include hero-switch floors on every schedule (152), relay floors on the Tekahn finales (471), Plague Lord floors on every schedule (529) and Rewind-restarted floors on acts-v4h/v4t (11)  (acts-v3h: 44/0/154/0 acts-v3t: 34/238/133/0 acts-v4h: 39/0/130/7 acts-v4t: 35/233/112/4)
+NOTE D4 exemption bundle-grant: a drafted card its catalog bundle offer granted (the offer's Grants; PickCatalogBundle checks it as a grant); 18342 card-steps
+NOTE D4 exemption friendly-smith: a tavern weapon of any class carrying ULDA_603e (ULDA_603 Friendly Smith, discoverBuff: class waived); 22720 card-steps
+NOTE D4 exemption run-grant: a card the run grants (a treasure shell, a signature, a Rumble teammate: never checked for class); 1716 card-steps
+PASS D4 card legality at every step: no run-deck card fails the drafted-card predicate, the runes or the opening-flag limit beyond the 3 documented exemptions
+PASS D4 BuildPlan never throws at a pre-match (23995 plans) and every plan passes NativeMatch's run-fight limits  (0 threw, 0 out of limits)
+PASS C1 no forbidden pair (DungeonRun.ForbiddenPairs) in any state of any walk  (0 states)
+TIME 242s
+RESULT 10 passed, 0 failed

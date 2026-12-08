@@ -49,7 +49,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (quest == null || reward == null || amount <= 0) return;
 			Controller c = quest.Controller;
 			// Only the Quest in the slot counts: a completed one is in the graveyard, and its queued triggers do nothing.
-			if (c.SecretZone.Quest != quest) return;
+			if (!c.SecretZone.HoldsLegacyQuest(quest)) return;
 			int total = quest.QuestTotalProgress;
 			if (total <= 0 || quest.QuestProgress >= total) return;
 			quest.QuestProgress = (int)Math.Min(total, (long)quest.QuestProgress + amount);
@@ -61,7 +61,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			HeroPower power = c.Hero.HeroPower;
 			if (power.Power?.Trigger != null || power.Power?.Aura != null) EncounterRules.ActivatePower(power);
 			quest[GameTag.REVEALED] = 1;
-			c.SecretZone.Quest = null;
+			c.SecretZone.RemoveLegacyQuest(quest);
 			c.GraveyardZone.Add(quest);
 		}
 
@@ -87,7 +87,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var pool = new List<Card>();
 			using (source.Game.GenerateFor(null))
 				foreach (Card p in RandomCardTask.GetCardList(source, type))
-					if (p.Implemented && (keep == null || keep(p))) pool.Add(p);
+					if (SabberStoneCore.CardSets.Client.WaveGate.Implemented(p) && (keep == null || keep(p))) pool.Add(p);
 			return pool;
 		}
 

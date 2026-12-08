@@ -19,7 +19,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Spiritspeaker Azun, Battlecrier Jin'zo, Voodoomaster Vex (all Deathrattles / Battlecries twice, for BOTH players), the
 	// two Gutmooks, Candlebeard, Ixlid, Lyris, Kraxx, Seriona, Whompwhisker, Elder Jari, Jeeru, Fungalmancer Flurgl, the
 	// Lava-Filled Chamber and Russell the Bard. The texts are the client's (facts/violet-hold-2026-09.json). A clickable power
-	// that would do nothing is not offered; each such condition reads only public boards or the owner's own zone counts.
+	// is legal exactly when retail's play requirements allow it (HearthstoneJSON 36393), also where it would do nothing; not
+	// pressing it then is the boss's AI policy (DungeonRunEncounters.BossWouldUse), which reads only public boards or the
+	// boss's own zone counts.
 	public static partial class DungeonRunEncounters
 	{
 		/// <summary>
@@ -54,9 +56,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static void F08()
 		{
 			// ---------------- George and Karl (LOOTA_BOSS_15h) / Karl and George (LOOTA_BOSS_32h): one tag-team encounter
-			// Divinity: "Give all your minions Divine Shield." Not offered when every minion of the boss has one already.
+			// Divinity: "Give all your minions Divine Shield." No live play requirement (36393: its FRIENDLY / MINION targets are
+			// inert on an untargeted power); the boss's AI does not press it when every minion of the boss has one already.
 			Power("LOOTA_BOSS_15p", null, () => new SetGameTagTask(GameTag.DIVINE_SHIELD, 1, EntityType.MINIONS),
-				usable: c => c.BoardZone.Any(m => !m.HasDivineShield && !m.Untouchable));
+				worth: c => c.BoardZone.Any(m => !m.HasDivineShield && !m.Untouchable));
 			// Karl's power is the client's AT_132_PALADIN The Silver Hand (TgtCardsGen), named by the row's form.
 			// Tag Team: "Swap George and Karl." The benched hero comes in with its own Health (EncounterRules.TagTeam).
 			BossCard("LOOTA_BOSS_110", () => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EncounterRules.TagTeam(c)) }));
@@ -123,31 +126,39 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				},
 			});
 
-			// ---------------- Ixlid (LOOTA_BOSS_36h). Sprouting Spore: "Summon an extremely Deadly Spore."
-			Power("LOOTA_BOSS_36p", null, () => new SummonTask("LOOTA_105"), usable: c => !c.BoardZone.IsFull);
+			// ---------------- Ixlid (LOOTA_BOSS_36h). Sprouting Spore: "Summon an extremely Deadly Spore." No live play
+			// requirement (36393; no slot requirement): with a full board it summons nothing, and the boss's AI does not press it.
+			Power("LOOTA_BOSS_36p", null, () => new SummonTask("LOOTA_105"), worth: c => !c.BoardZone.IsFull);
 			// Deadly Spore: "Poisonous. Poisonous to heroes." (the keyword is the card's tag; the hero rule is the trigger)
 			BossCard("LOOTA_105", () => new CardDef(new Power { Trigger = PoisonousToHeroes() }));
 
 			// ---------------- Lyris the Wild Mage (LOOTA_BOSS_37h). Arcane Infusion: "Add 'Arcane Missiles' to your hand."
-			Power("LOOTA_BOSS_37p", null, () => new AddCardTo("EX1_277", EntityType.HAND), usable: c => !c.HandZone.IsFull);
+			// No play requirement (36393); the boss's AI does not press it with a full hand.
+			Power("LOOTA_BOSS_37p", null, () => new AddCardTo("EX1_277", EntityType.HAND), worth: c => !c.HandZone.IsFull);
 
-			// ---------------- Kraxx (LOOTA_BOSS_39h). Giant Stomp: "Deal 1 damage to all enemy minions."
-			Power("LOOTA_BOSS_39p", null, () => new DamageTask(1, EntityType.OP_MINIONS), usable: c => c.Opponent.BoardZone.Any(m => !m.Untouchable));
+			// ---------------- Kraxx (LOOTA_BOSS_39h). Giant Stomp: "Deal 1 damage to all enemy minions." No play requirement
+			// (36393); the boss's AI does not press it while the enemy has no minion it can hit.
+			Power("LOOTA_BOSS_39p", null, () => new DamageTask(1, EntityType.OP_MINIONS), worth: c => c.Opponent.BoardZone.Any(m => !m.Untouchable));
 
-			// ---------------- Seriona (LOOTA_BOSS_40h). Fading Light: "Give a minion -1 Attack." (any minion with Attack left)
+			// ---------------- Seriona (LOOTA_BOSS_40h). Fading Light: "Give a minion -1 Attack." An enemy minion with Attack left
+			// (36393: an enemy target with at least 1 Attack).
 			Add("LOOTA_BOSS_40p", EncounterCardKind.Power, () => new CardDef(
-				new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_TARGET_MIN_ATTACK, 1 } },
+				new Dictionary<PlayReq, int>
+				{
+					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_ENEMY_TARGET, 0 }, { PlayReq.REQ_TARGET_MIN_ATTACK, 1 },
+				},
 				new Power { PowerTask = new AddEnchantmentTask("LOOTA_BOSS_40pe", EntityType.TARGET) }));
 			Enchantment("LOOTA_BOSS_40pe", () => new Power { Enchant = new Enchant(Effects.Attack_N(-1)) });
 
 			// ---------------- Whompwhisker (LOOTA_BOSS_41h). Join the Fray: "Both players Recruit a minion."
-			// The boss first, then its opponent: each summons a random minion of its own deck (RecruitOne). Offered while either
-			// board has room; whether a deck still holds a minion is not asked (a deck is not exact in the boss's view).
-			Power("LOOTA_BOSS_41p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// The boss first, then its opponent: each summons a random minion of its own deck (RecruitOne). Retail requires a free
+			// slot on the boss's own board (36393: REQ_NUM_MINION_SLOTS), whatever the enemy board holds; whether a deck still
+			// holds a minion is not asked.
+			Power("LOOTA_BOSS_41p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				RecruitOne(c, s);
 				if (g.State != State.COMPLETE) RecruitOne(c.Opponent, s);
-			}), usable: c => !c.BoardZone.IsFull || !c.Opponent.BoardZone.IsFull);
+			}));
 
 			// ---------------- Elder Jari (LOOTA_BOSS_42h). Mystic Barrier: "Gain 3 Armor."
 			Power("LOOTA_BOSS_42p", null, () => new ArmorTask(3));
@@ -160,8 +171,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				for (int i = 0; i < 3 && g.State != State.COMPLETE; i++) Generic.Draw(c.Opponent);
 			}));
 
-			// ---------------- Fungalmancer Flurgl (LOOTA_BOSS_46h). Fungal Infection: "Give your minions +1/+1."
-			Power("LOOTA_BOSS_46p", null, () => new AddEnchantmentTask("LOOTA_BOSS_46pe", EntityType.MINIONS), usable: c => c.BoardZone.Any(m => !m.Untouchable));
+			// ---------------- Fungalmancer Flurgl (LOOTA_BOSS_46h). Fungal Infection: "Give your minions +1/+1." No play
+			// requirement (36393); the boss's AI does not press it while it has no minion.
+			Power("LOOTA_BOSS_46p", null, () => new AddEnchantmentTask("LOOTA_BOSS_46pe", EntityType.MINIONS), worth: c => c.BoardZone.Any(m => !m.Untouchable));
 			Enchantment("LOOTA_BOSS_46pe", () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
 			// Murloc Tinyfin (his deck lists two): a collectible 0-Cost 1/1 Murloc with no text and no script; the card database
 			// has no entry for it, so it is registered here as a card that needs none.

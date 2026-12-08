@@ -55,7 +55,7 @@ PASS GVG_054 only the hero is forgetful, never its minions  (0 wrong)
 PASS GVG_097 Taunt, and +1/+1 for each enemy Deathrattle minion (two)  (4/5)
 PASS GVG_097 with none it stays 2/3
 PASS GVG_107 each other friendly minion gets exactly one of Windfury, Taunt, Divine Shield; itself and enemies none; all three appear  (DTW)
-PASS GVG_108 transforms a friendly minion into a random scripted minion of the same Cost (12 seeds)  (OG_323,AT_122,CFM_063,DAL_576,EX1_396,CFM_061,BOT_532,TRL_545,GVG_107,ULD_727,ICC_021,ICC_204)
+PASS GVG_108 transforms a friendly minion into a random scripted minion of the same Cost (12 seeds)  (OG_295,AT_121,CFM_061,DAL_558,EX1_335,BRM_026,BOT_532,TRL_520,GVG_091,ULD_207,GVG_096,ICC_069)
 PASS GVG_108 cannot target an enemy minion
 PASS GVG_111 at the start of its owner's turn with 3 Mechs they are destroyed and V-07-TR-0N is formed (4/8, Charge, Mega-Windfury)  (CS2_182,GVG_111t 4/8 charge True limit 4 wf 0 mwf 1)
 PASS GVG_111 with two Mechs nothing happens

@@ -18,6 +18,9 @@ internal static class DungeonRunValidator
     /// <summary>Aya Blackpaw (JAIL_504): its seat rule can put the run player second (StableSeed.ApplyFirstPlayerRules).</summary>
     internal const string AyaId = "JAIL_504";
 
+    /// <summary>The code of a card a wave added (CardSets/Client/AddedCards): playable, never in a run deck, draft or pool.</summary>
+    internal const string WaveCardCode = "wave-card";
+
     // Secrets and deck-dependent cards are decided by the admission table (DungeonRunAdmission): a Secret or deck phrase only
     // makes a card a subject, and the table admits or rejects it per scope (player, boss) with the step that lifts a
     // rejection. Generated cards are filtered by the engine instead (GameConfig.Player1/Player2ExcludeGeneratedSecrets and
@@ -49,9 +52,10 @@ internal static class DungeonRunValidator
     /// <summary>
     /// The checks a drafted (pool) card must pass, in order, each as a code and the validator's message: "missing" (not in
     /// the card data), "client-unknown", "not-scripted", "not-in-active-meta", "deck-size", "sideboard", "first-player",
-    /// "admission:&lt;family&gt;" and "class". <paramref name="classes"/> is the set the card must fit: null for no class
-    /// check, <c>["NEUTRAL"]</c> for neutral cards only, else a neutral card, a card allowed in any listed class (multi-class
-    /// cards as in deckbuilding), or a <paramref name="grant"/>. <paramref name="clientKnows"/> null skips the client check.
+    /// "admission:&lt;family&gt;" and "class"; a card a wave added is "wave-card" (<see cref="WaveCardCode"/>) and nothing else.
+    /// <paramref name="classes"/> is the set the card must fit: null for no class check, <c>["NEUTRAL"]</c> for neutral cards
+    /// only, else a neutral card, a card allowed in any listed class (multi-class cards as in deckbuilding), or a
+    /// <paramref name="grant"/>. <paramref name="clientKnows"/> null skips the client check.
     /// A "missing" code with a null message is a card the engine returns as null: the validator reports nothing for it.
     /// </summary>
     /// <param name="catalogRun">The card is drafted in a catalog run (a catalog pool entry): the admission table's catalog
@@ -64,8 +68,11 @@ internal static class DungeonRunValidator
         try { card = Cards.FromId(id); }
         catch { card = null; missing = $"not in the card data ({where})"; }
         if (card == null) { yield return ("missing", missing); yield break; }
+        // A card a wave added (AddedCards) is playable, never offered: no run deck, draft or pool holds it. Before the wave it
+        // was no card at all ("missing"); it is refused by name, so no other check has to happen to refuse it.
+        if (SabberStoneCore.CardSets.Client.AddedCards.Contains(id)) { yield return (WaveCardCode, $"a card a wave added, never offered ({where})"); yield break; }
         if (clientKnows != null && !clientKnows(id)) yield return ("client-unknown", $"no client entity definition ({where})");
-        if (!card.Implemented) yield return ("not-scripted", $"not scripted ({where})");
+        if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) yield return ("not-scripted", $"not scripted ({where})");
         if (policy != null && !policy.AllowsCard(card)) yield return ("not-in-active-meta", $"not in the active meta ({where})");
         if (card[(GameTag)997] != 0) yield return ("deck-size", $"changes deck size ({where})");
         if (SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(id)) yield return ("sideboard", $"needs deckbuilding selections ({where})");
@@ -232,7 +239,7 @@ internal static class DungeonRunValidator
             if (card == null) return;
             Client(id, where);
             if (card.Type != CardType.HERO_POWER) Fail(id, $"is {card.Type}, not a hero power ({where})");
-            if (!card.Implemented) Fail(id, $"not scripted ({where})");
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted ({where})");
             Admission(card, id, scope, where);
             if (keyOrId != id) Admission(null, keyOrId, scope, where);
         }
@@ -252,7 +259,7 @@ internal static class DungeonRunValidator
                     var minion = Find(token, where + " token");
                     if (minion == null) continue;
                     Client(token, where + " token");
-                    if (!minion.Implemented) Fail(token, $"not scripted ({where} token)");
+                    if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(minion)) Fail(token, $"not scripted ({where} token)");
                     if (minion.Type != CardType.MINION) Fail(token, $"is {minion.Type}, not a minion ({where} token)");
                     Admission(minion, token, AdmitScope.Player, where + " token");
                 }
@@ -272,7 +279,7 @@ internal static class DungeonRunValidator
                         var optionCard = Find(option, where + " option");
                         if (optionCard == null) continue;
                         Client(option, where + " option");
-                        if (!optionCard.Implemented) Fail(option, $"not scripted ({where} choose-one option)");
+                        if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(optionCard)) Fail(option, $"not scripted ({where} choose-one option)");
                         Admission(optionCard, option, AdmitScope.Player, where + " choose-one option");
                     }
                 }
@@ -453,7 +460,7 @@ internal static class DungeonRunValidator
             {
                 var portrait = Cards.FromId(cls.HeroCard);
                 if (portrait != null && runClasses.Count > 0 && portrait.Class.ToString() != runClasses[0]) Fail(where, $"portrait {cls.HeroCard} is {portrait.Class}");
-                if (portrait != null && portrait.Type == CardType.HERO && !portrait.Implemented) Fail(cls.HeroCard, $"unscripted portrait ({where})");
+                if (portrait != null && portrait.Type == CardType.HERO && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(portrait)) Fail(cls.HeroCard, $"unscripted portrait ({where})");
             }
             catch { }
             // A hero row ships the powers its adventure gave the hero: 1 to PowerOptions (a picker shows the rest as locked).
@@ -612,7 +619,7 @@ internal static class DungeonRunValidator
                 if (rewardCard != null)
                 {
                     Client(t.Id, t.Id + " reward");
-                    if (!rewardCard.Implemented) Fail(t.Id, "a reward card must be scripted");
+                    if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(rewardCard)) Fail(t.Id, "a reward card must be scripted");
                     if (rewardCard.Type == CardType.HERO || rewardCard.Type == CardType.HERO_POWER || rewardCard.Type == CardType.ENCHANTMENT)
                         Fail(t.Id, $"a reward is a deck card, not a {rewardCard.Type}");
                     TreasureAdmission(rewardCard, t.Id, t.Id + " reward");
@@ -652,7 +659,7 @@ internal static class DungeonRunValidator
             if (active)
             {
                 var card = Find(content.ShellId, t.Id);
-                if (card != null) { Client(content.ShellId, t.Id); if (!card.Implemented) Fail(content.ShellId, $"not scripted ({t.Id})"); }
+                if (card != null) { Client(content.ShellId, t.Id); if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(content.ShellId, $"not scripted ({t.Id})"); }
                 // An active treasure shelled by its own id is judged as its treasure id is: a catalog-only admission (GILA_509's
                 // generated Secrets) passes, because DungeonRun.TreasureOfferedOn offers it on a catalog run only.
                 if (card != null && content.ShellId == t.Id) TreasureAdmission(card, content.ShellId, t.Id);
@@ -718,7 +725,7 @@ internal static class DungeonRunValidator
                 var card = Find(id, "boss " + boss.Id);
                 if (card == null) continue;
                 Client(id, "boss " + boss.Id);
-                if (!card.Implemented) Fail(id, $"not scripted (boss {boss.Id})");
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted (boss {boss.Id})");
                 if (id == AyaId) Fail(id, $"can change who goes first (boss {boss.Id})");
                 Admission(card, id, AdmitScope.Boss, "boss " + boss.Id);
                 // The portrait sets the engine's class (Discover and secret pools), so it must match the deck.
@@ -738,7 +745,7 @@ internal static class DungeonRunValidator
             var card = Find(id, where);
             if (card == null) return;
             Client(id, where);
-            if (scripted && !card.Implemented) Fail(id, $"not scripted ({where})");
+            if (scripted && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted ({where})");
             if (id == AyaId) Fail(id, $"can change who goes first ({where})");
             var verdict = DungeonRunAdmission.Classify(card, id, scope, null, catalogRun: true);
             if (!verdict.Admitted) Fail(id, DungeonRunAdmission.Message(verdict, where));
@@ -861,7 +868,7 @@ internal static class DungeonRunValidator
                 if (card == null) continue;
                 Client(h.Hero, at);
                 if (card.Type != CardType.HERO) Fail(h.Hero, $"is {card.Type}, not a hero card ({at})");
-                if (!card.Implemented || DungeonRunEncounters.Find(h.Hero)?.Kind != EncounterCardKind.PlayerHeroCard) Fail(h.Hero, $"not scripted as a fight-only hero card ({at})");
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || DungeonRunEncounters.Find(h.Hero)?.Kind != EncounterCardKind.PlayerHeroCard) Fail(h.Hero, $"not scripted as a fight-only hero card ({at})");
                 var power = SabberStoneCore.Model.Cards.GetHeroPower(card[GameTag.HERO_POWER]);
                 if (power == null) Fail(h.Hero, $"names no hero power ({at})");
                 else EncounterPower(power.Id, at + " power", AdmitScope.Player);
@@ -937,7 +944,7 @@ internal static class DungeonRunValidator
             var card = Find(content.ShellId, "content " + content.Key);
             if (card == null) continue;
             Client(content.ShellId, "content " + content.Key);
-            if (!card.Implemented) Fail(content.ShellId, $"not scripted (content {content.Key})");
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(content.ShellId, $"not scripted (content {content.Key})");
             // A treasure shelled by its own id (a passive, or an active from phase 6 F3 on: GILA_509) is judged as the treasure is
             // (catalog-only admission allowed).
             if ((content.Kind == RunContentKind.PassiveTreasure || content.Kind == RunContentKind.ActiveTreasure)
@@ -973,7 +980,7 @@ internal static class DungeonRunValidator
                 var madeCard = Find(made, "rule " + rule.Id + " card");
                 if (madeCard == null) continue;
                 Client(made, "rule " + rule.Id + " card");
-                if (!madeCard.Implemented) Fail(made, $"not scripted (rule {rule.Id})");
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(madeCard)) Fail(made, $"not scripted (rule {rule.Id})");
             }
         }
 
@@ -1004,7 +1011,7 @@ internal static class DungeonRunValidator
     {
         if (!Cards.FormatTypeClassCards(FormatType.FT_WILD).TryGetValue(cls, out var classCards)) return new List<EngineCard>();
         var blocked = new HashSet<string>(DungeonRunAdmission.GeneratedRejects(catalogRun: true), StringComparer.Ordinal);
-        return classCards.Where(c => c != null && c.IsSecret && c.Implemented && !blocked.Contains(c.Id))
+        return classCards.Where(c => c != null && c.IsSecret && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !blocked.Contains(c.Id))
             .GroupBy(c => c.Id, StringComparer.Ordinal).Select(g => g.First()).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
     }
 

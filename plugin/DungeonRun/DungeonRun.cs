@@ -357,7 +357,7 @@ internal sealed partial class DungeonRun
         if (classes.Count != 1 || !Data.Teammates.TryGetValue(classes[0], out var ids)) return new List<string>();
         var taken = new HashSet<string>(state.Drafts.Where(d => d.Kind == TeammateKind && d.Picked != null).Select(d => d.Picked), StringComparer.Ordinal);
         return ids.Distinct(StringComparer.Ordinal).Where(id => DungeonRunShrines.ScriptedTeammates.Contains(id) && !taken.Contains(id)
-                && (Cards.FromId(id)?.Implemented ?? false)
+                && SabberStoneCore.CardSets.Client.WaveGate.Implemented(Cards.FromId(id))
                 && DungeonRunAdmission.Classify(null, id, AdmitScope.Player, null, state.IsCatalogRun).Admitted)
             .OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
@@ -410,11 +410,14 @@ internal sealed partial class DungeonRun
     /// distinct cards from <see cref="GeneratorPool"/>, each class's pool in ordinal order and seeded-shuffled on
     /// <see cref="GeneratorStream"/>; "random-dual" takes half from each of the row's two classes (the primary first). Throws
     /// <see cref="InvalidOperationException"/> when a pool is too small (the validator checks it at load).
+    /// <paramref name="neutral"/> (the retail Tombs' Random deck, owner 2026-12-07 A6; false everywhere else) adds neutral cards as
+    /// a last group after the classes (<see cref="GeneratorPool"/> of NEUTRAL): an equal share each, the last group the rest.
     /// </summary>
-    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed)
+    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed, bool neutral = false)
     {
         int size = Rules.StarterSize;
         var classes = deck.Generator == DungeonRunStarterDeck.GeneratorRandomDual ? cls.ClassSet.ToList() : new List<string> { cls.ClassSet[0] };
+        if (neutral) classes.Add("NEUTRAL");
         var cards = new List<string>();
         for (int c = 0; c < classes.Count; c++)
         {
@@ -809,7 +812,7 @@ internal sealed partial class DungeonRun
             if (!DungeonRunContent.TryGet(t.Id, out var content) || content.ShellId == null) continue;
             SabberStoneCore.Model.Card card;
             try { card = Cards.FromId(content.ShellId); } catch { continue; }
-            if (card != null && card.Implemented) ids.Add(content.ShellId);
+            if (card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) ids.Add(content.ShellId);
         }
         return ids.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
@@ -1084,14 +1087,17 @@ internal sealed partial class DungeonRun
     /// Why a won fight's hero power override (ULDA_306 Stolen Titan Secrets copies the boss's power) cannot be the run player's
     /// power for the rest of the run, or null when it can: it must be a scripted hero power card that the admission table admits
     /// for the run player (a boss power is boss content; one the table rejects for the player never becomes the run's).
+    /// <paramref name="admissionLifted"/> (the retail Tombs' owner-ruled lift, owner 2026-12-07 A5: any power ULDA_306 copies lasts
+    /// the rest of the run, boss powers included) skips the admission table; the other checks stay.
     /// </summary>
-    internal static string PowerOverrideError(string powerId)
+    internal static string PowerOverrideError(string powerId, bool admissionLifted = false)
     {
         SabberStoneCore.Model.Card card;
         try { card = Cards.FromId(DungeonRunSetup.PowerCardId(powerId)); } catch { card = null; }
         if (card == null) return powerId + " is not in the card data";
         if (card.Type != SabberStoneCore.Enums.CardType.HERO_POWER) return powerId + " is not a hero power";
-        if (!card.Implemented) return powerId + " is not scripted";
+        if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) return powerId + " is not scripted";
+        if (admissionLifted) return null;
         var verdict = DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Player, null);
         return verdict.Admitted ? null : powerId + " is not admitted for the run player (" + verdict.Family + ")";
     }
@@ -2136,54 +2142,11 @@ internal sealed partial class DungeonRun
             plan.PlayerCarriedDamage = Math.Max(0, state.HeroDamage);
         }
         if (!boss.IsEncounter) return;
-        plan.EncounterId = boss.Id;
-        plan.EncounterDeck = true;
-        plan.BossGeneratedSecrets = boss.BossGeneratedSecrets;
         var variant = CurrentVariant(state);
         string deckId = variant?.Deck ?? boss.Deck;
-        plan.BossDeck = Data.BossDecks[deckId].Select(Cards.FromId).ToList();
-        plan.BossSideboards = Data.BossSideboards.TryGetValue(deckId, out var boards) ? boards : null;
-        plan.BossShrine = variant?.Shrine;
-        // Family 11: a mirror-deck boss (Face Collector) plays a copy of the run deck as this fight plays it, less the cards the
-        // admission table does not admit for a boss; a Fabled bundle the filter split is left out whole (FabledRules); with
-        // fewer than MinDeck cards left, or a copy the Fabled rules still refuse, it keeps the row's own deck.
-        if (boss.HasFlag(DungeonRunEncounterData.MirrorDeck))
-        {
-            var mirror = plan.PlayerDeck.Where(c => DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Boss, null, state.IsCatalogRun).Admitted).ToList();
-            if (SabberStoneCore.Actions.FabledRules.DeckErrors(mirror.Select(c => c.Id)).Any())
-                mirror.RemoveAll(c => SabberStoneCore.Actions.FabledRules.IsFabled(c.Id) || SabberStoneCore.Actions.FabledRules.IsCompanion(c.Id));
-            if (mirror.Count >= DungeonRunEncounterData.MinDeck && !SabberStoneCore.Actions.FabledRules.DeckErrors(mirror.Select(c => c.Id)).Any())
-            {
-                plan.BossDeck = mirror;
-                plan.BossSideboards = null;
-            }
-        }
-        if (boss.Start != null)
-        {
-            IReadOnlyList<SabberStoneCore.Model.Card> CardsOf(List<string> ids) => ids.Select(Cards.FromId).ToList();
-            plan.Start = new RunStart
-            {
-                BossBoard = CardsOf(boss.Start.BossBoard), PlayerBoard = CardsOf(boss.Start.PlayerBoard), BossDeckAdd = CardsOf(boss.Start.BossDeckAdd),
-                PlayerDeckAdd = CardsOf(boss.Start.PlayerDeckAdd), BossHandAdd = CardsOf(boss.Start.BossHandAdd), PlayerHandAdd = CardsOf(boss.Start.PlayerHandAdd),
-                BossWeapon = boss.Start.BossWeapon == null ? null : Cards.FromId(boss.Start.BossWeapon), BossArmor = boss.Start.BossArmor,
-            };
-            plan.BossOpeningHandBonus = boss.Start.BossOpeningHandBonus;
-        }
-        // Forms: form 0 is the row itself. Persistent damage puts the boss in the form its remaining Health belongs to, with
-        // that form's hero, power, Health and deck already in the plan (RunMatchPlan.BossFormStart).
-        int full = plan.BossHealth;
-        if (boss.Forms.Count > 0)
-        {
-            var forms = new List<RunForm> { new RunForm { Hero = plan.BossHero, Power = Cards.FromId(DungeonRunSetup.PowerCardId(boss.Power)), Health = full } };
-            foreach (var f in boss.Forms)
-                forms.Add(new RunForm
-                {
-                    Hero = f.Hero == null ? null : Cards.FromId(f.Hero), Power = f.Power == null ? null : Cards.FromId(f.Power), Health = f.Health,
-                    HealthAtMost = f.HealthAtMost, OnDeath = f.OnDeath, KeepExcess = f.KeepExcess, Draw = f.Draw,
-                    Deck = f.Deck == null ? null : Data.BossDecks[f.Deck].Select(Cards.FromId).ToList(),
-                });
-            plan.BossForms = forms;
-        }
+        // The encounter's own fields (DungeonRun.BossFields.cs, shared with the retail adventures); the fight-only hero cards
+        // are added there too (persistent damage below never reads them).
+        ApplyBossFields(boss, plan, Data.BossDecks[deckId], variant?.Shrine, state.IsCatalogRun, RunClass(state).HeroCard, deckId);
         if (boss.HasFlag(DungeonRunEncounterData.PersistentDamage))
         {
             int remaining = PersistentRemaining(state, profile);
@@ -2205,10 +2168,7 @@ internal sealed partial class DungeonRun
             }
             plan.BossCarriedDamage = Math.Max(0, plan.BossHealth - remaining);
         }
-        // The fight-only heroes: hero cards go to the hand after the mulligan; relay heroes enter when the hero before dies.
-        string own = RunClass(state).HeroCard;
-        foreach (var h in boss.HeroCards.Where(h => !h.SkipFor.Contains(own)))
-            plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId(h.Hero), Deck = h.Deck.Select(Cards.FromId).ToList(), Passives = h.Passives.ToList() });
+        // Relay heroes enter when the hero before dies.
         foreach (var h in RelayFor(state, boss))
             plan.PlayerRelay.Add(new RunFightHero
             {

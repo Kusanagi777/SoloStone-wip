@@ -76,10 +76,16 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.Power = new Power { PowerTask = new CustomTask((g, c, s, t, stack) => {
                 if (!(t is Minion minion) || minion.Zone != c.BoardZone
                     || !((HeroPower)s).IsValidPlayTarget(minion)) return;
-                // Lean_ imbue-10: printed Cost + current magnitude, no nearest-cost fallback.
+                // Retail's evolve rule (CostTransformRules; Patch 32.0 capped evolve effects at 10 when this power was added):
+                // printed Cost + current magnitude capped at 10, 11 or more keeps its Cost, and an empty Cost rerolls at the
+                // nearest Cost that has a minion; with none at any Cost the minion stays.
                 stack ??= new TaskStack();
-                stack.Number = minion.Card.Cost + s[GameTag.TAG_SCRIPT_DATA_NUM_1];
                 var ctx = new EffectContext(g, c.Id, s.Id, minion.Id, stack);
+                var work = stack;
+                int cost = CostTransformRules.ResolveCost(minion.Card.Cost, s[GameTag.TAG_SCRIPT_DATA_NUM_1], n => {
+                    work.Number = n; return ctx.CanPickRandomCard(EmeraldDreamPools.Wind(), PoolCostBinding.StackNumber, 114059); });
+                if (cost < 0) return;
+                stack.Number = cost;
                 var chosen = ctx.PickRandomCard(EmeraldDreamPools.Wind(), PoolCostBinding.StackNumber, 114059);
                 if (chosen == null) return;
                 ctx.RunLegacy(new TransformTask(chosen.Id, EntityType.TARGET, clearNativeKeywords: true));

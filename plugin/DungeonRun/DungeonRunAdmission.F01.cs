@@ -23,8 +23,9 @@ internal static partial class DungeonRunAdmission
         {
             Family = "secret-named", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "Elder Brandlemar's Dampen Magic: puts one fixed, known Secret (Counterspell) into play for the boss, who knows its "
-                + "own Secrets; put, not cast, never a second copy (the power is not offered while Counterspell is in play or the "
-                + "Secret zone is full, read from the boss's own public Secret count and its own Secrets). The run player sees a "
+                + "own Secrets; put, not cast, never a second copy (retail lists no play requirement: with Counterspell in play or a "
+                + "full Secret zone the use puts nothing, and the boss's AI does not press it then, read from its own public Secret "
+                + "count and its own Secrets: DungeonRunEncounters.BossWouldUse). The run player sees a "
                 + "face-down Secret as from any Secret card (c-enc-secrets S1-S6, the enc01 bosspilot mode)",
             Ids = new[] { "LOOTA_BOSS_35p" },
         },
@@ -38,9 +39,11 @@ internal static partial class DungeonRunAdmission
                 + "Secret of the boss's deck into play (Mad Scientist's rule), and Trap Room's Tricks and Traps plays one from the "
                 + "boss's hand or deck (an effect cast). The boss's deck is a known multiset with a sampled order, as for every "
                 + "from-own-deck card, and its own-deck ledger drops the Secret it saw leave (OwnDeckLedger: a deck card that went into "
-                + "its owner's Secret zone). Both powers are offered whenever the Secret zone has room, never by what the deck holds "
-                + "(the search samples the deck: an option legal only in a sample could not be taken), and do nothing with no "
-                + "Secret left (c-enc-secrets S7-S27, the enc01 bosspilot mode)",
+                + "its owner's Secret zone). Both powers are legal as retail's play requirements have them (HearthstoneJSON 36393: Trap "
+                + "Preparation while the Secret zone has room, Tricks and Traps always), never by what the deck holds (the search "
+                + "samples the deck: an option legal only in a sample could not be taken), and do nothing with no Secret left; the "
+                + "boss's AI does not press Tricks and Traps with a full Secret zone (DungeonRunEncounters.BossWouldUse) "
+                + "(c-enc-secrets S7-S27, the enc01 bosspilot mode)",
             Ids = new[] { "GILA_BOSS_25p", "LOOTA_BOSS_48p", "ULDA_BOSS_44p" },
         },
         new AdmissionRule

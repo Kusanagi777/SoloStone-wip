@@ -276,7 +276,8 @@ Guard("Godfrey", () =>
     ToBoss(g);
     var targets = PowerTargets(g);
     bool used = Power(g, b);
-    Check("C1 Pistol Barrage costs (1) and may target any minion", Cost("GILA_BOSS_59p") == 1 && targets.Contains(a) && targets.Contains(geo) && used && boss.UsedMana == 1);
+    Check("C1 Pistol Barrage costs (1) and may target any enemy minion, never the boss's own (36393: REQ_ENEMY_TARGET, although the text says \"a minion\")", Cost("GILA_BOSS_59p") == 1
+        && targets.Contains(a) && targets.Contains(d) && !targets.Contains(geo) && used && boss.UsedMana == 1);
     Check("C2 2 damage to the minion and the minions next to it, none further; a hero power, so the boss's Spell Damage +1 adds nothing",
         a.Damage == 2 && b.Damage == 2 && c.Damage == 2 && d.Damage == 0 && player.Hero.Damage == 0, a.Damage + "," + b.Damage + "," + c.Damage + "," + d.Damage);
     Round(g);
@@ -317,7 +318,8 @@ Guard("Shivers", () =>
     var power = boss.Hero.HeroPower;
     Check("D1 Captain Shivers starts with Kingsbane equipped (the row's start block); the run player has no weapon", plan.Start.BossWeapon?.Id == Kingsbane && boss.Hero.Weapon?.Card.Id == Kingsbane
         && player.Hero.Weapon == null && plan.BossHealth == RowPlan("gila_34_havnixx").BossHealth + 10);
-    Check("D2 Plunder is cast by rule: never offered as an option, its trigger started at match start", DungeonRunEncounters.PassivePowers.Contains("GILA_BOSS_60p")
+    Check("D2 Plunder is cast by rule: a clickable power the boss's AI never presses (D-4), started at match start", DungeonRunEncounters.Find("GILA_BOSS_60p").RuleCast
+        && !DungeonRunEncounters.PassivePowers.Contains("GILA_BOSS_60p") && !power.IsPassiveHeroPower
         && power[EncounterRules.PowerActive] == 1 && Cost("GILA_BOSS_60p") == 0);
     ToDeck(boss, Axe);
     int uses = DungeonRunEncounters.AutoCasts(power);

@@ -45,8 +45,10 @@ internal static partial class DungeonRunAdmission
                 + "enchantment that makes the boss's next Battlecry (a minion's, a weapon's or a hero card's) resolve one more time "
                 + "(DALA_BOSS_24p, EXTRA_BATTLECRIES_ADDITIONAL; that card uses it up and the enchantment is removed), Masterpiece! spends all the boss's remaining Mana and "
                 + "summons a random scripted minion of that Cost from the pool the run's generation filter allows (DALA_BOSS_27p) and A "
-                + "Tale of Kings summons an Underbelly Rat (DALA_BOSS_30p). A power that would do nothing is not offered, by a condition "
-                + "that reads only the public boards and the boss's own player enchantments; every random pick uses the game RNG and is "
+                + "Tale of Kings summons an Underbelly Rat (DALA_BOSS_30p). Each is legal exactly as retail's play requirements have it "
+                + "(HearthstoneJSON 36393: A Tale of Kings a board slot, the others none past their target), also where it would do "
+                + "nothing; the boss's AI does not press it then (DungeonRunEncounters.BossWouldUse), by a condition that reads only the "
+                + "public boards and the boss's own player enchantments; every random pick uses the game RNG and is "
                 + "reported as a random event; no hidden zone is read (c-enc-15 sections D, F, G, H, K, N; the enc15 bosspilot modes)",
             Ids = new[] { "DALA_BOSS_19p", "DALA_BOSS_22p", "DALA_BOSS_23p", "DALA_BOSS_24p", "DALA_BOSS_27p", "DALA_BOSS_30p" },
         },

@@ -398,7 +398,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("BRM_011", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(2, EntityType.TARGET),
+					new DamageTask(2, EntityType.TARGET, true),
 					new SetControllerGameTagTask(GameTag.OVERLOAD_LOCKED, 0),
 					new SetControllerGameTagTask(GameTag.OVERLOAD_OWED, 0))
 			}));
@@ -592,7 +592,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("BRM_027", new CardDef(new Power
 			{
-				PowerTask = new ReplaceHeroTask("BRM_027h", "BRM_027p"),
+				DeathrattleTask = new ReplaceHeroTask("BRM_027h", "BRM_027p", removeSource: false),
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL

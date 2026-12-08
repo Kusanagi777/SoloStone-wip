@@ -21,7 +21,7 @@ namespace SabberStoneCore.Tasks.PlayerTasks
 {
 	public enum PlayerTaskType
 	{
-		CHOOSE, CONCEDE, END_TURN, HERO_ATTACK, HERO_POWER, MINION_ATTACK, PLAY_CARD, TRADE_CARD, PREPARE_CARD, ACTIVATE_LOCATION = 9, ACTIVATE_OLD_GOD = 10
+		CHOOSE, CONCEDE, END_TURN, HERO_ATTACK, HERO_POWER, MINION_ATTACK, PLAY_CARD, TRADE_CARD, PREPARE_CARD, ACTIVATE_LOCATION = 9, ACTIVATE_OLD_GOD = 10, FORGE_CARD = 11
 	}
 
 	//[DebuggerTypeProxy(typeof(PlayerTaskDebuggerProxy))]
@@ -103,6 +103,9 @@ namespace SabberStoneCore.Tasks.PlayerTasks
                     break;
                 case PrepareCardTask prepare:
                     sb.Append($"[PREPARE_CARD] {prepare.Source}");
+                    break;
+                case ForgeCardTask forge:
+                    sb.Append($"[FORGE_CARD] {forge.Source}");
                     break;
 				case TradeCardTask tradeCard:
 					sb.Append($"[TRADE_CARD] {tradeCard.Source}");

@@ -282,6 +282,7 @@ namespace SabberStoneCore.Model
 
 	    internal void OnLoseDivineShield(IEntity sender)
 	    {
+		    if (sender is Minion lost) CardSets.DungeonRun.RunCounters.Note(lost.Controller, CardSets.DungeonRun.RunCounters.Stat.DivineShieldsLost, 1);
 		    Events.Raise(new LoseDivineShieldEvent(sender));
 	    }
 

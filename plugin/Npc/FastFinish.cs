@@ -26,7 +26,9 @@ public static class FastFinish
     {
         kind = None;
         if (state == null || legal == null) return null;
-        var actions = legal.Where(a => a != null).Distinct().OrderBy(a => a.ToString(), StringComparer.Ordinal).ToArray();
+        // The encounter boss's power policy (FairBotState.BossDeclines): a power use or a hand play its AI declines is never the
+        // fast choice either.
+        var actions = legal.Where(a => a != null && !state.BossDeclines(a)).Distinct().OrderBy(a => a.ToString(), StringComparer.Ordinal).ToArray();
         // A pending choice (Discover, Choose One, mulligan) is never answered here: kind null, the caller decides.
         if (actions.Any(a => a.Type == PlayerTaskType.CHOOSE)) { kind = null; return null; }
         var facts = state.Facts;

@@ -232,7 +232,7 @@ namespace SabberStoneCore.Model.Entities
 			Controller = controller;
 
 			if (_history)
-				tags[GameTag.CONTROLLER] = controller.PlayerId;
+				_data[GameTag.CONTROLLER] = controller.PlayerId;
 		}
 
 		/// <inheritdoc />
@@ -325,12 +325,12 @@ namespace SabberStoneCore.Model.Entities
 			if (ChooseOne)
 			{
 				if (Actions.Generic.UsesChooseBoth(this)
-				    && !Card.Id.Equals("EX1_165")	// OG_044a, using choose one 0 option
+				    && !Card.Id.Equals("EX1_165") && !Card.Id.Equals("CORE_EX1_165")	// OG_044a, using choose one 0 option
 				    && !Card.Id.Equals("BRM_010")	// OG_044b, using choose one 0 option
 				    && !Card.Id.Equals("AT_042")	// OG_044c, using choose one 0 option
 					&& !Card.Id.Equals("UNG_101")	// UNG_101t3
-					&& !Card.Id.Equals("ICC_051")	// ICC_051t3
-					&& !Card.Id.Equals("ICC_047"))	// using choose one 0 option
+					&& !Card.Id.Equals("ICC_051") && !Card.Id.Equals("CORE_ICC_051")	// ICC_051t3
+					&& !Card.Id.Equals("ICC_047") && !Card.Id.Equals("CORE_ICC_047"))	// using choose one 0 option
 				{
 					ChooseOnePlayables[0].ActivateTask(activation, target, chooseOne, this, fromDeath);
 					ChooseOnePlayables[1].ActivateTask(activation, target, chooseOne, this, fromDeath);
@@ -651,7 +651,9 @@ namespace SabberStoneCore.Model.Entities
 
 		public bool Combo => Card.Combo;
 
-		public bool ChooseOne => Card.ChooseOne;
+		// Cards wave 10: Uluu, the Everdrifter is a Choose One card once it holds the two choices it gained (Wave10Rules.UluuShift).
+		public bool ChooseOne => Card.ChooseOne || ChooseOnePlayables != null && Card.AssetId == Actions.Wave10Rules.UluuDbf
+			&& NativeTags.ContainsKey(GameTag.MODULAR_ENTITY_PART_1);
 
 		//public bool JustPlayed
 		//{

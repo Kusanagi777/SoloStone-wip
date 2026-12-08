@@ -116,9 +116,10 @@ foreach (var fx in effectShells)
 Check("T1 tokens: Dog Whistle and Bubba list the Bloodhound",
     DungeonRunContent.Get("GILA_400p").Tokens.SequenceEqual(new[] { Hound }) && DungeonRunContent.Get("GILA_410").Tokens.SequenceEqual(new[] { Hound }));
 // Both were F15's, rejected until phase 9. Step 9 (lane X, D13) scripted Rewind (GILA_911) as a run-owned restart with content;
-// Temporal Loop (GILA_900p) stays unscripted, a final rejection.
-Check("T1 Temporal Loop (GILA_900p) stays unscripted (a final rejection, step 9); Rewind (GILA_911) is scripted with content (step 9's restart)",
-    !C("GILA_900p").Implemented && C("GILA_911").Implemented && !DungeonRunContent.TryGet("GILA_900p", out _) && DungeonRunContent.TryGet("GILA_911", out _));
+// the retail Monster Hunt (plan 2026-12-05 Task 4) scripted Temporal Loop (GILA_900p) as an encounter power, no run content:
+// the combined mode's Toki keeps the Mage basic power.
+Check("T1 Temporal Loop (GILA_900p) is scripted for the retail Monster Hunt with no run content; Rewind (GILA_911) is scripted with content (step 9's restart)",
+    C("GILA_900p").Implemented && C("GILA_911").Implemented && !DungeonRunContent.TryGet("GILA_900p", out _) && DungeonRunContent.TryGet("GILA_911", out _));
 
 // ---------------------------------------------------------------- T2 data, validator, admission
 var transport = new Dictionary<string, string>
@@ -663,9 +664,12 @@ void Thin(Game g, Controller c, Func<IPlayable, bool> keep)
         var enemy = Board(g, g.Player2, "CS2_172"); var big = Board(g, g.Player2, "NEW1_030");
         Play(g, box);
         var mine = p1.BoardZone.GetAll(); var theirs = g.Player2.BoardZone.GetAll();
-        Check($"T17 GILA_910 ({seed}): every minion becomes a scripted minion costing (3) more (Wisp 0->3, Yeti 4->7, Raptor 2->5); Deathwing (10) has no 13-cost minion and stays",
+        // Retail's evolve cap (Patch 32.0, https://hearthstone.wiki.gg/wiki/Transform: "Minions that cost 10 or less mana can no
+        // longer be evolved into minions that cost 11 or more mana. Instead, evolve effects for those minions are capped at 10
+        // mana."): Deathwing (10) becomes a 10-Cost minion.
+        Check($"T17 GILA_910 ({seed}): every minion becomes a scripted minion costing (3) more (Wisp 0->3, Yeti 4->7, Raptor 2->5); Deathwing (10) is capped at 10",
             mine.Length == 2 && mine[0].Card.Cost == 3 && mine[1].Card.Cost == 7 && theirs.Length == 2 && theirs[0].Card.Cost == 5 && theirs[0].Controller == g.Player2
-            && (theirs[1].Card.Id == "NEW1_030" || theirs[1].Card.Cost == 13) && mine.Concat(theirs).All(x => x.Card.Implemented),
+            && theirs[1].Card.Cost == 10 && theirs[1].Controller == g.Player2 && mine.Concat(theirs).All(x => x.Card.Implemented),
             string.Join(",", mine.Concat(theirs).Select(x => x.Card.Id + ":" + x.Card.Cost)));
         return string.Join(",", mine.Concat(theirs).Select(x => x.Card.Id));
     }
@@ -702,9 +706,11 @@ void Thin(Game g, Controller c, Func<IPlayable, bool> keep)
     var (_, _, g2) = Fight(Toki, 242, new[] { "GILA_904" });
     var q = g2.Player1;
     var stroke = Draw(g2, "GILA_904"); Mana(q, 10);
-    Check("T18 GILA_904: not playable with no enemy minion", !q.Options().OfType<PlayCardTask>().Any(o => o.Source == stroke));
-    var e1 = Board(g2, g2.Player2, "CS2_182"); var e2 = Board(g2, g2.Player2, "CS2_231");
+    Check("T18 GILA_904: not playable with no minion on either board", !q.Options().OfType<PlayCardTask>().Any(o => o.Source == stroke));
     var mine = Board(g2, q, "CS2_182");
+    Check("T18 GILA_904: playable with only a friendly minion (36393: REQ_MINIMUM_TOTAL_MINIONS 1, not an enemy minion)",
+        q.Options().OfType<PlayCardTask>().Any(o => o.Source == stroke));
+    var e1 = Board(g2, g2.Player2, "CS2_182"); var e2 = Board(g2, g2.Player2, "CS2_231");
     Play(g2, stroke);
     var echo = q.HandZone.FirstOrDefault(x => x.Card.Id == "GILA_904");
     Check("T18 GILA_904: one random enemy minion is destroyed (mine stays); Echo leaves a copy in hand",

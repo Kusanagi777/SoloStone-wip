@@ -7,7 +7,7 @@ PASS B3 after the boss casts a spell its hero is restored 3 Health  (19>22)
 PASS B4 a heal never passes the maximum Health
 PASS C1 Prestidigitation costs (1): one magical feat joins the boss's hand  (DALA_BOSS_03t)
 PASS C2 25 uses: all four feats, nothing else  (DALA_BOSS_03t,DALA_BOSS_03t4,DALA_BOSS_03t2,DALA_BOSS_03t3)
-PASS C3 with a full hand it is not offered
+PASS C3 with a full hand it is still offered (36393: only an inert requirement) and the boss's AI declines it
 PASS C4 Reductomara costs (1): every spell of both hands costs (1) less (Reductomara'd); minions keep their Cost  (3/3/4)
 PASS C5 and every spell of both decks (Fireball 3, Arcane Intellect 2), never a minion
 PASS C6 each owner's deck is recorded as rewritten (its own-deck ledger restarts from its list)
@@ -23,12 +23,12 @@ PASS D1 Open Wormhole costs (2): a minion of each deck is summoned and the boss'
 PASS D2 with the run player's deck empty only the boss's minion arrives and nothing fights; the power is offered anyway (it never reads a deck)
 PASS D3 with no minion in the boss's deck only the run player's arrives (Duel!'s rule)
 PASS D4 before it is used, the power is offered in the game and in the boss's fair view alike, where the run player's deck holds no known minion  (real True view True)
-PASS E1 Mana Echoes costs (2) and is not offered before any spell was played this game, in the game and in the boss's fair view
+PASS E1 Mana Echoes costs (2); before any spell was played this game it is still offered (36393: only an inert requirement), and the boss's AI declines it (its fair view lists no use)
 PASS E2 after the run player played Fireball it is offered (also in the boss's fair view) and casts a new Fireball: 6 damage to a random target  (dealt 6)
 PASS E3 the echo is no play: the play history is unchanged
 PASS E4 a Secret still in the boss's Secret zone is not echoed: its own Counterspell in play joins no echo list
 PASS E5 targets are chosen randomly: twelve echoes hit both heroes  (boss,player)
-PASS E6 the boss played Ice Barrier, which is in its Secret zone: no echo is possible (the power is not offered, in the game or the fair view)
+PASS E6 the boss played Ice Barrier, which is in its Secret zone: no echo is possible (the power is still offered, and the boss's AI declines it, also in its fair view)
 PASS E7 once that Ice Barrier left play it is echoed: the power is offered (also in the fair view) and a new Ice Barrier enters the boss's Secret zone  (EX1_289)
 PASS E8 with a full Secret zone (five Secrets) no Secret is echoed, not even Effigy, which left play  (zone 5 echoes )
 PASS E9 with room again Effigy (played by the boss, out of play) is the one echo; Ice Barrier, whose echo is in play, is not  (AT_002)
@@ -58,7 +58,7 @@ PASS I2 an enemy minion's death does not count
 PASS I3 a friendly Yeti died this turn: it is offered (in the fair view too) and summons a new Yeti at full Health
 PASS I4 the next turn it is not offered
 PASS I5 with two that died it summons one of them at random (eight uses: both seen)  (CS2_120,CS2_172)
-PASS I6 a run shrine's corpse is never summoned again (the power is not offered for it)  (corpse True)
+PASS I6 a run shrine's corpse is never summoned again: the power is offered (36393: a friendly minion died this turn), the boss's AI declines it, and the use summons nothing  (corpse True)
 PASS J1 Street Smarts is a passive power, started
 PASS J2 the boss plays The Coin: it draws a card  (deck 25>24)
 PASS J3 Counterfeit Coin draws too; another card does not  (deck 24>23)
@@ -69,7 +69,7 @@ PASS K3 a Stealthed minion the boss plays gains it too (Stranglethorn Tiger 6/5)
 PASS K4 a minion that loses Stealth keeps the Attack it was given
 PASS L1 Forbidden Love costs (3): one random minion of each board is destroyed (the run player's only minion is its shrine, which goes dormant)
 PASS L2 a board with no minion an effect can pick (only the dormant form) loses nothing; the boss's loses one
-PASS L3 with no minion on either board (the dormant form is not one) it is not offered
+PASS L3 with only the dormant form on a board it is still offered (36393: REQ_MINIMUM_TOTAL_MINIONS 1, the engine counting a dormant minion), and the boss's AI declines it (its fair view lists no use)
 PASS L4 with two enemy minions exactly one dies, picked at random (ten uses: both)  (croc,raptor)
 PASS L5 one minion on the boss's own board is enough to offer it
 PASS M1 Slice and Dice costs (2) and is not offered with no minion on a board
@@ -102,7 +102,7 @@ PASS P3 dala_10_mo: a Dalaran Heist row of tier 2 (level 4) whose plan is the ro
 PASS P3 dala_11_noz: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, passive power, a 30-card substituted deck, the act curve's Health), flags [passive,bothPlayers]  (substituted health 30 flags passive,bothPlayers tier 3 level 6)
 PASS P3 dala_12_cravitz: a Dalaran Heist row of tier 2 (level 4) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags [bothPlayers]  (extended health 30 flags bothPlayers tier 2 level 4)
 PASS P3 dala_13_albin: a Dalaran Heist row of tier 3 (level 6) whose plan is the row's (hero, clickable power, a 30-card authentic deck, the act curve's Health), flags []  (authentic health 30 flags  tier 3 level 6)
-PASS P3 dala_14_tierra: a Dalaran Heist row of tier 2 (level 3) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags []  (extended health 30 flags  tier 2 level 3)
+PASS P3 dala_14_tierra: a Dalaran Heist row of tier 2 (level 3) whose plan is the row's (hero, clickable power, a 30-card extended deck, the act curve's Health), flags [attackRedirect]  (extended health 30 flags attackRedirect tier 2 level 3)
 PASS P3 dala_15_nici: a Dalaran Heist row of tier 2 (level 3) whose plan is the row's (hero, passive power, a 30-card extended deck, the act curve's Health), flags [passive,bothPlayers]  (extended health 30 flags passive,bothPlayers tier 2 level 3)
 PASS P4 every power, boss card and enchantment of the family is scripted by family 14 and keeps the client's text (16 powers, 6 cards, 3 enchantments)
 PASS P4b the fifteen boss heroes need no script (portraits: their text is the encounter description); the hero card "Scourgelord" Dazzik is scripted

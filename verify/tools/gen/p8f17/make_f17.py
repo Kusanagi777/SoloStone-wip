@@ -121,7 +121,8 @@ def pool_deck(total):
 
 AUTO = ("The wiki marks %s as auto-cast, so it is cast by rule, not by a choice of the boss's AI (DungeonRunEncounters.AutoCast, "
         "family 09's rule): at the start of the boss's turn, when it can pay the Cost and %s, the Cost is paid and the power resolves. "
-        "The engine never offers it as an option (it is registered with the passive powers).")
+        "The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393); the "
+        "boss's AI never presses it, so the rule's use is the boss's only one.")
 HIDDEN = ("%s is not auto-cast on the wiki, but its worth lies in the run player's hidden %s, which the boss's fair view cannot see "
           "(there the zone is masked), so the AI would never choose it: it is cast by rule (DungeonRunEncounters.AutoCast, family 09's "
           "rule for powers whose worth the AI's evaluation cannot see) at the start of the boss's turn, when it can pay the Cost and %s.")
@@ -130,8 +131,10 @@ R = collections.OrderedDict
 ROWS = [
     dict(n="46", key="ichoron", page="Ichoron", tier="3", level=6, archetype="control", flags=[],
          notes=[("schedule", tier_note("Ichoron's page: Chapter 2, a counted table of 30 cards, no stated level.", 6, 3)),
-                ("power", "Protective Bubble gives a friendly minion Divine Shield (the tag, as Hand of Protection); offered only on a "
-                 "minion of the boss without one. The Heroic power (all friendly minions, auto-cast) is not used.")]),
+                ("power", "Protective Bubble gives a friendly minion Divine Shield (the tag, as Hand of Protection); any "
+                          "friendly minion is a target, as retail has it (HearthstoneJSON 36393), a shielded one too; the "
+                          "boss's AI aims it only at one without. The Heroic power (all friendly minions, auto-cast) is not "
+                          "used.")]),
     dict(n="47", key="lavanthor", page="Lavanthor", tier="3", level=6, archetype="midrange", flags=[], cards=["DALA_BOSS_47t"],
          notes=[("schedule", tier_note("Lavanthor's page: Chapter 2, a counted table of 30 cards, no stated level.", 6, 3)),
                 ("deck", "Xavius is not in the client's card data (no card of that name): the encounters step fills its slot from the "
@@ -145,7 +148,9 @@ ROWS = [
          notes=[("schedule", tier_note("Zuramat is \"the final boss that can be encountered in Chapter 2\" (the chapter's eighth fight).", 8, 4)),
                 ("power", "To The Void banishes a minion: it leaves its board with no death and no Deathrattle, held by its Voided "
                  "enchantment (DALA_BOSS_48e, \"In the Void.\") in family 10's set-aside store (EncounterRules.Banish). The wiki: "
-                 "banished minions go to a list of their own, not the list of deaths. A run shrine is never a legal target."),
+                 "banished minions go to a list of their own, not the list of deaths. Any minion is a target, as retail has it "
+                 "(HearthstoneJSON 36393), a run shrine too: the store cannot take it, so it stays where it is, and the boss's "
+                 "AI never aims it there."),
                 ("power", "Void Shift (DALA_BOSS_48t, \"Destroy all minions. Summon all minions from the Void.\"): every minion of both "
                  "boards is destroyed, then a new copy of each banished minion is summoned for the caster, in banishing order, while its "
                  "board has room; the wiki: \"After using Void Shift, all minions in the list of banished are removed\" (the Void is "
@@ -175,7 +180,9 @@ ROWS = [
     dict(n="53", key="deryl", page="Dancin%27_Deryl", name="Dancin' Deryl", tier="2", level=4, archetype="aggro", flags=[], total="25",
          cards=["DALA_BOSS_53e"],
          notes=[("schedule", tier_note("Dancin' Deryl's page: Chapter 4, a pool table of 25 cards (levels 4-5).", 4, 2)),
-                ("power", "Boogie Woogie gives a friendly minion Boogie Beyond (DALA_BOSS_53e, \"Deathrattle: Resummon this minion.\", "
+                ("power", "Boogie Woogie gives a minion (any minion, as retail has it, HearthstoneJSON 36393, despite the "
+                          "text's \"friendly\"; the boss's AI aims it at its own) Boogie Beyond (DALA_BOSS_53e, \"Deathrattle: "
+                          'Resummon this minion.", '
                  "Ancestral Spirit's rule: a new copy is summoned for the minion's controller).")]),
     dict(n="54", key="zibb", page="Locksmith_Zibb", tier="2", level=4, archetype="tempo", flags=["passive", "bothPlayers"], total="25",
          notes=[("schedule", tier_note("Locksmith Zibb's page: Chapter 3, a pool table of 25 cards (levels 4-5).", 4, 2)),
@@ -217,7 +224,8 @@ ROWS = [
          start=R([("playerBoard", ["DALA_BOSS_58t", "LOEA10_3", "DALA_BOSS_58t2"])]),
          notes=[("schedule", tier_note("Boommaster Flark is \"the final boss that can be encountered in Chapter 4\" (the chapter's eighth fight).", 8, 4)),
                 ("power", "Blast Powder coats a minion (DALA_BOSS_58e): when it takes damage it is destroyed (Divine Shield prevents the "
-                 "damage, so it is not); offered only on a minion not coated yet."),
+                 "damage, so it is not); any minion is a target, as retail has it (HearthstoneJSON 36393), a coated one too; "
+                 "the boss's AI aims it only at a minion not coated yet."),
                 ("start", "The wiki: \"The player starts with 1 The Wire, 1 Murloc Tinyfin and 1 The Other Wire respectively on their "
                  "board.\" They land on the run player's board in that order after the mulligan (the row's start block; a run shrine "
                  "stays left of them). The Wire and The Other Wire (DALA_BOSS_58t, 58t2) are 3/3 permanents: \"While wires are touching, "

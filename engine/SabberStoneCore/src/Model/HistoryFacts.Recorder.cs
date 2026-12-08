@@ -85,6 +85,8 @@ namespace SabberStoneCore.Model
             {
 				Store.Append(new MinionSummonedFact(Seq,Turn,e.Controller.Id,Active,e.Id,Store.Definition(e.Card),e.Card,Original(e),incarnation,play?.PlayId??0));
                 Actions.OldGodRules.RecordSummon(e);
+                // The retail Tombs' one-health-minions-summoned run counter (a tally only while a run plan asks for counters).
+                if(e.Health==1) CardSets.DungeonRun.RunCounters.Note(e.Controller,CardSets.DungeonRun.RunCounters.Stat.OneHealthSummoned,1);
             }
             RecordRebirth(e);
 		}
@@ -142,6 +144,13 @@ namespace SabberStoneCore.Model
 			while(choice.NextChoice!=null) choice=choice.NextChoice;
 			MarkDiscover(choice);
 		}
+		private (Controller Controller,IPlayable Chosen)? _pendingDiscovered;
+		internal void FlushDiscovered()
+		{
+			if(_pendingDiscovered==null) return;
+			var (controller,chosen)=_pendingDiscovered.Value;_pendingDiscovered=null;
+			Actions.Wave6Rules.AfterDiscovered(controller,chosen);
+		}
 		internal void Discover(Choice choice,int selected)
 		{
 			if(choice.HistoryDiscoverId==0 || Actions.DiscoverRealRules.IsRefresh(choice,selected)) return;
@@ -149,6 +158,8 @@ namespace SabberStoneCore.Model
 			var definitions=Store.IsProjected && _game.IdEntityDic[selected] is Unknown ? null : new[]{Store.Definition(_game.IdEntityDic[selected].Card)};
 			Store.Append(new DiscoverCompletedFact(Seq,Turn,choice.Controller.Id,Active,choice.HistoryDiscoverId,new[]{selected},definitions));
 			choice.HistoryDiscoverId=0;
+            // Rangari Scout reacts after the chosen card has been resolved (Choose.cs calls FlushDiscovered), and never on a hidden card.
+            if (!(_game.IdEntityDic[selected] is Unknown) && _game.IdEntityDic[selected] is IPlayable chosen) _pendingDiscovered=(choice.Controller,chosen);
             if (_game.History) _game.PowerHistory.Add(Kettle.PowerHistoryBuilder.TagChange(choice.Controller.Id, Actions.DiscoverRealRules.CompletionEvent, 1));
 		}
 		internal void DiscoverAll(int controllerId,Card[] selected)

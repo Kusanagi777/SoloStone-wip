@@ -327,7 +327,8 @@ ROWS = [
         ("power", "Web Grab (0), \"Your opponent summons a minion from their hand\": Dirty Rat's pull (CFM_790's rule): one random minion of "
                   "the run player's hand (the game RNG) is summoned to that player's board, without its Battlecry; nothing when that hand "
                   "holds no minion or that board is full. The summoned minion becomes public as any summon does; the rest of the hand stays "
-                  "hidden. It is offered while the run player's board has room and hand holds a card (both public); in the boss's fair "
+                  "hidden. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it "
+                  "while the run player's board has room and hand holds a card (both public); in the boss's fair "
                   "view the hidden cards are no minions, so its search pulls nothing (the real pull is a random public event)."),
         ("deck", "Phase Spider (DALA_BOSS_61t) is not in either of the wiki's deck lists: the wiki calls it \"an unused card intended for use "
                  "during Sael'orn encounter\" and lists its voice lines under Unused, so the row has no Phase Spider (family 18 records the "
@@ -336,8 +337,9 @@ ROWS = [
     boss(62, "haro", "3", "control", 6, "Haro_Setting-Sun", flags=["bothPlayers"], cards=["DALA_BOSS_62e"], notes=[
         ("schedule", tier_note(L6, 6, 3)),
         ("power", "Darken (2), \"Give all minions -2 Attack until your next turn\": every minion of both boards gets Darkened (DALA_BOSS_62e, "
-                  "-2 Attack), which is removed at the start of the boss's next turn (Time Out!'s rule: the enchantment's turn-start "
-                  "trigger is its creator's). Offered only while a minion is on a board."),
+                  "-2 Attack), which is removed at the start of the boss's next turn (Time Out!'s rule: the enchantment's "
+                  "turn-start trigger is its creator's). It is legal as retail has it (HearthstoneJSON 36393: no play "
+                  "requirement); the boss's AI presses it only while a minion is on a board."),
     ]),
     boss(63, "dagg", "2", "aggro", 4, "Dagg_Cruelmight", pool="20 or 25", notes=[
         ("schedule", tier_note("Dagg Cruelmight's pool table gives 20 and 25 cards (levels 3-5).", 4, 2)),
@@ -347,8 +349,9 @@ ROWS = [
     boss(64, "biggs", "3", "midrange", 6, "Banker_Biggs", cards=["DALA_BOSS_64e"], notes=[
         ("schedule", tier_note("A boss of Chapter 1; the page's note: \"These decks correspond only to level 6\" (level 5: five cards fewer).", 6, 3)),
         ("power", "Invest! (4), \"Return a friendly minion to your hand. Give it +4/+4\": the boss's minion returns to its hand (the engine's "
-                  "bounce: its enchantments are lost) and gets Capital Gains (DALA_BOSS_64e, +4/+4) there. Offered only while the boss's "
-                  "hand has room (a full hand would destroy the minion and give nothing)."),
+                  "bounce: its enchantments are lost) and gets Capital Gains (DALA_BOSS_64e, +4/+4) there. Any friendly minion "
+                  "is a target, as retail has it (HearthstoneJSON 36393: no hand requirement); the boss's AI presses it only "
+                  "while its hand has room (a full hand would destroy the minion and give nothing)."),
     ]),
     boss(65, "valdera", "3", "midrange", 6, "Valdera_Highborne", flags=["passive", "damageCap"], notes=[
         ("schedule", tier_note("A boss of Chapter 1. " + L6, 6, 3)),
@@ -382,7 +385,8 @@ ROWS = [
                   "(no Spell Damage). The reload: the two turns after the shot (the run player's and the boss's next one) the power is not "
                   "offered; the boss's turn after that it is ready again (the turn of the shot is kept on the hero power, "
                   "TAG_SCRIPT_DATA_NUM_1). The client's Bombardment Recharge enchantment (DALA_BOSS_70e, \"Disables Hero Power while "
-                  "reloading\") is display only and is not attached. Offered only while a minion is on a board."),
+                  'reloading") is display only and is not attached. Outside the reload it is legal as retail has it '
+                  "(HearthstoneJSON 36393: no play requirement); the boss's AI presses it only while a minion is on a board."),
     ]),
     boss(71, "anarii", "3", "midrange", 6, "Anarii_Duskgrove", cards=["EX1_573t"], notes=[
         ("schedule", tier_note(L6, 6, 3)),
@@ -408,7 +412,8 @@ ROWS = [
         ("power", "Soul Weave (3), \"Discard a card. Summon a random minion of the same cost\": one random card of the boss's own hand (the "
                   "game RNG; the engine's discard) and then one random scripted minion of any class that costs what the discarded card cost "
                   "in hand, from the pool the run's generation filter allows for the boss; nothing summoned when no minion has that Cost or "
-                  "the board is full. Offered while the boss holds a card and its board has room."),
+                  "the board is full. It needs a free board slot, as retail has it (HearthstoneJSON 36393: "
+                  "REQ_NUM_MINION_SLOTS); the boss's AI presses it only while it holds a card."),
     ]),
     # ---------------------------------------------------------------- the finale (tier finale, levels 9-12)
     boss(43, "norroa", "finale", "tempo", 9, "Magistrix_Norroa", flags=["passive"], finale=True, notes=[

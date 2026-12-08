@@ -69,6 +69,16 @@
 #   step 9 (lane X):     bp.sh ends9 <escape|refuse|rewind|toki|tekahn> <k>   the match ends in real games on the shipped stamp-4
 #                                                        schedules, each floor played until it is decided (p9/c-bosspilot-ends9; one
 #                                                        run per call; then `bp.sh same ends9-<part>`)
+#   Wild (plan W0.8):    the per-set exposure harness (wild/c-wild-exposure: Wild decks holding the set's cards, the fair AI on both
+#                        sides, a snapshot save and load at every pending Discover or Choose), one run per call (k = 1 or 2; then
+#                        `bp.sh same <name>`); GAMES=<n> decks per card (default 4), SEED_BASE (default 9300000), FROM=<i> N=<n> a
+#                        card-index range of the set (a set over 180 cards), PER_DECK set cards per deck (default 10); LIMIT
+#                        defaults to 14400 s here. Each run ends with its S line; pass: unplayed=0 faults=0 fallbacks=0 swallowed=0
+#                        snapfail=0 and run 1 = run 2:
+#                        bp.sh wildset <SET> <k>             every card of the set (wildset-<SET>[-f<FROM>][-n<N>][-s<SEED_BASE>])
+#                        bp.sh wildcard <SET> <id,id> <k>    the named cards in the opening hand, GAMES games each (wildcard-<SET>)
+#                        records (owner answer X4): baseline/bp/bp-wildset-<SET>-a.txt and bp-wildcard-<SET>-s<seed>-a.txt;
+#                        each wildcard round's cards and GAMES: baseline/bp/wild-exposure-rounds.txt
 #   bp.sh same <name>    compare the two logs of a one-run-per-call mode (a vs b, and vs the baseline)
 # A harness that overflows its stack does not exit: every run is wrapped in `timeout` (exit 124 = stopped by it; LIMIT=<s>).
 . "$(dirname "$0")/../lib/env.sh"
@@ -418,6 +428,13 @@ uld152) # the two boss decks that list ULD_152 against Brann runs with two ULD_1
   [ $# -eq 2 ] || { echo "usage: bp.sh uld152 <k>"; exit 2; }
   need $SUITES/p9/c-bosspilot-run
   once uld152 "$2" MODE=named BOSS=ulda_01_cardish,ulda_44_trap_room N=4 WATCH=ULD_152 PLAYER_CLASS=HUNTER_WARRIOR PLAYER_CARDS=ULD_152,ULD_152 PLAYER_WATCH=ULD_152 ;;
+# ---- Wild (plan W0.8): the per-set exposure harness
+wildset) [ $# -eq 3 ] || { echo "usage: bp.sh wildset <SET> <k>"; exit 2; }
+  need $SUITES/wild/c-wild-exposure
+  LIMIT=${LIMIT:-14400} once wildset-$2${FROM:+-f$FROM}${N:+-n$N}${SEED_BASE:+-s$SEED_BASE} "$3" MODE=wildset SET=$2 ;;
+wildcard) [ $# -eq 4 ] || { echo "usage: bp.sh wildcard <SET> <id,id> <k>"; exit 2; }
+  need $SUITES/wild/c-wild-exposure
+  LIMIT=${LIMIT:-14400} once wildcard-$2${SEED_BASE:+-s$SEED_BASE} "$4" MODE=wildcard SET=$2 IDS=$3 ;;
 # ---- the released harnesses
 run) need $SUITES/audit-verify/c-bosspilot; released run ;;
 fixture) need $SUITES/audit-verify/c-bosspilot; released fixture SECRET_FIXTURE=1 ;;

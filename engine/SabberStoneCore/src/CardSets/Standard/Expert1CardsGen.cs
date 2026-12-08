@@ -346,7 +346,7 @@ namespace SabberStoneCore.CardSets.Standard
 			{
 				PowerTask = ComplexTask.Create(
 					new GetGameTagTask(GameTag.ATK, EntityType.HERO),
-					new DamageNumberTask(EntityType.TARGET))
+					new DamageNumberTask(EntityType.TARGET, true))
 			}));
 
 			// ------------------------------------------ SPELL - DRUID
@@ -2193,7 +2193,7 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("EX1_624", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(5, EntityType.TARGET),
+					new DamageTask(5, EntityType.TARGET, true),
 					new HealTask(5, EntityType.HERO))
 			}));
 
@@ -2451,8 +2451,8 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_124", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				PowerTask = new DamageTask(2, EntityType.TARGET),
-				ComboTask = new DamageTask(4, EntityType.TARGET)
+				PowerTask = new DamageTask(2, EntityType.TARGET, true),
+				ComboTask = new DamageTask(4, EntityType.TARGET, true)
 			}));
 
 			// ------------------------------------------ SPELL - ROGUE
@@ -2482,9 +2482,9 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_137", new CardDef(new Power
 			{
-				PowerTask = new DamageTask(2, EntityType.OP_HERO),
+				PowerTask = new DamageTask(2, EntityType.OP_HERO, true),
 				ComboTask = ComplexTask.Create(
-					new DamageTask(2, EntityType.OP_HERO),
+					new DamageTask(2, EntityType.OP_HERO, true),
 					new SetGameTagTask(GameTag.HEADCRACK_COMBO, 1, EntityType.SOURCE)),
 				Trigger = new Trigger(TriggerType.TURN_END)
 				{
@@ -3185,7 +3185,7 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("EX1_320", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(2, EntityType.TARGET),
+					new DamageTask(2, EntityType.TARGET, true),
 					new ConditionTask(EntityType.TARGET, SelfCondition.IsDead),
 					new FlagTask(true, ComplexTask.SummonRandomMinion(GameTag.CARDRACE, (int)Race.DEMON)))
 			}));
@@ -3207,7 +3207,7 @@ namespace SabberStoneCore.CardSets.Standard
 						RelaCondition.IsFriendly,
 						RelaCondition.IsOther(SelfCondition.IsRace(Race.DEMON))),
 					new FlagTask(true, new AddEnchantmentTask("EX1_596e", EntityType.TARGET)),
-					new FlagTask(false, new DamageTask(2, EntityType.TARGET)))
+					new FlagTask(false, new DamageTask(2, EntityType.TARGET, true)))
 			}));
 
 		}
@@ -3433,8 +3433,11 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("EX1_407", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_MINIMUM_TOTAL_MINIONS,2}}, new Power
 			{
+				// BRMA01_3 Dark Iron Bouncer "Always wins Brawls.": with one on a board the survivor is a Bouncer
+				// (DungeonRunEncounters.BrawlSurvivor; the first random pick is kept when there is none).
 				PowerTask = ComplexTask.Create(
 					new RandomTask(1, EntityType.ALLMINIONS),
+					DungeonRun.DungeonRunEncounters.BrawlSurvivor,
 					new IncludeTask(EntityType.ALLMINIONS, new[] { EntityType.STACK }),
 					new DestroyTask(EntityType.STACK))
 			}));
@@ -3503,7 +3506,7 @@ namespace SabberStoneCore.CardSets.Standard
 			cards.Add("EX1_607", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new DamageTask(1, EntityType.TARGET),
+					new DamageTask(1, EntityType.TARGET, true),
 					new AddEnchantmentTask("EX1_607e", EntityType.TARGET))
 			}));
 

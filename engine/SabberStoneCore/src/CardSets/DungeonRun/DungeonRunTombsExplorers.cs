@@ -92,7 +92,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			using (g.GenerateFor(c))
 				return RandomCardTask.GetCardList(source, CardType.MINION)
-					.Where(card => card.Implemented && card.Type == CardType.MINION && card[GameTag.BATTLECRY] != 0
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION && card[GameTag.BATTLECRY] != 0
 						&& (card.Class == CardClass.SHAMAN || card.Class == CardClass.PALADIN))
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
@@ -104,7 +104,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		internal static IReadOnlyList<Card> WellEquippedPool(Game g, Controller c, IEntity source)
 		{
 			using (g.GenerateFor(c))
-				return RandomCardTask.GetCardList(source, CardType.WEAPON).Where(card => card.Implemented && card.Type == CardType.WEAPON)
+				return RandomCardTask.GetCardList(source, CardType.WEAPON).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.WEAPON)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 

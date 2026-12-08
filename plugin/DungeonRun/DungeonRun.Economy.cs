@@ -237,15 +237,60 @@ internal sealed partial class DungeonRun
         int a = Math.Max(0, Math.Min(1000, alphaPermille));
         int g = Gcd(a, 1000);
         int p = a / g, q = 1000 / g;
-        // The largest y with y^q <= n^p * (10^4)^q.
-        var target = System.Numerics.BigInteger.Pow(n, p) * System.Numerics.BigInteger.Pow(10000, q);
+        // The largest y with y^q <= n^p * (10^4)^q. Exact unsigned arithmetic on 32-bit limbs: the client's Mono has no
+        // System.Numerics, so BigInteger cannot be used here.
+        uint[] target = Multiply(Power((ulong)n, p), Power(10000UL, q));
         long lo = 0, hi = 10000L * n + 1;
         while (lo < hi)
         {
             long mid = lo + (hi - lo + 1) / 2;
-            if (System.Numerics.BigInteger.Pow(mid, q) <= target) lo = mid; else hi = mid - 1;
+            if (Compare(Power((ulong)mid, q), target) <= 0) lo = mid; else hi = mid - 1;
         }
         return lo;
+    }
+
+    // Little-endian base-2^32 limbs, no leading zero limbs except the single limb of zero.
+    private static uint[] Limbs(ulong value) => (value >> 32) == 0 ? new[] { (uint)value } : new[] { (uint)value, (uint)(value >> 32) };
+
+    private static uint[] Power(ulong value, int exponent)
+    {
+        uint[] result = { 1 }, square = Limbs(value);
+        for (int e = exponent; e > 0; e >>= 1)
+        {
+            if ((e & 1) != 0) result = Multiply(result, square);
+            if (e > 1) square = Multiply(square, square);
+        }
+        return result;
+    }
+
+    private static uint[] Multiply(uint[] a, uint[] b)
+    {
+        var product = new uint[a.Length + b.Length];
+        for (int i = 0; i < a.Length; i++)
+        {
+            ulong carry = 0;
+            for (int j = 0; j < b.Length; j++)
+            {
+                ulong t = (ulong)a[i] * b[j] + product[i + j] + carry;
+                product[i + j] = (uint)t;
+                carry = t >> 32;
+            }
+            product[i + b.Length] = (uint)carry;
+        }
+        int length = product.Length;
+        while (length > 1 && product[length - 1] == 0) length--;
+        if (length == product.Length) return product;
+        var trimmed = new uint[length];
+        Array.Copy(product, trimmed, length);
+        return trimmed;
+    }
+
+    private static int Compare(uint[] a, uint[] b)
+    {
+        if (a.Length != b.Length) return a.Length < b.Length ? -1 : 1;
+        for (int i = a.Length - 1; i >= 0; i--)
+            if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
+        return 0;
     }
 
     private static int Gcd(int a, int b)

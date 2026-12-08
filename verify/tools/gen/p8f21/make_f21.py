@@ -83,8 +83,9 @@ B.append(boss(41, "alda", "Alda Petrik", "Alda_Petrik", 3, "1", "midrange", [
     replacements={"Secret Plan": "Animal Companion"},
     why="Secret Plan (it Discovers a Secret for the boss; this row generates none) by Animal Companion.",
     notes=[("power", "Running Wild (2) draws a random minion of the boss's deck (its own deck, which the boss knows); if it is a Beast, "
-                     "a second copy of that card goes to its hand (while the hand has room). Offered while its hand has room and its deck "
-                     "is not empty (both counts are public).")]))
+                     "a second copy of that card goes to its hand (while the hand has room). It needs hand room, as retail has "
+                     "it (HearthstoneJSON 36393: REQ_HAND_NOT_FULL); the boss's AI presses it only while its deck is not empty "
+                     "(a public count).")]))
 B.append(boss(42, "rhogi", "Sandshaper Rhogi", "Sandshaper_Rhogi", 2, "2", "midrange", [
     ("Dust Devil", 2), ("Lightning Bolt", 2), ("Ancestral Knowledge", 2), ("Crushing Hand", 2), ("EVIL Totem", 2), ("Maelstrom Portal", 2),
     ("Sandstorm Elemental", 2), ("Stormforged Axe", 1), ("Drakkari Defender", 1), ("Elemental Destruction", 2), ("Mana Tide Totem", 2),
@@ -96,10 +97,14 @@ B.append(boss(42, "rhogi", "Sandshaper Rhogi", "Sandshaper_Rhogi", 2, "2", "midr
     replacements={"EVIL Totem": "Flametongue Totem", "Livewire Lance": "Fiery War Axe", "Murmy": "Bluegill Warrior"},
     why="EVIL Totem by Flametongue Totem (a 2-Cost Shaman Totem), Livewire Lance by Fiery War Axe (a 2-Cost weapon of the same Attack) "
         "and Murmy (Heroic list) by Bluegill Warrior.",
-    notes=[("power", "Sand Shapin' (3) shuffles a plain copy of an enemy minion's card (the board is public; never a run shrine) into the "
-                     "boss's deck as a public shuffle, marked \"Summon when Drawn\" (ULDA_BOSS_42e). When the boss draws it, it is summoned "
+    notes=[("power", "Sand Shapin' (3) shuffles a plain copy of an enemy minion's card (the board is public) into the boss's "
+                     'deck as a public shuffle, marked "Summon when Drawn" (ULDA_BOSS_42e). When the boss draws it, it is '
+                     "summoned "
                      "from its hand while the board has room and the boss draws a card (the Casts When Drawn rule, as family 04's Shadow "
-                     "of Death); with a full board it stays in hand as a playable card. Offered while the deck has room."),
+                     "of Death); with a full board it stays in hand as a playable card. Any enemy minion is a target, as retail"
+                     " has it (HearthstoneJSON 36393), a run shrine too, which is never copied: the use then does nothing, as "
+                     "with a full deck; the boss's AI presses it only while the deck has room and never aims it at a run "
+                     "shrine."),
            ("power", "The client's Sand Rush Player Enchantment (ULDA_BOSS_42e2), Sandy Speed (ULDA_BOSS_42e3, \"Has Rush\") and the Sand "
                      "Shapin Dummy (ULDA_BOSS_42d) are client script holders the text does not name; the summoned copy gets no Rush.")]))
 B.append(boss(43, "jolene", "Jolene Knottley", "Jolene_Knottley", 2, "4", "control", [
@@ -118,7 +123,9 @@ B.append(boss(43, "jolene", "Jolene Knottley", "Jolene_Knottley", 2, "4", "contr
     notes=[("power", "Spoil the Ending (2) puts into the boss's hand a new copy of the card of a random spell in the run player's hand (the "
                      "card, Mind Vision's rule, not its enchantments), Spoiled: it costs (2) less (ULDA_BOSS_43e1). The boss learns exactly "
                      "that card (the copy in its own hand); nothing links the copy to the run player's hand card, whose hand stays masked in "
-                     "the boss's fair view. Offered while the run player holds a card and the boss's hand has room (both counts are public); "
+                     "the boss's fair view. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the "
+                     "boss's AI presses it while the run player holds a card and the boss's hand has room (both counts are "
+                     "public); "
                      "with no spell in that hand it does nothing (the boss cannot know beforehand).")]))
 B.append(boss(45, "belloc", "Belloc Brightblade", "Belloc_Brightblade", 4, "3", "midrange", [
     ("Brazen Zealot", 2), ("Crystalsmith Kangor", 1), ("Sandwasp Queen", 2), ("Salhet's Pride", 2), ("Seal of Champions", 2),
@@ -164,8 +171,10 @@ B.append(boss(47, "jar", "Totally Normal Jar", "Totally_Normal_Jar", 4, "2", "mi
     why="Expired Merchant by Possessed Villager, Kobold Sandtrooper by Leper Gnome (the same Deathrattle, 2 damage) and the five Desert "
         "Obelisks by Nerubian Eggs (of the boss's Heroic list: a cheap body that pays off later).",
     notes=[("deck", "The wiki's level-4 table sums to 26 cards (five Desert Obelisks); the five Obelisks are kept."),
-           ("power", "What's in the Jar? (2) summons for the boss a copy of any minion (the board is public; never a run shrine, which no "
-                     "copy may duplicate), its stats set to 1/1 (ULDA_BOSS_47e); it needs a free slot.")]))
+           ("power", "What's in the Jar? (2) summons for the boss a copy of any minion (the board is public), its stats set to "
+                     "1/1 (ULDA_BOSS_47e). Any minion is a target, as retail has it (HearthstoneJSON 36393: no slot "
+                     "requirement), a run shrine too, which no copy may duplicate: the use then does nothing, as on a full "
+                     "board; the boss's AI presses it only while its board has room and never aims it at a run shrine.")]))
 B.append(boss(48, "ilza", "Ilza Grimdrum", "Ilza_Grimdrum", 4, "2", "midrange", [
     ("Devastate", 2), ("Cruel Taskmaster", 2), ("Execute", 2), ("Frightened Flunky", 2), ("Bloodsworn Mercenary", 2), ("Fiery War Axe", 2),
     ("Mountainfire Armor", 2), ("Arathi Weaponsmith", 2), ("Brawl", 1), ("Injured Tol'vir", 2), ("Injured Blademaster", 1), ("Wolfrider", 2),
@@ -249,7 +258,8 @@ B.append(boss(53, "maru", "Taskmaster Maru", "Taskmaster_Maru", 1, "2", "tempo",
     why="Sahket Sapper by SI:7 Agent (of the boss's Heroic list).",
     notes=[("deck", "The page gives a 25-card Normal list without a level note: the 25-card shape of levels 3-4 (tombs_tiers shape 2)."),
            ("power", "E.V.I.L. Conscription (1) adds a random Lackey (the engine's Lackey pool: the seven Lackeys, scripted ones only, "
-                     "behind the run's generation filter) to the boss's hand; offered while its hand has room.")]))
+                     "behind the run's generation filter) to the boss's hand. It is legal as retail has it (HearthstoneJSON "
+                     "36393: no play requirement); the boss's AI presses it while its hand has room.")]))
 B.append(boss(54, "janak", "Janak", "Janak", 3, "2", "aggro", [
     ("Improve Morale", 2), ("Battle Rage", 1), ("Bloodsworn Mercenary", 2), ("Fierce Monkey", 2), ("Kobold Barbarian", 2), ("Livewire Lance", 2),
     ("Val'kyr Soulclaimer", 2), ("Axe Flinger", 1), ("Bloodhoof Brave", 1), ("Crush", 2), ("EVIL Cable Rat", 2), ("Hench-Clan Hogsteed", 2),
@@ -273,7 +283,8 @@ B.append(boss(55, "murlocs", "Water-Toting Murlocs", "Water-Toting_Murlocs", 2, 
     why="Murmy by Bluegill Warrior (a Murloc, as family 19's Herring) and Fishflinger by Murloc Tidehunter (a 2-Cost Murloc).",
     notes=[("deck", "The page's table has no \"Total cards\" column, but its shape is the \"10; 15\" table of possible cards (ten Normal, "
                     "eight Heroic): levels 1-2."),
-           ("power", "Fish Food (1) restores 2 Health to every Murloc of either board (\"all Murlocs\" names no side); offered while a "
+           ("power", 'Fish Food (1) restores 2 Health to every Murloc of either board ("all Murlocs" names no side). It is '
+                     "legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while a "
                      "Murloc is on either board.")]))
 B.append(boss(56, "frog", "Sand Puffer Frog", "Sand_Puffer_Frog", 1, "1", "aggro", [
     "Sludge Slurper", "Sandstorm Elemental", "Feral Gibberer", "Helpless Hatchling", "Murmy", "EVIL Cable Rat", "Huge Toad", "Jeweled Scarab",

@@ -26,11 +26,14 @@ namespace SabberStoneCore.Actions
 		// One allocation table for every encounter family: a family that needs a counter adds a constant here (32636-32659; family NN's
 		// reserved number is 32635 + NN: taken 32637 by family 02, 32641 by family 06, 32643 by family 08, 32644 by family 09,
 		// 32645 by family 10, 32646 by family 11, 32652 by family 17, 32653 by family 18, 32657 by family 22 and 32659 by family 24;
-		// families 12-16, 19-21 and 23 took none; step 9 reserves 32638-32640, free since families 03-05 took none: 32638
-		// ULDA_111 Hearthstone's escape, 32639 GILA_911 Rewind's restart, 32640 spare for the restart family),
+		// 32658 by family 23 (the Final Challenge's opening passives, EncounterRules.HeroCards.cs); families 12-16 and 19-21 took none; step 9 reserves 32638-32640, free since families 03-05 took none: 32638
+		// ULDA_111 Hearthstone's escape, 32639 GILA_911 Rewind's restart, 32640 spare for the restart family; the retail Heist
+		// (Bob's tavern, Commander Bolan's quests, DALA_740 Wondrous Wisdomball) takes 32654-32656 and 32642, 32647-32651, the
+		// numbers of families that took none),
 		// never a number in its own file, so two families cannot collide. 32660-32699 are the global rules'
 		// (DungeonRunGlobalRules: 32660-32662 taken by family 05 and the wave 2 integration, 32680 by family 06, whose
-		// rule-state tags are 32680-32699).
+		// rule-state tags are 32680-32699), but for 32663-32666, taken by the retail Tombs phase and relay rules
+		// (EncounterRules.F24.cs: PhaseDamage, TurnFirstId, RelayPending, RelayLoss).
 		// All of them are private: NativeMatch never sends them (IsPrivateTag joins NativeMatch.IsDecisionInternalTag).
 		/// <summary>On the boss's controller: the index of its current form (<see cref="RunEncounter.BossForms"/>).</summary>
 		public const GameTag FormIndex = (GameTag)32630;
@@ -64,7 +67,7 @@ namespace SabberStoneCore.Actions
 		public const GameTag TagTeamBench = (GameTag)32643;
 		/// <summary>
 		/// On a controller: the special-room rules it plays by, as bits (EncounterRules.RoomEntered, RoomNoDraw, RoomNoPlay).
-		/// Family 09 (Tad and the Treasure Vault hold no cards, A. F. Kay is idle; rules in EncounterRules.F09.cs).
+		/// Family 09 (Tad and the Treasure Vault hold no cards; rules in EncounterRules.F09.cs).
 		/// </summary>
 		public const GameTag RoomRules = (GameTag)32644;
 		/// <summary>
@@ -87,6 +90,36 @@ namespace SabberStoneCore.Actions
 		/// owner's hero is prevented. Family 18 (rules in EncounterRules.F18.cs: <see cref="PreventsSelfDamage"/>).
 		/// </summary>
 		public const GameTag SelfDamageImmune = (GameTag)32653;
+		/// <summary>
+		/// The retail Heist, Bob's tavern (EncounterRules.Tavern.cs): on a tavern board minion (and on a Kindle or The Upper Hand
+		/// offer), the run deck slot it stands for plus one (<see cref="RunHelpers.TavernSlot"/>).
+		/// </summary>
+		public const GameTag TavernSlotTag = (GameTag)32654;
+		/// <summary>
+		/// The retail Heist, Commander Bolan (EncounterRules.F18.cs): on a minion a quest summoned, the quest's index in
+		/// <see cref="RunHeist.Quests"/> plus one.
+		/// </summary>
+		public const GameTag QuestOf = (GameTag)32655;
+		/// <summary>On a quest's enchantment on the run player: Bolan's turn the quest was given (1 or more).</summary>
+		public const GameTag QuestStart = (GameTag)32642;
+		/// <summary>On a quest's enchantment: one bit per <see cref="RunQuest.KillAll"/> card that was summoned at least once.</summary>
+		public const GameTag QuestSummoned = (GameTag)32647;
+		/// <summary>On a quest's enchantment: the escort's entity id once it landed (0 before).</summary>
+		public const GameTag QuestEscort = (GameTag)32648;
+		/// <summary>On a quest's enchantment: Bolan's turn the escort landed (0 before).</summary>
+		public const GameTag QuestEscortTurn = (GameTag)32649;
+		/// <summary>On a quest's enchantment: 1 while the escort waits for room on the run player's board (O6, owner 2026-12-06).</summary>
+		public const GameTag QuestEscortPending = (GameTag)32650;
+		/// <summary>
+		/// On a quest's enchantment: Bolan-side summons that wait for room on Bolan's board (O6 revised, owner 2026-12-06), three
+		/// bits per step of the quest's schedule (bits 3i..3i+2: how many of step i's summons wait).
+		/// </summary>
+		public const GameTag QuestBossPending = (GameTag)32651;
+		/// <summary>
+		/// DALA_740 Wondrous Wisdomball (DungeonRunHeistPassives): on its player enchantment, the game turn its last effect fired
+		/// (at most one per turn).
+		/// </summary>
+		public const GameTag WisdomTurn = (GameTag)32656;
 		/// <summary>
 		/// A Beautiful Oasis's Mirage (family 22; rules in DungeonRunEncounters.TombsD): on the boss's hero power, the illusion's public
 		/// hand position (1-based); on the illusion card, its twin's entity id times four, plus two, plus one when it is the added copy.
@@ -117,6 +150,17 @@ namespace SabberStoneCore.Actions
 		/// DungeonRunEncounters.TombSummonsPerTurn; the first of family 06's rule-state tags 32680-32699).
 		/// </summary>
 		public const GameTag RuleTombSummons = (GameTag)32680;
+		/// <summary>
+		/// The retail Plague Lord phases (<see cref="RunForm.HoldOnSet"/>): on the boss's controller, 1 once its hero took damage or
+		/// lost Health since the forms were last resolved (a Health "set" leaves it 0, so the phase holds).
+		/// </summary>
+		public const GameTag PhaseDamage = (GameTag)32663;
+		/// <summary>On the game (a <see cref="RunForm.HoldOnSet"/> encounter only): the first entity id of the current turn.</summary>
+		public const GameTag TurnFirstId = (GameTag)32664;
+		/// <summary>On the run player's controller (<see cref="RunMatchPlan.RelayChoice"/>): 1 while its dead relay hero waits for the choice.</summary>
+		public const GameTag RelayPending = (GameTag)32665;
+		/// <summary>On the run player's controller: 1 when its hero's fatal damage came from a <see cref="RunMatchPlan.RelayLossSources"/> card.</summary>
+		public const GameTag RelayLoss = (GameTag)32666;
 		/// <summary>First tag of the global rules' range (DungeonRunGlobalRules: one mark per attached rule copy).</summary>
 		public const int RuleTagsFrom = 32660, RuleTagsTo = 32699;
 
@@ -164,16 +208,22 @@ namespace SabberStoneCore.Actions
 		}
 
 		/// <summary>
-		/// Game.MainStart, right after the turn-start draw and before the death and aura pass: the current player's rule-cast
+		/// Game.MainStart, right after the turn-start draw and before the death and aura pass: the encounter boss's rule-cast
 		/// power (DungeonRunEncounters.AutoCast; the wiki's auto-cast is "the boss's first action each turn", after the
-		/// start-of-turn triggered effects) is used, so a card drawn this turn counts (For The Light! buffs it). Only a started
-		/// power (<see cref="PowerActive"/>) of a living hero; one dictionary lookup in every other game.
+		/// start-of-turn triggered effects) is used, so a card drawn this turn counts (For The Light! buffs it). Only for the
+		/// encounter boss (DungeonRunEncounters.IsEncounterBoss: any other holder, the run player after ULDA_306 Stolen Titan
+		/// Secrets, only clicks the power) and a started power (<see cref="PowerActive"/>) of a living hero; one dictionary
+		/// lookup in every other game.
 		/// </summary>
 		internal static void AfterTurnStartDraw(Game game)
 		{
+			OfferOpeningPassives(game);
+			OfferRelay(game); // the retail Tombs finale: a dead relay hero's replacement is chosen at the run player's turn start
+			QuestTurnStart(game); // the retail Heist: Commander Bolan's quests summon at the start of his turn (EncounterRules.F18.cs)
 			Controller c = game.CurrentPlayer;
 			HeroPower power = c?.Hero?.HeroPower;
 			if (power == null || power[PowerActive] == 0 || game.State == State.COMPLETE || c.Hero.ToBeDestroyed) return;
+			if (!DungeonRunEncounters.IsEncounterBoss(c)) return;
 			Tasks.ISimpleTask cast = DungeonRunEncounters.Find(power.Card.Id)?.AfterDraw;
 			if (cast == null) return;
 			game.TaskQueue.Execute(cast, c, power, null, historyTrigger: true);
@@ -277,12 +327,17 @@ namespace SabberStoneCore.Actions
 			// Step 9 (EncounterRules.S9.cs): a fight an escape or a restart ended keeps its dead heroes (no form, rat or relay
 			// takes over); after the forms and the relay, a dead run hero may restart the game (GILA_911 Rewind).
 			if (game == null || game.State == State.COMPLETE || EndedByScript(game)) return;
+			ResolveQuests(game); // the retail Heist: Commander Bolan's quests complete or fail (EncounterRules.F18.cs)
 			RunEncounter enc = Of(game);
 			if (enc != null)
 			{
 				ResolveUnderbellyRats(game); // family 15, The Rat King: a living Underbelly Rat replaces a dead hero (EncounterRules.F15.cs)
 				if (enc.BossForms.Count > 1) ResolveBoss(game, enc);
-				if (enc.PlayerRelay.Count > 0) ResolveRelay(game, enc);
+				if (enc.PlayerRelay.Count > 0)
+				{
+					if (enc.RelayChoice) ResolveRelayChoice(game, enc); // the retail Tombs finale (EncounterRules.F24.cs)
+					else ResolveRelay(game, enc);
+				}
 			}
 			ResolveRewind(game);
 		}
@@ -297,10 +352,17 @@ namespace SabberStoneCore.Actions
 				RunForm form = enc.BossForms[next];
 				Hero hero = boss.Hero;
 				bool dead = hero.ToBeDestroyed || hero.Health <= 0;
-				if (form.HealthAtMost > 0 && !dead && hero.Health <= form.HealthAtMost) { SwapForm(boss, next); continue; }
+				if (form.HealthAtMost > 0 && !dead && hero.Health <= form.HealthAtMost)
+				{
+					// The retail Plague Lords: a Health "set" keeps the phase until the boss is next damaged (W Plague_Lords).
+					if (form.HoldOnSet && boss[PhaseDamage] == 0) break;
+					SwapForm(boss, next, byThreshold: true);
+					continue;
+				}
 				if (form.OnDeath && dead) SwapForm(boss, next);
 				break;
 			}
+			if (enc.HoldsOnSet && boss[PhaseDamage] != 0) boss[PhaseDamage] = 0;
 		}
 
 		/// <summary>
@@ -309,9 +371,10 @@ namespace SabberStoneCore.Actions
 		/// hero entity (Controller.AddHeroAndPower: the old hero and power go to the set-aside zone; weapon and Armor stay); a
 		/// form without one keeps the hero and replaces only the power. Health: a "healthAtMost" form with keepExcess keeps the
 		/// remaining Health (the new hero's maximum is the form's Health); every other form starts at its full Health. Then the
-		/// new power's trigger and aura start, and a form with a deck replaces the boss's deck (<see cref="ReplaceDeck"/>).
+		/// new power's trigger and aura start, and a form with a deck replaces the boss's deck (<see cref="ReplaceDeck"/>; the retail
+		/// phase rules of <see cref="EnterFormDeck"/>: <paramref name="byThreshold"/> draws the form's extras).
 		/// </summary>
-		public static void SwapForm(Controller boss, int index)
+		public static void SwapForm(Controller boss, int index, bool byThreshold = false)
 		{
 			Game game = boss.Game;
 			RunEncounter enc = Of(game);
@@ -349,8 +412,9 @@ namespace SabberStoneCore.Actions
 			boss.PlayState = PlayState.PLAYING;
 			boss[FormIndex] = index;
 			boss[FormChanges] = boss[FormChanges] + 1;
+			if (form.PowerCost.HasValue) boss.Hero.HeroPower.Cost = form.PowerCost.Value;
 			ActivatePower(boss.Hero.HeroPower);
-			if (form.Deck != null) ReplaceDeck(boss, form.Deck, form.Draw);
+			if (form.Deck != null) EnterFormDeck(boss, form, byThreshold);
 		}
 
 		// PlayCard.PlayHeroCore's aura rebinding for a hero that changed outside a hero card play.
@@ -369,9 +433,10 @@ namespace SabberStoneCore.Actions
 		/// <summary>
 		/// Replaces <paramref name="c"/>'s deck: the cards left go to the set-aside zone, <paramref name="cards"/> are created in
 		/// the deck and shuffled with the game RNG, a deck fact tells the owner's own-deck ledger its new list
-		/// (<see cref="DeckReplaced"/>), and <paramref name="draw"/> cards are drawn.
+		/// (<see cref="DeckReplaced"/>), and <paramref name="draw"/> cards are drawn. <paramref name="top"/> (a retail phase's extras)
+		/// are put on top after the shuffle, the first of them topmost, so the first draws take them.
 		/// </summary>
-		public static void ReplaceDeck(Controller c, IReadOnlyList<Card> cards, int draw)
+		public static void ReplaceDeck(Controller c, IReadOnlyList<Card> cards, int draw, IReadOnlyList<Card> top = null)
 		{
 			foreach (IPlayable card in c.DeckZone.ToArray()) c.SetasideZone.Add(c.DeckZone.Remove(card));
 			foreach (Card card in cards)
@@ -380,7 +445,14 @@ namespace SabberStoneCore.Actions
 				Entity.FromCard(c, card, zone: c.DeckZone);
 			}
 			c.DeckZone.Shuffle();
-			DeckReplaced(c, cards.Select(card => card.Id));
+			int onTop = 0;
+			for (int i = (top?.Count ?? 0) - 1; i >= 0; i--)
+			{
+				if (c.DeckZone.IsFull) break;
+				Entity.FromCard(c, top[i], zone: c.DeckZone);
+				onTop++;
+			}
+			DeckReplaced(c, cards.Select(card => card.Id).Concat(top == null ? Enumerable.Empty<string>() : top.Skip(top.Count - onTop).Select(card => card.Id)));
 			for (int i = 0; i < draw && !c.DeckZone.IsEmpty; i++) Generic.Draw(c);
 		}
 
@@ -445,7 +517,16 @@ namespace SabberStoneCore.Actions
 		internal static void ApplyCarried(Game game, int bossForm, int bossDamage, int playerDamage)
 		{
 			if (bossForm > 0) game.Player2[FormIndex] = bossForm;
-			if (bossDamage > 0) game.Player2.Hero.Damage = Math.Min(bossDamage, game.Player2.Hero.BaseHealth - 1);
+			if (bossDamage > 0)
+			{
+				int banked = Math.Min(bossDamage, game.Player2.Hero.BaseHealth - 1);
+				game.Player2.Hero.Damage = banked;
+				// The retail Tombs' plague-lord-damage run counter counts the banked damage (reading R7; a tally only while counted).
+				if (banked > 0 && RunCounters.IsPlagueLordHero(game.Player2.Hero.Card))
+					RunCounters.Note(game.Player1, RunCounters.Stat.PlagueLordBanked, banked);
+			}
+			// The retail Plague Lords (reading R7): banked damage is damage in the fight and can change the phase, with extras.
+			if (bossDamage > 0 && Of(game)?.HoldsOnSet == true) game.Player2[PhaseDamage] = 1;
 			if (playerDamage > 0) game.Player1.Hero.Damage = Math.Min(playerDamage, game.Player1.Hero.BaseHealth - 1);
 		}
 
@@ -484,8 +565,9 @@ namespace SabberStoneCore.Actions
 		{
 			if (game == null) return null;
 			Controller player = game.Player1, boss = game.Player2;
+			// A relay choice's offered hero cards (RelayPending on the entity, the retail Tombs finale) were never a hero of the fight.
 			var heroes = game.IdEntityDic.Values.OfType<Hero>().Where(h => h.Controller == player
-					&& (ReferenceEquals(player.Hero, h) || h.Zone == player.SetasideZone))
+					&& (ReferenceEquals(player.Hero, h) || h.Zone == player.SetasideZone && h[RelayPending] == 0))
 				.OrderBy(h => h.Id).Select(h => h.Card.Id).ToList();
 			// Step 9: an escape or a restart leaves the boss alive with the Health it has (its hero leaves the table without dying).
 			bool bossDead = !EndedByScript(game) && (boss.Hero.ToBeDestroyed || boss.Hero.Health <= 0);
@@ -513,5 +595,11 @@ namespace SabberStoneCore.Model
 
 		/// <summary>The encounter rules of this match (GameConfig.Encounter), or null outside an encounter match.</summary>
 		public RunEncounter EncounterOrNull => _gameConfig?.Encounter;
+
+		/// <summary>The retail Heist's match rules of this match (GameConfig.Heist), or null.</summary>
+		public RunHeist HeistOrNull => _gameConfig?.Heist;
+
+		/// <summary>The PlayerId of this run match's encounter boss (GameConfig.RunBossPlayerId), 0 outside a run match.</summary>
+		public int RunBossPlayerId => _gameConfig?.RunBossPlayerId ?? 0;
 	}
 }

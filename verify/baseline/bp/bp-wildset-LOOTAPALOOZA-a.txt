@@ -1,0 +1,166 @@
+G g=0 seed=9300000 decks=0,1 p1=HERO_08 p2=HERO_08 result=p1 turns=29 decisions=112 fallbacks=0 snapshots=0
+G g=1 seed=9300001 decks=2,3 p1=HERO_08 p2=HERO_08 result=p1 turns=25 decisions=88 fallbacks=0 snapshots=1
+G g=2 seed=9300002 decks=4,5 p1=HERO_08 p2=HERO_08 result=p1 turns=23 decisions=94 fallbacks=0 snapshots=3
+G g=3 seed=9300003 decks=6,7 p1=HERO_04 p2=HERO_04 result=p2 turns=18 decisions=76 fallbacks=0 snapshots=0
+G g=4 seed=9300004 decks=8,9 p1=HERO_04 p2=HERO_04 result=p2 turns=34 decisions=157 fallbacks=0 snapshots=0
+G g=5 seed=9300005 decks=10,11 p1=HERO_04 p2=HERO_04 result=p1 turns=25 decisions=124 fallbacks=0 snapshots=0
+G g=6 seed=9300006 decks=12,13 p1=HERO_09 p2=HERO_09 result=p2 turns=42 decisions=146 fallbacks=0 snapshots=0
+G g=7 seed=9300007 decks=14,15 p1=HERO_09 p2=HERO_09 result=p2 turns=31 decisions=157 fallbacks=0 snapshots=0
+G g=8 seed=9300008 decks=16,17 p1=HERO_09 p2=HERO_09 result=p1 turns=21 decisions=67 fallbacks=0 snapshots=0
+G g=9 seed=9300009 decks=18,19 p1=HERO_01 p2=HERO_01 result=p1 turns=15 decisions=56 fallbacks=0 snapshots=0
+G g=10 seed=9300010 decks=20,21 p1=HERO_01 p2=HERO_01 result=p2 turns=16 decisions=48 fallbacks=0 snapshots=0
+G g=11 seed=9300011 decks=22,23 p1=HERO_01 p2=HERO_01 result=p1 turns=19 decisions=67 fallbacks=0 snapshots=0
+G g=12 seed=9300012 decks=24,25 p1=HERO_01 p2=HERO_06 result=p2 turns=24 decisions=112 fallbacks=0 snapshots=2
+G g=13 seed=9300013 decks=26,27 p1=HERO_06 p2=HERO_06 result=p2 turns=22 decisions=78 fallbacks=0 snapshots=2
+G g=14 seed=9300014 decks=28,29 p1=HERO_06 p2=HERO_06 result=p1 turns=21 decisions=96 fallbacks=0 snapshots=4
+G g=15 seed=9300015 decks=30,31 p1=HERO_06 p2=HERO_05 result=p2 turns=16 decisions=73 fallbacks=0 snapshots=0
+G g=16 seed=9300016 decks=32,33 p1=HERO_05 p2=HERO_05 result=p2 turns=12 decisions=38 fallbacks=0 snapshots=0
+G g=17 seed=9300017 decks=34,35 p1=HERO_05 p2=HERO_05 result=p1 turns=15 decisions=48 fallbacks=0 snapshots=0
+G g=18 seed=9300018 decks=36,37 p1=HERO_05 p2=HERO_03 result=p1 turns=17 decisions=60 fallbacks=0 snapshots=0
+G g=19 seed=9300019 decks=38,39 p1=HERO_03 p2=HERO_03 result=p1 turns=13 decisions=50 fallbacks=0 snapshots=0
+G g=20 seed=9300020 decks=40,41 p1=HERO_03 p2=HERO_03 result=p1 turns=21 decisions=97 fallbacks=0 snapshots=0
+G g=21 seed=9300021 decks=42,43 p1=HERO_03 p2=HERO_02 result=p1 turns=17 decisions=74 fallbacks=0 snapshots=2
+G g=22 seed=9300022 decks=44,45 p1=HERO_02 p2=HERO_02 result=p2 turns=26 decisions=124 fallbacks=0 snapshots=3
+G g=23 seed=9300023 decks=46,47 p1=HERO_02 p2=HERO_02 result=p2 turns=20 decisions=102 fallbacks=0 snapshots=5
+G g=24 seed=9300024 decks=48,49 p1=HERO_02 p2=HERO_07 result=p1 turns=25 decisions=117 fallbacks=0 snapshots=3
+G g=25 seed=9300025 decks=50,51 p1=HERO_07 p2=HERO_07 result=p2 turns=32 decisions=122 fallbacks=0 snapshots=0
+G g=26 seed=9300026 decks=52,53 p1=HERO_07 p2=HERO_07 result=p1 turns=11 decisions=40 fallbacks=0 snapshots=0
+G g=27 seed=9300027 decks=54,55 p1=HERO_07 p2=HERO_10 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=28 seed=9300028 decks=56,57 p1=HERO_10 p2=HERO_11 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=29 seed=9300029 decks=58,filler p1=HERO_11 p2=HERO_02 result=p1 turns=15 decisions=63 fallbacks=0 snapshots=0
+C card=LOOT_008 decks=4 drawn=4 played=6
+C card=LOOT_013 decks=4 drawn=2 played=3
+C card=LOOT_014 decks=4 drawn=4 played=7
+C card=LOOT_017 decks=4 drawn=4 played=5
+C card=LOOT_018 decks=4 drawn=4 played=5
+C card=LOOT_026 decks=4 drawn=4 played=4
+C card=LOOT_033 decks=4 drawn=3 played=4
+C card=LOOT_041 decks=4 drawn=2 played=2
+C card=LOOT_043 decks=4 drawn=3 played=4
+C card=LOOT_044 decks=4 drawn=3 played=2
+C card=LOOT_047 decks=4 drawn=3 played=3
+C card=LOOT_048 decks=4 drawn=4 played=5
+C card=LOOT_051 decks=4 drawn=2 played=3
+C card=LOOT_054 decks=4 drawn=4 played=4
+C card=LOOT_056 decks=4 drawn=1 played=1
+C card=LOOT_060 decks=4 drawn=4 played=5
+C card=LOOT_062 decks=4 drawn=2 played=4
+C card=LOOT_064 decks=4 drawn=2 played=1
+C card=LOOT_069 decks=4 drawn=2 played=4
+C card=LOOT_077 decks=4 drawn=1 played=1
+C card=LOOT_078 decks=4 drawn=3 played=4
+C card=LOOT_079 decks=4 drawn=2 played=2
+C card=LOOT_080 decks=4 drawn=1 played=1
+C card=LOOT_085 decks=4 drawn=2 played=0
+C card=LOOT_088 decks=4 drawn=4 played=6
+C card=LOOT_091 decks=4 drawn=2 played=4
+C card=LOOT_093 decks=4 drawn=3 played=3
+C card=LOOT_101 decks=4 drawn=4 played=6
+C card=LOOT_103 decks=4 drawn=4 played=5
+C card=LOOT_104 decks=4 drawn=4 played=7
+C card=LOOT_106 decks=4 drawn=4 played=2
+C card=LOOT_108 decks=4 drawn=2 played=1
+C card=LOOT_111 decks=4 drawn=3 played=2
+C card=LOOT_117 decks=4 drawn=4 played=6
+C card=LOOT_118 decks=4 drawn=1 played=0
+C card=LOOT_122 decks=4 drawn=1 played=2
+C card=LOOT_124 decks=4 drawn=2 played=2
+C card=LOOT_125 decks=4 drawn=4 played=3
+C card=LOOT_130 decks=4 drawn=3 played=1
+C card=LOOT_131 decks=4 drawn=4 played=5
+C card=LOOT_132 decks=4 drawn=3 played=4
+C card=LOOT_134 decks=4 drawn=3 played=5
+C card=LOOT_136 decks=4 drawn=2 played=1
+C card=LOOT_137 decks=4 drawn=3 played=4
+C card=LOOT_144 decks=4 drawn=3 played=2
+C card=LOOT_149 decks=4 drawn=2 played=1
+C card=LOOT_150 decks=4 drawn=3 played=1
+C card=LOOT_152 decks=4 drawn=3 played=5
+C card=LOOT_153 decks=4 drawn=2 played=1
+C card=LOOT_154 decks=4 drawn=4 played=5
+C card=LOOT_161 decks=4 drawn=2 played=2
+C card=LOOT_165 decks=4 drawn=3 played=2
+C card=LOOT_167 decks=4 drawn=2 played=2
+C card=LOOT_170 decks=4 drawn=4 played=5
+C card=LOOT_172 decks=4 drawn=4 played=4
+C card=LOOT_184 decks=4 drawn=3 played=0
+C card=LOOT_187 decks=4 drawn=4 played=0
+C card=LOOT_193 decks=4 drawn=3 played=3
+C card=LOOT_203 decks=4 drawn=1 played=0
+C card=LOOT_204 decks=4 drawn=1 played=0
+C card=LOOT_209 decks=4 drawn=2 played=0
+C card=LOOT_210 decks=4 drawn=1 played=1
+C card=LOOT_211 decks=4 drawn=4 played=4
+C card=LOOT_214 decks=4 drawn=3 played=1
+C card=LOOT_216 decks=4 drawn=2 played=0
+C card=LOOT_217 decks=4 drawn=3 played=0
+C card=LOOT_218 decks=4 drawn=4 played=19
+C card=LOOT_222 decks=4 drawn=2 played=3
+C card=LOOT_231 decks=4 drawn=2 played=3
+C card=LOOT_233 decks=4 drawn=3 played=3
+C card=LOOT_258 decks=4 drawn=2 played=2
+C card=LOOT_278 decks=4 drawn=3 played=4
+C card=LOOT_285 decks=4 drawn=4 played=4
+C card=LOOT_286 decks=4 drawn=3 played=5
+C card=LOOT_291 decks=4 drawn=2 played=2
+C card=LOOT_306 decks=4 drawn=3 played=2
+C card=LOOT_309 decks=4 drawn=2 played=3
+C card=LOOT_313 decks=4 drawn=3 played=5
+C card=LOOT_314 decks=4 drawn=4 played=4
+C card=LOOT_315 decks=4 drawn=3 played=3
+C card=LOOT_329 decks=4 drawn=3 played=2
+C card=LOOT_333 decks=4 drawn=4 played=6
+C card=LOOT_344 decks=4 drawn=3 played=4
+C card=LOOT_347 decks=4 drawn=3 played=2
+C card=LOOT_351 decks=4 drawn=2 played=2
+C card=LOOT_353 decks=4 drawn=3 played=3
+C card=LOOT_357 decks=4 drawn=1 played=0
+C card=LOOT_358 decks=4 drawn=3 played=1
+C card=LOOT_363 decks=4 drawn=2 played=4
+C card=LOOT_364 decks=4 drawn=2 played=2
+C card=LOOT_365 decks=4 drawn=1 played=2
+C card=LOOT_367 decks=4 drawn=2 played=2
+C card=LOOT_368 decks=4 drawn=4 played=3
+C card=LOOT_370 decks=4 drawn=4 played=1
+C card=LOOT_373 decks=4 drawn=4 played=4
+C card=LOOT_375 decks=4 drawn=4 played=4
+C card=LOOT_380 decks=4 drawn=2 played=0
+C card=LOOT_382 decks=4 drawn=4 played=5
+C card=LOOT_383 decks=4 drawn=3 played=2
+C card=LOOT_388 decks=4 drawn=3 played=4
+C card=LOOT_389 decks=4 drawn=4 played=2
+C card=LOOT_392 decks=4 drawn=2 played=1
+C card=LOOT_394 decks=4 drawn=2 played=4
+C card=LOOT_398 decks=4 drawn=4 played=6
+C card=LOOT_410 decks=4 drawn=1 played=1
+C card=LOOT_412 decks=4 drawn=3 played=2
+C card=LOOT_413 decks=4 drawn=4 played=5
+C card=LOOT_414 decks=4 drawn=2 played=1
+C card=LOOT_415 decks=4 drawn=2 played=1
+C card=LOOT_417 decks=4 drawn=3 played=1
+C card=LOOT_420 decks=4 drawn=3 played=0
+C card=LOOT_500 decks=4 drawn=3 played=3
+C card=LOOT_503 decks=4 drawn=2 played=1
+C card=LOOT_504 decks=4 drawn=4 played=5
+C card=LOOT_506 decks=4 drawn=3 played=3
+C card=LOOT_507 decks=4 drawn=6 played=5
+C card=LOOT_511 decks=4 drawn=1 played=0
+C card=LOOT_516 decks=4 drawn=0 played=0
+C card=LOOT_517 decks=4 drawn=4 played=4
+C card=LOOT_518 decks=4 drawn=4 played=5
+C card=LOOT_519 decks=4 drawn=2 played=2
+C card=LOOT_520 decks=4 drawn=2 played=1
+C card=LOOT_521 decks=4 drawn=3 played=3
+C card=LOOT_522 decks=4 drawn=4 played=1
+C card=LOOT_526 decks=4 drawn=2 played=2
+C card=LOOT_528 decks=4 drawn=3 played=5
+C card=LOOT_529 decks=4 drawn=3 played=3
+C card=LOOT_534 decks=4 drawn=4 played=3
+C card=LOOT_535 decks=4 drawn=2 played=2
+C card=LOOT_537 decks=4 drawn=4 played=5
+C card=LOOT_538 decks=4 drawn=3 played=3
+C card=LOOT_539 decks=4 drawn=2 played=1
+C card=LOOT_540 decks=4 drawn=4 played=2
+C card=LOOT_541 decks=4 drawn=1 played=0
+C card=LOOT_542 decks=4 drawn=3 played=2
+S set=LOOTAPALOOZA cards=135 unplayed=15 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=25 snapfail=0 poolsha=8bf926d6e92cce5f2f7f1a65e793513577e49989da2e10ad33bd416460482244

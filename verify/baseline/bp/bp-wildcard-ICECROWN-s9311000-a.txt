@@ -1,0 +1,101 @@
+G g=0 seed=9311000 card=ICC_032 p1=HERO_08 p2=HERO_05 result=p2 turns=16 decisions=59 fallbacks=0 snapshots=0
+G g=1 seed=9311001 card=ICC_032 p1=HERO_04 p2=HERO_03 result=p2 turns=18 decisions=70 fallbacks=0 snapshots=0
+G g=2 seed=9311002 card=ICC_032 p1=HERO_09 p2=HERO_02 result=p2 turns=36 decisions=169 fallbacks=0 snapshots=0
+G g=3 seed=9311003 card=ICC_032 p1=HERO_01 p2=HERO_07 result=p2 turns=18 decisions=57 fallbacks=0 snapshots=0
+G g=4 seed=9311004 card=ICC_050 p1=HERO_06 p2=HERO_10 result=p1 turns=23 decisions=98 fallbacks=0 snapshots=0
+G g=5 seed=9311005 card=ICC_050 p1=HERO_06 p2=HERO_11 result=p2 turns=12 decisions=47 fallbacks=0 snapshots=0
+G g=6 seed=9311006 card=ICC_050 p1=HERO_06 p2=HERO_08 result=p2 turns=20 decisions=82 fallbacks=0 snapshots=0
+G g=7 seed=9311007 card=ICC_050 p1=HERO_06 p2=HERO_04 result=p1 turns=23 decisions=113 fallbacks=0 snapshots=0
+G g=8 seed=9311008 card=ICC_052 p1=HERO_05 p2=HERO_09 result=p1 turns=15 decisions=60 fallbacks=0 snapshots=0
+G g=9 seed=9311009 card=ICC_052 p1=HERO_05 p2=HERO_01 result=p2 turns=18 decisions=66 fallbacks=0 snapshots=0
+G g=10 seed=9311010 card=ICC_052 p1=HERO_05 p2=HERO_06 result=p2 turns=20 decisions=69 fallbacks=0 snapshots=0
+G g=11 seed=9311011 card=ICC_052 p1=HERO_05 p2=HERO_05 result=p1 turns=17 decisions=70 fallbacks=0 snapshots=0
+G g=12 seed=9311012 card=ICC_086 p1=HERO_08 p2=HERO_03 result=p2 turns=18 decisions=69 fallbacks=0 snapshots=0
+G g=13 seed=9311013 card=ICC_086 p1=HERO_08 p2=HERO_02 result=p2 turns=20 decisions=74 fallbacks=0 snapshots=0
+G g=14 seed=9311014 card=ICC_086 p1=HERO_08 p2=HERO_07 result=p1 turns=19 decisions=77 fallbacks=0 snapshots=0
+G g=15 seed=9311015 card=ICC_086 p1=HERO_08 p2=HERO_10 result=p2 turns=20 decisions=82 fallbacks=0 snapshots=0
+G g=16 seed=9311016 card=ICC_206 p1=HERO_07 p2=HERO_11 result=p2 turns=14 decisions=50 fallbacks=0 snapshots=0
+G g=17 seed=9311017 card=ICC_206 p1=HERO_07 p2=HERO_08 result=p1 turns=19 decisions=63 fallbacks=0 snapshots=0
+G g=18 seed=9311018 card=ICC_206 p1=HERO_07 p2=HERO_04 result=p2 turns=14 decisions=40 fallbacks=0 snapshots=0
+G g=19 seed=9311019 card=ICC_206 p1=HERO_07 p2=HERO_09 result=p2 turns=14 decisions=50 fallbacks=0 snapshots=0
+G g=20 seed=9311020 card=ICC_207 p1=HERO_09 p2=HERO_01 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=0
+G g=21 seed=9311021 card=ICC_207 p1=HERO_09 p2=HERO_06 result=p2 turns=20 decisions=89 fallbacks=0 snapshots=0
+G g=22 seed=9311022 card=ICC_207 p1=HERO_09 p2=HERO_05 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=23 seed=9311023 card=ICC_207 p1=HERO_09 p2=HERO_03 result=p2 turns=16 decisions=64 fallbacks=0 snapshots=0
+G g=24 seed=9311024 card=ICC_213 p1=HERO_09 p2=HERO_02 result=p1 turns=25 decisions=91 fallbacks=0 snapshots=2
+G g=25 seed=9311025 card=ICC_213 p1=HERO_09 p2=HERO_07 result=p1 turns=38 decisions=143 fallbacks=0 snapshots=2
+G g=26 seed=9311026 card=ICC_213 p1=HERO_09 p2=HERO_10 result=p1 turns=25 decisions=114 fallbacks=0 snapshots=2
+G g=27 seed=9311027 card=ICC_213 p1=HERO_09 p2=HERO_11 result=p2 turns=22 decisions=88 fallbacks=0 snapshots=2
+G g=28 seed=9311028 card=ICC_214 p1=HERO_09 p2=HERO_08 result=p2 turns=16 decisions=63 fallbacks=0 snapshots=0
+G g=29 seed=9311029 card=ICC_214 p1=HERO_09 p2=HERO_04 result=p2 turns=24 decisions=105 fallbacks=0 snapshots=0
+G g=30 seed=9311030 card=ICC_214 p1=HERO_09 p2=HERO_09 result=p1 turns=25 decisions=103 fallbacks=0 snapshots=0
+G g=31 seed=9311031 card=ICC_214 p1=HERO_09 p2=HERO_01 result=p2 turns=16 decisions=54 fallbacks=0 snapshots=0
+G g=32 seed=9311032 card=ICC_215 p1=HERO_09 p2=HERO_06 result=p2 turns=18 decisions=71 fallbacks=0 snapshots=0
+G g=33 seed=9311033 card=ICC_215 p1=HERO_09 p2=HERO_05 result=p2 turns=20 decisions=77 fallbacks=0 snapshots=0
+G g=34 seed=9311034 card=ICC_215 p1=HERO_09 p2=HERO_03 result=p1 turns=17 decisions=65 fallbacks=0 snapshots=0
+G g=35 seed=9311035 card=ICC_215 p1=HERO_09 p2=HERO_02 result=p1 turns=25 decisions=110 fallbacks=0 snapshots=0
+G g=36 seed=9311036 card=ICC_469 p1=HERO_07 p2=HERO_07 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=0
+G g=37 seed=9311037 card=ICC_469 p1=HERO_07 p2=HERO_10 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=38 seed=9311038 card=ICC_469 p1=HERO_07 p2=HERO_11 result=p2 turns=20 decisions=85 fallbacks=0 snapshots=0
+G g=39 seed=9311039 card=ICC_469 p1=HERO_07 p2=HERO_08 result=p1 turns=21 decisions=72 fallbacks=0 snapshots=0
+G g=40 seed=9311040 card=ICC_802 p1=HERO_09 p2=HERO_04 result=p2 turns=16 decisions=62 fallbacks=0 snapshots=0
+G g=41 seed=9311041 card=ICC_802 p1=HERO_09 p2=HERO_09 result=p2 turns=24 decisions=83 fallbacks=0 snapshots=0
+G g=42 seed=9311042 card=ICC_802 p1=HERO_09 p2=HERO_01 result=p1 turns=21 decisions=95 fallbacks=0 snapshots=0
+G g=43 seed=9311043 card=ICC_802 p1=HERO_09 p2=HERO_06 result=p2 turns=22 decisions=100 fallbacks=0 snapshots=0
+G g=44 seed=9311044 card=ICC_812 p1=HERO_08 p2=HERO_05 result=p2 turns=18 decisions=64 fallbacks=0 snapshots=0
+G g=45 seed=9311045 card=ICC_812 p1=HERO_04 p2=HERO_03 result=p1 turns=17 decisions=68 fallbacks=0 snapshots=1
+G g=46 seed=9311046 card=ICC_812 p1=HERO_09 p2=HERO_02 result=p1 turns=21 decisions=84 fallbacks=0 snapshots=0
+G g=47 seed=9311047 card=ICC_812 p1=HERO_01 p2=HERO_07 result=p1 turns=17 decisions=64 fallbacks=0 snapshots=0
+G g=48 seed=9311048 card=ICC_827 p1=HERO_03 p2=HERO_10 result=p1 turns=13 decisions=55 fallbacks=0 snapshots=0
+G g=49 seed=9311049 card=ICC_827 p1=HERO_03 p2=HERO_11 result=p2 turns=22 decisions=110 fallbacks=0 snapshots=0
+G g=50 seed=9311050 card=ICC_827 p1=HERO_03 p2=HERO_08 result=p1 turns=19 decisions=73 fallbacks=0 snapshots=0
+G g=51 seed=9311051 card=ICC_827 p1=HERO_03 p2=HERO_04 result=p1 turns=25 decisions=106 fallbacks=0 snapshots=0
+G g=52 seed=9311052 card=ICC_829 p1=HERO_04 p2=HERO_09 result=p1 turns=37 decisions=155 fallbacks=0 snapshots=0
+G g=53 seed=9311053 card=ICC_829 p1=HERO_04 p2=HERO_01 result=p2 turns=18 decisions=60 fallbacks=0 snapshots=0
+G g=54 seed=9311054 card=ICC_829 p1=HERO_04 p2=HERO_06 result=p2 turns=12 decisions=46 fallbacks=0 snapshots=0
+G g=55 seed=9311055 card=ICC_829 p1=HERO_04 p2=HERO_05 result=p2 turns=12 decisions=55 fallbacks=0 snapshots=0
+G g=56 seed=9311056 card=ICC_830 p1=HERO_09 p2=HERO_03 result=p1 turns=23 decisions=103 fallbacks=0 snapshots=0
+G g=57 seed=9311057 card=ICC_830 p1=HERO_09 p2=HERO_02 result=p1 turns=13 decisions=47 fallbacks=0 snapshots=0
+G g=58 seed=9311058 card=ICC_830 p1=HERO_09 p2=HERO_07 result=p2 turns=28 decisions=120 fallbacks=0 snapshots=0
+G g=59 seed=9311059 card=ICC_830 p1=HERO_09 p2=HERO_10 result=p1 turns=19 decisions=82 fallbacks=0 snapshots=0
+G g=60 seed=9311060 card=ICC_841 p1=HERO_07 p2=HERO_11 result=p1 turns=25 decisions=97 fallbacks=0 snapshots=0
+G g=61 seed=9311061 card=ICC_841 p1=HERO_07 p2=HERO_08 result=p2 turns=18 decisions=62 fallbacks=0 snapshots=0
+G g=62 seed=9311062 card=ICC_841 p1=HERO_07 p2=HERO_04 result=p1 turns=23 decisions=101 fallbacks=0 snapshots=0
+G g=63 seed=9311063 card=ICC_841 p1=HERO_07 p2=HERO_09 result=p2 turns=20 decisions=64 fallbacks=0 snapshots=0
+G g=64 seed=9311064 card=ICC_849 p1=HERO_09 p2=HERO_01 result=p1 turns=15 decisions=63 fallbacks=0 snapshots=0
+G g=65 seed=9311065 card=ICC_849 p1=HERO_09 p2=HERO_06 result=p2 turns=20 decisions=70 fallbacks=0 snapshots=0
+G g=66 seed=9311066 card=ICC_849 p1=HERO_09 p2=HERO_05 result=p2 turns=44 decisions=189 fallbacks=0 snapshots=0
+G g=67 seed=9311067 card=ICC_849 p1=HERO_09 p2=HERO_03 result=p2 turns=18 decisions=63 fallbacks=0 snapshots=0
+G g=68 seed=9311068 card=ICC_854 p1=HERO_03 p2=HERO_02 result=p1 turns=21 decisions=92 fallbacks=0 snapshots=0
+G g=69 seed=9311069 card=ICC_854 p1=HERO_02 p2=HERO_07 result=p2 turns=17 decisions=70 fallbacks=0 snapshots=0
+G g=70 seed=9311070 card=ICC_854 p1=HERO_07 p2=HERO_10 result=p1 turns=17 decisions=73 fallbacks=0 snapshots=0
+G g=71 seed=9311071 card=ICC_854 p1=HERO_10 p2=HERO_11 result=p2 turns=14 decisions=57 fallbacks=0 snapshots=0
+G g=72 seed=9311072 card=ICC_856 p1=HERO_02 p2=HERO_08 result=p2 turns=18 decisions=69 fallbacks=0 snapshots=0
+G g=73 seed=9311073 card=ICC_856 p1=HERO_07 p2=HERO_04 result=p2 turns=16 decisions=58 fallbacks=0 snapshots=0
+G g=74 seed=9311074 card=ICC_856 p1=HERO_10 p2=HERO_09 result=p2 turns=18 decisions=78 fallbacks=0 snapshots=0
+G g=75 seed=9311075 card=ICC_856 p1=HERO_11 p2=HERO_01 result=p2 turns=14 decisions=56 fallbacks=0 snapshots=0
+G g=76 seed=9311076 card=ICC_913 p1=HERO_07 p2=HERO_06 result=p2 turns=14 decisions=48 fallbacks=0 snapshots=0
+G g=77 seed=9311077 card=ICC_913 p1=HERO_10 p2=HERO_05 result=p1 turns=15 decisions=67 fallbacks=0 snapshots=0
+G g=78 seed=9311078 card=ICC_913 p1=HERO_11 p2=HERO_03 result=p1 turns=19 decisions=81 fallbacks=0 snapshots=0
+G g=79 seed=9311079 card=ICC_913 p1=HERO_08 p2=HERO_02 result=p2 turns=20 decisions=82 fallbacks=0 snapshots=0
+C card=ICC_032 decks=4 drawn=4 played=2
+C card=ICC_050 decks=4 drawn=4 played=2
+C card=ICC_052 decks=4 drawn=4 played=2
+C card=ICC_086 decks=4 drawn=4 played=0
+C card=ICC_206 decks=4 drawn=4 played=0
+C card=ICC_207 decks=4 drawn=4 played=1
+C card=ICC_213 decks=4 drawn=4 played=8
+C card=ICC_214 decks=4 drawn=4 played=4
+C card=ICC_215 decks=4 drawn=4 played=3
+C card=ICC_469 decks=4 drawn=4 played=4
+C card=ICC_802 decks=4 drawn=4 played=8
+C card=ICC_812 decks=4 drawn=4 played=2
+C card=ICC_827 decks=4 drawn=4 played=1
+C card=ICC_829 decks=4 drawn=4 played=2
+C card=ICC_830 decks=4 drawn=4 played=2
+C card=ICC_841 decks=4 drawn=4 played=0
+C card=ICC_849 decks=4 drawn=4 played=2
+C card=ICC_854 decks=4 drawn=4 played=3
+C card=ICC_856 decks=4 drawn=4 played=2
+C card=ICC_913 decks=4 drawn=4 played=7
+S set=ICECROWN cards=20 unplayed=3 games=80 faults=0 fallbacks=0 swallowed=0 snapshots=9 snapfail=0 poolsha=e0bdfd73bb817f7c3b9d74ca63e900692235b3445e2e9cd9164c7667b7e4f7cc

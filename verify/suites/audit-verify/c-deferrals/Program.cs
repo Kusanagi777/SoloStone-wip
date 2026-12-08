@@ -166,12 +166,13 @@ var mule = data.FindTreasure("ULDA_019");
 var heistScope = data.FindTreasure("DALA_716");
 
 // ---------------------------------------------------------------- T1 content
-// Step 9 (lane X) scripted ULDA_111 and GILA_911 as match ends (DungeonRunDeferrals.MatchEndIds): GILA_900p is the one id left,
-// and ULDA_111 Hearthstone is a sixth Start of Game draw (a match end, not one of the nine F15 content ids).
-Check("T1 9 F15 ids with content (ULD_003 in UldumCardsGen), 6 Start of Game draws (5 of them F15's, ULDA_111 step 9's), 1 phase-9 id and step 9's 2 match ends, in id order",
+// Step 9 (lane X) scripted ULDA_111 and GILA_911 as match ends (DungeonRunDeferrals.MatchEndIds), and the retail Monster Hunt
+// (plan 2026-12-05 Task 4) scripted GILA_900p, the last id left; ULDA_111 Hearthstone is a sixth Start of Game draw (a match
+// end, not one of the nine F15 content ids).
+Check("T1 9 F15 ids with content (ULD_003 in UldumCardsGen), 6 Start of Game draws (5 of them F15's, ULDA_111 step 9's), no phase-9 id and step 9's 2 match ends, in id order",
     f15.Length == 9 && f15.SequenceEqual(f15.OrderBy(x => x, StringComparer.Ordinal)) && sog.Length == 6 && sog.Count(f15.Contains) == 5
     && sog.Where(id => !f15.Contains(id)).SequenceEqual(new[] { "ULDA_111" })
-    && phase9.SequenceEqual(new[] { "GILA_900p" }) && DungeonRunContent.MatchEndIds.SequenceEqual(new[] { "GILA_911", "ULDA_111" }));
+    && phase9.Length == 0 && DungeonRunContent.MatchEndIds.SequenceEqual(new[] { "GILA_911", "ULDA_111" }));
 var kinds = new Dictionary<string, RunContentKind>
 {
     ["DALA_707"] = RunContentKind.ActiveTreasure, ["ULDA_013"] = RunContentKind.ActiveTreasure, ["ULDA_040"] = RunContentKind.ActiveTreasure,
@@ -602,7 +603,18 @@ string TrackingTrace(long seed)
     Check("T11 GILA_511: a deck card drawn later keeps its Cost", drawnLater.Cost == drawnLater.Card.Cost);
 }
 
-// ---------------------------------------------------------------- T12 the three phase 9 ids: one final rejection, two match ends (step 9)
+// ---------------------------------------------------------------- T12 the three phase 9 ids: two match ends (step 9) and GILA_900p
+// GILA_900p Temporal Loop, step 9's final rejection, is scripted for the retail Monster Hunt (plan 2026-12-05 Task 4): the combined
+// mode still has no treasure or power row for it and its admission row still admits no scope (Toki keeps the Mage basic power).
+{
+    var rule = DungeonRunAdmission.RuleFor("GILA_900p");
+    var v = DungeonRunAdmission.Classify(C("GILA_900p"), "GILA_900p", AdmitScope.Player, null, catalogRun: true);
+    Check("T12 GILA_900p: scripted as an encounter power (the retail Monster Hunt's Temporal Loop), no run content, no treasure row and no power row; its admission row admits no scope",
+        C("GILA_900p").Implemented && !DungeonRunContent.TryGet("GILA_900p", out _)
+        && DungeonRunEncounters.All.Any(e => e.Id == "GILA_900p" && e.Kind == EncounterCardKind.Power) && data.FindTreasure("GILA_900p") == null
+        && !data.Classes.Any(c => c.Powers.Contains("GILA_900p")) && rule != null && rule.Admit == AdmitScope.None && !v.AdmittedSome,
+        rule?.Family + " " + rule?.Lift);
+}
 foreach (string id in phase9)
 {
     var rule = DungeonRunAdmission.RuleFor(id);

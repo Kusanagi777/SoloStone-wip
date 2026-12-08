@@ -1,0 +1,4 @@
+toki case 1 acts-v4h floor 10 gila_48_infinite_toki    DRUID       g0 restart:rewind t12/100 hp 0 boss 52 d40 f0, g1 boss t15/188 hp 0 boss 54 d37 f0 -> defeat checks ok
+toki case 2 acts-v4h floor 10 gila_48_infinite_toki    PALADIN     g0 restart:rewind t8/100 hp 0 boss 53 d15 f0, g1 boss t7/192 hp 0 boss 52 d19 f0 -> defeat checks ok
+toki case 3 acts-v4h floor 10 gila_48_infinite_toki    ROGUE       g0 restart:rewind t14/100 hp 0 boss 24 d34 f0, g1 boss t12/186 hp 0 boss 48 d33 f0 -> defeat checks ok
+ends9 toki: games 6, escapes 0, restarts 3 rewind / 0 timeline, boss wins 6, turn caps 0, faults 0, fallbacks 0, failed checks 0, swallowed leaf exceptions 0

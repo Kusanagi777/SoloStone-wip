@@ -13,14 +13,16 @@ internal static partial class DungeonRunAdmission
             Reason = "a clickable Plague Lord or Tekahn hero power whose whole effect is public board and hero state the engine resolves: "
                 + "Foreboding Fate triggers a friendly minion's Deathrattle (ULDA_BOSS_37p1, Play Dead's rule), Death's Gaze deals 1 "
                 + "damage to every minion and adds Untimely Demise to the boss's own hand when one dies (ULDA_BOSS_37p3), Evoke Panic "
-                + "makes the lowest-Health minion attack a neighbor in its own row (ULDA_BOSS_38p1; offered while a row holds two "
-                + "neighbors), Systematic Betrayal rotates both rows counter-clockwise as the run player sees them and gives the minions "
+                + "makes the lowest-Health minion attack a neighbor in its own row (ULDA_BOSS_38p1), Systematic Betrayal rotates both rows counter-clockwise as the run player sees them and gives the minions "
                 + "that switched sides +1/+1 (ULDA_BOSS_38p2: family 16's EncounterRules.Rotate; a run shrine keeps its place and side), "
-                + "Ashes Anew destroys a friendly Murloc and summons a Scaly Golem (ULDA_BOSS_39p2), Awaken the Flame turns a Sanctum "
-                + "Golem into an Enflamed Golem in place (ULDA_BOSS_67p1) and Curse of Flame marks an enemy minion with a public "
+                + "Ashes Anew destroys a friendly Murloc and summons a Scaly Golem (ULDA_BOSS_39p2), Awaken the Flame (untargeted) turns a "
+                + "Sanctum Golem it finds into an Enflamed Golem in place (ULDA_BOSS_67p1) and Curse of Flame marks an enemy minion with a public "
                 + "enchantment that deals 5 damage to every character at the boss's next turn if the minion lives (ULDA_BOSS_67p2). "
-                + "Every random pick uses the game RNG and is reported; no hidden zone is read (c-enc-24 X, K, V and T checks; the "
-                + "enc24 and plague24 bosspilot modes)",
+                + "Each is legal exactly as retail's play requirements have it (HearthstoneJSON 36393), also where it would do nothing; "
+                + "the boss's AI does not press it then (DungeonRunEncounters.BossWouldUse: Systematic Betrayal only while a minion can "
+                + "rotate, Evoke Panic only while a row holds two neighbors that can fight, Awaken the Flame only with a Sanctum Golem on "
+                + "a board). Every random pick uses the game RNG and is reported; no hidden zone is read (c-enc-24 X, K, V and T checks; "
+                + "the enc24 and plague24 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_37p1", "ULDA_BOSS_37p3", "ULDA_BOSS_38p1", "ULDA_BOSS_38p2", "ULDA_BOSS_39p2", "ULDA_BOSS_67p1", "ULDA_BOSS_67p2" },
         },
         new AdmissionRule

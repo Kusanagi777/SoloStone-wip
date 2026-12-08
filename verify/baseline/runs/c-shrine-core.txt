@@ -1,10 +1,11 @@
 PASS D1 the 27 Rumble Run starter decks each name their shrine (deck "shrine" = TRLA_<n> of the deck id)  (27 decks)
-PASS D2 no other deck names a shrine
+PASS D2 no other deck names a shrine but Rikkar's nine build decks, each its row's default deck's
 PASS D3 the teammate table: 9 classes, 6 each, 54 distinct, the 9 companions included
 PASS D4 the shrine-upgrade pool lists TRLA_801..809
-PASS D5 schedule data is scheduleVersion 3 (phase 8; acts-v2 still stamps 2), default acts-v2; acts-v1 and act1 keep their released shapes  (v3 acts-v2 3293D82FA6BD48B3)
+PASS D5 schedule data is scheduleVersion 4 (step 9; acts-v2 still stamps 2), defaults acts-v4h and acts-v4t (acts-v2 without the encounter file); acts-v1 and act1 keep their released shapes  (v4 acts-v4h 3293D82FA6BD48B3)
 PASS D6 acts-v2's shape is pinned for version 2 (ReleasedShapes[2])  (8D594CBB45303A53)
 PASS D7 acts-v2: teammate drafts after I.2, I.4, II.3, III.3; shrine-upgrade drafts after the I and II majors; the same nodes as acts-v1  (1.2,1.4,2.3,3.3 | 1.5,2.5)
+PASS D8 the version edit took (the anchor is the shipped file's version)
 PASS D8 a version-1 file never reads the phase-7 keys
 PASS D9 the validator passes the shipped data's shrines, teammates, upgrades and schedules
 PASS D10 the validator passes the shipped data (no error at all)  (0: )
@@ -129,4 +130,4 @@ PASS V2 its plan has no shrine
 PASS V3 a run on a future schedule version is still refused
 PASS V3 a version-1 run naming acts-v2 (never released with version 1) is refused
 PASS V4 a version-7 file is refused (never downgraded)
-SUMMARY checks passed 131 failed 0
+SUMMARY checks passed 132 failed 0

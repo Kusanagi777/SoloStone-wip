@@ -641,14 +641,15 @@ Check($"random-play matches run without engine faults ({matches} games)", faults
     var rejectedShrine = new RunContent { Key = "probe_shrine_1", Kind = RunContentKind.PassivePower, ShellId = "GILA_900p", Name = "probe", Text = "probe" };
     var synthetic = new DungeonRunData { DataVersion = "runlayer", Rules = data.Rules };
     synthetic.Treasures.Add(new DungeonRunTreasure { Id = "probe_passive", Rarity = "common", Universal = true });
-    // Phase 6 F15 admitted GILA_511, phase 7 T2 TRLA_191 (a teammate) and step 9 GILA_911 (the Rewind restart); DALA_740
-    // (treasure-data-gap, rejected for good in step 9) is a treasure id the table still rejects.
-    synthetic.Treasures.Add(new DungeonRunTreasure { Id = "DALA_740", Rarity = "common", Universal = true });
+    // Phase 6 F15 admitted GILA_511, phase 7 T2 TRLA_191 (a teammate) and step 9 GILA_911 (the Rewind restart); the retail
+    // Heist admitted DALA_740 (a player-only run treasure), so DALA_BOSS_75p (boss-rejected-data, a data-gap lift, as c-admission
+    // uses) is the treasure id the table still rejects.
+    synthetic.Treasures.Add(new DungeonRunTreasure { Id = "DALA_BOSS_75p", Rarity = "common", Universal = true });
     var errs = DungeonRunValidator.Validate(synthetic, null, DungeonRunContent.All.Concat(new[] { passiveTreasure, rejectedEffect, rejectedShrine }).ToList());
     Check("validator: a passive treasure whose effect shell the table rejects fails admission",
         errs.Any(e => e.StartsWith("GILA_900h2: admission fight-hero-card:") && e.Contains("(probe_passive effect)")), string.Join(" | ", errs.Where(e => e.Contains("probe"))));
-    Check("validator: a passive treasure id the table rejects (DALA_740) fails admission",
-        errs.Any(e => e.StartsWith("DALA_740: admission treasure-data-gap:")), string.Join(" | ", errs.Where(e => e.StartsWith("DALA_740"))));
+    Check("validator: a passive treasure id the table rejects (DALA_BOSS_75p) fails admission",
+        errs.Any(e => e.StartsWith("DALA_BOSS_75p: admission boss-rejected-data:")), string.Join(" | ", errs.Where(e => e.StartsWith("DALA_BOSS_75p"))));
     Check("validator: a shrine whose shell the table rejects fails admission",
         errs.Any(e => e.StartsWith("GILA_900p: admission turn-rewind:") && e.Contains("(content probe_shrine_1)")), string.Join(" | ", errs.Where(e => e.Contains("probe_shrine"))));
     Check("validator: the real data with the real content still has 0 errors", DungeonRunValidator.Validate(data, null).Count == 0);
@@ -716,7 +717,7 @@ Check($"random-play matches run without engine faults ({matches} games)", faults
         && DungeonRunCatalog.Heroes(crun, call, "MAGE").Any(o => o.Id == "MAGE_ROGUE" && o.ClassName == "Mage / Rogue")
         && !DungeonRunCatalog.Classes(crun, call).Any(o => o.Id == "MAGE_ROGUE"));
     Check("the native picker's tray classes are TAG_CLASS values: no dual row id is a class name", cdata.Classes.Where(c => c.IsDual).All(c => !Enum.TryParse<CardClass>(c.Id, out _))
-        && File.ReadAllText(VerifyPaths.Repo("plugin/NativeDungeonRunPicker.cs")).Contains("GameDbf.AdventureDeck.GetRecords().Where(d => d.AdventureId == (int)Adventure).Select(d => (TAG_CLASS)d.ClassId)"));
+        && File.ReadAllText(VerifyPaths.Repo("plugin/NativeDungeonRunPicker.cs")).Contains("GameDbf.AdventureDeck.GetRecords().Where(d => d.AdventureId == (int)ArtAdventure).Select(d => (TAG_CLASS)d.ClassId)"));
     {
         // The Tombs starter import: every client starter deck of a guest hero (the "Random" placeholders skipped) ships exactly
         // when each card passes the pool checks for the hero's two classes; a row is enabled exactly when one ships.

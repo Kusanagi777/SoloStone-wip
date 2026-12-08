@@ -91,6 +91,8 @@ namespace SabberStoneCore.Actions
             if (source[PendingActivation] == 3 && source.Zone == controller.GraveyardZone && !game.DeadBoardObjects.Contains(source))
                 game.DeadBoardObjects.Add(source);
             if (source[PendingActivation] != 0) source[PendingActivation] = 0;
+            // Every non-final use skips the owner's next turn (pinned retail rule); card scripts that set it themselves are unchanged.
+            if (!finalCharge && !clearBeforeEffect && source.Zone == controller.BoardZone) source[GameTag.LOCATION_ACTION_COOLDOWN] = 1;
             if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
             if (!clearBeforeEffect && source.Zone == controller.BoardZone)
             {
@@ -103,10 +105,13 @@ namespace SabberStoneCore.Actions
                 }
             }
             source.Location.UsesCompleted++;
+            // Cards wave 10: Sanc'Azel's Location turns back into the minion once its charge is spent.
+            if (source.Card.Id == Wave10Rules.SancLocation) Wave10Rules.SancToMinion(source);
             // Deathrattles can summon; finish their deferred summon events before the next decision.
             do { game.DeathProcessingAndAuraUpdate(); }
             while (game.SummonedMinions.Count != 0 || game.DeadMinions.Count != 0 || game.DeadBoardObjects.Count != 0);
             controller.NumOptionsPlayedThisTurn++;
+            Wave6Rules.AfterLocationUsed(controller, source);
             if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
         }
 
@@ -140,9 +145,15 @@ namespace SabberStoneCore.Actions
             .Where(e => !e.ToBeDestroyed && e.Durability > 0).ToArray();
         public static bool ValidReopenTarget(Controller c, IPlayable target) => target != null && ReopenTargets(c).Any(e => ReferenceEquals(e, target));
         public static void Reopen(BoardObject source) { source.IsExhausted = false; source[GameTag.EXHAUSTED] = 0; source[GameTag.LOCATION_ACTION_COOLDOWN] = 0; }
-        public static bool TargetsLocations(Card card) => card.Power?.BattlecryLocationTarget is LocationTargetKind.EnemyLocation or LocationTargetKind.Location;
-        public static BoardObject[] PlayTargets(Controller c, Card card) => card.Power?.BattlecryLocationTarget == LocationTargetKind.Location ? ReopenTargets(c) : BattlecryTargets(c);
-        public static bool ValidPlayTarget(Controller c, Card card, IPlayable target) => card.Power?.BattlecryLocationTarget == LocationTargetKind.Location ? ValidReopenTarget(c, target) : IsValidBattlecryTarget(c, target);
+        public static bool TargetsLocations(Card card) => card.Power?.BattlecryLocationTarget is LocationTargetKind.EnemyLocation or LocationTargetKind.Location or LocationTargetKind.FriendlyLocation;
+        public static BoardObject[] PlayTargets(Controller c, Card card) => card.Power?.BattlecryLocationTarget == LocationTargetKind.Location ? ReopenTargets(c)
+            : card.Power?.BattlecryLocationTarget == LocationTargetKind.FriendlyLocation ? FriendlyLocations(c) : BattlecryTargets(c);
+        /// <summary>The Locations of the controller (cards wave 6: a Battlecry that targets a friendly Location).</summary>
+        public static BoardObject[] FriendlyLocations(Controller c) => c.BoardZone.GetLocations().Where(e => !e.ToBeDestroyed && e.Durability > 0).ToArray();
+        public static bool ValidPlayTarget(Controller c, Card card, IPlayable target) => card.Power?.BattlecryLocationTarget == LocationTargetKind.Location ? ValidReopenTarget(c, target)
+            : card.Power?.BattlecryLocationTarget == LocationTargetKind.FriendlyLocation
+                ? (target == null ? FriendlyLocations(c).Length == 0 : FriendlyLocations(c).Any(e => ReferenceEquals(e, target)))
+                : IsValidBattlecryTarget(c, target);
 
         public static BoardObject[] BattlecryTargets(Controller controller) =>
             controller.Opponent.BoardZone.GetLocations().Where(location => !location.ToBeDestroyed && location.Durability > 0).ToArray();

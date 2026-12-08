@@ -23,6 +23,18 @@ static partial class Program
             if(process.ExitCode!=0) throw new Exception("Could not create test junction (exit "+process.ExitCode+")");
         }
     }
+    // A file symlink (there is no junction for files). Windows creates one only in Developer Mode or from an elevated prompt;
+    // without that the check is skipped, with the reason, and false is returned. Off Windows it always links.
+    static bool? fileLinks;
+    static bool LinkFile(string link,string target,string what) {
+        if (fileLinks==null) {
+            string probe=Path.Combine(Path.GetTempPath(),"solostone-link-probe-"+Guid.NewGuid().ToString("N"));
+            try { File.CreateSymbolicLink(probe,target); File.Delete(probe); fileLinks=true; }
+            catch (Exception e) when (OperatingSystem.IsWindows() && (e is IOException || e is UnauthorizedAccessException)) { fileLinks=false; }
+        }
+        if (fileLinks==false) { Skip(what+": Windows creates file symlinks only in Developer Mode or from an elevated prompt"); return false; }
+        File.CreateSymbolicLink(link,target); return true;
+    }
     static Func<ClientFacts,Verdict> Policy(TestedClient tested) => facts=>ClientPolicy.Decide(facts,tested,null,null,BindingResult.NotAvailable,null);
     static SetupOptions SetupOf(string source,string root,string bundle,TestedClient tested,string saves,string client=null,bool accept=false) => new SetupOptions {
         Source=source, Root=root, ClientPath=client, Bundle=bundle, SaveRoot=saves, Check=Policy(tested), AcceptedWarning=accept };
@@ -35,6 +47,7 @@ static partial class Program
             // Fast loop for this swap work: dotnet run -- --retry
             if (args.Contains("--retry")) { EarlyFailures(temp); ReusedBackups(temp); LastSmallRound(temp); FailingSwaps(temp); FinalRoundRelease(temp); KillThenRetry(temp); BusyFiles(temp); Console.WriteLine("PASS " + count + " retry checks"); return 0; }
             if (args.Contains("--preflight")) { AppOnlyPreflight(temp); Console.WriteLine("PASS " + count + " app preflight checks"); return 0; }
+            if (args.Contains("--text")) { LocalizedTextTests(temp); Console.WriteLine("PASS " + count + " localized card text checks"); return 0; }
             if (args.Contains("--policy")) { ClientPolicyTests(temp); Console.WriteLine("PASS " + count + " policy checks"); return 0; }
             // Fast loop for window work: dotnet run -- --gui
             if (args.Contains("--gui")) { GuiTests(); HookTests(temp); GuiBoundaryTests(); Console.WriteLine("PASS " + count + " window checks"); return 0; }
@@ -152,7 +165,12 @@ static partial class Program
             ManifestTests(temp);
             NetworkTests(temp);
             EngineTests(temp);
+            DevUpdateTests(temp);
             PluginSubsetTests(temp);
+            LanguageTests(temp);
+            LocalizedTextTests(temp);
+            OptionsPanelTests();
+            NativeStringsTests(temp);
             ClientCheckTests(temp);
             Round2Tests(temp,source,bundle,supported,saves);
             BoundaryTests();
@@ -165,6 +183,8 @@ static partial class Program
     }
     // Best effort: a failed cleanup must not replace the run's result. On Windows a file can be read-only or briefly held
     // (an antivirus scan of a fake Hearthstone.exe), so clear the attribute and retry; if it still fails, say where it is.
+    // Some checks also load the fixture libraries they craft (Assembly.LoadFile), and the default load context keeps them
+    // mapped until this process exits; Windows cannot delete a mapped file, so there the folder is left with a note.
     static void RemoveTemp(string temp) {
         for(int attempt=1;;attempt++) {
             try {
@@ -175,7 +195,7 @@ static partial class Program
                 Directory.Delete(temp,true); return;
             }
             catch(Exception e) when(e is IOException || e is UnauthorizedAccessException) {
-                if(attempt>=5) { Console.Error.WriteLine("WARN could not remove the test folder "+temp+": "+e.Message); return; }
+                if(attempt>=5) { Console.WriteLine("NOTE "+temp+" is left behind: it could not be removed ("+e.Message+")"); return; }
                 System.Threading.Thread.Sleep(500*attempt);
             }
         }

@@ -14,6 +14,10 @@ namespace SabberStoneCore.Actions
         internal const GameTag Remaining = (GameTag)32100, PrimaryDone = (GameTag)32101,
             TargetDefinition = (GameTag)32102, ChooseBoth = (GameTag)32108, Payload = (GameTag)32103, Charge = (GameTag)32104;
         public const GameTag OneCost = (GameTag)32105, OtherClass = (GameTag)32106;
+        /// <summary>Cards wave 5 (VAC_507 Sunsapper Lynessa): "Your spells that cost (2) or less cast twice."</summary>
+        public const GameTag TwoOrLess = (GameTag)32122;
+        /// <summary>Cards wave 4 (RLK_541 Vexallus): "Your Arcane spells cast twice" while the source is on the board.</summary>
+        public const GameTag ArcaneSpells = (GameTag)32119;
         public const GameTag PlayedCost = (GameTag)32107;
         public static bool IsInternalTag(GameTag tag) => (int)tag >= 32100 && (int)tag <= 32121;
 
@@ -21,7 +25,7 @@ namespace SabberStoneCore.Actions
             PowerTarget = (GameTag)32114, PowerTargetDefinition = (GameTag)32115, PowerChoice = (GameTag)32116,
             PowerChooseBoth = (GameTag)32117, PowerTargetWitness = (GameTag)32118;
 
-        public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.Any(m => m.Card.Id == "TIME_064"
+        public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.Any(m => (m.Card.Id == "TIME_064" || m.Card.Id == "TOY_528")
             && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
 
         public static bool DoublesEndEffect(IPlayable source) => DoublesHeroPower(source.Controller)
@@ -59,8 +63,12 @@ namespace SabberStoneCore.Actions
                     foreach (var option in power.ChooseOnePlayables) option.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
                 else if (power.ChooseOne && owner[PowerChoice] > 0)
                     power.ChooseOnePlayables[owner[PowerChoice]-1].ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
-                else power.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice]);
+                else if (!(target is Minion shotTarget && Wave6Rules.ShootAt(power, shotTarget)))
+                    power.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice]);
                 game.ProcessTasks();
+                // The same wave 6 hook as the single-cast path, once per activation.
+                if (Wave6Rules.AfterHeroPowerEffect(owner, power, target))
+                    game.ProcessTasks();
                 game.TaskQueue.EndEvent();
                 game.DeathProcessingAndAuraUpdate();
                 if (Generic.SpellBodyPending(game)) return;
@@ -76,6 +84,7 @@ namespace SabberStoneCore.Actions
             game.ProcessTasks();
             game.TaskQueue.EndEvent();
             game.DeathProcessingAndAuraUpdate();
+            Wave6Rules.AfterHeroPowerUsed(owner, power);
             BasicHeroPowerRules.AfterUse(power);
             game.CurrentEventData = null;
         }
@@ -93,7 +102,7 @@ namespace SabberStoneCore.Actions
             return card.Controller.BoardZone.FirstOrDefault(m => !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed &&
                 (m.Card.Id == "TIME_852t1" && card.Card[GameTag.SPELL_SCHOOL] == 1
                     && card.Controller.BoardZone.Any(dragon => dragon != m && dragon.Card.IsRace(Race.DRAGON) && !dragon.IsDormant && !dragon.ToBeDestroyed)
-                || Sources.TryGetValue(m.Card.AssetId,out var kind) && (kind == OneCost && cost == 1 || kind == OtherClass && other)))?.Id ?? 0;
+                || Sources.TryGetValue(m.Card.AssetId,out var kind) && (kind == OneCost && cost == 1 || kind == OtherClass && other || kind == TwoOrLess && cost <= 2 || kind == ArcaneSpells && card.Card[GameTag.SPELL_SCHOOL] == 1)))?.Id ?? 0;
         }
 
         public static void Grant(Controller controller, IPlayable source, string enchantment, int count = 1, int schools = 0)
@@ -102,6 +111,18 @@ namespace SabberStoneCore.Actions
             entry[SchoolMask] = schools;
             entry[Charge] = 1;
         }
+
+        /// <summary>Cards wave 5 (SW_031t7 Stormcaller Bru'kan): "For the rest of the game, your spells cast twice" - every spell, never used up.</summary>
+        public static void GrantPermanent(Controller controller, IPlayable source, string enchantment)
+        {
+            var entry = Enchantment.GetInstance(controller, source, controller, Cards.FromId(enchantment), 1);
+            entry[Charge] = 1;
+            entry[Permanent] = 1;
+        }
+
+        internal const GameTag Permanent = (GameTag)32123;
+        /// <summary>Cards wave 6 (REV_942 Relic Vault): the granted repeat is for the next Relic only.</summary>
+        internal const GameTag RelicOnly = (GameTag)32124;
 
         public static void Mark(IPlayable spell, IPlayable source, string enchantment)
         {
@@ -137,6 +158,8 @@ namespace SabberStoneCore.Actions
             {
                 if (entry[Charge] != 0)
                 {
+                    // REV_942 Relic Vault: only a Relic uses it up
+                    if (entry[RelicOnly] != 0 && spell.Card[(GameTag)2431] == 0) continue;
                     int schools = entry[SchoolMask];
                     if (schools != 0 && (school <= 0 || (schools & (1 << school)) == 0)) continue;
                     spell[Remaining] = 1;
@@ -146,7 +169,7 @@ namespace SabberStoneCore.Actions
                         entry[SchoolMask] = schools & ~(1 << school);
                         if (entry[SchoolMask] == 0) entry.Remove();
                     }
-                    else if (--entry[GameTag.TAG_SCRIPT_DATA_NUM_1] <= 0) entry.Remove();
+                    else if (entry[Permanent] == 0 && --entry[GameTag.TAG_SCRIPT_DATA_NUM_1] <= 0) entry.Remove();
                 }
                 else if (entry[Payload] != 0 && school == 6)
                 {

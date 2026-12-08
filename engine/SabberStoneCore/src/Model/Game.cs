@@ -136,6 +136,20 @@ namespace SabberStoneCore.Model
 
 		internal void RestoreOfflinePools(OfflinePoolManifest manifest) => OfflinePools = manifest;
 		internal bool LegacyPoolReplay => _gameConfig.LegacyPoolReplay;
+		internal bool UnversionedRandomPoolReplay => _gameConfig.UnversionedRandomPoolReplay;
+		/// <summary>A Dungeon Run match: random effects draw from the frozen legacy lists (<see cref="GameConfig.RunPoolsLegacy"/>).</summary>
+		public bool RunPoolsLegacy => _gameConfig.RunPoolsLegacy;
+		/// <summary>Cards wave 9: a Solo Adventure match (a Dungeon Run fight: its run context or encounter is set).</summary>
+		internal bool SoloAdventure => _gameConfig.RunContext != null || _gameConfig.Encounter != null;
+		/// <summary>
+		/// The match's random effects read the frozen legacy lists: a replay host's legacy flags or the Dungeon Run setting
+		/// (<see cref="GameConfig.RunPoolsLegacy"/>). Every site that chooses between the frozen lists and the match random pool
+		/// asks this (MatchRandomPool.For, and the empty-pool rules of ChangeEntityTask and GIL_694); only
+		/// <see cref="LegacyPoolReplay"/> also makes the offline manifest unavailable.
+		/// </summary>
+		internal bool LegacyRandomPools => _gameConfig.LegacyPoolReplay || _gameConfig.UnversionedRandomPoolReplay || _gameConfig.RunPoolsLegacy;
+		/// <summary>The match's random pool policy (see <see cref="GameConfig.PoolFormat"/>).</summary>
+		public GenerationFormat PoolFormat => _gameConfig.PoolFormat;
 
 		/// <summary>
 		/// Generated cards never include Secrets in this game, whoever generates (<see cref="GameConfig.ExcludeGeneratedSecrets"/>:
@@ -336,6 +350,8 @@ namespace SabberStoneCore.Model
 		/// <summary>Gets the next entity identifier.</summary>
 		/// <value>The next entity id.</value>
 		public int NextId => _idIndex++;
+		/// <summary>The id the next entity will get (no id is taken).</summary>
+		internal int PeekNextId => _idIndex;
 
 		private int _oopIndex;
 		/// <summary>Gets the next order of play index.</summary>
@@ -489,7 +505,7 @@ namespace SabberStoneCore.Model
 			gameConfig.Player1Deck?.ForEach(p =>
 			{
 				Player1.DeckCards.Add(p);
-				IPlayable created = FromCard(Player1, p, null, Player1.DeckZone);
+				IPlayable created = FromCard(Player1, DeckbuildingRules.DeckCard(p, gameConfig.Player1Sideboards), null, Player1.DeckZone);
 				// The slot is the card's index in the list as given: an unshuffled deck was just reversed.
 				_player1DeckSlotIds[reversedDecks ? player1DeckCount - 1 - player1Created : player1Created] = created.Id;
 				player1Created++;
@@ -497,7 +513,7 @@ namespace SabberStoneCore.Model
 			gameConfig.Player2Deck?.ForEach(p =>
 			{
 				Player2.DeckCards.Add(p);
-				FromCard(Player2, p, null, Player2.DeckZone);
+				FromCard(Player2, DeckbuildingRules.DeckCard(p, gameConfig.Player2Sideboards), null, Player2.DeckZone);
 			});
             DeckbuildingRules.Bind(Player1, gameConfig.Player1Sideboards, gameConfig.FormatType);
             DeckbuildingRules.Bind(Player2, gameConfig.Player2Sideboards, gameConfig.FormatType);
@@ -557,6 +573,7 @@ namespace SabberStoneCore.Model
             SpellCompletion = game.SpellCompletion?.Clone();
             RewindDisabled = derivedSeed.HasValue || game.RewindDisabled;
             Rewind = RewindDisabled ? null : game.Rewind?.Clone();
+            CopyTurnLoop(game, RewindDisabled);
             ClearWeapons = game.ClearWeapons == null ? null : new List<int>(game.ClearWeapons);
 
 			Seed = derivedSeed ?? game.Seed;
@@ -587,6 +604,7 @@ namespace SabberStoneCore.Model
 
 			foreach (BoardObject location in game.DeadBoardObjects)
                 DeadBoardObjects.Add((BoardObject)IdEntityDic[location.Id]);
+			CycleBudgetExhausted = game.CycleBudgetExhausted;
 
             // Resolve cross-entity references only after both controllers and the registry exist.
 			foreach (var pair in IdEntityDic)
@@ -717,12 +735,25 @@ namespace SabberStoneCore.Model
                  !LocationRules.CanActivate(activation.Controller, activation.Source, activation.ActionTarget))) return false;
 			if (Resolution.HasSuspendedEffect && !(gameTask is ConcedeTask)) return false;
             if (SpellCompletion != null && !(gameTask is ChooseTask) && !(gameTask is ConcedeTask)) return false;
-            bool beganRewind = RewindRules.TryBegin(this, gameTask);
+            // Rewind can settle summons left pending (after a choice) before its snapshot; keep that history with this action.
+            bool prepareRewind = RewindRules.WouldBegin(this, gameTask) && !IsSnapshotBoundary;
+            if (prepareRewind && !RewindRules.IsLegalTask(this, gameTask)) return false;
+            bool preparedHistory = !preserveHistory && prepareRewind;
+            if (preparedHistory) PowerHistory?.Last.Clear();
+            bool beganRewind = RewindRules.TryBegin(this, gameTask, out bool settled);
+            if (settled && (State != State.RUNNING || Player1.Choice != null || Player2.Choice != null ||
+                Resolution.HasSuspendedEffect || SpellCompletion != null || !RewindRules.IsLegalTask(this, gameTask)))
+            {
+                _optionsDecisionId = NextDecisionId;
+                SettleTerminalState();
+                RefreshHistoryDisplays();
+                return true;
+            }
             bool result;
 			_snapshotOperationDepth++;
 			try
 			{
-				result = ProcessCore(gameTask, preserveHistory);
+                result = ProcessCore(gameTask, preserveHistory || preparedHistory);
                 if (result)
                 {
                     if (TaskQueue.IsQuiescent) _interruptedAction = false;
@@ -737,6 +768,7 @@ namespace SabberStoneCore.Model
                 DrawReplacementRules.DeliverBacklog(Player1);
                 DrawReplacementRules.DeliverBacklog(Player2);
                 RewindRules.TrySettle(this);
+                TurnLoopRules.Settle(this);
             }
             return result;
 		}
@@ -830,6 +862,8 @@ namespace SabberStoneCore.Model
             if (State != State.COMPLETE) return;
             // Presentation must end even when an interrupted action leaves the task queue stranded.
             foreach (var player in _players)
+                // Hero tag 4717 keeps the persistent deck-portal visual of Godfrey the Betrayer running in the
+                // client. Clear it on both heroes when the match ends so the portal does not outlive the game.
                 if (player.Hero[(GameTag)4717] != 0) player.Hero[(GameTag)4717] = 0;
             // FinalGameOver can run inside spell text or a death phase; settle after those scopes unwind.
             if (!Resolution.IsQuiescent || !TaskQueue.IsQuiescent) return;
@@ -914,8 +948,9 @@ namespace SabberStoneCore.Model
 			_players.ToList().ForEach(p => p.PlayState = PlayState.PLAYING);
 
 			// starting mulligan draw block
+			PowerHistoryBlockStart opening = null;
 			if (History)
-				PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, Id, "", -1, 0, effectIndex: -1));
+				PowerHistory.Add(opening = PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, Id, "", -1, 0, effectIndex: -1));
 
 			// getting first player
 			FirstPlayer = _gameConfig.StartPlayer < 0
@@ -929,10 +964,21 @@ namespace SabberStoneCore.Model
 			// first turn
 			Turn = 1;
 
+            // PowerHistory is null when History is off; opening is set only when it is on.
+            int preparedFull = opening != null ? PowerHistory.Full.Count : 0, preparedLast = opening != null ? PowerHistory.Last.Count : 0;
+            // Zayle (cards wave 7): his starting deck replaces the submitted one before the starting decks are recorded.
+            Actions.Wave7Rules.PrepareStartingDecks(this);
+            // Whizbang the Wonderful (cards wave 9): a recipe of the deck's class replaces the deck (not in a Solo Adventure).
+            CardSets.Standard.Wave9Whizbang.PrepareStartingDecks(this);
+            // Splendiferous Whizbang (cards wave 10): one of his Experimental Decks replaces the deck (not in a Solo Adventure).
+            CardSets.Standard.Wave10Whizbang.PrepareStartingDecks(this);
 			HistoryFacts.FreezeInitial(this);
             Actions.PayloadRules.CaptureTracking(this);
             CardSets.Client.Sets.AzalinaSoulsever.PrepareDecks(this);
             DeckbuildingRules.Prepare(this);
+            // Deckbuilding cards (Azalina's copies, Beatrix's sideboard copies) are starting deck cards: the client must create
+            // them with the game, before the opening block, or a copy dealt into the opening hand shows face up at the deck.
+            if (opening != null) PowerHistory.HoistOpeningDeckEntities(opening, preparedFull, preparedLast);
 
 			// Capture restrictions before any opening card leaves its deck.
 			StartOfGameRules.Capture(this);
@@ -982,6 +1028,7 @@ namespace SabberStoneCore.Model
 		public void BeginDraw()
 		{
 			Log(LogLevel.VERBOSE, BlockType.PLAY, "Game", !Logging ? "" : $"Begin Draw.");
+			Actions.EncounterRules.BeforeOpeningDeal(this); // the retail Heist: Bob's tavern and Bolan draw nothing, from the opening deal on
 
 			//FirstPlayer.NumCardsToDraw = 3;
 			//FirstPlayer.Opponent.NumCardsToDraw = 4;
@@ -992,6 +1039,7 @@ namespace SabberStoneCore.Model
 			_players.ToList().ForEach(p =>
 			{
 				// quest draw if there is
+				// Tag 1192 marks a Sidequest; Sidequests are not part of this guaranteed Quest draw.
 				IPlayable quest = p.DeckZone.FirstOrDefault(q => q is Spell spell && spell.IsQuest && spell.Card[(GameTag)1192] == 0);
 				// Run-mode opening flags (player 1 only): those cards fill the base opening slots the quest leaves, in slot
 				// order, before the ordinary deals. Empty for every game without flags, which then deals exactly as before.
@@ -1013,18 +1061,24 @@ namespace SabberStoneCore.Model
 					// 4th card for second player
 					DealNext(p);
 
-					IPlayable coin = FromCard(FirstPlayer.Opponent, Cards.FromId("GAME_005"), new EntityData
+					// A run config may deal no Coin (GameConfig.NoCoin, a retail Dungeon Run); every other game deals it.
+					if (!_gameConfig.NoCoin)
 					{
-						[GameTag.ZONE] = (int)Enums.Zone.HAND,
-						[GameTag.CARDTYPE] = (int)CardType.SPELL,
-						[GameTag.CREATOR] = FirstPlayer.Opponent.PlayerId
-					});
-					Generic.AddHandPhase(FirstPlayer.Opponent, coin);
+						IPlayable coin = FromCard(FirstPlayer.Opponent, Cards.FromId("GAME_005"), new EntityData
+						{
+							[GameTag.ZONE] = (int)Enums.Zone.HAND,
+							[GameTag.CARDTYPE] = (int)CardType.SPELL,
+							[GameTag.CREATOR] = FirstPlayer.Opponent.PlayerId
+						});
+						Generic.AddHandPhase(FirstPlayer.Opponent, coin);
+					}
 				}
 
 				p.NumTurnsLeft = 1;
 			});
 
+			// TIMEOUT is the turn length in seconds; 75 is the default. If both decks hold Nozdormu the Eternal,
+			// MainBegin sets it to 15 for both players once Start of Game has resolved.
 			Player1.TimeOut = 75;
 			Player2.TimeOut = 75;
 
@@ -1178,6 +1232,8 @@ namespace SabberStoneCore.Model
             if (Player2.HandZone.Any(card => card.Card.Shatter != null)) ShatterRules.SettleOpening(Player2);
             TurnQueueRules.CaptureOpening(this);
 			NextStep = Step.MAIN_READY;
+			// The first turn's Temporal Loop baseline (later turns take theirs after the end-turn action that started them).
+			if (_snapshotOperationDepth == 0) TurnLoopRules.Settle(this);
 		}
 
 		/// <summary>
@@ -1187,6 +1243,7 @@ namespace SabberStoneCore.Model
 		public void MainReady()
 		{
 			Facts.TurnStarted();
+			Actions.EncounterRules.TurnReady(this); // the retail Plague Lords: the turn's first entity id (Corrupted Blood's copies)
             long extraTurnOperation=TurnQueueRules.ConsumeStarted(this);
             if(extraTurnOperation!=0) Facts.ExtraTurnStarted(extraTurnOperation);
 			if (History)
@@ -1223,6 +1280,7 @@ namespace SabberStoneCore.Model
 			foreach (var power in CurrentPlayer.HeroPowers) power.IsExhausted = false;
 			CurrentPlayer.BoardZone.ForEach(m => m.IsExhausted = false);
             LocationRules.RefreshAtTurnStart(this);
+            Actions.Wave6Rules.RotateHeroPower(CurrentPlayer);
 
 			// De-activate combo buff
 			CurrentPlayer.IsComboActive = false;
@@ -1334,7 +1392,7 @@ namespace SabberStoneCore.Model
 		public void MainStart()
 		{
 			MainDraw();
-			Actions.EncounterRules.AfterTurnStartDraw(this); // a boss's auto-cast power: after its turn-start draw (phase 8 wave 5)
+			Actions.EncounterRules.AfterTurnStartDraw(this); Actions.Wave6Rules.AfterTurnStartDraw(this); // a boss's auto-cast power: after its turn-start draw (phase 8 wave 5)
 
 			Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : $"[T:{Turn}/R:{Turn / 2}] with CurrentPlayer {CurrentPlayer.Name} " +
 					 $"[HP:{CurrentPlayer.Hero.Health}/M:{CurrentPlayer.RemainingMana}]");
@@ -1351,6 +1409,8 @@ namespace SabberStoneCore.Model
 		public void MainEnd()
 		{
 			Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : $"End turn proccessed by player {CurrentPlayer}");
+			// The retail Heist: the run player's End Turn in Bob's tavern ends the visit (a win with no loss), before any end-of-turn effect.
+			if (Actions.EncounterRules.EndTavernVisit(this)) return;
 
 			if (History)
 				PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, CurrentPlayer.Id, "", 4, 0, effectIndex: -1));
@@ -1462,6 +1522,7 @@ namespace SabberStoneCore.Model
 				PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, Id, "", -1, 0, effectIndex: -1));
 
 			// Ordered segments take precedence over the legacy alternating/extra-turn fallback.
+            var previous = CurrentPlayer;
             var scheduled = TurnQueueRules.Take(this,out long turnOperation);
             if (scheduled != null)
             {
@@ -1494,6 +1555,10 @@ namespace SabberStoneCore.Model
 				// set player for next turn ...
 				CurrentPlayer = CurrentOpponent;
 			}
+            // An extra turn leaves CURRENT_PLAYER at 1, so no tag change is recorded; the client starts every turn
+            // (TurnStartManager, end-turn button input) on CURRENT_PLAYER=1, so record it for the same player again.
+            if (History && CurrentPlayer == previous)
+                PowerHistory.Add(PowerHistoryBuilder.TagChange(CurrentPlayer.Id, GameTag.CURRENT_PLAYER, 1));
 
 			// count next turn
 			Turn += 1;
@@ -1573,6 +1638,9 @@ namespace SabberStoneCore.Model
             using var resolution = Resolution.Enter(ResolutionKind.DeathCreation);
             // A later trigger can consume/transform a pending victim before death creation.
             DeadMinions.RemoveAll(minion => minion.Zone != minion.Controller.BoardZone);
+            // Retail: damage alone leaves a minion mortally wounded only until this step; one lifted above 0 Health by a heal,
+            // a Health buff or an aura survives. A Deathrattle heal comes after this step and cannot undo the death.
+            DeadMinions.RemoveAll(minion => { bool rescued = minion.RescuedFromDamageWound; minion.SettleDamageWound(); return rescued; });
             Actions.DeathContextRules.CaptureBatch(this);
             Actions.PayloadRules.CaptureDeaths(this);
 			if (ClearWeapons != null)
@@ -1614,6 +1682,8 @@ namespace SabberStoneCore.Model
 					minion.Controller.GraveyardZone.Add(minion);
 					if (shrineSlot >= 0) Actions.ShrineRules.ReplaceWithDormant(minion, shrineSlot);
 					minion.Controller.NumFriendlyMinionsThatDiedThisTurn++;
+					Actions.InfuseRules.OnMinionDied(minion);
+					Actions.StarshipRules.OnMinionDied(minion);
 					CurrentPlayer.NumMinionsPlayerKilledThisTurn++;
 					NumMinionsKilledThisTurn++;
 					if (reborn)
@@ -1703,7 +1773,11 @@ namespace SabberStoneCore.Model
             Actions.Generic.RefreshRetainedSpells(this);
             CardSets.Client.Sets.Isiset.Refresh(this);
             Actions.DormantRules.CheckConditions(this);
+            Actions.Wave8Rules.CelestialRefresh(this);
+            Actions.Wave8Rules.PublishCostFloor(this);
             Actions.EncounterRules.RefreshCosts(this);
+            Actions.CombatRules.RefreshIgnoreTaunt(this);
+            Actions.Wave10Rules.AuraRefresh(this);
             RefreshHistoryDisplays();
         }
 
@@ -1733,13 +1807,65 @@ namespace SabberStoneCore.Model
 			TaskQueue queue = TaskQueue;
 			queue.ResumePendingTasks();
             queue.ObserveOrder();
-			while (!queue.IsEmpty)
+			if (_taskDrainDepth++ == 0) _taskDrainTasks = 0;
+			bool deep = _taskDrainDepth > MaxTriggerChainDepth || !SufficientStack();
+			try
 			{
-				if (queue.Process() != TaskState.COMPLETE)
+				while (!queue.IsEmpty)
 				{
-					Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : "Something really bad happend during proccessing, please analyze!");
+					if (deep || ++_taskDrainTasks > MaxTriggerChainTasks)
+					{
+						CutTriggerChain(queue, deep);
+						break;
+					}
+					if (queue.Process() != TaskState.COMPLETE)
+					{
+						Log(LogLevel.INFO, BlockType.PLAY, "Game", !Logging ? "" : "Something really bad happend during proccessing, please analyze!");
+					}
 				}
 			}
+			finally { _taskDrainDepth--; }
+		}
+
+		/// <summary>
+		/// Task drains (<see cref="ProcessTasks"/>) that may run nested inside one another. A trigger resolves inside the event that
+		/// triggered it, so a trigger chain that feeds itself recurses on the stack and never ends (a Soup Vendor drawing on its
+		/// hero's heal while each draw deals damage that heals the hero again). SoloStone rule, not a rulebook rule (owner
+		/// 2026-12-06: no endless trigger chain may hang a match): a drain nested deeper than this resolves nothing; the tasks
+		/// queued at that level are dropped, the game goes on and the cut is logged once per game. The bound is above the deepest
+		/// drain the suites reach (101, CleanupCycleBudgetProof's nested cleanups; games stay far below), so no chain they play is
+		/// cut. One nested level of such a chain costs about 5 KB of stack on .NET (the Soup Vendor chain overflowed an 8 MB thread
+		/// at about 1750 levels), so a drain is also cut when the thread's stack runs low
+		/// (RuntimeHelpers.EnsureSufficientExecutionStack): 128 levels need not fit a 1 MB search thread on mono.
+		/// </summary>
+		public const int MaxTriggerChainDepth = 128;
+		/// <summary>
+		/// Tasks that one outermost task drain, nested drains included, may resolve: a chain that loops without nesting (each task
+		/// queueing the next) stops at this count, as <see cref="MaxTriggerChainDepth"/> (SoloStone rule, logged once per game).
+		/// </summary>
+		public const int MaxTriggerChainTasks = 100000;
+		// Transient: a snapshot is taken only between actions, when no drain is running.
+		[NonSerialized] private int _taskDrainDepth;
+		[NonSerialized] private int _taskDrainTasks;
+		[NonSerialized] private bool _triggerChainCutLogged;
+
+		/// <summary>True once a trigger chain of this game was cut (<see cref="MaxTriggerChainDepth"/>, <see cref="MaxTriggerChainTasks"/>).</summary>
+		public bool TriggerChainCut => _triggerChainCutLogged;
+
+		private void CutTriggerChain(TaskQueue queue, bool deep)
+		{
+			int dropped = queue.DropCurrentEvent();
+			if (_triggerChainCutLogged) return;
+			_triggerChainCutLogged = true;
+			Log(LogLevel.WARNING, BlockType.PLAY, "Game", !Logging ? "" : deep
+				? $"Trigger chain cut: task drains nested {_taskDrainDepth} deep (limit {MaxTriggerChainDepth}, or the stack ran low); {dropped} queued task(s) dropped (SoloStone rule)."
+				: $"Trigger chain cut: more than {MaxTriggerChainTasks} tasks in one drain; {dropped} queued task(s) dropped (SoloStone rule).");
+		}
+
+		private static bool SufficientStack()
+		{
+			try { System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack(); return true; }
+			catch (InsufficientExecutionStackException) { return false; }
 		}
 
 		/// <summary>
@@ -1748,30 +1874,28 @@ namespace SabberStoneCore.Model
 		/// </summary>
 		public void DeathProcessingAndAuraUpdate()
 		{
+			// The outermost cleanup starts the cycle budget; nested cleanups spend from it.
+			if (_cleanupDepth++ == 0 && !CycleBudgetExhausted) _cleanupCycles = 0;
+			try { DeathProcessingSteps(); }
+			finally { _cleanupDepth--; }
+			// Cards wave 8: a Kil'jaeden portal refills itself after each phase (Wave8Rules.RefillPortals).
+			if (_cleanupDepth == 0) Actions.Wave8Rules.RefillPortals(this);
+		}
+
+		private void DeathProcessingSteps()
+		{
             using var resolution = Resolution.Enter(ResolutionKind.Cleanup);
             using var deathContext = Actions.DeathContextRules.EnterDeaths(this);
 			//Inter-Phase steps
 			
 			AuraUpdate();
-
-			// Summon Resolution Step
-			if (TriggerManager.HasOnSummonTrigger)
-			{
-				using var summonCatchUp = Resolution.Enter(ResolutionKind.SummonOn);
-                List<Minion> minions = SummonedMinions;
-				TaskQueue.StartEvent();
-				for (int i = 0; i < minions.Count; i++)
-				{
-					TriggerManager.OnSummonTrigger(minions[i]);
-				}
-				ProcessTasks();
-				TaskQueue.EndEvent();
-			}
-			SummonedMinions.Clear();
+			SummonResolutionStep();
 
 			TaskQueue.StartEvent();
 			do
 			{
+				// Each Death Phase with deaths to resolve spends one cycle.
+				if ((DeadMinions.Count != 0 || DeadBoardObjects.Count != 0) && !SpendCleanupCycle()) break;
 				var playAuras = DeadMinions.Count != 0 || DeadBoardObjects.Count != 0 || ClearWeapons != null
 					? Auras.Where(aura => aura.Owner.Zone?.Type == Enums.Zone.PLAY
 						|| aura.Owner == Player1.Hero.Weapon || aura.Owner == Player2.Hero.Weapon).ToArray()
@@ -1791,17 +1915,115 @@ namespace SabberStoneCore.Model
 				using (Resolution.Enter(ResolutionKind.DeathResolution))
                     ProcessTasks(); // Death Resolution Phase
 				ResolveReborns();
+				// The Death Phase ends: its Deathrattle and Reborn summons resolve before the next Death Creation Step.
+				if (SummonedMinions.Count != 0)
+				{
+					if (TriggerManager.HasOnSummonTrigger) AuraUpdate();
+					SummonResolutionStep();
+				}
 			} while (DeadMinions.Count != 0 || DeadBoardObjects.Count != 0);
 			TaskQueue.EndEvent();
+            // Deathrattle and Reborn summons already resolved inside the loop (SummonResolutionStep after each Death Phase,
+            // which drains SummonedMinions or clears it when the budget runs out), so no post-loop SUMMON pass is needed: the
+            // pre-merge fallback that re-entered this cleanup for leftover summons could no longer be reached.
             if (Actions.LifecycleRules.ContinueDeaths(this)) DeathProcessingAndAuraUpdate();
-            // Deathrattles resolved above can summon. Fire their SUMMON ("whenever you summon") triggers now, so a
-            // single death pass (combat) does not leave them queued until the next player action.
-            else if (SummonedMinions.Count != 0 && TriggerManager.HasOnSummonTrigger
-                && Player1.Choice == null && Player2.Choice == null && !Resolution.HasSuspendedEffect)
-                DeathProcessingAndAuraUpdate();
 
 			AuraUpdate();	// Aura Update (Other) step(Not implemented)
             Actions.Generic.ResolveDeferredSummons(this);
+		}
+
+		/// <summary>
+		/// Death Phases plus Summon Resolution passes that one outermost cleanup may run, nested cleanups included.
+		/// </summary>
+		public const int MaxCleanupCycles = 1000;
+		// Transient: a snapshot is taken only between cleanups.
+		[NonSerialized] private int _cleanupDepth;
+		[NonSerialized] private int _cleanupCycles;
+
+		/// <summary>
+		/// True once a cleanup ran out of <see cref="MaxCleanupCycles"/> or a triggered attack would nest deeper than
+		/// <see cref="MaxTriggeredAttackDepth"/>: the game is over, and later cleanups and triggered attacks resolve nothing.
+		/// Runtime-only (never in a snapshot): it is only ever true on a finished game. Clone copies it so clones stay exact.
+		/// </summary>
+		[field: NonSerialized] public bool CycleBudgetExhausted { get; private set; }
+
+		/// <summary>Called once, with a short reason, when a cleanup runs out of its cycle budget or triggered attacks nest too deep.</summary>
+		[field: NonSerialized] public Action<string> CycleBudgetExhaustedDiagnostic { get; set; }
+
+		// The rulebook repeats Death Phases "until no new Deaths occur" and states no limit, and no source says what retail
+		// does when they never stop. So the death loop and the Summon Resolution Step share one budget per outermost cleanup.
+		// Engine choice, not a rulebook rule: when it runs out the game ends in a draw (retail's turn limit also ends an
+		// unbounded game in a draw), unless a hero already lost in this cleanup.
+		private bool SpendCleanupCycle()
+		{
+			if (!CycleBudgetExhausted && ++_cleanupCycles <= MaxCleanupCycles) return true;
+			DeadMinions.Clear();
+			DeadBoardObjects.Clear();
+			SummonedMinions.Clear();
+			EndUnsettled($"Cleanup cycle limit={MaxCleanupCycles}", Logging
+				? $"Cleanup stopped after {MaxCleanupCycles} Death Phases and Summon Resolution passes without settling; the game ends." : "");
+			return false;
+		}
+
+		/// <summary>
+		/// Triggered attacks (<see cref="Tasks.SimpleTasks.AttackTask"/>) that may run nested inside one another. A triggered attack
+		/// resolves inside the damage event that triggered it, so a trigger fed by its own attack recurses on the stack: Barricade
+		/// Basher with Armorsmith against a defender that cannot die never ends. A stack guard, not a rule: one nested level costs
+		/// about 7 KB of stack on .NET (about 150 levels fit a 1 MB thread from a shallow base); mono's cost is not measured, so
+		/// 32 levels leave room for the search's own frames on a 1 MB thread even if mono's frames are a few times larger (the
+		/// plugin's search runs on ThreadPool threads). It also cuts a FINITE chain that
+		/// would nest deeper than 32, which retail finishes: that game ends in the draw too. The deepest finite chain seen in play
+		/// or search is 7; a deeper one needs an attacker kept alive and re-triggered by its own combat, e.g. a Barricade Basher
+		/// with 30 or more Health against a 3-Attack minion under Commanding Shout (TriggeredAttackLoopProof F4), or The Black
+		/// Blood with Lifesteal against a wide board of 0-Attack minions.
+		/// </summary>
+		public const int MaxTriggeredAttackDepth = 32;
+		// Transient: a snapshot is taken only between actions, when no triggered attack is running.
+		[NonSerialized] internal int TriggeredAttackDepth;
+
+		// A loop that does not end on its own (the cleanup cycle budget, the triggered attack depth) ends the game: a draw, unless
+		// a hero already lost. Later cleanups and triggered attacks resolve nothing (CycleBudgetExhausted). Engine choice, not a
+		// rulebook rule: retail's turn limit also ends an unbounded game in a draw.
+		internal void EndUnsettled(string message, string log)
+		{
+			if (CycleBudgetExhausted) return;
+			CycleBudgetExhausted = true;
+			Log(LogLevel.WARNING, BlockType.PLAY, "Game", log);
+			if (State != State.COMPLETE)
+			{
+				bool decided = Player1.PlayState == PlayState.LOSING || Player1.PlayState == PlayState.CONCEDED
+					|| Player2.PlayState == PlayState.LOSING || Player2.PlayState == PlayState.CONCEDED;
+				if (!decided)
+				{
+					Player1.PlayState = PlayState.TIED;
+					Player2.PlayState = PlayState.TIED;
+				}
+				NextStep = Step.FINAL_WRAPUP;
+			}
+			try { CycleBudgetExhaustedDiagnostic?.Invoke(message); }
+			catch { } // Diagnostic sinks cannot interrupt an authoritative action.
+		}
+
+		// Summon Resolution Step: "whenever you summon" triggers for the summons of the Phase that just ended.
+		// Each batch leaves the list before it fires: a reaction can reach a nested cleanup (an overdrawn IMPFERNAL!), which
+		// must not fire the same summons again. Engine choice, not a rulebook rule (it does not cover summons made during
+		// this step): summons made by the reactions resolve in another pass of the same step, so no summon event is left
+		// pending when the action ends.
+		private void SummonResolutionStep()
+		{
+			while (SummonedMinions.Count != 0)
+			{
+				if (!TriggerManager.HasOnSummonTrigger) { SummonedMinions.Clear(); return; }
+				if (!SpendCleanupCycle()) return;
+				var batch = SummonedMinions.ToArray();
+				SummonedMinions.Clear();
+				using var summonCatchUp = Resolution.Enter(ResolutionKind.SummonOn);
+				TaskQueue.StartEvent();
+				foreach (Minion minion in batch)
+					TriggerManager.OnSummonTrigger(minion);
+				ProcessTasks();
+				TaskQueue.EndEvent();
+			}
 		}
 
 

@@ -7,7 +7,7 @@ using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Model
 {
-    public enum HandProgressMode { OwnerSpells, OwnerTurnEnds }
+    public enum HandProgressMode { OwnerSpells, OwnerTurnEnds, FriendlyMinionDeaths }
 }
 
 namespace SabberStoneCore.Actions
@@ -44,7 +44,8 @@ namespace SabberStoneCore.Actions
             card[Residence] = checked(card[Residence] + 1);
             card[PrivateAttachmentTarget] = card.Id;
             card[LastEnd] = 0;
-            card[GameTag.TAG_SCRIPT_DATA_NUM_1] = definition.Initial;
+            // An Infuse card that counted deaths in the deck (Afterlife Attendant) keeps that progress when it is drawn.
+            if (!InfuseRules.KeepDeckProgress(card)) card[GameTag.TAG_SCRIPT_DATA_NUM_1] = definition.Initial;
         }
 
         public static (int EntityId, int ResidenceGeneration)[] CaptureCast(Spell spell)
@@ -98,7 +99,14 @@ namespace SabberStoneCore.Actions
         {
             var definition = card?.Card.HandProgress;
             if (definition == null || !InHand(card) || card[GameTag.TAG_SCRIPT_DATA_NUM_1] != 0) return card;
-            var old = card.Card; var target = Cards.FromId(definition.TargetId); var c = card.Controller;
+            return UpgradeTo(card, Cards.FromId(definition.TargetId));
+        }
+
+        /// <summary>The card in the hand becomes the target card, keeping its enchantments (Infuse, Corrupt).</summary>
+        internal static IPlayable UpgradeTo(IPlayable card, Card target, bool keepCost = false)
+        {
+            if (card == null || target == null || !InHand(card)) return card;
+            var old = card.Card; var c = card.Controller;
             // Enrollment belongs to the entity, including attachments granted by its new definition.
             card[PrivateAttachmentTarget] = card.Id;
             // Detach hand auras before resetting local costs; their current conditions reapply to the target.
@@ -136,16 +144,34 @@ namespace SabberStoneCore.Actions
                     }
                 }
             }
+            // Forge keeps the Cost effects of the card's enchantments (the other upgrades start from the new row's Cost).
+            if (keepCost)
+                foreach (var attachment in attachments)
+                {
+                    var enchant = attachment.Card.Power?.Enchant;
+                    if (enchant == null) continue;
+                    for (int i = 0; i < enchant.Effects.Length; i++)
+                    {
+                        var effect = enchant.Effects[i];
+                        if (effect.Tag != GameTag.COST) continue;
+                        if (enchant.UseScriptTag && i < 2)
+                            effect = effect.ChangeValue(i == 1 && attachment.ScriptTag2 >= 0 ? attachment.ScriptTag2 : attachment.ScriptTag1);
+                        effect.ApplyTo(result);
+                    }
+                }
             // Explicit old-only zeros belong to this opt-in transform, not unrelated legacy changes.
             if (c.Game.History)
             {
-                var change = c.Game.PowerHistory.Last.OfType<PowerHistoryChangeEntity>().Last(e => e.Entity.Id == result.Id);
+                var change = c.Game.PowerHistory.Last.OfType<PowerHistoryChangeEntity>().LastOrDefault(e => e.Entity.Id == result.Id);
+                if (change != null)
+                {
                 foreach (var tag in old.Tags.Keys.Union(target.Tags.Keys)) change.Entity.Tags[tag] = target[tag];
                 change.Entity.Tags[GameTag.TAG_SCRIPT_DATA_NUM_1] = result[GameTag.TAG_SCRIPT_DATA_NUM_1];
                 change.Entity.Tags[GameTag.COST] = result.Cost;
                 if (result is Minion current)
                 { change.Entity.Tags[GameTag.ATK] = current.AttackDamage; change.Entity.Tags[GameTag.HEALTH] = current.BaseHealth; }
                 change.Entity.Tags[GameTag.CARD_ALTERNATE_COST] = (int)CostRules.PaymentKind(result);
+                }
             }
             CostRules.RefreshHandAuras(c.Game);
             return result;

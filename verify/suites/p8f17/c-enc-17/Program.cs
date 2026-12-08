@@ -121,6 +121,18 @@ bool PlayKeep(Game g, IPlayable card, ICharacter target = null) => g.Process(Pla
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 // The current player may use its hero power again this turn (a test helper: Mana refreshed, the power ready).
@@ -161,12 +173,13 @@ Guard("Ichoron", () =>
     var own = Board(g, boss, Croc); var shielded = Board(g, boss, Squire);
     shielded.HasDivineShield = true;
     var targets = PowerTargets(g);
-    Check("A1 Protective Bubble costs (1) and is offered only on a minion of the boss without Divine Shield (never an enemy, never a shielded one)",
-        Cost("DALA_BOSS_46p") == 1 && targets.Count == 1 && targets[0] == own, string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("A1 Protective Bubble costs (1) and is offered on any minion of the boss, a shielded one too (36393: a friendly minion), never an enemy; the boss's AI aims it only at one without Divine Shield",
+        Cost("DALA_BOSS_46p") == 1 && targets.Count == 2 && targets.Contains(own) && targets.Contains(shielded) && AimsAt(g, own) && !AimsAt(g, shielded),
+        string.Join(",", targets.Select(t => t.Card.Id)));
     bool used = Power(g, own);
     Check("A2 it gives that minion Divine Shield", used && own.HasDivineShield && !enemy.HasDivineShield && boss.UsedMana == 1);
     EndTurn(g); EndTurn(g); Mana(boss);
-    Check("A3 with every minion of the boss shielded it is not offered", !Offered(g));
+    Check("A3 with every minion of the boss shielded it is still offered and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ B  Lavanthor: Lava Belch, Molten Rock
@@ -190,7 +203,8 @@ Guard("Lavanthor", () =>
     Check("B3 at the end of the run player's turn it does nothing", player.Hero.Health == ph && rock.Damage == 1);
     Mana(boss);
     for (int i = boss.BoardZone.Count; i < 7; i++) Board(g, boss, Wisp);
-    Check("B4 with a full board Lava Belch is not offered", !Offered(g));
+    Check("B4 with a full board Lava Belch is still offered (36393: no requirement), the boss's AI declines it, and the use summons nothing", Declined(g) && Power(g)
+        && boss.BoardZone.Count(m => m.Card.Id == Rock) == 1);
 });
 
 // ============================================================ C  Zuramat the Obliterator: To The Void, Void Shift
@@ -207,9 +221,9 @@ Guard("Zuramat", () =>
     ToBoss(g);
     var own = Board(g, boss, Croc);
     var targets = PowerTargets(g);
-    Check("C2 To The Void costs (2) and can be aimed at any minion of either board, never the run player's shrine",
-        Cost("DALA_BOSS_48p") == 2 && shrine != null && targets.Contains(hoarder) && targets.Contains(yeti) && targets.Contains(own) && !targets.Contains(shrine),
-        string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("C2 To The Void costs (2) and can be aimed at any minion of either board, the run player's shrine too (36393: any minion), which the Void cannot take: the boss's AI never aims at it",
+        Cost("DALA_BOSS_48p") == 2 && shrine != null && targets.Contains(hoarder) && targets.Contains(yeti) && targets.Contains(own) && targets.Contains(shrine)
+        && !AimsAt(g, shrine) && AimsAt(g, hoarder) && !EncounterRules.CanStore(shrine), string.Join(",", targets.Select(t => t.Card.Id)));
     int hand = player.HandZone.Count, graveyard = player.GraveyardZone.Count;
     bool used = Power(g, hoarder);
     Check("C3 a banished minion leaves its board with no death and no Deathrattle (Loot Hoarder draws nothing) for its owner's set-aside zone, held by Voided",
@@ -285,11 +299,11 @@ Guard("Nozari", () =>
 {
     var g = Fight("dala_50_nozari");
     Controller boss = g.Player2, player = g.Player1;
-    Check("E1 Sand Breath costs (2) and is cast by rule (a passive power, never an option of the boss)", Cost("DALA_BOSS_50p") == 2 && IsPassive(boss, "DALA_BOSS_50p"));
+    Check("E1 Sand Breath costs (2) and is cast by rule (a clickable power, never pressed by the boss's AI)", Cost("DALA_BOSS_50p") == 2 && RuleCastStarted(g, "DALA_BOSS_50p"));
     var yeti = Board(g, player, Yeti);
     int ph = player.Hero.Health;
     BossTurnFull(g);
-    Check("E2 at the start of the boss's turn it pays (2) and deals 2 damage to one enemy (the hero or a minion)", Casts(boss) == 1 && boss.UsedMana == 2 && !Offered(g)
+    Check("E2 at the start of the boss's turn it pays (2) and deals 2 damage to one enemy (the hero or a minion)", Casts(boss) == 1 && boss.UsedMana == 2 && NoPress(g)
         && (player.Hero.Health == ph - 2 && yeti.Damage == 0 || player.Hero.Health == ph && yeti.Damage == 2), $"casts {Casts(boss)} hero {ph}>{player.Hero.Health} yeti {yeti.Damage}");
     int heroHits = 0, minionHits = 0;
     for (int i = 0; i < 16; i++)
@@ -370,10 +384,12 @@ Guard("Deryl", () =>
     Controller boss = g.Player2, player = g.Player1;
     var enemy = Board(g, player, Yeti);
     ToBoss(g);
-    Check("H0 with no minion of its own Boogie Woogie is not offered", !Offered(g));
+    Check("H0 with no minion of its own Boogie Woogie is still offered on the enemy minion (36393: any minion, despite the text) and the boss's AI declines it",
+        PowerTargets(g).SequenceEqual(new ICharacter[] { enemy }) && Declined(g));
     var own = Board(g, boss, Croc);
     var targets = PowerTargets(g);
-    Check("H1 Boogie Woogie costs (3) and is aimed at a minion of the boss only", Cost("DALA_BOSS_53p") == 3 && targets.Count == 1 && targets[0] == own);
+    Check("H1 Boogie Woogie costs (3) and can be aimed at any minion; the boss's AI aims it at its own only", Cost("DALA_BOSS_53p") == 3 && targets.Count == 2 && targets.Contains(own)
+        && targets.Contains(enemy) && AimsAt(g, own) && !AimsAt(g, enemy));
     Power(g, own);
     own.Damage = 1;
     Kill(g, own);
@@ -447,9 +463,9 @@ Guard("Hannigan", () =>
 {
     var g = Fight("dala_55_hannigan");
     Controller boss = g.Player2, player = g.Player1;
-    Check("J1 Raise the Alarm costs (2) and is cast by rule (a passive power, never an option of the boss)", Cost("DALA_BOSS_55p") == 2 && IsPassive(boss, "DALA_BOSS_55p"));
+    Check("J1 Raise the Alarm costs (2) and is cast by rule (a clickable power, never pressed by the boss's AI)", Cost("DALA_BOSS_55p") == 2 && RuleCastStarted(g, "DALA_BOSS_55p"));
     BossTurnFull(g);
-    Check("J2 at the start of the boss's turn it pays (2) and summons a 1/4 Kirin Tor Guard", Casts(boss) == 1 && boss.UsedMana == 2 && Count(boss, Guard17) == 1 && !Offered(g));
+    Check("J2 at the start of the boss's turn it pays (2) and summons a 1/4 Kirin Tor Guard", Casts(boss) == 1 && boss.UsedMana == 2 && Count(boss, Guard17) == 1 && NoPress(g));
     BossTurnFull(g);
     Check("J3 the next turn a second Guard: each has 2 Attack", Count(boss, Guard17) == 2 && boss.BoardZone.Where(m => m.Card.Id == Guard17).All(m => m.AttackDamage == 2));
     for (int i = boss.BoardZone.Count; i < 7; i++) Board(g, boss, Wisp);
@@ -464,7 +480,7 @@ Guard("Wagtoggle", () =>
     var g = Fight("dala_56_wagtoggle", playerDeck: Croc);
     Controller boss = g.Player2, player = g.Player1;
     Check("K1 the start block shuffled one Rival Accomplice (a vanilla 4/4) into the boss's deck", boss.DeckZone.Count(p => p.Card.Id == Accomplice) == 1
-        && C(Accomplice).ATK == 4 && C(Accomplice).Health == 4 && IsPassive(boss, "DALA_BOSS_56p"));
+        && C(Accomplice).ATK == 4 && C(Accomplice).Health == 4 && RuleCastStarted(g, "DALA_BOSS_56p"));
     int deck = player.DeckZone.Count;
     BossTurnFull(g);
     var bribed = boss.BoardZone.FirstOrDefault(m => m.Card.Id == Croc);
@@ -554,8 +570,11 @@ Guard("Flark", () =>
     Check("M6 Blast Powder costs (2); the wires are never targets (permanents), the Yeti and the awake shrine are", Cost("DALA_BOSS_58p") == 2 && targets.Contains(between)
         && targets.Contains(shrine) && targets.All(t => !EncounterRules.IsWire(t)), string.Join(",", targets.Select(t => t.Card.Id)));
     Power(g, between);
+    Again(g);
+    Check("M7 a coated minion is still a target (36393: any minion), and the boss's AI does not aim Blast Powder at it again", PowerTargets(g).Contains(between)
+        && !AimsAt(g, between) && Has(between, DungeonRunEncounters.BlastPowderMark));
     Mana(boss);
-    Check("M7 a coated minion is not offered again", !PowerTargets(g).Contains(between) && Has(between, DungeonRunEncounters.BlastPowderMark));
+    boss.Hero.HeroPower.IsExhausted = true;
     Hit(g, between, 1, boss.Hero);
     Check("M8 when the coated minion takes damage it is destroyed", between.IsDead);
     var shielded = Board(g, boss, Squire);
@@ -577,7 +596,7 @@ Guard("Goya", () =>
 {
     var g = Fight("dala_59_goya");
     Controller boss = g.Player2, player = g.Player1;
-    Check("N0 Blackmail costs (2) and is cast by rule (a passive power, never an option of the boss)", Cost("DALA_BOSS_59p") == 2 && IsPassive(boss, "DALA_BOSS_59p"));
+    Check("N0 Blackmail costs (2) and is cast by rule (a clickable power, never pressed by the boss's AI)", Cost("DALA_BOSS_59p") == 2 && RuleCastStarted(g, "DALA_BOSS_59p"));
     EmptyHand(player);
     var taken = ToHand(g, player, Yeti);
     Generic.AddEnchantmentBlock(g, C(Howl), player.Hero, taken);
@@ -672,16 +691,16 @@ Guard("Rows", () =>
         ("dala_47_lavanthor", "47", "Lavanthor", "3", 6, "substituted", new string[0], false),
         ("dala_48_zuramat", "48", "Zuramat the Obliterator", "4", 8, "authentic", new[] { "start", "bothPlayers", "handAdd" }, false), // step 9 (lane R) adds the new boss flags: handAdd
         ("dala_49_cyanigosa", "49", "Cyanigosa", "4", 8, "authentic", new[] { "passive" }, true),
-        ("dala_50_nozari", "50", "Nozari", "3", 6, "authentic", new[] { "passive" }, true),
+        ("dala_50_nozari", "50", "Nozari", "3", 6, "authentic", new[] { "passive" }, false), // D-4: a clickable power the boss uses by rule
         ("dala_51_millificent", "51", "Millificent Manastorm", "3", 6, "authentic", new string[0], false),
         ("dala_52_sinclari", "52", "Lieutenant Sinclari", "3", 6, "authentic", new string[0], false),
         ("dala_53_deryl", "53", "Dancin' Deryl", "2", 4, "extended", new string[0], false),
         ("dala_54_zibb", "54", "Locksmith Zibb", "2", 4, "extended", new[] { "passive", "bothPlayers" }, true),
-        ("dala_55_hannigan", "55", "Captain Hannigan", "4", 8, "authentic", new[] { "passive" }, true),
-        ("dala_56_wagtoggle", "56", "Queen Wagtoggle", "4", 8, "authentic", new[] { "passive", "start", "hiddenZone" }, true),
+        ("dala_55_hannigan", "55", "Captain Hannigan", "4", 8, "authentic", new[] { "passive" }, false), // D-4: a clickable power the boss uses by rule
+        ("dala_56_wagtoggle", "56", "Queen Wagtoggle", "4", 8, "authentic", new[] { "passive", "start", "hiddenZone" }, false), // D-4: a clickable power the boss uses by rule
         ("dala_57_gallywix", "57", "Trade Prince Gallywix", "4", 8, "substituted", new[] { "passive" }, true),
         ("dala_58_flark", "58", "Boommaster Flark", "4", 8, "authentic", new[] { "start", "boardStart", "position" }, false),
-        ("dala_59_goya", "59", "Madam Goya", "4", 8, "authentic", new[] { "passive", "hiddenZone" }, true),
+        ("dala_59_goya", "59", "Madam Goya", "4", 8, "authentic", new[] { "passive", "hiddenZone" }, false), // D-4: a clickable power the boss uses by rule
     };
     Check("P2 family 17 holds exactly these fourteen rows", data.Encounters.Where(b => b.Family == "17").Select(b => b.Id).OrderBy(i => i, StringComparer.Ordinal)
         .SequenceEqual(rows.Select(r => r.id).OrderBy(i => i, StringComparer.Ordinal)), string.Join(",", data.Encounters.Where(b => b.Family == "17").Select(b => b.Id)));
@@ -736,7 +755,7 @@ Guard("Rows", () =>
         && rows.Where(r => r.id != zur.Id && r.id != wag.Id && r.id != fla.Id).All(r => data.Boss(r.id).Start == null));
     string Subs(string id) => string.Join(",", data.Boss(id).Source.Substitutions.Where(x => x.Listed != null || x.Wiki != null).Select(x => (x.Listed ?? x.Wiki) + ">" + (x.Used ?? "-") + ":" + x.Reason).Distinct().OrderBy(x => x, StringComparer.Ordinal));
     Check("P8 the listed cards that are replaced or left out are only Xavius (not in the client data; filled from the Heroic list) and Fel Reaver (unscripted; the bank's Infuriated Banker), each recorded",
-        Subs("dala_47_lavanthor") == "Xavius>-:unknown" && Subs("dala_57_gallywix") == "GVG_016>DALA_502:unscripted" && !C("GVG_016").Implemented
+        Subs("dala_47_lavanthor") == "Xavius>-:unknown" && Subs("dala_57_gallywix") == "GVG_016>DALA_502:unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C("GVG_016"))
         && rows.Where(r => r.id != "dala_47_lavanthor" && r.id != "dala_57_gallywix").All(r => Subs(r.id) == ""),
         Subs("dala_47_lavanthor") + " | " + Subs("dala_57_gallywix"));
     int Deck(string boss, string card) => data.BossDecks[data.Boss(boss).Deck].Count(id => id == card);

@@ -2,7 +2,7 @@ PASS W1 a weapon whose removal is pending (Game.ClearWeapons names the hero) is 
 PASS W2 with no replacement the pending removal still breaks the weapon at the death pass
 PASS W3 an ordinary attack with the last Durability point: the minion dies and the axe breaks (no weapon left)  (attacked True weapon none)
 PASS Q1 the shipped data validates
-PASS Q2 exactly the hero rows of a boss's character in an act pool exclude that boss row (Squeamlish, Mr. Chu, George the Fallen; since wave 6 Ol' Barkeye and Vessina), each a hero row naming one encounter row  (DALA_Barkeye:ulda_50_barkeye DALA_Chu:ulda_06_chu DALA_George:loot_15_george_karl DALA_Squeamlish:ulda_07_squeamlish DALA_Vessina:ulda_63_vessina)
+PASS Q2 exactly the hero rows of a boss's character exclude that boss row (Squeamlish, Mr. Chu, George the Fallen; since wave 6 Ol' Barkeye and Vessina; since the close-out Tekahn, a finale row), each a hero row naming one encounter row  (DALA_Barkeye:ulda_50_barkeye DALA_Chu:ulda_06_chu DALA_George:loot_15_george_karl DALA_Squeamlish:ulda_07_squeamlish DALA_Tekahn:ulda_67_tekahn DALA_Vessina:ulda_63_vessina)
 PASS Q3 600 DALA_Squeamlish runs on acts-v3h: none meets ulda_07_squeamlish  (met in 0)
 PASS Q4 the same 600 seeds with DALA_Squeamlish's exclusion removed: some run meets ulda_07_squeamlish (Q3 can fail)  (met in 14)
 PASS Q5 the exclusion is the hero row's only: 600 DRUID class-row runs meet ulda_07_squeamlish in some runs  (met in 14)
@@ -18,7 +18,11 @@ PASS Q5 the exclusion is the hero row's only: 600 HUNTER class-row runs meet uld
 PASS Q3 600 DALA_Vessina runs on acts-v3h: none meets ulda_63_vessina  (met in 0)
 PASS Q4 the same 600 seeds with DALA_Vessina's exclusion removed: some run meets ulda_63_vessina (Q3 can fail)  (met in 32)
 PASS Q5 the exclusion is the hero row's only: 600 SHAMAN class-row runs meet ulda_63_vessina in some runs  (met in 32)
-PASS Q7 ulda_67_tekahn (the character of DALA_Tekahn, no key) is a finale row in no act pool and no shipped finale's fixed bosses: 600 DALA_Tekahn acts-v3h runs meet it 0 times (open for the close-out)  (met 0, tier finale, finales )
+PASS Q7 ulda_67_tekahn (the character of DALA_Tekahn) is a finale row in no act pool, and the fixed boss of the shipped finales of acts-v3t and acts-v4t only; 600 DALA_Tekahn new runs on the default roll all follow acts-v4h (stamped 4) and none meets it  (met 0, acts-v4h 600, pools , finales acts-v3t,acts-v4t)
+PASS Q8 the same 600 seeds with DALA_Tekahn's key removed: some runs roll acts-v4t and meet ulda_67_tekahn in its finale (Q7 can fail)  (met 287, rolled 287)
+PASS Q9 the exclusion is the hero row's only: 600 WARLOCK class-row new runs roll acts-v4t and meet ulda_67_tekahn as often as DALA_Tekahn would without its key  (rolled 287, met 287)
+PASS Q10 NewRun refuses acts-v4t and acts-v3t named for DALA_Tekahn ("That schedule's finale is this hero's own character."), takes acts-v4t for WARLOCK (its finale is ulda_67_tekahn) and takes acts-v3h and acts-v4h for DALA_Tekahn  (refusal That schedule's finale is this hero's own character. / That schedule's finale is this hero's own character.)
+PASS Q11 the validator refuses defaults whose every finale fixes a row a hero row excludes (acts-v4t alone: DALA_Tekahn has no schedule)  (class DALA_Tekahn: excludeBosses: the finale of every default schedule fixes an excluded boss row, so a new run of this row has no schedule)
 PASS Q6 the validator refuses an excluded id that is no boss row, and excludeBosses on a class row  (class DALA_Squeamlish: excludeBosses names unknown boss ulda_99_nobody | class DRUID: excludeBosses ulda_07_squeamlish: only a hero row may exclude a boss row)
 PASS E1 under Millhouse Manastorm (enemy spells cost (0) next turn) Unstable Evolution itself costs (0)  (0)
 PASS E2 its hand copy costs (1), not (0): the Echo copy floor  (played True copy cost 1)
@@ -27,4 +31,4 @@ PASS N1 no encounter note says a card has no script yet while an encounter deck 
 PASS O1 under Plaguebringer a spell without printed Overload Overloads (1), and a Snowfury Giant in hand costs (1) less for it (11 - Overloaded this game)  (giant 11->10, Moonfire cost 0, overloaded 1)
 PASS O2 a spell with printed Overload (1) then Overloads (2): the Giant counts both, never the printed amount twice (cost = 11 - Overloaded this game)  (giant 10->8, overloaded 3)
 PASS O3 a Giant that enters the hand now (its cost initialised from Overloaded this game) costs what the Giant held through the Overloads costs  (held 8 new 8)
-RESULT 29 passed, 0 failed
+RESULT 33 passed, 0 failed

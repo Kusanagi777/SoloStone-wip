@@ -52,6 +52,7 @@ namespace SoloStone
             [DataMember(Name="sha256")] public string Sha256;
         }
         [DataMember(Name="hookBuild")] public bool? HookBuild;
+        [DataMember(Name="devUpdate")] public bool? DevUpdate;
         [DataMember(Name="version")] public string Version;
         [DataMember(Name="zip")] public Artifact Zip;
         [DataMember(Name="setup")] public Artifact Setup;
@@ -60,7 +61,9 @@ namespace SoloStone
     {
         static string W(params string[] parts) => string.Concat(parts);
         static string[] Lab() => new[]{W("BattleNet","\\","Hearthstone"),W("HSOffline","Probe")};
-        public static string[] LauncherTokens() => Lab().Concat(new[]{W("SOLOSTONE_","TEST_CONTROL"),W("SOLOSTONE_","TEST_DISCOVERY"),W("SOLOSTONE_","TEST_UPDATE_BASE"),W("elevate-","request.txt"),W("Test","Control"),W("Test","Elevation"),W("Test","Discovery"),W("BF","FM")}).ToArray();
+        // The owner's developer update command (-p:DevUpdate=true). A release launcher never has it.
+        public static string[] DevUpdateTokens() => new[]{W("dev-","update")};
+        public static string[] LauncherTokens() => Lab().Concat(DevUpdateTokens()).Concat(new[]{W("SOLOSTONE_","TEST_CONTROL"),W("SOLOSTONE_","TEST_DISCOVERY"),W("SOLOSTONE_","TEST_UPDATE_BASE"),W("elevate-","request.txt"),W("Test","Control"),W("Test","Elevation"),W("Test","Discovery"),W("BF","FM")}).ToArray();
         public static string[] PluginTokens() => Lab().Concat(new[]{W("client-check","-plant"),W("restore-","request"),W("enable-test","-control"),W("Tcp","Listener"),W("HS test ","control"),W("enable-","playtest"),W("benchmark-","ranks"),W("playtest-","opponent"),W("guide-cards-","fail.txt"),W("test-loaner-","group"),W("screenshot-","request"),W("hs-native-ui-","prototype"),W("HSNative","UIProbe"),W("Hearthstone","Offline"),W("local.hs.","native.ui.probe"),W("local.hs.","offline.probe")}).ToArray();
         public static string[] Found(byte[] binary,IEnumerable<string> tokens) => tokens.Where(token=>Has(binary,System.Text.Encoding.ASCII.GetBytes(token)) || Has(binary,System.Text.Encoding.Unicode.GetBytes(token))).ToArray();
         static bool Has(byte[] data,byte[] token) {
@@ -72,7 +75,8 @@ namespace SoloStone
             return false;
         }
         // The whole release check for a built app folder: run by build.ps1 through the launcher itself, on every path including -Staged.
-        public static string PayloadProblem(string app,string clientReference,bool hookBuild) {
+        // devBuild: build.ps1 -DevUpdate. Such a launcher must carry the developer update command, and only such a one may.
+        public static string PayloadProblem(string app,string clientReference,bool hookBuild,bool devBuild=false) {
             if(string.IsNullOrWhiteSpace(clientReference)) return "The payload check needs --client-reference, a Hearthstone client folder to compare against.";
             try { clientReference=Safety.Canonical(clientReference); } // In a hook build this is also the lab guard.
             catch(InvalidOperationException e) { return e.Message; }
@@ -81,7 +85,11 @@ namespace SoloStone
             try { inClient=ClientFilesInPayload(Path.Combine(app,"payload"),clientReference); }
             catch(InvalidOperationException e) { return e.Message; }
             if(inClient.Length!=0) return "The payload holds files identical to the client's, which SoloStone never ships: "+string.Join(", ",inClient.Take(5))+".";
-            var launcher=Found(File.ReadAllBytes(Path.Combine(app,"SoloStone.exe")),LauncherTokens());
+            byte[] exe=File.ReadAllBytes(Path.Combine(app,"SoloStone.exe"));
+            var dev=Found(exe,DevUpdateTokens());
+            if(devBuild && dev.Length==0) return "A developer build should carry the developer update command, but its launcher has none.";
+            if(!devBuild && dev.Length!=0) return DevLauncherProblem;
+            var launcher=Found(exe,LauncherTokens()).Except(dev).ToArray();
             if(hookBuild) return launcher.Length>=3?null:"A hook build should carry the test hooks, but its launcher has "+launcher.Length+" of them.";
             if(launcher.Length!=0) return "A release launcher carries test hooks or lab paths: "+string.Join(", ",launcher)+".";
             var plugin=Found(File.ReadAllBytes(Path.Combine(app,"payload","BepInEx","plugins",PublicNames.PluginFile)),PluginTokens());
@@ -92,7 +100,8 @@ namespace SoloStone
         // build.ps1 puts them in the app folder, so they are in the update zip too. Paths are zip entries.
         public static readonly string[] LicenceFiles={"NOTICE","LICENSE","LICENSE-ADDITIONAL-PERMISSION.md","SOURCE.txt",
             "LICENSES/AGPL-3.0-or-later.txt","LICENSES/CC-BY-4.0.txt","LICENSES/LGPL-2.1-only.txt","LICENSES/MIT.txt"};
-        public const string HookLabel="TEST-HOOKS";
+        public const string HookLabel="TEST-HOOKS", DevLabel="DEV-UPDATE";
+        const string DevLauncherProblem="This launcher carries the developer update command (a build made with -DevUpdate). It can never be published.";
         public static string ArtifactBase(bool hookBuild) => hookBuild?"SoloStone-"+HookLabel:"SoloStone";
         // Mandatory before publishing, and the last step of build.ps1's release path: the folder of finished files, as they would be uploaded.
         // Inno compresses the setup exe, so its contents can't be scanned: the same build's app folder and update zip are, and the file names say which build it came from.
@@ -101,6 +110,7 @@ namespace SoloStone
             string zipName="SoloStone-"+version+".zip", setupName="SoloStone-Setup-"+version+".exe";
             foreach(string file in Directory.GetFiles(folder).Select(Path.GetFileName)) {
                 if(file.IndexOf(HookLabel,StringComparison.OrdinalIgnoreCase)>=0) return "This folder holds a live-test build ("+file+"). It can never be published.";
+                if(file.IndexOf(DevLabel,StringComparison.OrdinalIgnoreCase)>=0) return "This folder holds a developer build ("+file+"). It can never be published.";
                 bool artifact=file.EndsWith(".zip",StringComparison.OrdinalIgnoreCase) || file.EndsWith(".exe",StringComparison.OrdinalIgnoreCase);
                 if(artifact && !Safety.Same(file,zipName) && !(expectSetup && Safety.Same(file,setupName))) return "Unexpected file name for version "+version+": "+file+".";
             }
@@ -113,6 +123,7 @@ namespace SoloStone
                 if(!File.Exists(recorded)) return "build-result.json is missing, so these files can't be tied to a build.";
                 var result=JsonBytes.Parse<BuildResult>(File.ReadAllBytes(recorded));
                 if(result.HookBuild!=false) return "build-result.json marks this as a live-test build, or does not say. It can never be published.";
+                if(result.DevUpdate!=false) return "build-result.json marks this as a developer build (-DevUpdate), or does not say. It can never be published.";
                 if(result.Version!=version) return "build-result.json is for version "+result.Version+", not "+version+".";
                 Func<BuildResult.Artifact,string,string,string> bound=(row,name,path)=>row==null || row.Name!=name?"build-result.json does not list "+name+".":Safety.Same(row.Sha256,Hashes.FileHash(path))?null:name+" is not the file this build made.";
                 string unbound=bound(result.Zip,zipName,zip)??(expectSetup?bound(result.Setup,setupName,setup):null);
@@ -134,6 +145,7 @@ namespace SoloStone
                     if(release==null) return "The update zip has no release.json.";
                     var info=JsonBytes.Parse<ReleaseInfo>(release);
                     if(info.Version!=version) return "The update zip's release.json says "+info.Version+", not "+version+".";
+                    if(Found(launcher,DevUpdateTokens()).Length!=0) return DevLauncherProblem;
                     var inLauncher=Found(launcher,LauncherTokens());
                     if(inLauncher.Length!=0) return "A release launcher carries test hooks or lab paths: "+string.Join(", ",inLauncher)+".";
                     var inPlugin=Found(plugin,PluginTokens());
@@ -372,7 +384,7 @@ namespace SoloStone
         [DataMember(Name="before")] public InstallRecord Before;
         [DataMember(Name="after")] public InstallRecord After;
     }
-    public enum UpdateOutcome { Nothing, Swapped, Held, NeedsConfirmation, Refused, Failed }
+    public enum UpdateOutcome { Nothing, Swapped, Held, NeedsConfirmation, Refused, Failed, NewerOffered }
     public sealed class UpdateResult
     {
         public UpdateOutcome Outcome; public string Version, Message; public Verdict Verdict;
@@ -445,7 +457,8 @@ namespace SoloStone
             return move.Dst;
         }
     }
-    public sealed class UpdateEngine
+    // DevUpdate.cs adds the owner's developer update to this class, in a build made with -p:DevUpdate=true only.
+    public sealed partial class UpdateEngine
     {
         public const long MaxUnpacked=2L*1024*1024*1024; public const int MaxEntries=5000;
         readonly string root; readonly IUpdateHost host; readonly Action<string> progress;
@@ -576,7 +589,8 @@ namespace SoloStone
         // A release waiting for its first start is no obstacle: FinishSwap restores the last good version first, so that stays the rollback target.
         bool NoSwapInProgress => !JournalActive || Journal?.Phase==SwapJournal.Swapped;
         // Runs in the current launcher. It decides, then hands the swap to the new launcher, because a running exe cannot be replaced.
-        public UpdateResult Apply(LatestRelease latest,bool acceptWarning) {
+        public UpdateResult Apply(LatestRelease latest,bool acceptWarning,CancellationToken cancel=default(CancellationToken),Action committing=null) {
+            cancel.ThrowIfCancellationRequested();
             if(!NoSwapInProgress) return new UpdateResult { Outcome=UpdateOutcome.Refused, Version=latest.Version, Message="Another update is still finishing. Start SoloStone again." };
             string staged=StagedApp(latest.Version);
             if(!Directory.Exists(staged)) throw new InvalidOperationException("The update is not staged.");
@@ -585,6 +599,7 @@ namespace SoloStone
             Verdict verdict;
             try { verdict=host.CheckStaged(staged,root); }
             catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception) { verdict=null; }
+            cancel.ThrowIfCancellationRequested();
             if(verdict==null) return new UpdateResult { Outcome=UpdateOutcome.Failed, Version=latest.Version, Message="The new version's client check could not run, so the update waits. SoloStone will try again next time." };
             if(verdict.Kind==VerdictKind.Block) {
                 string reason=verdict.Message;
@@ -595,6 +610,8 @@ namespace SoloStone
                 return new UpdateResult { Outcome=UpdateOutcome.NeedsConfirmation, Version=latest.Version, Verdict=verdict, Message=verdict.Message };
             string idle=IdleProblem();
             if(idle!=null) return new UpdateResult { Outcome=UpdateOutcome.Refused, Version=latest.Version, Verdict=verdict, Message=idle };
+            committing?.Invoke();
+            cancel.ThrowIfCancellationRequested();
             Say("Installing SoloStone "+latest.Version+"…");
             ClearNote(); // From here on only this attempt's result may speak.
             host.HandOffSwap(staged,latest.Version);

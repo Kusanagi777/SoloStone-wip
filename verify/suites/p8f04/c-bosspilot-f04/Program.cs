@@ -206,7 +206,8 @@ foreach (var boss in bosses)
                 Check(game.Player2[EncounterRules.FormIndex] == plan.BossFormStart, "boss form at start", problems);
                 if (DungeonRunEncounters.NeedsActivation(game.Player2.Hero.HeroPower.Card.Id))
                     Check(game.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1, "the boss power's trigger or aura is not started", problems);
-                clickable |= !game.Player2.Hero.HeroPower.IsPassiveHeroPower;
+                // D-4: a power the boss uses by rule is clickable but never pressed by its AI (it counts as passive here).
+                clickable |= !game.Player2.Hero.HeroPower.IsPassiveHeroPower && DungeonRunEncounters.Find(game.Player2.Hero.HeroPower.Card.Id)?.RuleCast != true;
                 foreach (string rule in plan.GlobalRules)
                     Check(DungeonRunGlobalRules.IsActive(game.Player1, rule) && DungeonRunGlobalRules.IsActive(game.Player2, rule), "rule " + rule + " is not on both players", problems);
                 string before = Identity(s);

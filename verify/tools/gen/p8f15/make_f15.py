@@ -74,7 +74,8 @@ def boss(n, slug, name, page, tier, archetype, level, level_text, label, flags=(
 
 AUTO = ("The wiki marks %s as auto-cast, so it is cast by rule, not by a choice of the boss's AI (DungeonRunEncounters.AutoCast, "
         "family 09's rule): at the start of the boss's turn, when it can pay the Cost and %s, the Cost is paid and the power "
-        "resolves. The engine never offers it as an option (it is registered with the passive powers).")
+        "resolves. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON "
+        "36393); the boss's AI never presses it, so the rule's use is the boss's only one.")
 
 ROWS = [
     boss(16, "wendy", "Alchemist Wendy", "Alchemist_Wendy", 1, "tempo", 1, "a table of possible cards for decks of 10 and 15 cards, the sizes of levels 1 and 2",
@@ -111,19 +112,24 @@ ROWS = [
          "Normal (possible cards, levels 3-4)",
          adaptations=[("deck", POOL_DECK % (18, "20 or 25", "") + " Fel Reaver is a collectible card the engine does not script: it is "
                                "left out, so the other seventeen fill the deck."),
-                      ("power", "Shhh! (3) silences every minion of both boards an effect can pick (the engine's Silence); not offered while no minion "
-                                "is on a board.")]),
+                      ("power", "Shhh! (3) silences every minion of both boards an effect can pick (the engine's Silence); "
+                                "legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it "
+                                "only while a minion is on a board.")]),
     boss(23, "sharky", "Sharky McFin", "Sharky_McFin", 2, "aggro", 4, "a table of possible cards for a deck of 25 cards, the size of levels 4 and 5 (Chapter 4)",
          "Normal (possible cards, levels 4-5)",
          adaptations=[("deck", POOL_DECK % (15, "25", "")),
-                      ("power", "Sharkbite (2) destroys one random damaged minion of either board (the game RNG); not offered while no minion is "
-                                "damaged. A run shrine picked goes dormant, as from any destroy effect.")]),
+                      ("power", "Sharkbite (2) destroys one random damaged minion of either board (the game RNG); legal as "
+                                "retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it only "
+                                "while a minion is damaged. A run shrine picked goes dormant, as from any destroy effect.")]),
     boss(24, "arha", "Ranger Ar'ha", "Ranger_Ar'ha", 3, "tempo", 6, "\"These decks correspond only to levels 6-7\" (level 5 drops five random cards)",
          "Normal (levels 6-7)", flags=["doubleBattlecry"], cards=["DALA_BOSS_24e"],
          adaptations=[("power", "Ar'ha's Call (2) attaches its player enchantment (DALA_BOSS_24e, \"Triggers additional Battlecries\"): the boss's "
                                 "next Battlecry resolves one more time (EXTRA_BATTLECRIES_ADDITIONAL, the shrine Tribute from the "
                                 "Tides' rule, on top of any doubling) and the next card with a Battlecry of any type (a minion, a weapon such as her "
-                                "Headhunter's Hatchet, a hero card) uses it up: the enchantment is then removed. Not offered while one is waiting.")]),
+                                "Headhunter's Hatchet, a hero card) uses it up: the enchantment is then removed. It is legal as"
+                                " retail has it (HearthstoneJSON 36393: no play requirement) while one is waiting too: a second"
+                                " use adds no second resolution (whether retail stacks two is not in the data; the engine's "
+                                "behaviour is kept); the boss's AI does not press it while one is waiting.")]),
     boss(25, "jepetto", "Jepetto Joybuzz", "Jepetto_Joybuzz_(boss)", 4, "midrange", 8, "\"the final boss that can be encountered in Chapter 3\", level 8",
          "Normal (level 8)", flags=["passive", "bothPlayers", "hiddenZone"], cards=["DALA_BOSS_25e"],
          adaptations=[("schedule", "Jepetto is a chapter's final boss in the Heist; this mode has no major slot for Heist chapter finals (the Heist's "
@@ -141,7 +147,10 @@ ROWS = [
     boss(27, "rasil", "Rasil Fireborne", "Rasil_Fireborne", 3, "midrange", 6, "a counted table of 30 cards, the deck size from level 6 (Chapter 3; the page names no level)",
          "Normal (30 cards)",
          adaptations=[("power", "Masterpiece! (0) spends all the boss's remaining Mana and summons one random scripted minion of any class that costs "
-                                "exactly that much, from the pool the run's generation filter allows for the boss; it needs a free board slot.")]),
+                                "exactly that much, from the pool the run's generation filter allows for the boss. It is legal "
+                                "as retail has it (HearthstoneJSON 36393: no play requirement), also on a full board, where the"
+                                " Mana is spent and nothing is summoned; the boss's AI presses it only while its board has "
+                                "room.")]),
     boss(28, "xurios", "Xur'ios", "Xur'ios", 3, "tempo", 6, "\"These decks correspond only to level 6 in Chapter 5\" (levels 4-5 drop five random cards)",
          "Normal (level 6)", flags=["passive"], cards=["DALA_BOSS_28e"],
          replacements={"Wee Spellstopper": "Water Elemental", "Glacial Mysteries": "Flamestrike"},

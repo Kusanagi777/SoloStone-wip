@@ -662,13 +662,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - DURABILITY = 3
 			// --------------------------------------------------------
-			cards.Add("LOE_118", new CardDef(new Power
-			{
-				// TODO [LOE_118] Cursed Blade && Test: Cursed Blade_LOE_118
-				InfoCardId = "LOE_118e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): LOE_118 is scripted in Wave4M1CardsGen.
 
 		}
 
@@ -847,13 +841,7 @@ namespace SabberStoneCore.CardSets
 			// RefTag:
 			// - TAUNT = 1
 			// --------------------------------------------------------
-			cards.Add("LOE_073", new CardDef(new Power
-			{
-				// TODO [LOE_073] Fossilized Devilsaur && Test: Fossilized Devilsaur_LOE_073
-				InfoCardId = "LOE_073e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): LOE_073 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [LOE_076] Sir Finley Mrrgglton - COST:1 [ATK:1/HP:3]

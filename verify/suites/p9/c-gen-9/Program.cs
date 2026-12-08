@@ -37,6 +37,10 @@ using SabberStoneCore.Tasks.SimpleTasks;
 //   W  "When you draw this" (Sea Reaver AT_130, Flame Leviathan GVG_007; bosspilot enc17): the draw effect fires and the card
 //      stays in hand, playable; Casts When Drawn spells still leave the hand, Summoned When Drawn minions still move themselves
 //      (W0 freezes the class of every card with a TopdeckTask)
+//   M  the run's random pools under the merged engine (upstream 0.4.0, owner decision "a"): a run match plays the frozen Wild
+//      legacy lists (GameConfig.RunPoolsLegacy, kept by clones and snapshots) and RandomCardTask.GetCardList returns exactly the
+//      pre-merge list; with the match pool forced on, GetCardList's new-mode branch and RandomCardTask never yield a card the run
+//      filter blocks; the offline manifest stays available and every OfflineCardPools game overload is filtered
 // Typhoon's InterceptLeave is not re-tested here: lane G changed nothing (it is there since a95b97e; c-enc-engine E7-E10).
 // C_GEN_9_ONLY=U,P,... runs only those sections; C_GEN_9_GAMES=n plays n games in G (default 200).
 int failures = 0, passes = 0;
@@ -89,9 +93,10 @@ string[] Thirty(string id) => Enumerable.Repeat(id, 30).ToArray();
 // fixed-choice mechanism cards (Kazakus's potion bases, written by KazakusPower; Kobold Hermit's four basic Totems, the whole
 // choice) and cards whose whole text is keywords their own tags carry (Murmy's "Reborn"). The mechanism list is frozen here,
 // independent of DungeonRunAdmission.GenerationMechanismIds; the keyword exemption is the admission's PlaysFromTags, whose
-// result set is pinned below (U4), so a change to the heuristic shows.
+// result set is pinned below (U4), so a change to the heuristic shows. Implemented is read through the wave gate (WaveGate): a
+// card a wave scripted that the frozen lists hold reads as the stub it was, so these pins hold across the waves.
 var mechanismIds = new HashSet<string>(StringComparer.Ordinal) { "AT_132_SHAMANa", "AT_132_SHAMANb", "AT_132_SHAMANc", "AT_132_SHAMANd", "CFM_621t", "CFM_621t14", "CFM_621t15" };
-bool Unscripted(Card card) => card != null && !card.Implemented && !mechanismIds.Contains(card.Id) && !DungeonRunAdmission.PlaysFromTags(card);
+bool Unscripted(Card card) => card != null && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !mechanismIds.Contains(card.Id) && !DungeonRunAdmission.PlaysFromTags(card);
 var unscriptedAll = new HashSet<string>(Cards.All.Where(Unscripted).Select(c => c.Id), StringComparer.Ordinal);
 var legacyIds = OfflineCardPools.LegacyGeneratedIds();
 var legacyNames = OfflineCardPools.LegacyPoolNames();
@@ -230,7 +235,7 @@ Guard("U", () =>
     // LegacyPoolNames leaves the Entourage pools out by construction, so only the counts can fail.)
     Check("U3 the legacy pools hold 2924 distinct ids over 88 pools (pinned)", legacyIds.Count == 2924 && legacyNames.Count == 88,
         legacyIds.Count + " ids, " + legacyNames.Count + " pools");
-    var keywordOnly = legacyIds.Select(C).Where(c => c != null && !c.Implemented && !mechanismIds.Contains(c.Id) && DungeonRunAdmission.PlaysFromTags(c)).Select(c => c.Id).ToList();
+    var keywordOnly = legacyIds.Select(C).Where(c => c != null && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !mechanismIds.Contains(c.Id) && DungeonRunAdmission.PlaysFromTags(c)).Select(c => c.Id).ToList();
     Note("keyword-only unscripted pool cards exempted (" + keywordOnly.Count + ", " + Hash(keywordOnly) + "): " + string.Join(",", keywordOnly));
     Check("U4 the keyword-only exemptions are the 6 pool cards whose whole text is keywords (DRG_061 DRG_065 DRG_239 ULD_193 ULD_450 ULD_723); each carries every keyword it names and is not a hero",
         keywordOnly.SequenceEqual(new[] { "DRG_061", "DRG_065", "DRG_239", "ULD_193", "ULD_450", "ULD_723" }) && keywordOnly.All(id => { var c = C(id); string tx = (c.Text ?? "").ToLowerInvariant();
@@ -246,7 +251,9 @@ Guard("U", () =>
         Check("U6 " + k.Name + " run: every listed unscripted id is in GeneratedRejects (" + rejects.Count + ")", listed.All(rejects.Contains), Few(listed.Where(id => !rejects.Contains(id))));
     }
     int legacyRejects = DungeonRunAdmission.GeneratedRejects(false).Count, catalogRejects = DungeonRunAdmission.GeneratedRejects(true).Count;
-    Check("U7 GeneratedRejects 883 (legacy run) and 873 (catalog run), the implementation record's sizes", legacyRejects == 883 && catalogRejects == 873, legacyRejects + " / " + catalogRejects);
+    // The retail Heist admitted DALA_740 (a player-only run treasure, Wondrous Wisdomball), so each list holds one id fewer than
+    // the implementation record's 883 / 873 (c-admission's Generated lists moved the same way).
+    Check("U7 GeneratedRejects 882 (legacy run) and 872 (catalog run), the implementation record's sizes less DALA_740", legacyRejects == 882 && catalogRejects == 872, legacyRejects + " / " + catalogRejects);
     Check("U8 Titanic and Draconic Lackey are scripted and not listed", C("ULD_616").Implemented && C("DRG_052").Implemented && C("ULD_616e").Implemented
         && !listed.Contains("ULD_616") && !listed.Contains("DRG_052"));
 });
@@ -333,6 +340,9 @@ Guard("P", () =>
                     else if (pt == typeof(CardClass)) vals = classes.Cast<object>();
                     else if (pt == typeof(string)) vals = treasurePools.Cast<object>();
                     else if (pt == typeof(string[])) vals = new object[] { new string[0] };
+                    // The Heist's Wisdomball pool (DungeonRunHeistPassives.WisdomPool): any rarity or Legendary, no tag or Taunt.
+                    else if (pt == typeof(Rarity)) vals = new object[] { Rarity.INVALID, Rarity.LEGENDARY };
+                    else if (pt == typeof(GameTag[])) vals = new object[] { null, new[] { GameTag.TAUNT } };
                     else if (pt == typeof(Race)) vals = new object[] { Race.INVALID, Race.BEAST, Race.DRAGON, Race.MURLOC, Race.DEMON, Race.MECHANICAL, Race.ELEMENTAL, Race.PIRATE, Race.TOTEM };
                     else if (pt == typeof(Card)) vals = new object[] { C(Yeti), C("EX1_165"), C("CFM_621") };
                     else if (pt == typeof(Func<Card, bool>)) vals = p.HasDefaultValue ? new object[] { null, (Func<Card, bool>)(x => true) } : new object[] { (Func<Card, bool>)(x => true) };
@@ -370,7 +380,7 @@ Guard("C", () =>
         var g = Ready(BasePlan(false, excluded), seed);
         return g;
     }
-    IEnumerable<string> Scripted(IEnumerable<Card> pool, int n) => pool.Where(c => c.Implemented && !c.IsSecret).Select(c => c.Id).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(n);
+    IEnumerable<string> Scripted(IEnumerable<Card> pool, int n) => pool.Where(c => SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !c.IsSecret).Select(c => c.Id).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(n);
     void Site(string name, IReadOnlyList<Card> pool, int keepN, Func<Game, IEnumerable<string>> once, int tries = 12, bool anyCard = false)
     {
         var keep = (anyCard ? pool.Select(c => c.Id).Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(keepN) : Scripted(pool, keepN)).ToList();
@@ -721,7 +731,16 @@ Guard("W", () =>
     const GameTag SummonedWhenDrawn = (GameTag)3128; // the client's "Summoned When Drawn" keyword tag (no GameTag name)
     const string Reaver = "AT_130", Leviathan = "GVG_007", Curse = "LOE_110t", Mine = "GVG_056t", Ninja = "TLC_513t2", Illusion = "EDR_260t", Imp = "CAP_400t2t";
     // The cards that stay in hand: minions with a draw effect and neither Casts When Drawn nor Summoned When Drawn.
-    var staysInHand = new[] { Leviathan, Reaver };
+    // Cards wave 3 adds the Wild copy of Flame Leviathan (WON_038, Casts When Drawn, 37.0 text: no damage to Mechs); a wave card, in no pool.
+    const string WildLeviathan = "WON_038";
+    // Cards wave 4 adds two more 'When you draw this' minions that stay in hand: Roach (SC_012) and Time-Lost Protodrake (TTN_715).
+    const string Roach = "SC_012", Protodrake = "TTN_715";
+    // Cards wave 6 adds a fourth Summoned When Drawn minion: Frost Tyrant (TTN_083t), the token Son of Hodir
+    // (TTN_083) shuffles into its deck (a wave-6 support row, made only by that wave card, in no pool). Its
+    // retail row carries Casts When Drawn (1077) beside the Summoned When Drawn reference (3128); the engine keys a minion's
+    // leaving the hand on 3128 (Draw.LeavesHandWhenDrawn), so it is summoned like the other three.
+    const string Tyrant = "TTN_083t";
+    var staysInHand = new[] { Leviathan, Reaver, WildLeviathan, Roach, Protodrake };
     var withTask = Cards.All.Where(x => x.Power?.TopdeckTask != null).OrderBy(x => x.Id, StringComparer.Ordinal).ToList();
     bool Casts(Card x) => x[GameTag.CASTSWHENDRAWN] != 0 || x.RefTags.TryGetValue(GameTag.CASTSWHENDRAWN, out int v) && v != 0;
     foreach (var x in withTask)
@@ -730,10 +749,13 @@ Guard("W", () =>
     var nonSpells = withTask.Where(x => x.Type != CardType.SPELL).ToList();
     Check("W0a every card with a TopdeckTask is a spell or a minion (no weapon, hero or location has one)", withTask.All(x => x.Type == CardType.SPELL || x.Type == CardType.MINION),
         Few(withTask.Where(x => x.Type != CardType.SPELL && x.Type != CardType.MINION).Select(x => x.Id + ":" + x.Type)));
-    Check("W0b the minions with a TopdeckTask are the two 'When you draw this' minions and the three Summoned When Drawn minions",
-        nonSpells.Select(x => x.Id).SequenceEqual(new[] { Illusion, Imp, Leviathan, Reaver, Ninja }.OrderBy(x => x, StringComparer.Ordinal)), Few(nonSpells.Select(x => x.Id)));
-    Check("W0c the 'When you draw this' minions carry neither Casts When Drawn nor Summoned When Drawn; the other three carry Summoned When Drawn",
-        nonSpells.All(x => staysInHand.Contains(x.Id) == (!Casts(x) && x[SummonedWhenDrawn] == 0)),
+    Check("W0b the minions with a TopdeckTask are the five 'When you draw this' minions and the four Summoned When Drawn minions",
+        nonSpells.Select(x => x.Id).SequenceEqual(new[] { Illusion, Imp, Leviathan, Reaver, Ninja, WildLeviathan, Roach, Protodrake, Tyrant }.OrderBy(x => x, StringComparer.Ordinal)), Few(nonSpells.Select(x => x.Id)));
+    // The 37.0 card data gives Sea Reaver CASTSWHENDRAWN (1077) where it had TOPDECK (377). The engine keys on the TopdeckTask,
+    // not on the tag, so it still stays in hand (W1b, W9); the check pins the new tag and the Summoned When Drawn split.
+    Check("W0c the 'When you draw this' minions carry no Summoned When Drawn (37.0: Sea Reaver carries Casts When Drawn, Flame Leviathan neither); the other four carry Summoned When Drawn (only Frost Tyrant's row also carries Casts When Drawn)",
+        nonSpells.All(x => staysInHand.Contains(x.Id) == (x[SummonedWhenDrawn] == 0)) && Casts(Cards.FromId(Reaver)) && !Casts(Cards.FromId(Leviathan)) && Casts(Cards.FromId(WildLeviathan))
+        && nonSpells.Where(x => !staysInHand.Contains(x.Id)).All(x => Casts(x) == (x.Id == Tyrant)),
         Few(nonSpells.Select(x => x.Id + " cwd " + (Casts(x) ? 1 : 0) + " swd " + x[SummonedWhenDrawn])));
     Check("W0d " + withTask.Count + " cards with a TopdeckTask (" + withTask.Count(x => x.Type == CardType.SPELL) + " spells)", withTask.Count >= 20, Few(withTask.Select(x => x.Id), 40));
 
@@ -868,6 +890,161 @@ Guard("W", () =>
         var mine = Board(g, p, Yeti);
         var reaver = DrawTop(g, p, Reaver);
         Check("W9 history off: Sea Reaver deals its damage and stays in hand", mine.Damage == 1 && reaver.Zone == p.HandZone, "zone " + reaver.Zone?.Type + " dmg " + mine.Damage);
+    }
+});
+
+// ============================================================ M  the run's random pools under the merged engine (upstream 0.4.0)
+// Owner decision "a": a Dungeon Run match keeps the frozen Wild legacy lists (GameConfig.RunPoolsLegacy, set by
+// DungeonRunSetup.Configure), not upstream's match random pool, and the run filter applies on every path. M4-M5 force the match
+// pool in a run-configured game (RunPoolsLegacy off after Configure) to cover RandomCardTask.GetCardList's new-mode branch: without
+// its BlocksGenerated term (follow-up 5a) M4 and M5 fail. M6 covers the offline manifest in a run game (follow-up 5b's Pick).
+Guard("M", () =>
+{
+    Game RunGame(bool catalog, bool runPoolsLegacy, int seed = 7)
+    {
+        var cfg = new GameConfig { RandomSeed = seed, Shuffle = true, SkipMulligan = false, History = false, Logging = false, FormatType = FormatType.FT_WILD };
+        var plan = BasePlan(catalog);
+        DungeonRunSetup.Configure(cfg, plan);
+        cfg.RunPoolsLegacy = runPoolsLegacy;
+        var g = new Game(cfg);
+        g.StartGame();
+        DungeonRunSetup.ApplyAfterStart(g, plan);
+        g.Process(ChooseTask.Mulligan(g.Player1, new List<int>()));
+        g.Process(ChooseTask.Mulligan(g.Player2, new List<int>()));
+        g.MainBegin();
+        return g;
+    }
+    // The queries the run's generation sites make (RandomCardTask, ChangeEntityTask, GIL_694 and the Dungeon Run engine sites).
+    var queries = new (CardType Type, CardClass Class, Race Race, Rarity Rarity)[] {
+        (CardType.INVALID, CardClass.INVALID, Race.INVALID, Rarity.INVALID), (CardType.MINION, CardClass.INVALID, Race.INVALID, Rarity.INVALID),
+        (CardType.SPELL, CardClass.INVALID, Race.INVALID, Rarity.INVALID), (CardType.SPELL, CardClass.MAGE, Race.INVALID, Rarity.INVALID),
+        (CardType.SPELL, CardClass.HUNTER, Race.INVALID, Rarity.INVALID), (CardType.SPELL, CardClass.PALADIN, Race.INVALID, Rarity.INVALID),
+        (CardType.INVALID, CardClass.ROGUE, Race.INVALID, Rarity.INVALID), (CardType.MINION, CardClass.INVALID, Race.BEAST, Rarity.INVALID),
+        (CardType.MINION, CardClass.INVALID, Race.INVALID, Rarity.LEGENDARY), (CardType.WEAPON, CardClass.INVALID, Race.INVALID, Rarity.INVALID),
+        (CardType.SPELL, CardClass.DEMONHUNTER, Race.INVALID, Rarity.INVALID), (CardType.INVALID, CardClass.DEATHKNIGHT, Race.INVALID, Rarity.INVALID) };
+    string Q((CardType Type, CardClass Class, Race Race, Rarity Rarity) q) => q.Type + "/" + q.Class + "/" + q.Race + "/" + q.Rarity;
+    // GetCardList exactly as it was before the merge (7a081f0): the frozen FormatType lists, the run filter on both branches.
+    IReadOnlyList<Card> PreMerge(Game g, (CardType Type, CardClass Class, Race Race, Rarity Rarity) q)
+    {
+        bool filtered = g.FiltersGenerated;
+        if (q.Class == CardClass.DEMONHUNTER || q.Class == CardClass.DEATHKNIGHT)
+            return Cards.FormatTypeClassCards(g.FormatType)[q.Class].Where(p =>
+                (p.Class == q.Class || q.Class == CardClass.DEATHKNIGHT && p[GameTag.MULTIPLE_CLASSES] != 0) && (q.Type == CardType.INVALID || p.Type == q.Type) &&
+                (q.Race == Race.INVALID || p.IsRace(q.Race)) && (q.Rarity == Rarity.INVALID || p.Rarity == q.Rarity) && !p.IsQuest && !(filtered && g.BlocksGenerated(p))).ToArray();
+        IEnumerable<Card> cards = g.FormatType == FormatType.FT_STANDARD ? Cards.AllStandard : Cards.AllWild;
+        return cards.Where(p => (q.Type == CardType.INVALID || p.Type == q.Type) && (q.Class == CardClass.INVALID || p.Class == q.Class) &&
+            (q.Race == Race.INVALID || p.IsRaceForLegacyRandomPool(q.Race)) && (q.Rarity == Rarity.INVALID || p.Rarity == q.Rarity) &&
+            p[GameTag.QUEST] == 0 && !(filtered && g.BlocksGenerated(p))).ToArray();
+    }
+    var destinations = (PoolDestination[])Enum.GetValues(typeof(PoolDestination));
+
+    var plain = Ready(null);
+    var plainPool = Cards.RandomPool(plain, PoolDestination.Hand);
+    Check("M1a outside a run match the game plays upstream's match random pool (RunPoolsLegacy off, the pool is not the frozen lists)",
+        !plain.RunPoolsLegacy && !plainPool.Legacy && !ReferenceEquals(plainPool.All, Cards.AllWild), "legacy " + plainPool.Legacy + " all " + plainPool.All.Count);
+    foreach (var k in kinds)
+    {
+        var g = RunGame(k.Catalog, true);
+        var pools = destinations.Select(d => Cards.RandomPool(g, d)).ToList();
+        bool deck = Cards.FormatTypeClassCards(g.FormatType).Keys.Where(cls => cls != CardClass.NEUTRAL && cls != CardClass.INVALID)
+            .All(cls => ReferenceEquals(Cards.RandomPool(g, PoolDestination.Deck).ClassAndNeutral(cls), Cards.Wild[cls]));
+        Check("M1b " + k.Name + " run: DungeonRunSetup.Configure sets RunPoolsLegacy and every destination's pool (" + destinations.Length + ") is the frozen Wild list set "
+            + "(All is Cards.AllWild itself, DeckZone.Fill's ClassAndNeutral is Cards.Wild[class]), not a replay flag",
+            g.RunPoolsLegacy && g.FormatType == FormatType.FT_WILD && !g.LegacyPoolReplay && !g.UnversionedRandomPoolReplay && g.LegacyRandomPools
+            && pools.All(p => p.Legacy && ReferenceEquals(p.All, Cards.AllWild)) && deck,
+            "legacy " + pools.Count(p => p.Legacy) + "/" + pools.Count + " deck " + deck);
+        var clone = g.CloneExact();
+        var snap = Game.LoadSnapshot(g.SaveSnapshot());
+        Check("M1c " + k.Name + " run: an exact clone and a snapshot round trip keep RunPoolsLegacy (and so the frozen lists)",
+            clone.RunPoolsLegacy && Cards.RandomPool(clone).Legacy && snap.RunPoolsLegacy && Cards.RandomPool(snap).Legacy);
+        foreach (var side in new[] { 1, 2 })
+        {
+            var c = side == 1 ? g.Player1 : g.Player2;
+            ToSide(g, c);
+            var differ = new List<string>(); int total = 0, blockedRaw = 0;
+            foreach (var q in queries)
+            {
+                var got = RandomCardTask.GetCardList(c.Hero, q.Type, q.Class, race: q.Race, rarity: q.Rarity);
+                var want = PreMerge(g, q);
+                total += got.Count;
+                if (!got.SequenceEqual(want)) differ.Add(Q(q) + " " + got.Count + "!=" + want.Count);
+                // What the run filter took out of that frozen list (its Secrets and listed ids for this side).
+                blockedRaw += (q.Class == CardClass.DEMONHUNTER || q.Class == CardClass.DEATHKNIGHT ? Cards.Wild[q.Class] : (IEnumerable<Card>)Cards.AllWild)
+                    .Count(p => (q.Type == CardType.INVALID || p.Type == q.Type) && (q.Class == CardClass.INVALID || p.Class == q.Class) && g.BlocksGenerated(p));
+            }
+            Check("M2 " + k.Name + " run, " + (side == 1 ? "player" : "boss") + " generating: RandomCardTask.GetCardList returns, for " + queries.Length
+                + " queries, exactly the pre-merge list (the frozen Wild lists less what the run filter blocks, same order)",
+                differ.Count == 0 && total > 0 && blockedRaw > 0, "cards " + total + ", blocked by the filter " + blockedRaw + "; differ " + Few(differ));
+        }
+    }
+    // The match pool's new-mode branch in a run-configured game (stage 2 of the integration, or any future pool switch).
+    foreach (var k in kinds)
+    {
+        var g = RunGame(k.Catalog, false);
+        Check("M3 " + k.Name + " run with RunPoolsLegacy forced off: the game plays the match pool (new mode), the run filter stays on",
+            !g.RunPoolsLegacy && !Cards.RandomPool(g, PoolDestination.Hand).Legacy && g.FiltersGenerated);
+        foreach (var side in new[] { 1, 2 })
+        {
+            var c = side == 1 ? g.Player1 : g.Player2;
+            ToSide(g, c);
+            var pool = Cards.RandomPool(g, PoolDestination.Hand, c.Hero);
+            int total = 0, rawBlocked = 0; var leaked = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var q in queries)
+            {
+                var got = RandomCardTask.GetCardList(c.Hero, q.Type, q.Class, race: q.Race, rarity: q.Rarity);
+                total += got.Count;
+                foreach (var card in got) if (g.BlocksGenerated(card)) leaked.Add(card.Id);
+                rawBlocked += (q.Class == CardClass.INVALID ? pool.All : pool.ClassOnly(q.Class))
+                    .Count(p => (q.Type == CardType.INVALID || p.Type == q.Type) && g.BlocksGenerated(p));
+            }
+            Check("M4 " + k.Name + " run (match pool), " + (side == 1 ? "player" : "boss") + " generating: GetCardList's new-mode branch yields no card the run filter blocks over "
+                + queries.Length + " queries (the unfiltered match pool holds blocked cards for them)",
+                total > 0 && rawBlocked > 0 && leaked.Count == 0, "cards " + total + ", blocked in the raw pool " + rawBlocked + ", leaked " + Few(leaked));
+        }
+        // The task itself, both sides, a card for oneself and one for the opponent (GenerateFor: both sides' filters apply).
+        var drawn = new SortedSet<string>(StringComparer.Ordinal); var bad = new SortedSet<string>(StringComparer.Ordinal); int draws = 0;
+        foreach (var side in new[] { 1, 2 })
+        {
+            var c = side == 1 ? g.Player1 : g.Player2;
+            ToSide(g, c);
+            foreach (var opposite in new[] { false, true })
+                foreach (var cls in new[] { CardClass.MAGE, CardClass.HUNTER, CardClass.PALADIN, CardClass.ROGUE })
+                    for (int i = 0; i < 40; i++)
+                    {
+                        var stack = new TaskStack();
+                        if (new RandomCardTask(CardType.SPELL, cls, opposite: opposite).Process(g, c, c.Hero, null, stack) != TaskState.COMPLETE) continue;
+                        foreach (var p in stack.Playables)
+                        {
+                            draws++; drawn.Add(p.Card.Id);
+                            var receiver = opposite ? c.Opponent : c;
+                            if (p.Card.IsSecret && (g.ExcludesGeneratedSecretsFor(c.PlayerId) || g.ExcludesGeneratedSecretsFor(receiver.PlayerId))) bad.Add(p.Card.Id);
+                            if (g.BlocksGenerated(p.Card)) bad.Add(p.Card.Id);
+                        }
+                    }
+        }
+        Check("M5 " + k.Name + " run (match pool): " + draws + " RandomCardTask class-spell draws (both sides, for oneself and for the opponent) yield no Secret a side excludes and no blocked id",
+            draws > 0 && bad.Count == 0, "distinct " + drawn.Count + ", bad " + Few(bad));
+    }
+    // The offline manifest in a run game: available (RunPoolsLegacy is not LegacyPoolReplay), and filtered on every game overload.
+    foreach (var k in kinds)
+    {
+        var g = RunGame(k.Catalog, true);
+        var c = g.Player1;
+        ToSide(g, c);
+        var filter = OfflinePoolFilter.Random(CardType.SPELL);
+        var raw = OfflineCardPools.Candidates(g.OfflinePools, CardClass.MAGE, filter, 0);
+        int rawBlocked = raw.Count(g.BlocksGenerated);
+        var cands = OfflineCardPools.Candidates(g, CardClass.MAGE, filter, 0);
+        var picked = new SortedSet<string>(StringComparer.Ordinal); var bad = new SortedSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < 200; i++)
+        {
+            var a = OfflineCardPools.Pick(g, filter, CardClass.MAGE, 0, PoolDestination.Hand, card => false);
+            var b = OfflineCardPools.Pick(g, filter, CardClass.MAGE, 0);
+            foreach (var card in new[] { a, b }) { if (card == null) continue; picked.Add(card.Id); if (g.BlocksGenerated(card)) bad.Add(card.Id); }
+        }
+        Check("M6 " + k.Name + " run: the offline manifest is available (no throw) and Candidates and both Pick overloads (with and without an exclude test) never yield a blocked card",
+            g.OfflinePools != null && cands.Count > 0 && rawBlocked > 0 && cands.All(card => !g.BlocksGenerated(card)) && picked.Count > 0 && bad.Count == 0,
+            "raw " + raw.Count + " (blocked " + rawBlocked + "), filtered " + cands.Count + ", picked " + picked.Count + ", bad " + Few(bad));
     }
 });
 

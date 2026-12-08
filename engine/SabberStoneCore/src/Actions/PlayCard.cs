@@ -13,7 +13,6 @@
 #endregion
 using System;
 using System.Linq;
-using SabberStoneCore.Auras;
 using SabberStoneCore.Model.Events;
 using SabberStoneCore.Model;
 using SabberStoneCore.Enums;
@@ -58,6 +57,7 @@ namespace SabberStoneCore.Actions
 				bool history = game.History;
 
                 int playedCost = source.Cost;
+                CardSets.Standard.Wave4M17CardsGen.CapturePlayedCost(source, playedCost);
                 int repeatOrigin = RepeatRules.QualifiedSource(source, playedCost);
                 var payment = CostRules.Quote(c, source);
                 // Forced non-hand plays (skipPrePhase fixtures, Dark Gift PreparePlayTriggers) stay legal;
@@ -82,12 +82,16 @@ namespace SabberStoneCore.Actions
                 if (source.Power?.PowerTask is DecisionBattlecryTask or DecisionSpellTask) c[DecisionEcho] = echo ? 1 : 0;
 
 				bool playedFromHand = source.Zone == c.HandZone;
+                if (playedFromHand) FinaleRules.OnPlay(c, source);
+                QuickdrawRules.OnPlay(source, playedFromHand);
                 bool playedTemporary = TemporaryRules.IsTemporary(source);
 
 				// remove from hand zone
 				PayloadRules.CapturePlay(source);
                 OutcastRules.Capture(source);
                 CardSets.Client.Sets.DragonSoulShattered.Capture(source);
+				if (source.Zone == c.HandZone && CardSets.Standard.Wave4M17CardsGen.IsCrew(source)) c[CardSets.Standard.Wave4M17CardsGen.CrewmatePosition] = source.ZonePosition;
+                int handPosition = playedFromHand ? source.ZonePosition : -1;
 				if (!RemoveFromZone.Invoke(c, source))
                 {
                     OutcastRules.Clear(source);
@@ -96,6 +100,8 @@ namespace SabberStoneCore.Actions
 
                 if (playedFromHand) RepeatRules.Capture(source, playedCost, repeatOrigin);
                 DarkGifts.PreparePlayTriggers(source, playedFromHand);
+                CorruptRules.OnPlay(c, source, playedCost);
+                if (playedFromHand) MiniaturizeRules.OnPlay(c, source, handPosition);
 
                 // The spell/minion phases open nested queues; settle committed hand facts before them.
                 QuestRules.SettleHandCountChanges(c);
@@ -135,6 +141,8 @@ namespace SabberStoneCore.Actions
 
 				Trigger.ValidateTriggers(game, source, SequenceType.PlayCard);
 				game.Resolution.CaptureValidation(SequenceType.PlayCard);
+				// Riddle of the Sphinx (the retail Tombs' Jythiros): the guessed card is countered, whatever its type.
+				if (!EncounterRules.CounterGuessed(c, source, playedFromHand))
 				switch (source)
 				{
 					case BoardObject location:
@@ -257,8 +265,7 @@ namespace SabberStoneCore.Actions
 
 
 				Hero oldHero = c.Hero;
-                int overdrawPortal = oldHero[(GameTag)4717];
-                if (overdrawPortal != 0) oldHero[(GameTag)4717] = 0;
+                int[] playerbound = PlayerboundHeroTags.Take(oldHero);
                 if (hero.Card.Class == CardClass.NEUTRAL || hero.Card.Class == CardClass.INVALID) hero[GameTag.CLASS] = (int)c.HeroClass;
 				hero[GameTag.ZONE] = (int)Zone.PLAY;
 				// Native hero plays predict position 0, as spell plays do; retaining the hand slot leaves prediction history unmatched.
@@ -276,25 +283,15 @@ namespace SabberStoneCore.Actions
 				//c[GameTag.HERO_ENTITY] = hero.Id;
 				hero.Weapon = oldHero.Weapon;
 				c.SetasideZone.Add(oldHero.HeroPower);
-				hero.HeroPower = (HeroPower) Entity.FromCard(c, Cards.GetHeroPower(hero.Card[GameTag.HERO_POWER]));
-				hero.HeroPower.Power?.Trigger?.Activate(hero.HeroPower);
+				hero.HeroPower = (HeroPower) Entity.FromCard(c, Cards.GetHeroPower(hero.Card[GameTag.HERO_POWER]),
+                    new EntityData { [GameTag.CREATOR] = hero.Id });
+				HeroSwapRules.ActivateHeroPowerTrigger(hero);
 
 				c.Hero = hero;
-                if (overdrawPortal != 0) hero[(GameTag)4717] = overdrawPortal;
-                void RebindHeroAura(IAura aura)
-                {
-                    if (aura is MultiAura multiple)
-                        foreach (var child in multiple) RebindHeroAura(child);
-                    if (aura is AdaptiveEffect adaptive) adaptive.RebindHero(oldHero, hero);
-                    if (aura is Aura fixedAura && fixedAura.Type == AuraType.HERO
-                        && fixedAura.Owner.Controller == c)
-                    {
-                        fixedAura.DeApply(oldHero);
-                        fixedAura.EntityAdded(hero);
-                    }
-                }
-                foreach (var aura in game.Auras.ToArray()) RebindHeroAura(aura);
-				hero.Power?.Trigger?.Activate(hero);
+                c.HeroId = hero.Id;
+                PlayerboundHeroTags.Give(hero, playerbound);
+                CorpseRules.CarryPlayerDeathrattle(oldHero, hero);
+                HeroSwapRules.RebindAuras(c, oldHero, hero);
 
 				// - OnPlay Phase --> OnPlay Trigger (Illidan)
 				//   (death processing, aura updates)
@@ -432,6 +429,13 @@ namespace SabberStoneCore.Actions
 					OnPlayTrigger.Invoke(game, minion);
 				}
 
+				// Cards wave 5: a minion countered by a "when played" effect never gets summoned (CounterRules).
+				if (CounterRules.IsCountered(minion))
+				{
+					CounterRules.Retire(c, minion);
+					return true;
+				}
+
 				// - Summon Resolution Step (Work in Process)
 				using (game.Resolution.Enter(ResolutionKind.SummonOn))
 				{
@@ -479,6 +483,7 @@ namespace SabberStoneCore.Actions
                             minion.ActivateTask(PowerActivation.COMBO, target);
                             if (c.ControllerAuraEffects[GameTag.EXTRA_MINION_BATTLECRIES_BASE] == 1)
                                 minion.ActivateTask(PowerActivation.COMBO, target);
+                            if (Wave6Rules.NextComboTwice(c)) minion.ActivateTask(PowerActivation.COMBO, target);
                         }
                     }
                     else if (DarkGifts.DoublesBattlecry(minion))
@@ -488,6 +493,7 @@ namespace SabberStoneCore.Actions
                         if(activation==PowerActivation.COMBO) game.Facts.ComboActivated(minion);
                         minion.ActivateTask(activation, target, chooseOne);
                         minion.ActivateTask(activation, target, chooseOne);
+                        if (activation == PowerActivation.COMBO && Wave6Rules.NextComboTwice(c)) minion.ActivateTask(activation, target, chooseOne);
                         // TRLA_154 Tribute from the Tides: additional Battlecry resolutions (BattlecryRules).
                         if (activation == PowerActivation.POWER && minion.HasBattleCry)
                             for (int extra = BattlecryRules.Additional(c); extra > 0; extra--)
@@ -501,6 +507,7 @@ namespace SabberStoneCore.Actions
                             minion.ActivateTask(PowerActivation.COMBO, target);
                             if (c.ControllerAuraEffects[GameTag.EXTRA_MINION_BATTLECRIES_BASE] == 1)
                                 minion.ActivateTask(PowerActivation.COMBO, target);
+                            if (Wave6Rules.NextComboTwice(c)) minion.ActivateTask(PowerActivation.COMBO, target);
                         }
                         else
                             minion.ActivateTask(PowerActivation.POWER, target, chooseOne);
@@ -577,7 +584,9 @@ namespace SabberStoneCore.Actions
 
 				if (game.History)
 				{
-					if (spell.IsSecret || spell.IsQuest)
+					// A Sigil enters SECRET like a Secret: a PLAY row would make the identity freeze emit a SHOW of the
+					// owner's own card with ZONE=HAND, which undoes the client's local drop prediction (#137).
+					if (spell.IsSecret || spell.IsQuest || SigilRules.IsSigil(spell))
 						spell[GameTag.ZONE] = (int)Zone.SECRET;
 					else
 						spell[GameTag.ZONE] = (int)Zone.PLAY;
@@ -586,7 +595,7 @@ namespace SabberStoneCore.Actions
 				}
 
 				// Native spell plays predict position 0; retaining the hand slot leaves prediction history unmatched.
-				if (!spell.IsSecret && !spell.IsQuest) spell.ZonePosition = -1;
+				if (!spell.IsSecret && !spell.IsQuest && !SigilRules.IsSigil(spell)) spell.ZonePosition = -1;
 
 				// - OnPlay Phase --> OnPlay Trigger (Illidan)
 				//   (death processing, aura updates)

@@ -90,6 +90,8 @@ bool Play(Game g, IPlayable card, ICharacter target = null) => g.Process(PlayCar
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 List<HeroPowerTask> PowerOptions(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().ToList();
 bool Offered(Game g) => PowerOptions(g).Count > 0;
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer) && !PowerOptions(g).Any(DungeonRunEncounters.BossWouldUse);
 // The characters the power may be aimed at now (empty for an untargeted power or one that is not offered).
 List<ICharacter> Targets(Game g) => PowerOptions(g).Where(o => o.Target != null).Select(o => (ICharacter)o.Target).ToList();
 bool Power(Game g, ICharacter target = null) =>
@@ -143,7 +145,10 @@ Guard("Sturmi", () =>
         && !Has(hcopy, "LOOTA_BOSS_04e") && hboss.UsedMana == 3 && hogre.Zone == h.Player1.BoardZone, hcopy == null ? "no copy" : hcopy.AttackDamage + "/" + hcopy.Health + " dmg " + hcopy.Damage);
     Round(h);
     while (!hboss.BoardZone.IsFull) Board(h, hboss, Wisp);
-    Check("A5 with a full board Harden Sculpture is not offered", !Offered(h));
+    // Retail requires a minion target only (36393: no slot requirement, unlike Sculpt Wax); not pressing it is the AI's policy.
+    bool declined = Declined(h);
+    Check("A5 with a full board Harden Sculpture is still offered (36393), the boss's AI declines it, and the use summons nothing", declined && Power(h, hogre)
+        && hboss.BoardZone.Count == 7 && hboss.UsedMana == 3, "declined " + declined);
 });
 
 // ============================================================ A6-A10 Pathmaker Hamm: Unstable Explosion, Unstable Demolition
@@ -186,45 +191,82 @@ Guard("Hamm", () =>
 // ============================================================ A11-A14 Blackseed: Evolvomancy, Greater Evolution
 Guard("Blackseed", () =>
 {
-    var g = At("06", new[] { Yeti }, new[] { Wisp });
-    var boss = g.Player2; var yeti = g.Player1.BoardZone[0];
+    // Retail's play requirements (36393) name a friendly minion target (the text says "a minion"; the data governs).
+    var g = At("06", new[] { Wisp }, new[] { Yeti });
+    var boss = g.Player2; var yeti = boss.BoardZone[0]; var theirs = g.Player1.BoardZone[0];
     var targets = Targets(g);
     bool used = Power(g, yeti);
-    var evolved = g.Player1.BoardZone[0];
-    Check("A11 Evolvomancy (0) \"Transform a minion into a random one that costs (1) more.\": the run player's 4-Cost Yeti becomes a scripted 5-Cost minion where it stood", Text("LOOTA_BOSS_06p") == "<b>Hero Power</b> Transform a minion into a random one that costs (1) more."
-        && Hp(g).Cost == 0 && targets.Count == 2 && used && g.Player1.BoardZone.Count == 1 && evolved.Card.Id != Yeti && evolved.Card.Cost == 5 && evolved.Card.Implemented
+    var evolved = boss.BoardZone[0];
+    Check("A11 Evolvomancy (0) \"Transform a minion into a random one that costs (1) more.\": aimed at a friendly minion only (36393), the boss's 4-Cost Yeti becomes a scripted 5-Cost minion where it stood", Text("LOOTA_BOSS_06p") == "<b>Hero Power</b> Transform a minion into a random one that costs (1) more."
+        && Hp(g).Cost == 0 && targets.Count == 1 && targets[0] == yeti && !targets.Contains(theirs) && used && boss.BoardZone.Count == 1 && evolved.Card.Id != Yeti && evolved.Card.Cost == 5 && evolved.Card.Implemented
         && evolved.Card.Type == CardType.MINION && boss.UsedMana == 0 && !Offered(g), evolved.Card.Id + " cost " + evolved.Card.Cost);
     Round(g);
-    var wisp = boss.BoardZone.First(m => m.Card.Id == Wisp);
+    var wisp = Board(g, boss, Wisp);
     bool own = Power(g, wisp);
-    Check("A12 aimed at the boss's own 0-Cost Wisp it makes a 1-Cost minion on the boss's board", own && boss.BoardZone.Count == 1 && boss.BoardZone[0].Card.Cost == 1 && boss.BoardZone[0].Card.Id != Wisp);
+    Check("A12 aimed at the boss's own 0-Cost Wisp it makes a 1-Cost minion on the boss's board", own && boss.BoardZone.Count == 2 && boss.BoardZone[1].Card.Cost == 1 && boss.BoardZone[1].Card.Id != Wisp);
     // Over seeds: always Cost + 1, scripted, a card the run's generation filter allows; more than one result.
     var results = new HashSet<string>(); bool ok = true;
     var blocked = new HashSet<string>(DungeonRunAdmission.GeneratedRejects(true).Concat(DungeonRunAdmission.GeneratedRejectsBoss(true)), StringComparer.Ordinal);
     for (int seed = 1; seed <= 30; seed++)
     {
-        var s = At("06", new[] { Yeti }, seed: seed);
-        Power(s, s.Player1.BoardZone[0]);
-        var m = s.Player1.BoardZone[0];
+        var s = At("06", null, new[] { Yeti }, seed: seed);
+        Power(s, s.Player2.BoardZone[0]);
+        var m = s.Player2.BoardZone[0];
         ok &= m.Card.Cost == 5 && m.Card.Implemented && m.Card.Collectible && !blocked.Contains(m.Card.Id) && m.Card.Id != Yeti;
         results.Add(m.Card.Id);
     }
-    var pool = DungeonRunEncounters.EvolvePool(g, Hp(g), g.Player1.BoardZone[0], 5);
+    var pool = DungeonRunEncounters.EvolvePool(g, Hp(g), boss.BoardZone[0], 5);
     Check("A13 over 30 seeds the result is always a scripted collectible 5-Cost minion outside the run's generation rejects, and it varies; the pool holds no rejected card", ok && results.Count > 5
         && pool.Count > 20 && pool.All(c => c.Cost == 5 && c.Implemented && !blocked.Contains(c.Id)) && results.All(id => pool.Any(c => c.Id == id)), results.Count + " results, pool " + pool.Count);
-    // No scripted minion of the Cost: the minion stays (Evolve's rule). A 25-Cost minion: nothing costs 26.
+    // Retail's evolve rule (Actions.CostTransformRules; https://hearthstone.wiki.gg/wiki/Transform): "minions that cost 11 or more
+    // mana can only transform into minions that cost the same amount as them through evolve and revolve effects", and an evolve
+    // "will now always re-roll the minion, even if no minion exists in the target-cost minion pool. The minion will be re-rolled
+    // at the nearest possible cost" (Patch 16.0). Every friendly minion is a choice. A 20-Cost Molten Giant becomes a 20-Cost minion.
     var big = At("06");
-    var giant = Board(big, big.Player1, "EX1_620"); // Molten Giant
-    int top = giant.Card.Cost;
-    bool none = DungeonRunEncounters.EvolvePool(big, Hp(big), giant, top + 1).Count == 0;
+    var giant = Board(big, big.Player2, "EX1_620"); // Molten Giant
+    bool twenty = DungeonRunEncounters.EvolvePool(big, Hp(big), giant, 20).Count > 0;
     bool tried = Power(big, giant);
-    Check("A13b with no scripted minion that costs (1) more the minion stays as it is", none && tried && big.Player1.BoardZone[0] == giant && giant.Card.Id == "EX1_620", "cost " + top + " pool empty " + none);
+    var bigAfter = big.Player2.BoardZone[0];
+    Check("A13b a minion of 11 or more is a choice and keeps its Cost: a 20-Cost Molten Giant becomes a scripted 20-Cost minion, and the power is spent", twenty && tried
+        && bigAfter.Card.Cost == 20 && bigAfter.Card.Implemented && Hp(big).IsExhausted && !Offered(big), bigAfter.Card.Id + " cost " + bigAfter.Card.Cost);
+    // Coldarra Drake (AT_008, "You can use your Hero Power any number of times") and a Mountain Giant (12) on the boss's board:
+    // the Giant is a choice like any friendly minion and is rerolled into a scripted 12-Cost minion; the power stays offered
+    // (verify w2 seeds07-19000 game 6 had the Giant on the run player's board, which retail's friendly target rules out).
+    var cold = At("06", new[] { Wisp }, new[] { "AT_008", "EX1_105" });
+    var mountain = cold.Player2.BoardZone.First(m => m.Card.Id == "EX1_105");
+    var drake = cold.Player2.BoardZone.First(m => m.Card.Id == "AT_008");
+    var wisp0 = cold.Player1.BoardZone[0];
+    var coldTargets = Targets(cold);
+    bool first = Power(cold, mountain);
+    Minion Rerolled() => cold.Player2.BoardZone.First(m => m != drake);
+    var rerolled = Rerolled();
+    Check("A13c with Coldarra Drake the boss's Evolvomancy is offered on every friendly minion, its Mountain Giant included (never the run player's Wisp); on it the Giant becomes a scripted 12-Cost minion and the power is offered again",
+        coldTargets.Count == 2 && coldTargets.Contains(drake) && coldTargets.Contains(mountain) && !coldTargets.Contains(wisp0)
+        && first && rerolled.Card.Cost == 12 && rerolled.Card.Implemented && rerolled.Controller == cold.Player2 && Offered(cold),
+        string.Join(",", coldTargets.Select(x => x.Card.Id)) + " -> " + rerolled.Card.Id);
+    // Retail has no stop under the Drake: each use on the boss's 12-Cost minion rerolls it into another 12-Cost minion (it may be
+    // the same card), and the free power is offered again. 30 uses: every one rerolls, the power is still offered.
+    int uses = 0; var seen = new HashSet<string>(StringComparer.Ordinal); bool twelve = true;
+    while (Offered(cold) && uses < 30) { Power(cold, Rerolled()); uses++; twelve &= Rerolled().Card.Cost == 12; seen.Add(Rerolled().Card.Id); }
+    Check("A13d under Coldarra Drake the boss's Evolvomancy is offered after every use; each use rerolls the boss's 12-Cost minion into a 12-Cost minion, and the results vary", uses == 30 && Offered(cold)
+        && twelve && seen.Count > 1, uses + " uses, " + string.Join(",", seen));
 
-    var e = At("29", new[] { Yeti });
-    bool greater = Power(e, e.Player1.BoardZone[0]);
-    var seven = e.Player1.BoardZone[0];
+    var e = At("29", null, new[] { Yeti });
+    bool greater = Power(e, e.Player2.BoardZone[0]);
+    var seven = e.Player2.BoardZone[0];
     Check("A14 Greater Evolution (1) \"Transform a minion into a random one that costs (3) more.\": the Yeti becomes a scripted 7-Cost minion", Text("LOOTA_BOSS_29p") == "<b>Hero Power</b> Transform a minion into a random one that costs (3) more."
         && Hp(e).Cost == 1 && greater && seven.Card.Cost == 7 && seven.Card.Implemented && e.Player2.UsedMana == 1, seven.Card.Id + " cost " + seven.Card.Cost);
+    // Greater Evolution under retail's evolve cap (Patch 32.0: "Minions that cost 10 or less mana can no longer be evolved into
+    // minions that cost 11 or more mana. Instead, evolve effects for those minions are capped at 10 mana."): a 10-Cost Sea Giant
+    // and a 9-Cost Ysera of the boss are both choices and each becomes a scripted 10-Cost minion, never a 12 or a 13.
+    var ge = At("29", null, new[] { "EX1_586", "EX1_572" });
+    var sea = ge.Player2.BoardZone.First(m => m.Card.Id == "EX1_586"); var ysera = ge.Player2.BoardZone.First(m => m.Card.Id == "EX1_572");
+    var geTargets = Targets(ge);
+    var geSea = At("29", null, new[] { "EX1_586" }); bool seaUsed = Power(geSea, geSea.Player2.BoardZone[0]);
+    var geYsera = At("29", null, new[] { "EX1_572" }); bool yseraUsed = Power(geYsera, geYsera.Player2.BoardZone[0]);
+    Check("A14b Greater Evolution is offered on a 10-Cost Sea Giant and a 9-Cost Ysera; each becomes a scripted 10-Cost minion (the evolve cap)", geTargets.Count == 2
+        && geTargets.Contains(sea) && geTargets.Contains(ysera) && seaUsed && yseraUsed && geSea.Player2.BoardZone[0].Card.Cost == 10 && geYsera.Player2.BoardZone[0].Card.Cost == 10,
+        string.Join(",", geTargets.Select(x => x.Card.Id)) + " -> " + geSea.Player2.BoardZone[0].Card.Id + ", " + geYsera.Player2.BoardZone[0].Card.Id);
 });
 
 // ============================================================ A15 Frostfur: Freeze
@@ -237,8 +279,8 @@ Guard("Frostfur", () =>
     bool frozen = yeti.IsFrozen;
     ToPlayer(g);
     bool cannot = !yeti.CanAttack && !g.Player1.Options().Any(o => o is MinionAttackTask a && a.Source == yeti);
-    Check("A15 Freeze (2) \"Freeze a minion.\": aimed at any minion; the run player's Yeti is Frozen and cannot attack on its owner's next turn", Text("LOOTA_BOSS_09p") == "<b>Hero Power</b> <b>Freeze</b> a minion."
-        && Hp(g).Cost == 2 && targets.Count == 2 && targets.All(t => t is Minion) && used && frozen && cannot, "frozen " + frozen + " cannot " + cannot);
+    Check("A15 Freeze (2) \"Freeze a minion.\": aimed at an enemy minion only (36393); the run player's Yeti is Frozen and cannot attack on its owner's next turn", Text("LOOTA_BOSS_09p") == "<b>Hero Power</b> <b>Freeze</b> a minion."
+        && Hp(g).Cost == 2 && targets.Count == 1 && targets[0] == yeti && used && frozen && cannot, "frozen " + frozen + " cannot " + cannot);
     ToBoss(g); ToPlayer(g);
     Check("A15b the Freeze wears off: the Yeti can attack on the turn after", !yeti.IsFrozen && yeti.CanAttack);
     var none = At("09");
@@ -261,6 +303,48 @@ Guard("Graves", () =>
     int before = warden.AttackDamage;
     Power(g);
     Check("A16b the heal is a real heal: Lightwarden gains Attack for each minion healed", warden.AttackDamage == before + 2 * 2, warden.AttackDamage + " from " + before);
+    // Retail's Light's Will has no requirement (https://hearthstone.wiki.gg/wiki/Light%27s_Will lists none): it is offered with
+    // nothing to heal, and a use then heals nothing.
+    var none = At("10");
+    var whole = At("10", new[] { Ogre }, new[] { Yeti });
+    whole.Player1.Hero.Damage = 4; whole.Player2.Hero.Damage = 4;
+    bool idle = Offered(none) && Power(none) && Offered(whole) && Power(whole);
+    Check("A16c with no minion in play, or with only undamaged minions (both heroes damaged), Light's Will is offered and its use heals nothing", idle
+        && whole.Player1.BoardZone[0].Damage == 0 && whole.Player2.BoardZone[0].Damage == 0 && whole.Player1.Hero.Damage == 4 && whole.Player2.Hero.Damage == 4 && Hp(whole).IsExhausted);
+    var mine = At("10", new[] { Ogre }, new[] { Yeti });
+    var theirs = At("10", new[] { Ogre }, new[] { Yeti });
+    mine.Player2.BoardZone[0].Damage = 1; theirs.Player1.BoardZone[0].Damage = 1;
+    bool healMine = Offered(mine) && Power(mine), healTheirs = Offered(theirs) && Power(theirs);
+    Check("A16d one damaged minion on either board: offered, and it heals that minion", healMine && healTheirs && mine.Player2.BoardZone[0].Damage == 0 && theirs.Player1.BoardZone[0].Damage == 0);
+    // Where the heal deals damage instead (HealingRules.Heal), Light's Will damages every minion. Auchenai Soulpriest (EX1_591)
+    // on the boss's board: his heals deal damage instead.
+    var auch = At("10", new[] { Ogre }, new[] { "EX1_591" });
+    var aOgre = auch.Player1.BoardZone[0]; var priest = auch.Player2.BoardZone[0];
+    bool burned = Offered(auch) && Power(auch);
+    Check("A16e with Auchenai Soulpriest on the boss's board (heals deal damage) it is offered with nothing damaged, and every minion takes 2", burned && aOgre.Damage == 2 && priest.Damage == 2,
+        aOgre.Damage + "," + priest.Damage);
+    // The run player's Bwonsamdi's Covenant (TRLA_147, "Healing enemies damages them instead"): the boss's own minions are its
+    // enemies, so his heal damages them.
+    var cov = At("10", null, new[] { Ogre }, shrine: "TRLA_147");
+    var cOgre = cov.Player2.BoardZone[0];
+    bool cursed = Offered(cov) && Power(cov);
+    Check("A16f with the run player's awake Bwonsamdi's Covenant it is offered with nothing damaged: the boss's Ogre takes 2", ShrineRules.IsAwake(ShrineRules.Of(cov.Player1).FirstOrDefault())
+        && cursed && cOgre.Damage == 2, "ogre damage " + cOgre.Damage);
+    // Ruby Sanctum's grant (CATA_301e: the next heal deals damage instead) on the boss: it acts on full Health too.
+    var ruby = At("10", new[] { Ogre });
+    Enchantment.GetInstance(ruby.Player2, ruby.Player2.Hero, ruby.Player2, C("CATA_301e"));
+    bool rubied = Offered(ruby) && Power(ruby);
+    Check("A16g with a Ruby Sanctum grant on the boss it is offered with nothing damaged, and the Ogre takes 2", rubied && ruby.Player1.BoardZone[0].Damage == 2, "ogre damage " + ruby.Player1.BoardZone[0].Damage);
+    // Coldarra Drake (AT_008, "You can use your Hero Power any number of times.", https://hearthstone.wiki.gg/wiki/Coldarra_Drake)
+    // on the boss's board: the free power is offered again after every use, also once nothing is left to heal. Stopping there is
+    // the pilot's choice (GoldenPilot's hero power loop guard), not a rule of the power.
+    var cold = At("10", new[] { Ogre }, new[] { "AT_008" });
+    var hurt = cold.Player1.BoardZone[0];
+    hurt.Damage = 5;
+    int uses = 0;
+    while (Offered(cold) && uses < 20) { Power(cold); uses++; }
+    Check("A16h under Coldarra Drake Light's Will is offered again after every use, also after the 5-damage Ogre is healed (20 uses, all legal)", uses == 20 && hurt.Damage == 0
+        && Offered(cold) && !Hp(cold).IsExhausted, uses + " uses, damage " + hurt.Damage);
 });
 
 // ============================================================ A17-A20 Overseer Mogark: Cruel Words, Searing Lash
@@ -298,11 +382,11 @@ Guard("Candlebeard", () =>
     var targets = Targets(g);
     bool used = Power(g, ogre);
     bool attacks = ogre.HasCharge && ogre.CanAttack && g.Process(MinionAttackTask.Any(boss, ogre, g.Player1.Hero));
-    Check("A21 Charge! (1) \"Give a minion Charge.\": aimed at any minion; the Ogre the boss just played has Charge and attacks the run player's hero at once", Text("LOOTA_BOSS_12p") == "<b>Hero Power</b> Give a minion <b>Charge</b>."
-        && Hp(g).Cost == 1 && asleep && targets.Count == 2 && used && Has(ogre, "LOOTA_BOSS_12e") && attacks && g.Player1.Hero.Damage == 6, "asleep " + asleep + " attacks " + attacks + " dmg " + g.Player1.Hero.Damage);
+    Check("A21 Charge! (1) \"Give a minion Charge.\": aimed at a friendly minion only (36393; the text says \"a minion\"); the Ogre the boss just played has Charge and attacks the run player's hero at once", Text("LOOTA_BOSS_12p") == "<b>Hero Power</b> Give a minion <b>Charge</b>."
+        && Hp(g).Cost == 1 && asleep && targets.Count == 1 && targets[0] == ogre && used && Has(ogre, "LOOTA_BOSS_12e") && attacks && g.Player1.Hero.Damage == 6, "asleep " + asleep + " attacks " + attacks + " dmg " + g.Player1.Hero.Damage);
     Round(g);
     var yeti = g.Player1.BoardZone[0];
-    Check("A21b it may be aimed at an enemy minion too, which then has Charge", Power(g, yeti) && yeti.HasCharge && Has(yeti, "LOOTA_BOSS_12e"));
+    Check("A21b it is never aimed at an enemy minion", !Targets(g).Contains(yeti) && !Power(g, yeti) && !yeti.HasCharge && !Has(yeti, "LOOTA_BOSS_12e"));
 });
 
 // ============================================================ B1-B3 Thaddock the Thief: Tactical Retreat
@@ -375,7 +459,9 @@ Guard("Gnosh", () =>
     }
     Check("A25 among minions with the same highest Attack exactly one is destroyed, and over 20 seeds either is picked", single && picked.Count == 2, string.Join(",", picked));
     var none = At("21");
-    Check("A26 with no minion in play Swallow Whole is not offered", !Offered(none) && DungeonRunEncounters.HighestAttack(none.Player2).Count == 0);
+    bool idle = Declined(none);
+    Check("A26 with no minion in play Swallow Whole is still offered (36393: no requirement), the boss's AI declines it, and the use destroys nothing", idle
+        && DungeonRunEncounters.HighestAttack(none.Player2).Count == 0 && Power(none) && none.Player2.UsedMana == 2);
 });
 
 // ============================================================ B4-B6 Bristlesnarl: Hunter's Call
@@ -478,13 +564,15 @@ Guard("BossCards", () =>
 Guard("Shrines", () =>
 {
     Minion ShrineOf(Game g) => ShrineRules.Of(g.Player1).FirstOrDefault();
-    // Evolvomancy: an awake shrine is destroyed instead of transformed and goes dormant; the dormant form cannot be aimed at.
+    // Evolvomancy aims at a friendly minion only (36393), so the run player's shrine is no target; its transform, run on an
+    // awake shrine (the task itself), destroys it instead and it goes dormant; the dormant form cannot be aimed at either.
     var g = At("06", null, new[] { Wisp }, shrine: Shrine);
     var shrine = ShrineOf(g);
-    bool awake = shrine != null && ShrineRules.IsAwake(shrine) && shrine.Card.Id == Shrine && Targets(g).Contains(shrine);
-    bool used = Power(g, shrine);
+    bool awake = shrine != null && ShrineRules.IsAwake(shrine) && shrine.Card.Id == Shrine && !Targets(g).Contains(shrine);
+    C("LOOTA_BOSS_06p").Power.PowerTask.Process(g, g.Player2, Hp(g), shrine, null);
+    g.DeathProcessingAndAuraUpdate();
     var form = ShrineOf(g);
-    Check("D1 Evolvomancy aimed at the run player's awake shrine: the shrine is destroyed instead of transformed and goes dormant (no 1-Cost minion takes its place)", awake && used && form != null
+    Check("D1 the run player's awake shrine is no Evolvomancy target; the transform run on it destroys it instead and it goes dormant (no 1-Cost minion takes its place)", awake && form != null
         && ShrineRules.IsDormantForm(form) && form.Card.Id == ShrineRules.FormOf(Shrine) && g.Player1.BoardZone.Count == 1 && ShrineRules.TurnsLeft(form) == 3,
         form == null ? "no shrine" : form.Card.Id + " dormant " + form.IsDormant);
     Round(g);
@@ -492,8 +580,10 @@ Guard("Shrines", () =>
     Check("D2 the dormant form cannot be aimed at (the boss's Wisp is the only target)", targets.Count == 1 && targets[0] is Minion only && only.Card.Id == Wisp && !Power(g, form));
     // Greater Evolution: the same rule.
     var ge = At("29", shrine: Shrine);
-    Power(ge, ShrineOf(ge));
-    Check("D3 Greater Evolution: the same (destroyed, dormant)", ShrineOf(ge) != null && ShrineRules.IsDormantForm(ShrineOf(ge)) && ge.Player1.BoardZone.Count == 1);
+    bool geTarget = Targets(ge).Contains(ShrineOf(ge));
+    C("LOOTA_BOSS_29p").Power.PowerTask.Process(ge, ge.Player2, Hp(ge), ShrineOf(ge), null);
+    ge.DeathProcessingAndAuraUpdate();
+    Check("D3 Greater Evolution: the same (no target; the transform destroys it, dormant)", !geTarget && ShrineOf(ge) != null && ShrineRules.IsDormantForm(ShrineOf(ge)) && ge.Player1.BoardZone.Count == 1);
     // Sculpt Wax / Harden Sculpture: the copy is a plain minion, the shrine stays.
     // (TRLA_171 here: TRLA_104's own text sets its Attack to its owner's Armor, which would hide the 1/1.)
     const string Plain = "TRLA_171";
@@ -516,7 +606,7 @@ Guard("Shrines", () =>
     var swf = ShrineOf(sw);
     Check("D6 Swallow Whole with the shrine as the only minion: it dies (a real death) and goes dormant", swallowed && swf != null && ShrineRules.IsDormantForm(swf));
     Round(sw);
-    Check("D7 with only the dormant form in play Swallow Whole is not offered; with another minion it destroys that one and the form stays", !Offered(sw) && DungeonRunEncounters.HighestAttack(sw.Player2).Count == 0);
+    Check("D7 with only the dormant form in play the boss's AI declines Swallow Whole (still offered: no requirement); with another minion it destroys that one and the form stays", Declined(sw) && DungeonRunEncounters.HighestAttack(sw.Player2).Count == 0);
     var wisp = Board(sw, sw.Player2, Wisp);
     Power(sw);
     Check("D7b ... the Wisp dies, the dormant form stays", wisp.Zone != sw.Player2.BoardZone && ShrineOf(sw) != null && ShrineRules.IsDormantForm(ShrineOf(sw)));
@@ -607,8 +697,11 @@ Guard("Rows", () =>
             && C(hero).Type == CardType.HERO && C(hero).Name == name && deck.Count == 30 && b.Source.Kind == kind && b.Source.Url.StartsWith("https://hearthstone.wiki.gg/wiki/") && b.Forms.Count == 0
             && b.Variants.Count == 0 && !b.BossGeneratedSecrets && deck.All(c => C(c).Implemented), b.Tier + " " + b.Source.Kind + " " + deck.Count + " health " + FactTag(hero, 45));
         var entry = DungeonRunEncounters.Find(power);
+        // Evolvomancy and Greater Evolution say "a friendly minion" (the owner's rewording in 61921a8, matching their 36393 play requirements).
+        string expectText = factById[power].GetProperty("text").GetString();
+        if (power == "LOOTA_BOSS_06p" || power == "LOOTA_BOSS_29p") expectText = expectText.Replace("Transform a minion ", "Transform a friendly minion ");
         Check("E3 " + power + " is a scripted clickable power of family 07 with the client's text and Cost", entry != null && entry.Kind == EncounterCardKind.Power && entry.Family == "07" && C(power).Implemented
-            && C(power).Type == CardType.HERO_POWER && C(power).Text == factById[power].GetProperty("text").GetString() && C(power).Cost == FactTag(power, 48)
+            && C(power).Type == CardType.HERO_POWER && C(power).Text == expectText && C(power).Cost == FactTag(power, 48)
             && !DungeonRunEncounters.PassivePowers.Contains(power) && FactTag(hero, 380) == factById[power].GetProperty("dbf").GetInt32());
         var s = AtFloor("MAGE", 7000 + int.Parse(n), id);
         var plan = run.BuildPlan(s, all);

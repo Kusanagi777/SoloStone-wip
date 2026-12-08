@@ -27,6 +27,8 @@ namespace SabberStoneCore.Model
         }
         internal IDisposable Fatigue()
         { bool previous=_fatigue;_fatigue=true;return new Cleanup(()=>_fatigue=previous); }
+        /// <summary>True while fatigue damage is being dealt (inside <see cref="Fatigue"/>, until its damage resolves).</summary>
+        internal bool InFatigue => _fatigue;
         internal long DamageResolved(IPlayable source,ICharacter victim,int preHealth,int armorDamage,int healthDamage,bool combat)
         {
             armorDamage=Math.Max(0,armorDamage);healthDamage=Math.Max(0,healthDamage);
@@ -60,7 +62,7 @@ namespace SabberStoneCore.Model
             long play=kind==HistoryPaymentKind.Play?Seq:0;
             if(play!=0) _paymentPlay=play;
             Store.Append(new ManaSpentFact(Seq,Turn,payer.Id,Active,source.Id,mana,health,kind,play,mana>0 && payer.RemainingMana==0));
-            if(kind is HistoryPaymentKind.Play or HistoryPaymentKind.HeroPower or HistoryPaymentKind.Trade or HistoryPaymentKind.Prepare)
+            if(kind is HistoryPaymentKind.Play or HistoryPaymentKind.HeroPower or HistoryPaymentKind.Trade or HistoryPaymentKind.Prepare or HistoryPaymentKind.Forge)
                 AcceptPlayerAction(source);
             if(mana>0 && payer.RemainingMana==0 && _game.TriggerManager.Events.HasSubscribers<Events.LastManaSpentEvent>())
             {

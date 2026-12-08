@@ -1,0 +1,11 @@
+G g=0 seed=9311000 card=BRM_007 p1=HERO_03 p2=HERO_05 result=p2 turns=14 decisions=49 fallbacks=0 snapshots=0
+G g=1 seed=9311001 card=BRM_007 p1=HERO_03 p2=HERO_03 result=p2 turns=16 decisions=66 fallbacks=0 snapshots=0
+G g=2 seed=9311002 card=BRM_007 p1=HERO_03 p2=HERO_02 result=p2 turns=22 decisions=95 fallbacks=0 snapshots=0
+G g=3 seed=9311003 card=BRM_007 p1=HERO_03 p2=HERO_07 result=p1 turns=21 decisions=81 fallbacks=0 snapshots=0
+G g=4 seed=9311004 card=BRM_029 p1=HERO_04 p2=HERO_10 result=p2 turns=16 decisions=57 fallbacks=0 snapshots=0
+G g=5 seed=9311005 card=BRM_029 p1=HERO_09 p2=HERO_11 result=p2 turns=14 decisions=47 fallbacks=0 snapshots=0
+G g=6 seed=9311006 card=BRM_029 p1=HERO_01 p2=HERO_08 result=p1 turns=15 decisions=55 fallbacks=0 snapshots=0
+G g=7 seed=9311007 card=BRM_029 p1=HERO_06 p2=HERO_04 result=p1 turns=15 decisions=76 fallbacks=0 snapshots=0
+C card=BRM_007 decks=4 drawn=4 played=6
+C card=BRM_029 decks=4 drawn=4 played=1
+S set=BRM cards=2 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e33df7f272caf7aef021414a49c79fa5e23387b3389d535caa722806e78833b1

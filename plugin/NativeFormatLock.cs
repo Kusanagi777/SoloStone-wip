@@ -8,15 +8,16 @@ using Hearthstone.UI;
 using PegasusShared;
 using UnityEngine;
 
-// SoloStone plays Standard ranked and Standard Casual (#37; NativeUIProbe.LocalDeckFormat). The deck picker's format toggle
-// opens the native picker, where Standard and Casual are selectable: Wild (and Classic/Twist if a layout shows them)
+// SoloStone plays Standard and Wild ranked (W0.6) and Casual (#37; NativeUIProbe.LocalDeckFormat). The deck picker's format
+// toggle opens the native picker, where Standard, Wild and Casual are selectable: Classic and Twist (if a layout shows them)
 // stay visible, greyed and click-dead, with a "Coming later" note on hover. Greyed the native way: Clickable.Active = false
 // plays the button's own authored "inactive" state and stops its click states (as the client disables a widget button);
 // the hover listener stays live, and the art is desaturated and dimmed through property blocks that survive state swaps.
 // Every other way into another mode is coerced:
 // Options.SetFormatType (hero picker, set filter, tutorials) and DeckPickerTrayDisplay.SwitchFormatTypeAndRankedPlayMode
-// (picker events, adventure/set-rotation flows) land on Standard or Casual; the choice is kept in
-// NativeUIProjection.CasualPlayMode (IN_RANKED_PLAY_MODE reads its inverse) and remembered per save.
+// (picker events, adventure/set-rotation flows) land on the picker's Ranked format (Standard or Wild) or Casual; the choice is
+// kept in NativeUIProjection.CasualPlayMode (IN_RANKED_PLAY_MODE reads its inverse) and NativeUIProjection.WildPlayMode, and
+// remembered per save.
 // Update runs every frame inside the probe's Update: it never throws; a failure logs once and disables the visual lock
 // (the coercions above still keep the client Standard).
 internal static class NativeFormatLock
@@ -84,13 +85,24 @@ internal static class NativeFormatLock
         // the visual switch is left alone: SwitchFormatTypeAndRankedPlayMode still calls Options.SetFormatType (IL 0047), which
         // the StandardFormat prefix above still coerces to LocalDeckFormat, so the player's format setting is protected.
         if (NativeDungeonRunPicker.Active && !PlayScreen) { NativeUIProjection.PickerSwitchActive = false; return; }
-        if (__0 != VisualsFormatType.VFT_STANDARD && __0 != VisualsFormatType.VFT_CASUAL)
+        bool play = PlayScreen;
+        if (__0 != VisualsFormatType.VFT_CASUAL)
         {
-            log?.LogInfo("NATIVE_FORMAT mode " + __0 + " kept VFT_STANDARD");
-            __0 = VisualsFormatType.VFT_STANDARD;
+            // The Play screen's picker chooses Standard or Wild ranked; every other caller lands on the Ranked format kept.
+            var ranked = NativeUIProjection.WildPlayMode ? VisualsFormatType.VFT_WILD : VisualsFormatType.VFT_STANDARD;
+            bool allowed = play ? __0 == VisualsFormatType.VFT_STANDARD || __0 == VisualsFormatType.VFT_WILD : __0 == ranked;
+            if (!allowed)
+            {
+                log?.LogInfo("NATIVE_FORMAT mode " + __0 + " kept " + ranked);
+                __0 = ranked;
+            }
         }
-        NativeUIProjection.PickerSwitchActive = PlayScreen;
+        wildBeforeSwitch = NativeUIProjection.WildPlayMode;
+        // Before the native body: it calls Options.SetFormatType with the new format, which StandardFormat keeps to LocalDeckFormat.
+        if (play && __0 != VisualsFormatType.VFT_CASUAL) NativeUIProjection.WildPlayMode = __0 == VisualsFormatType.VFT_WILD;
+        NativeUIProjection.PickerSwitchActive = play;
     }
+    private static bool wildBeforeSwitch;
 
     private static bool PlayScreen => SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() == SceneMgr.Mode.TOURNAMENT;
 
@@ -100,11 +112,12 @@ internal static class NativeFormatLock
     private static Exception StandardModeDone(Exception __exception, VisualsFormatType __0)
     {
         NativeUIProjection.PickerSwitchActive = false;
-        if (__exception == null && NativeUIProbe.IsolatedLaunch && PlayScreen) Keep(__0 == VisualsFormatType.VFT_CASUAL);
+        if (__exception != null && NativeUIProbe.IsolatedLaunch) NativeUIProjection.WildPlayMode = wildBeforeSwitch;
+        if (__exception == null && NativeUIProbe.IsolatedLaunch && PlayScreen) Keep(__0 == VisualsFormatType.VFT_CASUAL, NativeUIProjection.WildPlayMode);
         return __exception;
     }
 
-    private static void Keep(bool casual)
+    private static void Keep(bool casual, bool wild)
     {
         if (NativeUIProjection.CasualPlayMode != casual) NativeUIProjection.CasualPlayMode = casual;
         try
@@ -113,7 +126,12 @@ internal static class NativeFormatLock
             if (profile != null && profile.PrefersCasual != casual)
             {
                 profile.SetPreferredPlayMode(casual);
-                log?.LogInfo("NATIVE_FORMAT mode " + (casual ? "Casual" : "Standard") + " remembered");
+                log?.LogInfo("NATIVE_FORMAT mode " + (casual ? "Casual" : "Ranked") + " remembered");
+            }
+            if (profile != null && profile.PrefersWild != wild)
+            {
+                profile.SetPreferredPlayFormat(wild);
+                log?.LogInfo("NATIVE_FORMAT format " + (wild ? "Wild" : "Standard") + " remembered");
             }
         }
         catch (Exception error) { log?.LogWarning("NATIVE_FORMAT mode not remembered: " + error.Message); }
@@ -154,7 +172,7 @@ internal static class NativeFormatLock
     {
         disabled = true;
         try { HideNote(); } catch { }
-        log?.LogError("NATIVE_FORMAT picker lock disabled after failure (mode switches still stay Standard): " + error);
+        log?.LogError("NATIVE_FORMAT picker lock disabled after failure (mode switches still stay Standard or Wild): " + error);
     }
 
     private static void Tick()

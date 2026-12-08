@@ -71,9 +71,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// (NEW1_036e2: a one-turn board aura of NEW1_036e), so the shown enchantment is Commanding Shout's.
 			Power("ULDA_BOSS_40p1", null, () => new AddEnchantmentTask("NEW1_036e2", EntityType.CONTROLLER));
 			// Wrath Smash: "Destroy a damaged minion. Costs (1) more for each damaged minion."
-			Power("ULDA_BOSS_40p2", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_DAMAGED_TARGET },
+			void WrathSmash(string id) => Power(id, new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_DAMAGED_TARGET },
 				() => new DestroyTask(EntityType.TARGET),
 				DamagedMinions);
+			WrathSmash("ULDA_BOSS_40p2");
 			// Hand of Defiance: "Swap the Attack and Health of a minion." (Crazed Alchemist's rule, its own enchantment)
 			Power("ULDA_BOSS_40p3", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET },
 				() => new SwapAttackHealthTask(EntityType.TARGET, "ULDA_BOSS_40p3e"));
@@ -95,10 +96,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- The four Secret bosses (Dungeon Run, Monster Hunt, Tombs of Terror)
 			// Elder Brandlemar (LOOTA_BOSS_35h). Dampen Magic: "Put a 'Counterspell' Secret into the battlefield." Put, not cast (no
-			// "cast a spell" trigger): one fixed, known Secret, never a second copy (Hearthstone holds one Secret of a name), so
-			// the power is not offered while Counterspell is in play or the Secret zone is full.
+			// "cast a spell" trigger): one fixed, known Secret, never a second copy (Hearthstone holds one Secret of a name). Retail
+			// lists no play requirement (HearthstoneJSON 36393), so it is legal whenever its Cost is paid; with Counterspell in play
+			// or a full Secret zone the use puts nothing (PutSecret). The boss's AI does not press it then (its policy).
 			Power("LOOTA_BOSS_35p", null, () => new CustomTask((g, c, s, t, stack) => PutSecret(c, Cards.FromId(Counterspell))),
-				usable: c => !c.SecretZone.IsFull && !c.SecretZone.Any(secret => secret.Card.Id == Counterspell));
+				worth: c => !c.SecretZone.IsFull && !c.SecretZone.Any(secret => secret.Card.Id == Counterspell));
 			// Trapped Room (LOOTA_BOSS_48h). Alarm: "Passive Hero Power. Whenever you reveal a Secret, summon a 3/3 Sawblade."
 			// A revealed Secret is one that triggered (ComplexTask.Secret marks it REVEALED as it leaves play); one destroyed
 			// unrevealed (Flare, Eater of Secrets) summons nothing. Nothing when the boss's board is full.
@@ -109,22 +111,24 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Token("LOOTA_BOSS_48t");
 			// Manhunter Ivan (GILA_BOSS_25h). Trap Preparation: "Put a random Secret from your deck into the battlefield." Mad
 			// Scientist's rule (ComplexTask.PutSecretFromDeck): a Secret of the deck that is not in play yet, by the game RNG; with
-			// none it does nothing, as the original. Offered whenever the Secret zone has room: the offer must not depend on the
-			// deck, which the boss's search only samples (an option legal in the sampled deck but not in the real one cannot be
-			// taken), so whether a Secret is left is the search's estimate, not a rule.
-			Power("GILA_BOSS_25p", null, () => ComplexTask.PutSecretFromDeck, usable: c => !c.SecretZone.IsFull);
+			// none it does nothing, as the original. Retail's one live play requirement (36393; its FRIENDLY / MINION targets are
+			// inert on an untargeted power) is REQ_SECRET_ZONE_CAP_FOR_NON_SECRET: legal whenever the Secret zone has room, never
+			// by what the deck holds (the boss's search only samples its deck, so whether a Secret is left is its estimate).
+			Power("GILA_BOSS_25p", new[] { PlayReq.REQ_SECRET_ZONE_CAP_FOR_NON_SECRET }, () => ComplexTask.PutSecretFromDeck);
 			// Trap Room (ULDA_BOSS_44h). Tricks and Traps: "Play a random Secret from your hand or deck." One Secret of the hand or
 			// deck that is not in play yet, by the game RNG, played by the effect: cast without payment (the engine's rule for an
-			// effect play, Actions.AutoPlayRules), so it enters the Secret zone as a cast Secret does. With none it does nothing;
-			// offered whenever the Secret zone has room (as Trap Preparation).
-			Power("ULDA_BOSS_44p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// effect play, Actions.AutoPlayRules), so it enters the Secret zone as a cast Secret does. With none, or with a full
+			// Secret zone, it does nothing. Retail lists no play requirement (36393), so it is legal whenever its Cost is paid;
+			// the boss's AI does not press it with a full Secret zone (its policy).
+			void TricksAndTraps(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var secrets = SecretsToPlay(c, true);
 				if (secrets.Count == 0) return;
 				Spell pick = secrets[g.Random.Next(secrets.Count)];
 				g.OnRandomHappened(true);
 				Generic.CastSpell(c, g, pick, null, 0);
-			}), usable: c => !c.SecretZone.IsFull);
+			}), worth: c => !c.SecretZone.IsFull);
+			TricksAndTraps("ULDA_BOSS_44p");
 
 			// ---------------- Hagatha the Witch (GILA_BOSS_61h; her power is the collectible hero's passive, GIL_504h Bewitch)
 			ExistingPassive("GIL_504h");
@@ -143,10 +147,19 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			BossCard("GILA_BOSS_61t3", () => new CardDef(new Power { PowerTask = new AddEnchantmentTask("UNG_831e", EntityType.OP_MINIONS) }));
 			// The monster hunters' hero cards the run player is given for this fight: "Battlecry: Deal N damage to all minions and
 			// choose a Passive Treasure." The passive is chosen first, then the damage is dealt, and the hunter's own cards join the
-			// deck (Actions.EncounterRules.PlayHunterCard reads them from the match's encounter rules). Toki's card (GILA_900h2) is
-			// not scripted: her power GILA_900p Temporal Loop restarts the turn, rejected for good in step 9 (no client history re-sync).
+			// deck (Actions.EncounterRules.PlayHunterCard reads them from the match's encounter rules). Toki's card (GILA_900h2, 3
+			// damage) gives her power GILA_900p Temporal Loop (a turn restart, Model/TurnLoop/Game.TurnLoop.cs); the retail Monster
+			// Hunt's Final Challenge offers it, the combined mode's Hagatha encounter leaves it out (DungeonRunAdmission.F01.cs).
 			PlayerHeroCard("GILA_500h4", () => new CustomTask((g, c, s, t, stack) => EncounterRules.PlayHunterCard(g, c, (IPlayable)s, 8, stack)));
 			PlayerHeroCard("GILA_600h2", () => new CustomTask((g, c, s, t, stack) => EncounterRules.PlayHunterCard(g, c, (IPlayable)s, 5, stack)));
+			PlayerHeroCard("GILA_900h2", () => new CustomTask((g, c, s, t, stack) => EncounterRules.PlayHunterCard(g, c, (IPlayable)s, 3, stack)));
+			// Toki's power, Temporal Loop (0): "Start your turn over." (owner 2026-12-05 Q5; Model/TurnLoop/Game.TurnLoop.cs). Usable
+			// once in a turn that began with it, while that turn's baseline exists (its availability, not a play requirement the
+			// client lists); pressing it marks its owner and the game restores the turn's start when the action completes. Only the
+			// run player holds it (the retail Monster Hunt's Toki and her hero card), never a boss: its boss policy is never worth it,
+			// and a simulation clone (the fair AI's view) has no baseline, so no bot sees it playable.
+			Power(TurnLoopRules.PowerId, null, () => new CustomTask((g, c, s, t, stack) => TurnLoopRules.Press(c)), worth: c => false,
+				configure: card => card.PlayAvailabilityPredicate += (c, _) => TurnLoopRules.Usable(c));
 
 			// ---------------- Dalaran Heist anomalies (symmetric: the player enchantment lands on both players)
 			// Rejuvenating: "At the start of each player's turn, that player restores 2 Health to their hero."
@@ -170,6 +183,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = new SelfCondition(p => p is Spell && Repeatable(p) && p.Card.Cost >= 2) },
 					new Aura(AuraType.HAND, Effects.ReduceCost(1)) { Condition = new SelfCondition(p => p is Spell && Repeatable(p) && p.Card.Cost >= 3) }),
 			});
+
+			// ---------------- Heroic Tombs of Terror (plan 2026-12-06-tombs-of-terror-retail Task 3, research E1): the px powers of
+			// this family's two Tombs bosses, the Normal scripts (the px texts are the Normal texts; the px card's own Cost, 0
+			// with no COST tag; the Normal power's 36393 requirements).
+			// Wrath Smash (0, plus 1 per damaged minion): Icarax's phase 2 Heroic power.
+			WrathSmash("ULDA_BOSS_40px2");
+			// Tricks and Traps (1).
+			TricksAndTraps("ULDA_BOSS_44px");
 		}
 	}
 }

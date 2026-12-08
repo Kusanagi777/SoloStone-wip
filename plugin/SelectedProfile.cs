@@ -33,6 +33,8 @@ internal static class SelectedProfile
             // first commit. Catalog saves already got it in ProfileCatalog.Create; an existing file never does.
             profile.GrantWelcomeIfNew();
             profile.RecoverInterrupted();
+            // W1-1b: a gift that comes with an opened Wild set (LOOTAPALOOZA's), once per save.
+            profile.GrantWildGiftsIfDue();
 #endif
             return profile;
         }

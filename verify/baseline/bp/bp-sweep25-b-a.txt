@@ -1,0 +1,19 @@
+dala_69_kalec      DALA tfinale floor 18 GILA_600h/mh_darius_militia/CS2_102            deck 39 -> boss     turns   8 decisions  16 fallbacks  0 health  74 mana+3 power  1 checks ok schedule acts-v4h
+gila_37_wharrgarbl GIL  t2      floor  6 GILA_400h/mh_shaw_kennel/GILA_400p             deck 30 -> player   turns  15 decisions  35 fallbacks  0 health  33 mana+0 power  3 checks ok schedule acts-v4h rules ULDA_802
+gila_47_shudderwock GIL  t4      floor 13 GILA_900h/mh_toki_workshop/CS2_034             deck 38 -> player   turns  29 decisions  49 fallbacks  0 health  61 mana+1 power  0 checks ok schedule acts-v4h rules ULDA_803
+trl_202_hooktusk   TRL  t1      floor  1 DALA_Rakanishu/heist_mage_1/CS2_034            deck 10 -> boss     turns  10 decisions  34 fallbacks  0 health  10 mana+0 power  0 checks ok variant middle shrine TRLA_186 schedule acts-v4h rules DALA_829
+golemancer         solostone t       floor 13 DALA_Barkeye/heist_hunter_1/DALA_Hunter_HP1    deck 25 -> player   turns  21 decisions  33 fallbacks  0 health  58 mana+1 power  0 checks ok schedule acts-v4t rules ULDA_803
+dala_63_dagg       DALA t2      floor  4 DALA_Vessina/heist_shaman_1/CS2_049            deck 21 -> player   turns  21 decisions  42 fallbacks  0 health  22 mana+0 power  2 checks ok schedule acts-v4t rules ULDA_801
+cellar_matron      solostone t       floor 11 DALA_Kriziki/heist_priest_1/CS1h_001           deck 34 -> boss     turns  22 decisions  47 fallbacks  0 health  53 mana+0 power  5 checks ok schedule acts-v4t rules ULDA_804
+trl_202_hooktusk   TRL  t1      floor  2 DALA_Eudora/heist_rogue_1/CS2_083b             deck 13 -> boss     turns  14 decisions  24 fallbacks  0 health  14 mana+0 power  1 checks ok variant late shrine TRLA_187 schedule acts-v4t rules ULDA_801
+dala_67_vargoth    DALA tfinale floor 17 DALA_Chu/heist_warrior_1/CS2_102               deck 34 -> boss     turns   9 decisions  21 fallbacks  0 health  72 mana+3 power  4 checks ok schedule acts-v4h
+ulda_67_tekahn     ULDA tfinale floor 16 DALA_Squeamlish/heist_druid_1/CS2_017          deck 32 -> boss     turns 116 decisions 273 fallbacks  0 health 300 mana+3 power 27 checks ok heroes DALA_Squeamlish>ULDA_Elise>ULDA_Finley>ULDA_Brann>ULDA_Reno schedule acts-v4t
+gila_51_garrow     GIL  t3      floor 12 DALA_Tekahn/heist_warlock_1/CS2_056            deck 34 -> boss     turns  12 decisions  19 fallbacks  0 health  54 mana+0 power  3 checks ok schedule acts-v4h rules ULDA_803
+gila_39_forlorn_lovers GIL  t4      floor 14 DALA_George/heist_paladin_1/CS2_101            deck 38 -> boss     turns  18 decisions  36 fallbacks  0 health  62 mana+2 power  0 checks ok schedule acts-v4t rules ULDA_803
+loot_99_togwaggle  LOOT tmajor1 floor  5 TRLA_209h_Mage/rumble_mage_108/CS2_034         deck 29 -> boss     turns  18 decisions  50 fallbacks  0 health  36 mana+1 power  5 checks ok schedule acts-v4t rules ULDA_801
+gila_67_hannigul   GIL  t3      floor 12 TRLA_209h_Druid/rumble_druid_112/CS2_017       deck 37 -> player   turns  19 decisions  26 fallbacks  0 health  54 mana+0 power  0 checks ok schedule acts-v4t rules ULDA_803
+ulda_56_frog       ULDA t1      floor  2 TRLA_209h_Hunter/rumble_hunter_110/DS1h_292    deck 13 -> player   turns  15 decisions  25 fallbacks  0 health  14 mana+0 power  0 checks ok schedule acts-v4h rules DALA_829
+gila_48_infinite_toki GIL  tmajor2 floor 10 TRLA_209h_Paladin/rumble_paladin_105/CS2_101   deck 31 -> boss     turns  14 decisions  35 fallbacks  0 health  61 mana+2 power  2 checks ok schedule acts-v4t rules DALA_832
+default sweep: 16 runs from 16 with no named schedule, acts-v4h 7, acts-v4t 9; adventures met DALA=3 GIL=6 LOOT=1 TRL=2 ULDA=2 solostone=2
+encounter run: schedule default; power unused: trl_202_hooktusk; form unreached: -
+games 16, boss wins 10, faults 0, fallbacks 0, failed checks 0, swallowed leaf exceptions 0, power-unused 1, form-unreached 0

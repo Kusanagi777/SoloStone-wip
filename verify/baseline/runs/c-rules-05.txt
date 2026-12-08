@@ -4,7 +4,7 @@ PASS A3 the minion is a scripted card the run's generation filter allows
 PASS A4 Arcane Missiles (1): a 1-Cost minion
 PASS A5 the boss plays Arcane Intellect (3): a 3-Cost minion for the boss, none for the run player
 PASS A6 a full board: nothing is summoned and the spell still resolves
-PASS A7 a Fireball that cost (3) in hand summons a 3-Cost minion  (BOT_413:3)
+PASS A7 a Fireball that cost (3) in hand summons a 3-Cost minion  (BOT_550:3)
 PASS A8 the minion is random (twelve seeds give several different 4-Cost minions)  (12 distinct)
 PASS B1 both players' Battlecries trigger twice (the controller aura is on each)
 PASS B2 the run player's Elven Archer deals its 1 damage twice
@@ -72,8 +72,8 @@ PASS L2 after both mulligans each deck holds ten Hallucinations  (10 10)
 PASS L3 they are shuffled in, not stacked
 PASS L4 each owner's deck is recorded for its own-deck ledger
 PASS L5 the boss's own-deck ledger samples its deck with the ten Hallucinations  (CS2_182x26,UNG_856x10)
-PASS L6 the run player's Hallucination: a Discover among three cards of the boss's class the generation filter allows  (KAR_028,DAL_008,GVG_050)
-PASS L7 the boss's Hallucination: a Discover among three cards of the run player's class that both generation lists allow  (CORE_CS2_024,GIL_645,UNG_948)
+PASS L6 the run player's Hallucination: a Discover among three cards of the boss's class the generation filter allows  (LOE_022,CS2_112,GVG_054)
+PASS L7 the boss's Hallucination: a Discover among three cards of the run player's class that both generation lists allow  (CORE_CS2_023,GVG_001,UNG_948)
 PASS L8 a 50-card run deck holds them too (60 cards with the hand)
 PASS M1 a summoned minion gains Explosive (a Deathrattle), on either side
 PASS M2 when it dies it deals 1 damage to all minions
@@ -164,7 +164,7 @@ PASS T12b an anomaly may share the act with a twist
 PASS T13 the validator refuses an unknown class in incompatibleClasses and an unknown flag
 PASS T14 the validator refuses DALA_857 as an admitted rule (the table rejects it and it has no script)
 PASS T15 the validator checks that the client knows each card a rule creates  (JAIL_202: no client entity definition (deck druid_thicket) | CORE_CS2_009: no client entity definition (deck druid_barkbough) | CORE_EX1_154: no client entity definition (deck druid_forked))
-PASS T16 the fixture schedule (twist pools filled, chance 100) validates and rolls each of the four twists  (DALA_829x357,DALA_832x366,DALA_831x57,DALA_833x71)
+PASS T16 the fixture schedule (twist pools filled, chance 100) validates and rolls each of the four twists  (DALA_829x358,DALA_832x364,DALA_833x71,DALA_831x58)
 PASS T17 a rolled twist is never one a boss of its act excludes (572 acts with a shrine boss)
 PASS T18 the rolled twist is on the fight's plan and plays (DALA_829)
 PASS T19 the rule page shows each rule card's own name and text

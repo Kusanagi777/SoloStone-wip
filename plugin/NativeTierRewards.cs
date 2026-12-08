@@ -80,7 +80,8 @@ internal sealed class NativeTierRewardStep : ILocalTierRewardStep
                     ?? NpcWorldRuntime.World?.Find(id)?.DisplayName);   // challengers are world NPC ids
             // #51 EnsureReceipt publishes the settled medal through NativeUIProbe.PublishResultsMedal.
             // Same current medal as EndGameScreen.cs:1614-1616; MedalInfoTranslator.cs:187.
-            medal = RankMgr.Get().GetLocalPlayerMedalInfo().GetCurrentMedal(FormatType.FT_STANDARD);   // NativeUIProbe.LocalDeckFormat
+            // W0.7: the medal of the match's own format (a Wild ranked match's tier is shown on the Wild medal).
+            medal = RankMgr.Get().GetLocalPlayerMedalInfo().GetCurrentMedal(NativeUIProbe.DeckFormatType(value.Format));
             if (medal == null || !medal.IsValid()) throw new InvalidOperationException("After-match medal unavailable.");
             PresentNext();
         }
@@ -171,7 +172,7 @@ internal sealed class NativeTierRewardStep : ILocalTierRewardStep
         return DialogManager.Get() != null && DialogManager.Get().ShowUniquePopup(new AlertPopup.PopupInfo {
             m_id = popupId, m_headerText = header, m_text = text,
             m_showAlertIcon = false, m_responseDisplay = AlertPopup.ResponseDisplay.CANCEL,
-            m_cancelText = "CONTINUE", m_keyboardEscIsCancel = false,
+            m_cancelText = NativeStrings.Get("GLOBAL_CONTINUE", "CONTINUE").ToUpperInvariant(), m_keyboardEscIsCancel = false,
             m_responseCallback = (response, data) => {
                 if (response != AlertPopup.Response.CANCEL || done == null || token != generation || !popup || popupId != expectedId) return;
                 popup = false; popupId = null;
