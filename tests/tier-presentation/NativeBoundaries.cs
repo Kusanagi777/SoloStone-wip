@@ -185,7 +185,7 @@ public class DialogManager
 }
 internal interface ILocalTierRewardStep { bool AwaitingPlayer { get; } void Present(LocalResultsReceipt receipt, Action done); void Retire(); }
 internal class LocalTierReward { }
-internal class LocalResultsReceipt { public string MatchId; public IReadOnlyList<LocalTierReward> TierRewards; }
+internal class LocalResultsReceipt { public string MatchId, Format; public IReadOnlyList<LocalTierReward> TierRewards; }
 internal enum LocalTierRewardTileKind { Pack, CardBack, RandomCard }
 internal class LocalTierRewardTile { public LocalTierRewardTileKind Kind; public int Id, Count; public string Rarity; }
 internal class LocalTierRewardPlan
@@ -201,7 +201,11 @@ internal class LocalTierRewardCatchUp
     public static bool LastIdle;
     public void Update(LocalProfile p, bool idle, Action<LocalResultsReceipt, Action> present, Action<Exception> error) { LastIdle = idle; }
 }
-internal static class NativeUIProbe { public static LocalProfile RewardProfile; public static bool RewardContextReady, GameplayRewardContextReady; }
+internal static class NativeUIProbe
+{
+    public static LocalProfile RewardProfile; public static bool RewardContextReady, GameplayRewardContextReady;
+    public static PegasusShared.FormatType DeckFormatType(string format) => format == "Wild" ? PegasusShared.FormatType.FT_WILD : PegasusShared.FormatType.FT_STANDARD;
+}
 internal static class NativeResultsUI { public static ILocalTierRewardStep TierRewardStep; public static bool CanStart, BlocksEscape; public static void PresentTierRewardsOnly(LocalResultsReceipt r, Action done) { } }
 internal static class NativeRewardUI { public static bool Active; }
 internal static class NativeAchievementToast { public static bool Active; }

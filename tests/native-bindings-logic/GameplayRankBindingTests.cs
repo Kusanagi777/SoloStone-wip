@@ -120,6 +120,18 @@ internal static class GameplayRankBindingTests
             "an Arena pending match never shows a rank: native unranked presentation with VS_AI transport");
         profile.Pending.Mode = null;
         Check(Ranked(false), "a Ranked pending match is still projected");
+        // W0.7: a Wild ranked match shows the Wild ladder, its Wild history and the Wild medal.
+        profile.WildLadder = new LadderPosition { StarIndex = 40, BestStarIndex = 40, Rating = 1180, LegendReached = false };
+        profile.WildHistory = new List<MatchRow> { new() { Result = "Won" } };
+        profile.Pending.Format = "Wild";
+        var wildRank = Rank(new Player(Player.Side.FRIENDLY), native);
+        Check(!ReferenceEquals(wildRank, native) && wildRank.Packet.Rating == 1180 && wildRank.Packet.Games == 1 && wildRank.Packet.Wins == 1
+            && wildRank.Packet.StarLevel == 40 && MedalInfoTranslator.LastFormat == FormatType.FT_WILD && NativeUIProbe.LastLeagueFormat == "Wild",
+            "a Wild ranked match shows the Wild ladder and history as the FT_WILD medal");
+        profile.Pending.Format = null;
+        Rank(new Player(Player.Side.FRIENDLY), native);
+        Check(MedalInfoTranslator.LastFormat == FormatType.FT_STANDARD && NativeUIProbe.LastLeagueFormat == null,
+            "a Standard ranked match keeps the Standard medal");
         var arenaPending = profile.Pending;
         profile.Pending = null;
         NativeArena.MatchActive = true;
@@ -182,11 +194,16 @@ internal sealed class LocalProfile
     internal List<MatchRow> History = new();
     internal List<MatchRow> RankedHistory => History;
     internal bool LadderArrivedByWin;
+    internal LadderPosition WildLadder;
+    internal List<MatchRow> WildHistory = new();
+    internal LadderPosition LadderFor(string format) => format == "Wild" ? WildLadder : Ladder;
+    internal List<MatchRow> RankedHistoryFor(string format) => format == "Wild" ? WildHistory : History;
+    internal bool LadderArrivedByWinFor(string format) => format == "Wild" ? false : LadderArrivedByWin;
     internal GrindTier GrindTier = new();
 }
 internal sealed class GrindTier { internal LadderPace Ladder = new(); }
 internal sealed class LadderPace { }
-internal sealed class LocalMatchRecord { internal string Id; internal double? NpcRating; internal string Mode; internal string GrindTier; internal string NpcDifficulty; }
+internal sealed class LocalMatchRecord { internal string Id; internal double? NpcRating; internal string Mode; internal string GrindTier; internal string NpcDifficulty; internal string Format; }
 // Stand-in for the production shown-rating rule (NpcDifficultyLevel.DisplayRating, tested in npc-world): an Easy/Medium NPC is
 // shown at the player's rank, a Hard one at its real rating. Records each call so the hook is proven to pass the player's rank.
 internal static class NpcPetSeats
@@ -230,6 +247,8 @@ internal sealed class MedalPacket
 internal static class NativeUIProbe
 {
     internal const FormatType LocalDeckFormat = FormatType.FT_STANDARD;
+    internal static FormatType DeckFormatType(string format) => format == "Wild" ? FormatType.FT_WILD : FormatType.FT_STANDARD;
+    internal static string LastLeagueFormat;
     internal static bool WorldAvailable = true, ShowOpponent = true;
     internal static bool OwnsGameplayRank(string screen, string active, string pending, string transport) =>
         (screen == "Starting" || screen == "Playing") && !string.IsNullOrEmpty(active) && active == pending && active == transport;
@@ -239,9 +258,10 @@ internal static class NativeUIProbe
         int index = LadderRules.IndexForRating(rating);
         return new LadderPosition { StarIndex = index, BestStarIndex = index, Rating = rating, LegendReached = index == LadderRules.LegendIndex };
     }
-    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected)
+    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected, string format = null)
     {
         projected = null;
+        LastLeagueFormat = format;
         return new LeagueDbfRecord { ID = 5, Ranks = new List<LeagueRankDbfRecord> {
             new() { StarLevel = 1, Stars = 3 }, new() { StarLevel = 51, Stars = 0 }
         } };
@@ -267,7 +287,8 @@ internal sealed class MedalInfoTranslator
             legendIndex = packet.LegendRank, RankConfig = new RankConfig { ShowOpponentRankInGame = NativeUIProbe.ShowOpponent } };
     }
     internal bool IsDisplayable() => current?.IsValid() == true;
-    internal TranslatedMedalInfo GetCurrentMedal(FormatType format) => current;
+    internal static FormatType LastFormat;
+    internal TranslatedMedalInfo GetCurrentMedal(FormatType format) { LastFormat = format; return current; }
 }
 internal sealed class TranslatedMedalInfo
 {

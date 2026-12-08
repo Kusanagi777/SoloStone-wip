@@ -50,6 +50,16 @@ internal static class SelfChecks
             "metadata must not apply damage twice");
         Check(model.Entities[80].Get(GameTag.ARMOR) == 0, "missing numeric tags read zero");
 
+        // W0.6 PoolFormatFromDeck: a match whose record is Wild (a Wild deck or the Wild queue) builds the Wild pool; a Standard
+        // match keeps the Standard pool. ClientBridge sets WildPool from the match record's Format.
+        foreach (bool wildPool in new[] { false, true })
+        {
+            var poolMatch = new NativeMatch((_, _) => { }, "priest", "mage", 0) { WildPool = wildPool };
+            poolMatch.Start();
+            Check(poolMatch.Game.PoolFormat == (wildPool ? SabberStoneCore.Config.GenerationFormat.Wild : SabberStoneCore.Config.GenerationFormat.Standard),
+                "PoolFormatFromDeck: a " + (wildPool ? "Wild" : "Standard") + " match builds the " + (wildPool ? "Wild" : "Standard") + " pool");
+        }
+
         var packets = new List<IProtoBuf>();
         var match = new NativeMatch((_, packet) => packets.Add(packet), "priest", "mage", 0);
         match.Start();

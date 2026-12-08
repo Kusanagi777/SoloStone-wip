@@ -541,6 +541,7 @@ internal static class ClientBridge
             match.MatchId = record.Id;
             match.PlayerTurnTimerEnabled = NativeTurnTimerOption.Enabled;
             match.StartingPlayer = record.FirstPlayer;
+            match.WildPool = record.Format == LocalProfile.WildDeckFormat;
 #if ENGINE_SOURCE
             if (scenario != null)
             {
@@ -669,7 +670,7 @@ internal static class ClientBridge
             var manager = GameMgr.Get();
             Set(manager, "m_gameType", GameType.GT_VS_AI);
             Set(manager, "m_nextGameType", GameType.GT_VS_AI);
-            Set(manager, "m_nextFormatType", NativeUIProbe.LocalDeckFormat);
+            Set(manager, "m_nextFormatType", NativeUIProbe.DeckFormatType(record.Format));
             // 0 for every match but the retail Heist's tavern visit (NativeMatch.RunMissionId, DAL map section G.2).
             Set(manager, "m_nextMissionId", prepared.Match?.RunMissionId ?? 0);
             if (nativeMatchmaking) NativeMatchmaking.Begin();

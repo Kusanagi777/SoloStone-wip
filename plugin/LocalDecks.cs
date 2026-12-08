@@ -30,6 +30,8 @@ public sealed class LocalDeck
         return this;
     }
     public List<string> CardIds => cards.ToList();
+    // Wild (W0.6): a saved deck's format ("Wild"; null = Standard), set by LocalProfile.ResolveCustomDeck.
+    public string Format { get; internal set; }
     internal LocalDeck(string id, string name, string hero, string opponent, string strategy, DeckStyle style,
         string[] pairs, string[] singles = null, string source = null)
     {

@@ -123,6 +123,10 @@ public sealed class LocalMatchRecord
     // fields are not written, so older saves stay byte-identical). A settled Casual record has no ladder receipt and no
     // tier rewards; Casual holds its hidden-MMR step (CasualRules).
     public string Mode;
+    // Wild (W0.6): "Wild" for a match played on the Wild pool (the Wild ranked queue, or Casual with a Wild deck), else
+    // absent (Standard). A Wild ranked match moves the Wild ladder only; a Wild Casual match the Wild Casual rating only.
+    public string Format;
+    public bool ShouldSerializeFormat() => Format != null;
     public LocalCasualReceipt Casual;
     // Arena (#6): the run this match belongs to (Mode "Arena" only), and the run's record right after this match settled.
     // Additive and optional like Mode: absent elements keep older saves byte-identical.
@@ -319,6 +323,14 @@ public sealed class LocalProfileData
     [XmlIgnore] public bool CasualRatingSpecified { get => CasualRating.HasValue; set { } }
     // Last play mode picked in the native format picker: "Casual", or absent for Standard ranked.
     public string PlayMode;
+    // Wild (W0.6/W0.7): the picker's Ranked format ("Wild", or absent for Standard); the Wild ladder (absent until the first
+    // Wild ranked settlement; it starts fresh) and the Wild hidden Casual rating (absent until the first Wild Casual settlement).
+    public string PlayFormat;
+    public bool ShouldSerializePlayFormat() => PlayFormat != null;
+    public LocalLadderState WildLadderState;
+    public bool ShouldSerializeWildLadderState() => WildLadderState != null;
+    public double? WildCasualRating;
+    [XmlIgnore] public bool WildCasualRatingSpecified { get => WildCasualRating.HasValue; set { } }
     public LocalAchievementState Achievements = new LocalAchievementState();
     public string PendingNonMatchAchievementNoticeId;
     public List<string> PendingAchievementToastMatchIds = new List<string>();
@@ -770,9 +782,13 @@ public sealed partial class LocalProfile : IDisposable
     // One-shot: the NEXT Begin stamps this NPC difficulty on its world encounter (LocalProfileNpcWorld sets it from the encounter).
     private string armedNpcDifficulty;
     internal void ArmNpcDifficulty(string id) { armedNpcDifficulty = id; }
-    internal void DisarmDebugScenario() { armedDebugScenario = false; armedDungeonRun = false; armedFirstPlayer = null; }
+    internal void DisarmDebugScenario() { armedDebugScenario = false; armedDungeonRun = false; armedFirstPlayer = null; armedWildQueue = false; }
     // One-shot: the NEXT Begin is a Dungeon Run fight (never settles, no pet). The caller disarms in a finally.
     internal void ArmDungeonRun() { armedDungeonRun = true; }
+    // Wild (W0.6) one-shot: the NEXT Begin runs on the Wild ranked queue (LocalLadder arms it from the picker's Ranked format).
+    // Casual needs no arming: it plays the deck's own format.
+    private bool armedWildQueue;
+    internal void ArmWildQueue() { armedWildQueue = true; }
 
     private LocalMatchRecord Begin(string deck, string opponent, int seed, string npcId, string npcDeckId, double? npcRating,
         bool unstarted, LocalAchievementPendingContext achievementContext, string mode, LocalPlacementOpponent placementOpponent = null)
@@ -783,7 +799,9 @@ public sealed partial class LocalProfile : IDisposable
         bool dungeonRun = armedDungeonRun; armedDungeonRun = false;
         int firstPlayer = armedFirstPlayer ?? StableSeed.MatchFirstPlayer(seed); armedFirstPlayer = null;
         string npcDifficulty = armedNpcDifficulty; armedNpcDifficulty = null;
+        bool wildQueue = armedWildQueue; armedWildQueue = false;
         if (npcDifficulty == NpcDifficultyIds.Hard || npcId == null) npcDifficulty = null;
+        if (wildQueue && (mode != null || dungeonRun)) throw new ArgumentException("The Wild queue is Ranked only.");
         // A Dungeon Run fight is no world encounter: its boss plays the run's own pilot and ignores the save's NPC difficulty
         // (owner decision), so it has no NPC (hence no difficulty stamp, above), mode or placement opponent.
         if (dungeonRun && (npcId != null || mode != null || placementOpponent != null))
@@ -804,10 +822,15 @@ public sealed partial class LocalProfile : IDisposable
                 throw new InvalidOperationException("No Ready Arena run for this deck.");
             arenaRunId = run.RunId;
         } else if (ArenaRules.IsDeckKey(deck)) throw new InvalidOperationException("An Arena deck plays only in an Arena match.");
+        bool casual = CasualRules.IsCasual(mode);
+        string queueFormat = wildQueue ? WildDeckFormat : StandardFormat;
+        string matchFormat = wildQueue ? WildDeckFormat : null;
         if (deck == "custom" || deck.StartsWith("custom:", StringComparison.Ordinal)) {
             LocalCustomDeck saved = deck == "custom" ? CustomDeck : data.CustomDecks.SingleOrDefault(d => "custom:" + d.Id == deck);
-            if (saved == null || !IsDeckComplete(saved.Id))
-                throw new InvalidOperationException(saved == null ? "The saved deck is incomplete." : NotPlayableReason(saved.Id));
+            // Arena and Dungeon Run never take a saved deck down this path; the queue rule is Ranked/Casual's.
+            if (saved == null || !CanQueue(saved.Id, queueFormat, casual))
+                throw new InvalidOperationException(saved == null ? "The saved deck is incomplete." : NotPlayableReason(saved.Id, queueFormat, casual));
+            if (casual && saved.Format == WildDeckFormat) matchFormat = WildDeckFormat;
         }
         // A run fight carries no pet: no treats, likes or XP animation that would suggest progression (design R12).
         var chosenPet = dungeonRun ? null : DeckPet(deck, seed);
@@ -815,7 +838,7 @@ public sealed partial class LocalProfile : IDisposable
         next.Pending = new LocalMatchRecord {
             Id = Guid.NewGuid().ToString(), Deck = deck, DeckHero = ResolveDeckHero(deck, data), Opponent = opponent, Seed = seed, FirstPlayer = firstPlayer,
             StartedUtc = DateTime.UtcNow.ToString("o"), RewardVersion = LocalEconomy.RollRewardVersion, GrindTier = GrindTier.Id, RewardFacts = DefaultFacts(), Unstarted = unstarted, DebugScenario = debugScenario,
-            DungeonRun = dungeonRun, NpcId = npcId, NpcDeckId = npcDeckId, NpcRating = npcRating, NpcDifficulty = npcDifficulty, Mode = mode, ArenaRunId = arenaRunId,
+            DungeonRun = dungeonRun, NpcId = npcId, NpcDeckId = npcDeckId, NpcRating = npcRating, NpcDifficulty = npcDifficulty, Mode = mode, Format = matchFormat, ArenaRunId = arenaRunId,
             PlacementOpponent = Copy(placementOpponent),
             Pet = chosenPet, PetXpBefore = chosenPet != null && data.OwnedPets.Contains(LocalShop.Default.PetFamily(chosenPet))
                 ? (int?)PetXp(LocalShop.Default.PetFamily(chosenPet)) : null
@@ -1038,7 +1061,7 @@ public sealed partial class LocalProfile : IDisposable
     private void ApplyMatchReceipt(LocalProfileData next, LocalMatchRecord match, double? opponentRating, int dust)
     {
         bool casual = CasualRules.IsCasual(match.Mode), arena = ArenaRules.IsArena(match.Mode);
-        if (casual) match.Casual = SettleCasual(next, match.Result, opponentRating ?? match.NpcRating);
+        if (casual) match.Casual = SettleCasual(next, match.Result, opponentRating ?? match.NpcRating, match.Format);
         else if (!arena) match.Ladder = SettleLadder(next, match, match.Result, opponentRating ?? match.NpcRating);
         var before = XpMap(next);
         match.ClassXpBefore = match.DeckHero == null ? 0 : before[match.DeckHero];
@@ -1222,9 +1245,11 @@ public sealed partial class LocalProfile : IDisposable
 
     public LocalCustomDeck GetDraft(long id) => Copy(data.CustomDecks.SingleOrDefault(deck => deck.Id == id));
 
-    public LocalCustomDeck CreateDraft(string name, string hero)
+    // format: the new deck's format (W0.6: the client's format when it was created); null = Standard.
+    public LocalCustomDeck CreateDraft(string name, string hero, string format = null)
     {
         LocalDeck draft = LocalDecks.Draft(name, hero, Array.Empty<string>());
+        ValidateDeckFormatChoice(format);
         if (CustomDecks.Count >= MaximumCustomDecks)
             throw new InvalidOperationException(PersonalDeckLimitMessage);
         EnsureAllocatorAvailable(data.NextCustomDeckId);
@@ -1232,7 +1257,7 @@ public sealed partial class LocalProfile : IDisposable
         long id = next.NextCustomDeckId;
         next.NextCustomDeckId = checked(id + 1);
         next.CustomDecks.Add(new LocalCustomDeck {
-            Id = id, SortOrder = id, Name = draft.Name, Hero = draft.Hero, Cards = draft.CardIds
+            Id = id, SortOrder = id, Name = draft.Name, Hero = draft.Hero, Cards = draft.CardIds, Format = format
         });
         Commit(next);
         return GetDraft(id);
@@ -1265,10 +1290,12 @@ public sealed partial class LocalProfile : IDisposable
             throw new InvalidOperationException("The personal deck ID allocator is exhausted.");
     }
 
+    // format (W0.6): the deck's format as the client saved it ("Standard" or "Wild"); null keeps the saved format.
     public void SaveDraft(long id, string name, string hero, IEnumerable<string> ids, long sortOrder, IEnumerable<LocalSideboard> sideboards = null,
-        LocalDeckCosmetics cosmetics = null)
+        LocalDeckCosmetics cosmetics = null, string format = null)
     {
         if (sortOrder < 0) throw new ArgumentOutOfRangeException(nameof(sortOrder));
+        ValidateDeckFormatChoice(format);
         var boards = (sideboards ?? GetDraft(id)?.Sideboards ?? Enumerable.Empty<LocalSideboard>()).Select(Copy).ToList();
         LocalDeck draft = LedgerDeck(name, hero, ids, boards, false);
         if (!LocalCardCatalog.WithinCopyLimits(draft.CardIds))
@@ -1279,19 +1306,22 @@ public sealed partial class LocalProfile : IDisposable
         if (cosmetics != null) ApplyCosmetics(saved, ValidDeckCosmetics(next, draft.Hero, cosmetics, profileOptions.AllCosmetics));
         saved.Name = draft.Name; saved.Hero = draft.Hero; saved.Cards = draft.CardIds; saved.SortOrder = sortOrder;
         saved.Sideboards = boards;
+        if (format != null) saved.Format = format;
         Commit(next);
     }
 
     // Name and per-deck cosmetics only (the editor changed no card): the saved cards, versions and sideboards stay
     // byte-for-byte as they are, so the projection's choice of versions can never rewrite or block them.
-    public void SaveDraftCosmetics(long id, string name, LocalDeckCosmetics cosmetics)
+    public void SaveDraftCosmetics(long id, string name, LocalDeckCosmetics cosmetics, string format = null)
     {
+        ValidateDeckFormatChoice(format);
         var next = Snapshot();
         LocalCustomDeck saved = next.CustomDecks.SingleOrDefault(deck => deck.Id == id)
             ?? throw new InvalidOperationException("Saved draft does not exist.");
         LocalDeck draft = LedgerDeck(name, saved.Hero, saved.Cards, saved.Sideboards, false);
         if (cosmetics != null) ApplyCosmetics(saved, ValidDeckCosmetics(next, draft.Hero, cosmetics, profileOptions.AllCosmetics));
         saved.Name = draft.Name;
+        if (format != null) saved.Format = format;
         Commit(next);
     }
 
@@ -1435,23 +1465,59 @@ public sealed partial class LocalProfile : IDisposable
             .SelectMany(board => (IEnumerable<string>)board?.Cards ?? Array.Empty<string>())));
     }
 
-    // Why a saved deck cannot be played, for messages: its format, its Wild cards, or missing cards.
-    public string NotPlayableReason(long id)
+    // Wild (W0.6): the cards of a saved deck that no Wild deck may hold (main deck and sideboards), each id once.
+    public IReadOnlyList<string> NotWildCards(long id)
+    {
+        var deck = GetDraft(id);
+        if (deck == null) return Array.Empty<string>();
+        return LocalCardCatalog.NonWildIds((deck.Cards ?? new LocalDeckCards()).Concat((deck.Sideboards ?? new List<LocalSideboard>())
+            .SelectMany(board => (IEnumerable<string>)board?.Cards ?? Array.Empty<string>())));
+    }
+
+    internal static string DeckFormatOf(LocalCustomDeck deck) => deck?.Format ?? StandardFormat;
+
+    // The queue's format rule (W0.6), null when it holds. Standard ranked: a Standard deck with no Wild card. Wild ranked: any
+    // deck whose cards are all Wild-legal. Casual plays the deck's own format. A format this build does not know plays nowhere.
+    private string FormatRefusal(long id, string queueFormat, bool casual)
     {
         var deck = GetDraft(id);
         if (deck == null) return "The saved deck no longer exists.";
-        string format = deck.Format ?? StandardFormat;
-        if (format != StandardFormat) return "The saved deck is a " + format + " deck; only Standard decks can be played.";
-        var wild = WildCards(id);
-        if (wild.Count != 0) return "The saved deck holds Wild cards (" + string.Join(", ", wild) + "); replace them to play Standard.";
-        return "The saved deck is incomplete. Acquire missing cards before playing.";
+        string format = DeckFormatOf(deck);
+        if (format != StandardFormat && format != WildDeckFormat)
+            return "The saved deck is a " + format + " deck; only Standard and Wild decks can be played.";
+        var notWild = NotWildCards(id);
+        if (notWild.Count != 0)
+            return "The saved deck holds cards no Wild deck may hold (" + string.Join(", ", notWild) + "); replace them to play.";
+        string queue = casual ? format : queueFormat ?? StandardFormat;
+        if (queue == StandardFormat) {
+            var wild = WildCards(id);
+            if (wild.Count != 0) return "The saved deck holds Wild cards (" + string.Join(", ", wild) + "); replace them to play Standard.";
+            if (format != StandardFormat) return "The saved deck is a " + format + " deck; only Standard decks can be played in Standard.";
+        } else if (queue != WildDeckFormat) return "Unknown queue format.";
+        return null;
     }
 
-    public bool IsDeckComplete(long id)
+    // Why a saved deck cannot be played, for messages: its format, its Wild cards, or missing cards. Without a queue: the
+    // deck's own format (as Casual plays it).
+    public string NotPlayableReason(long id) => NotPlayableReason(id, null, true);
+    private static void ValidateDeckFormatChoice(string format)
+    {
+        if (format != null && format != StandardFormat && format != WildDeckFormat) throw new ArgumentException("Unknown deck format.");
+    }
+    public string NotPlayableReason(long id, string queueFormat, bool casual)
+        => FormatRefusal(id, queueFormat, casual) ?? "The saved deck is incomplete. Acquire missing cards before playing.";
+
+    // Wild (W0.6): whether a saved deck may start in a queue (queueFormat "Standard" or "Wild" for Ranked; casual plays the
+    // deck's own format): the format rule above, then the deck is complete and owned.
+    public bool CanQueue(long deckId, string queueFormat, bool casual) => FormatRefusal(deckId, queueFormat, casual) == null && IsPlayableAndOwned(deckId);
+
+    // Complete, owned and legal in its own format (the deck picker's "playable" mark).
+    public bool IsDeckComplete(long id) => CanQueue(id, null, true);
+
+    private bool IsPlayableAndOwned(long id)
     {
         var deck = GetDraft(id);
         if (deck == null) return false;
-        if ((deck.Format ?? StandardFormat) != StandardFormat || WildCards(id).Count != 0) return false;
         try {
             PlayableDeck(deck.Name, deck.Hero, deck.Cards, deck.Sideboards);
             // Retail CollectionDeck.CanCardBeAddedAsOwned (254477): a sideboard copy is owned only beyond the main deck's
@@ -1464,7 +1530,10 @@ public sealed partial class LocalProfile : IDisposable
     public LocalDeck ResolveCustomDeck()
     {
         LocalCustomDeck deck = CustomDeck;
-        return deck == null ? null : PlayableDeck(deck.Name, deck.Hero, deck.Cards, deck.Sideboards);
+        if (deck == null) return null;
+        var resolved = PlayableDeck(deck.Name, deck.Hero, deck.Cards, deck.Sideboards);
+        resolved.Format = deck.Format == WildDeckFormat ? WildDeckFormat : null;
+        return resolved;
     }
 
     /// <summary>Owned copies of one version; the default and Collection remain Normal-only.</summary>
@@ -1518,9 +1587,10 @@ public sealed partial class LocalProfile : IDisposable
 
     /// <summary>Saves owned per-copy premium choices; Normal slots reconcile at the commit boundary.</summary>
     public void SavePremiumDraft(long id, string name, string hero, IEnumerable<LocalDeckCard> cards, long sortOrder,
-        IEnumerable<LocalSideboard> sideboards = null, LocalDeckCosmetics cosmetics = null)
+        IEnumerable<LocalSideboard> sideboards = null, LocalDeckCosmetics cosmetics = null, string format = null)
     {
         if (cards == null) throw new ArgumentNullException(nameof(cards));
+        ValidateDeckFormatChoice(format);
         if (sortOrder < 0) throw new ArgumentOutOfRangeException(nameof(sortOrder));
         var entries = cards.Select(Copy).ToList();
         ValidateDeckEntries(entries, CurrentVersion);
@@ -1537,6 +1607,7 @@ public sealed partial class LocalProfile : IDisposable
         if (cosmetics != null) ApplyCosmetics(saved, ValidDeckCosmetics(next, draft.Hero, cosmetics, profileOptions.AllCosmetics));
         saved.Name = draft.Name; saved.Hero = draft.Hero; saved.SortOrder = sortOrder;
         saved.CardEntries = entries; saved.Sideboards = boards;
+        if (format != null) saved.Format = format;
         Commit(next);
     }
 
@@ -1985,6 +2056,7 @@ public sealed partial class LocalProfile : IDisposable
         DustBalance = data.DustBalance, CraftSequence = data.CraftSequence, LastCraft = Copy(data.LastCraft),
         LadderState = Copy(data.LadderState), LadderRuleVersion = data.LadderRuleVersion,
         CasualRating = data.CasualRating, PlayMode = data.PlayMode,
+        PlayFormat = data.PlayFormat, WildLadderState = Copy(data.WildLadderState), WildCasualRating = data.WildCasualRating,
         LadderCalibration = data.LadderCalibration == null ? null : new LocalLadderCalibration {
             Version = data.LadderCalibration.Version, MatchCount = data.LadderCalibration.MatchCount
         },
@@ -2746,7 +2818,7 @@ public sealed partial class LocalProfile : IDisposable
         NpcId = match.NpcId, NpcDeckId = match.NpcDeckId, NpcRating = match.NpcRating, NpcConceded = match.NpcConceded,
         NpcDifficulty = match.NpcDifficulty, PlacementOpponent = Copy(match.PlacementOpponent), RivalGold = match.RivalGold,
         AchievementContext = Copy(match.AchievementContext), AchievementEvidenceFingerprint = match.AchievementEvidenceFingerprint,
-        AchievementGrants = match.AchievementGrants?.Select(Copy).ToList(), Mode = match.Mode,
+        AchievementGrants = match.AchievementGrants?.Select(Copy).ToList(), Mode = match.Mode, Format = match.Format,
         ArenaRunId = match.ArenaRunId, ArenaWins = match.ArenaWins, ArenaLosses = match.ArenaLosses,
         Casual = match.Casual == null ? null : new LocalCasualReceipt { RatingBefore = match.Casual.RatingBefore,
             RatingAfter = match.Casual.RatingAfter, OpponentRating = match.Casual.OpponentRating }

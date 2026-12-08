@@ -34,7 +34,13 @@ internal static partial class NativeUIProbe
     private static bool LocalCardValidForFormat(FormatType __0, EntityDef __1, ref bool __result)
     {
         if (__0 == FormatType.FT_STANDARD) return AnswerWild(__1, wild => !wild, ref __result);
-        if (__0 == FormatType.FT_WILD) return AnswerWild(__1, wild => true, ref __result);
+        if (__0 == FormatType.FT_WILD)
+        {
+            // W0.6: a Wild deck holds the Wild-legal cards (LocalCardCatalog.IsWildLegal), not every card.
+            bool? legal = NativeUIProjection.NativeCardIsWildLegal(active, __1?.GetCardId());
+            if (!legal.HasValue) return true;
+            __result = legal.Value; return false;
+        }
         return true;
     }
 

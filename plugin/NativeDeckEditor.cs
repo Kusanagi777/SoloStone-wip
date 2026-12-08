@@ -76,7 +76,7 @@ internal static partial class NativeUIProbe
         bool allowed = NativeUIProjection.CanCreateDraft(deckType == DeckType.NORMAL_DECK,
             NativeUIProjection.OwnsCreateSource(deckSourceType == DeckSourceType.DECK_SOURCE_TYPE_NORMAL,
                 deckSourceType == DeckSourceType.DECK_SOURCE_TYPE_PASTED_DECK, pastedDeckHashString != null, import != null),
-            hero != null && Heroes.Contains(hero), Options.GetFormatType() == LocalDeckFormat,
+            hero != null && Heroes.Contains(hero), Options.GetFormatType() == FormatType.FT_STANDARD || Options.GetFormatType() == FormatType.FT_WILD,
             Profile.CustomDecks.Count, SessionLoanerKeys().Count());
         // The import never switches the format: the client's own format change on paste is coerced back by NativeFormatLock.
         if (import != null && hero != null && hero != import.Hero) allowed = false;
@@ -90,7 +90,8 @@ internal static partial class NativeUIProbe
             throw new InvalidOperationException("Unsupported local deck creation request.");
 
         // The import's draft, cards and sideboards land in the one commit; a refusal or failure leaves no deck behind.
-        if (!NativeUIProjection.TryCreateDraft(() => import == null ? Profile.CreateDraft(name, hero)
+        // W0.6: a new deck takes the client's current format (Standard or Wild).
+        if (!NativeUIProjection.TryCreateDraft(() => import == null ? Profile.CreateDraft(name, hero, ProfileDeckFormat(Options.GetFormatType()))
                 : Profile.CreateDraftFromCode(ImportDeckName(name, hero, import), hero, import.Cards, import.Sideboards),
             error => { if (import != null) { LastImportStage = "commit-failed"; LastImportError = Unwrap(error).Message; } ReportDeckError(import == null ? "create" : "import", candidateId, error); },
             out LocalCustomDeck saved)) return false;
@@ -627,7 +628,7 @@ internal static partial class NativeUIProbe
         LocalCustomDeck saved = Profile.GetDraft(id);
         LocalDeck deck = saved == null ? decks[id] : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false);
         return ExpectedHeader(id, deck, saved == null ? "Loaner: " + deck.Name : saved.Name, ExpectedRanks()[id],
-            saved == null ? null : Profile.DeckCosmetics(id));
+            saved == null ? null : Profile.DeckCosmetics(id), saved?.Format);
     }
 
     private static bool ExactProjectedHeader(long id)
@@ -669,6 +670,8 @@ internal static partial class NativeUIProbe
             && deck.SortOrder == expected.SortOrder && deck.UIHeroOverridePremium == expected.UIHeroOverridePremium
             && deck.PetID == expected.Pet && deck.PetVariantID == expected.PetVariant
             && deck.RandomPetUseFavorite == expected.RandomPetUseFavorite && deck.Locked == expected.Locked
+            // W0.6: a format the client converted is a change to save, never an exact projection.
+            && deck.FormatType == expected.FormatType
             && deck.GetRuneOrder().SequenceEqual(new[] { expected.Rune1, expected.Rune2, expected.Rune3 });
         if (!header) return "header differs";
         if (saved != null && SideboardSignature(saved.Sideboards) != SideboardSignature(ReadSideboards(deck)))

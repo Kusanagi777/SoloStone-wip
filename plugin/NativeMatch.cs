@@ -658,6 +658,8 @@ public sealed class NativeMatch
     public int Seed => seed;
     // The pending record supplies this on launch/replay; null rolls only for a new standalone match.
     internal int? StartingPlayer { get; set; }
+    // Wild (W0.6): the match plays on the Wild pool (LocalMatchRecord.Format "Wild": the Wild queue, or Casual with a Wild deck).
+    internal bool WildPool { get; set; }
     public int FirstPlayer => Game?.FirstPlayer?.PlayerId ?? StartingPlayer ?? StableSeed.MatchFirstPlayer(seed);
     // The back draws from its own stream; DeckPet seeds Random with the raw match seed, so sharing it would pair pet and back.
     internal static int CoinSeed(int seed) => StableSeed.Derive(seed, 0x434F494E /* COIN */);
@@ -883,9 +885,9 @@ public sealed class NativeMatch
             History = true,
 #if ENGINE_SOURCE
             EnableCorpses = true,
-            // The live match is FT_WILD (the client shows the format), but random effects play the Standard pool.
-            // The pool policy is set explicitly; the Wild mode will set it from the deck's format.
-            PoolFormat = SabberStoneCore.Config.GenerationFormat.Standard,
+            // The live match is FT_WILD (the client shows the format); random effects play the match's pool: Wild for a Wild match
+            // (W0.6: the Wild queue, or Casual with a Wild deck), else Standard.
+            PoolFormat = WildPool ? SabberStoneCore.Config.GenerationFormat.Wild : SabberStoneCore.Config.GenerationFormat.Standard,
             Player1Sideboards = playerDeck?.Sideboards,
             Player2Sideboards = opponentDeck?.Sideboards,
 #endif

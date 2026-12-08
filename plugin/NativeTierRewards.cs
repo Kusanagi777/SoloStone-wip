@@ -80,7 +80,8 @@ internal sealed class NativeTierRewardStep : ILocalTierRewardStep
                     ?? NpcWorldRuntime.World?.Find(id)?.DisplayName);   // challengers are world NPC ids
             // #51 EnsureReceipt publishes the settled medal through NativeUIProbe.PublishResultsMedal.
             // Same current medal as EndGameScreen.cs:1614-1616; MedalInfoTranslator.cs:187.
-            medal = RankMgr.Get().GetLocalPlayerMedalInfo().GetCurrentMedal(FormatType.FT_STANDARD);   // NativeUIProbe.LocalDeckFormat
+            // W0.7: the medal of the match's own format (a Wild ranked match's tier is shown on the Wild medal).
+            medal = RankMgr.Get().GetLocalPlayerMedalInfo().GetCurrentMedal(NativeUIProbe.DeckFormatType(value.Format));
             if (medal == null || !medal.IsValid()) throw new InvalidOperationException("After-match medal unavailable.");
             PresentNext();
         }

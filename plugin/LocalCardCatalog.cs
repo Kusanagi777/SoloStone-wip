@@ -138,9 +138,13 @@ public static class LocalCardCatalog
         try { card = Cards.FromId(id); } catch (KeyNotFoundException) { return false; }
         return IsWildLegal(card);
     }
+    // A card a Wild deck may hold: Wild-legal, or any card a Standard deck may hold (Wild includes Standard, also the deck
+    // cards WildFormat's pool rule leaves out, such as a Standard deck's non-collectible parts).
+    internal static bool IsWildDeckCard(EngineCard card) => IsWildLegal(card) || IsStandard(card);
+    internal static bool IsWildDeckCardId(string id) => IsWildLegalId(id) || IsStandardId(id);
     // Cards of a deck that a Wild deck may not hold, in deck order, each id once.
     internal static IReadOnlyList<string> NonWildIds(IEnumerable<string> ids) =>
-        Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !IsWildLegalId(id)).Distinct(StringComparer.Ordinal).ToArray());
+        Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !IsWildDeckCardId(id)).Distinct(StringComparer.Ordinal).ToArray());
     // What V2 requires of a client: every collectible card a player or NPC can have in the active meta, and the pack pool.
     // A card a wave added (AddedCards) is playable but nobody can have it yet: it stays out, and so out of the Arena draft.
     internal static IReadOnlyList<string> ActivePoolIds() => Array.AsReadOnly(Cards.All

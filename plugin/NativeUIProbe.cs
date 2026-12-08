@@ -599,6 +599,7 @@ internal static partial class NativeUIProbe
         SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_UNLOCKED_WILD, 1L));
         SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_HAS_SEEN_MASS_PACK_OPENING_TOOLTIP, Profile.SeenMassPackTooltip ? 1L : 0L));
         SaveLocal(new GameSaveDataManager.SubkeySaveRequest(GameSaveKeyId.PLAYER_FLAGS, GameSaveKeySubkeyId.PLAYER_FLAGS_HAS_COMPLETED_APPRENTICE, 1L));
+        NativeUIProjection.WildPlayMode = Profile.PrefersWild;   // before SetFormatType: LocalDeckFormat reads it (W0.6)
         Options.SetFormatType(LocalDeckFormat);
         NativeUIProjection.CasualPlayMode = Profile.PrefersCasual;
         Options.SetInRankedPlayMode(!NativeUIProjection.CasualPlayMode);
@@ -1105,7 +1106,8 @@ internal static partial class NativeUIProbe
     }
 
 
-    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected)
+    // format (W0.7): which ladder's last move picks the medal's 0/3-vs-3/3 form; null = Standard.
+    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected, string format = null)
     {
         // Projection of the ledger's LadderState; the native floor flags only drive visuals.
         var leagues = GameDbf.League.GetRecords().Where(r => r != null && r.ID > 0 && r.Ranks.Count > 0)
@@ -1116,7 +1118,7 @@ internal static partial class NativeUIProbe
         {
             int top = record.Ranks.Max(r => r.StarLevel);
             try { projected = LadderRules.Medal(ladder, record.ID, record.Ranks.Select(r => new LadderRankRow {
-                StarLevel = r.StarLevel, Stars = r.Stars, Legend = r.StarLevel == top }), Profile.LadderArrivedByWin, Profile.GrindTier.Ladder); league = record; break; }
+                StarLevel = r.StarLevel, Stars = r.Stars, Legend = r.StarLevel == top }), Profile.LadderArrivedByWinFor(format), Profile.GrindTier.Ladder); league = record; break; }
             catch (ArgumentException) { }
         }
         if (projected == null)
@@ -1130,14 +1132,21 @@ internal static partial class NativeUIProbe
         return league;
     }
 
+    // W0.7: FT_STANDARD carries the Standard ladder and FT_WILD the Wild ladder (LocalProfile.LadderFor("Wild")).
     private static void PublishMedal()
     {
         LadderPosition ladder = Profile.Ladder;
         var league = ResolveMedalLeague(ladder, out LadderMedal projected);
         var ranked = Profile.RankedHistory;
         var medal = ProjectMedal(projected, ladder.Rating, ranked.Count, ranked.Count(m => m.Result == "Won"));
+        LadderPosition wildLadder = Profile.LadderFor(LocalProfile.WildDeckFormat);
+        ResolveMedalLeague(wildLadder, out LadderMedal wildProjected, LocalProfile.WildDeckFormat);
+        var wildRanked = Profile.RankedHistoryFor(LocalProfile.WildDeckFormat);
+        var wild = ProjectMedal(wildProjected, wildLadder.Rating, wildRanked.Count, wildRanked.Count(m => m.Result == "Won"));
+        medal.MedalData[FormatType.FT_WILD] = wild.MedalData[FormatType.FT_WILD];
         var translated = new MedalInfoTranslator(medal);
-        if (!translated.IsDisplayable() || !translated.GetCurrentMedal(LocalDeckFormat).IsValid())
+        if (!translated.IsDisplayable() || !translated.GetCurrentMedal(FormatType.FT_STANDARD).IsValid()
+            || !translated.GetCurrentMedal(FormatType.FT_WILD).IsValid())
             throw new InvalidOperationException("Native medal translation invalid");
         var legendRow = league.Ranks.OrderByDescending(r => r.StarLevel).First();
         Publish(medal); log.LogInfo("NATIVE_MEDAL league=" + league.ID + " index=" + ladder.StarIndex + " level=" + projected.StarLevel
@@ -1499,16 +1508,31 @@ internal static partial class NativeUIProbe
             var local = ValidateNative(native);
             selected = native.ID + "|" + native.Name + "|" + native.HeroCardID + "|" + string.Join(",", native.GetCardsWithCardID().OrderBy(id => id));
             LocalCustomDeck custom = Profile.GetDraft(native.ID);
-            var wild = custom == null ? Array.Empty<string>() : Profile.WildCards(custom.Id);
-            string format = custom?.Format ?? LocalProfile.StandardFormat;
-            if (format != LocalProfile.StandardFormat) {
-                log.LogInfo("NATIVE_PICKER_FORMAT_REFUSED deck=" + custom.Id + " format=" + format);
+            bool casual = NativeUIProjection.CasualPlayMode;
+            // W0.6: Standard ranked takes a Standard deck with no Wild card; Wild ranked any deck of Wild-legal cards; Casual
+            // plays the deck's own format.
+            bool wildQueue = !casual && NativeUIProjection.WildPlayMode;
+            string format = LocalProfile.DeckFormatOf(custom);
+            string queue = casual ? format : wildQueue ? LocalProfile.WildDeckFormat : LocalProfile.StandardFormat;
+            var notWild = custom == null ? Array.Empty<string>() : Profile.NotWildCards(custom.Id);
+            if (format != LocalProfile.StandardFormat && format != LocalProfile.WildDeckFormat
+                || queue == LocalProfile.StandardFormat && format != LocalProfile.StandardFormat) {
+                log.LogInfo("NATIVE_PICKER_FORMAT_REFUSED deck=" + custom.Id + " format=" + format + " queue=" + queue);
                 DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
                     m_headerText = NativeStandardText.FormatDeckHeader, m_text = NativeStandardText.FormatDeckBody(format),
                     m_responseDisplay = AlertPopup.ResponseDisplay.OK
                 });
                 return;
             }
+            if (notWild.Count != 0) {
+                log.LogInfo("NATIVE_PICKER_NOT_WILD_REFUSED deck=" + custom.Id + " cards=" + string.Join(",", notWild));
+                DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
+                    m_headerText = NativeStandardText.NotWildHeader, m_text = NativeStandardText.NotWildBody(notWild),
+                    m_responseDisplay = AlertPopup.ResponseDisplay.OK
+                });
+                return;
+            }
+            var wild = custom == null || queue != LocalProfile.StandardFormat ? Array.Empty<string>() : Profile.WildCards(custom.Id);
             if (wild.Count != 0) {
                 log.LogInfo("NATIVE_PICKER_WILD_REFUSED deck=" + custom.Id + " cards=" + string.Join(",", wild));
                 DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
@@ -1517,7 +1541,7 @@ internal static partial class NativeUIProbe
                 });
                 return;
             }
-            if (custom != null && !Profile.IsDeckComplete(custom.Id)) {
+            if (custom != null && !Profile.CanQueue(custom.Id, wildQueue ? LocalProfile.WildDeckFormat : LocalProfile.StandardFormat, casual)) {
                 DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
                     m_headerText = NativeStrings.Get("GLUE_INCOMPLETE_DECK_HEADER", "Incomplete deck"), m_text = "Acquire missing cards and complete this deck before playing.",
                     m_responseDisplay = AlertPopup.ResponseDisplay.OK
@@ -1528,10 +1552,10 @@ internal static partial class NativeUIProbe
                 NativeUIProjection.ValidateCustomSelection(native.ID, custom.Hero, custom.Cards.ToArray(),
                     NativeBaseHero(native), native.GetCardsWithCardID().ToArray(), NativeUIProjection.TotalOwned(Profile));
             lastSelectedId = native.ID;
-            bool casual = NativeUIProjection.CasualPlayMode;
-            log.LogInfo((rematch ? "NATIVE_PICKER_REMATCH " : "NATIVE_PICKER_START ") + selected + (casual ? " mode=Casual" : ""));
+            log.LogInfo((rematch ? "NATIVE_PICKER_REMATCH " : "NATIVE_PICKER_START ") + selected + (casual ? " mode=Casual" : "")
+                + (wildQueue ? " format=Wild" : ""));
             LocalLadder.StartSelected(LocalDeckRecord.KeyFor(custom != null, native.ID, local.Id), local, custom != null,
-                nativeMatchmaking: true, rematch: rematch, casual: casual);
+                nativeMatchmaking: true, rematch: rematch, casual: casual, wild: wildQueue);
         }
         catch (Exception error) { Fail(error); }
     }

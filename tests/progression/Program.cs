@@ -86,6 +86,7 @@ if (args.Length == 0)
     try { DungeonRunProfileChecks.Run(dungeonRunRoot); } finally { Directory.Delete(dungeonRunRoot, true); }
     CraftingChecks.Run();
     WildOwnershipChecks.Run();
+    DeckFormatChecks.Run();
     TurnTimerOptionChecks.Run();
     FpsCounterOptionChecks.Run();
     DeckInferenceOptionChecks.Run();

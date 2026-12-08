@@ -24,15 +24,24 @@ internal static class NativeStandardText
 {
     internal const string WildDeckHeader = "Wild Cards";
     internal const string FormatDeckHeader = "Not a Standard Deck";
-    internal static string FormatDeckBody(string format) =>
-        "This is a " + format + " deck. This version of SoloStone plays Standard decks only.";
+    // W0.6: a Wild deck plays in Wild ranked and Casual; a format this build does not know plays nowhere.
+    internal static string FormatDeckBody(string format) => format == LocalProfile.WildDeckFormat
+        ? "This is a Wild deck. Play it in Wild or Casual, or convert it to Standard."
+        : "This is a " + format + " deck. This version of SoloStone plays Standard and Wild decks only.";
+    internal const string NotWildHeader = "Cards Not Available";
+    internal static string NotWildBody(IReadOnlyList<string> ids) => "This deck has cards that are not available in Wild yet: "
+        + Names(ids) + ". Edit the deck and replace them to play.";
     internal const int NamedCards = 6;
     internal static string WildDeckBody(IReadOnlyList<string> ids)
     {
+        return "This deck has cards that are not in Standard: " + Names(ids)
+            + ". Edit the deck and replace them to play.";
+    }
+    private static string Names(IReadOnlyList<string> ids)
+    {
         var names = ids.Take(NamedCards).Select(CardName).ToList();
         if (ids.Count > NamedCards) names.Add("and " + (ids.Count - NamedCards) + " more");
-        return "This deck has cards that are not in Standard: " + string.Join(", ", names)
-            + ". Edit the deck and replace them to play.";
+        return string.Join(", ", names);
     }
     private static string CardName(string id)
     {

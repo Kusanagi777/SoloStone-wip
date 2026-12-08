@@ -1241,13 +1241,17 @@ public sealed partial class LocalProfile
                 || ((craft.Op == LocalCraftOp.MassDisenchant || craft.Op == LocalCraftOp.Undo) && craft.Undoable))
                 throw new InvalidOperationException("Invalid craft receipt.");
         }
-        var ladder = p.LadderState;
-        if (p.LadderRuleVersion < 0 || (ladder != null && (ladder.StarIndex < 0 || ladder.StarIndex > 150
+        bool InvalidLadder(LocalLadderState ladder) => ladder != null && (ladder.StarIndex < 0 || ladder.StarIndex > 150
             || ladder.BestStarIndex < ladder.StarIndex || ladder.BestStarIndex > 150 || ladder.Multiplier < 0 || ladder.Multiplier > 11
             || ladder.StreakWins < 0 || ladder.PlacementGames < 0 || (ladder.HiddenRating.HasValue && (double.IsNaN(ladder.HiddenRating.Value)
                 || double.IsInfinity(ladder.HiddenRating.Value))) || ladder.FloorsRewarded == null
-            || ladder.FloorsRewarded.Any(f => !LocalShop.ValidId(f)) || ladder.FloorsRewarded.Distinct().Count() != ladder.FloorsRewarded.Count)))
+            || ladder.FloorsRewarded.Any(f => !LocalShop.ValidId(f)) || ladder.FloorsRewarded.Distinct().Count() != ladder.FloorsRewarded.Count);
+        if (p.LadderRuleVersion < 0 || InvalidLadder(p.LadderState))
             throw new InvalidOperationException("Invalid ladder reservation.");
+        // Wild (W0.7): its own ladder; a tier reward is paid once across Standard and Wild (owner answer W0-2).
+        if (InvalidLadder(p.WildLadderState) || p.WildLadderState != null && (!p.WildLadderState.HiddenRating.HasValue
+            || p.LadderState != null && p.WildLadderState.FloorsRewarded.Intersect(p.LadderState.FloorsRewarded).Any()))
+            throw new InvalidOperationException("Invalid Wild ladder state.");
         ValidateReservations(p);
         ValidatePurchases(p, allCosmetics, allDecks);
     }
@@ -1311,7 +1315,8 @@ public sealed partial class LocalProfile
                     throw new InvalidOperationException("Invalid class XP receipt.");
                 continue;
             }
-            int after = !ArenaRules.IsRanked(m.Mode) ? stars : NextStars(stars, m.Result);
+            // The legacy star fold is the Standard ladder's: a Wild match (W0.7) never moves it.
+            int after = !ArenaRules.IsRanked(m.Mode) || m.Format != null ? stars : NextStars(stars, m.Result);
             if (m.Ladder == null) {
                 if (m.ClassXpBefore.HasValue || m.ClassXpAfter.HasValue || m.UnlockedCardIds != null || m.ProgressionRuleVersion != 0 || m.TierRewards != null || m.DustReward != 0)
                     throw new InvalidOperationException("Partial historical match receipt.");

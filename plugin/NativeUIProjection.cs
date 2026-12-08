@@ -42,12 +42,14 @@ internal static class NativeUIProjection
 
     // One native deck-contents row per (card, version), in first-seen order.
     // Exact per-copy versions go to SavePremiumDraft; Normal-only decks keep the id path, which accepts missing (ghost) copies.
+    // format (W0.6): the client's deck format ("Standard"/"Wild"); null keeps the saved one.
     internal static void SaveNativeDraft(LocalProfile profile, long id, string name, string hero,
-        IReadOnlyList<LocalDeckCard> entries, IReadOnlyList<LocalSideboard> boards, long sortOrder, LocalDeckCosmetics cosmetics = null)
+        IReadOnlyList<LocalDeckCard> entries, IReadOnlyList<LocalSideboard> boards, long sortOrder, LocalDeckCosmetics cosmetics = null,
+        string format = null)
     {
         if (entries.Any(card => card.Premium != 0) || boards.Any(board => board.CardEntries.Any(card => card.Premium != 0)))
-            profile.SavePremiumDraft(id, name, hero, entries, sortOrder, boards, cosmetics);
-        else profile.SaveDraft(id, name, hero, entries.Select(card => card.Id).ToArray(), sortOrder, boards, cosmetics);
+            profile.SavePremiumDraft(id, name, hero, entries, sortOrder, boards, cosmetics, format);
+        else profile.SaveDraft(id, name, hero, entries.Select(card => card.Id).ToArray(), sortOrder, boards, cosmetics, format);
     }
 
     internal static List<DeckRow> DeckRows(IEnumerable<LocalDeckCard> entries)
@@ -154,6 +156,24 @@ internal static class NativeUIProjection
                 || LocalCardCatalog.IsUnreleasedMetaSet((int)card.Set) ? (bool?)null : !LocalCardCatalog.IsStandard(card);
             nativeWild[cardId] = wild;
             return wild;
+        }
+    }
+    // W0.6: Wild deck legality for the client's IsCardValidForFormat(FT_WILD), from the engine's one rule
+    // (LocalCardCatalog.IsWildDeckCard). Null leaves the client's answer: inactive, not ours, not collectible, or a hero portrait
+    // (a cost-0 HERO card). Memoized like NativeCardIsWild; the opened sets are fixed per process.
+    private static readonly Dictionary<string, bool?> nativeWildLegal = new Dictionary<string, bool?>(StringComparer.Ordinal);
+    internal static bool? NativeCardIsWildLegal(bool active, string cardId)
+    {
+        if (!active || cardId == null) return null;
+        lock (nativeWildLegal)
+        {
+            if (nativeWildLegal.TryGetValue(cardId, out bool? known)) return known;
+            SabberStoneCore.Model.Card card;
+            try { card = SabberStoneCore.Model.Cards.FromId(cardId); } catch (KeyNotFoundException) { card = null; }
+            bool? legal = card == null || !card.Collectible || card.Type == SabberStoneCore.Enums.CardType.HERO && card.Cost == 0
+                ? (bool?)null : LocalCardCatalog.IsWildDeckCard(card);
+            nativeWildLegal[cardId] = legal;
+            return legal;
         }
     }
     // A set: rotated unless it is an active-meta set or EVENT; INVALID (cards whose set arrives only with server timings,
@@ -818,7 +838,9 @@ internal static class NativeUIProjection
     // Every profile/deck check that can refuse a local match. LocalLadder runs it, and builds the native match,
     // before LocalProfile.Begin commits Pending, so a refused start never leaves a Pending behind.
     // Returns the saved per-copy entries of a personal deck (presentation only), null for a loaner.
-    internal static IReadOnlyList<LocalDeckCard> ValidateStart(LocalProfile profile, string selected, LocalDeck resolved, bool personal)
+    // queueFormat: the Ranked queue's format (W0.6: "Wild" for the Wild queue, else Standard); casual plays the deck's own format.
+    internal static IReadOnlyList<LocalDeckCard> ValidateStart(LocalProfile profile, string selected, LocalDeck resolved, bool personal,
+        string queueFormat = null, bool casual = false)
     {
         if (profile == null) throw new ArgumentNullException(nameof(profile));
         if (resolved == null) throw new InvalidOperationException("Selected deck is missing.");
@@ -835,8 +857,9 @@ internal static class NativeUIProjection
         if (!long.TryParse(selected.Substring("custom:".Length), NumberStyles.None, CultureInfo.InvariantCulture, out long nativeId))
             throw new InvalidOperationException("Custom deck identity is invalid.");
         LocalCustomDeck saved = profile.GetDraft(nativeId) ?? throw new InvalidOperationException("Custom deck no longer exists.");
-        if (!profile.IsDeckComplete(nativeId))
-            throw new InvalidOperationException(profile.NotPlayableReason(nativeId));
+        string queue = queueFormat ?? LocalProfile.StandardFormat;
+        if (!profile.CanQueue(nativeId, queue, casual))
+            throw new InvalidOperationException(profile.NotPlayableReason(nativeId, queue, casual));
         ValidateCustomStart(profile, nativeId, saved, resolved);
         resolved.WithSideboards(saved.Sideboards, true).Build();
         ValidateMatchDeckBinding(selected, resolved);
@@ -1158,8 +1181,11 @@ internal static class NativeUIProjection
         }
         return null;
     }
-    // SoloStone plays Standard ranked and Standard Casual (#37): every other picker mode stays visible but disabled.
-    internal static bool IsDisabledFormatMode(string mode) => mode != null && mode != "STANDARD" && mode != "CASUAL";
+    // SoloStone plays Standard and Wild ranked (W0.6) and Casual (#37): Classic and Twist stay visible but disabled.
+    internal static bool IsDisabledFormatMode(string mode) => mode != null && mode != "STANDARD" && mode != "WILD" && mode != "CASUAL";
+    // The picker's Ranked format (W0.6): true for Wild ranked. Kept by NativeFormatLock, restored at boot from
+    // LocalProfile.PrefersWild; Casual keeps it (Casual plays each deck's own format).
+    internal static bool WildPlayMode;
     // The native picker's Standard/Casual choice (NativeFormatLock.StandardMode keeps it; boot restores the save's
     // LocalProfile.PrefersCasual). IN_RANKED_PLAY_MODE reads its inverse, so the client renders Casual natively.
     internal static bool CasualPlayMode;

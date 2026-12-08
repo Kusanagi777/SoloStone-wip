@@ -39,7 +39,10 @@ internal static class NativeGameplayRank
         if (__instance == null || !OwnsMatch(out LocalProfile profile, out LocalMatchRecord pending)) return;
         try
         {
-            var ranked = profile.RankedHistory;
+            // W0.7: the match's own format's ladder (the Wild ladder for a Wild ranked match).
+            string format = pending.Format;
+            var ranked = profile.RankedHistoryFor(format);
+            var ladder = profile.LadderFor(format);
             LadderPosition position;
             double rating;
             int wins;
@@ -47,31 +50,32 @@ internal static class NativeGameplayRank
             double? playerLegendRating = null;
             if (__instance.GetSide() == Player.Side.FRIENDLY)
             {
-                position = profile.Ladder;
+                position = ladder;
                 rating = position.Rating;
                 wins = ranked.Count(match => match.Result == "Won");
-                arrivedByWin = profile.LadderArrivedByWin;
+                arrivedByWin = profile.LadderArrivedByWinFor(format);
             }
             else if (__instance.GetSide() == Player.Side.OPPOSING && pending.NpcRating.HasValue)
             {
                 // Easy/Medium NPCs are shown at the player's rank (NpcDifficultyLevel.DisplayRating); Hard shows the real rating.
-                rating = NpcPetSeats.ShownRating(pending, pending.NpcRating.Value, profile.Ladder.StarIndex, profile.Ladder.Rating);
+                rating = NpcPetSeats.ShownRating(pending, pending.NpcRating.Value, ladder.StarIndex, ladder.Rating);
                 position = NativeUIProbe.ProjectOpponentLadder(rating);
                 wins = 0;
                 arrivedByWin = false;
-                if (profile.Ladder.LegendReached) playerLegendRating = profile.Ladder.Rating;
+                if (ladder.LegendReached) playerLegendRating = ladder.Rating;
             }
             else return;
 
-            var league = NativeUIProbe.ResolveMedalLeague(profile.Ladder, out _);
+            var league = NativeUIProbe.ResolveMedalLeague(ladder, out _, format);
             int top = league.Ranks.Max(row => row.StarLevel);
             var medal = LadderRules.Medal(position, league.ID, league.Ranks.Select(row => new LadderRankRow {
                 StarLevel = row.StarLevel, Stars = row.Stars, Legend = row.StarLevel == top
             }), arrivedByWin, GrindTiers.Find(pending.GrindTier).Ladder);   // the match's stamp, not a later pace change
             var packet = NativeUIProbe.ProjectMedal(medal, rating, ranked.Count, wins, playerLegendRating);
-            if (!NativeUIProbe.CompleteGameplayMedal(medal, packet, NativeUIProbe.LocalDeckFormat)) return;
+            var shownFormat = NativeUIProbe.DeckFormatType(format);
+            if (!NativeUIProbe.CompleteGameplayMedal(medal, packet, shownFormat)) return;
             var translated = new MedalInfoTranslator(packet);
-            var current = translated.GetCurrentMedal(NativeUIProbe.LocalDeckFormat);
+            var current = translated.GetCurrentMedal(shownFormat);
             if (!translated.IsDisplayable() || !current.IsValid()) return;
             __result = translated;
             log?.LogInfo("GAMEPLAY_MEDAL match=" + pending.Id + " side=" + __instance.GetSide()
