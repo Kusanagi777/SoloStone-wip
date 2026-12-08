@@ -78,6 +78,31 @@ internal static class WildDeckRulesTests
             + "aya-coin-rogue,sneaky-herald-rogue,rafaam-warlock,raza-demon-hunter,spell-demon-hunter,azshara-druid,companion-hunter,"
             + "deios-mother-hunter,azalina-thief-priest,two-bit-rogue,stealth-burn-rogue,ysera-fatigue-rogue,herald-shaman,"
             + "masochist-shaman,elemental-aggro-shaman,logosh-warrior", "StandardDeckUnchanged: ValidateDeck refuses the same recipes: " + string.Join(",", refused));
+        CopyLimitAcrossPrintings();
         Console.WriteLine($"PASS {assertions} Wild deck rule checks ({recipes} recipes)");
+    }
+
+    // CopyLimitAcrossPrintings (Wild C2): a Core reprint and its original, and a Caverns of Time (WONDERS) reprint and its
+    // original, count toward one limit (hearthstone.wiki.gg Core_set and Caverns_of_Time, "Notes").
+    static void CopyLimitAcrossPrintings()
+    {
+        Check(LocalCardCatalog.IsWildLegalId("CS2_029") && LocalCardCatalog.IsWildLegalId("CORE_CS2_029"), "CopyLimitAcrossPrintings: both Fireballs are Wild-legal");
+        Check(LocalCardCatalog.WithinCopyLimits(new[] { "CORE_CS2_029", "CS2_029" }), "CopyLimitAcrossPrintings: one Core and one original Fireball");
+        Check(!LocalCardCatalog.WithinCopyLimits(new[] { "CORE_CS2_029", "CORE_CS2_029", "CS2_029" }), "CopyLimitAcrossPrintings: three Fireballs across printings");
+        Check(!LocalCardCatalog.WithinCopyLimits(new[] { "CS2_029", "CORE_CS2_029", "CS2_029" }), "CopyLimitAcrossPrintings: three Fireballs, original first");
+        Check(!LocalCardCatalog.WithinCopyLimits(new[] { "CORE_EX1_559", "EX1_559" }), "CopyLimitAcrossPrintings: one Antonidas across printings");
+        // The Caverns of Time reprints share the original's key; the Core reprint of one shares it too.
+        Check(LocalCardCatalog.WildCopyKey("WON_341") == LocalCardCatalog.WildCopyKey("AT_001"), "CopyLimitAcrossPrintings: WON_341 is Flame Lance");
+        Check(new[] { "CFM_325", "WON_351", "CORE_WON_351" }.Select(LocalCardCatalog.WildCopyKey).Distinct().Count() == 1,
+            "CopyLimitAcrossPrintings: Small-Time Buccaneer's three printings share one key");
+        // Only Wild-legal ids are joined: WONDERS is not opened, so its reprint and a TGT card are not counted together yet.
+        Check(!LocalCardCatalog.IsWildLegalId("WON_341") && LocalCardCatalog.WithinCopyLimits(new[] { "AT_001", "AT_001", "WON_341" }),
+            "CopyLimitAcrossPrintings: closed sets are not joined");
+        // Standard groups exactly as before.
+        var standard = Cards.All.Where(card => card.Collectible && card.Implemented && LocalCardCatalog.IsStandard(card)).Select(card => card.Id).ToArray();
+        string Partition(Func<string, string> key) => string.Join(";", standard.GroupBy(key, StringComparer.Ordinal)
+            .Select(group => string.Join(",", group.OrderBy(id => id, StringComparer.Ordinal))).OrderBy(text => text, StringComparer.Ordinal));
+        Check(standard.Length > 1000 && Partition(LocalCardCatalog.CopyGroup) == Partition(LocalCardCatalog.WildCopyKey),
+            "CopyLimitAcrossPrintings: Standard cards group as CopyGroup does");
     }
 }
