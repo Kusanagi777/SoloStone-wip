@@ -1238,6 +1238,68 @@ Open items:
   adventures (BRMA01_3, DALA_740 and its enchantments, DALA_BOSS_75p, ULDA_607, ULDA_BOSS_58p). The cause predates W0
   and no Wild input changed; not recorded.
 
+#### W1 (`wip/wild`, 2026-12-08)
+
+W1 opens nine sets in Wild: OG, GANGS, UNGORO, ICECROWN, LOOTAPALOOZA, GILNEAS, NAXX, BRM and KARA (exposure runs and
+the `S` lines: `docs/superpowers/specs/2026-12-07-wild-sources-w1.md` "Exposure"). Their cards are ownable, craftable and
+Wild-legal; OG, GANGS, UNGORO, ICECROWN, LOOTAPALOOZA and GILNEAS have Wild packs (pinned `packPoolSha256`).
+
+What W1 changes:
+- Owner ruling W1-1b: the first OG pack grants C'Thun x1 and Beckoner of Evil x2; LOOT_357 Marin the Fox x1 is granted
+  once when LOOTAPALOOZA is open (at profile load). These three are grant only (no craft or disenchant, Normal or Golden).
+- Owner ruling W1-2: the six GILNEAS Hall of Fame cards are back in Witchwood packs, and (review fix) they are collection
+  cards while GILNEAS is open: crafted, saved in a Wild deck, imported and disenchanted like the set's own.
+- The close-out review fixes (`fix(wild): W0+W1 review findings`): a saved deck or Legend snapshot that holds a card of a
+  re-closed set loads, shows and saves (starting it is refused: "This deck holds cards of a Wild set that is closed
+  now."); Golden copies of an opened set's hero cards are priced; a debug scenario armed on Wild passes the save check
+  while pending; the recipe blocker knows the Wild gift cards.
+- Spell Damage (review I-2 and a sweep of every spell of the opened sets and the Wild-legal Classic / Hall of Fame cards):
+  CFM_690 (both branches), LOOT_060, LOOT_043t3, LOOT_285t2, BRM_011, KAR_076, EX1_124, EX1_137, EX1_578 (its card is
+  tagged as taking Spell Damage), EX1_596, EX1_607 and EX1_624 now take it. Their CORE_/VAN_ copies share the script
+  (none is Standard). A cards-suite guard (`OpenedSetSpellDamageGuard`) fails when an opened set's Spell Damage spell
+  deals its damage only without the flag; run it at every opening. Healing texts (`#`) are not Spell Damage and were not
+  touched.
+
+Runs at the W1 close-out (2026-12-08), before the fixes: `tests/run.py --ci` 36/38 PASS (progression as root only;
+PASS as a non-root user), fx-harmony skipped (no mono), goldens 0 changed; engine 0 warnings, build-all exit 0; gen.sh
+unchanged but for the ledger drift below; `final.sh runs1 runs2 same` every entry 0 failed, 1 vs 2 identical but
+c-secretsearch (3.8); selfplay digest `B79E3FAF857F2844`, randplay fingerprint, digest `4FF39C8913AE14B9` and regkeys
+`5948 / 0847C1756642D590`: every line as at W0's close-out, so opening the nine sets moved no Standard or adventure line.
+After the fixes: ci again 36/38 (same two), goldens 0 changed, progression non-root PASS; `final.sh runs1` identical to
+the run before the fixes except c-gen-9's games digest (below). bosspilot modes were not rerun (hours; owner's yes).
+
+Moved lines:
+- Re-recorded: none.
+- c-gen-9, NOT re-recorded (owner ruling W0.9-1: the owner decides). Baseline -> now:
+  `NOTE G ... 4741 cards made during play, 1345 distinct` -> `4721 ... 1344`; `NOTE G games digest 181FC93B41A43B11,
+  made-card digest 067505D8FF6C0DD4` -> `D6FBC7B4AF75B914, 0E3AF0E07A65C64F`; `PASS G2 ... (4741 / 1345)` ->
+  `(4721 / 1344)`. Causes: 3.11's O4 move (4741 -> 4728, 1345 -> 1342), the W1-F card fixes (games 15, 247, 292, 309:
+  UNG_061, LOOT_051, DAL_714, GIL_672) and EX1_124's Spell Damage (game 154, Reno's Spell Seeker deck holds Eviscerate:
+  hp -2 -> -3; with EX1_124 alone reverted the games digest is the W0 close-out's `8987E0E9864A9475`).
+- Every other line that differs from `verify/baseline` is the W0 list above (3.11 / 3.12 O4, 3.8 c-secretsearch).
+
+Open items (W1):
+- `ValidateWildLadder` requires `LadderRuleVersion == LadderRules.RuleVersion`: the next ladder rule bump makes saves
+  with Wild ranked receipts fail to load unless it adds a migration (review minor 3).
+- `WILD_PACK ... not shown: no booster resolved` is logged once per session, before resolution may have run (minor 4).
+- Wild boosters resolve in `Tick` / `SeedCatalog`; whether a tile can stay missing until the next reseed needs the live
+  check (minor 5).
+- A Wild pack product exists for every opened type whatever its booster status; test-control and other non-native paths
+  can buy a pack that cannot be opened yet (minor 6). Native seeding filters it.
+- Only LOOTAPALOOZA and GILNEAS were exposure-run on the harness that counts cards changing in hand; the other seven ran
+  on the earlier one (they reached unplayed=0 either way).
+- X4: the exposure baseline under `verify/baseline/bp` is still to be decided.
+- bosspilot modes were not rerun after the Spell Damage fixes; adventure decks hold EX1_124, EX1_137 and KAR_076.
+
+Owner questions (W1):
+- c-gen-9's G lines: record them now (with the O4 part), or keep them open?
+- Golden crafting of OG_280, OG_281 and LOOT_357: no source found. Provisional: refused (grant only).
+- A card that changes in hand (Unidentified items, LOOT_104, GIL_142) counts as played in the exposure harness when its
+  new form is played (W1-H-2, harness only). Keep?
+- `RankedMatchCount` (the Casual request threshold) counts Standard ranked games only; a player who plays only Wild
+  ranked never reaches it (review minor 7). Provisional: kept as built.
+- EX1_578 Savagery takes Spell Damage from its card tag (its text has no `$`). Provisional: yes, as the client tags it.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
