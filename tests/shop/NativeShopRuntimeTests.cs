@@ -461,7 +461,7 @@ partial class NativeBundleHarness
         int skinId = NativeShopPurchase.NativeItemId(skin), before = NativeShopPurchase.Products.Count;
         GameUtils.MissingHeroes.Add(skinId);
         var rejected = new List<string>(); NativeShopPurchase.Seed(NativeEntryValid, rejected.Add);
-        check(NativeShopPurchase.Products.Count == before - 1 && rejected.Count == 1, "missing CARD_HERO excludes only failing cosmetic");
+        check(NativeShopPurchase.Products.Count == before - 1 && rejected.Count(line => !UnresolvedWildPack(line)) == 1, "missing CARD_HERO excludes only failing cosmetic");
         products = new Service();
         foreach (var p in NativeShopPurchase.Products) products.SetProduct(BuildBundle(p, profile.PurchasePrice(p.Id)));
         UpdateAvailability(catalog);

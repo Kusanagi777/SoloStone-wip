@@ -65,12 +65,17 @@ static class WildBoosterTests
 partial class NativeBundleHarness
 {
     // ShopSkipsBrokenPack: a pack whose booster has no store art (or no record) is excluded with its reason; the rest stay offered.
+    // An opened Wild set's pack is offered only once the client's booster table resolved its booster. No client runs in this
+    // suite, so every seed leaves out each opened Wild pack with this line; checks of other exclusions skip it.
+    internal static bool UnresolvedWildPack(string line) => FairPackRules.WildPackTypes.Any(type => !FairPackRules.TryNativeBoosterId(type, out _)
+        && line.StartsWith("WILD_PACK " + type + " not shown: " + LocalShop.WildPackProductId(type) + ": ", StringComparison.Ordinal));
+
     internal static void RunSkipsBrokenPack(Action<bool, string> check)
     {
         try
         {
             var baseline = new List<string>();
-            NativeShopPurchase.Seed(NativeEntryValid, baseline.Add);
+            NativeShopPurchase.Seed(NativeEntryValid, line => { if (!UnresolvedWildPack(line)) baseline.Add(line); });
             check(baseline.Count == 0, "every product passes native admission with complete doubles: " + string.Join("; ", baseline));
             var all = NativeShopPurchase.Products.Select(p => p.Id).ToArray();
             var packs = NativeShopPurchase.Products.Where(p => p.Kind == "Pack").ToArray();
@@ -81,7 +86,7 @@ partial class NativeBundleHarness
                     int booster = FairPackRules.NativeBoosterId(pack.PackType);
                     (missingRecord ? GameDbf.Booster.Missing : GameDbf.Booster.NoStoreArt).Add(booster);
                     var excluded = new List<string>();
-                    NativeShopPurchase.Seed(NativeEntryValid, excluded.Add);
+                    NativeShopPurchase.Seed(NativeEntryValid, line => { if (!UnresolvedWildPack(line)) excluded.Add(line); });
                     GameDbf.Booster.Missing.Clear(); GameDbf.Booster.NoStoreArt.Clear();
                     string what = pack.Id + (missingRecord ? " without booster record" : " without store art");
                     check(excluded.SequenceEqual(new[] { "WILD_PACK " + pack.PackType + " not shown: " + pack.Id + ": booster " + booster + " store asset reference missing" }),

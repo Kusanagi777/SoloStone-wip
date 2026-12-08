@@ -94,8 +94,11 @@ internal static class ShopJsonTests
         foreach (var tier in LocalShop.LadderExclusiveCardBacks)
             check(tier.Value == (int)reserved[tier.Key]!["Id"]!, "runtime reservation agrees with generated DBF data: " + tier.Key);
         check(shop.Version == (int)expectedCatalog["Version"]!, "catalog version preserved");
-        check(shop.Products.Count == expectedCatalog["Products"]!.AsArray().Count, "catalog count preserved");
-        for (int i = 0; i < shop.Products.Count; i++) SameFields(shop.Products[i], expectedCatalog["Products"]![i]!);
+        // The opened Wild sets' pack products are not in catalog-v1.json (WildPackLedgerTests checks them).
+        var wildIds = shop.WildPackProducts.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        var catalogProducts = shop.Products.Where(p => !wildIds.Contains(p.Id)).ToArray();
+        check(catalogProducts.Length == expectedCatalog["Products"]!.AsArray().Count, "catalog count preserved");
+        for (int i = 0; i < catalogProducts.Length; i++) SameFields(catalogProducts[i], expectedCatalog["Products"]![i]!);
         check(Catalog(catalog.Insert(1, "\"unknown\":null,")).Version == 1, "unknown fields remain ignored");
         var optional = JsonNode.Parse(catalog)!;
         optional["Products"]![0]!["CardBack"] = null;

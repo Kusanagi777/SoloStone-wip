@@ -35,13 +35,16 @@ static class WildPackChecks
         Console.WriteLine("PASS Wild pack checks");
     }
 
-    // No set is opened at W0: every pack set is a known, planned type, none is sold, shown or openable.
+    // Every pack set is a known, planned type; the Wild types are the opened pack sets of the data file; none is openable
+    // before its booster is registered.
     static void WildTypesAtW0()
     {
         var planned = WildFormat.Sets.Where(set => set.Pack == true).Select(set => set.Name).ToArray();
+        var opened = WildFormat.Sets.Where(set => set.Pack == true && set.Opened).Select(set => set.Name).ToArray();
         Check(FairPackRules.PlannedWildPackTypes.SequenceEqual(planned) && planned.Length > 0, "PlannedWildPackTypes: every pack set, in release order");
-        Check(FairPackRules.WildPackTypes.Count == 0, "WildPackTypes: none opened at W0");
-        Check(FairPackRules.AllPackTypes.SequenceEqual(new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes)), "AllPackTypes: Legacy and Standard's at W0");
+        Check(FairPackRules.WildPackTypes.SequenceEqual(opened), "WildPackTypes: the opened pack sets, in release order");
+        Check(FairPackRules.AllPackTypes.SequenceEqual(new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes).Concat(opened)),
+            "AllPackTypes: Legacy, Standard's and the opened Wild types");
         Check(!planned.Contains("LEGACY") && !planned.Contains("NAXX") && !planned.Contains("WONDERS"), "Craft-only and undecided sets are no pack type");
         foreach (string type in planned)
         {
@@ -49,7 +52,7 @@ static class WildPackChecks
             Check(!FairPackRules.TryNativeBoosterId(type, out int none) && none == 0, "No booster before registration: " + type);
             Check(Throws<InvalidOperationException>(() => FairPackRules.NativeBoosterId(type)), "NativeBoosterId throws without a booster: " + type);
         }
-        foreach (string type in FairPackRules.AllPackTypes)
+        foreach (string type in FairPackRules.AllPackTypes.Except(opened))
             Check(FairPackRules.IsOpenable(type) && FairPackRules.TryNativeBoosterId(type, out int id) && id == FairPackRules.NativeBoosterId(type),
                 "Standard and Legacy types stay openable with their pinned boosters: " + type);
         Check(!FairPackRules.IsWildType(null) && !FairPackRules.IsWildType("og") && !FairPackRules.IsOpenable(null) && !FairPackRules.TryNativeBoosterId("unknown", out _),
@@ -61,7 +64,7 @@ static class WildPackChecks
         Check(Throws<ArgumentException>(() => FairPackRules.RegisterRuntimeBoosters(new Dictionary<string, int> { ["OG"] = 5000, ["GANGS"] = 5000 })),
             "RegisterRuntimeBoosters refuses two types on one booster");
         Check(Throws<ArgumentOutOfRangeException>(() => FairPackRules.Eligible("OG", 3)), "Wild pools have the same rule versions");
-        Console.WriteLine($"  WildTypes: {planned.Length} planned pack types, none opened");
+        Console.WriteLine($"  WildTypes: {planned.Length} planned pack types, {opened.Length} opened");
     }
 
     // WildPools: each planned pack set's pool builds and holds only what the spec allows.

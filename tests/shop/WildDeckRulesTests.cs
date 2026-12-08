@@ -6,6 +6,14 @@ using EngineCard = SabberStoneCore.Model.Card;
 internal static class WildDeckRulesTests
 {
     static int assertions;
+    // A Neutral Common of the first planned pack set that is not opened (and not always Wild).
+    static readonly string ClosedCard = ClosedSetCard();
+    static string ClosedSetCard()
+    {
+        var wild = SabberStoneCore.Model.RandomPools.WildFormat.Sets;
+        var set = wild.First(s => s.Pack == true && !s.Opened && !SabberStoneCore.Model.RandomPools.WildFormat.AlwaysWildSets.ContainsKey(s.SetId));
+        return SabberStoneCore.Model.RandomPools.WildFormat.PackCards(set.Name).First(card => card.Rarity == Rarity.COMMON && card.Class == CardClass.NEUTRAL).Id;
+    }
     static void Check(bool ok, string message) { assertions++; if (!ok) throw new Exception(message); }
     static string Refusal(Action action)
     {
@@ -34,11 +42,11 @@ internal static class WildDeckRulesTests
             "WildDeckAcceptsClassic: the same deck is not a Standard deck");
         Check(LocalCardCatalog.NonWildIds(mage).Count == 0 && LocalCardCatalog.NonStandardIds(mage).Count > 0, "WildDeckAcceptsClassic: NonWildIds empty");
 
-        // WildDeckRefusesClosedSet: OG is not opened at W0.
-        Check(!LocalCardCatalog.IsWildLegal(Cards.FromId("OG_082")), "WildDeckRefusesClosedSet: OG_082 is not Wild-legal");
-        var closed = mage.Take(29).Append("OG_082").ToArray();
+        // WildDeckRefusesClosedSet: a card of a set that is not opened.
+        Check(!LocalCardCatalog.IsWildLegal(Cards.FromId(ClosedCard)), "WildDeckRefusesClosedSet: " + ClosedCard + " is not Wild-legal");
+        var closed = mage.Take(29).Append(ClosedCard).ToArray();
         Check(Refusal(() => LocalShop.ValidateDeck("Closed set", "HERO_08", closed, null, true, standardOnly: false, format: LocalProfile.WildDeckFormat))
-            ?.StartsWith("Invalid Wild deck") == true, "WildDeckRefusesClosedSet: OG_082 is refused");
+            ?.StartsWith("Invalid Wild deck") == true, "WildDeckRefusesClosedSet: " + ClosedCard + " is refused");
 
         // WildDeckRefusesWaveCard: EX1_154 (Wrath) is a wave card of EXPERT1, which does not lift it yet. A Druid deck, so
         // only the Wild rule refuses it.
@@ -51,8 +59,8 @@ internal static class WildDeckRulesTests
             ?.StartsWith("Invalid Wild deck") == true, "WildDeckRefusesWaveCard: EX1_154 is refused");
 
         // NonWildIds: in deck order, each id once; unknown ids count as not Wild.
-        Check(LocalCardCatalog.NonWildIds(new[] { "OG_082", mage[0], "EX1_154", "OG_082", "NO_SUCH_CARD", "EX1_614", "EX1_154" })
-            .SequenceEqual(new[] { "OG_082", "EX1_154", "NO_SUCH_CARD", "EX1_614" }), "NonWildIds: deck order, each id once");
+        Check(LocalCardCatalog.NonWildIds(new[] { ClosedCard, mage[0], "EX1_154", ClosedCard, "NO_SUCH_CARD", "EX1_614", "EX1_154" })
+            .SequenceEqual(new[] { ClosedCard, "EX1_154", "NO_SUCH_CARD", "EX1_614" }), "NonWildIds: deck order, each id once");
         Check(LocalCardCatalog.NonWildIds(null).Count == 0, "NonWildIds: null is empty");
 
         // StandardDeckUnchanged: every shipped recipe validates as before, with or without the format argument.

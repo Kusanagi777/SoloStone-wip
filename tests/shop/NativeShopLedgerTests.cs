@@ -8,12 +8,14 @@ internal static class NativeShopLedgerTests
     {
         NativeBundleHarness.Run(check);
         NativeBundleHarness.RunDeckSectionFilters(check);
-        // Offered products exclude unverified cosmetics and recipes withheld by the library.
+        // Offered products exclude unverified cosmetics and recipes withheld by the library. An opened Wild set's pack is
+        // offered only once the client's booster table resolved its booster; no client runs here, so none is (Task W0.5).
+        bool unresolvedWildPack(LocalShopProduct p) => p.Kind == "Pack" && FairPackRules.IsWildType(p.PackType) && !FairPackRules.TryNativeBoosterId(p.PackType, out _);
         var offeredIds = NativeShopPurchase.Products.Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
-        var expectedIds = LocalShop.Default.Products.Where(p => !p.verify && !LocalShop.Default.Withheld(p)).Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        var expectedIds = LocalShop.Default.Products.Where(p => !p.verify && !LocalShop.Default.Withheld(p) && !unresolvedWildPack(p)).Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
         check(offeredIds.SequenceEqual(expectedIds) && !NativeShopPurchase.Products.Any(p => p.verify)
             && NativeShopPurchase.Products.Count(p => p.Kind == "Pack") == 6
-            && LocalShop.Default.Products.Where(p => (p.Kind is "Pack" or "Recipe" or "Deck") && !LocalShop.Default.Withheld(p)).All(p => !p.verify && offeredIds.Contains(p.Id)),
+            && LocalShop.Default.Products.Where(p => (p.Kind is "Pack" or "Recipe" or "Deck") && !LocalShop.Default.Withheld(p) && !unresolvedWildPack(p)).All(p => !p.verify && offeredIds.Contains(p.Id)),
             "native shop offers exactly the non-pending products (verified packs/recipes/decks plus admitted cosmetics)");
         foreach (var pending in LocalShop.Default.Products.Where(p => p.verify))
             reject(() => NativeShopPurchase.Product(NativeShopPurchase.PmtId(pending)), "pending cosmetics cannot resolve for purchase");
@@ -53,7 +55,7 @@ internal static class NativeShopLedgerTests
         GameUtils.MissingTranslations.Add(badHero.HeroSkin);
         var excluded = new List<string>();
         NativeShopPurchase.Seed(null, excluded.Add);
-        check(NativeShopPurchase.Products.Count == products.Count - 1 && excluded.Count == 1
+        check(NativeShopPurchase.Products.Count == products.Count - 1 && excluded.Count(line => !NativeBundleHarness.UnresolvedWildPack(line)) == 1
             && NativeShopPurchase.Product(NativeShopPurchase.ProductId).Kind == "Pack", "bad hero translation excludes only that offer");
         GameUtils.MissingTranslations.Clear();
         NativeShopPurchase.Seed(null, excluded.Add);

@@ -67,3 +67,103 @@ Each gift adds copies only up to the playset, and its receipt (`WildGifts` in th
 its set closes and opens again. The Normal copies of the three are not craftable, as their card pages say ("cannot be
 crafted"). They are not disenchanted either, and their Golden copies are not crafted: no source read for this chunk gives
 a Golden crafting rule for them, so that stays an owner question.
+
+## Exposure (Task W1.3, run 2026-12-08)
+
+Each set ran `bp.sh wildset <SET> 1` and `2` (30 games, both runs the same by `bp.sh same`), then `bp.sh wildcard`
+rounds over the cards no game had played yet (seed base 9311000, then 9312000; each run twice and the same) until no
+card was left unplayed. Every run had no fault, fallback, swallowed exception or snapshot failure. For a pack set the
+run's `poolsha` is the set's `packPoolSha256` (the hash fair-packs `WildPools` reports). No set needed a deck-builder rule.
+
+LOOTAPALOOZA and GILNEAS were run again after the harness learned to count a card that changes into another card in
+hand (Unidentified items, Shifting Scroll, Chameleos): the form it became counts for the card it came from. The other
+seven sets ran on the harness before that change. The change only adds counts, and those sets reached no unplayed card
+without it.
+
+### OG
+
+```text
+wildset   S set=OG cards=134 unplayed=16 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=11 snapfail=0 poolsha=9c15ea40e49f400e73d94826d6e89f137daa164d725e9b1089b0103dda10b88c
+wildcard  OG_042,OG_081,OG_113,OG_114,OG_120,OG_131,OG_133,OG_141,OG_152,OG_173,OG_229,OG_239,OG_300,OG_317,OG_338,OG_340
+          S set=OG cards=16 unplayed=2 games=64 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=9c15ea40e49f400e73d94826d6e89f137daa164d725e9b1089b0103dda10b88c
+wildcard  OG_141,OG_239
+          S set=OG cards=2 unplayed=0 games=16 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=9c15ea40e49f400e73d94826d6e89f137daa164d725e9b1089b0103dda10b88c
+```
+
+### GANGS
+
+```text
+wildset   S set=GANGS cards=132 unplayed=14 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=19 snapfail=0 poolsha=cd6f4d66b49c3899fce11604ac32902837bba9fcb0366d090dafd9abb8010123
+wildcard  CFM_025,CFM_060,CFM_094,CFM_308,CFM_341,CFM_605,CFM_616,CFM_617,CFM_666,CFM_670,CFM_699,CFM_750,CFM_811,CFM_816
+          S set=GANGS cards=14 unplayed=1 games=56 faults=0 fallbacks=0 swallowed=0 snapshots=4 snapfail=0 poolsha=cd6f4d66b49c3899fce11604ac32902837bba9fcb0366d090dafd9abb8010123
+wildcard  CFM_308
+          S set=GANGS cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=cd6f4d66b49c3899fce11604ac32902837bba9fcb0366d090dafd9abb8010123
+```
+
+### UNGORO
+
+```text
+wildset   S set=UNGORO cards=135 unplayed=7 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=102 snapfail=0 poolsha=66c05f3ea125f8cbb3d8c69546bb9b2d9ff0e9c08e02c712d1e4b59d584f42af
+wildcard  UNG_058,UNG_086,UNG_211,UNG_812,UNG_852,UNG_900,UNG_952
+          S set=UNGORO cards=7 unplayed=1 games=28 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=66c05f3ea125f8cbb3d8c69546bb9b2d9ff0e9c08e02c712d1e4b59d584f42af
+wildcard  UNG_852
+          S set=UNGORO cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=66c05f3ea125f8cbb3d8c69546bb9b2d9ff0e9c08e02c712d1e4b59d584f42af
+```
+
+### ICECROWN
+
+```text
+wildset   S set=ICECROWN cards=135 unplayed=16 games=29 faults=0 fallbacks=0 swallowed=0 snapshots=22 snapfail=0 poolsha=e0bdfd73bb817f7c3b9d74ca63e900692235b3445e2e9cd9164c7667b7e4f7cc
+wildcard  ICC_032,ICC_050,ICC_086,ICC_099,ICC_207,ICC_213,ICC_214,ICC_215,ICC_469,ICC_802,ICC_812,ICC_829,ICC_830,ICC_841,ICC_849,ICC_900
+          S set=ICECROWN cards=16 unplayed=2 games=64 faults=0 fallbacks=0 swallowed=0 snapshots=4 snapfail=0 poolsha=e0bdfd73bb817f7c3b9d74ca63e900692235b3445e2e9cd9164c7667b7e4f7cc
+wildcard  ICC_086,ICC_841
+          S set=ICECROWN cards=2 unplayed=0 games=16 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e0bdfd73bb817f7c3b9d74ca63e900692235b3445e2e9cd9164c7667b7e4f7cc
+```
+
+### LOOTAPALOOZA
+
+```text
+wildset   S set=LOOTAPALOOZA cards=135 unplayed=14 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=24 snapfail=0 poolsha=8bf926d6e92cce5f2f7f1a65e793513577e49989da2e10ad33bd416460482244
+wildcard  LOOT_118,LOOT_184,LOOT_203,LOOT_204,LOOT_209,LOOT_216,LOOT_357,LOOT_380,LOOT_410,LOOT_420,LOOT_511,LOOT_516,LOOT_539,LOOT_541
+          S set=LOOTAPALOOZA cards=14 unplayed=1 games=56 faults=0 fallbacks=0 swallowed=0 snapshots=1 snapfail=0 poolsha=8bf926d6e92cce5f2f7f1a65e793513577e49989da2e10ad33bd416460482244
+wildcard  LOOT_209
+          S set=LOOTAPALOOZA cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=8bf926d6e92cce5f2f7f1a65e793513577e49989da2e10ad33bd416460482244
+```
+
+### GILNEAS
+
+```text
+wildset   S set=GILNEAS cards=129 unplayed=12 games=28 faults=0 fallbacks=0 swallowed=0 snapshots=18 snapfail=0 poolsha=9103c6827a8feed51ad3854648c9a0851ff06db3b6c5d3c18303e3fbca8eabb6
+wildcard  GIL_120,GIL_121,GIL_142,GIL_190,GIL_198,GIL_203,GIL_504,GIL_526,GIL_620,GIL_805,GIL_820,GIL_825
+          S set=GILNEAS cards=12 unplayed=1 games=48 faults=0 fallbacks=0 swallowed=0 snapshots=1 snapfail=0 poolsha=9103c6827a8feed51ad3854648c9a0851ff06db3b6c5d3c18303e3fbca8eabb6
+wildcard  GIL_504
+          S set=GILNEAS cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=3 snapfail=0 poolsha=9103c6827a8feed51ad3854648c9a0851ff06db3b6c5d3c18303e3fbca8eabb6
+```
+
+### NAXX
+
+```text
+wildset   S set=NAXX cards=30 unplayed=5 games=19 faults=0 fallbacks=0 swallowed=0 snapshots=1 snapfail=0 poolsha=2d19ede439cdaaa83b574461bda862a7f2b44f2657b2f718d91da3b18514dd66
+wildcard  FP1_009,FP1_010,FP1_013,FP1_027,FP1_030
+          S set=NAXX cards=5 unplayed=1 games=20 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=2d19ede439cdaaa83b574461bda862a7f2b44f2657b2f718d91da3b18514dd66
+wildcard  FP1_010
+          S set=NAXX cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=2d19ede439cdaaa83b574461bda862a7f2b44f2657b2f718d91da3b18514dd66
+```
+
+### BRM
+
+```text
+wildset   S set=BRM cards=31 unplayed=1 games=19 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e33df7f272caf7aef021414a49c79fa5e23387b3389d535caa722806e78833b1
+wildcard  BRM_029
+          S set=BRM cards=1 unplayed=0 games=4 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e33df7f272caf7aef021414a49c79fa5e23387b3389d535caa722806e78833b1
+```
+
+### KARA
+
+```text
+wildset   S set=KARA cards=45 unplayed=3 games=19 faults=0 fallbacks=0 swallowed=0 snapshots=5 snapfail=0 poolsha=e9868e1c7f30f93138184c08d3fc9779f8f15f49be3f74f6107c7cfcf8c7b778
+wildcard  KAR_010,KAR_702,KAR_711
+          S set=KARA cards=3 unplayed=1 games=12 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e9868e1c7f30f93138184c08d3fc9779f8f15f49be3f74f6107c7cfcf8c7b778
+wildcard  KAR_711
+          S set=KARA cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e9868e1c7f30f93138184c08d3fc9779f8f15f49be3f74f6107c7cfcf8c7b778
+```

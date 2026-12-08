@@ -21,12 +21,17 @@ internal static class WildOwnershipChecks
     static IEnumerable<string> LedgerIds() => ((Lazy<EngineCard[]>)typeof(LocalProfile)
         .GetField("ledgerCards", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!).Value.Select(card => card.Id);
 
+    // The cards of the sets the data file opened (W1.4 on): they join the ledger and the craftable ids beside Standard's.
+    static HashSet<string> DataOpenedIds() => new HashSet<string>(WildFormat.Sets.Where(set => set.Opened)
+        .SelectMany(set => WildFormat.SetCards(set.SetId)).Select(card => card.Id), StringComparer.Ordinal);
+
     internal static void StandardLedgerUnchanged()
     {
+        var opened = DataOpenedIds();
         var hashes = new[] {
             ("StandardCollectionCards", Sha256(LocalShop.StandardCollectionCards.Select(card => card.Id)), StandardCollectionSha256),
-            ("ledgerCards", Sha256(LedgerIds()), LedgerSha256),
-            ("CraftableCardIds", Sha256(LocalCrafting.CraftableCardIds), CraftableSha256) };
+            ("ledgerCards", Sha256(LedgerIds().Where(id => !opened.Contains(id))), LedgerSha256),
+            ("CraftableCardIds", Sha256(LocalCrafting.CraftableCardIds.Where(id => !opened.Contains(id))), CraftableSha256) };
         foreach (var (name, actual, pinned) in hashes) Console.WriteLine("  StandardLedgerUnchanged: " + name + " sha256 " + actual);
         foreach (var (name, actual, pinned) in hashes) Check(actual == pinned, "StandardLedgerUnchanged: " + name + " moved");
     }
@@ -112,10 +117,16 @@ internal static class WildOwnershipChecks
         Console.WriteLine("  SetGiftGrantedOnce: LOOT_357 granted once, grant only");
     }
 
+    // A card of the first closed pack set and of the first closed craft-only set (not always Wild): GVG and LOE at W1.
     static void ClosedSetNotOwnable()
     {
-        Check(!LocalShop.WildCollectionCards.Any(), "ClosedSetNotOwnable: no set is opened at W0");
-        foreach (string id in new[] { "OG_134", "FP1_001" })
+        var opened = DataOpenedIds();
+        Check(LocalShop.WildCollectionCards.Select(card => card.Id).ToHashSet(StringComparer.Ordinal).SetEquals(opened),
+            "ClosedSetNotOwnable: the Wild collection is the opened sets' cards");
+        var closed = new[] { true, false }.Select(pack => WildFormat.Sets.First(set => set.Pack == pack && !set.Opened
+            && !WildFormat.AlwaysWildSets.ContainsKey(set.SetId))).ToArray();
+        foreach (string id in closed.Select(set => WildFormat.SetCards(set.SetId, ignoreOpened: true)
+            .First(card => card.Rarity != Rarity.FREE && card.Type != CardType.HERO).Id))
             Check(LocalCrafting.GetIneligibility(id) == CraftIneligibility.NotInCraftableSets && !LocalCrafting.TryGetPrice(id, out _, out _)
                 && !LocalProfile.KnownLedgerCard(id), "ClosedSetNotOwnable: " + id + " is not craftable and not in the ledger");
     }
@@ -125,9 +136,10 @@ internal static class WildOwnershipChecks
     {
         typeof(WildFormat).GetMethod("OverrideOpenedForHarness", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, new object[] { new[] { "OG", "NAXX" } });
-        var setCards = new[] { "OG", "NAXX" }.SelectMany(name => WildFormat.SetCards(WildFormat.Sets.Single(set => set.Name == name).SetId)).ToArray();
+        // The two sets and any other set the data file opened (W1.4 on).
+        var setCards = WildFormat.Sets.Where(set => set.Opened || set.Name == "OG" || set.Name == "NAXX").SelectMany(set => WildFormat.SetCards(set.SetId)).ToArray();
         Check(setCards.Length > 0 && LocalShop.WildCollectionCards.Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal)
-            .SequenceEqual(setCards.Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal)), "OpenedSetOwnable: WildCollectionCards are the two sets' cards");
+            .SequenceEqual(setCards.Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal)), "OpenedSetOwnable: WildCollectionCards are the opened sets' cards");
         var setIds = new HashSet<string>(setCards.Select(card => card.Id), StringComparer.Ordinal);
         Check(setCards.All(card => LocalProfile.KnownLedgerCard(card.Id)), "OpenedSetOwnable: every opened card is a ledger card");
         Check(Sha256(LedgerIds().Where(id => !setIds.Contains(id))) == LedgerSha256, "OpenedSetOwnable: the rest of the ledger is unchanged");

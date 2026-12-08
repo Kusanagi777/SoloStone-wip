@@ -32,22 +32,31 @@ internal static class WildFormatProof
         StandardPoolUnchanged();
         WildPool();
         WildSnapshotMidDiscover();
-        Console.WriteLine("PASS wild format: ParsesAndValidates, LegalityRule (and the opened-OG child), MemberRoundTrip (typed fields), " +
+        Console.WriteLine("PASS wild format: ParsesAndValidates, LegalityRule (and the opened child), MemberRoundTrip (typed fields), " +
             "StandardPoolUnchanged, WildPool, WildSnapshotMidDiscover");
     }
 
-    // Child process: OG treated as opened (OverrideOpenedForHarness), so the opened-set rule is checked in a fresh process.
+    // The first planned pack set, not always Wild, that the data file leaves closed (GVG until W2), and its first card that
+    // is no wave card and not in Standard: the opened-set rule is checked on it.
+    private static WildFormat.Set ClosedSet() => WildFormat.Sets.First(s => s.Pack == true && !s.Opened && !WildFormat.AlwaysWildSets.ContainsKey(s.SetId));
+    private static Card ClosedSample(WildFormat.Set set) => WildFormat.SetCards(set.SetId, ignoreOpened: true)
+        .First(c => !AddedCards.Contains(c.Id) && !OfflinePoolPolicy.Load().IsStandard(c));
+
+    // Child process: a closed set treated as opened (OverrideOpenedForHarness), so the opened-set rule is checked in a fresh process.
     internal static void OpenedChild(string[] setNames)
     {
-        Check(!WildFormat.IsWildLegal(Cards.FromId("OG_280")), "LegalityRule: OG_280 before the override");
+        var set = WildFormat.Sets.Single(s => s.Name == setNames[0]);
+        var sample = ClosedSample(set);
+        string opened = string.Join(",", WildFormat.Sets.Where(s => s.Opened).Select(s => s.Name).Concat(setNames)
+            .Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.Ordinal));
+        Check(!WildFormat.IsWildLegal(sample), "LegalityRule: " + sample.Id + " before the override");
         WildFormat.OverrideOpenedForHarness(setNames);
-        Check(WildFormat.IsOpened((int)CardSet.OG) && WildFormat.OpenedKey == string.Join(",", setNames.OrderBy(n => n, StringComparer.Ordinal)),
-            "LegalityRule: the override opens " + string.Join(",", setNames));
-        Check(WildFormat.IsWildLegal(Cards.FromId("OG_280")), "LegalityRule: OG_280 is Wild-legal once OG is opened");
-        Check(!WildFormat.Lifts(Cards.FromId("OG_280")), "LegalityRule: OG_280 is not a wave card");
+        Check(WildFormat.IsOpened(set.SetId) && WildFormat.OpenedKey == opened, "LegalityRule: the override opens " + string.Join(",", setNames));
+        Check(WildFormat.IsWildLegal(sample), "LegalityRule: " + sample.Id + " is Wild-legal once " + set.Name + " is opened");
+        Check(!WildFormat.Lifts(sample), "LegalityRule: " + sample.Id + " is not a wave card");
         Check(Throws(() => WildFormat.OverrideOpenedForHarness(setNames)), "LegalityRule: a second override throws");
         var pool = MatchRandomPool.For(NewGame(GenerationFormat.Wild), PoolDestination.Hand);
-        Check(pool.All.Any(c => (int)c.Set == (int)CardSet.OG), "LegalityRule: the Wild pool holds OG cards once OG is opened");
+        Check(pool.All.Any(c => (int)c.Set == set.SetId), "LegalityRule: the Wild pool holds " + set.Name + " cards once it is opened");
         Console.WriteLine("PASS wild format opened child: " + WildFormat.OpenedKey);
     }
 
@@ -97,7 +106,8 @@ internal static class WildFormatProof
         Check(sets.First().Name == "EXPERT1" && sets.Last().Name == "SPACE", "ParsesAndValidates: release order");
         foreach (string name in new[] { "NAXX", "BRM", "LOE", "KARA", "DEMON_HUNTER_INITIATE", "PATH_OF_ARTHAS", "YEAR_OF_THE_DRAGON", "LEGACY" })
             Check(sets.Single(s => s.Name == name).Pack == false, "ParsesAndValidates: craft only " + name);
-        Check(sets.All(s => !s.Opened), "ParsesAndValidates: every set is closed at W0");
+        // W1.4 opens W1 sets only (raise the wave with each wave's opening, procedure P5).
+        Check(sets.Where(s => s.Opened).All(s => s.Wave <= 1), "ParsesAndValidates: only W1 sets are opened");
         // The closed-schema reader refuses anything else.
         foreach (var (json, why) in new[] {
             ("{\"schemaVersion\":1,\"alwaysWild\":[],\"ignored\":[],\"neverWild\":[],\"sets\":[],\"extra\":1}", "unknown key"),
@@ -127,7 +137,7 @@ internal static class WildFormatProof
             Check(WildFormat.IsWildLegal(Cards.FromId(id)), "LegalityRule: " + id + " (HOF, EXPERT1, LEGACY non-wave) is Wild-legal");
         var vanilla = Cards.All.Where(c => (int)c.Set == 1646 && c.Collectible).OrderBy(c => c.AssetId).First();
         var hidden = Cards.All.Where(c => (int)c.Set == 1810 && c.Collectible).OrderBy(c => c.AssetId).First();
-        foreach (var card in new[] { Cards.FromId("OG_280"), Cards.FromId("EX1_154"), vanilla, hidden, Cards.FromId("EX1_614"), Cards.FromId("HERO_01") })
+        foreach (var card in new[] { ClosedSample(ClosedSet()), Cards.FromId("EX1_154"), vanilla, hidden, Cards.FromId("EX1_614"), Cards.FromId("HERO_01") })
             Check(!WildFormat.IsWildLegal(card), "LegalityRule: " + card.Id + " is not Wild-legal");
         Check(AddedCards.Contains("EX1_154") && !WildFormat.Lifts(Cards.FromId("EX1_154")), "LegalityRule: EX1_154 is a wave card EXPERT1 does not lift yet");
         // Counts for the record: always-Wild wave cards that no planned set can lift, and Standard wave cards.
@@ -136,10 +146,10 @@ internal static class WildFormatProof
         var standardWave = Cards.All.Where(c => c.Collectible && AddedCards.Contains(c.Id) && policy.IsStandard(c)).Count();
         Console.WriteLine($"  LegalityRule: wave cards of an always-Wild set no planned set lifts: {stuck.Length} ({string.Join(",", stuck)}); " +
             $"Standard wave cards (not Wild-legal while their set is not opened): {standardWave}");
-        // OG opened, in a fresh process (the override is allowed once, before any Wild pool).
+        // The first closed pack set opened, in a fresh process (the override is allowed once, before any Wild pool).
         var start = new ProcessStartInfo(Environment.ProcessPath) { RedirectStandardOutput = true, RedirectStandardError = true };
         if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet") start.ArgumentList.Add(Assembly.GetExecutingAssembly().Location);
-        start.ArgumentList.Add("--wild-format-opened"); start.ArgumentList.Add("OG");
+        start.ArgumentList.Add("--wild-format-opened"); start.ArgumentList.Add(ClosedSet().Name);
         using var child = Process.Start(start);
         var output = child.StandardOutput.ReadToEndAsync(); var error = child.StandardError.ReadToEndAsync();
         if (!child.WaitForExit(300000)) { child.Kill(); throw new Exception("wild format: opened child timed out"); }

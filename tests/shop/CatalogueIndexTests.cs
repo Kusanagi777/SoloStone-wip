@@ -14,6 +14,9 @@ internal static class CatalogueIndexTests
             .Concat(OfflinePoolPolicy.Load().Members.Where(row => row.Scope == "Standard").Select(row => row.CardId)
                 .Concat(SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds).Select(Cards.FromId).Where(IsStandard))
             .Concat(all.Where(card => extras.Contains(card.Id) && IsStandard(card)))
+            // Wild: every card of an opened set is ownable.
+            .Concat(SabberStoneCore.Model.RandomPools.WildFormat.Sets.Where(set => set.Opened)
+                .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId)))
             .Concat(SabberStoneCore.CardSets.Client.StandardSets.CollectibleIds.SelectMany(SabberStoneCore.Actions.FabledRules.Bundle)
                 .Select(Cards.FromId).Where(card => card != null && !LocalCardCatalog.IsCore(card.Id)))
             .Select(card => card.Id).ToHashSet(StringComparer.Ordinal);
