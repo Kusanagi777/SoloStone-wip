@@ -1118,9 +1118,12 @@ public sealed partial class LocalProfile
     // Known to a saved profile: a ledger card, or a retained card of a closed Wild set. Load paths use this; granting,
     // crafting, selling and saving a deck keep KnownLedgerCard.
     internal static bool KnownSavedCard(string id) => KnownLedgerCard(id) || RetainedWildCard(id);
-    private static readonly Lazy<Dictionary<string, EngineCard>> savedCardIndex = new Lazy<Dictionary<string, EngineCard>>(() =>
-        LedgerCardIndex.Values.Concat(retainedWildCardIds.Value.Select(Cards.FromId)).ToDictionary(card => card.Id, StringComparer.Ordinal));
-    private static Dictionary<string, EngineCard> SavedCardIndex => savedCardIndex.Value;
+    // The retained set is built only when a saved row misses the ledger, so an ordinary load never builds it.
+    private static bool TryRetainedCard(string id, out EngineCard card)
+    {
+        card = RetainedWildCard(id) ? Cards.FromId(id) : null;
+        return card != null;
+    }
     // Premium receipts must keep loading after a meta change: any collectible definition is a valid sold card.
     private static bool IsCollectibleCard(string id) {
         try { return Cards.FromId(id)?.Collectible == true; } catch (KeyNotFoundException) { return false; }

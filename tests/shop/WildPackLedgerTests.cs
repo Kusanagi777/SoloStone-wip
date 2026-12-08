@@ -145,6 +145,9 @@ internal static class WildPackLedgerTests
                 Check(Refusal(() => p.OpenPack("OG"))?.Contains("cannot be opened now") == true, "child: no booster, no open");
             }
             using (var p = new LocalProfile(path)) Check(Packs(p, "OG") == 3, "child: 3 OG packs after a reload");
+            // A save that holds only ledger cards never builds the retained index of closed Wild sets (W0.9 review: load time).
+            var retained = (Lazy<HashSet<string>>)typeof(LocalProfile).GetField("retainedWildCardIds", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            Check(!retained.IsValueCreated, "child: loading a save of ledger cards leaves the retained Wild index unbuilt");
         }
         else if (step == "open")
         {

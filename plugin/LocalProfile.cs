@@ -2390,11 +2390,11 @@ public sealed partial class LocalProfile : IDisposable
             throw new InvalidOperationException("Premium ownership requires V11.");
         if (version < 5 && profile.PendingRewardPresentationId != null)
             throw new InvalidOperationException("Unsupported local profile.");
-        var catalog = version >= 10 ? SavedCardIndex : knownCards.ToDictionary(card => card.Id, StringComparer.Ordinal);
+        var catalog = version >= 10 ? LedgerCardIndex : knownCards.ToDictionary(card => card.Id, StringComparer.Ordinal);
         var collection = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var entry in profile.Collection)
         {
-            if (entry == null || !catalog.TryGetValue(entry.Id ?? "", out var card) || entry.Count < (version >= 10 ? 0 : 1)
+            if (entry == null || !(catalog.TryGetValue(entry.Id ?? "", out var card) || version >= 10 && TryRetainedCard(entry.Id, out card)) || entry.Count < (version >= 10 ? 0 : 1)
                 || (version < 10 && entry.Count > LocalEconomy.PlayableCap(card)) || collection.ContainsKey(entry.Id))
                 throw new InvalidOperationException("Invalid local collection.");
             collection.Add(entry.Id, entry.Count);
