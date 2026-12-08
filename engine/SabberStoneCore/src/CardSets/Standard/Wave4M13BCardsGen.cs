@@ -388,7 +388,7 @@ namespace SabberStoneCore.CardSets.Standard
                     Condition = new SelfCondition(me => IsCard(me, "GAME_005")),
                     SingleTask = Cust((game, controller, source, target) =>
                     {
-                        var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Rarity == Rarity.LEGENDARY && c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL);
+                        var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Rarity == Rarity.LEGENDARY && CardClassRules.FromAnotherClass(c, controller.HeroClass));
                         var got = AddRandomToHand(game, controller, source, pool);
                         if (got != null) Enchant(game, "JAM_019e", source, got);
                     })

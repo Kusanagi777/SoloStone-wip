@@ -362,7 +362,7 @@ namespace SabberStoneCore.CardSets.Standard
                 {
                     var own = controller.HeroClass;
                     var plays = game.HistoryFacts.Query.Plays().Where(f => f.ControllerId == controller.Id && f.DefinitionKnown).Select(FactCard)
-                        .Where(c => Wave6L1CardsGen.Playable(c) && !c.IsSameCardAs(source.Card) && c.Class != CardClass.NEUTRAL && c.Class != own && c.Class != CardClass.INVALID).ToList();
+                        .Where(c => Wave6L1CardsGen.Playable(c) && !c.IsSameCardAs(source.Card) && CardClassRules.FromAnotherClass(c, own)).ToList();
                     for (int i = 0; i < 5 && plays.Count > 0; i++)
                     {
                         var pick = PickOne(game, plays);

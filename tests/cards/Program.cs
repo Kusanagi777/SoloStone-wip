@@ -361,6 +361,56 @@ SecretScenario("Spellbender", CardClass.MAGE, "tt_010", (game, attacker, defende
         && game.Player1.BoardZone.All(minion => minion.Card.Id != "tt_010a"), "Spellbender redirect/token");
 });
 
+// "From another class" (CardClassRules.FromAnotherClass): a class card of a class other than the hero's; Neutral cards are of no class.
+Scenario("ObsidianShardIgnoresNeutral", () => {
+    var game = Fixture(CardClass.ROGUE);
+    PlayFor(game, game.Player1, "CS2_168"); PlayFor(game, game.Player1, "CS2_168"); PlayFor(game, game.Player1, "CS2_029");
+    var shard = Entity.FromCard(game.Player1, Cards.FromId("UNG_061"), zone: game.Player1.HandZone);
+    Check(shard.Cost == 3, "Obsidian Shard counted a Neutral card: cost=" + shard.Cost);
+});
+Scenario("ObsidianShardCountsPlayedFromAnotherClass", () => {
+    var game = Fixture(CardClass.ROGUE);
+    PlayFor(game, game.Player1, "CS2_029"); PlayFor(game, game.Player1, "CS2_029");
+    var shard = Entity.FromCard(game.Player1, Cards.FromId("UNG_061"), zone: game.Player1.HandZone);
+    Check(shard.Cost == 2, "Obsidian Shard other-class count: cost=" + shard.Cost);
+});
+Scenario("JasperSpellstoneSpellDamage", () => {
+    foreach (var (id, damage) in new[] { ("LOOT_051", 3), ("LOOT_051t1", 5) })
+    {
+        var game = Fixture(CardClass.DRUID);
+        Entity.FromCard(game.Player1, Cards.FromId("CS2_142"), zone: game.Player1.BoardZone);
+        var golem = (Minion)Entity.FromCard(game.Player2, Cards.FromId("CS2_186"), zone: game.Player2.BoardZone);
+        PlayFor(game, game.Player1, id, task => task.Target?.Id == golem.Id);
+        Check(golem.Damage == damage, id + " with Spell Damage +1 dealt " + golem.Damage);
+    }
+});
+Scenario("VendettaTakesSpellDamage", () => {
+    var game = Fixture(CardClass.ROGUE);
+    Entity.FromCard(game.Player1, Cards.FromId("CS2_142"), zone: game.Player1.BoardZone);
+    var golem = (Minion)Entity.FromCard(game.Player2, Cards.FromId("CS2_186"), zone: game.Player2.BoardZone);
+    PlayFor(game, game.Player1, "DAL_716", task => task.Target?.Id == golem.Id);
+    Check(golem.Damage == 5, "DAL_716 with Spell Damage +1 dealt " + golem.Damage);
+});
+Scenario("SpectralCutlassIgnoresNeutral", () => {
+    var game = Fixture(CardClass.ROGUE);
+    PlayFor(game, game.Player1, "GIL_672");
+    int durability = game.Player1.Hero.Weapon.Durability;
+    PlayFor(game, game.Player1, "CS2_168");
+    Check(game.Player1.Hero.Weapon.Durability == durability, "Spectral Cutlass counted a Neutral card");
+    PlayFor(game, game.Player1, "CS2_029");
+    Check(game.Player1.Hero.Weapon.Durability == durability + 1, "Spectral Cutlass missed a card from another class");
+});
+Scenario("UnderbellyFenceIgnoresNeutral", () => {
+    foreach (var (held, attack) in new[] { ("CS2_182", 2), ("CS2_029", 3) })
+    {
+        var game = Fixture(CardClass.ROGUE);
+        Entity.FromCard(game.Player1, Cards.FromId(held), zone: game.Player1.HandZone);
+        PlayFor(game, game.Player1, "DAL_714");
+        var fence = game.Player1.BoardZone.Last(minion => minion.Card.Id == "DAL_714");
+        Check(fence.AttackDamage == attack, "Underbelly Fence holding " + held + ": attack=" + fence.AttackDamage);
+    }
+});
+
 Console.WriteLine($"PASS card catalog policy, {admitted.Length} legal plays, focused effects");
 
 static Game Fixture(CardClass own, int seed = 1701)

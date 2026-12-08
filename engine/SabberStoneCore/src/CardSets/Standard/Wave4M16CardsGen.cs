@@ -40,8 +40,7 @@ namespace SabberStoneCore.CardSets.Standard
         }
 
         /// <summary>A card of a class other than the hero's (a Neutral card is not).</summary>
-        internal static bool OtherClassCard(Controller controller, Card card) =>
-            card != null && card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID && card.Class != controller.HeroClass;
+        internal static bool OtherClassCard(Controller controller, Card card) => CardClassRules.FromAnotherClass(card, controller.HeroClass);
 
         internal static bool OtherClass(IPlayable p) => OtherClassCard(p.Controller, p.Card);
 

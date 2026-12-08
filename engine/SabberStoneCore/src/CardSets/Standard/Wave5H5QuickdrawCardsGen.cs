@@ -209,7 +209,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                     DiscoverToHand(game, controller, source, Offer(game, QuickdrawPool(source,
-                        c => c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL))))
+                        c => CardClassRules.FromAnotherClass(c, controller.HeroClass)))))
             }));
             // WW_434 MINION 6/6/6 (Neutral, Dragon, Tradeable): Lifesteal. Quickdraw: deal 6 damage (the optional target)
             cards.Add("WW_434", new CardDef(OptionalTarget, new Power

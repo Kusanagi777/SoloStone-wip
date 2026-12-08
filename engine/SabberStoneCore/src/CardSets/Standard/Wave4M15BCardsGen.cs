@@ -146,7 +146,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    Func<Card, bool> other = c => c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL && c.Class != CardClass.INVALID;
+                    Func<Card, bool> other = c => CardClassRules.FromAnotherClass(c, controller.HeroClass);
                     var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, other).Concat(PoolOf(source, CardType.SPELL, CardClass.INVALID, other))
                         .Concat(PoolOf(source, CardType.WEAPON, CardClass.INVALID, other)).ToArray();
                     for (int i = 0; i < 5; i++) MakeTemporary(AddRandomToHand(game, controller, source, pool));

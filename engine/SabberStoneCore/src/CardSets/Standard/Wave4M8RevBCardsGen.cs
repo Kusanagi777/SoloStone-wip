@@ -476,7 +476,7 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = Cust((game, controller, source, target) =>
                 {
-                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Rarity == Rarity.LEGENDARY && c.Class != controller.HeroClass && c.Class != CardClass.NEUTRAL);
+                    var pool = PoolOf(source, CardType.MINION, CardClass.INVALID, c => c.Rarity == Rarity.LEGENDARY && CardClassRules.FromAnotherClass(c, controller.HeroClass));
                     DiscoverToHand(game, controller, source, Offer(game, pool), rev951);
                 })
             }));

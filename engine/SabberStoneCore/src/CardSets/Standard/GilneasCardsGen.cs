@@ -1299,7 +1299,7 @@ namespace SabberStoneCore.CardSets.Standard
 				Trigger = new Trigger(TriggerType.PLAY_CARD)
 				{
 					TriggerSource = TriggerSource.FRIENDLY,
-					Condition = new SelfCondition(p => p.Card.Class != p.Controller.HeroClass),
+					Condition = new SelfCondition(p => CardClassRules.FromAnotherClass(p.Card, p.Controller.HeroClass)),
 					SingleTask = new AddEnchantmentTask("GIL_672e", EntityType.SOURCE)
 				}
 			}));

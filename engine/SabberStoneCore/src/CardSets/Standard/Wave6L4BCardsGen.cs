@@ -251,8 +251,7 @@ namespace SabberStoneCore.CardSets.Standard
                     SingleTask = Cust((game, controller, source, target) =>
                     {
                         if (!(source is IPlayable held) || held.Zone != controller.HandZone || target == null || target.Id == held.Id) return;
-                        var cls = target.Card.Class;
-                        if (cls == CardClass.NEUTRAL || cls == CardClass.INVALID || cls == held.Card.Class) return;
+                        if (!CardClassRules.FromAnotherClass(target.Card, held.Card.Class)) return;
                         HandProgressRules.UpgradeTo(held, Cards.FromId("WW_364t"));
                     })
                 }
@@ -265,7 +264,7 @@ namespace SabberStoneCore.CardSets.Standard
                     TriggerSource = TriggerSource.SELF,
                     SingleTask = Cust((game, controller, source, target) =>
                     {
-                        var pool = AnyTypePool(source, CardClass.INVALID, c => c.Class != CardClass.NEUTRAL && c.Class != CardClass.ROGUE && c.Class != CardClass.INVALID);
+                        var pool = AnyTypePool(source, CardClass.INVALID, c => CardClassRules.FromAnotherClass(c, CardClass.ROGUE));
                         DiscoverToHand(game, controller, source, Offer(game, pool), VelarokFollow);
                     })
                 }
