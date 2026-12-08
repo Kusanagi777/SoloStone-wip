@@ -1162,6 +1162,82 @@ crowns, packs and card backs, a lost run and restarts at each stage. On a PC wit
 
 Known deviations: the HUB hop at a run's start and end and around each tavern visit (as 3.7, 3.9-3.11).
 
+### 3.13 Wild format (W0, `wip/wild`, 2026-12-08)
+
+Plan `docs/superpowers/plans/2026-12-07-wild-format-and-old-expansions.md` (its "Owner answers" are binding); spec
+`docs/superpowers/specs/2026-12-07-wild-format-and-old-expansions-design.md`. W0 is the infrastructure: no Wild set is
+opened yet, so no Wild pack tile is shown and nothing of a planned set can be granted, crafted or sold.
+
+What W0 changes:
+- `data/formats/wild-v1.json` (embedded, read by `WildFormat`): every planned set in order with `pack`, `opened`, the
+  pack pool hash and the W1 exclusions with their sources. Wild legality and the Wild random pool come from it; Standard
+  generation never sees a planned set.
+- A Wild format: the picker offers Wild (Classic and Twist stay "Coming later"), a deck records `"Format": "Wild"`, a
+  Wild queue (ranked, casual, practice) and a separate Wild rank. A tier's reward is paid once across both formats
+  (owner answer W0-2). A Wild deck code imports as a Wild deck.
+- Opened sets are ownable and craftable (hero cards at the Legendary cost, owner answer W1-3); a set that closes again
+  keeps its owned cards, decks and receipts loadable (the cards stay owned and shown, and are not Wild-legal until the
+  set reopens).
+- Wild pack types with pinned pools and the pack ledger; Wild boosters are resolved from the client at runtime. A
+  booster the client cannot show skips only its own tile and logs
+  `WILD_PACK <type> not shown: <product>: <reason>`.
+- The exposure harness `verify/suites/wild/c-wild-exposure` (built only) and the C2 research.
+- Card fixes: every "from another class" check uses the shared `CardClassRules.FromAnotherClass` (owner answer W1-5):
+  UNG_061 counts only cards from another class, and GIL_672, DAL_714/DAL_716 and TTN_925 no longer count Neutral
+  cards. LOOT_051, LOOT_051t1 and DAL_716 (Vendetta) take Spell Damage.
+- The Wild ladder check mirrors Standard's unrated placement opponent check.
+- The Wild Casual rating starts from the Wild ranked (ladder) rating: owner ruling W0-E-1 (2026-12-08), as built.
+
+Runs at the close-out (2026-12-08):
+- `tests/run.py` (ci): every suite PASS except `progression` as root (its "unreadable profiles folder" check cannot fail
+  for root; PASS as a non-root user). goldens and goldens-rerecord PASS: 0 changed golden games. fx-harmony skipped
+  (no mono). The shop suite passes again after the review fix.
+- `verify/bin/engine.sh` and `build-all.sh`: every build exit 0, engine 0 warnings.
+- `verify/bin/gen.sh`: encounters, catalog and curation unchanged; the restoration ledger drift is below (not W0).
+- `final.sh runs1 runs2 same`: every entry 0 failed; 1 vs 2 identical except c-secretsearch (3.8's known detail-line
+  drift; SUMMARY 692/0). selfplay games identical to the baseline, digest `B79E3FAF857F2844`. randplay: fingerprint
+  and digest `4FF39C8913AE14B9` unchanged; regkeys `5948 / 0847C1756642D590`, the same as before W0 (3.12's line).
+- bosspilot: no `verify/baseline/bp*` file holds UNG_061, LOOT_051 or the other X2 cards, so no bp mode was run.
+- Release scan (the AGENTS.md command): no hit beyond the base's. The base already fails it (92 hits: privacy paths,
+  phrase and size hits in older files); W0's three FREE-rarity wordings were reworded.
+
+Moved lines:
+- Re-recorded (owner answer X2): `verify/baseline/runs/c-heroes-F14.txt` T6 (Rikkar's rumble_rogue_186 against
+  hedge_witch: turns 22 -> 19, power-uses 10 -> 8, decisions 36 -> 34). The deck holds UNG_061; with the W1-F card fixes
+  reverted the line is the old one.
+- Moved by X2 cards, NOT re-recorded: c-gen-9's two `NOTE G` lines and G2's detail (cards made 4728 -> 4721, distinct
+  1342 -> 1344, both digests). With the W1-F card fixes reverted they are the pre-W0 values; the four games that change
+  hold UNG_061 (games 15, 247), LOOT_051 (247), DAL_714 (292) and GIL_672 (309). The baseline line still carries 3.11's
+  unrecorded O4 move (4741 -> 4728), so recording it would record O4 too: left for the owner.
+- Every other line that differs from `verify/baseline` is 3.11's and 3.12's open O4 list and 3.8's c-secretsearch,
+  unchanged by W0.
+
+Not run here (client tier, the owner's PC): `native-bindings`, `native-match` with R7 (and a live mouse drag),
+`engine-proof-client`, `transport-invariants`. `transport-invariants` does not compile at the W0 base either (below).
+The owner's live test is the plan's "Owner's live test: W0"; the package is the Installer build's two DLLs.
+
+Roll back: a save that holds Wild packs, a Wild ladder or a `"Wild"` deck does not load in an older build. Keep a copy
+of the profile before trying W0, and restore it before going back.
+
+Open items:
+- EXPERT1's pack on booster 1 collides with the LEGACY pack (X6 says a fair pack on booster 1): needs a rule before W2.
+- Several client boosters for one set (W0-D-1). Provisional: the lowest unreserved id, a booster with art preferred.
+- X9: the catalog wins for six tag values.
+- PRO_001 stays out of Wild.
+- The copy counter at `NativeUIProjection.cs:206` moves to `WildCopyKey` at W8.
+- The harness cannot yet build sideboard, Renathal, Fabled, BOT_914 or DAL_800 decks.
+- W1-F questions: the class meaning of NX2_004 and WW_364(t); `UldumRules`, ULD_328, `RepeatRules` and `AssembleRules`
+  are left as they are; the Discover "from another class" pools of DAL_416 and TRL_156 still offer Neutral cards.
+- A pending native reveal of a pack whose Wild set closed again (or whose booster did not resolve) cannot be replayed:
+  the reveal stays pending and crafting waits until the set reopens.
+- The plan's live test asks for `WILD_RANK` lines; no such line exists (the tier lines are `NATIVE_TIER_*`).
+- `tests/transport-invariants` does not compile (`LocalLadder.cs` uses `RetailDriverRules` / `RetailAdventureRuntime`,
+  which its project does not list, and the `PrepareRunMatch` stub takes the old arguments). The project is unchanged
+  since before W0, and the suite also needs the card export and a client.
+- `verify/bin/gen.sh`: the restoration ledger (`restoration-ledger.csv` / `.md`) comes out changed on rows of the retail
+  adventures (BRMA01_3, DALA_740 and its enchantments, DALA_BOSS_75p, ULDA_607, ULDA_BOSS_58p). The cause predates W0
+  and no Wild input changed; not recorded.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
