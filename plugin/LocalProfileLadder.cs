@@ -52,6 +52,9 @@ public sealed partial class LocalProfile
     internal static List<LocalMatchRecord> RankedMatches(LocalProfileData profile, string format) =>
         profile.Matches.Where(match => ArenaRules.IsRanked(match.Mode) && InFormat(match, format)).ToList();
     internal int RankedMatchCount => data.Matches.Count(match => ArenaRules.IsRanked(match.Mode) && !IsWildMatch(match));
+    // The Casual queue's ranked index (CasualRequest.RankedIndex, the NPC field's drift epoch): Standard and Wild ranked
+    // games both count (owner answer 2026-12-08). Standard-only saves read the same count as RankedMatchCount.
+    internal int CasualRankedIndex => data.Matches.Count(match => ArenaRules.IsRanked(match.Mode));
     public IReadOnlyList<LocalMatchRecord> RankedHistory => RankedHistoryFor(null);
     public IReadOnlyList<LocalMatchRecord> RankedHistoryFor(string format) => RankedMatches(data, format).Select(Copy).ToArray();
     public IReadOnlyList<LocalMatchRecord> CasualHistory => data.Matches.Where(match => CasualRules.IsCasual(match.Mode)).Select(Copy).ToArray();

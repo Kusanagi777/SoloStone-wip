@@ -652,7 +652,7 @@ internal static class LocalLadder
         {
             var casual = profile.CasualHistory;
             var decks = NpcWorldRuntime.World.Catalogs.Decks;
-            var request = new CasualRequest(profile.NpcProfileSeed, casual.Count, profile.RankedMatchCount, profile.CasualRatingFor(format),
+            var request = new CasualRequest(profile.NpcProfileSeed, casual.Count, profile.CasualRankedIndex, profile.CasualRatingFor(format),
                 casual.Skip(Math.Max(0, casual.Count - matchmaker.Rules.HistoryDepth)).Select(match => LocalRematch.Past(match, decks)),
                 NpcDifficulties.Find(profile.NpcDifficulty), profile.LadderFor(format).StarIndex);
             NpcEncounter encounter = matchmaker.Next(request);

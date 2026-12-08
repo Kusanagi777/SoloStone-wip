@@ -86,6 +86,10 @@ internal static class WildLadderChecks
                 && Xml(p.RankedHistory.Select(m => m.Ladder).ToArray()) == standardReceipts && p.RankedHistoryFor(Wild).Count == 3,
                 "WildLadderSeparate: the Standard ladder, Casual rating and receipts stay equal");
             Check(Read(path).WildLadderState.StarIndex == p.LadderFor(Wild).StarIndex, "the Wild ladder is saved");
+            // WildRankedCountsForCasual (owner answer 2026-12-08): the Casual queue's ranked index counts Standard and Wild
+            // ranked games; the Standard ladder's own count stays Standard only.
+            Check(p.CasualRankedIndex == 5 && p.RankedMatchCount == 2, "WildRankedCountsForCasual: Casual counts both formats' ranked games: "
+                + p.CasualRankedIndex + " / " + p.RankedMatchCount);
         }
         using (var p = new LocalProfile(path))
             Check(p.RankedHistoryFor(Wild).Count == 3 && p.LadderFor(Wild).StarIndex > 0, "a save with a Wild ladder loads and replays");
@@ -145,6 +149,6 @@ internal static class WildLadderChecks
         using (var p = new LocalProfile(tierPath))
             Check(p.PendingMilestoneCatchUp == null, "the catch-up never re-pays a tier the Wild ladder paid");
         WildUnratedPlacement(root);
-        Console.WriteLine("PASS Wild ladder: WildLadderSeparate, WildCasualSeparate, QuestsCountWild, WildTierRewardOnce, WildUnratedPlacement");
+        Console.WriteLine("PASS Wild ladder: WildLadderSeparate, WildRankedCountsForCasual, WildCasualSeparate, QuestsCountWild, WildTierRewardOnce, WildUnratedPlacement");
     }
 }

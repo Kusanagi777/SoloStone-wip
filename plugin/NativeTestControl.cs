@@ -750,7 +750,7 @@ internal sealed partial class NativeTestControl
         if (mode == "casual")
         {
             var history = profile.CasualHistory;
-            picks = QueueForecast.Casual(casual, new CasualRequest(profile.NpcProfileSeed, history.Count, profile.RankedMatchCount, profile.CasualRating,
+            picks = QueueForecast.Casual(casual, new CasualRequest(profile.NpcProfileSeed, history.Count, profile.CasualRankedIndex, profile.CasualRating,
                 history.Skip(Math.Max(0, history.Count - casual.Rules.HistoryDepth)).Select(match => LocalRematch.Past(match, decks)),
                 NpcDifficulties.Find(profile.NpcDifficulty), profile.Ladder.StarIndex), count);
         }
