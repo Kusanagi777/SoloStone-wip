@@ -2438,8 +2438,10 @@ internal static class TestControlShop
                 { "id", product.Id }, { "kind", product.Kind }, { "price", price },
                 { "owned", Owned(profile, product, price) }, { "purchasable", reason == null }, { "reason", reason },
                 { "equipped", Equipped(profile, product) },
-                // Packs only: the native tile id (shop.product.<pmt>) and the stepper's catalogue maximum.
-                { "pmt", product.Kind == "Pack" ? (object)NativeShopPurchase.PmtId(product) : null },
+                // Packs only: the native tile id (shop.product.<pmt>) and the stepper's catalogue maximum. A Wild pack whose
+                // booster this client did not resolve has no tile, so no pmt.
+                { "pmt", product.Kind == "Pack" && (!FairPackRules.IsWildType(product.PackType) || FairPackRules.TryNativeBoosterId(product.PackType, out _))
+                    ? (object)NativeShopPurchase.PmtId(product) : null },
                 { "maxQuantity", product.Kind == "Pack" ? (object)product.MaxQuantity : null }, { "packType", product.PackType }
             });
         }
