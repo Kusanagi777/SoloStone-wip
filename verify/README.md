@@ -119,6 +119,13 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
 - `baseline/hall.txt`: unchanged (wave 3). 16 harnesses differ from it since the merge (the 37.0 card rows and three
   upstream rules: the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target); it is
   re-recorded once the owner confirms those rules.
+- The Wild exposure harness `wild/c-wild-exposure` (build entry 104; Wild plan Task W0.8) has no record: it is built only,
+  like the other fair-AI harnesses, and each run is checked against the pass rule, not a baseline. `bp.sh wildset <SET> 1`,
+  `... 2`, then `bp.sh same wildset-<SET>` (and `bp.sh wildcard <SET> <id,id> <k>` for a card no deck played). Pass:
+  the last line `S set=... unplayed=0 games=... faults=0 fallbacks=0 swallowed=0 snapshots=... snapfail=0 poolsha=...`,
+  run 1 = run 2, and the set's fair-pack groups. Self-check on 2026-12-08, Hall of Fame: `cards=23 unplayed=0 games=16
+  faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=-`, identical twice. Per-set results go in
+  `docs/superpowers/specs/2026-12-07-wild-sources-w<N>.md`.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

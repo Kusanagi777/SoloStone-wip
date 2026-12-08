@@ -197,9 +197,26 @@ public static class LocalCardCatalog
     internal static string CopyGroup(string id) => LocalCoreProgression.ById.TryGetValue(id, out var card) ? card.CopyGroup : id;
     internal static bool IsCore(string id) => id != null && (id.StartsWith("CORE_", StringComparison.OrdinalIgnoreCase)
         || LocalCoreProgression.ById.ContainsKey(id));
-    internal static bool WithinCopyLimits(IEnumerable<string> ids) => ids.GroupBy(CopyGroup, StringComparer.Ordinal)
+    // Every printing of one card counts toward one copy limit (Wild C2, docs/superpowers/specs/2026-12-07-wild-sources.md):
+    // a Core reprint and its original (the copy group above), and a Caverns of Time reprint (WONDERS) and its original. The
+    // engine's Card.Identity (#225) links them. Only Wild-legal ids are joined this way: among Standard cards and the Wild-legal
+    // cards of every set but WONDERS it groups exactly as CopyGroup, so Standard, the adventures and their decks keep their groups.
+    internal static bool WithinCopyLimits(IEnumerable<string> ids)
+    {
+        var cards = ids as IReadOnlyCollection<string> ?? ids.ToArray();
+        return WithinLimits(cards, CopyGroup) && WithinLimits(cards.Where(IsWildLegalId), WildCopyKey);
+    }
+    private static bool WithinLimits(IEnumerable<string> ids, Func<string, string> key) => ids.GroupBy(key, StringComparer.Ordinal)
         .All(group => group.Count() <= group.Min(id => LocalCoreProgression.ById.TryGetValue(id, out var core)
             ? core.Copies : (Cards.FromId(id).Rarity == Rarity.LEGENDARY ? 1 : 2)));
+    // The Wild copy key: the engine identity of the copy group's card, or the copy group when the engine has no such card.
+    internal static string WildCopyKey(string id)
+    {
+        string group = CopyGroup(id);
+        EngineCard card;
+        try { card = Cards.FromId(group); } catch (KeyNotFoundException) { card = null; }
+        return card == null ? group : "#" + card.Identity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     public static IReadOnlyList<EngineCard> PackPool(int version)
     {
