@@ -152,7 +152,7 @@ internal static class WelcomeGiftTests
             using (var p = new LocalProfile(future)) check(!p.GrantWelcomeIfNew() && p.Welcome.Version == 3, "changed gift persists once across restart");
             var grantOnly = (HashSet<string>)typeof(LocalCrafting).GetField("GrantOnlyIds", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
             check(!LocalWelcomeGift.Cards.Any(row => row.CardId == "CATA_EVENT_000")
-                && grantOnly.SetEquals(LocalWelcomeGift.HistoricalCardIds)
+                && grantOnly.SetEquals(LocalWelcomeGift.HistoricalCardIds.Concat(LocalWildGifts.CardIds))
                 && LocalCrafting.GetIneligibility("CATA_EVENT_000") == CraftIneligibility.GrantOnly,
                 "a card present only in the historical V2 table stays GrantOnly");
 

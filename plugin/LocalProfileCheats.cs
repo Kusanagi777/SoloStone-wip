@@ -195,6 +195,63 @@ public sealed partial class LocalProfile
         }
     }
 
+    // W1-1b: one gift into next, once per save (a second call with its receipt present adds nothing).
+    private static void ApplyWildGift(LocalProfileData next, LocalWildGifts.Gift gift)
+    {
+        if (next.WildGifts.Any(receipt => receipt?.Id == gift.Id)) return;
+        var added = new LocalWildGift { Id = gift.Id };
+        foreach (var (cardId, amount) in gift.Cards)
+        {
+            var card = next.Collection.SingleOrDefault(row => row.Id == cardId && row.Premium == 0);
+            int owned = card?.Count ?? 0, cap = Playset(cardId);
+            int count = Math.Min(amount, Math.Max(0, cap - owned));
+            added.Cards.Add(new LocalOwnedCardGrant { CardId = cardId, Premium = 0, Count = count, OwnedBefore = owned });
+            if (count == 0) continue;
+            if (card == null) { card = new LocalCardCount { Id = cardId, Premium = 0 }; next.Collection.Add(card); }
+            card.Count = checked(owned + count);
+            card.Acquired = Math.Min(cap, checked(card.Acquired + count));
+        }
+        next.WildGifts.Add(added);
+    }
+
+    // W1-1b: the gifts of opened sets that come with the set itself (not with a first pack), granted in one commit if this
+    // save has not had them. SelectedProfile.OpenStartup calls this on every load; it writes only when a gift is due.
+    internal bool GrantWildGiftsIfDue()
+    {
+        var due = LocalWildGifts.All.Where(gift => !gift.OnFirstPack && !data.WildGifts.Any(receipt => receipt.Id == gift.Id)
+            && SabberStoneCore.Model.RandomPools.WildFormat.Sets.Any(set => set.Name == gift.SetName
+                && SabberStoneCore.Model.RandomPools.WildFormat.IsOpened(set.SetId))).ToArray();
+        if (due.Length == 0) return false;
+        var next = Snapshot();
+        foreach (var gift in due) ApplyWildGift(next, gift);
+        ReconcileCollectionAchievement(next);
+        Commit(next);
+        return true;
+    }
+
+    public IReadOnlyList<LocalWildGift> WildGifts => data.WildGifts.Select(gift => new LocalWildGift { Id = gift.Id,
+        Cards = gift.Cards.Select(Copy).ToList() }).ToArray();
+
+    // Each receipt names a known gift once, with one row per gift card whose count the gift and the playset of its day allow.
+    private static void ValidateWildGifts(LocalProfileData profile)
+    {
+        if (profile.WildGifts == null || profile.WildGifts.Any(receipt => receipt?.Id == null || receipt.Cards == null || receipt.Cards.Any(row => row == null))
+            || profile.WildGifts.Select(receipt => receipt.Id).Distinct(StringComparer.Ordinal).Count() != profile.WildGifts.Count)
+            throw new InvalidOperationException("Invalid Wild gift receipt.");
+        foreach (var receipt in profile.WildGifts)
+        {
+            var gift = LocalWildGifts.All.SingleOrDefault(row => row.Id == receipt.Id);
+            if (gift == null || receipt.Cards.Count != gift.Cards.Length) throw new InvalidOperationException("Invalid Wild gift receipt.");
+            foreach (var (cardId, amount) in gift.Cards)
+            {
+                var rows = receipt.Cards.Where(row => row.CardId == cardId).ToArray();
+                if (rows.Length != 1 || rows[0].Premium != 0 || rows[0].OwnedBefore < 0 || rows[0].Count < 0
+                    || !Enumerable.Range(1, LocalEconomy.MaximumPlayset).Any(cap => rows[0].Count == Math.Min(amount, Math.Max(0, cap - rows[0].OwnedBefore))))
+                    throw new InvalidOperationException("Invalid Wild gift receipt.");
+            }
+        }
+    }
+
     private static void ValidateWelcomeCards(LocalWelcome welcome)
     {
         if (welcome == null) return;

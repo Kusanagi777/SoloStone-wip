@@ -1310,6 +1310,7 @@ public sealed partial class LocalProfile
             : welcomeKits.Count != 0)
             throw new InvalidOperationException("Invalid welcome gift receipt.");
         ValidateWelcomeCards(p.Welcome);
+        ValidateWildGifts(p);
         if (p.LegendDeck != null) {
             var d = p.LegendDeck;
             if (d.Cards == null || d.Sideboards == null) throw new InvalidOperationException("Invalid Legend deck snapshot.");

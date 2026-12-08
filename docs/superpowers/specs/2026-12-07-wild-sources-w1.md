@@ -29,7 +29,7 @@ The craft-only W1 sets NAXX, BRM and KARA keep `pack: false` and have no pack po
 ## Pack pools after the exclusions
 
 These counts follow the `PackCards` rule. A pool holds the set's collectible cards without the FREE rarity, its exclusions
-and `neverWild`. Every pool meets the `FairPackRules.Pool` minimums: Common, Rare and Epic at least 3 each, and Legendary
+and `neverWild`, plus its include rows (GILNEAS: the six Hall of Fame cards below). Every pool meets the `FairPackRules.Pool` minimums: Common, Rare and Epic at least 3 each, and Legendary
 at least 5.
 
 | Set | Common | Rare | Epic | Legendary | Total |
@@ -39,13 +39,13 @@ at least 5.
 | UNGORO | 49 | 36 | 27 | 23 | 135 |
 | ICECROWN | 49 | 36 | 27 | 23 | 135 |
 | LOOTAPALOOZA | 49 | 36 | 27 | 22 | 134 |
-| GILNEAS | 48 | 35 | 25 | 21 | 129 |
+| GILNEAS | 49 | 36 | 27 | 23 | 135 |
 
-## Hall of Fame cards in GILNEAS (Open W1-2)
+## Hall of Fame cards in GILNEAS (owner ruling W1-2, 2026-12-07)
 
 These six Witchwood cards have engine set HOF (4): GIL_130 Gloom Stag, GIL_530 Murkspark Eel, GIL_692 Genn Greymane,
-GIL_826 Baku the Mooneater, GIL_837 Glitter Moth and GIL_838 Black Cat. `PackCards("GILNEAS")` does not hold them,
-because their `Card.Set` is 4.
+GIL_826 Baku the Mooneater, GIL_837 Glitter Moth and GIL_838 Black Cat. Their `Card.Set` is 4, so they reach the GILNEAS
+pack only as `include` rows of the GILNEAS set in `data/formats/wild-v1.json`, each with its source.
 
 The sources say retail moved them back:
 - The Witchwood set page says they went to the Hall of Fame on 2019-04-09 and "returned to the set on March 30, 2021".
@@ -55,6 +55,15 @@ The sources say retail moved them back:
 Sources: https://hearthstone.wiki.gg/wiki/The_Witchwood and https://hearthstone.wiki.gg/wiki/Genn_Greymane. Only Genn
 Greymane's card page was read. The other five rest on the set page.
 
-Today's retail Witchwood packs therefore hold these cards. Adding them to the GILNEAS pool would be a code change
-(`PackCards` reads `Card.Set`). The plan makes that the owner's call, so the pool above leaves them out until the owner
-answers.
+The owner ruled that today's retail Witchwood packs hold them: the GILNEAS pool includes all six (table above).
+
+## Set gifts (owner ruling W1-1b, 2026-12-07)
+
+The three excluded cards come to a save the way retail gave them (`LocalWildGifts` in `plugin/LocalProfile.cs`):
+- Opening the first OG pack grants OG_280 C'Thun x1 and OG_281 Beckoner of Evil x2 (Normal), once per save.
+- LOOT_357 Marin the Fox x1 (Normal) is granted once when LOOTAPALOOZA is opened, on the next load of a save.
+
+Each gift adds copies only up to the playset, and its receipt (`WildGifts` in the save) stops it from repeating, also when
+its set closes and opens again. The Normal copies of the three are not craftable, as their card pages say ("cannot be
+crafted"). They are not disenchanted either, and their Golden copies are not crafted: no source read for this chunk gives
+a Golden crafting rule for them, so that stays an owner question.

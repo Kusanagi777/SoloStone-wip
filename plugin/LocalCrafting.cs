@@ -47,8 +47,10 @@ public static class LocalCrafting
         // Fabled primaries and sideboard owners are ordinary legendaries here (owner 2026-10-30).
         LocalShop.StandardCollectionCards.Select(card => card.Id).Concat(WildIds), StringComparer.Ordinal);
 
+    // The welcome gift's cards and the Wild set gifts' cards (owner ruling W1-1b: their Normal copies are not craftable;
+    // Golden copies are refused too until a sourced rule says otherwise).
     private static readonly HashSet<string> GrantOnlyIds = new HashSet<string>(
-        LocalWelcomeGift.HistoricalCardIds, StringComparer.Ordinal);
+        LocalWelcomeGift.HistoricalCardIds.Concat(LocalWildGifts.CardIds), StringComparer.Ordinal);
 
     // Every card the ledger crafts at Normal (and so may upgrade): native registers Normal and Golden collectible
     // entries for these, so unowned copies list as missing and CanUpgradeCardToGolden finds the Golden version.

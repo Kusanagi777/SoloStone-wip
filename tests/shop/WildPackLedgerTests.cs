@@ -85,6 +85,8 @@ internal static class WildPackLedgerTests
             Check(p.CustomDecks.Any(deck => deck.Cards.Contains(CraftedOg)), "ReclosedSetKeepsCards: the Wild draft holding an OG card is kept");
             Check(!LocalCardCatalog.IsWildLegal(Cards.FromId(CraftedOg)), "ReclosedSetKeepsCards: a closed set's card is not Wild-legal");
             Check(p.PendingPacks.Single().PackType == "OG", "ReclosedSetKeepsCards: the pending OG reveal is kept");
+            Check(p.WildGifts.Single().Id == "wild-og-first-pack" && p.Collection["OG_280"] == 1 && p.Collection["OG_281"] == 2,
+                "ReclosedSetKeepsCards: the OG gift and its receipt are kept");
         }
         Check(Refusal(() => { using var p = new LocalProfile(path); p.SelectCardBack(0); }) == null, "ReclosedSetKeepsCards: the save writes again");
         Child("reopened", path);
@@ -158,11 +160,23 @@ internal static class WildPackLedgerTests
             var pool = FairPackRules.Eligible("OG", FairPackRules.RuleVersion).Select(card => card.Id).ToHashSet(StringComparer.Ordinal);
             using (var p = new LocalProfile(path))
             {
+                Check(p.WildGifts.Count == 0 && !p.Collection.ContainsKey("OG_280") && !p.Collection.ContainsKey("OG_281"), "OgFirstPackGift: none before the first OG pack");
                 for (int i = 0; i < 2; i++)
                 {
                     var pack = p.OpenPack("OG");
                     Check(pack.PackType == "OG" && pack.Cards.Count == 5 && pack.Cards.All(card => pool.Contains(card.Id)), "child: an OG pack of OG cards");
+                    // Owner ruling W1-1b: the first OG pack also grants C'Thun x1 and Beckoner of Evil x2, once.
+                    var gift = p.WildGifts.Single();
+                    Check(gift.Id == "wild-og-first-pack" && p.Collection["OG_280"] == 1 && p.Collection["OG_281"] == 2
+                        && gift.Cards.Select(row => row.CardId + ":" + row.Premium + ":" + row.Count + ":" + row.OwnedBefore)
+                            .SequenceEqual(new[] { "OG_280:0:1:0", "OG_281:0:2:0" }), "OgFirstPackGift: granted once with the first OG pack (pack " + (i + 1) + ")");
                 }
+                Check(!pool.Contains("OG_280") && !pool.Contains("OG_281"), "OgFirstPackGift: the gift cards are in no OG pack");
+                Check(!new LocalCraftingLedger(p).CommitBatch("OG_280", CraftDirection.Craft, 1, 1).Ok
+                    && !new LocalCraftingLedger(p).CommitBatch("OG_281", CraftDirection.Disenchant, 1, 2).Ok
+                    && p.Collection["OG_280"] == 1 && p.Collection["OG_281"] == 2, "OgFirstPackGift: the gift cards are neither crafted nor disenchanted");
+                Check(NativeUIProjection.IsNativeCollectible("OG_280", p) && NativeUIProjection.IsNativeCollectible("OG_281", p),
+                    "OgFirstPackGift: the owned gift cards are native collectibles (shown and deckable)");
                 int owned = p.Collection.TryGetValue(CraftedOg, out int had) ? had : 0;
                 var craft = new LocalCraftingLedger(p).CommitBatch(CraftedOg, CraftDirection.Craft, 1, owned);
                 Check(craft.Ok && p.Collection[CraftedOg] == owned + 1, "child: crafted " + CraftedOg + " while OG is opened");

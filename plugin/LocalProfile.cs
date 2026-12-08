@@ -407,6 +407,36 @@ public sealed class LocalProfileData
     public bool ShouldSerializeSeenMassPackTooltip() => SeenMassPackTooltip;
     public int SeenDeathKnightTips;
     public bool ShouldSerializeSeenDeathKnightTips() => SeenDeathKnightTips != 0;
+    // Wild set gifts this save received (LocalWildGifts), one receipt each. Optional, no version bump: absent means none.
+    public List<LocalWildGift> WildGifts = new List<LocalWildGift>();
+    public bool ShouldSerializeWildGifts() => WildGifts != null && WildGifts.Count != 0;
+}
+
+// The receipt of one Wild set gift: the actual Normal copies added (zero when already at the playset).
+public sealed class LocalWildGift
+{
+    public string Id;
+    public List<LocalOwnedCardGrant> Cards = new List<LocalOwnedCardGrant>();
+}
+
+// Owner ruling W1-1b (2026-12-07), "grant like retail": cards retail granted once and never put in a pack (the sourced
+// exclusions of data/formats/wild-v1.json; docs/superpowers/specs/2026-12-07-wild-sources-w1.md). Each gift is granted
+// once per save as Normal copies, up to the playset: OG's on opening the first OG pack, LOOTAPALOOZA's once that set is
+// opened (on the next load of a save). The receipt keeps it from repeating when its set closes and opens again (C3). These
+// cards are grant only: neither crafted nor disenchanted (LocalCrafting). A different gift needs a new id.
+internal static class LocalWildGifts
+{
+    internal sealed class Gift
+    {
+        internal string Id, SetName;
+        internal bool OnFirstPack;
+        internal (string CardId, int Count)[] Cards;
+    }
+    internal static readonly IReadOnlyList<Gift> All = new[] {
+        new Gift { Id = "wild-og-first-pack", SetName = "OG", OnFirstPack = true, Cards = new[] { ("OG_280", 1), ("OG_281", 2) } },
+        new Gift { Id = "wild-lootapalooza-marin", SetName = "LOOTAPALOOZA", OnFirstPack = false, Cards = new[] { ("LOOT_357", 1) } }
+    };
+    internal static IEnumerable<string> CardIds => All.SelectMany(gift => gift.Cards).Select(card => card.CardId);
 }
 
 // #57 (owner 2026-10-28): what a new save's first commit granted. Seen only hides the popup; it never grants anything.
@@ -1218,6 +1248,9 @@ public sealed partial class LocalProfile : IDisposable
         next.PackSequence = checked(next.PackSequence + 1);
         next.UnopenedPacks.Single(pack => pack.PackType == packType).Count--;
         next.GoldBalance = checked(next.GoldBalance + result.Cards.Sum(card => card.DuplicateGold));
+        // W1-1b: the set's first-pack gift lands with its first pack (its cards are in no pack pool, so the receipt is unchanged).
+        if (FairPackRules.IsWildType(packType))
+            foreach (var gift in LocalWildGifts.All.Where(gift => gift.OnFirstPack && gift.SetName == packType)) ApplyWildGift(next, gift);
         ReconcileCollectionAchievement(next);
         return result;
     }
@@ -2067,6 +2100,8 @@ public sealed partial class LocalProfile : IDisposable
         HiddenLoaners = (data.HiddenLoaners ?? new List<string>()).ToList(),
         SeenMassPackTooltip = data.SeenMassPackTooltip,
         SeenDeathKnightTips = data.SeenDeathKnightTips,
+        WildGifts = (data.WildGifts ?? new List<LocalWildGift>()).Select(gift => gift == null ? null
+            : new LocalWildGift { Id = gift.Id, Cards = gift.Cards?.Select(Copy).ToList() }).ToList(),
         PurchaseSequence = data.PurchaseSequence, Purchases = data.Purchases.Select(Copy).ToList(),
         OwnedCoins = data.OwnedCoins.ToList(), FavoriteCoins = data.FavoriteCoins.ToList(),
         OwnedRecipes = data.OwnedRecipes.ToList(), OwnedCardBacks = data.OwnedCardBacks.ToList(),

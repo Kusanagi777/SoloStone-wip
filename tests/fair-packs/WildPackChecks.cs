@@ -118,12 +118,15 @@ static class WildPackChecks
         }
         IReadOnlyList<Card> Pool(WildFormat.Set set) => (IReadOnlyList<Card>)packCards.Invoke(null, new object[] { set })!;
 
-        var plain = WildFormat.PackCards("GILNEAS");
-        Check(Pool(With(gilneas)).Select(c => c.Id).SequenceEqual(plain.Select(c => c.Id)), "WildIncludes: no include, the same pool");
-        Check(GilneasHallOfFame.All(id => (int)Cards.FromId(id).Set == 4 && !plain.Any(c => c.Id == id)), "WildIncludes: the six are HOF cards, not in the pool today");
+        var plain = Pool(With(gilneas));
+        Check(GilneasHallOfFame.All(id => (int)Cards.FromId(id).Set == 4 && !plain.Any(c => c.Id == id)), "WildIncludes: the six are HOF cards, in no pool without an include");
         var with = Pool(With(gilneas, GilneasHallOfFame));
         Check(with.Select(c => c.Id).SequenceEqual(plain.Select(c => c.Id).Concat(GilneasHallOfFame).OrderBy(id => id, StringComparer.Ordinal)),
             "WildIncludes: the six join the pool, ordinal order");
+        // Owner ruling W1-2 (2026-12-07): the data file includes the six in GILNEAS' pack, each row with its source.
+        Check(gilneas.Includes.Select(e => e.CardId).OrderBy(id => id, StringComparer.Ordinal).SequenceEqual(GilneasHallOfFame)
+            && gilneas.Includes.All(e => e.Source.Contains("hearthstone.wiki.gg")), "WildIncludes: GILNEAS lists the six, sourced");
+        Check(WildFormat.PackCards("GILNEAS").Select(c => c.Id).SequenceEqual(with.Select(c => c.Id)), "WildIncludes: GILNEAS' pack pool holds the six");
         _ = new FairPackRules.Pool(with);
         Check(WildFormat.PackPoolSha256(with) != WildFormat.PackPoolSha256(plain), "WildIncludes: the pin covers the includes");
         foreach (string bad in new[] { "GIL_820", "NO_SUCH_CARD", "OG_134", "PRO_001", "EX1_614", "CS2_101" })
@@ -135,8 +138,10 @@ static class WildPackChecks
         using (var stream = typeof(WildFormat).Assembly.GetManifestResourceStream("SabberStoneCore.Resources.WildFormatV1.json")!)
         using (var reader = new StreamReader(stream)) file = reader.ReadToEnd();
         string Row(string name) => file.Split('\n').Single(line => line.StartsWith("{\"name\":\"" + name + "\","));
+        // The row without the include it already has (GILNEAS), then with the one under test.
+        string Bare(string row) => System.Text.RegularExpressions.Regex.Replace(row, ",\"include\":\\[[^\\]]*\\]", "");
         object Parsed(string name, string include) => parse.Invoke(null, new object[] {
-            Encoding.UTF8.GetBytes(file.Replace(Row(name), Row(name).Replace(",\"packPoolSha256\"", ",\"include\":" + include + ",\"packPoolSha256\""))) })!;
+            Encoding.UTF8.GetBytes(file.Replace(Row(name), Bare(Row(name)).Replace(",\"packPoolSha256\"", ",\"include\":" + include + ",\"packPoolSha256\""))) })!;
         string Include(params string[] ids) => "[" + string.Join(",", ids.Select(id => "{\"cardId\":\"" + id + "\",\"reason\":\"r\",\"source\":\"s\"}")) + "]";
         var document = Parsed("GILNEAS", Include(GilneasHallOfFame));
         var sets = (IReadOnlyList<WildFormat.Set>)document.GetType().GetField("Sets", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(document)!;

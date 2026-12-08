@@ -67,6 +67,12 @@ if (args.SequenceEqual(new[] { "--grind-tiers-only" }))
     return;
 }
 
+if (args.SequenceEqual(new[] { "--wild-gifts" }))
+{
+    WildOwnershipChecks.SetGiftGrantedOnce();
+    return;
+}
+
 if (args.SequenceEqual(new[] { "--wild-opened" }))
 {
     WildOwnershipChecks.OpenedSetOwnable();

@@ -36,15 +36,80 @@ internal static class WildOwnershipChecks
     {
         StandardLedgerUnchanged();
         ClosedSetNotOwnable();
+        Child("--wild-opened", "OpenedSetOwnable");
+        Child("--wild-gifts", "SetGiftGrantedOnce");
+        Console.WriteLine("PASS Wild ownership checks");
+    }
+
+    static void Child(string flag, string name)
+    {
         var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { RedirectStandardOutput = true, RedirectStandardError = true };
         if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet") start.ArgumentList.Add(Assembly.GetEntryAssembly()!.Location);
-        start.ArgumentList.Add("--wild-opened");
+        start.ArgumentList.Add(flag);
         using var child = System.Diagnostics.Process.Start(start)!;
         var output = child.StandardOutput.ReadToEndAsync(); var error = child.StandardError.ReadToEndAsync();
-        if (!child.WaitForExit(300000)) { child.Kill(); throw new Exception("OpenedSetOwnable: child timed out"); }
-        Check(child.ExitCode == 0, "OpenedSetOwnable: child failed: " + output.Result + error.Result);
+        if (!child.WaitForExit(300000)) { child.Kill(); throw new Exception(name + ": child timed out"); }
+        Check(child.ExitCode == 0, name + ": child failed: " + output.Result + error.Result);
         Console.Write(output.Result);
-        Console.WriteLine("PASS Wild ownership checks");
+    }
+
+    // Child process (--wild-gifts), owner ruling W1-1b: LOOTAPALOOZA opened, so the load-time gift LOOT_357 Marin the Fox x1
+    // is granted once per save (its receipt stops a repeat, also after a reload), never past the playset, and it is grant only.
+    internal static void SetGiftGrantedOnce()
+    {
+        typeof(WildFormat).GetMethod("OverrideOpenedForHarness", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { new[] { "LOOTAPALOOZA" } });
+        const string marin = "LOOT_357";
+        Check(LocalProfile.KnownLedgerCard(marin) && LocalCrafting.GetIneligibility(marin) == CraftIneligibility.GrantOnly
+            && !LocalCrafting.TryGetPrice(marin, out _, out _) && !LocalCrafting.TryGetPrice(marin, 1, out _, out _)
+            && !LocalCrafting.CraftableCardIds.Contains(marin), "SetGiftGrantedOnce: " + marin + " is ownable and grant only");
+        var serializer = new XmlSerializer(typeof(LocalProfileData));
+        string root = Path.Combine(Path.GetTempPath(), "hs-wild-gifts-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        try
+        {
+            string path = Path.Combine(root, "profile.xml");
+            using (var profile = new LocalProfile(path))
+            {
+                profile.SelectCardBack(0);
+                Check(!profile.Collection.ContainsKey(marin) && profile.WildGifts.Count == 0, "SetGiftGrantedOnce: a plain open grants nothing");
+                Check(profile.GrantWildGiftsIfDue(), "SetGiftGrantedOnce: the gift is due once LOOTAPALOOZA is opened");
+                Check(profile.Collection[marin] == 1 && !profile.GrantWildGiftsIfDue(), "SetGiftGrantedOnce: one copy, then nothing more");
+                var receipt = profile.WildGifts.Single();
+                Check(receipt.Id == "wild-lootapalooza-marin" && receipt.Cards.Single() is var row && row.CardId == marin && row.Premium == 0
+                    && row.Count == 1 && row.OwnedBefore == 0, "SetGiftGrantedOnce: the receipt");
+                Check(!new LocalCraftingLedger(profile).CommitBatch(marin, CraftDirection.Disenchant, 1, 1).Ok && profile.Collection[marin] == 1,
+                    "SetGiftGrantedOnce: the gift copy is not disenchanted");
+            }
+            using (var profile = new LocalProfile(path))
+                Check(profile.Collection[marin] == 1 && !profile.GrantWildGiftsIfDue(), "SetGiftGrantedOnce: a reload grants nothing more");
+
+            // A save that already holds its playset gets a zero receipt; a hand-edited receipt is refused.
+            LocalProfileData data;
+            using (var file = File.OpenRead(path)) data = (LocalProfileData)serializer.Deserialize(file)!;
+            var full = LocalProfile.Clone(data);
+            full.WildGifts.Clear();
+            string fullPath = Path.Combine(root, "full.xml");
+            using (var file = File.Create(fullPath)) serializer.Serialize(file, full);
+            using (var profile = new LocalProfile(fullPath))
+                Check(profile.GrantWildGiftsIfDue() && profile.Collection[marin] == 1 && profile.WildGifts.Single().Cards.Single().Count == 0
+                    && profile.WildGifts.Single().Cards.Single().OwnedBefore == 1, "SetGiftGrantedOnce: at the playset the receipt adds 0");
+            foreach (var corrupt in new Action<LocalProfileData>[] {
+                d => d.WildGifts[0].Cards[0].Count = 2,
+                d => d.WildGifts[0].Id = "wild-not-a-gift",
+                d => d.WildGifts.Add(LocalProfile.Clone(d.WildGifts[0])),
+                d => d.WildGifts[0].Cards[0].Premium = 1 })
+            {
+                var bad = LocalProfile.Clone(data); corrupt(bad);
+                string badPath = Path.Combine(root, "bad.xml");
+                using (var file = File.Create(badPath)) serializer.Serialize(file, bad);
+                bool refused = false;
+                try { using var profile = new LocalProfile(badPath); } catch (InvalidOperationException) { refused = true; }
+                Check(refused, "SetGiftGrantedOnce: a hand-edited Wild gift receipt is refused");
+            }
+        }
+        finally { Directory.Delete(root, true); }
+        Console.WriteLine("  SetGiftGrantedOnce: LOOT_357 granted once, grant only");
     }
 
     static void ClosedSetNotOwnable()
@@ -66,10 +131,16 @@ internal static class WildOwnershipChecks
         var setIds = new HashSet<string>(setCards.Select(card => card.Id), StringComparer.Ordinal);
         Check(setCards.All(card => LocalProfile.KnownLedgerCard(card.Id)), "OpenedSetOwnable: every opened card is a ledger card");
         Check(Sha256(LedgerIds().Where(id => !setIds.Contains(id))) == LedgerSha256, "OpenedSetOwnable: the rest of the ledger is unchanged");
-        var added = setCards.Where(card => card.Rarity != Rarity.FREE).Select(card => card.Id).ToArray();
+        // OG's first-pack gift cards (owner ruling W1-1b) are grant only, never craftable.
+        var gifts = new HashSet<string>(LocalWildGifts.CardIds, StringComparer.Ordinal);
+        var added = setCards.Where(card => card.Rarity != Rarity.FREE && !gifts.Contains(card.Id)).Select(card => card.Id).ToArray();
         var craftable = new HashSet<string>(LocalCrafting.CraftableCardIds, StringComparer.Ordinal);
         Check(added.All(craftable.Contains) && Sha256(craftable.Where(id => !setIds.Contains(id))) == CraftableSha256,
             "OpenedSetOwnable: CraftableCardIds grew by exactly the two sets' cards of a rarity other than FREE");
+        foreach (string id in new[] { "OG_280", "OG_281" })
+            Check(setIds.Contains(id) && !craftable.Contains(id) && LocalCrafting.GetIneligibility(id) == CraftIneligibility.GrantOnly
+                && !LocalCrafting.TryGetPrice(id, out _, out _) && !LocalCrafting.TryGetPrice(id, 1, out _, out _),
+                "OpenedSetOwnable: the OG gift card " + id + " is owned but neither crafted, disenchanted nor crafted Golden");
         Check(Sha256(LocalShop.StandardCollectionCards.Select(card => card.Id)) == StandardCollectionSha256, "OpenedSetOwnable: Standard collection unchanged");
         foreach (var (id, craft) in new[] { ("OG_134", LocalCrafting.LegendaryCraft), ("FP1_001", LocalCrafting.CommonCraft) })
             Check(LocalCrafting.TryGetPrice(id, out int buy, out _) && buy == craft, "OpenedSetOwnable: " + id + " crafts at " + craft);
