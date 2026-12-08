@@ -22,6 +22,7 @@ internal static class DeckCodeChecks
     }
 
     private const string Mage = "HERO_08", Warrior = "HERO_01";
+    private static DeckCodePlan wildPlan;
     private static readonly SabberStoneCore.Enums.CardClass MageClass = LocalDecks.HeroClass(Mage), WarriorClass = LocalDecks.HeroClass(Warrior);
 
     private static IEnumerable<Card> Pool => LocalDecks.CustomCards.Where(card => LocalDecks.IsCustomCard(card.Id));
@@ -130,6 +131,19 @@ internal static class DeckCodeChecks
         Check(packPlan.Cards.Count == 30 && packPlan.Dropped == 0 && NativeDeckCodeImport.StatusMessage(packPlan, 0) == null, "a full thirty-card pack-card deck imports with nothing dropped");
         Check(Plan(Mage, Main((pack[0], 2), (pack[1], 2), (warriorOnly, 1), ("NOT_A_CARD", 1))).Cards.Count == 4, "pack cards mix with the rest of a code");
 
+        // A Wild code imports as a Wild deck (W0.9): a Wild-only ledger card stays in it; a Standard code drops that card.
+        string wildOnly = Cards.All.Where(card => card.Collectible && !LocalShop.IsStandardCard(card) && LocalCardCatalog.IsWildDeckCard(card)
+            && LocalProfile.KnownLedgerCard(card.Id) && !LocalDecks.IsCustomCard(card.Id) && card.Class == SabberStoneCore.Enums.CardClass.NEUTRAL
+            && card.Rarity != Rarity.LEGENDARY && LocalDecks.FabledBundle(card.Id).Count == 0 && LocalDecks.DeckSize(new[] { card.Id }) == 30)
+            .Select(card => card.Id).OrderBy(id => id, StringComparer.Ordinal).FirstOrDefault() ?? throw new Exception("FAIL fixture: no Wild-only ledger card");
+        var standardCode = Plan(Mage, Main((wildOnly, 2), (neutral[0], 2)));
+        var wildCode = NativeDeckCodeImport.Plan(Mage, "Imported", "New deck", Main((wildOnly, 2), (neutral[0], 2)), null, wild: true);
+        Check(standardCode.Format == LocalProfile.StandardFormat && standardCode.Unusable == 2 && !standardCode.Cards.Contains(wildOnly),
+            "a Standard code drops the Wild-only card " + wildOnly);
+        Check(wildCode.Format == LocalProfile.WildDeckFormat && wildCode.Dropped == 0 && wildCode.Cards.Count(id => id == wildOnly) == 2,
+            "a Wild code keeps the Wild-only card " + wildOnly + " and plans a Wild deck");
+        wildPlan = wildCode;
+
         // Names fit the saved-deck limit in UTF-16 code units: emoji (surrogate pairs) cannot fail the commit.
         string emoji = string.Concat(Enumerable.Repeat("\U0001F600", 20));
         var emojiPlan = Plan(Mage, Main((neutral[0], 2)), name: emoji);
@@ -194,9 +208,10 @@ internal static class DeckCodeChecks
         Check(Plan(Mage, Main((neutral[0], 2)), name: null).Name == "New deck" && Plan(Mage, Main((neutral[0], 2)), name: "   ").Name == "New deck"
             && Plan(Mage, Main((neutral[0], 2)), name: "​").Name == "New deck", "no usable name falls back to the usual one");
 
-        // A Wild code: Wild-only cards are not in the Standard pool. They are dropped: the usable set follows the profile ledger (PR #136 decides).
+        // A Standard code: cards outside the Standard pool are dropped (the usable set follows the profile ledger, PR #136). A Wild
+        // code imports as a Wild deck (checked above).
         var wild = Plan(Mage, Main((neutral[0], 2), (notInPool, 2)));
-        Check(wild.Cards.Count == 2 && wild.Unusable == 2, "a Wild code keeps its Standard cards and drops the Wild-only ones");
+        Check(wild.Cards.Count == 2 && wild.Unusable == 2, "a Standard code keeps its Standard cards and drops the ones outside Standard");
 
         // Garbage never reaches the profile.
         Refuses(() => NativeDeckCodeImport.Plan(Mage, new string('z', 5000), "New deck", Main(("!!", 1), ("", 1)), null), DeckCodeRefusalReason.NoUsableCards, "garbage card ids are refused");
@@ -247,6 +262,10 @@ internal static class DeckCodeChecks
             Check(ownedBefore.SequenceEqual(profile.StoredCollection.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Key + "=" + pair.Value)),
                 "import grants no card: every owned count is the same before and after");
             profile.CommitFailure = null;
+            var wildDeck = profile.CreateDraftFromCode("Wild import", Mage, wildPlan.Cards, null, wildPlan.Format);
+            Check(wildDeck.Format == LocalProfile.WildDeckFormat && wildDeck.Cards.SequenceEqual(wildPlan.Cards), "a Wild code saves a Wild deck");
+            Check(profile.CustomDecks.Single(deck => deck.Id == wildDeck.Id).Format == LocalProfile.WildDeckFormat, "the imported Wild deck keeps its format");
+            count++; nextId++;
             var again = profile.CreateDraftFromCode("Imported deck", Mage, ids, null);
             Check(again.Id != saved.Id && profile.CustomDecks.Count == count + 3, "pasting the same code twice makes two decks");
             // Sideboards land in the same commit and survive a restart.

@@ -629,7 +629,7 @@ public sealed class LocalShop
         bool wild = format == LocalProfile.WildDeckFormat;
         if (string.IsNullOrWhiteSpace(name) || name.Length > 32 || name.Any(char.IsControl) || !LocalCoreProgression.Heroes.Contains(hero)
             || cards.Length > (complete ? LocalDecks.DeckSize(cards) : LocalDecks.DraftLimit(cards)) || (complete && cards.Length != LocalDecks.DeckSize(cards))
-            || cards.Any(id => !LocalProfile.KnownLedgerCard(id))
+            || cards.Any(id => !(stored ? LocalProfile.KnownSavedCard(id) : LocalProfile.KnownLedgerCard(id)))
             // A stored deck may hold copies allowed under an older rarity; play and saving enforce today's limit.
             || cards.GroupBy(id => id).Any(group => group.Count() > (stored ? LocalEconomy.MaximumPlayset : LocalEconomy.PlayableCap(Cards.FromId(group.Key))))
             || (!stored && !LocalCardCatalog.WithinCopyLimits(cards))
@@ -1067,7 +1067,7 @@ public sealed partial class LocalProfile
     private static string CardPackType(LocalProfileData profile, string id) => CardPackType(id)
         ?? profile.PackCounters.Select(row => row.PackType).Where(FairPackRules.IsWildType).FirstOrDefault(type => PackCardIds(type).Contains(id));
     private static bool NeedsExpandedDeckCatalog(IEnumerable<string> ids) {
-        return ids.Any(id => KnownLedgerCard(id) && !LocalDecks.IsCustomCard(id));
+        return ids.Any(id => KnownSavedCard(id) && !LocalDecks.IsCustomCard(id));
     }
     internal static LocalDeck LedgerDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, bool complete) {
         var cards = ids?.ToArray() ?? throw new ArgumentNullException(nameof(ids));
@@ -1101,6 +1101,26 @@ public sealed partial class LocalProfile
     // cheat put hidden and Legacy Core copies in CoreGrants, and a Legend deck snapshot can name it), and must keep loading.
     internal static bool KnownLedgerCard(string id) => id != null && (LedgerCardIndex.ContainsKey(id) || LocalCoreProgression.IsAvailable(id)
         || id.StartsWith("CORE_", StringComparison.OrdinalIgnoreCase) && IsCollectibleCard(id));
+    // C3: a planned Wild set can close again after a failed live check. The cards of a planned set (and its pack includes)
+    // that are not ledger cards now stay known to a saved profile: owned rows, receipts and decks that hold them still load,
+    // and the cards stay owned and shown. They are not granted, crafted, sold or Wild-legal until the set opens again.
+    private static readonly Lazy<HashSet<string>> retainedWildCardIds = new Lazy<HashSet<string>>(() => new HashSet<string>(
+#if ENGINE_SOURCE
+        SabberStoneCore.Model.RandomPools.WildFormat.Sets
+            .SelectMany(set => SabberStoneCore.Model.RandomPools.WildFormat.SetCards(set.SetId, ignoreOpened: true)
+                .Concat(set.Pack == true ? SabberStoneCore.Model.RandomPools.WildFormat.PackCards(set.Name) : Enumerable.Empty<EngineCard>()))
+            .Select(card => card.Id).Where(id => !LedgerCardIndex.ContainsKey(id)),
+#else
+        Enumerable.Empty<string>(),
+#endif
+        StringComparer.Ordinal));
+    internal static bool RetainedWildCard(string id) => id != null && retainedWildCardIds.Value.Contains(id);
+    // Known to a saved profile: a ledger card, or a retained card of a closed Wild set. Load paths use this; granting,
+    // crafting, selling and saving a deck keep KnownLedgerCard.
+    internal static bool KnownSavedCard(string id) => KnownLedgerCard(id) || RetainedWildCard(id);
+    private static readonly Lazy<Dictionary<string, EngineCard>> savedCardIndex = new Lazy<Dictionary<string, EngineCard>>(() =>
+        LedgerCardIndex.Values.Concat(retainedWildCardIds.Value.Select(Cards.FromId)).ToDictionary(card => card.Id, StringComparer.Ordinal));
+    private static Dictionary<string, EngineCard> SavedCardIndex => savedCardIndex.Value;
     // Premium receipts must keep loading after a meta change: any collectible definition is a valid sold card.
     private static bool IsCollectibleCard(string id) {
         try { return Cards.FromId(id)?.Collectible == true; } catch (KeyNotFoundException) { return false; }
@@ -1227,7 +1247,7 @@ public sealed partial class LocalProfile
                 throw new InvalidOperationException("Invalid craft token receipt.");
             if (craft.Sequence != p.CraftSequence || !Enum.IsDefined(typeof(LocalCraftOp), craft.Op)
                 || craft.Cards == null || craft.Cards.Count == 0 || craft.Cards.Any(c => c == null || c.CountDelta == 0
-                    || c.CardId == null || !(KnownLedgerCard(c.CardId) || (c.Premium != 0 && (p.PremiumCollection.Any(row => row.Id == c.CardId) || IsCollectibleCard(c.CardId)))) || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset
+                    || c.CardId == null || !(KnownSavedCard(c.CardId) || (c.Premium != 0 && (p.PremiumCollection.Any(row => row.Id == c.CardId) || IsCollectibleCard(c.CardId)))) || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset
                     || c.Premium < 0 || c.Premium > 3 || (c.Premium != 0 && craft.Op != LocalCraftOp.Disenchant && craft.Op != LocalCraftOp.Upgrade))
                 || craft.Cards.Select(c => (c.CardId, c.Premium)).Distinct().Count() != craft.Cards.Count
                 || (craft.Op == LocalCraftOp.Craft && (craft.DustDelta >= 0 || craft.Cards.Any(c => c.CountDelta < 0)))

@@ -857,7 +857,7 @@ Use the same dev-update. Send back the `WILD_PACK` lines. On a client PC, also r
 3. **Collection.**
    - The W1 sets show under their set filters, as Wild.
    - Craft and disenchant one NAXX, one BRM and one KARA card.
-   - A Death Knight hero card from ICECROWN shows as not craftable (Open W1-3).
+   - A Death Knight hero card from ICECROWN is craftable at the Legendary cost (owner answer W1-3).
 4. **Wild play with W1 cards.**
    - Build a Wild deck with W1 cards and play Wild Ranked.
    - Drag-play these with the mouse (client drop prediction, TESTING.md):

@@ -45,12 +45,12 @@ internal static partial class NativeUIProbe
             var main = (contents.Cards ?? new List<DeckCardData>()).Select(card => (CardIdOrNull(card.Def.Asset), card.Qty)).ToList();
             var side = (contents.SideboardCards ?? new List<SideBoardCardData>())
                 .Select(card => (CardIdOrNull(card.LinkedCardDbId), CardIdOrNull(card.Def.Asset), card.Qty)).ToList();
-            var plan = NativeDeckCodeImport.Plan(hero, __0.DeckName, null, main, side);
+            var plan = NativeDeckCodeImport.Plan(hero, __0.DeckName, null, main, side, __0.FormatType == FormatType.FT_WILD);
             pendingImport = new PendingImport { Plan = plan };
             importInFlight = true;
             LastImportStage = "planned";
             LastImportError = "";
-            log.LogInfo("NATIVE_DECK import planned hero=" + plan.Hero + " cards=" + plan.Cards.Count + " sideboards=" + plan.Sideboards.Count
+            log.LogInfo("NATIVE_DECK import planned hero=" + plan.Hero + " format=" + plan.Format + " cards=" + plan.Cards.Count + " sideboards=" + plan.Sideboards.Count
                 + " dropped=" + plan.Dropped + " code=" + plan.CodeCards);
             return true;
         }

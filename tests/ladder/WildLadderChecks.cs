@@ -26,6 +26,45 @@ internal static class WildLadderChecks
         return settled;
     }
 
+    // W0.9: the Wild ladder checks an unrated placement opponent as the Standard ladder does.
+    static void WildUnratedPlacement(string root)
+    {
+        string path = Path.Combine(root, "wild-unrated.xml");
+        using (var p = new LocalProfile(path))
+            for (int i = 0; i < 3; i++)
+            {
+                if (i == 0)
+                {
+                    // A rated first game against a world placement opponent starts the Wild placement rating.
+                    p.ArmWildQueue();
+                    LocalMatchRecord rated;
+                    try { rated = p.BeginLaunch("mage", "npc-arena-0001", p.History.Count, "npc.g.0001", "npc-arena-0001", 1300, null, null, _ => { },
+                        new LocalPlacementOpponent { NpcId = "npc.g.0001", DeckId = "npc-arena-0001", Rating = 1350 }); }
+                    finally { p.DisarmDebugScenario(); }
+                    p.Settle(rated.Id, "Won", 10, false);
+                    p.AcknowledgeRewardPresentation(rated.Id);
+                    continue;
+                }
+                p.ArmWildQueue();
+                LocalMatchRecord match;
+                try { match = p.Begin("mage", "priest", p.History.Count); }
+                finally { p.DisarmDebugScenario(); }
+                p.Settle(match.Id, i == 1 ? "Lost" : "Won", 10, false, new LocalRewardFacts { ActiveTurns = 3, PlayMilliseconds = 180000 });
+                p.AcknowledgeRewardPresentation(match.Id);
+            }
+        var data = Read(path);
+        var row = data.Matches.FirstOrDefault(m => m.Format == Wild && m.Ladder != null && m.PlacementOpponent != null && m.PlacementOpponent.NpcId == null);
+        Check(row != null, "fixture: a Wild placement match against an unrated opponent: "
+            + string.Join(",", data.Matches.Select(m => m.Format + ":" + (m.PlacementOpponent == null ? "-" : m.PlacementOpponent.NpcId ?? "unrated"))));
+        using (var p = new LocalProfile(path)) Check(p.RankedHistoryFor(Wild).Count == 3, "unrated Wild placement matches load");
+        row.PlacementOpponent.Rating += 100;
+        using (var file = File.Create(path)) new XmlSerializer(typeof(LocalProfileData)).Serialize(file, data);
+        string messages = "";
+        try { using var p = new LocalProfile(path); }
+        catch (Exception error) { for (var e = error; e != null; e = e.InnerException) messages += e.Message + " | "; }
+        Check(messages.Contains("Invalid unrated placement opponent."), "WildUnratedPlacement: a forged unrated rating is refused: " + messages);
+    }
+
     internal static void Run(string root)
     {
         // WildLadderSeparate: three Wild ranked wins move only the Wild stars.
@@ -105,6 +144,7 @@ internal static class WildLadderChecks
         }
         using (var p = new LocalProfile(tierPath))
             Check(p.PendingMilestoneCatchUp == null, "the catch-up never re-pays a tier the Wild ladder paid");
-        Console.WriteLine("PASS Wild ladder: WildLadderSeparate, WildCasualSeparate, QuestsCountWild, WildTierRewardOnce");
+        WildUnratedPlacement(root);
+        Console.WriteLine("PASS Wild ladder: WildLadderSeparate, WildCasualSeparate, QuestsCountWild, WildTierRewardOnce, WildUnratedPlacement");
     }
 }

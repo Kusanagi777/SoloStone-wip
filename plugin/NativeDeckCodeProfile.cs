@@ -6,8 +6,10 @@ public sealed partial class LocalProfile
 {
     // Deck-code import: a new personal deck with its cards, sideboards and name in ONE commit. It never grants a card
     // (unowned copies stay as missing slots) and never leaves an empty draft behind: a refused or failed commit changes nothing.
-    public LocalCustomDeck CreateDraftFromCode(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards)
+    // format: the code's deck format ("Wild" or "Standard"); null saves no format, as before W0.
+    public LocalCustomDeck CreateDraftFromCode(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, string format = null)
     {
+        ValidateDeckFormatChoice(format);
         var boards = (sideboards ?? Enumerable.Empty<LocalSideboard>()).Select(Copy).ToList();
         LocalDeck draft = LedgerDeck(name, hero, ids, boards, false);
         if (!LocalCardCatalog.WithinCopyLimits(draft.CardIds))
@@ -18,7 +20,7 @@ public sealed partial class LocalProfile
         long id = next.NextCustomDeckId;
         next.NextCustomDeckId = checked(id + 1);
         var created = new LocalCustomDeck { Id = id, SortOrder = id, Name = draft.Name, Hero = draft.Hero,
-            CardEntries = draft.CardIds.Select(card => new LocalDeckCard { Id = card }).ToList(), Sideboards = boards };
+            CardEntries = draft.CardIds.Select(card => new LocalDeckCard { Id = card }).ToList(), Sideboards = boards, Format = format };
         LocalCrafting.AssignOwnedPremiums(created, DeckOwnedCount(next, profileOptions.AllCosmetics), true); // best owned versions; no grants
         next.CustomDecks.Add(created);
         Commit(next);

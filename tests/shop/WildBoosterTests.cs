@@ -84,7 +84,7 @@ partial class NativeBundleHarness
                     NativeShopPurchase.Seed(NativeEntryValid, excluded.Add);
                     GameDbf.Booster.Missing.Clear(); GameDbf.Booster.NoStoreArt.Clear();
                     string what = pack.Id + (missingRecord ? " without booster record" : " without store art");
-                    check(excluded.SequenceEqual(new[] { "excluded " + pack.Id + ": booster " + booster + " store asset reference missing" }),
+                    check(excluded.SequenceEqual(new[] { "WILD_PACK " + pack.PackType + " not shown: " + pack.Id + ": booster " + booster + " store asset reference missing" }),
                         "ShopSkipsBrokenPack " + what + " excluded with its reason: " + string.Join("; ", excluded));
                     check(NativeShopPurchase.Products.Select(p => p.Id).SequenceEqual(all.Where(id => id != pack.Id)),
                         "ShopSkipsBrokenPack " + what + ": every other product still offered");

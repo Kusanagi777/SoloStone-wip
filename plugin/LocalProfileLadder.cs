@@ -334,6 +334,8 @@ public sealed partial class LocalProfile
             var placement = match.PlacementOpponent;
             if (placement != null && expected.PlacementGames >= LadderRules.PlacementLength)
                 throw new InvalidOperationException("Placement opponent outside placement.");
+            if (placement != null && placement.NpcId == null && (placement.Rating != placementRating || r.OpponentRating != r.RatingBefore))
+                throw new InvalidOperationException("Invalid unrated placement opponent.");
             var replay = LadderRules.Apply(ReceiptPosition(r, before: true), LadderRules.Outcome(match.Result), r.OpponentRating.Value,
                 GrindTiers.Find(match.GrindTier).Ladder, placementRating, placement?.Rating);
             if (replay.PlacementRatingAfter.HasValue != r.PlacementRatingAfter.HasValue

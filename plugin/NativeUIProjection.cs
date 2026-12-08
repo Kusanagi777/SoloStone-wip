@@ -955,7 +955,7 @@ internal static class NativeUIProjection
     private static bool ValidPackCardKey(string key)
     {
         var card = LocalPackCard.FromKey(key);
-        return (card.Premium == 0 || card.Premium == 1 || card.Premium == 3) && LocalProfile.KnownLedgerCard(card.Id);
+        return (card.Premium == 0 || card.Premium == 1 || card.Premium == 3) && LocalProfile.KnownSavedCard(card.Id);
     }
     internal static bool ShouldRefreshPremiumDecks(LocalProfile profile, string id, int premium) =>
         profile.ProgressionGrantedCount(id, premium) > 0;
@@ -1060,7 +1060,7 @@ internal static class NativeUIProjection
     {
         if (cards == null) throw new ArgumentNullException(nameof(cards));
         var items = cards.ToArray();
-        if (items.Any(card => card == null || card.Id == null || !LocalProfile.KnownLedgerCard(card.Id)
+        if (items.Any(card => card == null || card.Id == null || !LocalProfile.KnownSavedCard(card.Id)
             || (card.Premium != 0 && card.Premium != 1 && card.Premium != 3)
             || (card.DuplicateGold != 0 && (card.DuplicateGold != 10 || card.Premium != 0))))
             throw new InvalidOperationException("Invalid committed pack receipt.");

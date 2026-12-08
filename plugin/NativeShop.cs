@@ -99,7 +99,7 @@ internal sealed class NativeShopPurchase
                 map.Add(id, product);
                 offered.Add(product);
             }
-            catch (Exception error) { excluded?.Invoke("excluded " + product.Id + ": " + error.Message); }
+            catch (Exception error) { excluded?.Invoke(BoosterResolution.NotShownLine(product.Id, product.Kind == "Pack" ? product.PackType : null, error.Message)); }
         }
         catalogue = LocalShop.Default;
         productMap = map;
@@ -1058,6 +1058,8 @@ internal static class NativeShop
         Method(obj as Type ?? obj.GetType(), method).Invoke(obj is Type ? null : obj, args);
     private static void Trace(string message) => log?.LogInfo("[NativeShop] " + message);
     private static void Refuse(string reason) { if (reasons.Add(reason)) log?.LogWarning("[NativeShop] inert: " + reason); }
+    // One product seeding left out (BoosterResolution.NotShownLine): the shop stays up without that tile.
+    private static void NotShown(string line) { if (reasons.Add(line)) log?.LogWarning(line.StartsWith("WILD_PACK ", StringComparison.Ordinal) ? line : "[NativeShop] " + line); }
     private static void Fail(string step, Exception error)
     {
         failed = true; ready = false;
@@ -1939,7 +1941,7 @@ internal static class NativeShop
             products = __instance; seeded = false; NativeShopPurchase.CatalogueVersion++;
             ResolveWildBoosters();
             NativeShopDecks.Inject(Refuse);
-            NativeShopPurchase.Seed(NativeEntryValid, Refuse);
+            NativeShopPurchase.Seed(NativeEntryValid, NotShown);
             ((IDictionary)Read(products, "ProductMap")).Clear(); products.ProductCatalog.Clear(); products.ShopPlacementIds.Clear();
             var setProduct = Method(typeof(ProductDataService), "SetProduct");
             var refused = new HashSet<string>();
@@ -1959,7 +1961,7 @@ internal static class NativeShop
                     Refuse("excluded " + product.Id + ": " + (error.InnerException ?? error).Message);
                 }
             }
-            if (refused.Count != 0) NativeShopPurchase.Seed(p => !refused.Contains(p.Id) && NativeEntryValid(p), Refuse);
+            if (refused.Count != 0) NativeShopPurchase.Seed(p => !refused.Contains(p.Id) && NativeEntryValid(p), NotShown);
             var pages = products.CatalogNetworkPages;
             ((IDictionary)Read(pages, "m_pages")).Clear(); ((IDictionary)Read(pages, "m_placements")).Clear();
             // Commerce DTOs are runtime-only dependencies; constructing them does not enter the SDK.

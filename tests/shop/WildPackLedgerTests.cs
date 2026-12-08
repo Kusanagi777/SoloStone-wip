@@ -27,6 +27,7 @@ internal static class WildPackLedgerTests
         Check(fresh.PackCounters.Select(row => row.PackType).SequenceEqual(new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes)),
             "A fresh save has no Wild counters row");
         fresh.GoldBalance = 10000;
+        fresh.DustBalance = 1000;
         WelcomeGiftTests.OwnGrantOnly(fresh);
         Write(path, fresh);
 
@@ -64,8 +65,31 @@ internal static class WildPackLedgerTests
 
         // Opened again, with a resolved booster: all three open (the last as a pending native reveal) and reload there.
         Child("open", path);
+        ReclosedSetKeepsCards(path);
         Console.WriteLine("PASS Wild pack ledger checks");
     }
+
+    // OG closed again (C3) after the child opened its packs, crafted one of its cards and saved a Wild draft with it: the
+    // save still loads, the cards stay owned and shown, and the draft is kept. They are not Wild-legal while OG is closed.
+    static void ReclosedSetKeepsCards(string path)
+    {
+        var saved = Read(path);
+        var og = WildFormat.PackCards("OG").Select(card => card.Id).ToHashSet(StringComparer.Ordinal);
+        var ogRows = saved.Collection.Where(row => og.Contains(row.Id) && row.Count > 0).ToArray();
+        Check(ogRows.Length >= 5 && saved.Collection.Any(row => row.Id == CraftedOg && row.Count > 0), "ReclosedSetKeepsCards: the child owns OG cards and the crafted " + CraftedOg);
+        using (var p = new LocalProfile(path))
+        {
+            Check(ogRows.All(row => p.Collection.TryGetValue(row.Id, out int count) && count == row.Count), "ReclosedSetKeepsCards: OG cards stay owned");
+            var stacks = NativeUIProjection.CollectionStacks(p).Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
+            Check(ogRows.All(row => stacks.Contains(row.Id)), "ReclosedSetKeepsCards: OG cards are shown in the collection");
+            Check(p.CustomDecks.Any(deck => deck.Cards.Contains(CraftedOg)), "ReclosedSetKeepsCards: the Wild draft holding an OG card is kept");
+            Check(!LocalCardCatalog.IsWildLegal(Cards.FromId(CraftedOg)), "ReclosedSetKeepsCards: a closed set's card is not Wild-legal");
+            Check(p.PendingPacks.Single().PackType == "OG", "ReclosedSetKeepsCards: the pending OG reveal is kept");
+        }
+        Check(Refusal(() => { using var p = new LocalProfile(path); p.SelectCardBack(0); }) == null, "ReclosedSetKeepsCards: the save writes again");
+        Child("reopened", path);
+    }
+    const string CraftedOg = "OG_151";
 
     static void WildProductsOnlyWhenOpened()
     {
@@ -136,12 +160,23 @@ internal static class WildPackLedgerTests
                     var pack = p.OpenPack("OG");
                     Check(pack.PackType == "OG" && pack.Cards.Count == 5 && pack.Cards.All(card => pool.Contains(card.Id)), "child: an OG pack of OG cards");
                 }
+                int owned = p.Collection.TryGetValue(CraftedOg, out int had) ? had : 0;
+                var craft = new LocalCraftingLedger(p).CommitBatch(CraftedOg, CraftDirection.Craft, 1, owned);
+                Check(craft.Ok && p.Collection[CraftedOg] == owned + 1, "child: crafted " + CraftedOg + " while OG is opened");
+                var draft = p.CreateDraft("Wild OG", "HERO_08", LocalProfile.WildDeckFormat);
+                p.SaveDraft(draft.Id, draft.Name, draft.Hero, new[] { CraftedOg }, draft.SortOrder, format: LocalProfile.WildDeckFormat);
                 var pending = p.BeginNativePack("OG");
                 Check(pending.PackType == "OG" && Packs(p, "OG") == 0, "child: the third OG pack as a pending reveal");
             }
             using (var p = new LocalProfile(path))
                 Check(p.PendingPacks.Single().PackType == "OG" && p.PackCounters.Single(row => row.PackType == "OG").Counters.PacksOpened == 3,
                     "child: the opened packs survive a reload");
+        }
+        else if (step == "reopened")
+        {
+            using var p = new LocalProfile(path);
+            Check(p.Collection.TryGetValue(CraftedOg, out int count) && count > 0 && p.CustomDecks.Any(deck => deck.Cards.Contains(CraftedOg))
+                && LocalCardCatalog.IsWildLegal(Cards.FromId(CraftedOg)), "ReclosedSetKeepsCards: OG reopened, its cards are owned and Wild-legal again");
         }
         else throw new Exception("Unknown Wild pack child step " + step);
         Console.WriteLine("  Wild pack child " + step + " PASS");

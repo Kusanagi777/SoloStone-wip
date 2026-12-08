@@ -67,6 +67,10 @@ internal static class BoosterResolution
         "WILD_PACK " + entry.Set + " booster=" + (entry.Booster.HasValue ? entry.Booster.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")
         + " " + entry.Status;
 
+    // The log line for a product the shop leaves out while it stays up: a pack keeps the WILD_PACK prefix and its type.
+    internal static string NotShownLine(string productId, string packType, string reason) =>
+        (packType != null ? "WILD_PACK " + packType + " " : "") + "not shown: " + productId + ": " + reason;
+
     // A pack product the shop may offer needs its booster record and the record's store art (StorePrefab).
     internal static string StoreArtProblem(int boosterId, bool recordFound, string storePrefab) =>
         recordFound && !string.IsNullOrEmpty(storePrefab) ? null : "booster " + boosterId + " store asset reference missing";

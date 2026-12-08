@@ -1945,7 +1945,7 @@ public sealed partial class LocalProfile : IDisposable
     private static IEnumerable<LocalCustomDeck> VisibleDrafts(LocalProfileData profile)
     {
         return profile.CustomDecks.Where(deck => LocalDecks.PlayerHeroes.Contains(deck.Hero)
-            && deck.Cards.All(id => LedgerCardIndex.ContainsKey(id) || LocalDecks.IsCustomCard(id))
+            && deck.Cards.All(id => LedgerCardIndex.ContainsKey(id) || RetainedWildCard(id) || LocalDecks.IsCustomCard(id))
             && deck.Sideboards.SelectMany(row => row.Cards).All(id => LocalCardCatalog.InActiveMeta(SabberStoneCore.Model.Cards.FromId(id))))
             .OrderBy(deck => deck.SortOrder).ThenBy(deck => deck.Id).Take(MaximumCustomDecks);
     }
@@ -2390,7 +2390,7 @@ public sealed partial class LocalProfile : IDisposable
             throw new InvalidOperationException("Premium ownership requires V11.");
         if (version < 5 && profile.PendingRewardPresentationId != null)
             throw new InvalidOperationException("Unsupported local profile.");
-        var catalog = version >= 10 ? LedgerCardIndex : knownCards.ToDictionary(card => card.Id, StringComparer.Ordinal);
+        var catalog = version >= 10 ? SavedCardIndex : knownCards.ToDictionary(card => card.Id, StringComparer.Ordinal);
         var collection = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var entry in profile.Collection)
         {
