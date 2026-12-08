@@ -69,7 +69,7 @@ internal static class WildOwnershipChecks
         var added = setCards.Where(card => card.Rarity != Rarity.FREE).Select(card => card.Id).ToArray();
         var craftable = new HashSet<string>(LocalCrafting.CraftableCardIds, StringComparer.Ordinal);
         Check(added.All(craftable.Contains) && Sha256(craftable.Where(id => !setIds.Contains(id))) == CraftableSha256,
-            "OpenedSetOwnable: CraftableCardIds grew by exactly the two sets' non-FREE cards");
+            "OpenedSetOwnable: CraftableCardIds grew by exactly the two sets' cards of a rarity other than FREE");
         Check(Sha256(LocalShop.StandardCollectionCards.Select(card => card.Id)) == StandardCollectionSha256, "OpenedSetOwnable: Standard collection unchanged");
         foreach (var (id, craft) in new[] { ("OG_134", LocalCrafting.LegendaryCraft), ("FP1_001", LocalCrafting.CommonCraft) })
             Check(LocalCrafting.TryGetPrice(id, out int buy, out _) && buy == craft, "OpenedSetOwnable: " + id + " crafts at " + craft);
