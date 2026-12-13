@@ -60,15 +60,8 @@ internal static class PlayGame
     /// <paramref name="actionLimit"/> actions or when the engine rejects a task, with the last ten actions in the message, or when
     /// a side acts past the other side's open choice. Returns how many choices were answered off turn.
     /// </summary>
-    /// <summary>
-    /// The task as the action history prints it. The engine's PlayerTask.ToString has no case for an Old God activation
-    /// (ActivateOldGodTask) and throws; the history then names the task type and its card, so the harness does not fault on its own log.
-    /// </summary>
-    internal static string Text(PlayerTask task)
-    {
-        try { return task.ToString(); }
-        catch (ArgumentOutOfRangeException) { return $"[{task.PlayerTaskType}] {task.Source}[P{task.Controller?.PlayerId}]"; }
-    }
+    /// <summary>The task as the action history prints it (PlayerTask.ToString prints every task type, Old God activations included).</summary>
+    internal static string Text(PlayerTask task) => task.ToString();
 
     internal static int Loop(Game game, int turnCap, Func<PlayerTask> boss, Func<PlayerTask> player, Action afterBoss = null, int actionLimit = 1500)
     {

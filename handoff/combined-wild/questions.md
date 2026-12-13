@@ -161,7 +161,7 @@ Answers (2026-12-13, the owner asked for them to be answered): every decision st
 - **Q47 The harness's own crash on Old God activations.** Decision: the engine's `PlayerTask.ToString` throws for an
   `ActivateOldGodTask`. The exposure harness now prints that task itself and no longer faults on it, so no card is
   excluded for it. The engine bug is left to the Wild project; live play does not format tasks.
-  **Answer:** Stands for this work; the `PlayerTask.ToString` crash on `ActivateOldGodTask` is a small engine fix worth doing in the Wild project so the harness no longer works around it.
+  **Answer:** Fixed: `PlayerTask.ToString` prints an Old God activation as `[ACTIVATE_OLD_GOD] <card>[P<n>]` (pinned in `tests/engine-proof` B16), and the exposure harness's workaround is gone.
 - **Q48 Sweep by print, against the Wild format's pool.** Decision: the sweep plays every universe print that is not
   Standard, not in the legacy pool and not played in a `bp-wild*` record. It uses the Wild exposure harness as it is (the
   Wild pool, the set opened for that process), not the combined pool through the run setup that D6 describes; the

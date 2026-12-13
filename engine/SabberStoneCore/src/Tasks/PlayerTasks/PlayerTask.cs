@@ -104,6 +104,9 @@ namespace SabberStoneCore.Tasks.PlayerTasks
                 case PrepareCardTask prepare:
                     sb.Append($"[PREPARE_CARD] {prepare.Source}");
                     break;
+                case ActivateOldGodTask oldGod:
+                    sb.Append($"[ACTIVATE_OLD_GOD] {oldGod.Source}");
+                    break;
                 case ForgeCardTask forge:
                     sb.Append($"[FORGE_CARD] {forge.Source}");
                     break;
