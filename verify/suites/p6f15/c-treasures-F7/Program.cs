@@ -735,9 +735,10 @@ Check("T1 Case Study's Quest Rewards are the 9 Un'Goro rewards, every one script
     Play(g, horn);
     Check("T25 DALA_722: my board is filled with Annoy-o-Trons (Taunt, Divine Shield)",
         p1.BoardZone.IsFull && p1.BoardZone.GetAll().Count(m => m.Card.Id == "GVG_085") == 5 && p1.BoardZone.GetAll().Where(m => m.Card.Id == "GVG_085").All(m => m.HasTaunt && m.HasDivineShield));
-    var opts = p1.Options().OfType<PlayCardTask>().Where(o => o.Source.Card.Id == "DALA_722");
     var horn2 = ToHand(g, p1, "DALA_722"); Mana(p1, 10);
-    Check("T25 DALA_722: not playable with a full board", !p1.Options().OfType<PlayCardTask>().Any(o => o.Source == horn2));
+    var board = p1.BoardZone.GetAll().ToList();
+    Check("T25 DALA_722: playable with a full board (36393: no play requirement); the cast summons nothing",
+        p1.Options().OfType<PlayCardTask>().Any(o => o.Source == horn2) && Play(g, horn2) && p1.BoardZone.GetAll().SequenceEqual(board));
 }
 
 // ---------------------------------------------------------------- T26 DALA_723 Hyperblaster

@@ -15,13 +15,15 @@ internal static partial class DungeonRunAdmission
             Family = "boss-tombs-b-board-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable Tombs of Terror boss hero power whose whole effect is public board and hero state the engine resolves: "
                 + "Titan Ritual summons two 1/1 Mogu Cultists (ULDA_BOSS_19p), Beetle Stampede summons a Plated Beetle (ULDA_BOSS_25p), "
-                + "Gatling Wand deals 2 damage split among the enemy minions (ULDA_BOSS_26p), Pillaged Relics gives a chosen minion "
-                + "+1/+1, Divine Shield or Taunt at random (ULDA_BOSS_31p), Whispering Sentinel summons a 1/1 Wisp with Lifesteal "
+                + "Gatling Wand deals 2 damage split among the enemy minions (ULDA_BOSS_26p), Pillaged Relics gives a chosen friendly "
+                + "minion +1/+1, Divine Shield or Taunt at random (ULDA_BOSS_31p), Whispering Sentinel summons a 1/1 Wisp with Lifesteal "
                 + "(ULDA_BOSS_32p), Tomb Boomin' deals 4 damage split randomly between all characters (ULDA_BOSS_34p) and Vengeful "
-                + "Construct destroys a chosen minion with 2 or less Health and its neighbours (ULDA_BOSS_35p; a run shrine goes dormant "
-                + "as from any destroy). Every random pick uses the game RNG; a dormant run shrine is never touched. A power that would "
-                + "do nothing is not offered, by a condition that reads only the public boards; no hidden zone is read (c-enc-20 "
-                + "sections A, G, H, M, N, P, Q; the enc20 bosspilot modes)",
+                + "Construct destroys a chosen minion with 2 or less Health and its neighbours (ULDA_BOSS_35p; any minion may be chosen, "
+                + "one with more Health is left as it is; a run shrine goes dormant as from any destroy). Every random pick uses the "
+                + "game RNG; a dormant run shrine is never touched. Each is legal exactly as retail's play requirements have it "
+                + "(HearthstoneJSON 36393), also where it would do nothing; the boss's AI does not press or aim it then "
+                + "(DungeonRunEncounters.BossWouldUse), by a condition that reads only the public boards; no hidden zone is read "
+                + "(c-enc-20 sections A, G, H, M, N, P, Q; the enc20 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_19p", "ULDA_BOSS_25p", "ULDA_BOSS_26p", "ULDA_BOSS_31p", "ULDA_BOSS_32p", "ULDA_BOSS_34p", "ULDA_BOSS_35p" },
         },
         new AdmissionRule
@@ -45,8 +47,8 @@ internal static partial class DungeonRunAdmission
             Family = "boss-tombs-b-own-hand-power", Admit = AdmitScope.Boss, Lift = NoneBossPower,
             Reason = "a clickable Tombs of Terror boss hero power that writes the boss's own hand, which the boss knows exactly and the run "
                 + "player sees as a count: Hatching Time reduces the Cost of the Beasts in the boss's hand by (1) (ULDA_BOSS_23p) and "
-                + "Corrupted Oasis adds two 2/2 Treants to it (ULDA_BOSS_24p). Offered while the boss holds a Beast or has room; the "
-                + "run player's hidden zones are neither read nor written (c-enc-20 sections E, F; the enc20 bosspilot modes)",
+                + "Corrupted Oasis adds two 2/2 Treants to it (ULDA_BOSS_24p). Corrupted Oasis needs hand room (36393); Hatching Time has "
+                + "no requirement and the boss's AI presses it only while it holds a Beast; the run player's hidden zones are neither read nor written (c-enc-20 sections E, F; the enc20 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_23p", "ULDA_BOSS_24p" },
         },
         new AdmissionRule
@@ -57,7 +59,8 @@ internal static partial class DungeonRunAdmission
                 + "the run player sees copied; Mighty Windstorm, which also reads it, is cast by rule: boss-tombs-b-rule-cast). In the "
                 + "boss's fair-view projection the run player's hand holds masked cards, so there the power uses only cards the boss "
                 + "already saw go into that hand: the search never reads the hidden hand, and the real pick is a random event it "
-                + "re-plans after. Offered by public counts and the boss's own hand only (c-enc-20 section I; the enc20 bosspilot modes)",
+                + "re-plans after. Legal always (36393: no requirement); the boss's AI presses it by public counts and its own hand only "
+                + "(c-enc-20 section I; the enc20 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_27p" },
         },
         new AdmissionRule
@@ -66,8 +69,9 @@ internal static partial class DungeonRunAdmission
             Reason = "Kasa Softspeaker's Madness Incarnate, \"Gain +1 Attack this turn and attack 3 different random enemy minions\": "
                 + "the boss's hero gets +1 Attack this turn (ULDA_BOSS_36e), then attacks up to three different random enemy minions "
                 + "(no Stealth, no Immune) one after another as forced attacks, with their triggers, damage and the hero's weapon "
-                + "Durability; it stops when a hero dies. The game RNG picks; public board state only, offered while there is such a "
-                + "minion (c-enc-20 section R; the enc20 bosspilot modes)",
+                + "Durability; it stops when a hero dies. The game RNG picks; public board state only. Legal while the run player "
+                + "controls a minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted by the engine); the boss's AI presses it "
+                + "only while there is a minion it can attack (c-enc-20 section R; the enc20 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_36p" },
         },
         new AdmissionRule

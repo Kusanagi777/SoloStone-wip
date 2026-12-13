@@ -153,8 +153,8 @@ B.append(boss(65, "thrud", "Thrud", "Thrud", 1, "2", "tempo", [
     notes=[("power", "Ogre-Sized Thief (3) takes a random card of the run player's deck (game RNG) into the boss's hand: the deck-steal "
                      "rule of the boss shrine TRLA_186 (DungeonRunShrines.TakeFromDeck: a deck exit and a transfer whose definition "
                      "only the new owner sees). The boss learns exactly the card it took and nothing else; the run player sees a card "
-                     "leave its deck. A full hand burns it. Offered while the run player's deck, whose count is public, holds a "
-                     "card.")]))
+                     "leave its deck. A full hand burns it. It is legal as retail has it (HearthstoneJSON 36393: no play "
+                     "requirement); the boss's AI presses it while the run player's deck, whose count is public, holds a card.")]))
 B.append(boss(66, "siamat", "Siamat", "Siamat_(boss)", 1, "4", "midrange", [
     ("Polymorph", 2), ("Benevolent Djinn", 2), ("Lightning Bolt", 2), ("Crackle", 2), ("Menacing Nimbus", 2), ("Sandstorm Elemental", 2),
     ("Bog Slosher", 2), ("Electra Stormsurge", 1), ("Far Sight", 1), ("Lightning Storm", 2), ("Unbound Elemental", 2), ("Thunderhead", 2),
@@ -174,8 +174,9 @@ B.append(boss(68, "wasp", "Weaponized Wasp", "Weaponized_Wasp_(boss)", 1, "1", "
     fill_note="The Heroic table's Desert Hare is not scripted yet, so the ten possible cards, their second copies and the Heroic "
               "cards reach 28: Bloodfen Raptor (a Beast, which \"Upgraded\" Fauna counts) fills the last two slots.",
     notes=[("power", "\"Upgraded\" Fauna (2) deals N damage to an enemy minion, N the number of Beasts on the boss's board (\"1 damage ... "
-                     "for each Beast you control\": one hit, the hero power damage rules applied once). Offered while the boss "
-                     "controls a Beast (a dormant or permanent one does not count).")]))
+                     'for each Beast you control": one hit, the hero power damage rules applied once). Retail requires an enemy'
+                     " minion target (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1); the boss's AI presses it only while "
+                     "it controls a Beast (a dormant or permanent one does not count).")]))
 B.append(boss(69, "isiset", "Isiset", "Isiset_(boss)", 4, "4", "control", [
     ("Babbling Book", 2), ("Mirror Image", 1), ("Ray of Frost", 2), ("Arcane Flakmage", 2), ("Astral Rift", 2), ("Frostbolt", 2), ("Icicle", 1),
     ("Primordial Glyph", 2), ("Pyros", 1), ("Unstable Portal", 2), ("Arcane Intellect", 1), ("Counterspell", 1), ("Dune Sculptor", 2),
@@ -192,7 +193,8 @@ B.append(boss(70, "rajh", "Rajh", "Rajh_(boss)", 4, "4", "tempo", [
     ("Vaporize", 2), ("Scorch", 2), ("Cabalist's Tome", 1), ("Ethereal Conjurer", 2)],
     cards_=["ULDA_BOSS_70e"],
     notes=[("power", "Lord of the Sun (1): the boss has Spell Damage +3 this turn (enchantment ULDA_BOSS_70e on its hero, removed at the "
-                     "end of the turn). Offered while the boss's hand holds a spell (its own hand). The Heroic version (ULDA_BOSS_70px, "
+                     "end of the turn). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's "
+                     "AI presses it while the boss's hand holds a spell (its own hand). The Heroic version (ULDA_BOSS_70px, "
                      "auto-cast at 0) is not used.")]))
 B.append(boss(71, "ammunae", "Ammunae", "Ammunae_(boss)", 4, "4", "control", [
     ("Biology Project", 1), ("Forbidden Ancient", 2), ("Naturalize", 2), ("Wrath", 2), ("BEEEES!!!", 2), ("Lifeweaver", 2),
@@ -200,7 +202,8 @@ B.append(boss(71, "ammunae", "Ammunae", "Ammunae_(boss)", 4, "4", "control", [
     ("Ancient of Lore", 1), ("Ancient of War", 2), ("Malorne", 1), ("Ironbark Protector", 2), ("Lucentbark", 1), ("Colossus of the Moon", 1)],
     replacements={"Wrath": "Living Roots"},
     why="Wrath by Living Roots (a cheap Choose One damage spell of the Druid's).",
-    notes=[("power", "Lord of Life (2) restores a damaged minion's Health to full (any minion; the healing rules of a hero power "
+    notes=[("power", "Lord of Life (2) restores a minion's Health to full (any minion, as retail has it, HearthstoneJSON 36393,"
+                     " an undamaged one too; the boss's AI aims it only at a damaged one; the healing rules of a hero power "
                      "apply).")]))
 B.append(boss(72, "setesh", "Setesh", "Setesh_(boss)", 4, "4", "control", [
     ("Embalming Ritual", 2), ("Grandmummy", 2), ("Shadow Ascendant", 2), ("Shadow Word: Death", 2), ("Spirit Lash", 2), ("Mirage Caller", 2),
@@ -227,7 +230,9 @@ B.append(boss(74, "barim", "High Prophet Barim", "High_Prophet_Barim", 1, "3", "
     why="Desperate Measures by Power Word: Shield (a 1-Cost spell; Desperate Measures casts random Paladin Secrets, which this row "
         "does not generate for the boss).",
     notes=[("power", "Burst of Light (3): 1 damage to each enemy minion (the hero power damage rules apply), with Lifesteal (the power's "
-                     "client tag): the boss's hero is healed by the damage dealt. Offered while the run player controls a minion.")]))
+                     "client tag): the boss's hero is healed by the damage dealt. Retail requires an enemy minion "
+                     "(HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted); the boss's AI presses it "
+                     "while the run player controls a minion it can hit.")]))
 B.append(boss(75, "avozu", "Avozu", "Avozu", 1, "4", "midrange", [
     ("Feign Death", 2), ("Kindly Grandmother", 2), ("Desert Spear", 2), ("Hunter's Pack", 2), ("Kill Command", 2), ("Exploding Bloatbat", 2),
     ("Houndmaster Shaw", 1), ("Infested Wolf", 2), ("Savannah Highmane", 2), ("Swarm of Locusts", 2), ("Unleash the Beast", 2),
@@ -246,8 +251,10 @@ B.append(boss(76, "tarkus", "Tarkus", "Tarkus", 1, "2", "midrange", [
     heroic=[("Righteous Protector", 2), ("Rebuke", 2), ("Subdue", 2), ("Muster for Battle", 2), ("Keeper of Uldaman", 2), ("Quartermaster", 2),
             ("Righteousness", 1), ("Stand Against Darkness", 2), ("Level Up!", 1), ("Pharaoh's Blessing", 1), ("Sunkeeper Tarim", 1),
             ("Vinecleaver", 2), ("Silver Sword", 1), ("Knife Juggler", 2), ("Silver Hand Regent", 2)],
-    notes=[("power", "Noble Champion (4) deals damage to a random enemy minion (game RNG) equal to that minion's Attack (the hero power "
-                     "damage rules apply). Offered while the run player controls a minion.")]))
+    notes=[("power", "Noble Champion (4) deals damage to a random enemy minion (game RNG) equal to that minion's Attack (the "
+                     "hero power damage rules apply). Retail requires an enemy minion (HearthstoneJSON 36393: "
+                     "REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted); the boss's AI presses it while the run player "
+                     "controls a minion it can hit.")]))
 B.append(boss(77, "gorebite", "Gorebite", "Gorebite", 2, "1", "aggro", [
     "Pounce", "Claw", "Savagery", "Predatory Instincts", "Ixlid, Fungal Lord", "Swamp Leech", "Acidic Swamp Ooze", "River Crocolisk",
     "Ironbeak Owl", "Scaleworm"],
@@ -257,8 +264,8 @@ B.append(boss(77, "gorebite", "Gorebite", "Gorebite", 2, "1", "aggro", [
     level_note="Gorebite's page gives a table of possible cards without a \"Total cards\" column; its Normal side lists ten cards, "
                "the shape of a \"10; 15\" table, so the row takes that band (levels 1-2).",
     notes=[("power", "Snapping Jaw (2): the boss's hero gets +N Attack this turn, N its Attack when the power is used (\"double your "
-                     "hero's attack\"; enchantment ULDA_BOSS_77e, removed at the end of the turn). Offered while the boss's hero has "
-                     "Attack.")]))
+                     "hero's attack\"; enchantment ULDA_BOSS_77e, removed at the end of the turn). It is legal as retail has it "
+                     "(HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the boss's hero has Attack.")]))
 B.append(boss(78, "octosari", "Octosari", "Octosari_(boss)", 1, "3", "midrange", [
     ("Acornbearer", 2), ("Claw", 2), ("Living Roots", 2), ("Landscaping", 2), ("BEEEES!!!", 2), ("Bite", 2), ("Poison Seeds", 2),
     ("Soul of the Forest", 2), ("Force of Nature", 2), ("Living Mana", 2), ("The Forest's Aid", 2), ("Cenarius", 1), ("Mulchmuncher", 2),

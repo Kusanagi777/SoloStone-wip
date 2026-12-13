@@ -128,9 +128,9 @@ static partial class Program
         // The window: a firewall refusal offers Fix firewall.
         var model=new LauncherModel();
         string host=Source("WindowsHost.cs");
-        var message=Regex.Match(host,@"case Health\.ExitFirewallRefused: return ""([^""]+)""").Groups[1].Value;
-        model.LaunchEnded(1,message);
-        Check(message.Length>0 && model.FirewallProblem,"a firewall refusal leads to the Fix firewall button");
+        Check(host.Contains("case Health.ExitFirewallRefused: return FirewallRefused(record);") && host.Contains("return Messages.FirewallRefused("),"exit 47 is worded by Messages.FirewallRefused");
+        model.LaunchEnded(1,Messages.FirewallRefused(null));
+        Check(model.FirewallProblem,"a firewall refusal leads to the Fix firewall button");
         model=new LauncherModel(); model.LaunchEnded(1,Regex.Match(host,@"case 42: return ""([^""]+)""").Groups[1].Value);
         Check(!model.FirewallProblem,"a hook failure does not");
 #endif
@@ -169,7 +169,11 @@ static partial class Program
         // The real release binaries, when built in-tree. Build them first; the gate commands do.
         string launcher=FindOut("out","app","SoloStone.exe"), plugin=FindOut("out","plugin-release","bin","OfflineProbe","debug","SoloStone.Plugin.dll");
         if(launcher==null) Skip("release launcher scan: installer/out/app is not built");
-        else Check(ReleaseScan.Found(File.ReadAllBytes(launcher),ReleaseScan.LauncherTokens()).Length==0,"the built release launcher has no lab path or hook: "+string.Join(",",ReleaseScan.Found(File.ReadAllBytes(launcher),ReleaseScan.LauncherTokens())));
+        else {
+            // A build.ps1 -DevUpdate launcher carries only the developer update command beyond a release (check-release refuses it).
+            var tokens=Environment.GetEnvironmentVariable("SOLOSTONE_DEV_BUILD")=="1"?ReleaseScan.LauncherTokens().Except(ReleaseScan.DevUpdateTokens()).ToArray():ReleaseScan.LauncherTokens();
+            Check(ReleaseScan.Found(File.ReadAllBytes(launcher),tokens).Length==0,"the built release launcher has no lab path or hook: "+string.Join(",",ReleaseScan.Found(File.ReadAllBytes(launcher),tokens)));
+        }
         if(plugin==null) Skip("release plugin scan: installer/out/plugin-release is not built");
         else Check(ReleaseScan.Found(File.ReadAllBytes(plugin),ReleaseScan.PluginTokens()).Length==0,"the built Installer release plugin has no listener, flag file or lab path: "+string.Join(",",ReleaseScan.Found(File.ReadAllBytes(plugin),ReleaseScan.PluginTokens())));
         string test=PluginSource("NativeTestControl.cs"), protocol=PluginSource("TestControlProtocol.cs");
@@ -195,6 +199,12 @@ static partial class Program
         Check(ReleaseScan.PayloadProblem(hooked,reference,false).Contains("test hooks"),"a release launcher with hooks is refused");
         Check(ReleaseScan.PayloadProblem(hooked,reference,true)==null,"a hook build passes with --hook-build");
         Check(ReleaseScan.PayloadProblem(app,reference,true).Contains("should carry"),"a hook build without hooks is refused");
+        // The developer update command (-DevUpdate): only a launcher checked as a developer build may carry it, and such a build must.
+        string developer=Path.Combine(temp,"scan-developer"); CopyFixture(app,developer); File.WriteAllText(Path.Combine(developer,"SoloStone.exe"),"usage: "+string.Concat("dev","-update")+" <folder>");
+        Check(ReleaseScan.PayloadProblem(developer,reference,false).Contains("can never be published"),"a release launcher with the developer update is refused");
+        Check(ReleaseScan.PayloadProblem(developer,reference,true).Contains("can never be published"),"so is a hook build that was not built as a developer build");
+        Check(ReleaseScan.PayloadProblem(developer,reference,false,true)==null,"a developer build passes as one: "+ReleaseScan.PayloadProblem(developer,reference,false,true));
+        Check(ReleaseScan.PayloadProblem(app,reference,false,true).Contains("should carry"),"a developer build without the command is refused");
         string listening=Path.Combine(temp,"scan-listening"); CopyFixture(app,listening); File.WriteAllText(Path.Combine(listening,"payload","BepInEx","plugins","SoloStone.Plugin.dll"),"TcpListener");
         Check(ReleaseScan.PayloadProblem(listening,reference,false).Contains("release plugin"),"a release plugin with the listener is refused");
         string build=Source("build.ps1");

@@ -1,0 +1,138 @@
+PASS RU1.1 identity  (ULDUM/513/5/1197/178)
+PASS RU1.1b heroic mode
+PASS RU1.1c save keys
+PASS RU1.2 four explorers  (MAGE,PALADIN,DRUID,HUNTER)
+PASS RU1.2 MAGE  (MAGE,ROGUE/81/98/99)
+PASS RU1.2 PALADIN  (PALADIN,SHAMAN/82/82/83)
+PASS RU1.2 DRUID  (DRUID,PRIEST/83/86/87)
+PASS RU1.2 HUNTER  (HUNTER,WARRIOR/84/96/97)
+PASS RU1.3 MAGE decks  (2605,2606,2607,2615 tombs_reno_random)
+PASS RU1.3 PALADIN decks  (2608,2609,2610,2616 tombs_finley_random)
+PASS RU1.3 DRUID decks  (2564,2565,2566,2614 tombs_elise_random)
+PASS RU1.3 HUNTER decks  (2611,2612,2613,2617 tombs_brann_random)
+PASS RU1.4 MAGE signatures  (ULDA_203,ULDA_201,ULDA_204,ULDA_016,ULDA_206,ULDA_207)
+PASS RU1.4b MAGE powers
+PASS RU1.4 PALADIN signatures  (ULDA_502,ULDA_501,ULDA_505,ULDA_015,ULDA_507,ULDA_010)
+PASS RU1.4b PALADIN powers
+PASS RU1.4 DRUID signatures  (ULDA_303,ULDA_305,ULDA_003,ULDA_017,ULDA_302,ULDA_304)
+PASS RU1.4b DRUID powers
+PASS RU1.4 HUNTER signatures  (ULDA_401,ULDA_402,ULDA_404,ULDA_018,ULDA_002,ULDA_405)
+PASS RU1.4b HUNTER powers
+PASS RU1.4c upgrade subkeys 490-493 once each
+PASS RU1.5 chapters  (1992,2246,2247,2248,2249)
+PASS RU1.5b twists  (ULDA_801,ULDA_802,ULDA_804,ULDA_803,ULDA_801)
+PASS RU1.5c Jythiros in III/5 and III/6  (ulda_02_zafarr,ulda_05_glack,ulda_58_jythiros,ulda_20_kham,ulda_44_trap_room / ulda_02_zafarr,ulda_58_jythiros,ulda_20_kham,ulda_06_chu,ulda_44_trap_room)
+PASS RU1.5d Chapter V
+PASS RU1.5e 78 level bosses (Jythiros included) appear once or more  (78/134)
+PASS RU1.6 health
+PASS RU1.6b rounds
+PASS RU1.6c picks  (1passive,3treasure,5passive,7treasure)
+PASS RU1.6d pools  (2)
+PASS RU1.6e tie
+PASS RU1.7 78 level decks  (78)
+PASS RU1.7b irregular lists
+PASS RU1.7c phase lists  (29/31/27/29)
+PASS RU1.7d belowLevelRemove from NOTE lines  (ulda_02_zafarr:5,ulda_04_nash:5,ulda_08_sinkhole:5,ulda_11_robold:5,ulda_12_pyramad:5,ulda_14_sirinell:5,ulda_16_battrund:5,ulda_17_ichabod:5,ulda_18_twizzleflux:5,ulda_19_sothis:5,ulda_20_kham:5,ulda_24_palm_tree:5,ulda_33_ruby:5,ulda_36_kasa:5,ulda_42_rhogi:5,ulda_44_trap_room:5,ulda_45_belloc:5,ulda_46_wildtooth:5,ulda_47_jar:5,ulda_48_ilza:5,ulda_50_barkeye:5,ulda_51_kasmut:5,ulda_54_janak:5,ulda_57_winged_guardian:5,ulda_58_jythiros:5,ulda_59_dire_bat:5,ulda_62_oasis:5,ulda_63_vessina:5,ulda_65_thrud:5,ulda_74_barim:5,ulda_78_octosari:5)
+PASS RU1.7e Tekahn  (0,40,40)
+PASS RU1.7f Toomba holds VanCleef and Kragg  (KAR_069,TRL_071,ULD_328)
+PASS RU1.7g Terraviss Heroic 15
+PASS RU1.8 32 boss powers  (32)
+PASS RU1.8b px powers
+PASS RU1.8c Plague Lord px on phases  (6)
+PASS RU1.9 ulda_37_xatma extras  (0,3,3)
+PASS RU1.9 ulda_38_kzrath extras  (0,3,3)
+PASS RU1.9 ulda_39_vesh extras  (0,5,5)
+PASS RU1.9 ulda_40_icarax extras  (0,3,3)
+PASS RU1.9b Plague Lords
+PASS RU1.9c anomaly
+PASS RU1.9d tavern  (23)
+PASS RU1.9e tavern cards  (0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,2,2)
+PASS RU1.9f counters
+PASS RU1.10 open questions
+PASS RU1.10c open paths
+PASS RU1.10e answered values (third batch): bossHealth 1:10 .. 7:70 Normal and Heroic, VIP Gold 6 / 7, Gorebite Normal level 3 19  (1:10,2:20,3:30,4:40,5:50,6:60,7:70 / 1:10,2:20,3:30,4:40,5:50,6:60,7:70; VIP 6,7)
+PASS RU1.10d answered values  (88 buckets; 22,22,22,22)
+PASS RU1.10b open filled
+PASS RU1.11 rewards
+PASS RU1.11b provisional  (0)
+PASS RU1.12 no validator error  (0: )
+PASS RU1.13a unknown encounter
+PASS RU1.13b held boss also in a level
+PASS RU1.13c open value with a value
+PASS RU1.13d loot-v1.json validates as before  (0)
+PASS RU1.13d gil-v1.json validates as before  (0)
+PASS RU1.13d trl-v1.json validates as before  (0)
+PASS RU1.13d dal-v1.json validates as before  (0)
+PASS RU2.1 Validate (clientKnows _ => true) reports no error: the 38 px powers scripted, the refused list cards and powers lifted  (0: )
+PASS RU2.2 every admission lift but A5's power-override lift is a boss lift, sourced to the owner's ruling of 2026-12-04, used by the boss content and needed (exactly the cards the combined mode's table refuses for a boss)  (unused ; refused without lifts BOT_402,DALA_705,DALA_712,DAL_141,GILA_826,GILA_854,GIL_840,LOOT_217,TRL_409,TRL_500,ULDA_036,ULDA_043,ULDA_113,ULDA_403,ULDA_407,ULDA_BOSS_44px,ULD_003,ULD_429,UNG_011; lifted BOT_402,DAL_141,DALA_705,DALA_712,GIL_840,GILA_826,GILA_854,LOOT_217,TRL_409,TRL_500,ULD_003,ULD_429,ULDA_036,ULDA_043,ULDA_113,ULDA_403,ULDA_407,ULDA_BOSS_44px,UNG_011)
+PASS RU2.3 data/dungeon-run/*.json, loot-v1.json, gil-v1.json, trl-v1.json and dal-v1.json are the branch base's bytes (SHA-256)
+PASS RU3.1 every boss at every level it appears in, both modes, seeds 1-200: a list is whole but at its ListLevel - 1 (5 fewer), a pool draws its mode's size, no card above its count or outside the mode's list, the same seed gives the same deck  (204 list and 64 pool draws; )
+PASS RU3.2 over seeds 1-200 every card of each pool appears
+PASS RU3.3 the Q4 pools (owner 2026-12-07: the level's size, O16 copies): Skarik and the Murlocs 10 / 15 at levels 1 / 2, Gorebite 15 at level 2 and Heroic 20 at level 3; his Normal level 3 draws 19 (the copy rule wins, third batch); no level is blocked  (10,10,15,15,10,10,15,15,15,15,19,20; blocked )
+PASS RU3.3b Jythiros (owner Q14): his 30 singles in each mode at level 6, 25 at level 5 (the wiki's "missing 5 random cards")  (25/30)
+PASS RU3.4 Zafarr is 25 cards at level 5 and 30 at level 6; Toomba's irregular 32 is whole; Terraviss draws 15 at level 2 and 20 at level 3 in Normal, 15 at both in Heroic  (Zafarr 25/30, Toomba 32, Terraviss 15/20 Heroic 15/15)
+PASS RU3.5 each phase list is whole (phase 1's lists are the level deck's own)  (30 phase lists; )
+PASS RU4.1 NewTombsRun per explorer, chapter, deck, power and signature: hero, power, the deck's cards in order as Starter, the signature last; the Random deck is the generator's 10 Druid, Priest and neutral cards (the same seed the same deck), not Blocked "Q6"; an unknown deck, power or signature throws  (; random TRL_341,BOT_434,ICC_051,CS1_130,TRL_258,ULD_724,TRL_569,CFM_095,UNG_010,CATA_556,ULDA_303/)
+PASS RU4.2 seeds 1-500: 8 distinct bosses, each from its round's level; every pool boss drawn in its level, Jythiros in III/5 and III/6; Chapter V is Tekahn alone  (; never )
+PASS RU4.3 HeroHealth runs 15, 20 .. 50  (15,20,25,30,35,40,45,50)
+PASS RU4.4 a regular boss's plan Health is 10 x its round in both modes (chapter II, seeds 1-40); A Beautiful Oasis at level 5 has 50, not its printed 30; an open table blocks "Q1"  (; Oasis 50)
+PASS RU4.5 a Heroic plan has the boss's px power, the Heroic list and the Heroic table  (ulda_15_herring round 1)
+PASS RU4.6 a Plague Lord plan at 300 / 250 / 150 / 60 starts at form 0 / 0 / 1 / 2 with that Health, the phase's hero, power and deck; phase lists and extras by mode, HoldOnSet
+PASS RU4.7 a Heroic Plague Lord is not blocked and starts at 300 (owner Q3); the Normal one is not blocked  (//300)
+PASS RU4.8 NoTurnLimit on Plague Lord and finale plans only
+PASS RU4.9 PlagueBank 20 reaches the plan as the boss's carried damage  (20)
+PASS RU4.10 GlobalRules is [twist] or [twist, anomaly]; Chapter V refuses an anomaly and its plan has no rule  (ULDA_801 | ULDA_802,ULDA_721 | )
+PASS RU4.11 NoCoin on boss, Plague Lord and finale plans
+PASS RU4.12 a Hearthstone escape in round 4 removes its slot, replaces round 4's boss with another level-4 boss not in the run, keeps the wins and opens a tavern visit (the deal drawn, owner Q7: 4 cards, 4 of Bob's minions; not blocked)  (ulda_53_maru -> ulda_18_twizzleflux; deck 12 -> 11; )
+PASS RU4.13 a store round trip keeps Signature, Starter, NextFight, PlagueBank and PlagueLordHealth; a LOOT, GIL, TRL or DAL run's XML has none of them
+PASS RU5.1 the relay holds each explorer x its unlocked powers (free: one each), Health 50, deck = its 30 relay cards + its unlocked signatures; RelayChoice; the player starts as the first explorer  (free 4; full 12; bad )
+PASS RU5.2 Tekahn's forms carry the Normal lists and DrawTo 9; 300 Health at phase 1, form start 0, no turn limit  (forms 3 Health 300)
+PASS RU5.1b with the first pick made in the match the player is ULDA_Explorers with RelayChooseFirst
+PASS RU5.3 the Heroic finale plays Tekahn's Normal phase powers, 67p1 and 67p2 at cost 0 and 67p3 (owner Q15), starting at 67p1 at 0; not blocked; the Normal finale keeps the cards' costs  (ULDA_BOSS_67p1@0,ULDA_BOSS_67p2@0,ULDA_BOSS_67p3@- | ULDA_BOSS_67p1@-,ULDA_BOSS_67p2@-,ULDA_BOSS_67p3@- | ULDA_BOSS_67p1@0)
+PASS RU5.4 a lost finale ends the run, stores no Health (and reports none); the next finale starts at 300
+PASS RU5.5 the Hearthstone is never in a relay deck or the player's deck
+PASS RU5.6 a store round trip at the finale's pre-match rebuilds the same plan
+PASS RU6.1 Q9: after win 1 the passive offer, then 3 bundles of 3 cards from 3 distinct Druid/Priest buckets; not blocked  (Picks//ULDA_Elise_17,ULDA_Elise_08,ULDA_Elise_19)
+PASS RU6.1b passives after 1 and 5, treasures after 3 and 7, nothing after 2, 4 and 6  (1:passive,3:treasure,5:passive,7:treasure)
+PASS RU6.2 three distinct unowned options each
+PASS RU6.3 a tavern visit opens after wins 3 and 5, not blocked; Gold 2 then 3, boards 4/4, StarterSlots, PowerOptions without the current power, House Special -1 (not dealt without VIP), the Discover pools  (3:-:2:4/4:-1:starter:powers:any-class-weapon,minion,minion-any,spell | 5:-:3:4/4:-1:starter:powers:any-class-weapon,minion,minion-any,spell)
+PASS RU6.4 [remove@0, enchant ULDA_019e on every other Starter slot] leaves ULDA_019e on the 9 remaining starter slots only  (; starter 0,1,2,3,4,5,6,7,8; mods 0,1,2,3,4,5,6,7,8)
+PASS RU6.5 replace-deck:2 after enchant@3:DALA_908e keeps the passive and twist slots, then the Bombastic Deck 2's cards, with no mod and no starter slot  (; ULDA_103,ULDA_801,KARA_00_07,KARA_00_07.. 32 mods 0)
+PASS RU6.6 next-fight 4/2 reaches the next boss plan; a tie retry keeps it; the following fight has none  (4/4/True)
+PASS RU6.7 a power edit changes the run's power and the next plan's  (ULDA_Elise_HP2)
+PASS RU6.8 a store round trip keeps NextFight and Starter  (0,1,2,3,4,5,6,7,8)
+PASS RU6.8b Study Break's [add:CS2_029, opening@added] is applied: the added spell starts in hand  (; opening 11)
+PASS RU6.9 a Plague Lord loss at 120 reports HealthLeft 120 (a concede 80), a win reports a win and ends the run as won, a tie reports nothing
+PASS RU6.11 the hand: 4 distinct tavern cards (VIP: 9, its three cards dealable too), each with something to act on (no deck-spell card without a spell, no friendly-minion card without a minion); the same seed the same visit  (; VIP cards seen ULDA_024,ULDA_504,ULDA_607)
+PASS RU6.12 Bob's minions: 4 distinct (VIP 7) from the explorer's two classes' draftable minions (Druid and Priest both drawn)  (DRUID,NEUTRAL,PRIEST)
+PASS RU6.13 the player's minions: 4 distinct deck slots holding a minion (VIP 7; fewer: all)
+PASS RU6.14 Gold 2 at the first visit and 3 at the second; a VIP visit is not blocked, its Gold 6 at the first and 7 at the second, boards 7/7; an open VIP Gold blocks it ("Q7")  (6/7 7/7)
+PASS RU6.15 End Turn or a concede ends the visit: no visit, the visit recorded, wins 3, the run in pre-match for the next boss  (PreMatch/PreMatch)
+PASS RU6.16 House Special's deck is drawn only when dealt, each of the 4 decks over the seeds, and reaches the plan; a store round trip keeps the visit (no HouseSpecialDeck attribute when none)  (92 dealt; decks 0,1,2,3)
+PASS RU7.1 the first Vesh fight stages 300 (Normal)
+PASS RU7.2 a loss at 150 stores 150 and the next staging (and plan: form start 1) gives 150; a tie leaves 150; a win gives 300 again  (150/150/300)
+PASS RU7.3 per chapter: Vesh's stored 40 never moves K'zrath's 300
+PASS RU7.4 perMode true: each mode its own store (a Normal loss leaves Heroic at its start); false: one store (Heroic reads Normal's 150); the file: per mode, the Heroic start 300, not blocked (owner Q3)  (True/True/True)
+PASS RU7.5 decks open at 8 / 16 / 24 boss wins of the explorer (another explorer's wins and the other mode's record open none)  (1,0,0,0,1,0,0,0,1,1,0,0,1,1,0,0,1,1,1,0,1,1,1,0,1,1,1,1)
+PASS RU7.6 powers open at their counter values; each power counter belongs to one explorer; a fight's plague-lord-damage counts for its explorer only  (plague-lord-damage/MAGE=30,combos-activated=12)
+PASS RU7.7 Elise's signatures open at 5 boss wins, 50 plague-lord-damage and RUN_WINS 1 / 2 / 3; UnlockEverything offers all six  (ULDA_303,-,-,-,-,- | ULDA_303,-,-,-,-,- | ULDA_303,ULDA_305,-,-,-,- | ULDA_303,ULDA_305,-,-,-,- | ULDA_303,ULDA_305,ULDA_003,-,-,- | ULDA_303,ULDA_305,ULDA_003,ULDA_017,-,- | ULDA_303,ULDA_305,ULDA_003,ULDA_017,ULDA_302,- | ULDA_303,ULDA_305,ULDA_003,ULDA_017,ULDA_302,ULDA_304)
+PASS RU7.8 Elise beating Vesh (twice), K'zrath and Xatma offers ULDA_017; Icarax as the fourth turns it into ULDA_022 in Normal only; Tekahn moves no PlagueWins, RUN_WINS or boss wins (R6)  (ULDA_017,ULDA_017,ULDA_017,ULDA_022; Tekahn: wins 3 run 5/5)
+PASS RU7.9 a Heroic Plague Lord win changes no Normal member; a Normal loss changes no Heroic member
+PASS RU7.10 Chapter V opens only after Chapters I-IV are won in that mode (Heroic: also Normal V, R3); a Heroic chapter needs its Normal one; UnlockEverything opens every chapter  (Nh,Nh,Nh,Nh,nh | NH,NH,NH,Nh,nh | NH,NH,NH,NH,Nh | NH,NH,NH,NH,Nh | NH,NH,NH,NH,NH)
+PASS RU7.11 uld-ch1-sou is owed once, on the first Normal Vesh fight (a loss); the next fight owes nothing; a Heroic one never owes it  (uld-ch1-sou |  | )
+PASS RU7.12 the fifth Normal chapter won grants 178 and owes the Golden Classic (and Chapter V's packs on its fight) once; the fifth Heroic chapter grants 179 only  (cb178,uld-ch5-sou,uld-golden-classic |  | cb179)
+PASS RU7.13 EnsureAnomaly draws each of the 17 over seeds 1-2000; a Chapter V start carries none (its preview kept); a Chapter II start carries the preview and clears it  (17; V none preview ULDA_705; II ULDA_708)
+PASS RU8.1 no run, Normal: DRUID BOSS_WINS 9 (deck 2 open, deck 3 locked), RUN_WINS 1, 314=40, 488 (her plague damage) 60 and 486/487/489 0, 492 (her Jr/Sr) 2 and 491 (Reno) 1, signatures 303/305/003/017 offered, the loadout 239/238 (3430)/237/236/443, FINAL_BOSS_HEALTH 300 x4, no run keys  (DUNGEON_CRAWL_DRUID_BOSS_WINS=9; DUNGEON_CRAWL_DRUID_RUN_WINS=1; 318=0; 319=0; 320=0; 321=0; 314=40; 315=0; 316=0; 317=0; 487=0; 491=1; 489=0; 493=0; 488=60; 492=2; 486=0; 490=0; DUNGEON_CRAWL_FINAL_BOSS_HEALTH=300,300,300,300; DUNGEON_CRAWL_PLAYER_SELECTED_HERO_CLASS=2; DUNGEON_CRAWL_PLAYER_SELECTED_SCENARIO_ID=3430; DUNGEON_CRAWL_PLAYER_SELECTED_DECK=2565; DUNGEON_CRAWL_PLAYER_SELECTED_HERO_POWER=1000; DUNGEON_CRAWL_PLAYER_SELECTED_LOADOUT_TREASURE_ID=1001; DUNGEON_CRAWL_PLAYER_SELECTED_ANOMALY_MODE=0)
+PASS RU8.2 no run, Heroic: BOSS_WINS 2, RUN_WINS 0, 488/492 0, chapter II's Heroic scenario 3434, the free signature in 443, 439 the Heroic start 300 (owner Q3); UnlockEverything reads BOSS_WINS 24, RUN_WINS 3 and every plague-damage subkey at 50  (300,300,300,300 | DUNGEON_CRAWL_MAGE_BOSS_WINS=24; DUNGEON_CRAWL_MAGE_RUN_WINS=3; DUNGEON_CRAWL_PALADIN_BOSS_WINS=24; DUNGEON_CRAWL_PALADIN_RUN_WINS=3; DUNGEON_CRAWL_DRUID_BOSS_WINS=24; DUNGEON_CRAWL_DRUID_RUN_WINS=3; DUNGEON_CRAWL_HUNTER_BOSS_WINS=24; DUNGEON_CRAWL_HUNTER_RUN_WINS=3; DUNGEON_CRAWL_ALL_CLASSES_TOTAL_BOSS_WINS=2; DUNGEON_CRAWL_ALL_CLASSES_TOTAL_RUN_WINS=0; 487=50; 491=0; 489=50; 493=0; 488=50; 492=0; 486=50; 490=0)
+PASS RU8.3 FINAL_BOSS_HEALTH per wing from the store: wing 1992 (Vesh) 150, Icarax 75, the others the Normal start 300; Heroic from the same store keeps its rows and shows the Heroic start 300 elsewhere; with no store the mode's record is the store  (150,300,300,75 | 150,300,300,75)
+PASS RU8.4 round 8: IS_RUN_ACTIVE 1, SCENARIO_ID 3428, 8 NEXT_BOSS_FIGHT slots of Vesh at 120, HERO_HEALTH the curve, 439 with the run's 120 on wing 1992, no tavern override; round 3: NEXT_BOSS_HEALTH 30 (owner Q1); the finale: HERO_HEALTH 50, SCENARIO_ID 3432, Tekahn's printed Health  (DUNGEON_CRAWL_MAGE_BOSS_WINS=0; DUNGEON_CRAWL_PALADIN_BOSS_WINS=0; DUNGEON_CRAWL_DRUID_BOSS_WINS=0; DUNGEON_CRAWL_HUNTER_BOSS_WINS=0; DUNGEON_CRAWL_ALL_CLASSES_TOTAL_BOSS_WINS=0; DUNGEON_CRAWL_FINAL_BOSS_HEALTH=120,300,300,75; DUNGEON_CRAWL_BOSSES_DEFEATED=1013,1014,1015,1016,1017,1018,1019; DUNGEON_CRAWL_BOSSES_FOUGHT_LIST=1013,1014,1015,1016,1017,1018,1019; DUNGEON_CRAWL_SCENARIO_ID=3428; DUNGEON_CRAWL_NEXT_BOSS_FIGHT=1020,1020,1020,1020,1020,1020,1020,1020; DUNGEON_CRAWL_NEXT_BOSS_HEALTH=120; DUNGEON_CRAWL_HERO_HEALTH=50)
+PASS RU8.5 a pending visit: SCENARIO_OVERRIDE 3438 (Heroic 3439), 8 NEXT_BOSS_FIGHT slots of Bazaar Bob, NEXT_BOSS_HEALTH 40, SCENARIO_ID the chapter's; Play is allowed (owner Q7), for a VIP visit too (its Gold 6, third batch)  (DUNGEON_CRAWL_MAGE_BOSS_WINS=0; DUNGEON_CRAWL_PALADIN_BOSS_WINS=0; DUNGEON_CRAWL_DRUID_BOSS_WINS=0; DUNGEON_CRAWL_HUNTER_BOSS_WINS=0; DUNGEON_CRAWL_ALL_CLASSES_TOTAL_BOSS_WINS=0; DUNGEON_CRAWL_FINAL_BOSS_HEALTH=300,300,300,300; DUNGEON_CRAWL_BOSSES_DEFEATED=1013,1014,1015; DUNGEON_CRAWL_BOSSES_FOUGHT_LIST=1013,1014,1015; DUNGEON_CRAWL_SCENARIO_ID=3428; DUNGEON_CRAWL_SCENARIO_OVERRIDE=3438; DUNGEON_CRAWL_NEXT_BOSS_FIGHT=1037,1037,1037,1037,1037,1037,1037,1037; DUNGEON_CRAWL_NEXT_BOSS_HEALTH=40)
+PASS RU8.6 BlockedPlay follows Blocked (none for a regular round, a visit, a VIP visit, a Plague Lord or the finale in either mode, an ended run or no run); no rules: none; an open table: Q1
+PASS RU8.7 PlayWithoutRun: start only with an open deck, power and offered signature of the explorer and the chapter open (Heroic: Normal won; Chapter V: I-IV won in the mode); 443 keeps the Sr card and ignores a card that is no signature; the Heist keeps no 443  ( | signature=ULDA_022 )
+PASS RU8.8 the Heist's no-run keys have no signature subkey, 443 or FINAL_BOSS_HEALTH list
+PASS RU9.1 A3: an explorer that dies on its own turn (Elise's Hellfire at 3 Health) is held and the run player's turn ends at once; the replacement is offered at its next turn start  (own turn True, played True, held True, current player, offered True)
+PASS RU9.2 A4, B1, B2: a Hearthstone escape from a Plague Lord fight stores its Health (140, as a concede), keeps the Gnomebliterator's 20 banked and Tea Time's 4/2, opens no tavern visit and keeps the round's Plague Lord; the next plan has 140, the bank, the 4/2 and no escape  (; stored 1:140; bank 20; next 4/2; tavern False; plan 140/20/4/2)
+PASS RU9.3 A5: one power-override lift (ULDA_306, owner 2026-12-07 A5); a boss power the player admission refuses becomes the run's power for the rest of the run (the next plan and game have it); without the lift (the Heist, the static rule) it is still refused; a non-power is still refused  (DALA_BOSS_01p; notes ; power DALA_BOSS_01p; static power override refused: DALA_BOSS_01p is not admitted for the run player (heist-board-power))
+PASS RU9.4 A6: each explorer's Random deck (generatorNeutral, owner-a6) is 3 cards of its first class, 3 of its second and 4 neutral, distinct and the same for the same seed (seeds 1-50); the Heist's Random deck is still its class's cards only  (; Heist DRUID TRL_341,BOT_434,ICC_051,ULD_138,KAR_065,EX1_573,LOOT_351,TRL_223,DAL_357,ICC_835)
+PASS RU9.5 A7: Jythiros's Normal and Heroic lists are the owner's 30 singles (images 30-31), each card scripted, for level 6; at level 5 a run's deck loses 5 seeded cards (the same run the same 25, another run others); the riddle shows each card's Cost with its modifiers and counters a right guess (a minion: Mana spent, not summoned)  (lists True, level 5 True (2 runs); riddle ok: offers CS2_182@4,CS2_182@2,GVG_096@4, hand CS2_182@4,CS2_182@2,GVG_096@4, answered True, countered True)
+SUMMARY 137 passed, 0 failed

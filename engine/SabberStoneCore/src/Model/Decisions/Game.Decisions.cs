@@ -152,6 +152,7 @@ namespace SabberStoneCore.Model
                     Actions.DrawReplacementRules.DeliverBacklog(Player1);
                     Actions.DrawReplacementRules.DeliverBacklog(Player2);
                     Model.Rewind.RewindRules.TrySettle(this);
+                    Actions.TurnLoopRules.Settle(this);
                 }
                 return true;
             }

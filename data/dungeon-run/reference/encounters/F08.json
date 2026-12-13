@@ -122,7 +122,7 @@
         },
         {
           "kind": "power",
-          "note": "Divinity is not offered when every minion of the boss has Divine Shield already (it would do nothing)."
+          "note": "Divinity is legal as retail has it (HearthstoneJSON 36393: no live play requirement), also when every minion of the boss has Divine Shield already, where it does nothing; the boss's AI presses it only while a minion of its own lacks Divine Shield."
         }
       ],
       "modifierReasons": {
@@ -761,7 +761,7 @@
         },
         {
           "kind": "power",
-          "note": "The wiki marks Sprouting Spore (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power, and it is not offered when it would do nothing (a full board)."
+          "note": "The wiki marks Sprouting Spore (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power, and it is legal as retail has it (HearthstoneJSON 36393: no live play requirement, no slot requirement), also on a full board, where it summons nothing; the boss's AI does not press it then."
         }
       ],
       "modifierReasons": {
@@ -821,7 +821,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "Arcane Infusion is not offered with a full hand (it would add nothing)."
+          "note": "Arcane Infusion is legal as retail has it (HearthstoneJSON 36393: no play requirement), also with a full hand, where it adds nothing; the boss's AI does not press it then."
         }
       ]
     },
@@ -1017,7 +1017,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "Giant Stomp is not offered while the run player has no minion (it would do nothing)."
+          "note": "Giant Stomp is legal as retail has it (HearthstoneJSON 36393: no play requirement), also while the run player has no minion, where it does nothing; the boss's AI does not press it then."
         }
       ]
     },
@@ -1115,7 +1115,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "Fading Light can only be aimed at a minion that has Attack left (on a 0-Attack minion it would do nothing)."
+          "note": "Fading Light aims at an enemy minion with at least 1 Attack, as retail has it (HearthstoneJSON 36393: REQ_TARGET_MIN_ATTACK 1)."
         }
       ]
     },
@@ -1220,7 +1220,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "The wiki marks Join the Fray (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power, and it is not offered when it would do nothing (both boards full)."
+          "note": "The wiki marks Join the Fray (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power, and it needs a free slot on the boss's own board, as retail has it (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS), whatever the run player's board holds."
         }
       ]
     },
@@ -1527,7 +1527,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "Fungal Infection is not offered while the boss has no minion (it would do nothing)."
+          "note": "Fungal Infection is legal as retail has it (HearthstoneJSON 36393: no play requirement), also while the boss has no minion, where it does nothing; the boss's AI does not press it then."
         }
       ]
     },

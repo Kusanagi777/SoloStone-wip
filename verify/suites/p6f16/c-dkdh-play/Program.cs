@@ -5,6 +5,9 @@
 // Game -> ApplyAfterStart, and the match is played to the end: the player side by LocalBot over the engine's legal options,
 // the boss by its GoldenPilot (DungeonRunBossPilot.Build with the run classes, as NativeMatch does). A card passes when the
 // player played it at least once and the game finished without an engine fault. Run twice: the output must be identical.
+// A card the player held but could never pay for in its first three games (Omen, EDR_421, costs 10; the merged engine's
+// games end at 7-8 Mana) gets up to ten games; if it is still never affordable it passes with a "never affordable" line
+// (owner, 2026-12-05). A card that was affordable and never played still fails.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -45,7 +48,7 @@ var data = DungeonRunData.Parse(R("dungeon-run/run-v1.json"), R("dungeon-run/poo
 var run = new DungeonRun(data);
 var fresh = new DungeonRunProfile();
 var testBudget = new Budget(6000, 2000, 300, 6, 3, 100, 8, turnSearchSeconds: 6, turnWallSeconds: 8);
-const int Copies = 6, Attempts = 3;
+const int Copies = 6, Attempts = 3, MaxAttempts = 10;
 
 var curated = data.Bundles.Where(b => b.Provenance.Any(p => p.Adventure == "SoloStone-curated")).OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
 Check("fourteen SoloStone-curated entries (7 Death Knight, 7 Demon Hunter; phase 6 review F18)", curated.Count == 14
@@ -85,9 +88,12 @@ DungeonRunState Reach(string cls, long seed, out bool curatedDraft)
     return s;
 }
 
-(string Result, int Played, int Turns, string Fault) Play(DungeonRunState s, string cardId)
+// Held/Affordable/MaxMana: at the player's decisions, whether a copy was in hand, whether one cost no more than the
+// player's remaining Mana, and the most Mana the player had while holding one.
+(string Result, int Played, int Turns, string Fault, bool Held, bool Affordable, int MaxMana) Play(DungeonRunState s, string cardId)
 {
-    int played = 0, turns = 0;
+    int played = 0, turns = 0, maxMana = 0;
+    bool held = false, affordable = false;
     try
     {
         var plan = run.BuildPlan(s);
@@ -132,23 +138,36 @@ DungeonRunState Reach(string cls, long seed, out bool curatedDraft)
                     ref decisionIndex, golden.Options);
                 Act(task, "boss");
             }
-            else Act(LocalBot.Choose(game.Player1.Options()), "player");
+            else
+            {
+                var copies = game.Player1.HandZone.Where(e => e.Card.Id == cardId).ToList();
+                if (copies.Count > 0)
+                {
+                    int mana = game.Player1.RemainingMana;
+                    held = true;
+                    maxMana = Math.Max(maxMana, mana);
+                    if (copies.Any(e => e.Cost <= mana)) affordable = true;
+                }
+                Act(LocalBot.Choose(game.Player1.Options()), "player");
+            }
         }
         turns = game.Turn;
         string result = game.State != State.COMPLETE ? "turn-cap" : game.Player2.PlayState == PlayState.WON ? "boss" : game.Player1.PlayState == PlayState.WON ? "player" : "tie";
-        return (result, played, turns, null);
+        return (result, played, turns, null, held, affordable || played > 0, maxMana);
     }
-    catch (Exception e) { return ("fault", played, turns, e.GetType().Name + ": " + e.Message.Split('\n')[0]); }
+    catch (Exception e) { return ("fault", played, turns, e.GetType().Name + ": " + e.Message.Split('\n')[0], held, affordable || played > 0, maxMana); }
 }
 
 int gamesPlayed = 0, curatedDrafts = 0;
-var notPlayed = new List<string>(); var faults = new List<string>(); var addFailed = new List<string>();
+var notPlayed = new List<string>(); var faults = new List<string>(); var addFailed = new List<string>(); var neverAffordable = new List<string>();
 for (int i = 0; i < cards.Count; i++)
 {
     var (cls, id) = cards[i];
-    bool ok = false;
-    for (int attempt = 0; attempt < Attempts && !ok; attempt++)
+    bool ok = false, held = false, affordable = false;
+    int maxMana = 0, games = 0;
+    for (int attempt = 0; attempt < MaxAttempts && !ok; attempt++)
     {
+        if (attempt >= Attempts && (affordable || !held)) break; // more games only for a held card never affordable so far
         long seed = 104729L * (i + 1) + 7L * attempt;
         var s = Reach(cls, seed, out bool cd);
         if (cd) curatedDrafts++;
@@ -157,15 +176,24 @@ for (int i = 0; i < cards.Count; i++)
         var r = Play(s, id);
         gamesPlayed++;
         Console.WriteLine($"{cls,-12} {id,-14} {Cards.FromId(id).Name,-28} seed {seed,8} boss {s.BossSequence[s.Floor - 1],-18} -> {r.Result,-8} turns {r.Turns,3} played {r.Played}" + (r.Fault != null ? " " + r.Fault : ""));
+        games++; held |= r.Held; affordable |= r.Affordable; maxMana = Math.Max(maxMana, r.MaxMana);
         if (r.Fault != null) { faults.Add(id + ": " + r.Fault); break; }
         ok = r.Played > 0;
     }
-    if (!ok && !faults.Any(f => f.StartsWith(id + ":")) && !addFailed.Any(f => f.StartsWith(id + ":"))) notPlayed.Add(id);
+    if (!ok && !faults.Any(f => f.StartsWith(id + ":")) && !addFailed.Any(f => f.StartsWith(id + ":")))
+    {
+        if (held && !affordable)
+        {
+            neverAffordable.Add(id);
+            Console.WriteLine($"{cls,-12} {id,-14} {Cards.FromId(id).Name,-28} never affordable: max {maxMana} Mana while holding it (Cost {Cards.FromId(id).Cost}, {games} games)");
+        }
+        else notPlayed.Add(id);
+    }
 }
 Check($"every curated card ({cards.Count}) joins a Death Knight / Demon Hunter act-run deck through DungeonRunDeck.TryAddAll", addFailed.Count == 0, string.Join(" ", addFailed));
 Check("no engine fault in any game", faults.Count == 0, string.Join(" | ", faults.Take(5)));
-Check("every curated card is played by the player in a real engine game through the run setup path", notPlayed.Count == 0, string.Join(" ", notPlayed));
+Check("every curated card is played by the player in a real engine game through the run setup path (or was never affordable)", notPlayed.Count == 0, string.Join(" ", notPlayed));
 Check("the first-floor draft took a curated entry on most walks (the entries are on offer)", curatedDrafts * 2 > gamesPlayed, curatedDrafts + " of " + gamesPlayed);
-Console.WriteLine($"cards {cards.Count} games {gamesPlayed} curated first drafts {curatedDrafts} faults {faults.Count} not played {notPlayed.Count}");
+Console.WriteLine($"cards {cards.Count} games {gamesPlayed} curated first drafts {curatedDrafts} faults {faults.Count} not played {notPlayed.Count}" + (neverAffordable.Count > 0 ? $" never affordable {neverAffordable.Count}" : ""));
 Console.WriteLine($"c-dkdh-play: {passes} passed, {failures} failed");
 return failures == 0 ? 0 : 1;

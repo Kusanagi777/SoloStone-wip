@@ -28,16 +28,18 @@ namespace SabberStoneCore.Actions
             "BE_013" => new[] { "BE_013t1", "BE_013t2", "BE_013t6", "BE_013t4" },
             "BE_017" => new[] { "BE_017t3", "BE_017t5", "BE_017t6", "BE_017t4" },
             "BE_784" => new[] { "BE_784t1", "BE_784t3", "BE_784t2", "BE_784t4" },
-            _ => Array.Empty<string>()
+            _ => TitanRules.Catalog(id)
         };
         private static string[] Available(Minion source) => Catalog(source.Card.Id).Where((id,i) =>
             (source[Used] & (1 << i)) == 0 && (source.Card.Id != "BE_017" || i < 2 ||
                 source.Controller.BoardZone.Any(m => m.Id != source.Id && !m.IsDead && !m.Untouchable
-                    && (i == 2 || m.HasDeathrattle)))).ToArray();
+                    && (i == 2 || m.HasDeathrattle))) && TitanRules.Usable(source, i)).ToArray();
         public static int UsedAbilities(Minion source) => source[Used];
         public static bool HasAbilities(Minion source) => !source.IsSilenced && Catalog(source.Card.Id).Length != 0;
-        public static bool BlocksAttack(Minion source) => HasAbilities(source) && source[Used] != 15;
-        public static bool CanActivate(Controller owner, Minion source) => owner != null && source != null
+        public static bool BlocksAttack(Minion source) => HasAbilities(source) && source[Used] != FullMask(source);
+        // Every ability used: four for an Old God, three for a Titan (cards wave 5).
+        private static int FullMask(Minion source) => (1 << Catalog(source.Card.Id).Length) - 1;
+        public static bool CanActivate(Controller owner, Minion source) => source != null && StarshipRules.IsShipCard(source.Card) ? StarshipRules.CanLaunch(owner, source) : owner != null && source != null
             && source.Game == owner.Game && owner.Game.CurrentPlayer == owner && owner.Game.State == State.RUNNING
             && owner.Game.Step == Step.MAIN_ACTION && owner.Game.Player1.Choice == null && owner.Game.Player2.Choice == null
             && !owner.Game.Resolution.HasSuspendedEffect && source.Controller == owner && source.Zone == owner.BoardZone
@@ -47,6 +49,7 @@ namespace SabberStoneCore.Actions
 
         public static bool Activate(Controller owner, Minion source)
         {
+            if (source != null && StarshipRules.IsShipCard(source.Card)) return StarshipRules.Activate(owner, source);
             if (!CanActivate(owner,source)) return false;
             owner.Game.Facts.AcceptPlayerAction(source);
             owner.NumOptionsPlayedThisTurn++;
@@ -55,7 +58,7 @@ namespace SabberStoneCore.Actions
                 "BE_017" => NzothDreamsEnd.Abilities,
                 "BE_784" => YshaarjTitanBane.Abilities,
                 "BE_009" => MastermindYoggSaron.Abilities,
-                _ => throw new InvalidOperationException("Unknown Old God.")
+                _ => TitanRules.RecipeOf(source.Card.Id) ?? throw new InvalidOperationException("Unknown Old God.")
             };
             recipe.Process(owner.Game,owner,source,source,new TaskStack());
             return true;
@@ -70,7 +73,8 @@ namespace SabberStoneCore.Actions
                     stack.Number2 = ability.Id;
                     stack.Number3 = s.Card.Id == "BE_013" && CthunRules.Progress(c) == 15 ? 3 : 1;
                     s[Used] |= 1 << stack.Number1;
-                    if (s[FreeTurn] == g.Turn + 1) body.NumAttacksThisTurn++;
+                    // A Titan's ability is its action of the turn (like an attack); an Old God's first one each turn is free.
+                    if (TitanRules.IsTitan(s.Card.Id) || s[FreeTurn] == g.Turn + 1) body.NumAttacksThisTurn++;
                     else s[FreeTurn] = g.Turn + 1;
                     body.IsExhausted = body.NumAttacksThisTurn >= CombatRules.AttackLimit(body);
                     c.SetasideZone.Remove(ability); ability[GameTag.ZONE] = (int)Zone.PLAY;
@@ -97,16 +101,17 @@ namespace SabberStoneCore.Actions
             finally { if (g.History) g.PowerHistory.Add(PowerHistoryBuilder.BlockEnd()); }
         });
 
-        internal static void Reset(IPlayable body) { body.NativeTags.Remove(Used); body.NativeTags.Remove(FreeTurn); }
+        internal static void Reset(IPlayable body) { body.NativeTags.Remove(Used); body.NativeTags.Remove(FreeTurn); TitanRules.ResetState(body); }
         internal static void CopyState(IPlayable source, IPlayable copy) {
             if (Catalog(source.Card.Id).Length == 0) return;
             copy[Used] = source[Used]; copy.NativeTags.Remove(FreeTurn);
+            if (source[TitanRules.Power] != 0) copy[TitanRules.Power] = source[TitanRules.Power];
             if (copy is Minion body) body.NumAttacksThisTurn = 0;
         }
 
         internal static void FinishCopy(IPlayable copy) {
             if (copy is Minion body && body.Zone == body.Controller.BoardZone && HasAbilities(body)
-                && body[Used] == 15 && body.Controller == body.Game.CurrentPlayer) body.IsExhausted = false;
+                && body[Used] == FullMask(body) && body.Controller == body.Game.CurrentPlayer) body.IsExhausted = false;
         }
 
     }

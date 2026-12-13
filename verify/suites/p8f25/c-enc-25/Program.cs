@@ -27,6 +27,10 @@ using System.Text.Json;
 //      step 9 (f62275b; verify/fixtures/p9/replay-v3, recorded there by verify/tools/gen/p9/record_replay_v3.sh with the frozen
 //      ReplayV3.cs) replay step for step as recorded, except lines that follow an offer a step-9 correctness fix changed: each
 //      such offer is redrawn exactly as recorded once the exclusions f62275b lacked (its exclusions.txt) are lifted
+//   L1/L4 and the 37.0 card data (owner, 2026-12-05): saves made before the upstream 0.4.0 merge's 37.0 card data change are
+//      not replayed step for step as they were before it (costs and stats reach the run state and the draft weights;
+//      handoff/integrate-upstream-0.4.0.md 5.1). Both replay.txt files were re-recorded on the 0.4.0 tree by their recorders
+//      (REPLAY_ONLY=1, the saves and exclusions.txt kept), so L1 and L4 now pin the replay of the same saves on the current engine.
 //   R  the reachability sweep: hundreds of new runs on the default roll; meetings per adventure, and every boss row that can
 //      never appear, each with its reason (tier, unlock, exclusion, finale-only)
 static object FromJson(JsonElement e)
@@ -109,10 +113,11 @@ Guard("A", () =>
         data.Tavern.Option("ULDA_607") == null && Cls("ULDA_607") == "missing" && rows["ULDA_607"]["blocked_by"].Split(';').Contains("data:bombastic-decks-absent")
         && R("dungeon-run/tavern-v1.json").Contains("\"id\": \"ULDA_607\", \"reason\": \"rejected for good (step 9): Bob's Bombastic Decks were server-side"));
     // The close-out left the three to phase 9; step 9 (lane X) landed ULDA_111 (the escape) and GILA_911 (the restart) as v4
-    // treasures and made GILA_900p a final rejection.
-    Check("A7 ULDA_111 Hearthstone and GILA_911 Rewind are implemented (step 9's tuned-run treasures); GILA_900p Temporal Loop stays missing, rejected for good (step 9)",
+    // treasures and made GILA_900p a final rejection; the retail Monster Hunt scripted it as Toki's original player power (partial:
+    // the AI cannot use a turn rewind and the tuned run offers no adventure hero).
+    Check("A7 ULDA_111 Hearthstone and GILA_911 Rewind are implemented (step 9's tuned-run treasures); GILA_900p Temporal Loop is partial, scripted for the retail Monster Hunt only",
         new[] { "ULDA_111", "GILA_911" }.All(id => Cls(id) == "implemented" && rows[id]["player_availability"] == "offered:treasure" && !rows[id]["notes"].Contains("phase 9"))
-        && Cls("GILA_900p") == "missing" && rows["GILA_900p"]["notes"].Contains("rejected for good (step 9"),
+        && Cls("GILA_900p") == "partial" && rows["GILA_900p"]["blocked_by"] == "ai:turn-rewind;run:adventure-heroes" && rows["GILA_900p"]["notes"].Contains("Monster Hunt"),
         string.Join(" ", new[] { "ULDA_111", "GILA_911", "GILA_900p" }.Select(id => id + "=" + Cls(id))));
     // The runs-and-state review (rerun): a weight-0 alias is never drawn under its own id (DungeonRunTavern.Open keeps weight > 0),
     // so its row must say the run is offered the alias's target ("via <id>", the ledger's reprint convention), not the card itself.
@@ -139,14 +144,16 @@ Guard("B", () =>
     {
         // missing: rejections and deferrals, each recorded by its family
         ["DALA_501"] = "missing", ["DALA_740"] = "missing", ["DALA_857"] = "missing", ["DALA_BOSS_61t"] = "missing", ["DALA_BOSS_75h"] = "missing",
-        ["DALA_BOSS_75p"] = "missing", ["GILA_900p"] = "missing",
+        ["DALA_BOSS_75p"] = "missing",
         ["ULDA_607"] = "missing", ["ULDA_BOSS_58h"] = "missing", ["ULDA_BOSS_58p"] = "missing",
         // partial: scripted and admitted, reached by no shipped feature (the close-out's stated reasons). Step 9: the eight twists
         // roll on the v4 defaults and ULDA_111 / GILA_911 are v4 treasures (all implemented); GILA_BOSS_48t's restart is scripted
         // (missing -> partial: out of Toki's deck until the stage-3 gate).
         ["GILA_BOSS_43t"] = "partial", ["GILA_BOSS_48t"] = "partial", ["GILA_BOSS_99t"] = "partial",
+        // The retail Monster Hunt scripted GILA_900p (missing -> partial: Toki's player power, out of the tuned run).
+        ["GILA_900p"] = "partial",
     };
-    Check("B1 the rows left missing (10) or partial (3) are exactly the pinned rejections, deferrals and unreached rows (step 9: 13 / 10 before)",
+    Check("B1 the rows left missing (9) or partial (4) are exactly the pinned rejections, deferrals and unreached rows (step 9: 13 / 10 before)",
         open.Count == expected.Count && open.All(r => expected.TryGetValue(r["card_id"], out var c) && c == r["classification"]),
         string.Join(" ", open.Where(r => !expected.ContainsKey(r["card_id"])).Select(r => r["card_id"] + "=" + r["classification"]).Take(8)) + " / " + open.Count);
     // The blocker table of the ledger's Markdown: "| `key` | rows | only | collectible | what it needs |" rows. A key counts as
@@ -163,8 +170,9 @@ Guard("B", () =>
     {
         ["GILA_BOSS_43t"] = "run:hunt-reward", ["GILA_BOSS_99t"] = "data:unused-in-adventure",
         ["GILA_BOSS_48t"] = "ai:nemesis-rejected-restart;validation:encounter-rejected;run:encounter-roster",
+        ["GILA_900p"] = "ai:turn-rewind;run:adventure-heroes",
     };
-    Check("B2 each partial row names its own reason (run:hunt-reward, data:unused-in-adventure, 48t's restart gate), not a generic capability",
+    Check("B2 each partial row names its own reason (run:hunt-reward, data:unused-in-adventure, 48t's restart gate, Temporal Loop's AI and hero gates), not a generic capability",
         open.Where(r => r["classification"] == "partial").All(r => partialReasons.TryGetValue(r["card_id"], out var why) && r["blocked_by"] == why),
         string.Join(" ", open.Where(r => r["classification"] == "partial").Select(r => r["card_id"] + "=" + r["blocked_by"])));
     // The rejections the families reported (HANDOFF 3.1 / 3.4 and the lane reports): the id, where the reason is recorded, a word of it.
@@ -172,9 +180,9 @@ Guard("B", () =>
     {
         ("DALA_BOSS_75h", "encounterRejections", "data gap"), ("DALA_BOSS_75p", "E18", "no text"), ("DALA_BOSS_61t", "E18", "unused"),
         ("DALA_501", "E18", "unused"), ("ULDA_BOSS_58h", "encounterRejections", "non-current player"), ("ULDA_BOSS_58p", "E21", "non-current player"),
-        // Step 9: 48t's lift is the stage-3 gate, GILA_900h2's and GILA_900p's a final rejection; ULDA_111 and GILA_911 landed (A7).
+        // Step 9: 48t's lift is the stage-3 gate, GILA_900h2's a final rejection for the tuned run; ULDA_111 and GILA_911 landed and the retail hunt scripted GILA_900p (A7).
         ("GILA_BOSS_48t", "encounterRejections", "step 9 stage-3 gate"), ("GILA_900h2", "encounterRejections", "final rejection (step 9"), ("DALA_857", "E05", "treasure"),
-        ("DALA_740", "E25", "data-gap"), ("ULDA_607", "E25", "Bombastic"), ("GILA_900p", "E25", "rejected for good (step 9"),
+        ("DALA_740", "E25", "data-gap"), ("ULDA_607", "E25", "Bombastic"),
         ("TRLA_209h", "F14", "NEUTRAL"), ("LOOTA_BOSS_53h2", "-", "portrait"),
     };
     var families = curation.RootElement.GetProperty("landedFamilies").EnumerateArray().ToList();
@@ -196,9 +204,10 @@ Guard("B", () =>
     var e25 = families.SingleOrDefault(f => f.GetProperty("id").GetString() == "E25");
     Check("B6 curation.json lands family E25 with its ids, support records and rejections", e25.ValueKind == JsonValueKind.Object
         && e25.GetProperty("ids").EnumerateArray().Select(x => x.GetString()).OrderBy(x => x).SequenceEqual(new[] { "DALA_740", "GILA_900p", "GILA_911", "ULDA_038", "ULDA_111", "ULDA_607", "ULDA_911" })
-        // Step 9 landed ULDA_111 and GILA_911: E25's rejected map keeps ULDA_607, DALA_740 and GILA_900p (5 -> 3).
+        // Step 9 landed ULDA_111 and GILA_911: E25's rejected map kept ULDA_607, DALA_740 and GILA_900p (5 -> 3); the retail
+        // Monster Hunt scripted GILA_900p (3 -> 2).
         && e25.GetProperty("supportRecords").GetArrayLength() == 30
-        && e25.GetProperty("rejected").EnumerateObject().Select(p => p.Name).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "DALA_740", "GILA_900p", "ULDA_607" }));
+        && e25.GetProperty("rejected").EnumerateObject().Select(p => p.Name).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "DALA_740", "ULDA_607" }));
     // The runs-and-state review (rerun): an admitted twist no default schedule can roll (an act whose pool holds it at a chance
     // above 0) is not eligible anywhere in the mode, so the completion bar is open for it. Each must be partial with run:twist-pools,
     // and HANDOFF.md section 3.3 must hand it to step 9 by id (the close-out left that list without the act I-III twist pools).
@@ -322,8 +331,8 @@ Guard("D", () =>
 Guard("P", () =>
 {
     // A power whose client card carries AI_MUST_PLAY (tag 367 = 1; the wiki's Hero Power tables mark the same powers "Auto-cast")
-    // is either cast by rule (registered with the passive powers through family 09's AutoCast: never an option of the boss's
-    // AI) or its row's "power" adaptation note says the wiki's auto-cast is not followed and why. Every encounter row's power
+    // is either cast by rule (a passive power, or a clickable power the boss uses by rule through family 09's AutoCast: never
+    // pressed by the boss's AI) or its row's "power" adaptation note says the wiki's auto-cast is not followed and why. Every encounter row's power
     // and each form's power are checked.
     var powerNotes = curation.RootElement.GetProperty("encounterAdaptations").EnumerateArray()
         .Where(a => a.GetProperty("kind").GetString() == "power").GroupBy(a => a.GetProperty("id").GetString())
@@ -332,14 +341,15 @@ Guard("P", () =>
     foreach (var b in data.Encounters)
         foreach (string power in new[] { b.Power }.Concat(b.Forms.Select(f => f.Power)).Where(x => x != null).Distinct())
             if (SabberStoneCore.Model.Cards.FromId(power)[SabberStoneCore.Enums.GameTag.AI_MUST_PLAY] == 1) mustPlay.Add((b.Id, power));
-    bool RuleCast(string power) => SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.PassivePowers.Contains(power);
+    bool RuleCast(string power) => SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.PassivePowers.Contains(power)
+        || SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.Find(power)?.RuleCast == true;
     bool Noted(string row) => powerNotes.TryGetValue(row, out var n) && n.IndexOf("auto-cast", StringComparison.OrdinalIgnoreCase) >= 0;
     var silent = mustPlay.Where(x => !RuleCast(x.Power) && !Noted(x.Row)).Select(x => x.Row + ":" + x.Power).ToList();
     Check("P1 every AI_MUST_PLAY encounter power is cast by rule or its row's power note says why the AI chooses instead (" + mustPlay.Count + " powers, "
         + mustPlay.Count(x => RuleCast(x.Power)) + " cast by rule)", mustPlay.Count > 30 && silent.Count == 0, string.Join(" ", silent));
     var reviewed = new[] { "ULDA_BOSS_08p", "ULDA_BOSS_22p", "ULDA_BOSS_28p", "ULDA_BOSS_33p", "DALA_BOSS_66p" };
     Check("P2 the five the close-out review moved to a rule cast (Sand Surge, Power of Wrath, Mighty Windstorm, Out of Control, Next...) are cast by rule and their notes say so",
-        reviewed.All(p => mustPlay.Any(x => x.Power == p) && RuleCast(p) && SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.Find(p).Kind == SabberStoneCore.CardSets.DungeonRun.EncounterCardKind.Passive
+        reviewed.All(p => mustPlay.Any(x => x.Power == p) && RuleCast(p) && SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.Find(p).Kind == SabberStoneCore.CardSets.DungeonRun.EncounterCardKind.Power
             && Noted(mustPlay.First(x => x.Power == p).Row)),
         string.Join(" ", reviewed.Where(p => !RuleCast(p) || !mustPlay.Any(x => x.Power == p && Noted(x.Row)))));
 });
@@ -356,7 +366,7 @@ Guard("L", () =>
     var expected = File.ReadAllLines(Path.Combine(fixtures, "replay.txt"));
     int differ = Enumerable.Range(0, Math.Max(lines.Count, expected.Length)).Count(i => i >= lines.Count || i >= expected.Length || lines[i] != expected[i]);
     int first = Enumerable.Range(0, Math.Max(lines.Count, expected.Length)).FirstOrDefault(i => i >= lines.Count || i >= expected.Length || lines[i] != expected[i]);
-    Check($"L1 {files.Count} runs saved before the close-out (2 version-5 golden saves, {Replay.Starts.Length} acts-v2 runs of the then default) load and replay to their end step for step as on the pre-close-out tree ({expected.Length} lines, the state's digest after every step)",
+    Check($"L1 {files.Count} runs saved before the close-out (2 version-5 golden saves, {Replay.Starts.Length} acts-v2 runs of the then default) load and replay to their end step for step as recorded on the 0.4.0 tree (re-recorded after the 37.0 card data; {expected.Length} lines, the state's digest after every step)",
         differ == 0 && expected.Length > 0, differ + " lines differ" + (differ > 0 ? "; first at " + first + ": " + (first < lines.Count ? lines[first] : "(none)") : ""));
     var starts = files.Skip(2).Select(Replay.Read).ToList();
     Check("L2 the eight version-6 saves are runs of the then default schedule, acts-v2 (stamp 2), with no recorded power choices",

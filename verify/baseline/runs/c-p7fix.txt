@@ -14,7 +14,7 @@ PASS K4 Mind Control still takes the Wisp beside it  (played True)
 PASS K5 every targeted take-control card refuses the run shrine as its target (Cabal Shadow Priest, Shadow Madness, Potion of Madness, Eternus, Embrace Darkness, Cursed Chains, Amulet of Domination)  (accepted  refused EX1_091,EX1_334,CFM_603,TIME_435,ICC_849,CATA_496,LOOTA_805)
 PASS K5 a card that does not take control (Fireball) can still target the shrine
 PASS K5 the play-tree reader finds take-control cards and nothing else
-PASS K6 the boss's fair AI holding Mind Control against a shrine-only board never spends it on the shrine (it cannot), no fallback, no swallowed exception  (mc HAND decisions 5 fallbacks 0 swallowed 0)
+PASS K6 the boss's fair AI holding Mind Control against a shrine-only board never spends it on the shrine (it cannot), no fallback, no swallowed exception  (mc HAND decisions 6 fallbacks 0 swallowed 0)
 PASS J1 Slamma Jamma doubles current Attack, aura included: Wisp next to Dire Wolf Alpha 2 -> 4, after the Wolf dies 3  (2 -> 4 -> 3)
 PASS J1 the Wolf's own Attack doubles (2 -> 4), the 0-Attack shrine gains nothing  (wolf 4 shrine 0)
 PASS J2 a lone Yeti 4 -> 8; Slamma Jamma itself is not doubled  (Yeti 8, Slamma 5)
@@ -27,7 +27,7 @@ PASS W1 Portable Forge: the picked Legendary weapon is equipped and leaves the s
 PASS W1 the boss's fair view holds the run player's weapon in play and clones  (clones True)
 PASS W1 the boss's fair AI plays its turn: no fallback, no swallowed exception  (decisions 1 fallbacks 0 swallowed 0 )
 PASS W2 an end-of-turn auto-play (Ohn'ahra's) of an Unknown deck card in the boss's fair view: nothing is played, the card stays, no exception  (top Unknown threw False  played False)
-PASS W2 the boss's fair AI plays a turn with Ohn'ahra on its board (end-of-turn auto-plays in its search): no fallback, no swallowed exception  (decisions 5 fallbacks 0 swallowed 0 )
+PASS W2 the boss's fair AI plays a turn with Ohn'ahra on its board (end-of-turn auto-plays in its search): no fallback, no swallowed exception  (decisions 3 fallbacks 0 swallowed 0 )
 PASS U1 Tombs (Reno) fight, the boss's fair view: a run-player deck card it holds as Unknown changes controller (a draw from the other deck) with no exception  (hidden Unknown threw False )
 PASS U1 the boss's fair AI plays its Tombs turn: no fallback, no swallowed exception  (decisions 4 fallbacks 0 swallowed 0 )
 PASS R1 a new Rikkar run on acts-v1 (kept for version-1 saves) gets no board shrine and no phase-7 draft; the default acts-v2 run gets its shrine  (v1 acts-v1 shrine - | v2 acts-v2 shrine TRLA_115)

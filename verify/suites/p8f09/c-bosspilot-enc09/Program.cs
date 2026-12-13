@@ -236,7 +236,8 @@ for (int bi = 0; bi < bosses.Count; bi++)
                 Check(game.Player2[EncounterRules.FormIndex] == plan.BossFormStart, "boss form at start", problems);
                 if (DungeonRunEncounters.NeedsActivation(game.Player2.Hero.HeroPower.Card.Id))
                     Check(game.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1, "the boss power's trigger or aura is not started", problems);
-                clickable |= !game.Player2.Hero.HeroPower.IsPassiveHeroPower;
+                // D-4: a power the boss uses by rule is clickable but never pressed by its AI (it counts as passive here).
+                clickable |= !game.Player2.Hero.HeroPower.IsPassiveHeroPower && DungeonRunEncounters.Find(game.Player2.Hero.HeroPower.Card.Id)?.RuleCast != true;
                 foreach (string rule in plan.GlobalRules)
                     Check(DungeonRunGlobalRules.IsActive(game.Player1, rule) && DungeonRunGlobalRules.IsActive(game.Player2, rule), "rule " + rule + " is not on both players", problems);
                 string before = Identity(s);
@@ -338,7 +339,7 @@ for (int bi = 0; bi < bosses.Count; bi++)
                 run.RecordOutcome(s, profile, outcome, game.RunResult, end);
                 int auto = DungeonRunEncounters.AutoCasts(game.Player2.Hero.HeroPower);
                 autoCasts[boss.Id] = (autoCasts.TryGetValue(boss.Id, out int castsSoFar) ? castsSoFar : 0) + auto;
-                if (game.Player2.Hero.HeroPower.IsPassiveHeroPower && (auto > 0 || autoRows != null && autoRows.Contains(boss.Id))) extra += " auto " + auto;
+                if ((game.Player2.Hero.HeroPower.IsPassiveHeroPower || DungeonRunEncounters.Find(game.Player2.Hero.HeroPower.Card.Id)?.RuleCast == true) && (auto > 0 || autoRows != null && autoRows.Contains(boss.Id))) extra += " auto " + auto;
                 var recorded = s.Matches.Last();
                 Check(recorded.NoLoss == end.NoLoss && (!end.NoLoss || recorded.Outcome == DungeonRunOutcome.Win && result == "player"), "the no-loss mark of the match summary", problems);
                 if (end.NoLoss) { noLossGames++; extra += " no-loss"; }

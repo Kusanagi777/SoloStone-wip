@@ -29,24 +29,48 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		// options list and the bot's own search see them; 748 is the engine's spells-cost-Health rule. DALA_736 Stargazing is
 		// GILA_513 Cult of the Wolf's rule (H6 HeroPowerTwice). The treasures are the run player's only (DungeonRunAdmission);
 		// no boss deck lists one. Every random choice uses the game RNG; every piece of state is an entity tag or enchantment,
-		// so clones and AI simulations replay it. DALA_740 Wondrous Wisdomball is rejected (no content): see
-		// <see cref="WisdomballRejection"/>.
+		// so clones and AI simulations replay it. DALA_740 Wondrous Wisdomball follows a SoloStone rule (owner 2026-12-06, not
+		// retail): see the Wisdomball section below.
 
-		/// <summary>The 16 Heist passive treasure ids of family F8, in id order (DALA_740 is rejected and has no content).</summary>
+		/// <summary>The 16 Heist passive treasure ids of family F8, in id order.</summary>
 		public static readonly IReadOnlyList<string> HeistPassiveIds = new[]
 		{
 			"DALA_728", "DALA_731", "DALA_733", "DALA_735", "DALA_736", "DALA_737", "DALA_738", "DALA_739", "DALA_740", "DALA_741",
 			"DALA_743", "DALA_744", "DALA_745", "DALA_746", "DALA_747", "DALA_748",
 		};
 
-		/// <summary>
-		/// Why DALA_740 Wondrous Wisdomball ships no content. Its client text ("Occasionally gives helpful advice.") is not its
-		/// whole effect: the client also carries hidden helper cards (DALA_740ts-ts5: copies of a card, five random cards on an
-		/// empty hand, three random minions, a random Legendary transform, three random Taunt minions; DALA_740e2 Ice Block,
-		/// DALA_740e3 an extra spellcast) whose triggers and chances the client data does not state. A no-op passive would offer a
-		/// card that does nothing and misstate the original; reproducing it would invent the trigger rules.
-		/// </summary>
-		public const string WisdomballRejection = "data-gap: hidden random effects (DALA_740ts-ts5, DALA_740e2, DALA_740e3) whose triggers and chances the client data does not state; a no-op passive would waste a draft and misstate the card";
+		// ---------------------------------------------------------------- DALA_740 Wondrous Wisdomball (a SoloStone rule)
+		// "Passive. Occasionally gives helpful advice." The client data states no trigger or chance; the owner's rule (2026-12-06,
+		// flagged as SoloStone's, not retail's) takes the 21 trigger -> effect pairs of the wiki's Wondrous Wisdomball page: each
+		// trigger event rolls each of its pairs, in pair order, with a chance of 2% times the run round (RunMatchPlan.Round; round
+		// 1 outside a run), on the game RNG; at most one Wisdomball effect fires per game turn (EncounterRules.WisdomTurn on the
+		// owner's controller). Pair 2 ("you go first") is a no-op: the run player always goes first. The amounts the page leaves
+		// open are SoloStone readings from the client's hidden helper cards where they state one (DALA_740ts copies, ts3 three
+		// random minions, ts4 a random Legendary, ts5 three random Taunt minions, DALA_740e2 the Ice Block), else the smallest
+		// reading: the constants below. Every piece of state is a tag of the owner's controller or of its player enchantment
+		// (DALA_740e: TAG_SCRIPT_DATA_NUM_2 the turn its counts belong to, ENT_1 enemy attacks on the hero, ENT_2 enemy summons,
+		// NUM_6 the Fatigue it last saw), so clones and AI simulations replay it.
+
+		/// <summary>DALA_740: the chance per trigger event and pair, in percent, per run round.</summary>
+		public const int WisdomChancePerRound = 2;
+		/// <summary>DALA_740 pair 5 ("only a few cards in hand"): at most this many cards (SoloStone reading).</summary>
+		public const int WisdomFewCards = 2;
+		/// <summary>DALA_740 pairs 5, 13 and 14: random minions given or summoned (DALA_740ts3 and ts5 state three).</summary>
+		public const int WisdomRandomMinions = 3;
+		/// <summary>DALA_740 pair 6: extra copies, 2 to 4 (the wiki's pair; DALA_740ts states 2 - 5).</summary>
+		public const int WisdomCopiesMin = 2, WisdomCopiesMax = 4;
+		/// <summary>DALA_740 pairs 15 and 16 ("multiple" enemy attacks on the hero or enemy summons in one turn): the second one (SoloStone reading).</summary>
+		public const int WisdomMultiple = 2;
+		/// <summary>DALA_740 pair 19: random cards a Fatigue refill shuffles into the deck.</summary>
+		public const int WisdomRefill = 10;
+		/// <summary>DALA_740 pair 11: random Treasures a played Treasure shuffles into the deck.</summary>
+		public const int WisdomTreasures = 3;
+
+		/// <summary>Proofs only (this thread): the pairs that may roll; null, the default, lets every pair roll.</summary>
+		[ThreadStatic] internal static Func<int, bool> WisdomPairFilter;
+
+		/// <summary>DALA_740's chance per roll in this match, in percent: 2% times the run round, at most 100.</summary>
+		public static int WisdomChance(Game g) => Math.Min(100, WisdomChancePerRound * Math.Max(1, g?.HeistOrNull?.Round ?? 1));
 
 		/// <summary>DALA_739 Book of Wonders: the card it shuffles (Scroll of Wonder, Casts When Drawn) and how many.</summary>
 		public const string ScrollOfWonder = "LOOT_106t";
@@ -85,7 +109,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static IReadOnlyList<Card> ResourcefulnessWeapons(Controller c, IEntity source)
 		{
 			using (c.Game.GenerateFor(c))
-				return RandomCardTask.GetCardList(source, CardType.WEAPON).Where(card => card.Implemented && card.Type == CardType.WEAPON)
+				return RandomCardTask.GetCardList(source, CardType.WEAPON).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.WEAPON)
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 
@@ -206,6 +230,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Effect("fx_DALA_747", "DALA_747e", "Elixir of Vim Player Enchantment", "Draw 2 additional cards each turn.",
 				() => new Power { Trigger = Trig(TriggerType.TURN_START, new DrawTask(VimExtraDraws)) });
 			WithShape("fx_DALA_747", RunPlayerRules.DeclareFatigueImmune);
+			Effect("fx_DALA_740", "DALA_740e", "Wondrous Wisdomball Player Enchantment", null, () => new Power { Trigger = WisdomTriggers() });
+			Effect("fx_DALA_740e2", "DALA_740e2", "Wondrous Wisdomball Ice Block", null, () => new Power
+			{
+				Enchant = new Enchant(new SabberStoneCore.Enchants.Effect(GameTag.IMMUNE, EffectOperator.SET, 1)),
+				// Until the end of the opponent's turn: removed when a turn of its target's opponent ends.
+				Trigger = new Trigger(TriggerType.TURN_END)
+				{
+					EitherTurn = true,
+					SingleTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						if (s is Enchantment e && g.CurrentPlayer != e.Target.Controller) RemoveEnchantmentTask.Task.Process(g, c, s, t, stack);
+					}),
+				},
+			});
 			Effect("fx_DALA_748", "DALA_748e", "Elixir of Vile Player Enchantment", "Your spells cost Health instead of Mana.",
 				() => new Power { Aura = new Aura(AuraType.CONTROLLER, new SabberStoneCore.Enchants.Effect(GameTag.SPELLS_COST_HEALTH, EffectOperator.SET, 1)) });
 
@@ -234,7 +272,251 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Treasure("DALA_747", "Elixir of Vim", "<b>Passive</b>\nYou draw an additional two cards each turn. You are <b>Immune</b> to <b>Fatigue</b>.",
 				effect: "fx_DALA_747", ownShell: true);
 			Treasure("DALA_748", "Elixir of Vile", "<b>Passive</b>\nYour spells cost Health instead of Mana.", effect: "fx_DALA_748", ownShell: true);
+			Treasure("DALA_740", "Wondrous Wisdomball", "<b>Passive</b>\nOccasionally gives helpful advice.", effect: "fx_DALA_740",
+				onStart: WisdomStart, ownShell: true);
 		}
+
+		// ---------------------------------------------------------------- DALA_740 Wondrous Wisdomball: the pairs
+
+		/// <summary>
+		/// One roll of pair <paramref name="pair"/> for <paramref name="c"/>'s Wisdomball: false when an effect already fired this
+		/// game turn, a proof filters the pair out, or the roll misses; true marks the turn (the effect then fires).
+		/// </summary>
+		internal static bool Wisdom(Game g, Controller c, int pair)
+		{
+			if (g == null || g.State == State.COMPLETE || c[EncounterRules.WisdomTurn] == g.Turn + 1) return false;
+			if (WisdomPairFilter != null && !WisdomPairFilter(pair)) return false;
+			g.OnRandomHappened(true);
+			if (g.Random.Next(100) >= WisdomChance(g)) return false;
+			c[EncounterRules.WisdomTurn] = g.Turn + 1;
+			return true;
+		}
+
+		// Pair 1, Start of Game: the opponent starts with more Mana Crystals (a boss's start bonus) -> the owner's are raised to
+		// match. Pair 2 (going first) is a no-op.
+		private static void WisdomStart(Controller c)
+		{
+			if (c.Opponent.BaseMana > c.BaseMana && Wisdom(c.Game, c, 1)) c.BaseMana = Math.Min(c.Opponent.BaseMana, Controller.MaxResources);
+		}
+
+		// The counts of this turn on the player enchantment (reset when the turn changes).
+		private static int WisdomCount(IEntity mark, GameTag counter)
+		{
+			Game g = mark.Game;
+			if (mark[GameTag.TAG_SCRIPT_DATA_NUM_2] != g.Turn)
+			{
+				mark[GameTag.TAG_SCRIPT_DATA_NUM_2] = g.Turn;
+				mark[GameTag.TAG_SCRIPT_DATA_ENT_1] = 0;
+				mark[GameTag.TAG_SCRIPT_DATA_ENT_2] = 0;
+			}
+			return mark[counter] = mark[counter] + 1;
+		}
+
+		// A helper token spell (DALA_740ts-ts5) set aside as the visible source of a Wisdomball effect.
+		private static IPlayable WisdomSource(Controller c, string helper)
+		{
+			IPlayable token = Entity.FromCard(c, Cards.FromId(helper));
+			c.SetasideZone.Add(token);
+			return token;
+		}
+
+		private static List<Card> WisdomPool(Game g, Controller c, IEntity source, CardType type = CardType.INVALID, Rarity rarity = Rarity.INVALID, GameTag[] tags = null)
+		{
+			using (g.GenerateFor(c))
+				return RandomCardTask.GetCardList(source, type, rarity: rarity, gameTagFilter: tags)
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type != CardType.HERO_POWER
+						&& card.Type != CardType.ENCHANTMENT && card.Type != CardType.INVALID && (type == CardType.INVALID || card.Type == type)
+						&& (rarity == Rarity.INVALID || card.Rarity == rarity))
+					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
+		}
+
+		private static Card WisdomPick(Game g, List<Card> pool) => pool.Count == 0 ? null : pool[g.Random.Next(pool.Count)];
+
+		// Pairs 13 and 14: three random Taunt minions (DALA_740ts5) for the owner, as many as fit.
+		private static void WisdomTaunts(Game g, Controller c)
+		{
+			IPlayable source = WisdomSource(c, "DALA_740ts5");
+			List<Card> pool = WisdomPool(g, c, source, CardType.MINION, tags: new[] { GameTag.TAUNT });
+			for (int i = 0; i < WisdomRandomMinions && !c.BoardZone.IsFull; i++)
+			{
+				Card card = WisdomPick(g, pool);
+				if (card != null) Generic.SummonBlock.Invoke(g, (Minion)Entity.FromCard(c, card), -1, source);
+			}
+		}
+
+		private static Trigger WisdomTriggers() => new MultiTrigger(
+			// Pairs 3 and 5, the start of the owner's turn: draw an extra card; with at most WisdomFewCards in hand, add three
+			// random minions (DALA_740ts3).
+			new Trigger(TriggerType.TURN_START)
+			{
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (Wisdom(g, c, 3)) { Generic.Draw(c); return; }
+					if (c.HandZone.Count <= WisdomFewCards && Wisdom(g, c, 5))
+					{
+						IPlayable source = WisdomSource(c, "DALA_740ts3");
+						List<Card> pool = WisdomPool(g, c, source, CardType.MINION);
+						for (int i = 0; i < WisdomRandomMinions && !c.HandZone.IsFull; i++)
+						{
+							Card card = WisdomPick(g, pool);
+							if (card != null) Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, card));
+						}
+					}
+				}),
+			},
+			// Pairs 4, 6 and 7, the owner draws: the turn's draw (the MAIN_START step) costs its Mana Crystals (pair 4; the "rarely 1" is not
+			// modelled); a drawn minion or spell gets 2-4 extra copies in hand (DALA_740ts) or costs its Mana Crystals.
+			new Trigger(TriggerType.DRAW)
+			{
+				TriggerSource = TriggerSource.FRIENDLY,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (t == null || t.Zone != c.HandZone) return;
+					if (g.Step == Step.MAIN_START && g.CurrentPlayer == c && Wisdom(g, c, 4)) { t.Cost = c.BaseMana; return; }
+					if (t.Card.Type != CardType.MINION && t.Card.Type != CardType.SPELL) return;
+					if (Wisdom(g, c, 6))
+					{
+						IPlayable source = WisdomSource(c, "DALA_740ts");
+						int copies = WisdomCopiesMin + g.Random.Next(WisdomCopiesMax - WisdomCopiesMin + 1);
+						for (int i = 0; i < copies && !c.HandZone.IsFull; i++)
+						{
+							IPlayable copy = Entity.FromCard(c, t.Card);
+							copy[GameTag.CREATOR] = source.Id;
+							Generic.AddHandPhase.Invoke(c, copy);
+						}
+						return;
+					}
+					if (Wisdom(g, c, 7)) t.Cost = c.BaseMana;
+				}),
+			},
+			// Pair 8, the owner plays a minion: it transforms into a random Legendary minion (DALA_740ts4).
+			new Trigger(TriggerType.AFTER_PLAY_MINION)
+			{
+				TriggerSource = TriggerSource.FRIENDLY,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (!(t is Minion m) || m.Zone != c.BoardZone || !Wisdom(g, c, 8)) return;
+					Card card = WisdomPick(g, ScriptedLegendaryMinions(g, c, WisdomSource(c, "DALA_740ts4")));
+					if (card != null) Generic.TransformBlock.Invoke(c, card, m);
+				}),
+			},
+			// Pair 11, the owner plays a Treasure (a card of the run's treasure pool): three random Treasures are shuffled into its deck.
+			new Trigger(TriggerType.AFTER_PLAY_CARD)
+			{
+				TriggerSource = TriggerSource.FRIENDLY,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					var pool = RunHelpers.TreasurePool(g);
+					if (t == null || !pool.Contains(t.Card.Id) || !Wisdom(g, c, 11)) return;
+					for (int i = 0; i < WisdomTreasures; i++)
+					{
+						Card card = Cards.FromId(pool[g.Random.Next(pool.Count)]);
+						if (card != null) Generic.ShuffleIntoDeck(c, s, Entity.FromCard(c, card));
+					}
+				}),
+			},
+			// Pairs 9 and 10, the owner casts a spell: it is cast again on a random target, or on the same target (as Kirin Tor
+			// Elemental's recast). A recast, a Secret or a Quest is not cast again.
+			new Trigger(TriggerType.AFTER_CAST)
+			{
+				TriggerSource = TriggerSource.FRIENDLY,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (!(t is Spell spell) || RecastRules.IsRecast(spell) || spell.Card.IsSecret || spell.Card.IsQuest) return;
+					if (Wisdom(g, c, 9)) { EncounterRules.RecastRandom(spell, s); return; }
+					if (!Wisdom(g, c, 10)) return;
+					ICharacter target = spell.CardTarget != 0 && g.IdEntityDic.TryGetValue(spell.CardTarget, out var e) ? e as ICharacter : null;
+					RecastRules.Recast(spell, target, RecastRules.ChosenOption(spell));
+				}),
+			},
+			// Pair 12, a friendly minion dies: a copy of it is shuffled into the owner's deck.
+			new Trigger(TriggerType.DEATH)
+			{
+				TriggerSource = TriggerSource.FRIENDLY,
+				Condition = SelfCondition.IsMinion,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (t != null && Wisdom(g, c, 12)) Generic.ShuffleIntoDeck(c, s, Entity.FromCard(c, t.Card));
+				}),
+			},
+			// Pair 17, the end of the owner's turn: it takes an extra turn (as Time Warp).
+			new Trigger(TriggerType.TURN_END)
+			{
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (g.CurrentPlayer == c && Wisdom(g, c, 17)) new ExtraTurnEffectTask().Process(g, c, s, null, stack ?? new TaskStack());
+				}),
+			},
+			// Pairs 16 and 13, the opponent summons a minion: on its second this turn, every minion is destroyed (pair 16);
+			// otherwise three random Taunt minions for the owner (pair 13, DALA_740ts5).
+			new Trigger(TriggerType.AFTER_SUMMON)
+			{
+				TriggerSource = TriggerSource.OP_MINIONS,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					int n = WisdomCount(s, GameTag.TAG_SCRIPT_DATA_ENT_2);
+					if (n == WisdomMultiple && Wisdom(g, c, 16))
+					{
+						foreach (Minion m in c.BoardZone.Concat(c.Opponent.BoardZone).ToArray()) m.Destroy();
+						return;
+					}
+					if (Wisdom(g, c, 13)) WisdomTaunts(g, c);
+				}),
+			},
+			// Pairs 15 and 14, an enemy minion attacks the owner's hero: on the second this turn, every enemy minion is Frozen
+			// (pair 15); otherwise three random Taunt minions for the owner (pair 14).
+			new Trigger(TriggerType.ATTACK)
+			{
+				TriggerSource = TriggerSource.OP_MINIONS,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (g.ProposedDefender != c.Hero.Id) return;
+					int n = WisdomCount(s, GameTag.TAG_SCRIPT_DATA_ENT_1);
+					if (n == WisdomMultiple && Wisdom(g, c, 15))
+					{
+						foreach (Minion m in c.Opponent.BoardZone.ToArray()) m.IsFrozen = true;
+						return;
+					}
+					if (Wisdom(g, c, 14)) WisdomTaunts(g, c);
+				}),
+			},
+			// Pairs 19, 20 and 18, the owner's hero takes damage: Fatigue damage (its Fatigue counter rose) refills the deck with ten
+			// random cards (19) or resets the Fatigue damage to 1 (20, the next Fatigue deals 1); any damage may be restored (18,
+			// the amount just taken).
+			new Trigger(TriggerType.TAKE_DAMAGE)
+			{
+				TriggerSource = TriggerSource.HERO,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					int amount = g.CurrentEventData?.EventNumber ?? 0;
+					bool fatigue = c.Hero.Fatigue > s[GameTag.TAG_SCRIPT_DATA_NUM_6];
+					if (fatigue) s[GameTag.TAG_SCRIPT_DATA_NUM_6] = c.Hero.Fatigue;
+					if (fatigue && Wisdom(g, c, 19))
+					{
+						List<Card> pool = WisdomPool(g, c, s);
+						for (int i = 0; i < WisdomRefill && !c.DeckZone.IsFull; i++)
+						{
+							Card card = WisdomPick(g, pool);
+							if (card != null) Generic.ShuffleIntoDeck(c, s, Entity.FromCard(c, card));
+						}
+						return;
+					}
+					if (fatigue && Wisdom(g, c, 20)) { c.Hero.Fatigue = 0; s[GameTag.TAG_SCRIPT_DATA_NUM_6] = 0; return; }
+					if (amount > 0 && c.Hero.Health > 0 && !c.Hero.ToBeDestroyed && Wisdom(g, c, 18)) c.Hero.TakeHeal((IPlayable)s, amount);
+				}),
+			},
+			// Pair 21, lethal damage to the owner's hero: it becomes Immune until the end of the opponent's turn (DALA_740e2, as
+			// Ice Block's own Secret).
+			new Trigger(TriggerType.PREDAMAGE)
+			{
+				TriggerSource = TriggerSource.HERO,
+				Condition = SelfCondition.IsHeroLethalPreDamaged,
+				FastExecution = true,
+				SingleTask = new CustomTask((g, c, s, t, stack) =>
+				{
+					if (Wisdom(g, c, 21)) Generic.AddEnchantmentBlock(g, Cards.FromId("DALA_740e2"), (IPlayable)s, c.Hero);
+				}),
+			});
 	}
 
 	/// <summary>

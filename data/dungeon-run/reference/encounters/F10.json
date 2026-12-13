@@ -88,7 +88,7 @@
     },
     {
      "kind": "power",
-     "note": "Guttural Howl (1) picks one minion the boss holds by the game RNG and is offered only while it holds a minion."
+     "note": "Guttural Howl (1) picks one minion the boss holds by the game RNG. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also with no minion in hand, where it does nothing; the boss's AI presses it only while it holds one."
     }
    ]
   },
@@ -576,7 +576,7 @@
     },
     {
      "kind": "power",
-     "note": "Nab (2) summons a Stuffed Sack (0/3) for the boss that holds the minion out of play; the wiki gives no rules for it. Here: the minion itself is set aside, with its damage and enchantments, and returns to its own controller's board when the sack's Deathrattle resolves, whoever controls the sack; with that board full it is lost, and a silenced, transformed or bounced sack never returns it. Nab needs a free slot on the boss's board. A run player's board shrine is never a legal target (a shrine never enters a sack)."
+     "note": "Nab (2) summons a Stuffed Sack (0/3) for the boss that holds the minion out of play; the wiki gives no rules for it. Here: the minion itself is set aside, with its damage and enchantments, and returns to its own controller's board when the sack's Deathrattle resolves, whoever controls the sack; with that board full it is lost, and a silenced, transformed or bounced sack never returns it. Nab aims at any enemy minion, as retail has it (HearthstoneJSON 36393: no slot requirement), a run player's board shrine included; on a full board, or on a minion the sack cannot hold (a run shrine, a dormant or a dying minion: a shrine never enters a sack), the use does nothing. The boss's AI presses it only with a free slot and aims it only where the sack can hold the minion."
     },
     {
      "kind": "power",
@@ -781,7 +781,7 @@
     },
     {
      "kind": "power",
-     "note": "Amalgamate (8) adds up the Attack and the remaining Health of every minion of both boards, destroys them (they leave and their Deathrattles resolve; a run player's board shrine goes dormant), then summons one Amalgamation with those stats for the caster; with no minion on a board it summons nothing."
+     "note": "Amalgamate (8) adds up the Attack and the remaining Health of every minion of both boards, destroys them (they leave and their Deathrattles resolve; a run player's board shrine goes dormant), then summons one Amalgamation with those stats for the caster. It needs a minion on a board, as retail has it (HearthstoneJSON 36393: REQ_MINIMUM_TOTAL_MINIONS 1, a dormant one counted); with no minion it can destroy it summons nothing."
     }
    ]
   },
@@ -884,7 +884,7 @@
     },
     {
      "kind": "power",
-     "note": "Infatuation (1) and Enchanting Tune (4) take the enemy minions in board order; one taken while the boss's board is full is destroyed (the engine's rule for a control change). A run player's board shrine never changes sides and is left as it is. Infatuation is offered only while an enemy minion with 1 or less Attack is on the board."
+     "note": "Infatuation (1) and Enchanting Tune (4) take the enemy minions in board order; one taken while the boss's board is full is destroyed (the engine's rule for a control change). A run player's board shrine never changes sides and is left as it is. Infatuation needs a free slot on the boss's board, as retail has it (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS); the boss's AI presses it only while an enemy minion with 1 or less Attack is on the board."
     }
    ]
   },
@@ -1003,7 +1003,7 @@
     },
     {
      "kind": "power",
-     "note": "Splinter (1) needs a free board slot (it is not offered with a full board); the Treant is The Witchwood's 2/2 Treant token (GIL_663t)."
+     "note": "Splinter (1) needs a free board slot, as retail has it (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS); the Treant is The Witchwood's 2/2 Treant token (GIL_663t)."
     }
    ]
   },
@@ -1373,7 +1373,7 @@
     },
     {
      "kind": "power",
-     "note": "Devour Soul (4), \"Halve the enemy hero's Health\": not damage. The hero keeps the larger half (rounded up; a hero at 1 Health stays at 1), Armor is untouched, and it is offered only while the enemy hero has more than 1 Health."
+     "note": "Devour Soul (4), \"Halve the enemy hero's Health\": not damage. The hero keeps the larger half (rounded up; a hero at 1 Health stays at 1), Armor is untouched, and it is legal as retail has it (HearthstoneJSON 36393: no play requirement), at 1 Health too, where it does nothing; the boss's AI presses it only while the enemy hero has more than 1 Health."
     }
    ]
   },
@@ -1476,7 +1476,7 @@
     },
     {
      "kind": "power",
-     "note": "Bloodthirst (1) can only be aimed at a minion of the boss that has no Lifesteal yet."
+     "note": "Bloodthirst (1) aims at any friendly minion, as retail has it (HearthstoneJSON 36393), one that has Lifesteal already too; the boss's AI aims it only at one that has none yet."
     }
    ]
   },
@@ -1581,7 +1581,7 @@
     },
     {
      "kind": "power",
-     "note": "Witch's Kiss (2) picks among the minions of both boards by the game RNG and is offered only while a minion is on a board. A run player's board shrine picked by it is destroyed instead of transformed (it goes dormant)."
+     "note": "Witch's Kiss (2) picks among the minions of both boards by the game RNG. Retail requires an enemy minion (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted); the boss's AI presses it only while a minion it can pick is on a board. A run player's board shrine picked by it is destroyed instead of transformed (it goes dormant)."
     }
    ]
   },
@@ -1698,7 +1698,7 @@
     },
     {
      "kind": "power",
-     "note": "It's Raining Fin (2) draws up to three random Murlocs of the boss's deck and is offered whenever its hand has room (with no Murloc left it does nothing). Murloc Infestation's Deathrattle summons a random scripted Murloc the run's generation filter allows."
+     "note": "It's Raining Fin (2) draws up to three random Murlocs of the boss's deck (with no Murloc left it does nothing). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it whenever its hand has room. Murloc Infestation's Deathrattle summons a random scripted Murloc the run's generation filter allows."
     }
    ]
   },
@@ -1805,7 +1805,7 @@
     },
     {
      "kind": "power",
-     "note": "Call of the Raven (1) adds a random scripted 1-Cost minion of any class that the run's generation filter allows for the boss, and is offered only while its hand has room."
+     "note": "Call of the Raven (1) adds a random scripted 1-Cost minion of any class that the run's generation filter allows for the boss. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also with a full hand, where it adds nothing; the boss's AI presses it only while its hand has room."
     }
    ]
   }

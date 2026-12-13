@@ -20,11 +20,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// Enchanting Tune), Gnarlroot, Niira the Trickster, The Scarecrow (Harvest, Scythe), Inquisitor Hav'nixx, Chupacabran
 	// (Bloodthirst, Vampiric Fangs), Griselda, Wharrgarbl (It's Raining Fin, Murloc Infestation) and Ravencaller Cozzlewurt.
 	// The texts are the client's (facts/violet-hold-2026-09.json). Every power works on public zones (the boards, the heroes)
-	// or on the boss's own hand and deck; a power that would do nothing is not offered, by a condition that reads only the
-	// public boards and heroes or the boss's own hand (never a deck: the boss's search samples its deck order). Every random
-	// choice uses the game RNG and is reported as a random event; the only state is the set-aside store's one private tag
-	// (Actions.EncounterRules.SetAsideStore). A run player's board shrine is never put into a sack and never changes sides; a
-	// transform or a destroy aimed at one makes it go dormant, as from any such effect (Actions.ShrineRules).
+	// or on the boss's own hand and deck; it is legal exactly when retail's play requirements allow it (HearthstoneJSON 36393),
+	// also where it would do nothing, and not pressing it then is the boss's AI policy (DungeonRunEncounters.BossWouldUse),
+	// which reads only the public boards and heroes or the boss's own hand (never a deck: the boss's search samples its deck
+	// order). Every random choice uses the game RNG and is reported as a random event; the only state is the set-aside store's
+	// one private tag (Actions.EncounterRules.SetAsideStore). A run player's board shrine is never put into a sack and never
+	// changes sides; a transform or a destroy aimed at one makes it go dormant, as from any such effect (Actions.ShrineRules).
 	public static partial class DungeonRunEncounters
 	{
 		/// <summary>GILA_BOSS_26p Nab: the Stuffed Sack that holds the minion (0/3, "Deathrattle: Return your stolen minion!").</summary>
@@ -47,7 +48,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static IReadOnlyList<Card> GnomePool(Game g, Controller c)
 		{
 			using (g.GenerateFor(c))
-				return Gnomes.Select(Cards.FromId).Where(card => card != null && card.Implemented && !g.BlocksGenerated(card)).ToArray();
+				return Gnomes.Select(Cards.FromId).Where(card => card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && !g.BlocksGenerated(card)).ToArray();
 		}
 
 		/// <summary>
@@ -79,8 +80,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var aFriendlyMinion = new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_FRIENDLY_TARGET };
 
 			// ---------------- A Mangy Wolf (GILA_BOSS_20h, 15 Health)
-			// Guttural Howl (1): "Give a random minion in your hand +1/+1." One minion the boss holds, by the game RNG; offered
-			// only while it holds one (its own hand is exact in its view).
+			// Guttural Howl (1): "Give a random minion in your hand +1/+1." One minion the boss holds, by the game RNG. No play
+			// requirement (36393); the boss's AI presses it only while it holds one (its own hand is exact in its view).
 			Power("GILA_BOSS_20p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var minions = c.HandZone.Where(p => p is Minion).ToList();
@@ -92,7 +93,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					g.OnRandomHappened(true);
 				}
 				Generic.AddEnchantmentBlock(g, Cards.FromId("GILA_BOSS_20e"), (IPlayable)s, pick);
-			}), usable: c => c.HandZone.Any(p => p is Minion));
+			}), worth: c => c.HandZone.Any(p => p is Minion));
 			Enchantment("GILA_BOSS_20e", () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
 
 			// ---------------- Rottooth (GILA_BOSS_21h, 15 Health)
@@ -131,15 +132,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ---------------- Gnomenapper (GILA_BOSS_26h, 40 Health)
-			// Nab (2): "Put an enemy minion into a sack." A Stuffed Sack is summoned for the boss and holds the minion out of play;
-			// it needs a free slot on the boss's board, and a run shrine is never a legal target.
-			Add("GILA_BOSS_26p", EncounterCardKind.Power, () => new CardDef(
-				new Dictionary<PlayReq, int>
-				{
-					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_ENEMY_TARGET, 0 }, { PlayReq.REQ_NUM_MINION_SLOTS, 1 },
-				},
-				new Power { PowerTask = new CustomTask((g, c, s, t, stack) => Nab(c, s, t as Minion)) }),
-				card => card.SourceTargetingPredicate = (source, target) => !ShrineRules.IsMarked(target));
+			// Nab (2): "Put an enemy minion into a sack." A Stuffed Sack is summoned for the boss and holds the minion out of play.
+			// Retail requires an enemy minion target only (36393: no slot requirement): with the boss's board full, or on a minion
+			// the store refuses (a run shrine, a dormant or dying minion), the use does nothing (Nab above). The boss's AI presses
+			// it only with a free slot and aims it only where the sack can hold the minion (EncounterRules.CanStore).
+			Power("GILA_BOSS_26p", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET },
+				() => new CustomTask((g, c, s, t, stack) => Nab(c, s, t as Minion)),
+				worth: c => !c.BoardZone.IsFull, worthTarget: (c, t) => t is Minion m && EncounterRules.CanStore(m));
 			// Stuffed Sack (0/3): "Deathrattle: Return your stolen minion!" The minion comes back to its own controller's board as
 			// it left (its damage and enchantments kept), whoever controls the sack; with that board full it is lost. A silenced,
 			// transformed or bounced sack never returns it.
@@ -170,8 +169,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Amalgamate (8): "Destroy all minions. Summon an Amalgamation with the combined Attack and Health." The Attack and
 			// remaining Health of every minion of both boards an effect can pick are added up, the minions are destroyed and
 			// leave (their Deathrattles resolve; a run shrine goes dormant), then one Amalgamation with those stats is summoned
-			// for the caster. With no minion to destroy nothing is summoned.
-			BossCard("GILA_BOSS_27t", () => new CardDef(new Power
+			// for the caster. With no minion to destroy nothing is summoned. It needs a minion on a board (36393:
+			// REQ_MINIMUM_TOTAL_MINIONS 1).
+			BossCard("GILA_BOSS_27t", () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_TOTAL_MINIONS, 1 } }, new Power
 			{
 				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
@@ -197,12 +197,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Sazzmi Gentlehorn (GILA_BOSS_29h, 35 Health)
 			// Infatuation (1): "Gain control of enemy minions with 1 or less Attack." Every such minion, in board order; one
 			// taken with the boss's board full is destroyed (the engine's rule for a control change); a run shrine never changes
-			// sides. Offered only while such a minion is on the enemy board.
-			Power("GILA_BOSS_29p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// sides. Retail requires a free slot on the boss's board (36393: REQ_NUM_MINION_SLOTS); the boss's AI presses it only
+			// while such a minion is on the enemy board.
+			Power("GILA_BOSS_29p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion m in Charmable(c, 1))
 					new ControlTask(EntityType.TARGET).Process(g, c, s, m, stack);
-			}), usable: c => Charmable(c, 1).Count > 0);
+			}), worth: c => Charmable(c, 1).Count > 0);
 			// Enchanting Tune (4): "Gain control of all enemy minions. Set their Attack and Health to 1." Each minion taken is
 			// set to 1/1 (Enchanted); one that found no room is destroyed instead.
 			BossCard("GILA_BOSS_29t", () => new CardDef(new Power
@@ -225,12 +226,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				new SummonTask(SplinterTreant)));
 
 			// ---------------- Niira the Trickster (GILA_BOSS_32h, 25 Health)
-			// Unstable Growth (1): "Give all minions +1/+1." Both boards. Offered only while a minion is on a board.
+			// Unstable Growth (1): "Give all minions +1/+1." Both boards. No play requirement (36393); the boss's AI presses it
+			// only while a minion is on a board.
 			Power("GILA_BOSS_32p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion m in Touchable(c).Concat(Touchable(c.Opponent)).ToList())
 					Generic.AddEnchantmentBlock(g, Cards.FromId("GILA_BOSS_32e"), (IPlayable)s, m);
-			}), usable: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
+			}), worth: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
 			Enchantment("GILA_BOSS_32e", () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
 
 			// ---------------- The Scarecrow (GILA_BOSS_33h, 40 Health)
@@ -252,19 +254,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Inquisitor Hav'nixx (GILA_BOSS_34h, 40 Health)
 			// Devour Soul (4): "Halve the enemy hero's Health." Not damage: the hero keeps the larger half (a hero at 1 Health
-			// stays at 1), Armor is untouched and nothing that reacts to damage sees it. Offered only above 1 Health.
+			// stays at 1), Armor is untouched and nothing that reacts to damage sees it. No play requirement (36393); the boss's AI
+			// presses it only above 1 Health.
 			Power("GILA_BOSS_34p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				Hero hero = c.Opponent.Hero;
 				int lost = hero.Health / 2;
 				if (lost > 0) hero.Damage += lost;
-			}), usable: c => c.Opponent.Hero.Health > 1);
+			}), worth: c => c.Opponent.Hero.Health > 1);
 
 			// ---------------- Chupacabran (GILA_BOSS_35h, 30 Health)
-			// Bloodthirst (1): "Give a friendly minion Lifesteal." A minion of the boss that has none yet.
-			Add("GILA_BOSS_35p", EncounterCardKind.Power, () => new CardDef(Reqs(aFriendlyMinion),
-				new Power { PowerTask = new AddEnchantmentTask("GILA_BOSS_35e2", EntityType.TARGET) }),
-				card => card.SourceTargetingPredicate = (source, target) => target is Minion m && !m.HasLifeSteal);
+			// Bloodthirst (1): "Give a friendly minion Lifesteal." Any minion of the boss (36393), also one that has Lifesteal; the
+			// boss's AI aims it only at one that has none yet.
+			Power("GILA_BOSS_35p", aFriendlyMinion, () => new AddEnchantmentTask("GILA_BOSS_35e2", EntityType.TARGET),
+				worthTarget: (c, t) => t is Minion m && !m.HasLifeSteal);
 			Enchantment("GILA_BOSS_35e2", () => new Power { Enchant = new Enchant(Effects.Lifesteal) });
 			// Vampiric Fangs (3): "Destroy a minion. Restore its Health to your hero." Its remaining Health when it is destroyed.
 			BossCard("GILA_BOSS_35t", () => new CardDef(Reqs(aMinion), new Power
@@ -282,24 +285,29 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Griselda (GILA_BOSS_36h, 30 Health)
 			// Witch's Kiss (2): "Transform a random minion into a 0/1 Frog with Taunt." Any minion of either board an effect can
 			// pick, by the game RNG (Hex's Frog). A run shrine picked is destroyed instead and goes dormant (the transform rule of
-			// Actions.Generic). Offered only while a minion is on a board.
-			Power("GILA_BOSS_36p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// Actions.Generic). Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted; its
+			// MINION target is inert on an untargeted power); the boss's AI presses it only while a minion it can pick is on a board.
+			Add("GILA_BOSS_36p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 			{
-				var minions = Touchable(c).Concat(Touchable(c.Opponent)).ToList();
-				if (minions.Count == 0) return;
-				Minion pick = minions[0];
-				if (minions.Count > 1)
+				PowerTask = new CustomTask((g, c, s, t, stack) =>
 				{
-					pick = minions[g.Random.Next(minions.Count)];
-					g.OnRandomHappened(true);
-				}
-				Generic.TransformBlock.Invoke(pick.Controller, Cards.FromId(KissFrog), pick);
-			}), usable: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
+					var minions = Touchable(c).Concat(Touchable(c.Opponent)).ToList();
+					if (minions.Count == 0) return;
+					Minion pick = minions[0];
+					if (minions.Count > 1)
+					{
+						pick = minions[g.Random.Next(minions.Count)];
+						g.OnRandomHappened(true);
+					}
+					Generic.TransformBlock.Invoke(pick.Controller, Cards.FromId(KissFrog), pick);
+				}),
+			}));
+			Policy("GILA_BOSS_36p", worth: c => Touchable(c).Any() || Touchable(c.Opponent).Any());
 
 			// ---------------- Wharrgarbl (GILA_BOSS_37h, 30 Health)
 			// It's Raining Fin (2): "Draw 3 Murlocs from your deck." Up to three random Murlocs of the boss's own deck, each an
-			// ordinary draw of that card (a full hand burns it). Offered whenever the hand has room: whether a Murloc is left is
-			// the search's estimate, never a rule (its deck order is sampled).
+			// ordinary draw of that card (a full hand burns it). No play requirement (36393); the boss's AI presses it whenever the
+			// hand has room: whether a Murloc is left is the search's estimate, never its policy (its deck order is sampled).
 			Power("GILA_BOSS_37p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				for (int i = 0; i < 3 && g.State != State.COMPLETE; i++)
@@ -309,7 +317,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					if (murlocs.Count > 1) g.OnRandomHappened(true);
 					Generic.Draw(c, murlocs[g.Random.Next(murlocs.Count)]);
 				}
-			}), usable: c => !c.HandZone.IsFull);
+			}), worth: c => !c.HandZone.IsFull);
 			// Murloc Infestation (3): "Give your minions: 'Deathrattle: Summon a random Murloc.'" The minions on the caster's
 			// board now; each summons, when it dies, one random scripted Murloc the run's generation filter allows (the summoned
 			// Murloc has no such Deathrattle).
@@ -329,14 +337,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Ravencaller Cozzlewurt (GILA_BOSS_38h, 15 Health)
 			// Call of the Raven (1): "Add a random 1-Cost minion to your hand." A random scripted 1-Cost minion of any class the
-			// run's generation filter allows for the boss. Offered only while the hand has room.
+			// run's generation filter allows for the boss. No play requirement (36393); the boss's AI presses it only while the
+			// hand has room.
 			Power("GILA_BOSS_38p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var pool = RuleMinions(g, c, s, "cost1", card => card.Cost == 1);
 				if (pool.Count == 0 || c.HandZone.IsFull) return;
 				g.OnRandomHappened(true);
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
-			}), usable: c => !c.HandZone.IsFull);
+			}), worth: c => !c.HandZone.IsFull);
 		}
 	}
 }

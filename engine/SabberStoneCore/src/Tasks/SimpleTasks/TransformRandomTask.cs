@@ -34,16 +34,22 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in TaskStack stack = null)
 		{
 			//System.Collections.Generic.IEnumerable<Card> cards = game.FormatType == FormatType.FT_STANDARD ? Cards.AllStandard : Cards.AllWild;
+			var pool = Cards.RandomPool(game, PoolDestination.Transform, source);
+			Game g = game;
+			IEntity s = source;
+			// The pool never rolls the effect's own source (modern rule); legacy keeps the frozen bucket.
+			// A run match never transforms into a card its generation filter blocks (step 9, generation hygiene).
+			IReadOnlyList<Card> Minions(int cost) => pool.TryMinionsOfCost(cost, out List<Card> bucket)
+				? OfflineCardPools.ForGame(g, pool.WithoutSource(bucket, s)) : System.Array.Empty<Card>();
 			foreach (IPlayable p in IncludeTask.GetEntities(Type, in controller, source, target, stack?.Playables))
-				if (Cards.CostMinionCards(game.FormatType)
-						.TryGetValue(p.Card.Cost + CostChange, out List<Card> minions))
-				{
-					// A run match never transforms into a card its generation filter blocks (step 9, generation hygiene).
-					IReadOnlyList<Card> pool = OfflineCardPools.ForGame(game, minions);
-					if (pool.Count == 0) continue;
-					//Generic.TransformBlock.Invoke(p.Controller, minions.RandomElement(game.Random), p as Minion);
-					Generic.ChangeEntityBlock(controller, p, pool.RandomElement(game.Random), true);
-				}
+			{
+				// Retail's cost-affected transform (CostTransformRules): an evolve is capped at 10, a minion of 11 or more keeps
+				// its Cost, a devolve stops at 0, and a Cost with no minion rerolls at the nearest Cost that has one.
+				int cost = CostTransformRules.ResolveCost(p.Card.Cost, CostChange, c => Minions(c).Count > 0);
+				if (cost < 0) continue;
+				//Generic.TransformBlock.Invoke(p.Controller, minions.RandomElement(game.Random), p as Minion);
+				Generic.ChangeEntityBlock(controller, p, Minions(cost).RandomElement(game.Random), true);
+			}
 
 			game.OnRandomHappened(true);
 

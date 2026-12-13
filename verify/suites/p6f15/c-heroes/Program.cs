@@ -226,8 +226,9 @@ List<string> Errs(DungeonRunData d, string id) => DungeonRunValidator.Validate(d
     Check("H4 a negative health is refused", Errs(Probe((d, r, k) => r.Health = -1), "TRLA_209h_Mage").Any(e => e.Contains("health -1")));
     Check("H4 a portrait of another class is refused", Errs(Probe((d, r, k) => r.HeroCard = "TRLA_209h_Druid"), "TRLA_209h_Mage").Any(e => e.Contains("portrait TRLA_209h_Druid is DRUID")));
     Check("H4 a hero row deck of another class's cards is refused", Errs(Probe((d, r, k) => k.Cards = d.Deck(d.Class("WARRIOR").DefaultDeck).Cards.ToList()), "probe_TRLA_209h_Mage").Any(e => e.Contains("not allowed in MAGE")));
-    Check("H4 a hero row's unscripted portrait is refused (an unscripted adventure hero, GILA_900h2)",
-        !C("GILA_900h2").Implemented && Errs(Probe((d, r, k) => r.HeroCard = "GILA_900h2", "GILA_500h3", "ROGUE"), "GILA_900h2").Any(e => e.Contains("unscripted portrait")));
+    // GILA_900h2 (Toki's hero card) was the example until the retail Monster Hunt scripted it; the Puzzle Lab boss stays unscripted.
+    Check("H4 a hero row's unscripted portrait is refused (an unscripted adventure hero, BOTA_BOSS_03h)",
+        !C("BOTA_BOSS_03h").Implemented && Errs(Probe((d, r, k) => r.HeroCard = "BOTA_BOSS_03h", "GILA_500h3", "ROGUE"), "BOTA_BOSS_03h").Any(e => e.Contains("unscripted portrait")));
     // Disabled rows: allowed for a hero row with a reason, refused without.
     var dis = Load();
     // Phase 6 F14 ships the Druid form: it gives way to the disabled probe row, with its starters.

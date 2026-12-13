@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "about": "Run-end rewards of the combined Dungeon Run (combined Wild run spec D5; docs/design/dungeon-run.md R13). A finished random-seed run pays once per run seed, with a receipt on the profile: the row of the bosses it beat (a won run is row 8; any other run its fights won scaled to eight), plus perMajor for each major it cleared. Each pack's type is drawn from the run seed among the pack types the player can open. A typed-seed run, or one abandoned before its first fight, pays nothing. Validated at load (DungeonRunRewardTable.Validate): nine rows for 0 to 8 bosses, no amount decreasing from row to row.",
+  "byBossesBeaten": [
+    { "bosses": 0, "gold": 10, "dust": 0, "packs": 0 },
+    { "bosses": 1, "gold": 25, "dust": 10, "packs": 0 },
+    { "bosses": 2, "gold": 40, "dust": 25, "packs": 1 },
+    { "bosses": 3, "gold": 60, "dust": 40, "packs": 1 },
+    { "bosses": 4, "gold": 80, "dust": 60, "packs": 2 },
+    { "bosses": 5, "gold": 105, "dust": 85, "packs": 2 },
+    { "bosses": 6, "gold": 130, "dust": 110, "packs": 3 },
+    { "bosses": 7, "gold": 160, "dust": 140, "packs": 3 },
+    { "bosses": 8, "gold": 250, "dust": 200, "packs": 5 }
+  ],
+  "perMajor": { "gold": 25, "dust": 25 }
+}

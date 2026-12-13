@@ -89,12 +89,31 @@ namespace SabberStoneCore.Model.Iteration
 					_phase = 1;
 					goto case 1;
 				case 1:
-					_phase = 2;
+					_phase = 7;
 					if (_zone.Quest != null)
 					{
 						_current = _zone.Quest;
 						return true;
 					}
+					goto case 7;
+				case 7:
+					// Cards wave 10: the legacy Quests begun beside the one in the Quest slot.
+					_phase = 2;
+					if (_zone.ExtraQuestList != null && _zone.ExtraQuestList.Count != 0)
+					{
+						_list = _zone.ExtraQuestList.GetEnumerator();
+						_phase = 8;
+						goto case 8;
+					}
+					goto case 2;
+				case 8:
+					if (_list.MoveNext())
+					{
+						_current = _list.Current;
+						return true;
+					}
+					_list.Dispose();
+					_phase = 2;
 					goto case 2;
 				case 2:
 					_phase = 3;

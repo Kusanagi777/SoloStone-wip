@@ -78,6 +78,7 @@ internal static class NativeUiTree
         HashSet<PegUIElement> pressDisabled = null;
         if (box != null)
         {
+            Name(box.m_ArenaButton, "home.arena");
             Name(box.m_PlayButton, "home.play"); Name(box.m_OpenPacksButton, "home.packs"); Name(box.m_CollectionButton, "home.collection");
             if (NativeShop.HomeStoreReady) Name(box.m_StoreButton, "home.store");
             Name(NativeHelpUI.HomeButton, NativeHelpText.HomeId);
@@ -107,11 +108,19 @@ internal static class NativeUiTree
         foreach (var deckBox in UnityEngine.Object.FindObjectsByType<CollectionDeckBoxVisual>(FindObjectsSortMode.None))
             if (NativeUIProjection.HideableLoanerKey(deckBox.GetDeckID()) != null)
                 Name(deckBox.m_deleteButton, NativeStarterText.DeleteButtonId(deckBox.GetDeckID()));
+        // Options: the SoloStone Options plank, then the rows and the Back, Done and outside click of its panel.
+        Name(NativeOptionsPanels.SoloStoneButton, OptionsPanelText.SoloStoneButtonId);
+        foreach (var control in NativeOptionsPanels.Controls) Name(control.Key, control.Value);
         Name(NativeStarterDecks.OptionsButton, NativeStarterText.OptionsId);
         Name(NativeOptionsPace.OptionsButton, NativeOptionsPaceText.Id);
+        Name(NativeOptionsDifficulty.OptionsButton, NativeOptionsDifficulty.Id);
         Name(NativeTurnTimerOption.Checkbox, NativeTurnTimerOption.Id);
+        Name(HandheldUi.Checkbox, OptionsPanelText.HandheldId);
         Name(NativeFpsCounter.Checkbox, NativeFpsCounterText.Id);
         Name(NativeDeckInferenceOption.Checkbox, NativeDeckInferenceText.Id);
+        Name(NativePlainCardsOption.Checkbox, PlainCardsSettings.Id);
+        Name(NativeOpponentPetsOption.Checkbox, NativeOpponentPetsOption.Id);
+        Name(NativeLanguageOption.OptionsButton, GameLanguage.Id);
         Name(NativeTurnTimerOption.Dismiss, "options.dismiss");
         Name(NativePackFlip.Button, PackFlipText.ButtonId);
         // The hub gear (allowed only by native identity, UiRules.GameMenuControlAllowed) and the Game Menu's Options row.
@@ -132,12 +141,13 @@ internal static class NativeUiTree
                 // Post-match popups carry semantic ids (rewards.continue, results.detailed); others stay dialog.<button>.
                 string popupId = alert.GetInfo()?.m_id;
                 Name(alert.m_okayButton, NativeHelpText.DialogButtonId(popupId, "okay") ?? NativeWelcomeText.DialogButtonId(popupId, "okay")
-                    ?? LocalRewardPresentation.DialogButtonId(popupId, "okay"));
+                    ?? NativeShopOpenText.DialogButtonId(popupId, "okay")
+                    ?? GameLanguage.DialogButtonId(popupId, "okay") ?? LocalRewardPresentation.DialogButtonId(popupId, "okay"));
                 Name(alert.m_confirmButton, NativeHelpText.DialogButtonId(popupId, "confirm") ?? NativeStarterText.DialogButtonId(popupId, "confirm")
-                    ?? NativeSaveDeleteText.DialogButtonId(popupId, "confirm") ?? NativeDeckGuideText.DialogButtonId(popupId, "confirm")
+                    ?? NativeSaveDeleteText.DialogButtonId(popupId, "confirm") ?? NativeDeckGuideText.DialogButtonId(popupId, "confirm") ?? GameLanguage.DialogButtonId(popupId, "confirm")
                     ?? LocalRewardPresentation.DialogButtonId(popupId, "confirm"));
                 Name(alert.m_cancelButton, NativeHelpText.DialogButtonId(popupId, "cancel") ?? NativeStarterText.DialogButtonId(popupId, "cancel")
-                    ?? NativeSaveDeleteText.DialogButtonId(popupId, "cancel") ?? NativeDeckGuideText.DialogButtonId(popupId, "cancel")
+                    ?? NativeSaveDeleteText.DialogButtonId(popupId, "cancel") ?? NativeDeckGuideText.DialogButtonId(popupId, "cancel") ?? GameLanguage.DialogButtonId(popupId, "cancel")
                     ?? LocalRewardPresentation.DialogButtonId(popupId, "cancel"));
                 // The save-delete body carries the player's save name: the denylist reads its header only.
                 string context = alert.GetInfo()?.m_headerText + (popupId == NativeSaveDeleteText.PopupId ? "" : " " + alert.GetInfo()?.m_text);
@@ -150,6 +160,8 @@ internal static class NativeUiTree
         // Name and walk local roots before collecting hitboxes, so reviewed collider-less buttons get fallback bounds.
         var shopControls = new List<PegUIElement>();
         var shopProxies = new List<PegUIElementProxy>();
+        try { NativeArena.NameControls(Name, shopControls, shopProxies); }
+        catch (Exception error) { snapshot.Elements.Add(new UiElement { Id = "diag:arenaNameFault", Type = "NativeArena", Path = "", Diag = "NameControls " + error.GetType().Name + ": " + error.Message + " @ " + (error.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() }); }
         var packDetails = NativePackTestUi.Name(snapshot, Name, shopControls, shopProxies);
         if (NativeShop.Active)
         {
@@ -246,6 +258,8 @@ internal static class NativeUiTree
             {
                 if (element == null || !element.gameObject.activeInHierarchy && !packDetails.ContainsKey(element)) continue;
                 visited.Add(element);
+                try
+                {
                 var colliders = element.GetComponents<Collider>().Where(collider => collider.enabled).ToList();
                 if (proxies.TryGetValue(element, out List<Collider> extra)) colliders.AddRange(extra);
                 var bounds = colliders.Select(collider => collider.bounds).ToList();
@@ -287,8 +301,7 @@ internal static class NativeUiTree
                 if (NativeProfileSelector.IsSelected(element)) item.Selected = true;
                 if (NativeProfileSelector.OwnsInput(element)) item.Selectable = true;
                 if (item.Id == "report.include-save") { item.Selectable = true; item.Selected = NativeReportUI.IncludeSave; }
-                if (item.Id == NativeFpsCounterText.Id) { item.Selectable = true; item.Selected = NativeFpsCounter.Checked; }
-                if (item.Id == NativeDeckInferenceText.Id) { item.Selectable = true; item.Selected = NativeDeckInferenceOption.Checked; }
+                if (NativeOptionsPanels.CheckState(item.Id, out bool optionChecked)) { item.Selectable = true; item.Selected = optionChecked; }
                 if (contexts.TryGetValue(element, out string owner)) item.Context = owner;
                 if (element is CollectionDeckBoxVisual deckBox)
                 {
@@ -299,7 +312,7 @@ internal static class NativeUiTree
                 }
                 if (item.Id == null && collectionMode != null) item.Id = CollectionTileId(element, collectionMode.Value);
                 if (item.Id == null && element is RewardPackage) item.Id = "rewards.package";
-                if (item.Id == "rewards.done" && !doneShown) item.Enabled = false;
+                if ((item.Id == "rewards.done" || item.Id == "arena.rewards.claim") && !doneShown) item.Enabled = false;
                 Rect pixels = default;
                 if (bounds.Count == 0) item.HitBy = "noHitbox";  // listed off screen so a missing hitbox is visible
                 else Project(item, bounds, camera, out pixels, element.GetComponentInParent<PopupRoot>()?.PrimaryRenderPass);
@@ -323,6 +336,14 @@ internal static class NativeUiTree
                 else if (item.Hit && selectorBlocks && NativeProfileSelector.InputBlock(element, dialog) is string covered)
                 { item.Hit = false; item.HitBy = covered; }
                 snapshot.Elements.Add(item);
+                }
+                catch (Exception error) when (!(error is OutOfMemoryException))
+                {
+                    // One bad element (destroyed owner, missing part) must never blank the whole tree: it becomes a diagnostic row.
+                    snapshot.Elements.Add(new UiElement { Id = "diag:readFault:" + element.GetInstanceID(), Type = element.GetType().Name,
+                        Instance = element.GetInstanceID(), Handle = element, Path = "", Diag = "readFault " + error.GetType().Name + ": " + error.Message
+                        + " @ " + (error.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() });
+                }
             }
         }
         finally { if (MousePosition != null && input != null) MousePosition.SetValue(input, mouse); }
@@ -361,6 +382,8 @@ internal static class NativeUiTree
             }
             if (mode == CollectionUtils.ViewMode.COINS)
                 return UiRules.CollectionCoinId(CosmeticCoinManager.Get().GetCoinIdFromCoinCard(visual.CardId));
+            if (mode == CollectionUtils.ViewMode.CARDS)
+                return visual.Premium == TAG_PREMIUM.NORMAL ? UiRules.CollectionCardId(visual.CardId) : null;
             return mode == CollectionUtils.ViewMode.HERO_SKINS ? UiRules.CollectionHeroSkinId(visual.CardId) : null;
         }
         // Hero Skins landing page: one class button per class (label "Paladin 2/8"), owned by the collection picker.
@@ -508,7 +531,7 @@ internal static class NativeUiTree
         }
     }
 
-    private static string Label(PegUIElement element)
+    internal static string Label(PegUIElement element)
     {
         if (UberTextText == null) return null;
         foreach (Component text in element.GetComponentsInChildren(UberTextText.DeclaringType, false))
@@ -596,6 +619,23 @@ internal static class NativeUiTree
     {
         NativeTestControl.AssertMainThread();
         ((PegUIElement)item.Handle).TriggerOut();
+    }
+
+    // Double click (PegUI.UpdateMouseLeftClick): the first click's down/tap/release and the second mouse-down on the press
+    // frame; the second mouse-up (within 0.7 s) sends DOUBLECLICK instead of tap/release, then release-all and out.
+    internal static bool DoubleClickable(UiElement item) =>
+        item?.Handle is PegUIElement element && element != null && element.IsEnabled() && element.DoubleClickEnabled;
+    internal static void DoublePress(UiElement item)
+    {
+        NativeTestControl.AssertMainThread();
+        var element = (PegUIElement)item.Handle;
+        element.TriggerOver(); element.TriggerPress(); element.TriggerTap(); element.TriggerRelease(); element.TriggerPress();
+    }
+    internal static void DoubleRelease(UiElement item)
+    {
+        NativeTestControl.AssertMainThread();
+        var element = (PegUIElement)item.Handle;
+        element.TriggerDoubleClick(); element.TriggerReleaseAll(true); element.TriggerOut();
     }
 
     // Mouse-up frame: tap (short click), release, release-all over the element, then the cursor leaves it.

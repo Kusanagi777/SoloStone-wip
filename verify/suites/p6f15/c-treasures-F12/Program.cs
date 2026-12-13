@@ -521,9 +521,9 @@ void Kill(Game g, Minion m) { m.Destroy(); g.DeathProcessingAndAuraUpdate(); }
     var (s, plan, g, card) = Fight("ULDA_112", 24);
     var p1 = g.Player1; Mana(p1, 10); ClearBoards(g);
     var yeti = Board(g, p1, "CS2_182");
-    Play(g, card, yeti);
-    Check("T16 Bob's Bouncer with the chosen minion alone: Brawl destroys nothing and the board fills with copies of it (7 Yetis)",
-        p1.BoardZone.Count == 7 && p1.BoardZone.All(m => m.Card.Id == "CS2_182") && yeti.Zone?.Type == Zone.PLAY);
+    Check("T16 Bob's Bouncer is not playable with one minion on the boards (36393: REQ_MINIMUM_TOTAL_MINIONS 2)", !CanPlayOn(g, card, yeti));
+    var other = Board(g, g.Player2, "CS2_231");
+    Check("T16 with two minions it aims at either", CanPlayOn(g, card, yeti) && CanPlayOn(g, card, other) && !CanPlayOn(g, card, p1.Hero));
     int filled = 0, cleared = 0;
     for (long seed = 30; seed < 70 && (filled == 0 || cleared == 0); seed++)
     {

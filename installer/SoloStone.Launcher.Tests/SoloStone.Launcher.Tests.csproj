@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion><DefineConstants>$(DefineConstants);SOLOSTONE_TEST_HOOKS</DefineConstants></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion><DefineConstants>$(DefineConstants);SOLOSTONE_TEST_HOOKS;SOLOSTONE_DEV_UPDATE</DefineConstants></PropertyGroup>
   <PropertyGroup Condition="'$(Installer)' != 'false'"><DefineConstants>$(DefineConstants);SOLOSTONE_INSTALLER</DefineConstants></PropertyGroup>
   <Import Project="../BuildInputs.targets" />
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" Version="[2.6.2]" />
+    <ProjectReference Include="../../engine/SabberStoneCore/SabberStoneCore.csproj" />
     <Content Include="../SoloStone.Launcher/*.cs" Link="launcher-source/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../SoloStone.Launcher/Gui/*.cs" Link="launcher-source/Gui/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../SoloStone.Launcher/SoloStone.Launcher.csproj" Link="launcher-source/SoloStone.Launcher.csproj" CopyToOutputDirectory="PreserveNewest" />
@@ -38,6 +39,7 @@
     <Compile Include="../SoloStone.Launcher/ReleaseManifest.cs" Link="ReleaseManifest.cs" />
     <Compile Include="../SoloStone.Launcher/UpdateClient.cs" Link="UpdateClient.cs" />
     <Compile Include="../SoloStone.Launcher/UpdateEngine.cs" Link="UpdateEngine.cs" />
+    <Compile Include="../SoloStone.Launcher/DevUpdate.cs" Link="DevUpdate.cs" />
     <Compile Include="../SoloStone.Launcher/LaunchGate.cs" Link="LaunchGate.cs" />
     <Compile Include="../SoloStone.Launcher/ClientIdentity.cs" Link="ClientIdentity.cs" />
     <!-- Window logic without any WinForms: wording, wizard and launcher models, and the pure part of the live-test hooks. -->
@@ -50,7 +52,13 @@
     <Compile Include="../../plugin/OfflineGuard.cs" Link="OfflineGuard.cs" />
     <Compile Include="../../plugin/ClientBindings.cs" Link="ClientBindings.cs" />
     <Compile Include="../../plugin/ProfileCatalog.cs" Link="ProfileCatalog.cs" />
-    <Compile Include="../../plugin/GrindTiers.cs" Link="GrindTiers.cs" />
+    <Compile Include="../../plugin/GrindTiers.cs" Link="GrindTiers.cs" /><Compile Include="../../plugin/NpcDifficultyIds.cs" Link="NpcDifficultyIds.cs" />
     <Compile Include="../../plugin/LadderRules.cs" Link="LadderRules.cs" />
+    <Compile Include="../../plugin/GameLanguage.cs" Link="GameLanguage.cs" />
+    <Compile Include="../../plugin/LocalizedCardText.cs" Link="LocalizedCardText.cs" />
+    <Content Include="../../facts/violet-hold-2026-09*.json" Link="facts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../plugin/OptionsPanelLayout.cs" Link="OptionsPanelLayout.cs" />
+    <Compile Include="../../plugin/NativeStrings.cs" Link="NativeStrings.cs" />
+    <Content Include="../../plugin/**/*.cs" Link="plugin-all/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

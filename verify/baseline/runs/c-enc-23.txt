@@ -5,8 +5,8 @@ PASS A4 it attacks four times in all that turn (Mega-Windfury), not a fifth  (4 
 PASS A5 at the end of her turn the minion dies; the run player's minion is untouched
 PASS A6 on a minion played this turn (no Charge) it gives nothing usable and the minion dies at the end of the turn
 PASS A7 the power resolves in the boss's fair view (the boards are public): the minion gains Accelerated there  (ok)
-PASS A8 her deck: the wiki's 30 without Alternate Timeline (rejected, phase 9) and Enhance-a-matic (a Secret generator not lifted for a boss), filled back to 30 by second copies; two Witchwood's Touch (3)  (GILA_903>-:admission:secret-generated,GILA_BOSS_48t>-:unscripted,->GILA_907:fill:second-copy,->EX1_287:fill:second-copy)
-PASS A9 Alternate Timeline is rejected with its reason and lift (a run-owned game restart, phase 9): the encounter file's rejection and an admission row that admits no scope
+PASS A8 her deck: the wiki's 30 without Alternate Timeline (rejected until step 9's gate) and Enhance-a-matic (a Secret generator not lifted for a boss), filled back to 30 by second copies; two Witchwood's Touch (3)  (GILA_903>-:admission:secret-generated,GILA_BOSS_48t>-:admission:nemesis-rejected-restart,->GILA_907:fill:second-copy,->EX1_287:fill:second-copy)
+PASS A9 Alternate Timeline is rejected with its reason and lift (a run-owned game restart, scripted in step 9, admitted only after the stage-3 gate): the encounter file's rejection and an admission row that admits no scope  (implemented True encounterScripted True lift step 9 stage-3 gate (real game)
 PASS B1 False Heart is passive: started at match start, never offered
 PASS B2 with no minion of hers her hero is not Immune: Moonfire hits it
 PASS B3 with a minion of hers her hero is Immune: Fireball does nothing to it
@@ -20,14 +20,14 @@ PASS B10 on one of her own minions: it becomes a Faithful where it stood, still 
 PASS B11 with her board full the transformed minion is destroyed by the control rule (it is never on two boards)
 PASS B12 aimed at the run player's board shrine: the shrine is destroyed instead of transformed and goes dormant; it never changes sides, no Faithful appears
 PASS B13 the row carries the flag heroImmune, which keeps Anomaly ULDA_706 No-Face out of her fight
-PASS C1 Pistol Barrage costs (1) and may target any minion
+PASS C1 Pistol Barrage costs (1) and may target any enemy minion, never the boss's own (36393: REQ_ENEMY_TARGET, although the text says "a minion")
 PASS C2 2 damage to the minion and the minions next to it, none further; a hero power, so the boss's Spell Damage +1 adds nothing  (2,2,2,0)
 PASS C3 at the edge of the board it hits the minion and its one neighbour  (4,4,2,0)
 PASS C4 Hunter's Insight played by the boss (Lord Godfrey's deck card): the cards in its own hand cost (3) less
 PASS C6 Lord Godfrey starts the game with Hunter's Insight in hand (one copy, after the mulligan); his deck holds the wiki table's other 29 cards, none a Hunter's Insight  (hand GIL_646,EX1_399,GIL_607t,GIL_607t,GAME_005,GILA_503 deck 29)
 PASS C5 Hunter's Insight and Clockwork Assistant: admitted for a boss on a catalog run (a nemesis deck lists them), the run player's only on a legacy run
 PASS D1 Captain Shivers starts with Kingsbane equipped (the row's start block); the run player has no weapon
-PASS D2 Plunder is cast by rule: never offered as an option, its trigger started at match start
+PASS D2 Plunder is cast by rule: a clickable power the boss's AI never presses (D-4), started at match start
 PASS D3 at the start of his turn with a weapon in his deck (under the top card), the turn's draw takes another card and Plunder draws the weapon (one use)
 PASS D4 with no weapon left in the deck it is not cast
 PASS D5 Kingsbane's Deathrattle shuffles it into his deck (under the top card) and Plunder draws it back at his next turn start, after the turn's draw
@@ -56,7 +56,7 @@ PASS H1 the shipped data validates with the family 23 rows
 PASS H2 family 23 holds the four nemeses and Hagatha, all act II majors  (gila_61_hagatha,gila_48_infinite_toki,gila_49_glinda,gila_59_godfrey,gila_60_shivers)
 PASS H3 gila_48_infinite_toki: a Monster Hunt major of printed Health 60 whose plan is the row's (hero, power, a 30-card substituted deck, the curve's Health plus 10), flags []  (substituted flags  offset 10)
 PASS H3 gila_49_glinda: a Monster Hunt major of printed Health 50 whose plan is the row's (hero, power, a 30-card authentic deck, the curve's Health plus 10), flags [heroImmune,passive]  (authentic flags passive,heroImmune offset 10)
-PASS H3 gila_59_godfrey: a Monster Hunt major of printed Health 60 whose plan is the row's (hero, power, a 29-card authentic deck, the curve's Health plus 10), flags [start]  (authentic flags start offset 10)
+PASS H3 gila_59_godfrey: a Monster Hunt major of printed Health 60 whose plan is the row's (hero, power, a 29-card authentic deck, the curve's Health plus 10), flags [start,handAdd]  (authentic flags start,handAdd offset 10)
 PASS H3 gila_60_shivers: a Monster Hunt major of printed Health 75 whose plan is the row's (hero, power, a 30-card substituted deck, the curve's Health plus 10), flags [passive,start]  (substituted flags start,passive offset 10)
 PASS H4 every power, boss card and enchantment of the family is scripted by family 23 and keeps the client's text (4 powers, 6 cards, 1 enchantment)
 PASS H5 each has its own admission row: the four powers a boss's only, the six boss cards a boss's and (taken from a boss) the run player's; none is ever generated
@@ -64,7 +64,7 @@ PASS H6 the admission families: nemesis-board-power (Chronoacceleration, Pistol 
 PASS H7 a family 23 power asked for the run player is refused with its row's lift
 PASS H8 Enhance-a-matic stays the run player's (a Secret generator of every class; not lifted for a boss), so Infinite Toki's deck leaves it out
 PASS H9 the validator checks a start block's weapon: a minion as Shivers' start weapon is refused  (CS2_182: is MINION, not a weapon (boss gila_60_shivers))
-PASS H10 the validator refuses Alternate Timeline in a boss deck (not scripted, not admitted)  (GILA_BOSS_48t: not scripted (boss gila_48_infinite_toki) | GILA_BOSS_48t: admission nemesis-rejected-restart: Infinite Toki's Alternate Timeline, "Start a new game, but your opponent's Health stays the same": a game restart inside a fight needs a run-owned restart that rebuilds the match, the client history and the bot state; left out of her deck (data/dungeon-run/reference/encounters/F23.json "rejected"); lifted by phase 9 (economy): a run-owned turn or game restart that rebuilds the client history and the bot state (deferred there by phase 6) (boss gila_48_infinite_toki))
+PASS H10 the validator refuses Alternate Timeline in a boss deck (not scripted, not admitted)  (GILA_BOSS_48t: admission nemesis-rejected-restart: Infinite Toki's Alternate Timeline, "Start a new game, but your opponent's Health stays the same": a game restart inside a fight, scripted in step 9 as a run-owned restart (the floor restaged under a new match seed, the run player's damage carried); left out of her deck until the step-9 gate shows the boss AI plays it soundly (data/dungeon-run/reference/encounters/F23.json "rejected"); lifted by step 9 stage-3 gate (real games): Alternate Timeline is scripted as a run-owned game restart (Actions.EncounterRules.RestartGame; DungeonRun.Outcomes.cs restages the floor under a new match seed with the run player's damage carried); it is admitted and re-added to Infinite Toki's deck (make_f23.py) once 40 fair games show 0 faults, at most 1 restart per floor and cumulative turns of at most twice the fight's turn cap, and is otherwise rejected for good (the AI cannot value a game restart) (boss gila_48_infinite_toki))
 PASS H11 a nemesis fight gives no fight-only heroes: no switch, the run's own classes
 SearchTelemetry swallowed leaf exceptions 0
 RESULT 68 passed, 0 failed

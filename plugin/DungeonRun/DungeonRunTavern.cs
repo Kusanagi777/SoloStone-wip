@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using SabberStoneCore.CardSets.DungeonRun;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using EngineCard = SabberStoneCore.Model.Card;
@@ -44,7 +45,9 @@ internal static class DungeonRunTavernNode
         // The offers: drawn by weight without replacement among the options this deck can use now.
         // The close-out: an option of encounter schedules only ("runs") is never in an older schedule's roll.
         // Step 9 (D4, D5): a stamp-4 run weighs each option by its act ("weightByAct", OfferWeight); every other run by "weight".
-        var options = table.Options.Where(o => OfferWeight(run, state, o) > 0 && o.Id != DungeonRunTavernTable.HouseSpecial && o.OfferedOn(state.ScheduleVersion) && Applicable(run, state, o))
+        // Spec D9: a Wild option (content-wild-v1.json) is in a Wild-ruleset run's roll only, so every other run rolls as before.
+        var options = table.Options.Where(o => (!o.WildOnly || state.Ruleset == DungeonRunRuleset.Wild)
+                && OfferWeight(run, state, o) > 0 && o.Id != DungeonRunTavernTable.HouseSpecial && o.OfferedOn(state.ScheduleVersion) && Applicable(run, state, o))
             .OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
         int offers = run.TavernOffers(state);
         while (tavern.Offers.Count < offers && options.Count > 0)
@@ -160,6 +163,29 @@ internal static class DungeonRunTavernNode
                 if (result.Ok) { targets.AddRange(result.Uids.Select(Text)); tavern.Friendly = tavern.Friendly.Where(u => !result.Uids.Contains(u)).ToList(); }
                 break;
             }
+            // Spec D9: the Wild options (DungeonRunWildContent pools).
+            case "wildPack":
+            {
+                var all = new HashSet<string>(new[] { Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY }
+                    .SelectMany(r => DungeonRunWildContent.PackPool(run, state, r)), StringComparer.Ordinal);
+                candidates = Drawn(tavern, optionId, 0, () => DrawPack(run, state), all.Contains);
+                break;
+            }
+            case "eraSwap":
+            {
+                var eligible = new HashSet<string>(DungeonRunWildContent.EraCandidates(run, state).Select(c => Text(c.Uid)), StringComparer.Ordinal);
+                candidates = Drawn(tavern, optionId, 0, () => Sample(state, DungeonRunWildContent.EraCandidates(run, state).Select(c => c.Uid).ToList(),
+                    DungeonRunWildContent.EraSwapChoices).Select(Text).ToList(), eligible.Contains);
+                break;
+            }
+            case "metaShipment":
+            {
+                var picks = DrawShipment(run, state);
+                if (picks.Count < DungeonRunWildContent.ShipmentCards) { result = Fail(ErrNothing, "no meta recipe card fits this deck"); break; }
+                result = DungeonRunDeck.TryAddAll(run, state, picks, DungeonRunDeck.OriginTavern);
+                if (result.Ok) targets.AddRange(picks);
+                break;
+            }
             default:
                 result = Fail(DungeonRunDeck.ErrUnknownOp, "unknown tavern op " + op.Op);
                 break;
@@ -171,7 +197,7 @@ internal static class DungeonRunTavernNode
             return DeckEditResult.Success();
         }
         if (!result.Ok) { tavern.Step = step; return result; }
-        Charge(tavern, option, targets);
+        Charge(tavern, option, targets, state);
         return result;
     }
 
@@ -280,13 +306,26 @@ internal static class DungeonRunTavernNode
                 result = DeckEditResult.Success();
                 break;
             }
+            case "wildPack":
+                result = DungeonRunDeck.TryAdd(run, state, candidate, DungeonRunDeck.OriginTavern);
+                break;
+            case "eraSwap":
+            {
+                var card = DungeonRunDeck.Find(state, uid);
+                var pool = card == null ? new List<string>() : DungeonRunWildContent.EraTargets(run, state, card.Uid, card.Id);
+                if (pool.Count == 0) { tavern.Step = step; return Fail(ErrNothing, "no card of that class and Cost from another set"); }
+                string into = pool[Roll(state, pool.Count)];
+                result = DungeonRunDeck.Replace(run, state, uid, into, DungeonRunDeck.OriginTavern);
+                if (result.Ok) targets.Add(into);
+                break;
+            }
             default:
                 result = Fail(DungeonRunDeck.ErrUnknownOp, "unknown tavern op " + op.Op);
                 break;
         }
         if (!result.Ok) { tavern.Step = step; return result; }
         tavern.Pending = null;
-        Charge(tavern, option, targets);
+        Charge(tavern, option, targets, state);
         return result;
     }
 
@@ -314,6 +353,8 @@ internal static class DungeonRunTavernNode
         var tavern = state.Tavern;
         // Step 9 (D4): an option a stamp-4 run has bought maxPerRun times does nothing more (DALA_904 Good Food: twice a run).
         if (RunCapReached(state, option)) return false;
+        // Spec D9: a Wild option is bought at most once a run (DungeonRunState.WildTavernBuys).
+        if (option.WildOnly && (state.Ruleset != DungeonRunRuleset.Wild || state.WildTavernBuys.Contains(option.Id))) return false;
         var op = Behaviour(run, option);
         int size = state.Cards.Count, min = run.DeckMin(state), max = run.DeckMax(state);
         var friendly = LiveFriendly(state);
@@ -340,6 +381,14 @@ internal static class DungeonRunTavernNode
             case "rerollTribe": return TribeCandidates(run, state).Count > 0;
             case "removeBuffNeighbours": return friendly.Count > 0 && size - 1 >= min;
             case "repickPower": return run.RetrainPowers(state).Count > 0;
+            case "wildPack": return size + 1 <= max && DungeonRunWildContent.PackPool(run, state, Rarity.COMMON).Count > 0;
+            case "metaShipment":
+            {
+                var pool = DungeonRunWildContent.MetaPool(run, state);
+                int n = DungeonRunWildContent.ShipmentCards;
+                return size + n <= max && pool.Count >= n && (DungeonRunRuneFit.For(run, state)?.Offers(pool, n) ?? true);
+            }
+            case "eraSwap": return DungeonRunWildContent.EraCandidates(run, state).Count > 0;
             case "removeWhereCostAtMost":
             {
                 int n = state.Cards.Count(c => c.Origin != DungeonRunDeck.OriginTreasure && DungeonRunDeck.EffectiveCost(c) <= op.Amount);
@@ -367,19 +416,15 @@ internal static class DungeonRunTavernNode
 
     /// <summary>
     /// A discover pool, computed from the catalog plus admission (no catalog file change): "minion" and "spell" are the run's
-    /// draftable cards of that type (every catalog entry the run is eligible for, the predicate the catalog draft uses; a
+    /// draftable cards of that type (every entry of the run's catalog the run is eligible for, DungeonRunData.BundlesFor and the
+    /// predicate the catalog draft uses; a
     /// legacy-catalog run's fixed bundles offered to its class) that pass the deck-change admission
     /// (<see cref="DungeonRunDeck.AddError"/>); "legendaryMinion" the legendary minions of those; "anyClassWeapon" every
     /// catalog weapon of any class, class waived. A card is left out when it would break the deck's Death Knight runes.
     /// Ordinal id order.
     /// </summary>
-    internal static List<string> DiscoverPool(DungeonRun run, DungeonRunState state, string pool)
-    {
-        var baseList = BasePool(run, state, pool);
-        if (!baseList.Any(DungeonRunValidator.HasRuneCost)) return baseList;
-        var deck = state.Cards.Select(c => c.Id).ToList();
-        return baseList.Where(id => !DungeonRunValidator.HasRuneCost(id) || DungeonRunDeck.RunesLegal(run, state, deck.Concat(new[] { id }))).ToList();
-    }
+    internal static List<string> DiscoverPool(DungeonRun run, DungeonRunState state, string pool) =>
+        DungeonRunDeck.RuneLegalAdds(run, state, BasePool(run, state, pool));
 
     // The pools before the rune filter, cached per run rules, class set and catalog mode (they depend on nothing else).
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DungeonRun, Dictionary<string, List<string>>> Pools =
@@ -388,14 +433,14 @@ internal static class DungeonRunTavernNode
     private static List<string> BasePool(DungeonRun run, DungeonRunState state, string pool)
     {
         var classes = run.RunClasses(state);
-        string key = pool + "|" + string.Join("/", classes) + "|" + (state.IsCatalogRun ? "catalog" : "legacy");
+        string key = pool + "|" + string.Join("/", classes) + "|" + (state.IsCatalogRun ? "catalog" : "legacy") + "|" + DungeonRunRulesets.Name(state.Ruleset);
         var cache = Pools.GetValue(run, _ => new Dictionary<string, List<string>>(StringComparer.Ordinal));
         lock (cache)
         {
             if (cache.TryGetValue(key, out var hit)) return hit;
             List<string> list;
             if (pool == "anyClassWeapon")
-                list = run.Data.Bundles.Where(b => b.Offerable).SelectMany(EntryCards).Distinct().OrderBy(id => id, StringComparer.Ordinal)
+                list = run.Data.BundlesFor(state.Ruleset).Where(b => b.Offerable).SelectMany(EntryCards).Distinct().OrderBy(id => id, StringComparer.Ordinal)
                     .Where(id => DungeonRunDeck.BaseCard(id)?.Type == CardType.WEAPON && DungeonRunDeck.AddError(run, state, id, true, out _) == null).ToList();
             else
             {
@@ -403,8 +448,8 @@ internal static class DungeonRunTavernNode
                 IEnumerable<DungeonRunBundle> entries;
                 if (state.IsCatalogRun)
                 {
-                    bool secretHolds = DungeonRunAdmission.MechanicHolds(run.Data, classes, "secret");
-                    entries = run.Data.Bundles.Where(b => b.EligibleFor(classes, m => m == "secret" && secretHolds));
+                    bool secretHolds = DungeonRunAdmission.MechanicHolds(run.Data, classes, "secret", state.Ruleset);
+                    entries = run.Data.BundlesFor(state.Ruleset).Where(b => b.EligibleFor(classes, m => m == "secret" && secretHolds));
                 }
                 else entries = run.Data.LegacyBundles.Where(b => b.OfferedTo(run.RunClass(state).Id));
                 list = entries.SelectMany(EntryCards).Distinct().OrderBy(id => id, StringComparer.Ordinal)
@@ -479,10 +524,41 @@ internal static class DungeonRunTavernNode
         return state.Tavern;
     }
 
-    private static void Charge(DungeonRunTavern tavern, DungeonRunTavernOption option, List<string> targets)
+    private static void Charge(DungeonRunTavern tavern, DungeonRunTavernOption option, List<string> targets, DungeonRunState state = null)
     {
         tavern.Gold -= option.Cost;
         tavern.Bought.Add(new DungeonRunTavernBuy { Option = option.Id, Targets = targets });
+        if (option.WildOnly && state != null) state.WildTavernBuys.Add(option.Id);
+    }
+
+    /// <summary>
+    /// Spec D9, the Wild Pack Stall: a 5-card pack of the run's classes or Neutral (DungeonRunWildContent.PackPool), each card's
+    /// rarity rolled at the real pack odds (DungeonRunContent.PackOdds), no card twice; with no Rare or better among the first
+    /// four, the fifth is rolled among Rare, Epic and Legendary at their odds, as a real pack guarantees.
+    /// </summary>
+    private static List<string> DrawPack(DungeonRun run, DungeonRunState state)
+    {
+        var pack = new List<string>();
+        bool rarePlus = false;
+        for (int slot = 0; slot < DungeonRunWildContent.PackSize; slot++)
+        {
+            Rarity rarity;
+            if (slot == DungeonRunWildContent.PackSize - 1 && !rarePlus)
+            {
+                var odds = DungeonRunContent.PackOdds.Where(p => p.Key != Rarity.COMMON).ToList();
+                int roll = Roll(state, odds.Sum(p => p.Value));
+                rarity = odds[odds.Count - 1].Key;
+                foreach (var p in odds) { if (roll < p.Value) { rarity = p.Key; break; } roll -= p.Value; }
+            }
+            else rarity = DungeonRunContent.PackRarity(Roll(state, 1000));
+            var pool = DungeonRunWildContent.PackPool(run, state, rarity).Where(id => !pack.Contains(id)).ToList();
+            if (pool.Count == 0) pool = DungeonRunWildContent.PackPool(run, state, Rarity.COMMON).Where(id => !pack.Contains(id)).ToList();
+            if (pool.Count == 0) break;
+            string id = pool[Roll(state, pool.Count)];
+            pack.Add(id);
+            if (DungeonRunDeck.BaseCard(id)?.Rarity is Rarity r && r != Rarity.COMMON && r != Rarity.FREE) rarePlus = true;
+        }
+        return pack;
     }
 
     // An option's random choices this visit: the kept draw (stage 0: the purchase, 1: Hiring Replacements' second step), less
@@ -501,6 +577,26 @@ internal static class DungeonRunTavernNode
         StableSeed.Index(StableSeed.Derive(state.Seed, DungeonRun.TavernStream, state.Tavern.Node, state.Tavern.Step++), count);
 
     // Draws up to n items without replacement, in draw order.
+    // Meta Shipment's cards: ShipmentCards distinct cards of the meta pool, drawn one at a time among those that keep the deck's Death
+    // Knight runes legal together with the cards drawn and still let the shipment finish (DungeonRunRuneFit.Fits, as the catalog
+    // draft draws). With no rune limit in play the draw is Sample's.
+    private static List<string> DrawShipment(DungeonRun run, DungeonRunState state)
+    {
+        var fit = DungeonRunRuneFit.For(run, state);
+        int n = DungeonRunWildContent.ShipmentCards;
+        var rest = new List<string>(DungeonRunWildContent.MetaPool(run, state));
+        var picked = new List<string>();
+        while (picked.Count < n)
+        {
+            var open = fit == null ? rest : rest.Where(id => fit.Fits(picked, id, n - picked.Count - 1, rest)).ToList();
+            if (open.Count == 0) break;
+            string id = open[Roll(state, open.Count)];
+            picked.Add(id);
+            rest.Remove(id);
+        }
+        return picked;
+    }
+
     private static List<T> Sample<T>(DungeonRunState state, List<T> items, int n)
     {
         var rest = new List<T>(items);

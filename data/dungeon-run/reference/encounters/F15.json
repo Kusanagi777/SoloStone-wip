@@ -104,7 +104,7 @@
     },
     {
      "kind": "power",
-     "note": "The wiki marks Equivalent Exchange (1) as auto-cast, so it is cast by rule, not by a choice of the boss's AI (DungeonRunEncounters.AutoCast, family 09's rule): at the start of the boss's turn, when it can pay the Cost and both hands hold a card, the Cost is paid and the power resolves. The engine never offers it as an option (it is registered with the passive powers). One random card of each hand changes sides (the game RNG): both leave their hands first, so a full hand never burns one, and each keeps its enchantments and Cost. Each side then knows the card it received (its own hand) and the card it gave (a hand-transfer fact, as Gloves of Mugging's); nothing else of either hand is shown."
+     "note": "The wiki marks Equivalent Exchange (1) as auto-cast, so it is cast by rule, not by a choice of the boss's AI (DungeonRunEncounters.AutoCast, family 09's rule): at the start of the boss's turn, when it can pay the Cost and both hands hold a card, the Cost is paid and the power resolves. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393); the boss's AI never presses it, so the rule's use is the boss's only one. One random card of each hand changes sides (the game RNG): both leave their hands first, so a full hand never burns one, and each keeps its enchantments and Cost. Each side then knows the card it received (its own hand) and the card it gave (a hand-transfer fact, as Gloves of Mugging's); nothing else of either hand is shown."
     }
    ]
   },
@@ -338,7 +338,7 @@
     },
     {
      "kind": "power",
-     "note": "The wiki marks Totemic Summons (2) as auto-cast, so it is cast by rule, not by a choice of the boss's AI (DungeonRunEncounters.AutoCast, family 09's rule): at the start of the boss's turn, when it can pay the Cost and its board has room, the Cost is paid and the power resolves. The engine never offers it as an option (it is registered with the passive powers). \"ANY random Totem\": one random scripted Totem minion of any class and set the run's generation filter allows for the boss, the four basic Totems (Healing, Searing, Stoneclaw, Wrath of Air) included."
+     "note": "The wiki marks Totemic Summons (2) as auto-cast, so it is cast by rule, not by a choice of the boss's AI (DungeonRunEncounters.AutoCast, family 09's rule): at the start of the boss's turn, when it can pay the Cost and its board has room, the Cost is paid and the power resolves. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393); the boss's AI never presses it, so the rule's use is the boss's only one. \"ANY random Totem\": one random scripted Totem minion of any class and set the run's generation filter allows for the boss, the four basic Totems (Healing, Searing, Stoneclaw, Wrath of Air) included."
     }
    ]
   },
@@ -680,7 +680,7 @@
     },
     {
      "kind": "power",
-     "note": "Shhh! (3) silences every minion of both boards an effect can pick (the engine's Silence); not offered while no minion is on a board."
+     "note": "Shhh! (3) silences every minion of both boards an effect can pick (the engine's Silence); legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it only while a minion is on a board."
     }
    ]
   },
@@ -782,7 +782,7 @@
     },
     {
      "kind": "power",
-     "note": "Sharkbite (2) destroys one random damaged minion of either board (the game RNG); not offered while no minion is damaged. A run shrine picked goes dormant, as from any destroy effect."
+     "note": "Sharkbite (2) destroys one random damaged minion of either board (the game RNG); legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it only while a minion is damaged. A run shrine picked goes dormant, as from any destroy effect."
     }
    ]
   },
@@ -894,7 +894,7 @@
     },
     {
      "kind": "power",
-     "note": "Ar'ha's Call (2) attaches its player enchantment (DALA_BOSS_24e, \"Triggers additional Battlecries\"): the boss's next Battlecry resolves one more time (EXTRA_BATTLECRIES_ADDITIONAL, the shrine Tribute from the Tides' rule, on top of any doubling) and the next card with a Battlecry of any type (a minion, a weapon such as her Headhunter's Hatchet, a hero card) uses it up: the enchantment is then removed. Not offered while one is waiting."
+     "note": "Ar'ha's Call (2) attaches its player enchantment (DALA_BOSS_24e, \"Triggers additional Battlecries\"): the boss's next Battlecry resolves one more time (EXTRA_BATTLECRIES_ADDITIONAL, the shrine Tribute from the Tides' rule, on top of any doubling) and the next card with a Battlecry of any type (a minion, a weapon such as her Headhunter's Hatchet, a hero card) uses it up: the enchantment is then removed. It is legal as retail has it (HearthstoneJSON 36393: no play requirement) while one is waiting too: a second use adds no second resolution (whether retail stacks two is not in the data; the engine's behaviour is kept); the boss's AI does not press it while one is waiting."
     }
    ]
   },
@@ -1237,7 +1237,7 @@
     },
     {
      "kind": "power",
-     "note": "Masterpiece! (0) spends all the boss's remaining Mana and summons one random scripted minion of any class that costs exactly that much, from the pool the run's generation filter allows for the boss; it needs a free board slot."
+     "note": "Masterpiece! (0) spends all the boss's remaining Mana and summons one random scripted minion of any class that costs exactly that much, from the pool the run's generation filter allows for the boss. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also on a full board, where the Mana is spent and nothing is summoned; the boss's AI presses it only while its board has room."
     }
    ]
   },

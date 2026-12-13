@@ -51,6 +51,9 @@ namespace SabberStoneCore.Actions
 
 				g.Facts.AcceptPlayerAction(source);
 				using var historyAttack = g.Facts.Attack(source,target);
+				// The retail Tombs' weapon-attacks run counter (a tally only while a run plan asks for counters).
+				if (source is Hero attackingHero && attackingHero.Weapon != null)
+					CardSets.DungeonRun.RunCounters.Note(attackingHero.Controller, CardSets.DungeonRun.RunCounters.Stat.WeaponAttacks, 1);
                 using var combatContext = DeathContextRules.EnterAttack(source);
 
 				int previousDepth = g[CombatRules.PreparationDepth], previousPasses = g[CombatRules.DeathPasses];
@@ -184,17 +187,11 @@ namespace SabberStoneCore.Actions
 			=> delegate (Game g, ICharacter source, ICharacter target)
 			{
 				using var resolution = g.Resolution.Enter(ResolutionKind.AttackPreparation, source.Id);
-				//if (g.History)
-				//{
-
-				//}
-				if (g.History)
-				{
-					if (source.IsAttacking) g.PowerHistory.Add(PowerHistoryBuilder.TagChange(source.Id, GameTag.ATTACKING, 1));
-					if (target.IsDefending) g.PowerHistory.Add(PowerHistoryBuilder.TagChange(target.Id, GameTag.DEFENDING, 1));
-				}
-				source.IsAttacking = true;
-				target.IsDefending = true;
+				// The client draws a hit when ATTACKING and DEFENDING arrive with the proposal. Attack triggers see both
+				// set, but the client is told only once they resolve and the attack goes ahead; an attack they cancel
+				// (Freezing Trap) stays a proposal, and the client draws it cancelled.
+				source.NativeTags[GameTag.ATTACKING] = 1;
+				target.NativeTags[GameTag.DEFENDING] = 1;
 
 				// Invoke onAttackTrigger
 				//Trigger.ValidateTriggers(g, source, SequenceType.Attack);
@@ -206,14 +203,19 @@ namespace SabberStoneCore.Actions
 				if (DeathContextRules.ConsumeAttackCancellation(source) || source.ToBeDestroyed || target.ToBeDestroyed || (source.Zone != null && source.Zone.Type != Zone.PLAY) ||
 				    (target.Zone != null && target.Zone.Type != Zone.PLAY))
 				{
-					source.IsAttacking = false;
-					target.IsDefending = false;
+					source.NativeTags[GameTag.ATTACKING] = 0;
+					target.NativeTags[GameTag.DEFENDING] = 0;
 
 					g.Log(LogLevel.INFO, BlockType.ATTACK, "OnAttackTrigger",
 						!g.Logging ? "" : "Oh shizzle, something died to the shizzeling of triggering ...");
 					return false;
 				}
 
+				if (g.History)
+				{
+					g.PowerHistory.Add(PowerHistoryBuilder.TagChange(source.Id, GameTag.ATTACKING, 1));
+					g.PowerHistory.Add(PowerHistoryBuilder.TagChange(target.Id, GameTag.DEFENDING, 1));
+				}
 				return true;
 			};
 
@@ -259,11 +261,14 @@ namespace SabberStoneCore.Actions
 				var cleaveTargets = CombatRules.CleaveTargets(source, target);
                 int excess = DeathContextRules.AllocateExcess(source, target, sourceAttack);
 
+                // hslog-tests/139963_battlegrounds_perfect_game.power.log:99182-99240: both hits precede poison.
+                using (game.History ? game.PowerHistory.DamageWave(2 + cleaveTargets.Length) : null)
+                {
 				int targetRealDamage = target.TakeDamage(source, sourceAttack, combat: true);
 				bool targetDamaged = targetRealDamage > 0;
 
 				// freeze target if attacker is freezer
-				if (targetDamaged && minion != null && minion.Freeze)
+				if (targetDamaged && (minion != null && minion.Freeze || source is Hero weaponHero && weaponHero.Weapon != null && weaponHero.Weapon.Card.Freeze && weaponHero.Weapon[GameTag.SILENCED] == 0))
 				{
 					game.Log(LogLevel.VERBOSE, BlockType.ATTACK, "AttackPhase", !game.Logging? "":$"freezer attacker has frozen target.");
 					game.Facts.Freeze(target,(IEntity)source);
@@ -289,6 +294,7 @@ namespace SabberStoneCore.Actions
 
                 foreach (var neighbor in cleaveTargets)
                     neighbor.TakeDamage(source, sourceAttack);
+                }
 
 				if (minion != null && minion.HasStealth)
 				{
@@ -296,7 +302,7 @@ namespace SabberStoneCore.Actions
 				}
 
 				// remove durability from weapon if hero attack
-				if (hero?.Weapon != null && !hero.Weapon.IsImmune)
+				if (hero?.Weapon != null && !hero.Weapon.IsImmune && !hero.Weapon.Card.ImmovableObject)
 				{
 					//hero.Weapon.Durability -= hero.Weapon.Durability > 0 ? 1 : 0;
 					hero.Weapon.Damage += 1;

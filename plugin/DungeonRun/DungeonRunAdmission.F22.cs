@@ -15,12 +15,15 @@ internal static partial class DungeonRunAdmission
                 + "Chain Lightning deals 1 damage to a minion and jumps to a random adjacent minion until one dies (ULDA_BOSS_61p), "
                 + "Masterful Djinn summons a 1/4 Servant of Siamat with a random one of Taunt, Rush, Windfury or Divine Shield "
                 + "(ULDA_BOSS_66p), \"Upgraded\" Fauna deals as much damage to an enemy minion as the boss controls Beasts (ULDA_BOSS_68p), "
-                + "Lord of the Sun gives the boss Spell Damage +3 this turn (ULDA_BOSS_70p; offered while the boss's own hand holds a "
-                + "spell), Lord of Life restores a damaged minion to full Health (ULDA_BOSS_71p), Burst of Light deals 1 damage to each "
-                + "enemy minion with Lifesteal (ULDA_BOSS_74p), Noble Champion deals damage to a random enemy minion equal to its Attack "
-                + "(ULDA_BOSS_76p) and Snapping Jaw doubles the boss's hero's Attack this turn (ULDA_BOSS_77p). A power that would do "
-                + "nothing is not offered, by a condition that reads only the public boards or the boss's own hand; no hidden zone is "
-                + "read (c-enc-22 sections B, F, G, I, J, M, O, P; the enc22 bosspilot modes)",
+                + "Lord of the Sun gives the boss Spell Damage +3 this turn (ULDA_BOSS_70p), Lord of Life restores a minion to full "
+                + "Health (ULDA_BOSS_71p), Burst of Light deals 1 damage to each enemy minion with Lifesteal (ULDA_BOSS_74p), Noble "
+                + "Champion deals damage to a random enemy minion equal to its Attack (ULDA_BOSS_76p) and Snapping Jaw doubles the boss's "
+                + "hero's Attack this turn (ULDA_BOSS_77p). Each is legal exactly as retail's play requirements have it (HearthstoneJSON "
+                + "36393: \"Upgraded\" Fauna an enemy minion target, Burst of Light and Noble Champion an enemy minion, a dormant one "
+                + "counted by the engine), also where it would do nothing; the boss's AI does not press or aim it then "
+                + "(DungeonRunEncounters.BossWouldUse: Lord of the Sun only with a spell in hand, Lord of Life only at a damaged minion), "
+                + "by a condition that reads only the public boards or the boss's own hand; no hidden zone is read (c-enc-22 sections B, "
+                + "F, G, I, J, M, O, P; the enc22 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_61p", "ULDA_BOSS_66p", "ULDA_BOSS_68p", "ULDA_BOSS_70p", "ULDA_BOSS_71p", "ULDA_BOSS_74p", "ULDA_BOSS_76p",
                 "ULDA_BOSS_77p" },
         },
@@ -83,8 +86,8 @@ internal static partial class DungeonRunAdmission
                 + "(DungeonRunShrines.TakeFromDeck: a deck exit and a transfer whose definition only the new owner sees; a full hand burns "
                 + "it). The boss learns exactly the card it took, now a card of its own hand, and nothing else: the run player's other "
                 + "deck cards stay unknown slots in its fair view, and a steal its search simulates takes a masked card. The run player "
-                + "sees a card leave its deck. Offered while that deck, whose count is public, holds a card (c-enc-22 section E; the "
-                + "enc22 bosspilot modes)",
+                + "sees a card leave its deck. Legal always (36393: no requirement); the boss's AI presses it while that deck, whose "
+                + "count is public, holds a card (c-enc-22 section E; the enc22 bosspilot modes)",
             Ids = new[] { "ULDA_BOSS_65p" },
         },
         new AdmissionRule

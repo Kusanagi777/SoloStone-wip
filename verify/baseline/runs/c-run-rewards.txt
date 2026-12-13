@@ -1,0 +1,48 @@
+PASS RR1.1 rewards-v1.json validates
+PASS RR1.2 the spec's nine rows  (10/0/0,25/10/0,40/25/1,60/40/1,80/60/2,105/85/2,130/110/3,160/140/3,250/200/5)
+PASS RR1.3 the major bonus  (25/25)
+PASS RR1.4 a broken table is refused (9 cases)  (accepted: )
+PASS RR1.5 another schema version is refused
+PASS RR2.1 every row pays its gold, dust and packs
+PASS RR2.2 each major adds 25 gold and 25 dust, never a pack  (85/75,100/85,115/100,135/115,155/135,180/160,205/185,235/215,325/275)
+PASS RR2.3 bosses clamp to 0..8, majors to 0 and up  (10/275)
+PASS RR2.4 pack types: the same seed draws the same types, whatever the list's order or repeats
+PASS RR2.5 pack k is the ordinal-sorted type at StableSeed.Index(Derive(seed, RewardStream, k))  (1810,1414,1414,1810,1897)
+PASS RR2.6 pack types vary with the seed and use every type  (40 distinct of 40)
+PASS RR2.7 one pack type: every pack is it  (LEGACY,LEGACY,LEGACY,LEGACY,LEGACY)
+PASS RR2.8 an empty pack-type list: no packs, the due count kept, gold and dust still pay  (5/3/2)
+PASS RR2.9 a row with no packs owes none
+PASS RR3.1 fights: a legacy run's 8, an act run's schedule floors (acts-v4h 19 and acts-v4t 16, each with its finale act)  (8/19/16)
+PASS RR3.2 a lost legacy run counts its wins as they are  (0,1,2,3,4,5,6,7)
+PASS RR3.3 a lost acts-v4h run scales its wins to the table (wins x 8 / 19, at most 7)  (0,0,0,1,1,2,2,2,3,3,4,4,5,5,5,6,6,7,7)
+PASS RR3.3 a lost acts-v4t run scales its wins to the table (wins x 8 / 16, at most 7)  (0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7)
+PASS RR3.4 a won run counts 8
+PASS RR3.5 fights won come from the fight record: an escape, a fault, a tie or a turn limit is no win; the floor is not read  (2/2)
+PASS RR3.6 RewardFor = the table at the run's bosses, its majors and its seed  (65/50/1897)
+PASS RR3.7 no reward: an unfinished run, a typed seed, a run with no fight played (abandoned first) or only faults
+PASS RR3.8 a run that played a fight and won none pays row 0
+PASS RR3.9 a finished run that earns a reward is owed it until its receipt exists; a run that earns none never holds the save
+PASS RR4.1 retail-unlocks-v1.json validates against the five retail adventures and the combined data  (0: )
+PASS RR4.2 415 rows, 269 keyed over 157 keys; every adventure has rows
+PASS RR4.3 a broken mapping is refused (16 cases)  (accepted: )
+PASS RR4.4 another schema version is refused
+PASS RR5.1 every keyed row (269): progress at its threshold opens its key
+PASS RR5.2 every keyed row: one step below opens no key of its own
+PASS RR5.3 every keyed row: the same progress on the other mode opens the key only through that mode's own row
+PASS RR5.4 no record, or empty records of every mode, open nothing (UnlockEverything is never read)
+PASS RR5.5 a LOOT Mage crown opens exactly the Mage row's ladder  (mage_floor3,mage_floor4,mage_floor5,mage_win)
+PASS RR5.6 four crowned GIL classes open the challenge key (crowns, not run wins, so no ladder)  (challenge)
+PASS RR5.7 every threshold at once opens exactly the mapped keys (157)  (missing ; extra )
+PASS RR5.8 a record of an adventure the mapping lacks opens nothing
+PASS RR6.1 a missing retail file shares nothing, is logged once and is never created  (no retail-adventures.xml in the profile: no retail unlock is shared)
+PASS RR6.2 no profile folder shares nothing
+PASS RR6.3 an unreadable retail file (garbage) shares nothing, is logged once and stays as it was  (retail-adventures.xml could not be read )
+PASS RR6.3 an unreadable retail file (newer) shares nothing, is logged once and stays as it was  (retail-adventures.xml could not be read )
+PASS RR6.4 the live source projects the retail save  (mage_floor3,mage_floor4,mage_floor5,mage_win | retail unlocks shared: 4 keys)
+PASS RR6.5 shared keys open the Mage row's gated power and decks (mage_rimebite; mage_kindled,mage_survey) without touching the profile  (mage_kindled,mage_survey)
+PASS RR6.6 the run with the shared deck and power ends after one win and pays row 1  (Defeat floor 2 25/10)
+PASS RR6.7 shared keys are never stored or listed as unlocked by the run  (profile ; run )
+PASS RR6.8 the retail file's bytes and write time are unchanged after the combined rules loaded, evaluated and finished a run  (retail-adventures.xml,dungeon-run.xml)
+PASS RR6.9 a changed retail file is read again (live)  (mage_floor3,mage_floor4,mage_floor5,mage_win,rogue_floor3,rogue_floor4,rogue_floor5,rogue_win)
+PASS RR6.10 clearing the shared keys locks the content again
+SUMMARY 47 passed, 0 failed

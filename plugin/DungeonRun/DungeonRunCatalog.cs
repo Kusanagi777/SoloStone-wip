@@ -97,6 +97,11 @@ internal sealed class RunBuildCard
     public int Owned;
     /// <summary>The copy-limit group (a Core reprint and its original share one); the client id when it has none.</summary>
     public string CopyGroup;
+    /// <summary>
+    /// A plank that stands for several printings of one copy group (<see cref="NativeDungeonRunText.BuildMergePrintings"/>): each
+    /// printing as its own card (its own id and owned count), the plank's id first; null for a card with one printing.
+    /// </summary>
+    public IReadOnlyList<RunBuildCard> Printings;
 }
 
 /// <summary>A hero power of one class.</summary>
@@ -130,16 +135,18 @@ internal static class DungeonRunCatalog
     private static string Client(Func<string, string> clientId, string engineId) =>
         engineId == null ? null : clientId == null ? engineId : clientId(engineId) ?? engineId;
 
-    internal static IReadOnlyList<RunClassOption> Classes(DungeonRun rules, DungeonRunProfile profile, Func<string, string> clientId = null)
+    /// <summary>The selectable class rows; <paramref name="ruleset"/> (the next run's) picks each row's decks (DungeonRunClass.DecksFor).</summary>
+    internal static IReadOnlyList<RunClassOption> Classes(DungeonRun rules, DungeonRunProfile profile, Func<string, string> clientId = null,
+        DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
         if (rules == null || profile == null) return new RunClassOption[0];
         return rules.AvailableClasses(profile).Select((cls, i) => new RunClassOption
         {
             Id = cls.Id, Name = cls.Name, ClassName = NativeDungeonRunText.ClassName(cls.Id), HeroCardId = cls.HeroCard,
             ClientHeroCardId = Client(clientId, cls.HeroCard),
-            DefaultDeckId = cls.DefaultDeck, DefaultPowerId = cls.DefaultPower, SortOrder = i,
-            DecksUnlocked = rules.AvailableDecks(cls, profile).Count(), PowersUnlocked = rules.AvailablePowers(cls, profile).Count(),
-            DeckCount = cls.Decks.Count, PowerCount = cls.Powers.Count,
+            DefaultDeckId = cls.DefaultDeckFor(ruleset), DefaultPowerId = cls.DefaultPower, SortOrder = i,
+            DecksUnlocked = rules.AvailableDecks(cls, profile, ruleset).Count(), PowersUnlocked = rules.AvailablePowers(cls, profile).Count(),
+            DeckCount = cls.DecksFor(ruleset).Count, PowerCount = cls.Powers.Count,
         }).ToList();
     }
 
@@ -189,14 +196,16 @@ internal static class DungeonRunCatalog
         cls == null ? "" : string.Join(" / ", cls.ClassSet.Select(NativeDungeonRunText.ClassName));
 
     /// <summary>
-    /// The class's decks, default first and the Build Deck option (the row's build-able deck) last; empty for an unknown class.
+    /// The class's decks for a run of <paramref name="ruleset"/> (DungeonRunClass.DecksFor), default first and the Build Deck
+    /// option (the row's build-able deck) last; empty for an unknown class.
     /// </summary>
-    internal static IReadOnlyList<RunDeckOption> Decks(DungeonRun rules, DungeonRunProfile profile, string classId)
+    internal static IReadOnlyList<RunDeckOption> Decks(DungeonRun rules, DungeonRunProfile profile, string classId, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
         var cls = rules?.Data.FindClass(classId);
         if (cls == null || profile == null) return new RunDeckOption[0];
         var result = new List<RunDeckOption>();
-        foreach (string id in cls.Decks)
+        string defaultDeck = cls.DefaultDeckFor(ruleset);
+        foreach (string id in cls.DecksFor(ruleset))
         {
             var deck = rules.Data.FindDeck(id);
             if (deck == null) continue;
@@ -215,7 +224,7 @@ internal static class DungeonRunCatalog
             result.Add(new RunDeckOption
             {
                 Id = deck.Id, ClassId = cls.Id, Name = deck.Name, Description = deck.Description, CardIds = deck.Cards.ToList(),
-                IsDefault = id == cls.DefaultDeck, Unlocked = unlocked, UnlockKey = deck.Unlock,
+                IsDefault = id == defaultDeck, Unlocked = unlocked, UnlockKey = deck.Unlock,
                 UnlockHint = unlocked ? null : Hint(rules, deck.Unlock), DisplayCard = deck.DisplayCard, SortOrder = result.Count,
             });
         }

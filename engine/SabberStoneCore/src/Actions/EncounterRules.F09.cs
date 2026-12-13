@@ -7,11 +7,12 @@ namespace SabberStoneCore.Actions
 {
 	// Phase 8, family 09 (Dungeon Run bosses C: the five final bosses, the special rooms, the special starts). What the
 	// special rooms need from the engine beyond a script: a boss that holds no cards (Tad and the Treasure Vault have no hand,
-	// draw nothing and never take Fatigue damage), a boss that plays no card from its hand for a while (A. F. Kay's idle
-	// turns), and a fight a script ends with no loss for the run player (the Treasure Vault's "End the game"). Each is one bit
-	// of one private controller tag (EncounterRules.RoomRules, 32644, in the tag table of EncounterRules.cs) or the game's
-	// NoLoss mark, so clones and AI simulations replay it; a controller without the tag takes one tag read per draw and per
-	// playability check.
+	// draw nothing, play none and never take Fatigue damage) and a fight a script ends with no loss for the run player (the
+	// Treasure Vault's "End the game"). A. F. Kay's idle turns are no rule here: they are her AI's policy
+	// (DungeonRunEncounters.BossWouldUse; the wiki: "her AI prevents her from playing any of her cards until turn 6"). Each
+	// rule is one bit of one private controller tag (EncounterRules.RoomRules, 32644, in the tag table of EncounterRules.cs)
+	// or the game's NoLoss mark, so clones and AI simulations replay it; a controller without the tag takes one tag read per
+	// draw and per playability check.
 	public static partial class EncounterRules
 	{
 		/// <summary><see cref="RoomRules"/>: the room's rules were applied (the hand went back into the deck once).</summary>
@@ -24,7 +25,7 @@ namespace SabberStoneCore.Actions
 		/// <summary>The controller never draws: a draw of its own does nothing, no card and no Fatigue (Tad, the Treasure Vault).</summary>
 		public static bool NeverDraws(Controller c) => c != null && (c[RoomRules] & RoomNoDraw) != 0;
 
-		/// <summary>The controller plays no card from its hand now (A. F. Kay's idle turns; Tad and the Treasure Vault always).</summary>
+		/// <summary>The controller plays no card from its hand now (Tad and the Treasure Vault).</summary>
 		public static bool PlaysNoCards(Controller c) => c != null && (c[RoomRules] & RoomNoPlay) != 0;
 
 		/// <summary>
@@ -40,7 +41,7 @@ namespace SabberStoneCore.Actions
 			if ((rules & RoomNoDraw) != 0) ReturnHandToDeck(c);
 		}
 
-		/// <summary>Sets or clears rule bits of <paramref name="c"/>'s room (A. F. Kay stops being idle on her sixth turn).</summary>
+		/// <summary>Sets or clears rule bits of <paramref name="c"/>'s room.</summary>
 		public static void SetRoomRule(Controller c, int rule, bool on) =>
 			c[RoomRules] = on ? c[RoomRules] | rule : c[RoomRules] & ~rule;
 

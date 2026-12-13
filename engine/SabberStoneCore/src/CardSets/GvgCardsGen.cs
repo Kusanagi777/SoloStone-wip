@@ -344,12 +344,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: Your Hero Power can target minions.
 			// --------------------------------------------------------
-			cards.Add("GVG_087", new CardDef(new Power
-			{
-				// TODO [GVG_087] Steamwheedle Sniper && Test: Steamwheedle Sniper_GVG_087
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// GVG_087 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// ----------------------------------------- SPELL - HUNTER
 			// [GVG_017] Call Pet - COST:2
@@ -519,8 +514,8 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("GVG_122", new CardDef(new Power
 			{
-				// TODO [GVG_122] Wee Spellstopper && Test: Wee Spellstopper_GVG_122
-				//Aura = new Aura(AuraType.ADJACENT, new Effect(GameTag.CANT_BE_TARGETED_BY_SPELLS, EffectOperator.SET))
+				// Cards wave 3: EX1_162 Dire Wolf Alpha's aura with GVG_122e.
+				Aura = new AdjacentAura("GVG_122e")
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -1012,12 +1007,7 @@ namespace SabberStoneCore.CardSets
 			// - STEALTH = 1
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_088", new CardDef(new Power
-			{
-				// TODO [GVG_088] Ogre Ninja && Test: Ogre Ninja_GVG_088
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): GVG_088 is scripted in Wave5H4FrenzyCardsGen.
 
 			// ------------------------------------------ SPELL - ROGUE
 			// [GVG_022] Tinker's Sharpsword Oil - COST:4
@@ -1173,12 +1163,7 @@ namespace SabberStoneCore.CardSets
 			// - OVERLOAD_OWED = 1
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_066", new CardDef(new Power
-			{
-				// TODO [GVG_066] Dunemaul Shaman && Test: Dunemaul Shaman_GVG_066
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): GVG_066 is scripted in Wave5H4FrenzyCardsGen.
 
 			// ----------------------------------------- SPELL - SHAMAN
 			// [GVG_029] Ancestor's Call - COST:4
@@ -1315,12 +1300,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: At the end of each turn, destroy this minion if it's your only one.
 			// --------------------------------------------------------
-			cards.Add("GVG_077", new CardDef(new Power
-			{
-				// TODO [GVG_077] Anima Golem && Test: Anima Golem_GVG_077
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): GVG_077 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARLOCK
 			// [GVG_100] Floating Watcher - COST:5 [ATK:4/HP:4]
@@ -1675,12 +1655,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			// Text: Whenever your opponent plays a card, remove the top 3 cards of your deck.
 			// --------------------------------------------------------
-			cards.Add("GVG_016", new CardDef(new Power
-			{
-				// TODO [GVG_016] Fel Reaver && Test: Fel Reaver_GVG_016
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): GVG_016 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_044] Spider Tank - COST:3 [ATK:3/HP:4]
@@ -1703,12 +1678,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_065", new CardDef(new Power
-			{
-				// TODO [GVG_065] Ogre Brute && Test: Ogre Brute_GVG_065
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): GVG_065 is scripted in Wave5H4FrenzyCardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_067] Stonesplinter Trogg - COST:2 [ATK:2/HP:3]
@@ -1778,12 +1748,7 @@ namespace SabberStoneCore.CardSets
 			// RefTag:
 			// - SECRET = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_074", new CardDef(new Power
-			{
-				// TODO [GVG_074] Kezan Mystic && Test: Kezan Mystic_GVG_074
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// GVG_074 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_075] Ship's Cannon - COST:2 [ATK:2/HP:3]
@@ -1960,12 +1925,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - BATTLECRY = 1
 			// --------------------------------------------------------
-			cards.Add("GVG_092", new CardDef(new Power
-			{
-				// TODO [GVG_092] Gnomish Experimenter && Test: Gnomish Experimenter_GVG_092
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): GVG_092 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [GVG_093] Target Dummy - COST:0 [ATK:0/HP:2]
@@ -2258,9 +2218,13 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("GVG_112", new CardDef(new Power
 			{
-				// TODO [GVG_112] Mogor the Ogre && Test: Mogor the Ogre_GVG_112
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: Ogreish (DALA_861) for every minion's attack while it is in play.
+				Trigger = new Trigger(TriggerType.ATTACK)
+				{
+					TriggerSource = TriggerSource.ALL_MINIONS,
+					FastExecution = true,
+					SingleTask = SabberStoneCore.Actions.EncounterRules.WrongTargetTask
+				}
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2420,6 +2384,19 @@ namespace SabberStoneCore.CardSets
 
 		private static void NeutralNonCollect(IDictionary<string, CardDef> cards)
 		{
+			// ------------------------------------ ENCHANTMENT - MAGE
+			// [GVG_122e] Spellstopping (*) - COST:0
+			// - Set: gvg,
+			// --------------------------------------------------------
+			// Text: Can't be targeted by spells or Hero Powers.
+			// --------------------------------------------------------
+			cards.Add("GVG_122e", new CardDef(new Power
+			{
+				// Cards wave 3: GVG_122's aura (RLK_048e Anti-Magic Shell's two targeting effects).
+				Enchant = new Enchant(CantBeTargetedBySpells.Effect(),
+					new Effect(GameTag.CANT_BE_TARGETED_BY_HERO_POWERS, EffectOperator.SET, 1))
+			}));
+
 			// ---------------------------------- ENCHANTMENT - NEUTRAL
 			// [GVG_010b] Velen's Chosen (*) - COST:0
 			// - Set: gvg,

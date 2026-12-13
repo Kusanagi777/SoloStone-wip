@@ -11,6 +11,7 @@
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 #endregion
+using SabberStoneCore.Identity;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -59,7 +60,7 @@ namespace SabberStoneCore.Model
 
 		public int ATK { get; private set; }
 		public int Health { get; private set; }
-		public int SpellPower { get; private set; }
+		public int SpellPower { get; internal set; }
 		public bool Taunt { get; private set; }
 		public bool Charge { get; private set; }
 		public bool Stealth { get; internal set; }
@@ -77,6 +78,15 @@ namespace SabberStoneCore.Model
 		public bool Combo { get; private set; }
 		public bool IsSecret { get; private set; }
 		public bool IsQuest { get; private set; }
+		/// <summary>
+		/// A quest random generation never yields: Quests and Questlines ("Questlines cannot be randomly generated"), not Sidequests
+		/// ("Unlike Quests, Sidequests can be generated or Discovered", hearthstone.wiki.gg). Every pool filter reads this, not
+		/// <see cref="IsQuest"/>, which wave 5 widened to the Sidequests for the quest zone: the frozen lists hold the Descent of Dragons
+		/// Sidequests, and a filter that dropped them would move every draw from those lists. Computed, not stored: a stored member
+		/// would enter the serialized definitions of runtime cards (history facts, goldens).
+		/// </summary>
+		public bool IsUngeneratedQuest => Tags.ContainsKey(GameTag.QUEST) || Tags.ContainsKey((GameTag)1725)
+			|| Id == "TLC_EVENT_400" && Tags.ContainsKey((GameTag)1192);
 		public bool Deathrattle { get; private set; }
 		public bool Untouchable { get; private set; }
 		public bool HideStat { get; private set; }
@@ -177,7 +187,11 @@ namespace SabberStoneCore.Model
 						case GameTag.SECRET:
 							IsSecret = true;
 							break;
-						case (GameTag)1192 when id == "TLC_EVENT_400":
+						// 1192 is the Sidequest tag.
+						// Cards wave 5 (H7): Sidequests (1192) and Questline stages (1725) are quests of the modern quest zone.
+						// Random generation leaves out Quests and Questlines only (IsUngeneratedQuest; TLC_EVENT_400 as before).
+						case (GameTag)1192:
+						case (GameTag)1725:
 						case GameTag.QUEST:
 							IsQuest = true;
 							break;
@@ -357,12 +371,24 @@ namespace SabberStoneCore.Model
 					case PlayReq.REQ_FRIENDLY_DEATHRATTLE_MINION_DIED_THIS_GAME:
 						PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyDeathrattleMinionDiedThisGame;
 						break;
+					case PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_TURN:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyMinionDiedThisTurn;
+						break;
+					case PlayReq.REQ_FRIENDLY_REBORN_MINION_DIED_THIS_GAME:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyRebornMinionDiedThisGame;
+						break;
+					case PlayReq.REQ_MINION_DIED_THIS_GAME:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqMinionDiedThisGame;
+						break;
 					case PlayReq.REQ_FRIENDLY_MINION_OF_RACE_DIED_THIS_TURN:
 						PlayAvailabilityPredicate +=
 							TargetingPredicates.ReqFriendlyMinionOfRaceDiedThisTurn((Race) requirement.Value);
 						break;
 					case PlayReq.REQ_MUST_PLAY_OTHER_CARD_FIRST:
 						PlayAvailabilityPredicate += (c, card) => false;
+						break;
+					case PlayReq.REQ_CANNOT_PLAY_THIS:
+						PlayAvailabilityPredicate += TargetingPredicates.ReqCannotPlayThis;
 						break;
 					//	REQ_STEADY_SHOT
 					//	REQ_MINION_OR_ENEMY_HERO	//	Steady Shot
@@ -428,6 +454,10 @@ namespace SabberStoneCore.Model
         internal void SetPrintedLifesteal(bool lifesteal)
         { LifeSteal = lifesteal; if (lifesteal) Tags[GameTag.LIFESTEAL] = 1; else Tags.Remove(GameTag.LIFESTEAL); }
 
+        /// <summary>Poisonous a row encodes otherwise (a Classic-format copy carries tag 1944, which the engine does not read).</summary>
+        internal void SetPrintedPoisonous(bool poisonous)
+        { Poisonous = poisonous; if (poisonous) Tags[GameTag.POISONOUS] = 1; else Tags.Remove(GameTag.POISONOUS); }
+
         internal void SetPrintedStats(int attack, int health)
         {
             ATK = attack; Health = health;
@@ -467,6 +497,23 @@ namespace SabberStoneCore.Model
 			TargetingPredicate = original.TargetingPredicate;
 			TargetingAvailabilityPredicate = original.TargetingAvailabilityPredicate;
             SourceTargetingPredicate = original.SourceTargetingPredicate;
+            CapsDamageTakenAtOne = original.CapsDamageTakenAtOne;
+            OctupleDamageToMinions = original.OctupleDamageToMinions;
+            OnHandBelowThree = original.OnHandBelowThree;
+            AfterLocationUsed = original.AfterLocationUsed;
+            AfterMagnetized = original.AfterMagnetized;
+            AfterReborn = original.AfterReborn;
+            AfterDiscovered = original.AfterDiscovered;
+            DoubleDamageToUndamaged = original.DoubleDamageToUndamaged;
+            DoublesGivenDeathrattles = original.DoublesGivenDeathrattles;
+            DoublesEnemyMinionDamageOnOwnTurn = original.DoublesEnemyMinionDamageOnOwnTurn;
+            CleavesToHero = original.CleavesToHero;
+            HeroPowerBuffsWeapon = original.HeroPowerBuffsWeapon;
+            ImmovableObject = original.ImmovableObject;
+            RotatesEachTurn = original.RotatesEachTurn;
+            PreventsFreezing = original.PreventsFreezing;
+            AfterTurnStartDraw = original.AfterTurnStartDraw;
+            HeroPowerTargetsMinions = original.HeroPowerTargetsMinions;
 			PlayAvailabilityPredicate = original.PlayAvailabilityPredicate;
 			MustHaveTargetToPlay = original.MustHaveTargetToPlay;
 			TargetingType = original.TargetingType;
@@ -588,12 +635,24 @@ namespace SabberStoneCore.Model
 				case PlayReq.REQ_FRIENDLY_DEATHRATTLE_MINION_DIED_THIS_GAME:
 					PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyDeathrattleMinionDiedThisGame;
 					break;
+				case PlayReq.REQ_FRIENDLY_MINION_DIED_THIS_TURN:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyMinionDiedThisTurn;
+					break;
+				case PlayReq.REQ_FRIENDLY_REBORN_MINION_DIED_THIS_GAME:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqFriendlyRebornMinionDiedThisGame;
+					break;
+				case PlayReq.REQ_MINION_DIED_THIS_GAME:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqMinionDiedThisGame;
+					break;
 				case PlayReq.REQ_FRIENDLY_MINION_OF_RACE_DIED_THIS_TURN:
 					PlayAvailabilityPredicate +=
 						TargetingPredicates.ReqFriendlyMinionOfRaceDiedThisTurn((Race) requirement.Value);
 					break;
 				case PlayReq.REQ_MUST_PLAY_OTHER_CARD_FIRST:
 					PlayAvailabilityPredicate += (c, card) => false;
+					break;
+				case PlayReq.REQ_CANNOT_PLAY_THIS:
+					PlayAvailabilityPredicate += TargetingPredicates.ReqCannotPlayThis;
 					break;
 				//	REQ_STEADY_SHOT
 				//	REQ_MINION_OR_ENEMY_HERO	//	Steady Shot
@@ -620,6 +679,15 @@ namespace SabberStoneCore.Model
 		/// Unique asset id of that card nummeric representation.
 		/// </summary>
 		public int AssetId { get; }
+
+		/// <summary>
+		/// A key shared by a card and its reprints (the dbf of the original they all link to; the card's own dbf when it has none).
+		/// Compare this, not <see cref="Id"/> or <see cref="AssetId"/>, in every rule that asks "the same card?" (#225, see <see cref="CardIdentity"/>).
+		/// </summary>
+		public int Identity => CardIdentity.Of(AssetId);
+
+		/// <summary>True when this card and <paramref name="other"/> are one card: the same printing or a reprint of each other.</summary>
+		public bool IsSameCardAs(Card other) => CardIdentity.Same(this, other);
 
 		/// <summary>
 		/// Unique card ID, as defined in
@@ -896,13 +964,17 @@ namespace SabberStoneCore.Model
 		/// <returns><c>true</c> if the proposed target is valid, <c>false</c> otherwise.</returns>
 		public bool TargetingRequirements(in Controller c, in ICharacter target)
 		{
-			if (target is Minion dormant && dormant.Untouchable)
+			if (target is Minion dormant && dormant.Untouchable && !Actions.StarshipRules.MayTarget(this, dormant))
 				return false;
 
 			if (target.Controller != c && Actions.CombatRules.PreventsFire(Type, this[GameTag.SPELL_SCHOOL], target))
                 return false;
 
 			if ((target.HasStealth || target.IsImmune) && target.Controller != c)
+				return false;
+
+			// RLK_218 Silvermoon Arcanist (cards wave 6): the spells of its controller cannot target heroes this turn.
+			if (target is Hero && Type == CardType.SPELL && Actions.Wave6Rules.SpellsCannotTargetHeroes(c))
 				return false;
 
 			if (!TargetingPredicate?.Invoke(target) ?? false)
@@ -915,6 +987,10 @@ namespace SabberStoneCore.Model
 			return true;
 		}
 
+		// A cache of a pure function of the card's id and play task, never card state: outside the snapshot schema, so the fork
+		// adds no field to upstream's card definition bytes (HistoryDefinition.Data) and a loaded card computes it again.
+		// Clone() clears it: a clone's Power can differ from its source's.
+		[NonSerialized]
 		private int _takesControlOfTarget;
 		/// <summary>The card's play takes control of its target (Actions.ShrineRules.TakesControlOfTarget), read once.</summary>
 		internal bool TakesControlOfTarget
@@ -1083,6 +1159,40 @@ namespace SabberStoneCore.Model
 
         public Func<IPlayable,bool> HealthCostCondition { get; internal set; }
         public bool ConsumesHistory { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): "Can only take 1 damage at a time" (VAC_527 Draconic Delicacy).</summary>
+        internal bool CapsDamageTakenAtOne { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): the minion deals octuple damage to minions (VAC_936 Octo-masseuse).</summary>
+        internal bool OctupleDamageToMinions { get; set; }
+        /// <summary>Cards wave 6 (WW_333 Howdyfin): the effect that runs for this minion on the board whenever its owner's hand drops below 3 cards.</summary>
+        internal SabberStoneCore.Tasks.ISimpleTask OnHandBelowThree { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller uses a Location (VAC_956 XB-931).</summary>
+        internal Action<Minion, BoardObject> AfterLocationUsed { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Magnetized a minion to a host (TTN_732 Invent-o-matic).</summary>
+        internal Action<Minion, Minion> AfterMagnetized { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each other friendly minion with it after a friendly minion is Reborn (GDB_469 Auchenai Death-Speaker).</summary>
+        internal Action<Minion, Minion> AfterReborn { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): runs for each friendly minion with it after its controller Discovered a card (GDB_841 Rangari Scout).</summary>
+        internal Action<Minion, IPlayable> AfterDiscovered { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): undamaged enemy minions take double damage while the minion is in play (GDB_472 Talgath).</summary>
+        internal bool DoubleDamageToUndamaged { get; set; }
+        /// <summary>Cards wave 6 (DeathrattleRules): the Deathrattles of this minion trigger twice (RLK_912 Scourge Troll).</summary>
+        internal bool DoublesGivenDeathrattles { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): enemy minions take double damage during its controller's turn (RLK_952 Enchanter).</summary>
+        internal bool DoublesEnemyMinionDamageOnOwnTurn { get; set; }
+        /// <summary>Cards wave 6 (CombatRules): also damages the enemy hero when an attacked minion lacks a neighbour (SC_022 Mutalisk).</summary>
+        internal bool CleavesToHero { get; set; }
+        /// <summary>Cards wave 6 (WeaponTask): a Hero Power that equips a weapon gives this weapon +1 Attack instead of replacing it (WON_318 Poisoned Blade).</summary>
+        internal bool HeroPowerBuffsWeapon { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules): a weapon that loses no Durability and halves the damage its hero takes, rounded up (AV_146 The Immovable Object).</summary>
+        internal bool ImmovableObject { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.RotateHeroPower): a Hero Power that swaps for another one of its family at the start of its owner's turn (AV_258 Bru'kan).</summary>
+        internal bool RotatesEachTurn { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.CannotBeFrozen): the minions of its controller cannot be Frozen while it is in play (DRG_068 Living Dragonbreath).</summary>
+        internal bool PreventsFreezing { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.AfterTurnStartDraw): an equipped weapon that reacts to the draw at the start of its owner's turn (SCH_259 Sphere of Sapience).</summary>
+        internal System.Action<IPlayable> AfterTurnStartDraw { get; set; }
+        /// <summary>Cards wave 6 (Wave6Rules.ShotTargets): the Hunter Hero Power of its controller can target minions (DRG_253, GVG_087).</summary>
+        internal bool HeroPowerTargetsMinions { get; set; }
         public bool CopyHandTrigger { get; set; }
         public bool ExpiresOnHandExit { get; set; }
 
@@ -1125,7 +1235,20 @@ namespace SabberStoneCore.Model
         internal void UpdateBoardHistoryDisplays(IPlayable owner)
         {
             if (_boardHistoryDisplays == null || owner is Minion m && m.IsSilenced) return;
-            foreach (var display in _boardHistoryDisplays) owner[display.Tag] = Math.Max(0,display.Value(owner));
+            ApplyHistoryDisplays(owner,_boardHistoryDisplays);
+        }
+
+        // A display is presentation only. In a fair view it may need private residence the viewer lacks
+        // (HistoryFacts throws its "Private historical ..." refusal); that must not abort the simulated action, so the
+        // tag keeps its value. A real (non-projected) game still propagates every exception.
+        private static void ApplyHistoryDisplays(IPlayable owner,HistoryDisplayRecipe[] displays)
+        {
+            var history = owner.Game.HistoryFacts;
+            foreach (var display in displays)
+            {
+                try { owner[display.Tag] = Math.Max(0,display.Value(owner)); }
+                catch (NotSupportedException e) when (history.IsProjected && HistoryFacts.IsPrivateRefusal(e)) { }
+            }
         }
 
 		/// <summary>
@@ -1167,8 +1290,8 @@ namespace SabberStoneCore.Model
 		internal void UpdateHistoryDisplays(IPlayable owner)
 		{
 			if (_historyDisplays == null) return;
-			foreach (var display in _historyDisplays)
-				owner[display.Tag] = Math.Max(0, display.Value(owner));
+			if (owner.Zone?.Type == Zone.HAND && owner.Game.HistoryFacts.ProjectedAwayFrom(owner.Controller.Id)) return;
+			ApplyHistoryDisplays(owner,_historyDisplays);
 		}
 
 		public Card Clone()
@@ -1176,6 +1299,7 @@ namespace SabberStoneCore.Model
 			var clone = (Card)MemberwiseClone();
 			clone.Tags = new Dictionary<GameTag, int>(Tags);
 			clone.RefTags = new Dictionary<GameTag, int>(RefTags);
+			clone._takesControlOfTarget = 0;
 			return clone;
 		}
 
@@ -1235,10 +1359,12 @@ namespace SabberStoneCore.Model
                 var beast = new Card("ICC_828t", 46119, raw, new Dictionary<PlayReq,int>(result.PlayRequirements),
                     result.Entourage, result.RefTags.Select(x => new Tag(x.Key,x.Value)).ToArray(), preserveText:true);
                 beast.Power = result.Power; beast.Implemented = true; beast.ExcludeFromLegacyRandomPools = true;
+                beast.Dormant = result.Dormant; // Unpinned (owner ruling 2026-11-18, #181): Creation carries a Dormant part's definition.
                 beast.UseGeneratedTargeting();
                 return beast;
             }
             Card zombeast = firstCard.Clone();
+			zombeast.Dormant = firstCard.Dormant ?? secondCard.Dormant; // Unpinned (owner ruling 2026-11-18, #181): the first part's Dormant by clone, else the second's.
 			zombeast.ATK += secondCard.ATK;
 			zombeast.Health += secondCard.Health;
 			zombeast.Cost += secondCard.Cost;

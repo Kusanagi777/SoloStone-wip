@@ -46,7 +46,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			var classes = RunHelpers.RunPlayerClasses(c);
 			using (g.GenerateFor(c))
 				return RandomCardTask.GetCardList(source)
-					.Where(card => card.Implemented && card.Type != CardType.HERO && (anyClass || classes.Contains(card.Class) || card.Class == CardClass.NEUTRAL) && filter(card))
+					.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type != CardType.HERO && (anyClass || classes.Contains(card.Class) || card.Class == CardClass.NEUTRAL) && filter(card))
 					.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 		}
 
@@ -196,7 +196,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>The scripted Shaman spells a run match may generate for <paramref name="c"/> (no Quest), ordinal by id.</summary>
 		internal static IReadOnlyList<Card> ShamanSpells(Game g, Controller c, IEntity source) =>
-			ScriptedPool(g, c, source, card => card.Type == CardType.SPELL && card.Class == CardClass.SHAMAN && !card.IsQuest && !card.IsSecret, anyClass: true);
+			ScriptedPool(g, c, source, card => card.Type == CardType.SPELL && card.Class == CardClass.SHAMAN && !card.IsUngeneratedQuest && !card.IsSecret, anyClass: true);
 
 		/// <summary>
 		/// The Drustvar Horror that knows <paramref name="first"/> and <paramref name="second"/> (null: one spell): the client's
@@ -375,13 +375,18 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}
 		});
 
-		/// <summary>GVG_108 Recombobulator: "Battlecry: Transform a friendly minion into a random minion with the same Cost."</summary>
+		/// <summary>
+		/// GVG_108 Recombobulator: "Battlecry: Transform a friendly minion into a random minion with the same Cost." A revolve
+		/// effect under retail's rule (Actions.CostTransformRules): the Cost of the minion's card, and a Cost with no scripted
+		/// minion rerolls at the nearest Cost that has one.
+		/// </summary>
 		internal static ISimpleTask Recombobulator => new CustomTask((g, c, s, t, stack) =>
 		{
 			if (!(t is Minion target) || target.Zone != c.BoardZone) return;
-			int cost = target.Card.Cost;
-			var pool = ScriptedPool(g, c, s, card => card.Type == CardType.MINION && card.Cost == cost, anyClass: true);
-			if (pool.Count == 0) return;
+			var minions = ScriptedPool(g, c, s, card => card.Type == CardType.MINION, anyClass: true);
+			int cost = CostTransformRules.ResolveCost(target.Card.Cost, 0, n => minions.Any(card => card.Cost == n));
+			if (cost < 0) return;
+			IReadOnlyList<Card> pool = minions.Where(card => card.Cost == cost).ToArray();
 			g.OnRandomHappened(true);
 			Generic.ChangeEntityBlock.Invoke(c, target, pool[g.Random.Next(pool.Count)], true);
 		});
@@ -409,7 +414,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				IReadOnlyList<Card> pool;
 				using (g.GenerateFor(player))
 					pool = RandomCardTask.GetCardList(s, CardType.WEAPON)
-						.Where(card => card.Implemented && card.Collectible)
+						.Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Collectible)
 						.GroupBy(card => card.Id, StringComparer.Ordinal).Select(x => x.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToArray();
 				if (pool.Count == 0 || player.Hero == null || player.Hero.ToBeDestroyed) continue;
 				g.OnRandomHappened(true);

@@ -349,7 +349,7 @@
     },
     {
      "kind": "power",
-     "note": "Makeover is auto-cast (the wiki's Hero Power table: 'Auto-cast'), as family 09's rule-cast powers: at the start of her turn, with (1) Mana and a friendly minion, the Mana is paid and a random friendly minion gets one of the four haircuts, each with the same chance: Nondescript Fade (Stealth), Intrusive Pompadour (Taunt), Incredible Quiff (+2 Health), Aggressive Mohawk (+2 Attack) (DALA_BOSS_32e1 to 32e4). Never an option of the boss's AI."
+     "note": "Makeover is auto-cast (the wiki's Hero Power table: 'Auto-cast'), as family 09's rule-cast powers: at the start of her turn, with (1) Mana and a friendly minion, the Mana is paid and a random friendly minion gets one of the four haircuts, each with the same chance: Nondescript Fade (Stealth), Intrusive Pompadour (Taunt), Incredible Quiff (+2 Health), Aggressive Mohawk (+2 Attack) (DALA_BOSS_32e1 to 32e4). The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393: a friendly minion target); the boss's AI never presses it."
     }
    ]
   },
@@ -1314,7 +1314,7 @@
     },
     {
      "kind": "power",
-     "note": "Tales of Fortune shuffles one random 'old Treasure' into his deck, shown as it is shuffled (so his own-deck ledger holds it): the treasures the wiki lists as the power's generated cards, the Kobolds and Catacombs Dungeon Run's, each admitted for a boss on catalog runs. Two of the wiki's 22 are left out: Gloves of Mugging (LOOTA_834, steals three cards of the run player's hidden hand) and Aleatoric Cube (LOOTA_820, deals both hidden decks anew) read or rewrite a hidden zone of the run player, which a boss's fair view cannot hold yet (rows run-treasure-hand-steal and run-treasure-belief-reset stay the run player's only); twenty remain, each with the same chance. Not offered with a full deck."
+     "note": "Tales of Fortune shuffles one random 'old Treasure' into his deck, shown as it is shuffled (so his own-deck ledger holds it): the treasures the wiki lists as the power's generated cards, the Kobolds and Catacombs Dungeon Run's, each admitted for a boss on catalog runs. Two of the wiki's 22 are left out: Gloves of Mugging (LOOTA_834, steals three cards of the run player's hidden hand) and Aleatoric Cube (LOOTA_820, deals both hidden decks anew) read or rewrite a hidden zone of the run player, which a boss's fair view cannot hold yet (rows run-treasure-hand-steal and run-treasure-belief-reset stay the run player's only); twenty remain, each with the same chance. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also with a full deck, where it shuffles nothing; the boss's AI presses it only while the deck has room."
     }
    ]
   },
@@ -1480,7 +1480,7 @@
     },
     {
      "kind": "power",
-     "note": "Portal Party adds one of the seven Portals the wiki lists as its generated cards (Maelstrom Portal, Unstable Portal, PARTY PORTAL!, Silvermoon Portal, Ironforge Portal, Moonglade Portal, Firelands Portal), each with the same chance; not offered with a full hand."
+     "note": "Portal Party adds one of the seven Portals the wiki lists as its generated cards (Maelstrom Portal, Unstable Portal, PARTY PORTAL!, Silvermoon Portal, Ironforge Portal, Moonglade Portal, Firelands Portal), each with the same chance; it needs hand room, as retail has it (HearthstoneJSON 36393: REQ_HAND_NOT_FULL)."
     },
     {
      "kind": "power",
@@ -1716,7 +1716,7 @@
     },
     {
      "kind": "power",
-     "note": "For The Light! is auto-cast (the wiki's Hero Power table: 'Auto-cast'), as family 09's rule-cast powers: at the start of her turn, with (2) Mana and a minion in her hand, the Mana is paid and each minion in her hand gets Light-imbued (DALA_BOSS_39e, +1/+1). Never an option of the boss's AI."
+     "note": "For The Light! is auto-cast (the wiki's Hero Power table: 'Auto-cast'), as family 09's rule-cast powers: at the start of her turn, with (2) Mana and a minion in her hand, the Mana is paid and each minion in her hand gets Light-imbued (DALA_BOSS_39e, +1/+1). The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI never presses it."
     }
    ]
   },
@@ -2212,7 +2212,7 @@
     },
     {
      "kind": "power",
-     "note": "Summon Companion summons one of Animal Companion's three (Huffer, Leokk, Misha: the wiki's summoned minions), each with the same chance; needs a free board slot."
+     "note": "Summon Companion summons one of Animal Companion's three (Huffer, Leokk, Misha: the wiki's summoned minions), each with the same chance. It is legal as retail has it (HearthstoneJSON 36393: no live play requirement, no slot requirement), also on a full board, where it summons nothing; the boss's AI presses it only while its board has room."
     }
    ]
   },
@@ -2597,7 +2597,7 @@
     },
     {
      "kind": "power",
-     "note": "Dark Tidings picks a random minion of the boss's own deck (the game RNG), reveals it to both players, gives it Forseen (DALA_BOSS_44e, +2/+2) and moves it to the top of the deck, where it is the next card drawn; the top card is recorded for the own-deck ledger (EncounterRules.DeckTopKnown). With no minion in the deck nothing happens: whether one is left is the boss's own estimate, so the power is offered while the deck holds a card."
+     "note": "Dark Tidings picks a random minion of the boss's own deck (the game RNG), reveals it to both players, gives it Forseen (DALA_BOSS_44e, +2/+2) and moves it to the top of the deck, where it is the next card drawn; the top card is recorded for the own-deck ledger (EncounterRules.DeckTopKnown). With no minion in the deck nothing happens: whether one is left is the boss's own estimate, so the power is legal as retail has it (HearthstoneJSON 36393: no play requirement) and the boss's AI presses it while the deck holds a card."
     }
    ]
   },

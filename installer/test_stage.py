@@ -1,8 +1,9 @@
-"""Checks for stage.py and the build files it stages: unittest, no network, no dotnet. Run from the product folder
-(the repository root in a public export):
-    /usr/bin/python3 -I installer/test_stage.py
-They run in a public export too: a build from the export must need nothing outside it (plan K2p).
+"""Checks for stage.py and the build files it stages: unittest, no network, no dotnet. Run from the repository root:
+    python3 -I installer/test_stage.py
+A build from a clean checkout must need nothing outside it.
 """
+import argparse
+import importlib.util
 import re
 import subprocess
 import sys
@@ -45,12 +46,12 @@ class Folders(unittest.TestCase):
 
 class OutputFolder(Folders):
     def test_checkout_is_the_git_toplevel_not_the_folder_above_the_product(self):
-        """An export has the product at the repository root. CHECKOUT = PRODUCT.parent made every folder beside it 'inside'."""
+        """The product is the repository root; CHECKOUT = PRODUCT.parent made every folder beside it 'inside'."""
         git(self.dir, 'init', '-q')
         (self.dir / 'installer').mkdir()
         with mock.patch.object(stage, 'PRODUCT', self.dir):
             self.assertEqual(stage.git_toplevel(), self.dir)
-        (self.dir / 'sub' / 'product').mkdir(parents=True)  # the private layout: the product is a subfolder
+        (self.dir / 'sub' / 'product').mkdir(parents=True)  # the product inside a larger work tree
         with mock.patch.object(stage, 'PRODUCT', self.dir / 'sub' / 'product'):
             self.assertEqual(stage.git_toplevel(), self.dir)
         with mock.patch.object(stage, 'PRODUCT', self.dir / 'not-git-xyz'), mock.patch('subprocess.run', side_effect=lambda *a, **k: subprocess.CompletedProcess(a, 128, '', '')):
@@ -67,39 +68,32 @@ class OutputFolder(Folders):
             self.failing(stage.outside_checkout, self.dir / 'work')              # would contain it
             self.failing(stage.outside_checkout, self.dir)
 
-    def test_dotnet_default_prefers_the_environment_then_the_tool_folder_then_the_path(self):
+    def test_dotnet_default_prefers_the_environment_then_the_path(self):
         source = (PRODUCT / 'installer' / 'stage.py').read_text(encoding='utf-8')
         self.assertIn("os.environ.get('DOTNET') or", source)
         self.assertIn("shutil.which('dotnet')", source)
 
 
 class LegalFiles(Folders):
-    def layout(self, public):
+    def layout(self):
         product = self.dir / 'product'
         (product / 'installer').mkdir(parents=True)
-        folder = product / 'public' if public else product
-        folder.mkdir(exist_ok=True)
-        write_legal(folder)
+        write_legal(product)
         return product
 
-    def test_licence_files_come_from_public_in_the_private_tree(self):
-        product = self.layout(True)
-        with mock.patch.object(stage, 'PRODUCT', product):
-            self.assertEqual(stage.legal_root(), product / 'public')
-
-    def test_licence_files_come_from_the_root_in_an_export(self):
-        product = self.layout(False)
+    def test_licence_files_come_from_the_repository_root(self):
+        product = self.layout()
         with mock.patch.object(stage, 'PRODUCT', product):
             self.assertEqual(stage.legal_root(), product)
 
     def test_missing_licence_files_stop_the_stage(self):
-        product = self.layout(False)
+        product = self.layout()
         (product / 'LICENSE').unlink()
         with mock.patch.object(stage, 'PRODUCT', product):
             self.failing(stage.legal_root)
 
     def test_stage_legal_copies_the_texts_and_writes_the_source_pointer(self):
-        product = self.layout(False)
+        product = self.layout()
         out = self.dir / 'stage'
         out.mkdir()
         with mock.patch.object(stage, 'PRODUCT', product):
@@ -131,8 +125,7 @@ class LegalFiles(Folders):
         self.assertEqual(in_script, in_engine)
         self.assertTrue({'NOTICE', 'LICENSE', 'LICENSE-ADDITIONAL-PERMISSION.md', 'SOURCE.txt'} <= in_engine)
         self.assertTrue(any(name.startswith('LICENSES/') for name in in_engine))
-        public = PRODUCT / 'public'
-        base = public if (public / 'NOTICE').is_file() else PRODUCT
+        base = PRODUCT
         for name in in_engine - {'SOURCE.txt'}:
             self.assertTrue((base / name).is_file(), f'{name} is required in the download but is not in {base}')
 
@@ -157,11 +150,23 @@ class NothingOutside(unittest.TestCase):
             self.assertNotIn('PRODUCT.parent', text, name)
             self.assertNotIn('hearthstone-native-ui-prototype', text, name)
             self.assertNotIn('python3 -c', text, name)
+            self.assertNotIn('hs-prototype-tools', text, name)
+            self.assertNotIn('/usr/bin/python3', text, name)
 
-    def test_the_plugin_builds_the_engine_from_source_when_there_is_no_vendor_dll(self):
+    def test_the_plugin_builds_the_engine_from_source_by_default(self):
         project = (PRODUCT / 'plugin' / 'OfflineProbe.csproj').read_text(encoding='utf-8')
-        self.assertRegex(project, r"<EngineSource Condition=\"[^\"]*!Exists\('\$\(MSBuildThisFileDirectory\)\.\./vendor/SabberStoneCore\.dll'\)\">true</EngineSource>")
-        self.assertIn('No prebuilt engine at', project)
+        self.assertRegex(project, r"<EngineSource Condition=\"'\$\(EngineSource\)' == '' and '\$\(StandardProof\)' != 'true' and '\$\(SabberStoneCorePath\)' == ''\">true</EngineSource>")
+        # The public tree only (tracked, or new and not ignored): a maintainer's ignored private/ checkout has projects
+        # that do name the vendor DLL. An export without .git falls back to walking the folder.
+        try:
+            names = git(PRODUCT, 'ls-files', '--cached', '--others', '--exclude-standard', '--', '*.csproj').splitlines()
+        except (OSError, subprocess.CalledProcessError):
+            names = [str(p.relative_to(PRODUCT)) for p in PRODUCT.rglob('*.csproj')
+                     if not {'bin', 'obj', 'out', 'private'} & set(p.relative_to(PRODUCT).parts)]
+        projects = [PRODUCT / name for name in names if (PRODUCT / name).is_file()]
+        self.assertIn(PRODUCT / 'plugin' / 'OfflineProbe.csproj', projects)
+        for csproj in projects:
+            self.assertNotIn('vendor/SabberStoneCore.dll', csproj.read_text(encoding='utf-8'), str(csproj))
 
 
     def test_release_builds_carry_no_build_machine_path(self):
@@ -177,6 +182,39 @@ class NothingOutside(unittest.TestCase):
             except AssertionError:
                 pass  # no plugin file comes out of a mocked build
         self.assertTrue(set(flags) <= set(calls[0]), calls[0])
+
+
+class DeveloperBuild(Folders):
+    """--dev-update: the owner's developer build. Only it carries the launcher's dev-update command, and it must."""
+    def build(self, exe, dev_update):
+        args = argparse.Namespace(hooks=False, dev_update=dev_update, root_key='', signing_key='', repo='', seq_floor=0, tested_file='')
+        commands = []
+
+        def fake_run(command, **kwargs):
+            commands.append(command)
+            raw = Path(command[command.index('--output') + 1])
+            raw.mkdir(parents=True, exist_ok=True)
+            (raw / 'SoloStone.exe').write_bytes(exe)
+            return ''
+        with mock.patch.object(stage, 'INSTALLER', self.dir), mock.patch.object(stage, 'run', side_effect=fake_run):
+            stage.build_launcher('dotnet', self.dir / 'work', self.dir / 'out', args)
+        return commands[0]
+
+    def test_a_developer_build_passes_the_flag_and_must_carry_the_command(self):
+        self.assertIn('-p:DevUpdate=true', self.build(b'usage: dev-' b'update <folder>', True))
+        self.failing(self.build, b'a launcher without it', True)
+
+    def test_a_release_build_never_carries_the_command(self):
+        self.assertNotIn('-p:DevUpdate=true', self.build(b'a release launcher', False))
+        self.failing(self.build, 'dev-update'.encode('utf-16-le'), False)
+
+    def test_the_release_scan_looks_for_it_in_the_launcher(self):
+        spec = importlib.util.spec_from_file_location('release_scan_for_test', PRODUCT / 'tools' / 'release_scan.py')
+        scan = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scan)
+        launcher, plugin = scan.stage_markers()
+        self.assertIn(b'dev-' b'update', launcher)
+        self.assertNotIn(b'dev-' b'update', plugin)
 
 
 if __name__ == '__main__':

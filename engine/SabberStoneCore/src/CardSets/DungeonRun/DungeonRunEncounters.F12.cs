@@ -167,10 +167,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Winslow Tobtock (GILA_BOSS_64h, 40 Health)
-			// Hypnotize (2): "Each player shuffles their hand into their deck and draws that many cards." (Hypnotize above) Offered
-			// while either hand holds a card (hand sizes are public).
+			// Hypnotize (2): "Each player shuffles their hand into their deck and draws that many cards." (Hypnotize above) No play
+			// requirement (36393); the boss's AI presses it only while either hand holds a card (hand sizes are public).
 			Power("GILA_BOSS_64p", null, () => new CustomTask((g, c, s, t, stack) => Hypnotize(c, s)),
-				usable: c => c.HandZone.Count > 0 || c.Opponent.HandZone.Count > 0);
+				worth: c => c.HandZone.Count > 0 || c.Opponent.HandZone.Count > 0);
 
 			// ---------------- Gobbles (GILA_BOSS_65h, 10 Health)
 			// Starving (passive): "Whenever a friendly Beast dies, draw a card." (a minion of every type is a Beast too)

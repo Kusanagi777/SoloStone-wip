@@ -1,14 +1,14 @@
-tunnel_rat         solostone t       floor  1 DRUID/druid_thicket/CS2_017                    deck 10 -> boss     turns  18 decisions  38 fallbacks  0 health  30 mana+0 power  2 checks ok rule ULDA_706 seen 108
-tunnel_rat         solostone t       floor  1 HUNTER/hunter_kennel/DS1h_292                  deck 10 -> boss     turns  22 decisions  46 fallbacks  0 health  30 mana+0 power  5 checks ok rule ULDA_706 seen 140
-loot_35_brandlemar LOOT t1      floor  1 MAGE/mage_rimeward/CS2_034                     deck 10 -> boss     turns  20 decisions  33 fallbacks  0 health  30 mana+0 power  5 checks ok rule ULDA_706 seen 75
+tunnel_rat         solostone t       floor  1 DRUID/druid_thicket/CS2_017                    deck 10 -> boss     turns  16 decisions  37 fallbacks  0 health  30 mana+0 power  2 checks ok rule ULDA_706 seen 106
+tunnel_rat         solostone t       floor  1 HUNTER/hunter_kennel/DS1h_292                  deck 10 -> player   turns  13 decisions  20 fallbacks  0 health  30 mana+0 power  2 checks ok rule ULDA_706 seen 88
+loot_35_brandlemar LOOT t1      floor  1 MAGE/mage_rimeward/CS2_034                     deck 10 -> boss     turns  23 decisions  34 fallbacks  0 health  30 mana+0 power  3 checks ok rule ULDA_706 seen 82
 loot_35_brandlemar LOOT t1      floor  1 PALADIN/paladin_gleaming/CS2_101               deck 10 -> player   turns  15 decisions  20 fallbacks  0 health  30 mana+0 power  2 checks ok rule ULDA_706 seen 78
-gila_25_ivan       GIL  t2      floor  3 PRIEST/priest_mending/CS1h_001                 deck 16 -> boss     turns  26 decisions  65 fallbacks  0 health  34 mana+0 power  6 checks ok rule ULDA_706 seen 179
-gila_25_ivan       GIL  t2      floor  3 ROGUE/rogue_backalley/CS2_083b                 deck 17 -> boss     turns  29 decisions  61 fallbacks  0 health  34 mana+0 power  6 checks ok rule ULDA_706 seen 164
+gila_25_ivan       GIL  t2      floor  3 PRIEST/priest_mending/CS1h_001                 deck 16 -> boss     turns  24 decisions  60 fallbacks  0 health  34 mana+0 power  5 checks ok rule ULDA_706 seen 169
+gila_25_ivan       GIL  t2      floor  3 ROGUE/rogue_backalley/CS2_083b                 deck 17 -> boss     turns  20 decisions  55 fallbacks  0 health  34 mana+0 power  2 checks ok rule ULDA_706 seen 155
 loot_48_trapped_room LOOT t2      floor  3 SHAMAN/shaman_stormdebt/CS2_049                deck 17 -> boss     turns  30 decisions  55 fallbacks  0 health  34 mana+0 power  0 checks ok rule ULDA_706 seen 166
-loot_48_trapped_room LOOT t2      floor  3 WARLOCK/warlock_fiendpact/CS2_056              deck 16 -> boss     turns  31 decisions  41 fallbacks  0 health  34 mana+0 power  0 checks ok rule ULDA_706 seen 144
-dala_21_whirt      DALA t3      floor  8 WARRIOR/warrior_plated/CS2_102                 deck 35 -> player   turns  60 decisions 124 fallbacks  0 health  46 mana+0 power 25 checks ok rule ULDA_706 seen 372
-dala_21_whirt      DALA t3      floor  8 DEATHKNIGHT/deathknight_bones/HERO_11bp        deck 31 -> boss     turns  41 decisions  86 fallbacks  0 health  51 mana+0 power 19 checks ok rule ULDA_706 seen 368
-ulda_44_trap_room  ULDA t3      floor  8 DEMONHUNTER/demonhunter_glaives/HERO_10bp      deck 31 -> player   turns  15 decisions  18 fallbacks  0 health  46 mana+0 power  3 checks ok rule ULDA_706 seen 59
-ulda_44_trap_room  ULDA t3      floor  8 MAGE_ROGUE/tombs_reno_spellslinger/ULDA_Reno_HP1 deck 34 -> player   turns  47 decisions  76 fallbacks  0 health  46 mana+0 power 10 checks ok rule ULDA_706 seen 228
+loot_48_trapped_room LOOT t2      floor  3 WARLOCK/warlock_fiendpact/CS2_056              deck 16 -> boss     turns  25 decisions  34 fallbacks  0 health  34 mana+0 power  0 checks ok rule ULDA_706 seen 111
+dala_21_whirt      DALA t3      floor  8 WARRIOR/warrior_plated/CS2_102                 deck 20 -> boss     turns  37 decisions  88 fallbacks  0 health  46 mana+0 power 16 checks ok rule ULDA_706 seen 251
+dala_21_whirt      DALA t3      floor  8 DEATHKNIGHT/deathknight_bones/deathknight_grave_call deck 33 -> boss     turns  39 decisions 113 fallbacks  0 health  51 mana+0 power 19 checks ok rule ULDA_706 seen 380
+ulda_44_trap_room  ULDA t3      floor  8 DEMONHUNTER/demonhunter_glaives/HERO_10bp      deck 31 -> player   turns  13 decisions  15 fallbacks  0 health  46 mana+0 power  3 checks ok rule ULDA_706 seen 40
+ulda_44_trap_room  ULDA t3      floor  8 MAGE_ROGUE/tombs_reno_spellslinger/ULDA_Reno_HP1 deck 30 -> player   turns  33 decisions  64 fallbacks  0 health  46 mana+0 power  6 checks ok rule ULDA_706 seen 221
 encounter run: schedule acts-v3h, rule ULDA_706; power unused: -; form unreached: -
-games 12, boss wins 8, faults 0, fallbacks 0, failed checks 0, swallowed leaf exceptions 0, power-unused 0, form-unreached 0, rule-seen 2081, rule-unseen -
+games 12, boss wins 8, faults 0, fallbacks 0, failed checks 0, swallowed leaf exceptions 0, power-unused 0, form-unreached 0, rule-seen 1847, rule-unseen -

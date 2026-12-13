@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SabberStoneCore.Auras;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Kettle;
@@ -26,13 +27,15 @@ namespace SabberStoneCore.Actions
         public static bool IsActive(IPlayable card) => IsObjective(card) && card.Zone == card.Controller.SecretZone;
         public static int CompletedRituals(Controller owner) => owner[ObjectiveState.CompletedRituals];
         public static int Remaining(IPlayable actor) => Math.Max(0, actor[GameTag.QUEST_PROGRESS_TOTAL] - actor[GameTag.QUEST_PROGRESS]);
-        public static void Declare(Card card, int turns, ISimpleTask effect, bool ownerEnd = false, bool everyTick = false)
+        // An objective with an ongoing effect for its duration (the Alterac Valley objectives, OBJECTIVE_AURA: "Your minions have +1
+        // Attack. Lasts 3 turns."): the aura is live while the objective is active and ends with it; effect may then be null.
+        public static void Declare(Card card, int turns, ISimpleTask effect, bool ownerEnd = false, bool everyTick = false, IAura aura = null)
         {
             if (turns < 1 || card.Type != CardType.SPELL || card[(GameTag)2311] != 1)
                 throw new ArgumentException("Objective needs exported identity and positive duration.");
             Definitions.Add(card.AssetId, new Definition { Turns = turns, OwnerEnd = ownerEnd, EveryTick = everyTick, Effect = effect });
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
-            card.Power = new Power { PowerTask = new CustomTask((g,c,s,t,stack) => Install((Spell)s)) };
+            card.Power = new Power { PowerTask = new CustomTask((g,c,s,t,stack) => Install((Spell)s)), Aura = aura };
             if (ownerEnd) card.Power.Trigger = new Trigger(TriggerType.TURN_END) {
                 TriggerSource = TriggerSource.ALL,
                 SingleTask = new CustomTask((g,c,s,t,stack) => Tick((Spell)s))
@@ -64,6 +67,7 @@ namespace SabberStoneCore.Actions
             actor.Controller.SecretZone.Add(actor);
             if (actor.Game.History) actor.Game.PowerHistory.Add(PowerHistoryBuilder.ShowEntity(actor));
             if (actor.ActivatedTrigger == null) actor.Power.Trigger?.Activate(actor);
+            if (actor.OngoingEffect == null) actor.Power.Aura?.Activate(actor);
             return actor;
         }
         private static void Tick(Spell actor)
@@ -81,7 +85,7 @@ namespace SabberStoneCore.Actions
                 actor.Controller.GraveyardZone.Add(actor);
                 if (actor.Card[(GameTag)4960] != 0) actor.Controller[ObjectiveState.CompletedRituals]++;
             }
-            if (due || definition.EveryTick)
+            if ((due || definition.EveryTick) && definition.Effect != null)
                 actor.Game.TaskQueue.Execute(definition.Effect, actor.Controller, actor, null, historyTrigger: true);
         }
         // Freeze each actor by LastTick before executing it; newly installed clocks start next turn.

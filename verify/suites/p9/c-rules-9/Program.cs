@@ -25,6 +25,10 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   K  C4: every fight knob of every modifier x every major, finale and fixedHealth row a stamp-4 run reaches: the knob moves the
 //      built plan, or the row's v4 block neutralises the modifier with a reason, or no modifier can be active on that floor
 // One argument: the fixture file (default verify/fixtures/p9/schedule-twists9.json, from verify/tools/gen/p9/make_twists9.py).
+// Known failures (owner, 2026-12-05): T2 and K1 are step-9 calibration targets left open until a balance pass
+// (handoff/phase9/tests.md section 6). They still run and print their measured values; a miss prints "KNOWN" instead of
+// "FAIL" and is counted apart (RESULT ... known), so it does not fail the suite. Every other check, and any section that
+// throws, counts as before. A known check that passes prints PASS and a NOTE to take it off the list.
 static object FromJson(JsonElement e)
 {
     switch (e.ValueKind)
@@ -41,10 +45,15 @@ static object FromJson(JsonElement e)
 NpcWorldJson.Parser = text => { using var doc = JsonDocument.Parse(text); return FromJson(doc.RootElement); };
 
 int failures = 0, passes = 0;
+var knownIds = new[] { "T2", "K1" };
+var knownMissed = new List<string>();
 void Check(string name, bool ok, string detail = "")
 {
-    if (ok) passes++; else failures++;
-    Console.WriteLine((ok ? "PASS " : "FAIL ") + name + (detail.Length > 0 ? "  (" + detail + ")" : ""));
+    string id = name.Split(' ')[0];
+    bool known = knownIds.Contains(id);
+    if (ok) passes++; else if (known) knownMissed.Add(id); else failures++;
+    Console.WriteLine((ok ? "PASS " : known ? "KNOWN " : "FAIL ") + name + (detail.Length > 0 ? "  (" + detail + ")" : ""));
+    if (ok && known) Console.WriteLine("NOTE " + id + " is on the known-failure list but passed: take it off");
 }
 void Note(string text) => Console.WriteLine("NOTE " + text);
 // C_RULES_9_ONLY=V,F,... runs only those sections (for the break-and-run proofs; unset: every section).
@@ -626,5 +635,5 @@ Guard("K", () =>
     Check("K1 C4: no modifier knob is a silent no-op on a major, finale or fixedHealth row (it moves the plan or is neutralised with a reason)", silent == 0 && checkedRows > 20, silent + ": " + string.Join(" | ", silentLines.Take(12)));
 });
 
-Console.WriteLine($"RESULT {passes} passed, {failures} failed");
+Console.WriteLine($"RESULT {passes} passed, {failures} failed" + (knownMissed.Count > 0 ? $", {knownMissed.Count} known ({string.Join(", ", knownMissed)})" : ""));
 return failures;

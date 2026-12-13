@@ -1,0 +1,7 @@
+escape case 1 acts-v4h floor  1 dala_03_akazamzarak      DRUID       g0 escape t7/100 hp 30 boss 5 d14 f0 -> goes on (PreMatch) checks ok
+escape case 2 acts-v4h floor  2 gila_38_cozzlewurt       PALADIN     g0 escape t7/100 hp 27 boss 11 d15 f0 -> goes on (PreMatch) checks ok
+escape case 3 acts-v4h floor  5 clockwork_tyrant         HUNTER      g0 escape t7/100 hp 22 boss 26 d17 f0 -> goes on (Modifier) checks ok
+escape case 4 acts-v4h floor 10 gila_49_glinda           PRIEST      g0 escape t7/100 hp 24 boss 56 d10 f0 -> goes on (Modifier) checks ok
+escape case 5 acts-v4h floor 15 ulda_37_xatma            MAGE        g0 escape t7/100 hp 22 boss 297 d21 f0 -> goes on (Tavern) checks ok
+escape case 6 acts-v4h floor 15 ulda_37_xatma            ROGUE       g0 escape t7/100 hp 12 boss 300 d16 f0 -> goes on (Tavern) checks ok
+ends9 escape: games 6, escapes 6, restarts 0 rewind / 0 timeline, boss wins 0, turn caps 0, faults 0, fallbacks 0, failed checks 0, swallowed leaf exceptions 0

@@ -51,12 +51,12 @@ namespace SabberStoneCore.Actions
             }
         }
 
-        internal static bool IsSummoningSpell(Card card) => card.Id == "NEW1_031" || card.Id == "CORE_NEW1_031"
+        internal static bool IsSummoningSpell(Card card) => card.Id == "NEW1_031" || card.Id == "CORE_NEW1_031" || card.Id == "VAN_NEW1_031"
             || card.Id == "LOOT_217" || card.Id == "CORE_LOOT_217" || card.Id == "OG_211" || card.Id == "CORE_OG_211";
 
         internal static string[] Entourage(Controller controller, Card card, string[] original)
         {
-            if (!IsActive(controller) || !(card.Id == "NEW1_031" || card.Id == "CORE_NEW1_031"
+            if (!IsActive(controller) || !(card.Id == "NEW1_031" || card.Id == "CORE_NEW1_031" || card.Id == "VAN_NEW1_031"
                 || card.Id == "LOOT_217" || card.Id == "CORE_LOOT_217")) return original;
             return Roster(controller);
         }

@@ -64,7 +64,12 @@ namespace SabberStoneCore.Tasks.PlayerTasks
 			if (Game.History)
 				Game.PowerHistory.Add(PowerHistoryBuilder.TagChange(Source.Id, GameTag.IS_USING_TRADE_OPTION, 0));
             QuestRules.SettleHandCountChanges(Controller);
-			Generic.Draw(Controller, Controller.DeckZone.ToList().IndexOf(replacement));
+			if (!TradeRules.DrawReplaced(Controller, Source))
+				Generic.Draw(Controller, Controller.DeckZone.ToList().IndexOf(replacement));
+			TradeRules.Traded(Controller, Source);
+			// The draw can summon (Eredar Deceptor's Felbat). "After you summon" triggers such as Collapsing Star's refresh
+			// fire in the cleanup step, as after any other action, and so do deaths.
+			Game.DeathProcessingAndAuraUpdate();
 
 			if (Game.History)
 				Game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());

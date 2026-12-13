@@ -98,7 +98,7 @@
         },
         {
           "kind": "power",
-          "note": "The wiki marks Dispel Ward (5; \"he uses his hero power to silence the Stone Golems once he reaches 5 mana crystals\") as auto-cast, and the boss's AI cannot see its worth (a Silence of its own minions), so it is cast by rule, not by a choice of the AI: at the start of the boss's turn, when it can pay the Cost and a minion of his is not silenced yet, the Cost is paid and the power resolves. The engine never offers it as an option (it is registered with the passive powers)."
+          "note": "The wiki marks Dispel Ward (5; \"he uses his hero power to silence the Stone Golems once he reaches 5 mana crystals\") as auto-cast, and the boss's AI cannot see its worth (a Silence of its own minions), so it is cast by rule, not by a choice of the AI: at the start of the boss's turn, when it can pay the Cost and a minion of his is not silenced yet, the Cost is paid and the power resolves. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393); the boss's AI never presses it, so the rule's use is the boss's only one."
         }
       ],
       "modifierReasons": {
@@ -204,7 +204,7 @@
         },
         {
           "kind": "power",
-          "note": "Catch and Release, \"Summon a random minion from your deck\": as the wiki states it, \"despite the wording\" it \"pulls out a minion matching his current mana crystal count\" (Emerald Hive Queen at 1, Millhouse Manastorm at 2, Starving Crab at 3, Flamewreathed Faceless at 4, Earth Elemental at 5, Cairne Bloodhoof at 6, Swamp King Dred at 7, Ragnaros the Firelord at 8, King Krush at 9, Tyrantus at 10). Scripted so: the deck minion whose Cost equals his Mana Crystals, and with none of that Cost left a random minion of the deck (the card's text). He starts with none of the act curve's bonus crystals (start bossMana 0), so the order begins at 1. Auto-cast on the wiki; here the boss's AI chooses when to use it, and it is not offered with a full board."
+          "note": "Catch and Release, \"Summon a random minion from your deck\": as the wiki states it, \"despite the wording\" it \"pulls out a minion matching his current mana crystal count\" (Emerald Hive Queen at 1, Millhouse Manastorm at 2, Starving Crab at 3, Flamewreathed Faceless at 4, Earth Elemental at 5, Cairne Bloodhoof at 6, Swamp King Dred at 7, Ragnaros the Firelord at 8, King Krush at 9, Tyrantus at 10). Scripted so: the deck minion whose Cost equals his Mana Crystals, and with none of that Cost left a random minion of the deck (the card's text). He starts with none of the act curve's bonus crystals (start bossMana 0), so the order begins at 1. Auto-cast on the wiki; here the boss's AI chooses when to use it. It is legal as retail has it (HearthstoneJSON 36393: no live play requirement, no slot requirement), also on a full board, where it summons nothing; the boss's AI does not press it then."
         },
         {
           "kind": "power",
@@ -333,7 +333,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "Mushroom, Mushroom, \"Craft a custom Mushroom Potion\": the client's Mushroom Potion text is the template \"{0} {1}\" and the option table is not in the client data. Source of the table: the Dungeon Run page's Bosses table (\"These potions are 1-Mana Kazakus Potions\") and Max's page, whose special cards name the Kazakus Potion. So the craft is Kazakus's with the nine 1-Cost effects (Heart of Fire, Stonescale Oil, Felbloom, Icecap, Goldthorn, Kingsblood, Shadow Oil, Netherbloom, Ichor of Undeath): a Discover among three random ones, then among three of the others, and the potion of the two joins his hand. The potion is the client card LOOTA_BOSS_50t with its two ingredients as the entity's modular parts; it takes a target when one of them is Heart of Fire. Auto-cast on the wiki; here the boss's AI chooses when to pay for it, and it is not offered with a full hand."
+          "note": "Mushroom, Mushroom, \"Craft a custom Mushroom Potion\": the client's Mushroom Potion text is the template \"{0} {1}\" and the option table is not in the client data. Source of the table: the Dungeon Run page's Bosses table (\"These potions are 1-Mana Kazakus Potions\") and Max's page, whose special cards name the Kazakus Potion. So the craft is Kazakus's with the nine 1-Cost effects (Heart of Fire, Stonescale Oil, Felbloom, Icecap, Goldthorn, Kingsblood, Shadow Oil, Netherbloom, Ichor of Undeath): a Discover among three random ones, then among three of the others, and the potion of the two joins his hand. The potion is the client card LOOTA_BOSS_50t with its two ingredients as the entity's modular parts; it takes a target when one of them is Heart of Fire. Auto-cast on the wiki; here the boss's AI chooses when to pay for it. It needs a free board slot, as retail has it (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS, though the potion goes to the hand), not hand room: with a full hand it crafts nothing, and the boss's AI does not press it then."
         }
       ]
     },
@@ -409,7 +409,7 @@
         },
         {
           "kind": "power",
-          "note": "Doors Are Closing (5), \"End the game\", auto-cast: \"when the boss reaches 5 mana, it activates its Hero Power, and the level ends in the player's victory\". Scripted as a rule, not a choice of the boss's AI: at the start of the Vault's turn, once it has 5 Mana Crystals, the fight ends with no loss for the run player (EncounterRules.EndWithNoLoss): the run records it as won with no boss kill credit, and the treasures the destroyed Coffers added join the run deck. The power is therefore one the engine never offers (it is registered with the passive powers)."
+          "note": "Doors Are Closing (5), \"End the game\", auto-cast: \"when the boss reaches 5 mana, it activates its Hero Power, and the level ends in the player's victory\". Scripted as a rule, not a choice of the boss's AI: at the start of the Vault's turn, once it has 5 Mana Crystals, the fight ends with no loss for the run player (EncounterRules.EndWithNoLoss): the run records it as won with no boss kill credit, and the treasures the destroyed Coffers added join the run deck. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393: no play requirement), and its use ends the fight the same way; the Vault's AI never presses it, and the room and the 5-Mana end are the encounter boss's only."
         },
         {
           "kind": "power",
@@ -549,7 +549,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "The wiki marks Stolen Time (10; \"next turn Inara will automatically use her Hero Power\" at 10 Mana, it \"spends all her Mana\" and she \"drops back to 8 Mana\" for the extra turn) as auto-cast, and the boss's AI cannot see its worth (an extra turn bought with all her Mana and three Mana Crystals), so it is cast by rule, not by a choice of the AI: at the start of the boss's turn, when it can pay the Cost, the Cost is paid and the power resolves. The engine never offers it as an option (it is registered with the passive powers)."
+          "note": "The wiki marks Stolen Time (10; \"next turn Inara will automatically use her Hero Power\" at 10 Mana, it \"spends all her Mana\" and she \"drops back to 8 Mana\" for the extra turn) as auto-cast, and the boss's AI cannot see its worth (an extra turn bought with all her Mana and three Mana Crystals), so it is cast by rule, not by a choice of the AI: at the start of the boss's turn, when it can pay the Cost, the Cost is paid and the power resolves. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393); the boss's AI never presses it, so the rule's use is the boss's only one."
         },
         {
           "kind": "power",
@@ -652,7 +652,7 @@
       "adaptations": [
         {
           "kind": "power",
-          "note": "Idle (2), \"Do nothing\": the power does nothing. Her idle turns are the wiki's rule, \"A. F. Kay plays no cards from turns one to five\" (\"her AI prevents her from playing any of her cards until turn 6\", but \"it won't stop her from attacking with minions or weapons given to her by the player earlier\"): she plays no card from her hand before her sixth turn (EncounterRules.RoomRules), whatever her AI would choose; her hero power and her attacks stay. From her sixth turn the boss's AI plays her hand (the wiki: Boots of Haste and a board of 8/8s)."
+          "note": "Idle (2), \"Do nothing\": the power does nothing. Her idle turns are her AI's, as the wiki states it (\"A. F. Kay plays no cards from turns one to five\": \"her AI prevents her from playing any of her cards until turn 6\", but \"it won't stop her from attacking with minions or weapons given to her by the player earlier\"): her hand cards stay legal (no room rule locks them), and the boss's AI plays no card from her hand before her sixth turn; her hero power and her attacks stay. From her sixth turn the boss's AI plays her hand (the wiki: Boots of Haste and a board of 8/8s)."
         }
       ]
     },
@@ -781,7 +781,7 @@
         },
         {
           "kind": "power",
-          "note": "The wiki marks Vindictive Breath (0) as auto-cast. Here the boss's AI chooses when to use it like any hero power, and it is not offered when it would do nothing (no Master Chest is missing: he controls five)."
+          "note": "The wiki marks Vindictive Breath (0) as auto-cast. Here the boss's AI chooses when to use it like any hero power, and it is legal as retail has it (HearthstoneJSON 36393: no live play requirement), also when no Master Chest is missing (he controls five), where it does nothing; the boss's AI does not press it then."
         }
       ]
     },
@@ -1006,7 +1006,7 @@
         },
         {
           "kind": "power",
-          "note": "The wiki marks Devour (0), \"Remove the top 2 cards of your opponent's deck\" as auto-cast, and the boss's AI cannot see its worth (burning cards it does not know), so it is cast by rule, not by a choice of the AI: at the start of the boss's turn, when it can pay the Cost and the run player's deck holds a card, the Cost is paid and the power resolves. The engine never offers it as an option (it is registered with the passive powers). The two cards go from the top of the deck to the run player's graveyard, face up (Gnomeferatu's rule): both players see what was burned, and the rest of the deck stays hidden."
+          "note": "The wiki marks Devour (0), \"Remove the top 2 cards of your opponent's deck\" as auto-cast, and the boss's AI cannot see its worth (burning cards it does not know), so it is cast by rule, not by a choice of the AI: at the start of the boss's turn, when it can pay the Cost and the run player's deck holds a card, the Cost is paid and the power resolves. The power itself is an ordinary clickable one for any holder, legal as retail has it (HearthstoneJSON 36393); the boss's AI never presses it, so the rule's use is the boss's only one. The two cards go from the top of the deck to the run player's graveyard, face up (Gnomeferatu's rule): both players see what was burned, and the rest of the deck stays hidden."
         }
       ]
     },
@@ -1120,7 +1120,7 @@
         },
         {
           "kind": "power",
-          "note": "The wiki marks Encroaching Darkness (0) as auto-cast. Here the boss's AI chooses when to use it like any hero power, and it is not offered when it would do nothing (his board is full)."
+          "note": "The wiki marks Encroaching Darkness (0) as auto-cast. Here the boss's AI chooses when to use it like any hero power, and it needs a free board slot, as retail has it (HearthstoneJSON 36393: REQ_NUM_MINION_SLOTS)."
         }
       ]
     },
@@ -1238,7 +1238,7 @@
         },
         {
           "kind": "power",
-          "note": "Magic Candle (3), \"Find a Treasure!\": one of the sixteen Treasures the wiki lists for it (Archmage Staff, Bag of Coins, Scroll of Confusion, Bag of Stuffing, Boots of Haste, Hilt of Quel'Delar, Mask of Mimicry, Party Portal, Portable Ice Wall, THE CANDLE, Greedy Pickaxe, Vorpal Dagger, Embers of Ragnaros, Golden Kobold, Wand of Disintegration, Dr. Boom's Boombox; \"not every Treasure card can be generated\") joins his hand, at random; the wiki does not say how it is chosen. Not offered with a full hand."
+          "note": "Magic Candle (3), \"Find a Treasure!\": one of the sixteen Treasures the wiki lists for it (Archmage Staff, Bag of Coins, Scroll of Confusion, Bag of Stuffing, Boots of Haste, Hilt of Quel'Delar, Mask of Mimicry, Party Portal, Portable Ice Wall, THE CANDLE, Greedy Pickaxe, Vorpal Dagger, Embers of Ragnaros, Golden Kobold, Wand of Disintegration, Dr. Boom's Boombox; \"not every Treasure card can be generated\") joins his hand, at random; the wiki does not say how it is chosen. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also with a full hand, where it finds nothing; the boss's AI does not press it then."
         },
         {
           "kind": "power",

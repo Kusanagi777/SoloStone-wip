@@ -32,21 +32,26 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in IPlayable target,
 			in TaskStack stack = null)
 		{
+			// The match's pool; a summon never rolls its own source in the current policy.
+			var pool = Cards.RandomPool(game, PoolDestination.Summon, source);
 			IReadOnlyList<Card> cardsList;
 			if (Tag == GameTag.COST)
 			{
-				Cards.CostMinionCards(game.FormatType).TryGetValue(stack.Number, out List<Card> costCards);
-				// A run match never generates a card its generation filter blocks (step 9, generation hygiene).
-				cardsList = OfflineCardPools.ForGame(game, costCards);
-				if (cardsList == null || cardsList.Count == 0)
+				pool.TryMinionsOfCost(stack.Number, out var bucket);
+				cardsList = bucket;
+				if (cardsList == null)
 					return TaskState.STOP;
+				cardsList = pool.WithoutSource(cardsList, source);
+				// A run match never generates a card its generation filter blocks (step 9, generation hygiene).
+				cardsList = OfflineCardPools.ForGame(game, cardsList);
+				if (cardsList.Count == 0) return TaskState.STOP;
 			}
 			else
 			{
-				IEnumerable<Card> cards = game.FormatType == FormatType.FT_STANDARD ? Cards.AllStandard : Cards.AllWild;
 				int num = stack.Number;
 				Game self = game;
-				cardsList = cards.Where(p => p.Type == CardType.MINION && p[Tag] == num && !(self.FiltersGenerated && self.BlocksGenerated(p))).ToList();
+				cardsList = pool.WithoutSource(pool.All.Where(p => p.Type == CardType.MINION && p[Tag] == num
+					&& !(self.FiltersGenerated && self.BlocksGenerated(p))).ToList(), source);
 				if (!cardsList.Any())
 					return TaskState.STOP;
 			}

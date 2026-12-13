@@ -1,0 +1,19 @@
+G g=0 seed=9312000 card=LOOT_216 p1=HERO_04 p2=HERO_05 result=p2 turns=22 decisions=104 fallbacks=0 snapshots=0
+G g=1 seed=9312001 card=LOOT_216 p1=HERO_04 p2=HERO_03 result=p1 turns=17 decisions=70 fallbacks=0 snapshots=0
+G g=2 seed=9312002 card=LOOT_216 p1=HERO_04 p2=HERO_02 result=p2 turns=36 decisions=159 fallbacks=0 snapshots=0
+G g=3 seed=9312003 card=LOOT_216 p1=HERO_04 p2=HERO_07 result=p1 turns=13 decisions=39 fallbacks=0 snapshots=0
+G g=4 seed=9312004 card=LOOT_216 p1=HERO_04 p2=HERO_10 result=p2 turns=24 decisions=92 fallbacks=0 snapshots=0
+G g=5 seed=9312005 card=LOOT_216 p1=HERO_04 p2=HERO_11 result=p1 turns=31 decisions=159 fallbacks=0 snapshots=0
+G g=6 seed=9312006 card=LOOT_216 p1=HERO_04 p2=HERO_08 result=p2 turns=24 decisions=90 fallbacks=0 snapshots=0
+G g=7 seed=9312007 card=LOOT_216 p1=HERO_04 p2=HERO_04 result=p2 turns=16 decisions=82 fallbacks=0 snapshots=0
+G g=8 seed=9312008 card=LOOT_541 p1=HERO_04 p2=HERO_09 result=p1 turns=17 decisions=79 fallbacks=0 snapshots=0
+G g=9 seed=9312009 card=LOOT_541 p1=HERO_09 p2=HERO_01 result=p2 turns=34 decisions=139 fallbacks=0 snapshots=0
+G g=10 seed=9312010 card=LOOT_541 p1=HERO_01 p2=HERO_06 result=p2 turns=18 decisions=58 fallbacks=0 snapshots=0
+G g=11 seed=9312011 card=LOOT_541 p1=HERO_06 p2=HERO_05 result=p2 turns=16 decisions=66 fallbacks=0 snapshots=0
+G g=12 seed=9312012 card=LOOT_541 p1=HERO_05 p2=HERO_03 result=p2 turns=20 decisions=81 fallbacks=0 snapshots=0
+G g=13 seed=9312013 card=LOOT_541 p1=HERO_03 p2=HERO_02 result=p2 turns=22 decisions=94 fallbacks=0 snapshots=0
+G g=14 seed=9312014 card=LOOT_541 p1=HERO_02 p2=HERO_07 result=p2 turns=18 decisions=85 fallbacks=0 snapshots=0
+G g=15 seed=9312015 card=LOOT_541 p1=HERO_07 p2=HERO_10 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=0
+C card=LOOT_216 decks=8 drawn=8 played=1
+C card=LOOT_541 decks=8 drawn=8 played=2
+S set=LOOTAPALOOZA cards=2 unplayed=0 games=16 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=8bf926d6e92cce5f2f7f1a65e793513577e49989da2e10ad33bd416460482244

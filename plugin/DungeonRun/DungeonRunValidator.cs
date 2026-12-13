@@ -8,6 +8,75 @@ using SabberStoneCore.Model;
 using EngineCard = SabberStoneCore.Model.Card;
 
 /// <summary>
+/// The Wild ruleset's card universe over a loaded data set (combined Wild run design D1): the engine's combined universe
+/// (CombinedUniverse) plus every card of the legacy combined pool (DungeonRunData.LegacyPoolCards), so no legacy card leaves
+/// the mode; a card on the exclusion list is out whatever else holds. The union is formed here, in the run layer, because only
+/// the run data knows the legacy pool (the engine embeds no run data). One instance per data set (<see cref="Of"/>).
+/// </summary>
+internal sealed class DungeonRunUniverse
+{
+    /// <summary>The drafted-card code of a card outside the universe (DungeonRunValidator.PoolCardFailures).</summary>
+    internal const string Code = "not-in-universe";
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DungeonRunData, DungeonRunUniverse> PerData =
+        new System.Runtime.CompilerServices.ConditionalWeakTable<DungeonRunData, DungeonRunUniverse>();
+
+    private readonly HashSet<string> legacy;
+    private readonly Lazy<IReadOnlyList<EngineCard>> all;
+
+    private DungeonRunUniverse(DungeonRunData data)
+    {
+        legacy = new HashSet<string>(data.LegacyPoolCards(), StringComparer.Ordinal);
+        all = new Lazy<IReadOnlyList<EngineCard>>(() =>
+        {
+            var cards = SabberStoneCore.Model.RandomPools.CombinedUniverse.All.ToList();
+            var identities = new HashSet<int>(cards.Select(c => c.Identity));
+            foreach (string id in legacy.OrderBy(id => id, StringComparer.Ordinal))
+            {
+                var card = Find(id);
+                if (card != null && Reason(card) == null && identities.Add(card.Identity)) cards.Add(card);
+            }
+            return cards.OrderBy(c => c.AssetId).ToList();
+        });
+    }
+
+    /// <summary>The universe of <paramref name="data"/>, built once per data set (its legacy pool is read then).</summary>
+    internal static DungeonRunUniverse Of(DungeonRunData data) =>
+        PerData.GetValue(data ?? throw new ArgumentNullException(nameof(data)), d => new DungeonRunUniverse(d));
+
+    /// <summary>The legacy combined pool's cards (DungeonRunData.LegacyPoolCards as read when the universe was built).</summary>
+    internal IReadOnlyCollection<string> LegacyPool => legacy;
+
+    /// <summary>
+    /// Null when the card is in the universe, else CombinedUniverse's reason code: "excluded" for a card on the exclusion list,
+    /// else nothing for a legacy pool card, else CombinedUniverse.Reason ("missing", "not-deck-card", "ignored-set",
+    /// "never-wild", "other-set", "wave-gate").
+    /// </summary>
+    internal string Reason(EngineCard card)
+    {
+        if (card == null) return SabberStoneCore.Model.RandomPools.CombinedUniverse.Missing;
+        if (SabberStoneCore.Model.RandomPools.CombinedUniverse.IsExcluded(card.Id)) return SabberStoneCore.Model.RandomPools.CombinedUniverse.Excluded;
+        return legacy.Contains(card.Id) ? null : SabberStoneCore.Model.RandomPools.CombinedUniverse.Reason(card);
+    }
+
+    internal string Reason(string id) => Reason(Find(id));
+    internal bool Allows(string id) => Reason(id) == null;
+    internal bool Allows(EngineCard card) => Reason(card) == null;
+
+    /// <summary>
+    /// CombinedUniverse.All plus the legacy pool's cards it leaves out (one print per card identity), ordered by dbfId: what a
+    /// Wild run may hold, for counts and tools. <see cref="Allows(EngineCard)"/> admits every print.
+    /// </summary>
+    internal IReadOnlyList<EngineCard> All => all.Value;
+
+    private static EngineCard Find(string id)
+    {
+        if (id == null) return null;
+        try { return Cards.FromId(id); } catch { return null; }
+    }
+}
+
+/// <summary>
 /// Load-time checks (design R6, AC7). Any error disables the mode with the failing id and check named;
 /// nothing is skipped silently. <c>clientKnows</c> is ClientBridge.ClientKnowsCard over NativeMatch.TransportCardId
 /// (the id the client is actually sent) in the game, and null in
@@ -17,6 +86,9 @@ internal static class DungeonRunValidator
 {
     /// <summary>Aya Blackpaw (JAIL_504): its seat rule can put the run player second (StableSeed.ApplyFirstPlayerRules).</summary>
     internal const string AyaId = "JAIL_504";
+
+    /// <summary>The code of a card a wave added (CardSets/Client/AddedCards): playable, never in a run deck, draft or pool.</summary>
+    internal const string WaveCardCode = "wave-card";
 
     // Secrets and deck-dependent cards are decided by the admission table (DungeonRunAdmission): a Secret or deck phrase only
     // makes a card a subject, and the table admits or rejects it per scope (player, boss) with the step that lifts a
@@ -49,28 +121,45 @@ internal static class DungeonRunValidator
     /// <summary>
     /// The checks a drafted (pool) card must pass, in order, each as a code and the validator's message: "missing" (not in
     /// the card data), "client-unknown", "not-scripted", "not-in-active-meta", "deck-size", "sideboard", "first-player",
-    /// "admission:&lt;family&gt;" and "class". <paramref name="classes"/> is the set the card must fit: null for no class
-    /// check, <c>["NEUTRAL"]</c> for neutral cards only, else a neutral card, a card allowed in any listed class (multi-class
-    /// cards as in deckbuilding), or a <paramref name="grant"/>. <paramref name="clientKnows"/> null skips the client check.
+    /// "admission:&lt;family&gt;" and "class"; a card a wave added is "wave-card" (<see cref="WaveCardCode"/>) and nothing else.
+    /// <paramref name="classes"/> is the set the card must fit: null for no class check, <c>["NEUTRAL"]</c> for neutral cards
+    /// only, else a neutral card, a card allowed in any listed class (multi-class cards as in deckbuilding), or a
+    /// <paramref name="grant"/>. <paramref name="clientKnows"/> null skips the client check.
     /// A "missing" code with a null message is a card the engine returns as null: the validator reports nothing for it.
     /// </summary>
     /// <param name="catalogRun">The card is drafted in a catalog run (a catalog pool entry): the admission table's catalog
     /// lifts apply (DungeonRunAdmission.Classify).</param>
+    /// <param name="universe">The run's ruleset: null for Legacy (the wave-card, "not-scripted" and "not-in-active-meta" checks
+    /// above); the data's <see cref="DungeonRunUniverse"/> for Wild, which asks universe membership instead of those three
+    /// ("not-in-universe", <see cref="DungeonRunUniverse.Code"/>) and keeps every other check.</param>
     internal static IEnumerable<(string Code, string Message)> PoolCardFailures(string id, string where, IReadOnlyList<string> classes, bool grant,
-        OfflinePoolPolicy policy, Func<string, bool> clientKnows, bool catalogRun = false)
+        OfflinePoolPolicy policy, Func<string, bool> clientKnows, bool catalogRun = false, DungeonRunUniverse universe = null)
     {
         EngineCard card;
         string missing = null;
         try { card = Cards.FromId(id); }
         catch { card = null; missing = $"not in the card data ({where})"; }
         if (card == null) { yield return ("missing", missing); yield break; }
+        // A card a wave added (AddedCards) is playable, never offered in a legacy run: no legacy run deck, draft or pool holds it.
+        // Before the wave it was no card at all ("missing"); it is refused by name, so no other check has to happen to refuse it.
+        if (universe == null && SabberStoneCore.CardSets.Client.AddedCards.Contains(id)) { yield return (WaveCardCode, $"a card a wave added, never offered ({where})"); yield break; }
         if (clientKnows != null && !clientKnows(id)) yield return ("client-unknown", $"no client entity definition ({where})");
-        if (!card.Implemented) yield return ("not-scripted", $"not scripted ({where})");
-        if (policy != null && !policy.AllowsCard(card)) yield return ("not-in-active-meta", $"not in the active meta ({where})");
+        if (universe != null)
+        {
+            // The Wild ruleset: one membership question replaces the wave-card, scripting and active-meta checks.
+            string outside = universe.Reason(card);
+            if (outside != null) yield return (DungeonRunUniverse.Code, $"not in the combined universe: {outside} ({where})");
+        }
+        else
+        {
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) yield return ("not-scripted", $"not scripted ({where})");
+            if (policy != null && !policy.AllowsCard(card)) yield return ("not-in-active-meta", $"not in the active meta ({where})");
+        }
         if (card[(GameTag)997] != 0) yield return ("deck-size", $"changes deck size ({where})");
         if (SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(id)) yield return ("sideboard", $"needs deckbuilding selections ({where})");
         if (id == AyaId) yield return ("first-player", $"can change who goes first; the run player always goes first ({where})");
-        var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Player, null, catalogRun);
+        // A Wild-ruleset run asks the Wild rows first (DungeonRunAdmission.WildRules).
+        var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Player, null, catalogRun, wild: universe != null);
         if (!verdict.Admitted) yield return ("admission:" + verdict.Family, DungeonRunAdmission.Message(verdict, where));
         if (classes == null || grant) yield break;
         string required = string.Join("/", classes);
@@ -92,8 +181,92 @@ internal static class DungeonRunValidator
     /// The first failing check of a drafted card (<see cref="PoolCardFailures"/> without the client check), or null when it
     /// passes. The catalog tool and the runtime call the same predicate.
     /// </summary>
-    internal static string PoolCardReason(string id, IReadOnlyList<string> classes, bool grant, OfflinePoolPolicy policy = null, bool catalogRun = false) =>
-        PoolCardFailures(id, "catalog", classes, grant, policy ?? OfflinePoolPolicy.Load(), null, catalogRun).Select(f => f.Code).FirstOrDefault();
+    internal static string PoolCardReason(string id, IReadOnlyList<string> classes, bool grant, OfflinePoolPolicy policy = null, bool catalogRun = false,
+        DungeonRunUniverse universe = null) =>
+        PoolCardFailures(id, "catalog", classes, grant, policy ?? OfflinePoolPolicy.Load(), null, catalogRun, universe).Select(f => f.Code).FirstOrDefault();
+
+    /// <summary>The most copies of one card a Wild ruleset starter lists (one for a Legendary).</summary>
+    internal const int WildStarterMaxCopies = 2;
+    /// <summary>A Wild ruleset starter lists at most this many cards of cost <see cref="WildStarterBigCost"/> or more.</summary>
+    internal const int WildStarterMaxBig = 2, WildStarterBigCost = 6;
+
+    /// <summary>
+    /// The deck-shape rules of a Wild ruleset starter (decks-wild-v1.json, combined Wild run design G3), apart from card legality:
+    /// at most <see cref="WildStarterMaxCopies"/> copies of a card and one of a Legendary, at most <see cref="WildStarterMaxBig"/>
+    /// cards costing <see cref="WildStarterBigCost"/> or more, no hero card, and a display card (the picker's pouch card, the deck's
+    /// signature) that is the first card it lists. One message per broken rule; empty when it keeps them all.
+    /// </summary>
+    internal static IEnumerable<string> WildStarterProblems(DungeonRunStarterDeck deck)
+    {
+        var cards = deck.Cards.Select(id => (Id: id, Card: FindCard(id))).ToList();
+        foreach (var group in cards.GroupBy(c => c.Id, StringComparer.Ordinal))
+        {
+            var card = group.First().Card;
+            int most = card?.Rarity == Rarity.LEGENDARY ? 1 : WildStarterMaxCopies;
+            if (group.Count() > most) yield return $"lists {group.Key} {group.Count()} times, at most {most}";
+            if (card?.Type == CardType.HERO) yield return $"lists the hero card {group.Key}";
+        }
+        int big = cards.Count(c => c.Card != null && c.Card.Cost >= WildStarterBigCost);
+        if (big > WildStarterMaxBig) yield return $"lists {big} cards costing {WildStarterBigCost} or more, at most {WildStarterMaxBig}";
+        if (deck.DisplayCard == null) yield return "a Wild ruleset starter needs a displayCard";
+        else if (deck.Cards.FirstOrDefault() != deck.DisplayCard) yield return $"its displayCard {deck.DisplayCard} must be the first card it lists";
+    }
+
+    /// <summary>The card count a meta recipe may have, copies included (a 30-card list; a Death Knight list of 40).</summary>
+    internal const int MetaRecipeMinSize = 20, MetaRecipeMaxSize = 40;
+
+    /// <summary>
+    /// Checks the meta recipe book (<see cref="DungeonRunData.MetaRecipes"/>, meta-recipes-v1.json) and reports, never fails: the
+    /// book feeds later Wild content only, so a bad recipe must not disable the mode. A recipe with a missing or repeated id, a
+    /// class that is no class row, a deck that is no Wild ruleset starter of its class, no era or source, a card its class cannot
+    /// play, a count out of range (1 to <see cref="WildStarterMaxCopies"/>, 1 for a Legendary, the card
+    /// listed once) or a size outside <see cref="MetaRecipeMinSize"/> to <see cref="MetaRecipeMaxSize"/> is set aside
+    /// (<see cref="DungeonRunMetaRecipe.Usable"/> false). A card outside the Wild run universe (the card data's lost cards
+    /// included, "missing") that the book does not mark "outside" (it left the universe since), or a marked card back inside it,
+    /// is reported only: content skips the cards whose
+    /// <see cref="DungeonRunUniverse.Reason(string)"/> is not null. One line per finding; empty with no book.
+    /// </summary>
+    internal static List<string> MetaRecipeNotes(DungeonRunData data)
+    {
+        var notes = new List<string>();
+        var book = data?.MetaRecipes;
+        if (book == null) return notes;
+        var universe = DungeonRunUniverse.Of(data);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var recipe in book.Recipes)
+        {
+            string where = "meta recipe " + (recipe.Id ?? "(no id)");
+            var broken = new List<string>();
+            if (string.IsNullOrEmpty(recipe.Id) || !ids.Add(recipe.Id)) broken.Add("its id is missing or repeated");
+            var cls = data.FindClass(recipe.Class);
+            if (cls == null || cls.IsHero || cls.IsDual || !Enum.TryParse(recipe.Class, out CardClass cardClass)) { broken.Add($"class {recipe.Class} is no class row"); cardClass = CardClass.INVALID; }
+            if (string.IsNullOrEmpty(recipe.Era) || string.IsNullOrEmpty(recipe.Source)) broken.Add("it needs an era and a source");
+            if (recipe.Deck != null && (cls == null || !cls.WildDecks.Contains(recipe.Deck) || data.FindDeck(recipe.Deck)?.Wild != true))
+                broken.Add($"deck {recipe.Deck} is no Wild ruleset starter of {recipe.Class}");
+            if (recipe.Size < MetaRecipeMinSize || recipe.Size > MetaRecipeMaxSize) broken.Add($"holds {recipe.Size} cards, expected {MetaRecipeMinSize} to {MetaRecipeMaxSize}");
+            foreach (var group in recipe.Cards.GroupBy(c => c.Id, StringComparer.Ordinal).Where(g => g.Count() > 1)) broken.Add($"lists {group.Key} on {group.Count()} rows");
+            foreach (var entry in recipe.Cards)
+            {
+                var card = FindCard(entry.Id);
+                int most = card?.Rarity == Rarity.LEGENDARY ? 1 : WildStarterMaxCopies;
+                if (entry.Count < 1 || entry.Count > most) broken.Add($"card {entry.Id} has count {entry.Count}, expected 1 to {most}");
+                if (card != null && cardClass != CardClass.INVALID && !SabberStoneCore.Actions.CardClassRules.IsAllowedInDeck(card, cardClass))
+                    broken.Add($"card {entry.Id} is {card.Class}, not playable by {recipe.Class}");
+                // A card the card data no longer has left the universe too ("missing").
+                string outside = universe.Reason(card);
+                if (outside != null && entry.Outside == null) notes.Add($"{where}: card {entry.Id} left the Wild run universe ({outside})");
+                else if (outside == null && entry.Outside != null) notes.Add($"{where}: card {entry.Id} is marked outside ({entry.Outside}) but is in the Wild run universe");
+            }
+            recipe.Usable = broken.Count == 0;
+            foreach (string problem in broken) notes.Add($"{where}: {problem}; set aside");
+        }
+        return notes;
+    }
+
+    private static EngineCard FindCard(string id)
+    {
+        try { return id == null ? null : Cards.FromId(id); } catch { return null; }
+    }
 
     /// <summary>A drafted card carries a Death Knight rune cost (a draft could break a Death Knight deck's runes).</summary>
     internal static bool HasRuneCost(string id)
@@ -130,7 +303,8 @@ internal static class DungeonRunValidator
         var lines = new List<string>();
         if (data == null || clientKnows == null) return lines;
         data.ClientKnows = clientKnows;
-        foreach (var entry in data.Bundles.Where(b => b.IsPool))
+        // The Wild catalog (DungeonRunData.WildBundles) holds its own entry objects, catalog-v1.json's included: both lists are filtered.
+        foreach (var entry in data.Bundles.Concat(data.WildBundles ?? new List<DungeonRunBundle>()).Where(b => b.IsPool))
         {
             int before = entry.Candidates.Count;
             foreach (var c in entry.Candidates.Where(c => !clientKnows(c.Id)).ToList())
@@ -161,12 +335,15 @@ internal static class DungeonRunValidator
     /// cards of its fixed entries whose classes include <paramref name="cardClass"/>, of that card class (no neutral card),
     /// passing the drafted-card checks for the row's classes (<see cref="PoolCardReason"/>, catalog lifts) and carrying no rune
     /// cost; distinct, ordinal order. Empty without a catalog. Here, not in DungeonRun, so the validator (and the catalog tool,
-    /// which compiles it without DungeonRun) checks the pool NewRun draws from.
+    /// which compiles it without DungeonRun) checks the pool NewRun draws from. <paramref name="universe"/>: the run's ruleset
+    /// (<see cref="PoolCardFailures"/>; null for Legacy); a Wild-ruleset generator reads the Wild catalog. A generated starter stays
+    /// rune-free (a Wild Death Knight run drafts its rune cards later, DungeonRunRuneFit).
     /// </summary>
-    internal static List<string> GeneratorPool(DungeonRunData data, DungeonRunClass cls, string cardClass)
+    internal static List<string> GeneratorPool(DungeonRunData data, DungeonRunClass cls, string cardClass, DungeonRunUniverse universe = null)
     {
         if (data == null || cls == null || data.CatalogVersion == 0) return new List<string>();
-        var ids = data.Bundles.Where(b => b.Offerable && b.ClassSet.Contains(cardClass))
+        // A Wild-ruleset run's generator draws from the Wild catalog (DungeonRunData.BundlesFor), a legacy run's from catalog-v1.json.
+        var ids = data.BundlesFor(universe != null ? DungeonRunRuleset.Wild : DungeonRunRuleset.Legacy).Where(b => b.Offerable && b.ClassSet.Contains(cardClass))
             .SelectMany(b => b.IsPool ? b.Candidates.Where(c => !c.Grant).Select(c => c.Id) : b.Cards)
             .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var policy = OfflinePoolPolicy.Load();
@@ -175,7 +352,7 @@ internal static class DungeonRunValidator
             EngineCard card;
             try { card = Cards.FromId(id); } catch { return false; }
             return card != null && card.Class.ToString() == cardClass && !HasRuneCost(id)
-                && PoolCardReason(id, cls.ClassSet, false, policy, catalogRun: true) == null;
+                && PoolCardReason(id, cls.ClassSet, false, policy, catalogRun: true, universe: universe) == null;
         }).ToList();
     }
 
@@ -218,10 +395,13 @@ internal static class DungeonRunValidator
             if (verdict.Admitted || DungeonRunAdmission.Classify(card, id, AdmitScope.Player, null, catalogRun: true).Admitted) return;
             Fail(id, DungeonRunAdmission.Message(verdict, where));
         }
-        // A drafted or starter card (PoolCardFailures): the class set it must fit, or a grant of its own entry.
-        void PoolCard(string id, string where, IReadOnlyList<string> classes, bool grant = false, bool catalogRun = false)
+        // A drafted or starter card (PoolCardFailures): the class set it must fit, or a grant of its own entry; a Wild ruleset
+        // starter (decks-wild-v1.json) asks the Wild ruleset's universe.
+        DungeonRunUniverse universe = null;
+        void PoolCard(string id, string where, IReadOnlyList<string> classes, bool grant = false, bool catalogRun = false, bool wild = false)
         {
-            foreach (var failure in PoolCardFailures(id, where, classes, grant, policy, clientKnows, catalogRun))
+            if (wild && universe == null) universe = DungeonRunUniverse.Of(data);
+            foreach (var failure in PoolCardFailures(id, where, classes, grant, policy, clientKnows, catalogRun, wild ? universe : null))
                 if (failure.Message != null) Fail(id, failure.Message);
         }
         // A hero power in the scope that uses it: player powers, legacy (version-1) powers and shrines ask Player, boss powers Boss.
@@ -232,7 +412,7 @@ internal static class DungeonRunValidator
             if (card == null) return;
             Client(id, where);
             if (card.Type != CardType.HERO_POWER) Fail(id, $"is {card.Type}, not a hero power ({where})");
-            if (!card.Implemented) Fail(id, $"not scripted ({where})");
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted ({where})");
             Admission(card, id, scope, where);
             if (keyOrId != id) Admission(null, keyOrId, scope, where);
         }
@@ -252,7 +432,7 @@ internal static class DungeonRunValidator
                     var minion = Find(token, where + " token");
                     if (minion == null) continue;
                     Client(token, where + " token");
-                    if (!minion.Implemented) Fail(token, $"not scripted ({where} token)");
+                    if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(minion)) Fail(token, $"not scripted ({where} token)");
                     if (minion.Type != CardType.MINION) Fail(token, $"is {minion.Type}, not a minion ({where} token)");
                     Admission(minion, token, AdmitScope.Player, where + " token");
                 }
@@ -272,7 +452,7 @@ internal static class DungeonRunValidator
                         var optionCard = Find(option, where + " option");
                         if (optionCard == null) continue;
                         Client(option, where + " option");
-                        if (!optionCard.Implemented) Fail(option, $"not scripted ({where} choose-one option)");
+                        if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(optionCard)) Fail(option, $"not scripted ({where} choose-one option)");
                         Admission(optionCard, option, AdmitScope.Player, where + " choose-one option");
                     }
                 }
@@ -288,6 +468,28 @@ internal static class DungeonRunValidator
             if (card == null) return;
             Client(id, where);
             if (card.Type != CardType.HERO) Fail(id, $"is {card.Type}, not a hero ({where})");
+        }
+
+        // A class row's Wild ruleset decks (decks-wild-v1.json "wildDecks", combined Wild run design D4), the rules of its decks: DeckOptions
+        // fixed Wild ruleset starters (decks-wild-v1.json) of the row, the default first with no unlock, each later one on the
+        // unlock of the legacy deck at its position (the class ladder's keys, so whatever opens a legacy deck opens its Wild
+        // counterpart), then the row's build deck, last.
+        void WildDecks(DungeonRunClass cls, string where)
+        {
+            if (cls.IsHero || cls.IsDual) { Fail(where, "only a class row may list wildDecks"); return; }
+            if (cls.WildDecks.Distinct(StringComparer.Ordinal).Count() != cls.WildDecks.Count) Fail(where, "lists a wildDecks deck twice");
+            var build = cls.BuildDeck(data);
+            if (cls.WildDecks.Count != data.Rules.DeckOptions + 1) Fail(where, $"has {cls.WildDecks.Count} wildDecks, expected {data.Rules.DeckOptions} fixed decks and its build deck");
+            if (build == null || cls.WildDecks[cls.WildDecks.Count - 1] != build.Id) Fail(where, $"its wildDecks must end with its build deck {build?.Id ?? "(none)"}");
+            for (int i = 0; i < cls.WildDecks.Count - 1; i++)
+            {
+                var deck = data.FindDeck(cls.WildDecks[i]);
+                if (deck == null) { Fail(where, $"unknown wildDecks deck {cls.WildDecks[i]}"); continue; }
+                if (!deck.Wild) Fail(where, $"wildDecks deck {deck.Id} is not a Wild ruleset starter (decks-wild-v1.json)");
+                if (deck.Class != cls.Id) Fail(where, $"wildDecks deck {deck.Id} is {deck.Class}");
+                string ladder = i < cls.Decks.Count ? data.FindDeck(cls.Decks[i])?.Unlock : null;
+                if (deck.Unlock != ladder) Fail(where, $"wildDecks deck {deck.Id} needs unlock {ladder ?? "(none)"}, the unlock of deck {i + 1} of decks");
+            }
         }
 
         // Starter decks and bundles
@@ -341,7 +543,15 @@ internal static class DungeonRunValidator
             // Hydrologist UNG_011 and Desperate Measures DAL_141 are secret-generated cards, admitted on catalog runs).
             bool dualDeck = owner?.ClassSet.Count == 2;
             IReadOnlyList<string> deckClasses = owner?.IsHero == true ? owner.ClassSet : deck.Class == null ? null : new[] { deck.Class };
-            if (!dualDeck) foreach (string id in deck.Cards) PoolCard(id, where, deckClasses, catalogRun: owner?.IsHero == true);
+            // A Wild ruleset starter (combined Wild run design D4) is started by Wild runs only, catalog runs when the catalog is
+            // loaded: its cards are checked with the Wild ruleset's universe and, with the catalog, its lifts.
+            if (deck.Wild)
+            {
+                if (deck.Build || deck.IsGenerated) Fail(where, "a Wild ruleset starter is a fixed deck");
+                foreach (string id in deck.Cards) PoolCard(id, where, deckClasses, catalogRun: data.CatalogVersion >= 1, wild: true);
+                foreach (string problem in WildStarterProblems(deck)) Fail(where, problem);
+            }
+            else if (!dualDeck) foreach (string id in deck.Cards) PoolCard(id, where, deckClasses, catalogRun: owner?.IsHero == true);
             // Death Knight runes: a deck may need at most 3 runes in all (RuneRules, as deckbuilding).
             if (Enum.TryParse(owner?.IsHero == true ? owner.ClassSet[0] : deck.Class, out CardClass deckClass))
             {
@@ -354,7 +564,7 @@ internal static class DungeonRunValidator
         foreach (var bundle in data.Bundles)
         {
             if (!bundleIds.Add(bundle.Id)) Fail(bundle.Id, "listed twice");
-            if (bundle.IsPool) { CatalogEntry(bundle); continue; }
+            if (bundle.IsPool) { CatalogEntry(bundle, false); continue; }
             if (bundle.Kind != DungeonRunBundle.KindFixed) Fail(bundle.Id, $"draw {bundle.Kind}, expected fixed or pool");
             if (bundle.Cards.Count != 3) Fail(bundle.Id, $"has {bundle.Cards.Count} cards, expected 3");
             IReadOnlyList<string> classes = bundle.Classes.Count > 0 ? bundle.Classes : bundle.Class == null ? null : new[] { bundle.Class };
@@ -367,7 +577,9 @@ internal static class DungeonRunValidator
         // every candidate as a drafted card of the entry's class set (or a grant of the entry), with no rune cost. The
         // catalog tool admitted every candidate with the same predicate (PoolCardReason), so any failure here means the
         // catalog is stale against the engine or the admission rules: run tools/dungeon-run-catalog again.
-        void CatalogEntry(DungeonRunBundle entry)
+        // A rule-built entry of the Wild catalog (wild) is drafted by Wild runs only: its candidates are checked with the Wild
+        // ruleset's universe (PoolCardFailures) and the catalog lifts.
+        void CatalogEntry(DungeonRunBundle entry, bool wild)
         {
             string id = entry.Id;
             if (id == null || !DungeonRunData.EntryIdPattern.IsMatch(id)) Fail(id ?? "(no id)", "catalog entry id must match " + DungeonRunData.EntryIdPattern);
@@ -392,13 +604,35 @@ internal static class DungeonRunValidator
             {
                 if (c.Weight < 1) Fail(id, $"candidate {c.Id} has weight {c.Weight}, must be at least 1");
                 // A pool entry is offered to catalog runs only, so its candidates are checked with the catalog lifts.
-                PoolCard(c.Id, id, entry.Classes, c.Grant, catalogRun: true);
-                if (HasRuneCost(c.Id)) Fail(id, $"candidate {c.Id} has a rune cost (a draft could break a Death Knight deck's runes)");
+                PoolCard(c.Id, id, entry.Classes, c.Grant, catalogRun: true, wild: wild);
+                // A Wild rune bucket (a Death Knight entry of the Wild catalog) may hold rune-cost cards: a Wild run's draft offers
+                // only the ones that keep the run deck's runes legal (DungeonRunRuneFit). Every other entry carries none.
+                if (HasRuneCost(c.Id) && !(wild && entry.Classes.SequenceEqual(new[] { "DEATHKNIGHT" })))
+                    Fail(id, $"candidate {c.Id} has a rune cost (a draft could break a Death Knight deck's runes)");
             }
             if (entry.Quest != null && !entry.Candidates.Any(c => c.Id == entry.Quest.CardId)) Fail(id, $"quest {entry.Quest.CardId} is not a candidate");
             double average = CandidateAverageCost(entry);
             if (Math.Abs(average - entry.AvgCost) > 0.01)
                 Fail(id, $"avgCost {entry.AvgCost.ToString(System.Globalization.CultureInfo.InvariantCulture)} but the candidates average {average.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}");
+        }
+        // The Wild catalog (catalog-wild-v1.json, combined Wild run design D3): every catalog-v1.json entry is in it (the loader
+        // checked its hash, so they are the same entries), each id once, and every rule-built entry is a pool entry of one class
+        // or NEUTRAL with no requirement, checked as above with the Wild universe. Built against another universe it is stale.
+        if (data.WildBundles != null)
+        {
+            const string wildFile = "catalog-wild-v1.json";
+            var wildIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in data.WildBundles)
+            {
+                if (!wildIds.Add(entry.Id)) Fail(wildFile, $"lists {entry.Id} twice");
+                if (!data.IsWildOnly(entry)) continue;
+                if (!entry.IsPool) { Fail(entry.Id, "a Wild catalog entry must be a pool entry"); continue; }
+                if (entry.Classes.Count != 1) Fail(entry.Id, "a Wild catalog entry has one class (or NEUTRAL)");
+                if (entry.ClassesAll.Count > 0 || entry.RequiresMechanic != null) Fail(entry.Id, "a Wild catalog entry has no requirement");
+                CatalogEntry(entry, true);
+            }
+            foreach (string id in data.CatalogV1Ids.Where(id => !wildIds.Contains(id))) Fail(wildFile, $"misses the catalog-v1.json entry {id}");
+            // Built against another universe it is stale: ValidateWildRuleset, which disables the Wild ruleset only.
         }
 
         // Classes: each with its portrait, PowerOptions powers (the basic one first, no unlock) and DeckOptions decks.
@@ -453,7 +687,7 @@ internal static class DungeonRunValidator
             {
                 var portrait = Cards.FromId(cls.HeroCard);
                 if (portrait != null && runClasses.Count > 0 && portrait.Class.ToString() != runClasses[0]) Fail(where, $"portrait {cls.HeroCard} is {portrait.Class}");
-                if (portrait != null && portrait.Type == CardType.HERO && !portrait.Implemented) Fail(cls.HeroCard, $"unscripted portrait ({where})");
+                if (portrait != null && portrait.Type == CardType.HERO && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(portrait)) Fail(cls.HeroCard, $"unscripted portrait ({where})");
             }
             catch { }
             // A hero row ships the powers its adventure gave the hero: 1 to PowerOptions (a picker shows the rest as locked).
@@ -497,6 +731,7 @@ internal static class DungeonRunValidator
             if (cls.Signatures.Count > 0 && (cls.SignatureOffer < 1 || cls.SignatureOffer > cls.Signatures.Count))
                 Fail(where, $"signatureOffer {cls.SignatureOffer} must be 1 to {cls.Signatures.Count}");
             if (!cls.Enabled) Fail(where, "a disabled row is listed as playable");
+            if (cls.WildDecks.Count > 0) WildDecks(cls, where);
             for (int i = 0; i < cls.Decks.Count; i++)
             {
                 var deck = data.FindDeck(cls.Decks[i]);
@@ -517,8 +752,9 @@ internal static class DungeonRunValidator
         }
         foreach (var deck in data.Decks)
         {
-            int owners = data.Classes.Count(c => c.Decks.Contains(deck.Id));
+            int owners = data.Classes.Count(c => c.Decks.Contains(deck.Id) || c.WildDecks.Contains(deck.Id));
             if (owners != 1) Fail("deck " + deck.Id, $"listed by {owners} classes, expected 1");
+            if (deck.Wild && data.Classes.Any(c => c.Decks.Contains(deck.Id))) Fail("deck " + deck.Id, "a Wild ruleset starter is listed in decks, not wildDecks");
         }
         // Disabled catalog rows: never playable; each names why, and its id is not reused by a playable row.
         foreach (var cls in data.DisabledClasses)
@@ -612,7 +848,7 @@ internal static class DungeonRunValidator
                 if (rewardCard != null)
                 {
                     Client(t.Id, t.Id + " reward");
-                    if (!rewardCard.Implemented) Fail(t.Id, "a reward card must be scripted");
+                    if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(rewardCard)) Fail(t.Id, "a reward card must be scripted");
                     if (rewardCard.Type == CardType.HERO || rewardCard.Type == CardType.HERO_POWER || rewardCard.Type == CardType.ENCHANTMENT)
                         Fail(t.Id, $"a reward is a deck card, not a {rewardCard.Type}");
                     TreasureAdmission(rewardCard, t.Id, t.Id + " reward");
@@ -652,7 +888,7 @@ internal static class DungeonRunValidator
             if (active)
             {
                 var card = Find(content.ShellId, t.Id);
-                if (card != null) { Client(content.ShellId, t.Id); if (!card.Implemented) Fail(content.ShellId, $"not scripted ({t.Id})"); }
+                if (card != null) { Client(content.ShellId, t.Id); if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(content.ShellId, $"not scripted ({t.Id})"); }
                 // An active treasure shelled by its own id is judged as its treasure id is: a catalog-only admission (GILA_509's
                 // generated Secrets) passes, because DungeonRun.TreasureOfferedOn offers it on a catalog run only.
                 if (card != null && content.ShellId == t.Id) TreasureAdmission(card, content.ShellId, t.Id);
@@ -713,12 +949,16 @@ internal static class DungeonRunValidator
             try { SabberStoneCore.Actions.DeckbuildingRules.Validate(deck, boards, FormatType.FT_WILD); }
             catch (Exception e) { Fail("boss " + boss.Id, $"deck {boss.Deck}: {e.Message}"); }
             var heroCard = Find(boss.HeroCard, "boss " + boss.Id);
+            // A Wild-only boss (spec D9: a ghost) is fought in Wild runs only: its deck is Wild run cards, so none is outside the
+            // Wild run universe (a card of the exclusion list, wild-exclusions-v1.json, included), as a Wild starter's (PoolCard).
+            var bossUniverse = boss.WildOnly ? DungeonRunUniverse.Of(data) : null;
             foreach (string id in deck.Distinct())
             {
                 var card = Find(id, "boss " + boss.Id);
                 if (card == null) continue;
                 Client(id, "boss " + boss.Id);
-                if (!card.Implemented) Fail(id, $"not scripted (boss {boss.Id})");
+                if (bossUniverse?.Reason(card) is string outside) Fail(id, $"not in the combined universe: {outside} (boss {boss.Id})");
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted (boss {boss.Id})");
                 if (id == AyaId) Fail(id, $"can change who goes first (boss {boss.Id})");
                 Admission(card, id, AdmitScope.Boss, "boss " + boss.Id);
                 // The portrait sets the engine's class (Discover and secret pools), so it must match the deck.
@@ -738,7 +978,7 @@ internal static class DungeonRunValidator
             var card = Find(id, where);
             if (card == null) return;
             Client(id, where);
-            if (scripted && !card.Implemented) Fail(id, $"not scripted ({where})");
+            if (scripted && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted ({where})");
             if (id == AyaId) Fail(id, $"can change who goes first ({where})");
             var verdict = DungeonRunAdmission.Classify(card, id, scope, null, catalogRun: true);
             if (!verdict.Admitted) Fail(id, DungeonRunAdmission.Message(verdict, where));
@@ -861,7 +1101,7 @@ internal static class DungeonRunValidator
                 if (card == null) continue;
                 Client(h.Hero, at);
                 if (card.Type != CardType.HERO) Fail(h.Hero, $"is {card.Type}, not a hero card ({at})");
-                if (!card.Implemented || DungeonRunEncounters.Find(h.Hero)?.Kind != EncounterCardKind.PlayerHeroCard) Fail(h.Hero, $"not scripted as a fight-only hero card ({at})");
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || DungeonRunEncounters.Find(h.Hero)?.Kind != EncounterCardKind.PlayerHeroCard) Fail(h.Hero, $"not scripted as a fight-only hero card ({at})");
                 var power = SabberStoneCore.Model.Cards.GetHeroPower(card[GameTag.HERO_POWER]);
                 if (power == null) Fail(h.Hero, $"names no hero power ({at})");
                 else EncounterPower(power.Id, at + " power", AdmitScope.Player);
@@ -930,6 +1170,8 @@ internal static class DungeonRunValidator
             .Concat(data.LegacyHeroes.Values.Where(h => h.Power != null).Select(h => h.Power)).Concat(data.Treasures.Select(t => t.Id)), StringComparer.Ordinal);
         foreach (string key in playerContent.ToList()) if (TryContent(key, out var used) && used.EffectKey != null) playerContent.Add(used.EffectKey);
         AdmitScope ContentScope(RunContent c) =>
+            // Spec D9: a Wild rule's display card is a global rule card (admission scope Rule, as ValidateRules asks it).
+            c.Kind == RunContentKind.Rule ? AdmitScope.Rule :
             (bossContent.Contains(c.Key) ? AdmitScope.Boss : AdmitScope.None)
             | (playerContent.Contains(c.Key) || !bossContent.Contains(c.Key) ? AdmitScope.Player : AdmitScope.None);
         foreach (var content in contentList.Where(c => c.ShellId != null))
@@ -937,7 +1179,7 @@ internal static class DungeonRunValidator
             var card = Find(content.ShellId, "content " + content.Key);
             if (card == null) continue;
             Client(content.ShellId, "content " + content.Key);
-            if (!card.Implemented) Fail(content.ShellId, $"not scripted (content {content.Key})");
+            if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(content.ShellId, $"not scripted (content {content.Key})");
             // A treasure shelled by its own id (a passive, or an active from phase 6 F3 on: GILA_509) is judged as the treasure is
             // (catalog-only admission allowed).
             if ((content.Kind == RunContentKind.PassiveTreasure || content.Kind == RunContentKind.ActiveTreasure)
@@ -953,6 +1195,8 @@ internal static class DungeonRunValidator
                 : content.Kind == RunContentKind.ActiveTreasure ? card.Type == CardType.MINION || card.Type == CardType.WEAPON ? card.Type : CardType.SPELL
                 : content.Kind == RunContentKind.Hero ? CardType.HERO
                 : content.Kind == RunContentKind.PassiveTreasure ? CardType.SPELL
+                // Spec D9: a Wild rule's and a Wild tavern option's display cards are spells, as the retail ones are.
+                : content.Kind == RunContentKind.Rule || content.Kind == RunContentKind.TavernOption ? CardType.SPELL
                 : CardType.HERO_POWER;
             if (content.Kind == RunContentKind.Hero && content.Health < 1) Fail(content.ShellId, $"content {content.Key} has no run Health");
             if (card.Type != expected) Fail(content.ShellId, $"is {card.Type}, content {content.Key} needs {expected}");
@@ -973,7 +1217,7 @@ internal static class DungeonRunValidator
                 var madeCard = Find(made, "rule " + rule.Id + " card");
                 if (madeCard == null) continue;
                 Client(made, "rule " + rule.Id + " card");
-                if (!madeCard.Implemented) Fail(made, $"not scripted (rule {rule.Id})");
+                if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(madeCard)) Fail(made, $"not scripted (rule {rule.Id})");
             }
         }
 
@@ -1004,7 +1248,7 @@ internal static class DungeonRunValidator
     {
         if (!Cards.FormatTypeClassCards(FormatType.FT_WILD).TryGetValue(cls, out var classCards)) return new List<EngineCard>();
         var blocked = new HashSet<string>(DungeonRunAdmission.GeneratedRejects(catalogRun: true), StringComparer.Ordinal);
-        return classCards.Where(c => c != null && c.IsSecret && c.Implemented && !blocked.Contains(c.Id))
+        return classCards.Where(c => c != null && c.IsSecret && SabberStoneCore.CardSets.Client.WaveGate.Implemented(c) && !blocked.Contains(c.Id))
             .GroupBy(c => c.Id, StringComparer.Ordinal).Select(g => g.First()).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
     }
 
@@ -1022,6 +1266,21 @@ internal static class DungeonRunValidator
     /// The shrine-upgrade pool lists nine distinct cards; every scripted upgrade is in it. With <paramref name="clientKnows"/>,
     /// every id is a client card. Data with none of the three keys (a test's synthetic data) checks nothing here.
     /// </summary>
+    /// <summary>
+    /// Why the Wild ruleset cannot start a run although the data validates (one line each; empty when it can): a Wild catalog built
+    /// against another card universe (its "universeKey" is not the engine's CombinedUniverse.Key, as after a Wild format edit that
+    /// was not followed by tools/dungeon-run-catalog). Such a catalog would offer cards the Wild universe no longer holds, or miss new
+    /// ones, so new runs fall back to the legacy ruleset; legacy runs never read the Wild catalog, so nothing else is disabled.
+    /// </summary>
+    internal static List<string> ValidateWildRuleset(DungeonRunData data)
+    {
+        var errors = new List<string>();
+        string key = SabberStoneCore.Model.RandomPools.CombinedUniverse.Key;
+        if (data.WildBundles != null && data.WildUniverseKey != key)
+            errors.Add($"catalog-wild-v1.json: {DungeonRunData.StaleWildCatalog} (built for universe {data.WildUniverseKey ?? "(none)"}, the engine's is {key})");
+        return errors;
+    }
+
     internal static List<string> ValidateShrines(DungeonRunData data, Func<string, bool> clientKnows = null)
     {
         var errors = new List<string>();

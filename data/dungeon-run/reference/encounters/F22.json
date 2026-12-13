@@ -630,7 +630,7 @@
     },
     {
      "kind": "power",
-     "note": "Ogre-Sized Thief (3) takes a random card of the run player's deck (game RNG) into the boss's hand: the deck-steal rule of the boss shrine TRLA_186 (DungeonRunShrines.TakeFromDeck: a deck exit and a transfer whose definition only the new owner sees). The boss learns exactly the card it took and nothing else; the run player sees a card leave its deck. A full hand burns it. Offered while the run player's deck, whose count is public, holds a card."
+     "note": "Ogre-Sized Thief (3) takes a random card of the run player's deck (game RNG) into the boss's hand: the deck-steal rule of the boss shrine TRLA_186 (DungeonRunShrines.TakeFromDeck: a deck exit and a transfer whose definition only the new owner sees). The boss learns exactly the card it took and nothing else; the run player sees a card leave its deck. A full hand burns it. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the run player's deck, whose count is public, holds a card."
     }
    ]
   },
@@ -875,7 +875,7 @@
     },
     {
      "kind": "power",
-     "note": "\"Upgraded\" Fauna (2) deals N damage to an enemy minion, N the number of Beasts on the boss's board (\"1 damage ... for each Beast you control\": one hit, the hero power damage rules applied once). Offered while the boss controls a Beast (a dormant or permanent one does not count)."
+     "note": "\"Upgraded\" Fauna (2) deals N damage to an enemy minion, N the number of Beasts on the boss's board (\"1 damage ... for each Beast you control\": one hit, the hero power damage rules applied once). Retail requires an enemy minion target (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1); the boss's AI presses it only while it controls a Beast (a dormant or permanent one does not count)."
     }
    ]
   },
@@ -1103,7 +1103,7 @@
     },
     {
      "kind": "power",
-     "note": "Lord of the Sun (1): the boss has Spell Damage +3 this turn (enchantment ULDA_BOSS_70e on its hero, removed at the end of the turn). Offered while the boss's hand holds a spell (its own hand). The Heroic version (ULDA_BOSS_70px, auto-cast at 0) is not used."
+     "note": "Lord of the Sun (1): the boss has Spell Damage +3 this turn (enchantment ULDA_BOSS_70e on its hero, removed at the end of the turn). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the boss's hand holds a spell (its own hand). The Heroic version (ULDA_BOSS_70px, auto-cast at 0) is not used."
     }
    ]
   },
@@ -1220,7 +1220,7 @@
     },
     {
      "kind": "power",
-     "note": "Lord of Life (2) restores a damaged minion's Health to full (any minion; the healing rules of a hero power apply)."
+     "note": "Lord of Life (2) restores a minion's Health to full (any minion, as retail has it, HearthstoneJSON 36393, an undamaged one too; the boss's AI aims it only at a damaged one; the healing rules of a hero power apply)."
     }
    ]
   },
@@ -1554,7 +1554,7 @@
     },
     {
      "kind": "power",
-     "note": "Burst of Light (3): 1 damage to each enemy minion (the hero power damage rules apply), with Lifesteal (the power's client tag): the boss's hero is healed by the damage dealt. Offered while the run player controls a minion."
+     "note": "Burst of Light (3): 1 damage to each enemy minion (the hero power damage rules apply), with Lifesteal (the power's client tag): the boss's hero is healed by the damage dealt. Retail requires an enemy minion (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted); the boss's AI presses it while the run player controls a minion it can hit."
     }
    ]
   },
@@ -1834,7 +1834,7 @@
     },
     {
      "kind": "power",
-     "note": "Noble Champion (4) deals damage to a random enemy minion (game RNG) equal to that minion's Attack (the hero power damage rules apply). Offered while the run player controls a minion."
+     "note": "Noble Champion (4) deals damage to a random enemy minion (game RNG) equal to that minion's Attack (the hero power damage rules apply). Retail requires an enemy minion (HearthstoneJSON 36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted); the boss's AI presses it while the run player controls a minion it can hit."
     }
    ]
   },
@@ -1979,7 +1979,7 @@
     },
     {
      "kind": "power",
-     "note": "Snapping Jaw (2): the boss's hero gets +N Attack this turn, N its Attack when the power is used (\"double your hero's attack\"; enchantment ULDA_BOSS_77e, removed at the end of the turn). Offered while the boss's hero has Attack."
+     "note": "Snapping Jaw (2): the boss's hero gets +N Attack this turn, N its Attack when the power is used (\"double your hero's attack\"; enchantment ULDA_BOSS_77e, removed at the end of the turn). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the boss's hero has Attack."
     }
    ]
   },

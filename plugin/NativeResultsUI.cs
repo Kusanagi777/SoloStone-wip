@@ -312,7 +312,8 @@ internal static class NativeResultsUI
         try
         {
             var r = flow.Receipt;
-            var league = NativeUIProbe.ResolveMedalLeague(r.Position(false), out _);
+            var league = NativeUIProbe.ResolveMedalLeague(r.Position(false), out _, r.Format);
+            var shownFormat = NativeUIProbe.DeckFormatType(r.Format);   // W0.7: the match's own format's medal
             int top = league.Ranks.Max(row => row.StarLevel);
             var rows = league.Ranks.Select(row => new LadderRankRow {
                 StarLevel = row.StarLevel, Stars = row.Stars, Legend = row.StarLevel == top }).ToArray();
@@ -321,7 +322,7 @@ internal static class NativeResultsUI
             var after = NativeUIProbe.ProjectMedal(LadderRules.Medal(r.Position(true), league.ID, rows, r.ArrivedByWinAfter, r.Pace.Ladder),
                 r.Ladder.RatingAfter, r.SeasonGamesAfter, r.SeasonWinsAfter);
             var translator = new MedalInfoTranslator(after, before);
-            rankChange = translator.GetChangeType(NativeUIProbe.LocalDeckFormat).ToString();
+            rankChange = translator.GetChangeType(shownFormat).ToString();
             NativeRewardUI.LoadRaw(RankPrefab, raw => {
                 if (!flow.IsCurrent(match, generation, LocalResultsPhase.Rank)) return;
                 GameObject instance = null;
@@ -333,7 +334,7 @@ internal static class NativeResultsUI
                     finally { instantiatingRank = false; }
                     foreach (var array in instance.GetComponentsInChildren<RankedStarArray>(true)) TrackRankArray(array);
                     rank = instance.GetComponent<RankChangeTwoScoop_NEW>() ?? throw new InvalidOperationException("Rank component missing.");
-                    rank.Initialize(translator, NativeUIProbe.LocalDeckFormat, () => {
+                    rank.Initialize(translator, shownFormat, () => {
                         if (!flow.IsCurrent(match, generation, LocalResultsPhase.Rank)) return;
                         rankClickable = false; rank = null;
                         flow.Complete(match, generation, LocalResultsPhase.Rank);

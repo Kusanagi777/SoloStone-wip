@@ -1,0 +1,163 @@
+G g=0 seed=9300000 decks=0,1 p1=HERO_08 p2=HERO_08 result=p1 turns=25 decisions=88 fallbacks=0 snapshots=2
+G g=1 seed=9300001 decks=2,3 p1=HERO_08 p2=HERO_08 result=p1 turns=19 decisions=67 fallbacks=0 snapshots=0
+G g=2 seed=9300002 decks=4,5 p1=HERO_08 p2=HERO_08 result=p2 turns=20 decisions=72 fallbacks=0 snapshots=0
+G g=3 seed=9300003 decks=6,7 p1=HERO_08 p2=HERO_04 result=p1 turns=13 decisions=47 fallbacks=0 snapshots=0
+G g=4 seed=9300004 decks=8,9 p1=HERO_04 p2=HERO_04 result=p2 turns=22 decisions=91 fallbacks=0 snapshots=0
+G g=5 seed=9300005 decks=10,11 p1=HERO_04 p2=HERO_04 result=p2 turns=18 decisions=87 fallbacks=0 snapshots=0
+G g=6 seed=9300006 decks=12,13 p1=HERO_04 p2=HERO_09 result=p2 turns=12 decisions=47 fallbacks=0 snapshots=0
+G g=7 seed=9300007 decks=14,15 p1=HERO_09 p2=HERO_09 result=p2 turns=20 decisions=83 fallbacks=0 snapshots=1
+G g=8 seed=9300008 decks=16,17 p1=HERO_09 p2=HERO_09 result=p2 turns=20 decisions=71 fallbacks=0 snapshots=0
+G g=9 seed=9300009 decks=18,19 p1=HERO_09 p2=HERO_01 result=p2 turns=20 decisions=62 fallbacks=0 snapshots=0
+G g=10 seed=9300010 decks=20,21 p1=HERO_01 p2=HERO_01 result=p1 turns=31 decisions=126 fallbacks=0 snapshots=4
+G g=11 seed=9300011 decks=22,23 p1=HERO_01 p2=HERO_01 result=p2 turns=65 decisions=253 fallbacks=0 snapshots=4
+G g=12 seed=9300012 decks=24,25 p1=HERO_01 p2=HERO_06 result=p2 turns=20 decisions=82 fallbacks=0 snapshots=0
+G g=13 seed=9300013 decks=26,27 p1=HERO_06 p2=HERO_06 result=p1 turns=13 decisions=44 fallbacks=0 snapshots=0
+G g=14 seed=9300014 decks=28,29 p1=HERO_06 p2=HERO_06 result=p2 turns=14 decisions=59 fallbacks=0 snapshots=0
+G g=15 seed=9300015 decks=30,31 p1=HERO_06 p2=HERO_05 result=p2 turns=20 decisions=82 fallbacks=0 snapshots=2
+G g=16 seed=9300016 decks=32,33 p1=HERO_05 p2=HERO_05 result=p2 turns=14 decisions=50 fallbacks=0 snapshots=0
+G g=17 seed=9300017 decks=34,35 p1=HERO_05 p2=HERO_05 result=p1 turns=21 decisions=82 fallbacks=0 snapshots=1
+G g=18 seed=9300018 decks=36,37 p1=HERO_05 p2=HERO_03 result=p1 turns=19 decisions=73 fallbacks=0 snapshots=0
+G g=19 seed=9300019 decks=38,39 p1=HERO_03 p2=HERO_03 result=p1 turns=15 decisions=50 fallbacks=0 snapshots=0
+G g=20 seed=9300020 decks=40,41 p1=HERO_03 p2=HERO_03 result=p2 turns=20 decisions=83 fallbacks=0 snapshots=0
+G g=21 seed=9300021 decks=42,43 p1=HERO_03 p2=HERO_02 result=p1 turns=25 decisions=116 fallbacks=0 snapshots=2
+G g=22 seed=9300022 decks=44,45 p1=HERO_02 p2=HERO_02 result=p1 turns=17 decisions=78 fallbacks=0 snapshots=0
+G g=23 seed=9300023 decks=46,47 p1=HERO_02 p2=HERO_02 result=p1 turns=27 decisions=130 fallbacks=0 snapshots=5
+G g=24 seed=9300024 decks=48,49 p1=HERO_02 p2=HERO_07 result=p2 turns=22 decisions=82 fallbacks=0 snapshots=0
+G g=25 seed=9300025 decks=50,51 p1=HERO_07 p2=HERO_07 result=p1 turns=21 decisions=64 fallbacks=0 snapshots=0
+G g=26 seed=9300026 decks=52,53 p1=HERO_07 p2=HERO_07 result=p1 turns=13 decisions=39 fallbacks=0 snapshots=1
+G g=27 seed=9300027 decks=54,55 p1=HERO_07 p2=HERO_10 result=p2 turns=20 decisions=78 fallbacks=0 snapshots=0
+G g=28 seed=9300028 decks=56,57 p1=HERO_10 p2=HERO_11 result=p1 turns=15 decisions=69 fallbacks=0 snapshots=0
+G g=29 seed=9300029 decks=58,filler p1=HERO_11 p2=HERO_02 result=p1 turns=19 decisions=82 fallbacks=0 snapshots=0
+C card=CFM_020 decks=4 drawn=1 played=1
+C card=CFM_021 decks=4 drawn=3 played=5
+C card=CFM_025 decks=4 drawn=1 played=0
+C card=CFM_026 decks=4 drawn=1 played=1
+C card=CFM_039 decks=4 drawn=2 played=3
+C card=CFM_060 decks=4 drawn=0 played=0
+C card=CFM_061 decks=4 drawn=4 played=5
+C card=CFM_062 decks=4 drawn=3 played=5
+C card=CFM_063 decks=4 drawn=4 played=4
+C card=CFM_064 decks=4 drawn=4 played=3
+C card=CFM_065 decks=4 drawn=3 played=3
+C card=CFM_066 decks=4 drawn=3 played=5
+C card=CFM_067 decks=4 drawn=3 played=3
+C card=CFM_094 decks=4 drawn=5 played=4
+C card=CFM_095 decks=4 drawn=4 played=2
+C card=CFM_120 decks=4 drawn=4 played=4
+C card=CFM_300 decks=4 drawn=4 played=6
+C card=CFM_305 decks=4 drawn=3 played=1
+C card=CFM_308 decks=4 drawn=1 played=0
+C card=CFM_310 decks=4 drawn=3 played=3
+C card=CFM_312 decks=4 drawn=4 played=4
+C card=CFM_313 decks=4 drawn=2 played=4
+C card=CFM_315 decks=4 drawn=2 played=2
+C card=CFM_316 decks=4 drawn=2 played=2
+C card=CFM_321 decks=4 drawn=2 played=3
+C card=CFM_324 decks=4 drawn=1 played=1
+C card=CFM_325 decks=4 drawn=2 played=3
+C card=CFM_328 decks=4 drawn=2 played=1
+C card=CFM_333 decks=4 drawn=3 played=2
+C card=CFM_334 decks=4 drawn=3 played=3
+C card=CFM_335 decks=4 drawn=4 played=4
+C card=CFM_336 decks=4 drawn=3 played=4
+C card=CFM_337 decks=4 drawn=3 played=2
+C card=CFM_338 decks=4 drawn=4 played=4
+C card=CFM_341 decks=4 drawn=2 played=0
+C card=CFM_342 decks=4 drawn=4 played=3
+C card=CFM_343 decks=4 drawn=2 played=3
+C card=CFM_344 decks=4 drawn=1 played=1
+C card=CFM_602 decks=4 drawn=2 played=3
+C card=CFM_603 decks=4 drawn=4 played=3
+C card=CFM_604 decks=4 drawn=2 played=1
+C card=CFM_605 decks=4 drawn=0 played=0
+C card=CFM_606 decks=4 drawn=3 played=3
+C card=CFM_608 decks=4 drawn=4 played=3
+C card=CFM_609 decks=4 drawn=4 played=3
+C card=CFM_610 decks=4 drawn=2 played=1
+C card=CFM_611 decks=4 drawn=3 played=3
+C card=CFM_614 decks=4 drawn=2 played=2
+C card=CFM_616 decks=4 drawn=2 played=0
+C card=CFM_617 decks=4 drawn=0 played=0
+C card=CFM_619 decks=4 drawn=2 played=1
+C card=CFM_620 decks=4 drawn=4 played=5
+C card=CFM_621 decks=4 drawn=3 played=2
+C card=CFM_623 decks=4 drawn=3 played=3
+C card=CFM_626 decks=4 drawn=4 played=5
+C card=CFM_630 decks=4 drawn=2 played=1
+C card=CFM_631 decks=4 drawn=4 played=7
+C card=CFM_634 decks=4 drawn=2 played=2
+C card=CFM_636 decks=4 drawn=3 played=2
+C card=CFM_637 decks=4 drawn=2 played=2
+C card=CFM_639 decks=4 drawn=2 played=2
+C card=CFM_643 decks=4 drawn=3 played=3
+C card=CFM_646 decks=4 drawn=2 played=3
+C card=CFM_647 decks=4 drawn=3 played=3
+C card=CFM_648 decks=4 drawn=3 played=3
+C card=CFM_649 decks=4 drawn=3 played=4
+C card=CFM_650 decks=4 drawn=3 played=5
+C card=CFM_651 decks=4 drawn=3 played=3
+C card=CFM_652 decks=4 drawn=3 played=4
+C card=CFM_653 decks=4 drawn=4 played=5
+C card=CFM_654 decks=4 drawn=2 played=2
+C card=CFM_655 decks=4 drawn=1 played=1
+C card=CFM_656 decks=4 drawn=3 played=3
+C card=CFM_657 decks=4 drawn=2 played=1
+C card=CFM_658 decks=4 drawn=2 played=3
+C card=CFM_659 decks=4 drawn=4 played=5
+C card=CFM_660 decks=4 drawn=4 played=3
+C card=CFM_661 decks=4 drawn=2 played=1
+C card=CFM_662 decks=4 drawn=4 played=2
+C card=CFM_663 decks=4 drawn=4 played=3
+C card=CFM_665 decks=4 drawn=4 played=5
+C card=CFM_666 decks=4 drawn=2 played=0
+C card=CFM_667 decks=4 drawn=3 played=3
+C card=CFM_668 decks=4 drawn=3 played=3
+C card=CFM_669 decks=4 drawn=3 played=4
+C card=CFM_670 decks=4 drawn=2 played=1
+C card=CFM_671 decks=4 drawn=4 played=5
+C card=CFM_672 decks=4 drawn=2 played=1
+C card=CFM_685 decks=4 drawn=2 played=1
+C card=CFM_687 decks=4 drawn=1 played=1
+C card=CFM_688 decks=4 drawn=3 played=4
+C card=CFM_690 decks=4 drawn=4 played=7
+C card=CFM_691 decks=4 drawn=1 played=1
+C card=CFM_693 decks=4 drawn=2 played=2
+C card=CFM_694 decks=4 drawn=4 played=2
+C card=CFM_696 decks=4 drawn=5 played=6
+C card=CFM_697 decks=4 drawn=3 played=3
+C card=CFM_699 decks=4 drawn=3 played=1
+C card=CFM_707 decks=4 drawn=1 played=2
+C card=CFM_713 decks=4 drawn=3 played=1
+C card=CFM_715 decks=4 drawn=3 played=2
+C card=CFM_716 decks=4 drawn=3 played=5
+C card=CFM_717 decks=4 drawn=4 played=6
+C card=CFM_750 decks=4 drawn=2 played=0
+C card=CFM_751 decks=4 drawn=3 played=0
+C card=CFM_752 decks=4 drawn=2 played=4
+C card=CFM_753 decks=4 drawn=3 played=2
+C card=CFM_754 decks=4 drawn=4 played=7
+C card=CFM_755 decks=4 drawn=4 played=8
+C card=CFM_756 decks=4 drawn=3 played=6
+C card=CFM_759 decks=4 drawn=3 played=5
+C card=CFM_760 decks=4 drawn=2 played=2
+C card=CFM_781 decks=4 drawn=1 played=1
+C card=CFM_790 decks=4 drawn=3 played=4
+C card=CFM_800 decks=4 drawn=3 played=4
+C card=CFM_806 decks=4 drawn=2 played=2
+C card=CFM_807 decks=4 drawn=3 played=3
+C card=CFM_808 decks=4 drawn=1 played=1
+C card=CFM_809 decks=4 drawn=3 played=1
+C card=CFM_810 decks=4 drawn=3 played=1
+C card=CFM_811 decks=4 drawn=3 played=0
+C card=CFM_815 decks=4 drawn=1 played=1
+C card=CFM_816 decks=4 drawn=0 played=0
+C card=CFM_851 decks=4 drawn=4 played=5
+C card=CFM_852 decks=4 drawn=2 played=4
+C card=CFM_853 decks=4 drawn=3 played=3
+C card=CFM_854 decks=4 drawn=2 played=3
+C card=CFM_855 decks=4 drawn=4 played=4
+C card=CFM_900 decks=4 drawn=3 played=3
+C card=CFM_902 decks=4 drawn=1 played=1
+C card=CFM_905 decks=4 drawn=1 played=1
+C card=CFM_940 decks=4 drawn=4 played=6
+S set=GANGS cards=132 unplayed=12 games=30 faults=0 fallbacks=0 swallowed=0 snapshots=22 snapfail=0 poolsha=cd6f4d66b49c3899fce11604ac32902837bba9fcb0366d090dafd9abb8010123

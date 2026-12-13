@@ -1,0 +1,10 @@
+G g=0 seed=9312000 card=KAR_711 p1=HERO_08 p2=HERO_05 result=p2 turns=20 decisions=79 fallbacks=0 snapshots=0
+G g=1 seed=9312001 card=KAR_711 p1=HERO_04 p2=HERO_03 result=p1 turns=15 decisions=50 fallbacks=0 snapshots=0
+G g=2 seed=9312002 card=KAR_711 p1=HERO_09 p2=HERO_02 result=p1 turns=15 decisions=54 fallbacks=0 snapshots=0
+G g=3 seed=9312003 card=KAR_711 p1=HERO_01 p2=HERO_07 result=p2 turns=26 decisions=96 fallbacks=0 snapshots=0
+G g=4 seed=9312004 card=KAR_711 p1=HERO_06 p2=HERO_10 result=p1 turns=19 decisions=77 fallbacks=0 snapshots=0
+G g=5 seed=9312005 card=KAR_711 p1=HERO_05 p2=HERO_11 result=p2 turns=20 decisions=85 fallbacks=0 snapshots=0
+G g=6 seed=9312006 card=KAR_711 p1=HERO_03 p2=HERO_08 result=p2 turns=18 decisions=61 fallbacks=0 snapshots=0
+G g=7 seed=9312007 card=KAR_711 p1=HERO_02 p2=HERO_04 result=p2 turns=14 decisions=58 fallbacks=0 snapshots=0
+C card=KAR_711 decks=8 drawn=8 played=1
+S set=KARA cards=1 unplayed=0 games=8 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=e9868e1c7f30f93138184c08d3fc9779f8f15f49be3f74f6107c7cfcf8c7b778

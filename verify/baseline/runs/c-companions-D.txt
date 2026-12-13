@@ -249,14 +249,14 @@ X1 TRLA_135 rumble_mage_128      player turns 11 played 1 decisions 15 fallbacks
 PASS X1 TRLA_135 (MAGE, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 11 played 1 decisions 15 fallbacks 0 shrine-deaths 0 boss tunnel_rat)
 X1 TRLA_139 rumble_paladin_105   player turns 13 played 1 decisions 18 fallbacks 0 shrine-deaths 0 boss tunnel_rat
 PASS X1 TRLA_139 (PALADIN, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 13 played 1 decisions 18 fallbacks 0 shrine-deaths 0 boss tunnel_rat)
-X1 TRLA_148 rumble_priest_146    boss turns 21 played 1 decisions 36 fallbacks 0 shrine-deaths 1 boss cellar_matron
-PASS X1 TRLA_148 (PRIEST, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (boss turns 21 played 1 decisions 36 fallbacks 0 shrine-deaths 1 boss cellar_matron)
-X1 TRLA_188 rumble_rogue_187     boss turns 20 played 1 decisions 37 fallbacks 0 shrine-deaths 2 boss mire_brute
-PASS X1 TRLA_188 (ROGUE, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (boss turns 20 played 1 decisions 37 fallbacks 0 shrine-deaths 2 boss mire_brute)
+X1 TRLA_148 rumble_priest_146    boss turns 24 played 1 decisions 42 fallbacks 0 shrine-deaths 1 boss cellar_matron
+PASS X1 TRLA_148 (PRIEST, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (boss turns 24 played 1 decisions 42 fallbacks 0 shrine-deaths 1 boss cellar_matron)
+X1 TRLA_188 rumble_rogue_187     boss turns 20 played 1 decisions 38 fallbacks 0 shrine-deaths 2 boss mire_brute
+PASS X1 TRLA_188 (ROGUE, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (boss turns 20 played 1 decisions 38 fallbacks 0 shrine-deaths 2 boss mire_brute)
 X1 TRLA_156 rumble_shaman_109    player turns 17 played 1 decisions 31 fallbacks 0 shrine-deaths 1 boss lantern_thief
 PASS X1 TRLA_156 (SHAMAN, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 17 played 1 decisions 31 fallbacks 0 shrine-deaths 1 boss lantern_thief)
-X1 TRLA_180 rumble_warlock_178   player turns 11 played 1 decisions 15 fallbacks 0 shrine-deaths 0 boss tunnel_rat
-PASS X1 TRLA_180 (WARLOCK, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 11 played 1 decisions 15 fallbacks 0 shrine-deaths 0 boss tunnel_rat)
-X1 TRLA_172 rumble_warrior_170   player turns 17 played 1 decisions 33 fallbacks 0 shrine-deaths 0 boss lantern_thief
-PASS X1 TRLA_172 (WARRIOR, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 17 played 1 decisions 33 fallbacks 0 shrine-deaths 0 boss lantern_thief)
+X1 TRLA_180 rumble_warlock_178   player turns 15 played 1 decisions 29 fallbacks 0 shrine-deaths 0 boss tunnel_rat
+PASS X1 TRLA_180 (WARLOCK, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 15 played 1 decisions 29 fallbacks 0 shrine-deaths 0 boss tunnel_rat)
+X1 TRLA_172 rumble_warrior_170   player turns 23 played 1 decisions 45 fallbacks 0 shrine-deaths 1 boss lantern_thief
+PASS X1 TRLA_172 (WARRIOR, with TRLA_809): a full game against the boss AI with the companion played, no fault, no AI fallback  (player turns 23 played 1 decisions 45 fallbacks 0 shrine-deaths 1 boss lantern_thief)
 SUMMARY checks passed 251 failed 0

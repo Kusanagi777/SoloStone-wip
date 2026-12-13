@@ -58,7 +58,20 @@ internal sealed partial class DungeonRun
     // ------------------------------------------------------------------ unlocks (design R13)
 
     internal bool IsUnlocked(DungeonRunProfile profile, string unlockKey) =>
-        unlockKey == null || profile.Unlocked.Contains(unlockKey);
+        unlockKey == null || profile.Unlocked.Contains(unlockKey) || SharedUnlocks.Contains(unlockKey);
+
+    /// <summary>
+    /// The unlock keys the player's retail adventure progress opens (one-way sharing, spec D8: RetailUnlocks.Project of the
+    /// profile's retail-adventures.xml), set by the plugin and evaluated live: <see cref="IsUnlocked"/> answers them beside the
+    /// profile's own keys, but they are never added to <see cref="DungeonRunProfile.Unlocked"/> (so never saved in dungeon-run.xml)
+    /// and never listed as unlocked by a run. Empty unless set (every headless harness), so nothing changes without retail data.
+    /// </summary>
+    internal IReadOnlyCollection<string> SharedUnlocks
+    {
+        get => sharedUnlocks;
+        set => sharedUnlocks = value ?? new HashSet<string>(StringComparer.Ordinal);
+    }
+    private IReadOnlyCollection<string> sharedUnlocks = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
     /// Every class is always selectable; decks and powers within it unlock (design R13). The class rows only: a named hero row
@@ -78,9 +91,21 @@ internal sealed partial class DungeonRun
         return new[] { cls }.Concat(Data.HeroRows.Where(h => h.ClassSet.Count > 0 && h.ClassSet[0] == classId));
     }
 
-    /// <summary>The class's starter decks this profile may start with, in data order; the default is always first.</summary>
-    internal IEnumerable<DungeonRunStarterDeck> AvailableDecks(DungeonRunClass cls, DungeonRunProfile profile) =>
-        cls.Decks.Select(Data.FindDeck).Where(d => d != null && IsUnlocked(profile, d.Unlock));
+    /// <summary>
+    /// The class's starter decks this profile may start a run of <paramref name="ruleset"/> with (DungeonRunClass.DecksFor), in
+    /// data order; the default is always first.
+    /// </summary>
+    internal IEnumerable<DungeonRunStarterDeck> AvailableDecks(DungeonRunClass cls, DungeonRunProfile profile, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy) =>
+        cls.DecksFor(ruleset).Select(Data.FindDeck).Where(d => d != null && IsUnlocked(profile, d.Unlock));
+
+    /// <summary>
+    /// The card universe a run of <paramref name="ruleset"/> asks (DungeonRunValidator.PoolCardFailures): null for Legacy, the
+    /// data's <see cref="DungeonRunUniverse"/> for Wild.
+    /// </summary>
+    internal DungeonRunUniverse UniverseFor(DungeonRunRuleset ruleset) => ruleset == DungeonRunRuleset.Wild ? DungeonRunUniverse.Of(Data) : null;
+
+    /// <summary>The card universe of the run's own ruleset (<see cref="UniverseFor(DungeonRunRuleset)"/>).</summary>
+    internal DungeonRunUniverse UniverseFor(DungeonRunState state) => UniverseFor(state.Ruleset);
 
     /// <summary>Powers this class may start with, in data order; the basic power is always available.</summary>
     internal IEnumerable<string> AvailablePowers(DungeonRunClass cls, DungeonRunProfile profile) =>
@@ -134,21 +159,24 @@ internal sealed partial class DungeonRun
     /// unlock is not checked; the list must pass <see cref="DungeonRunBuild.DeckReasons"/> (ownership is the client's), else
     /// <see cref="InvalidOperationException"/> with the reasons. The run deck is the list and the run is marked
     /// <see cref="DungeonRunState.BuiltDeck"/>. A start with no list on a "build" deck throws (a build deck has no cards).</param>
+    /// <param name="ruleset">The rules the run's cards follow (combined Wild run design D2), stamped as
+    /// <see cref="DungeonRunState.Ruleset"/>: Legacy (the default, every suite's run) or Wild, whose starter decks are the row's
+    /// DungeonRunClass.DecksFor and whose built list, generated starter and later cards ask <see cref="UniverseFor(DungeonRunRuleset)"/>.</param>
     internal DungeonRunState NewRun(DungeonRunProfile profile, string classId, string deckId, string powerId, long seed, bool typedSeed = false,
-        string schedule = null, string signatureId = null, IReadOnlyList<string> builtCards = null)
+        string schedule = null, string signatureId = null, IReadOnlyList<string> builtCards = null, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
-        var state = NewRunCore(profile, classId, deckId, powerId, seed, typedSeed, schedule, builtCards);
+        var state = NewRunCore(profile, classId, deckId, powerId, seed, typedSeed, schedule, builtCards, ruleset);
         ApplyLoadout(profile, state, signatureId);
         return state;
     }
 
     private DungeonRunState NewRunCore(DungeonRunProfile profile, string classId, string deckId, string powerId, long seed, bool typedSeed,
-        string schedule, IReadOnlyList<string> builtCards)
+        string schedule, IReadOnlyList<string> builtCards, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
         var cls = Data.FindClass(classId) ?? throw new ArgumentException("Unknown class " + (classId ?? "(none)") + ".");
         var deck = Data.FindDeck(deckId) ?? throw new ArgumentException("Unknown deck " + (deckId ?? "(none)") + ".");
         if (powerId == null || !cls.Powers.Contains(powerId)) throw new ArgumentException("Unknown hero power " + (powerId ?? "(none)") + " for " + cls.Id + ".");
-        if (deck.Class != cls.Id || !cls.Decks.Contains(deck.Id)) throw new InvalidOperationException(OtherClassDeck);
+        if (deck.Class != cls.Id || !cls.DecksFor(ruleset).Contains(deck.Id)) throw new InvalidOperationException(OtherClassDeck);
         bool built = builtCards != null;
         // Build Deck: a built list starts only on the row's build deck, which is always open (the Heist/Tombs generated deck's
         // *_win unlock gates its generated start, never a built one); a "build" deck has no cards of its own to start from.
@@ -158,7 +186,8 @@ internal sealed partial class DungeonRun
         if (!IsUnlocked(profile, cls.PowerUnlock(powerId))) throw new InvalidOperationException(LockedPower);
         if (built)
         {
-            var reasons = DungeonRunBuild.DeckReasons(builtCards, cls.ClassSet, Rules.StarterSize, null, null, OfflinePoolPolicy.Load());
+            var reasons = DungeonRunBuild.DeckReasons(builtCards, cls.ClassSet, Rules.StarterSize, null, null, OfflinePoolPolicy.Load(),
+                universe: UniverseFor(ruleset));
             if (reasons.Count > 0) throw new InvalidOperationException(IllegalBuiltList + string.Join(", ", reasons) + ".");
         }
         DungeonRunSchedule acts = null;
@@ -171,21 +200,21 @@ internal sealed partial class DungeonRun
             if (FinaleExcludes(acts, cls)) throw new InvalidOperationException(ExcludedFinale);
         }
         // A built starter is the player's list; a generated one (phase 6) is drawn from the run seed; a fixed one is the deck's cards.
-        var starter = built ? builtCards.ToList() : deck.IsGenerated ? GenerateStarter(cls, deck, seed) : deck.Cards;
+        var starter = built ? builtCards.ToList() : deck.IsGenerated ? GenerateStarter(cls, deck, seed, universe: UniverseFor(ruleset)) : deck.Cards;
         if (acts == null)
             return new DungeonRunState
             {
                 // A new run drafts from the loaded catalog (catalog-v1.json "catalogVersion"); with no catalog loaded it is a
                 // legacy run (0), as every run of an older save is.
                 DataVersion = Data.DataVersion, CatalogVersion = Data.CatalogVersion, Seed = seed, TypedSeed = typedSeed, BuiltDeck = built,
-                Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
+                Ruleset = ruleset, Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
                 Deck = new List<string>(starter),
                 BossSequence = BossSequence(profile, seed),
             };
         var state = new DungeonRunState
         {
             DataVersion = Data.DataVersion, CatalogVersion = Data.CatalogVersion, Seed = seed, TypedSeed = typedSeed, BuiltDeck = built,
-            Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
+            Ruleset = ruleset, Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
             // A schedule an older version released unchanged keeps that version's stamp (DungeonRunSchedule.StampVersion).
             ScheduleVersion = acts.StampVersion, Schedule = acts.Id, Node = 0,
         };
@@ -199,8 +228,11 @@ internal sealed partial class DungeonRun
         // champions' wiki pages): a run that will hold a board shrine never draws a boss row with a shrine variant of that class.
         string runShrine = BoardShrineFor(state);
         // Wave 5: a run never meets a boss row of the character it plays (the hero row's "excludeBosses").
+        // Spec D9: a Legacy-ruleset run never draws a Wild-only boss (content-wild-v1.json), as if already used: its draw is unchanged.
+        var excluded = ruleset == DungeonRunRuleset.Wild ? cls.ExcludeBosses
+            : (cls.ExcludeBosses ?? new List<string>()).Concat(Data.Bosses.Where(b => b.WildOnly).Select(b => b.Id)).ToList();
         state.BossSequence = ActBossSequence(profile, seed, acts, ledger: !typedSeed,
-            excludeShrineClass: runShrine == null ? (CardClass?)null : Cards.FromId(runShrine).Class, excludeBosses: cls.ExcludeBosses);
+            excludeShrineClass: runShrine == null ? (CardClass?)null : Cards.FromId(runShrine).Class, excludeBosses: excluded);
         foreach (string id in starter) DungeonRunDeck.Add(state, id, DungeonRunDeck.OriginStarter);
         // Step 9 (lane R, the ordering fix): the board shrine is the run's before its twists are rolled and its first node is
         // entered, so a "noBoardShrine" twist or act I anomaly is never rolled or offered to a shrine run (ApplyLoadout sets the
@@ -357,7 +389,7 @@ internal sealed partial class DungeonRun
         if (classes.Count != 1 || !Data.Teammates.TryGetValue(classes[0], out var ids)) return new List<string>();
         var taken = new HashSet<string>(state.Drafts.Where(d => d.Kind == TeammateKind && d.Picked != null).Select(d => d.Picked), StringComparer.Ordinal);
         return ids.Distinct(StringComparer.Ordinal).Where(id => DungeonRunShrines.ScriptedTeammates.Contains(id) && !taken.Contains(id)
-                && (Cards.FromId(id)?.Implemented ?? false)
+                && SabberStoneCore.CardSets.Client.WaveGate.Implemented(Cards.FromId(id))
                 && DungeonRunAdmission.Classify(null, id, AdmitScope.Player, null, state.IsCatalogRun).Admitted)
             .OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
@@ -410,16 +442,20 @@ internal sealed partial class DungeonRun
     /// distinct cards from <see cref="GeneratorPool"/>, each class's pool in ordinal order and seeded-shuffled on
     /// <see cref="GeneratorStream"/>; "random-dual" takes half from each of the row's two classes (the primary first). Throws
     /// <see cref="InvalidOperationException"/> when a pool is too small (the validator checks it at load).
+    /// <paramref name="neutral"/> (the retail Tombs' Random deck, owner 2026-12-07 A6; false everywhere else) adds neutral cards as
+    /// a last group after the classes (<see cref="GeneratorPool"/> of NEUTRAL): an equal share each, the last group the rest.
+    /// <paramref name="universe"/>: the run's ruleset (<see cref="UniverseFor(DungeonRunRuleset)"/>; null for Legacy).
     /// </summary>
-    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed)
+    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed, bool neutral = false, DungeonRunUniverse universe = null)
     {
         int size = Rules.StarterSize;
         var classes = deck.Generator == DungeonRunStarterDeck.GeneratorRandomDual ? cls.ClassSet.ToList() : new List<string> { cls.ClassSet[0] };
+        if (neutral) classes.Add("NEUTRAL");
         var cards = new List<string>();
         for (int c = 0; c < classes.Count; c++)
         {
             int take = c == classes.Count - 1 ? size - cards.Count : size / classes.Count;
-            var pool = GeneratorPool(cls, classes[c]).Where(id => !cards.Contains(id)).ToList();
+            var pool = GeneratorPool(cls, classes[c], universe).Where(id => !cards.Contains(id)).ToList();
             if (pool.Count < take) throw new InvalidOperationException($"The {deck.Id} generator has {pool.Count} {classes[c]} cards, needs {take}.");
             Shuffle(pool, seed, GeneratorStream, 100 * c);
             cards.AddRange(pool.Take(take));
@@ -431,9 +467,11 @@ internal sealed partial class DungeonRun
     /// What a generated starter of <paramref name="cls"/> draws its <paramref name="cardClass"/> cards from: the candidates of the
     /// catalog's offerable pool entries (grants excluded) and the cards of its fixed entries whose classes include
     /// <paramref name="cardClass"/>, of that card class (no neutral card), passing the drafted-card checks for the row's classes
-    /// and carrying no rune cost; distinct, ordinal order. Empty without a catalog.
+    /// and carrying no rune cost; distinct, ordinal order. Empty without a catalog. <paramref name="universe"/>: the run's ruleset
+    /// (null for Legacy).
     /// </summary>
-    internal List<string> GeneratorPool(DungeonRunClass cls, string cardClass) => DungeonRunValidator.GeneratorPool(Data, cls, cardClass);
+    internal List<string> GeneratorPool(DungeonRunClass cls, string cardClass, DungeonRunUniverse universe = null) =>
+        DungeonRunValidator.GeneratorPool(Data, cls, cardClass, universe);
 
     /// <summary>Design F2: per band, sort by id, seeded shuffle, take the band's floors; then one final boss.</summary>
     internal List<string> BossSequence(DungeonRunProfile profile, long seed)
@@ -441,7 +479,7 @@ internal sealed partial class DungeonRun
         var sequence = new List<string>();
         for (int band = 1; band <= Rules.BandSplit.Length; band++)
         {
-            var pool = Data.Bosses.Where(b => !b.Final && b.Band == band && IsUnlocked(profile, b.Unlock)).Select(b => b.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
+            var pool = Data.Bosses.Where(b => !b.Final && !b.WildOnly && b.Band == band && IsUnlocked(profile, b.Unlock)).Select(b => b.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
             if (pool.Count < Rules.BandSplit[band - 1]) throw new InvalidDataException($"Band {band} needs {Rules.BandSplit[band - 1]} bosses, has {pool.Count}.");
             Shuffle(pool, seed, BossStream, band);
             sequence.AddRange(pool.Take(Rules.BandSplit[band - 1]));
@@ -809,7 +847,7 @@ internal sealed partial class DungeonRun
             if (!DungeonRunContent.TryGet(t.Id, out var content) || content.ShellId == null) continue;
             SabberStoneCore.Model.Card card;
             try { card = Cards.FromId(content.ShellId); } catch { continue; }
-            if (card != null && card.Implemented) ids.Add(content.ShellId);
+            if (card != null && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) ids.Add(content.ShellId);
         }
         return ids.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
     }
@@ -882,6 +920,8 @@ internal sealed partial class DungeonRun
     {
         if (!Tuned(state) || boss == null) return null;
         if (boss.IsEncounter && boss.FixedHealth || boss.HasFlag(DungeonRunEncounterData.MirrorDeck)) return null;
+        // Spec D9: a Ghost of the Meta plays its whole meta deck.
+        if (boss.WildOnly) return null;
         var node = CurrentNode(state);
         var act = CurrentAct(state);
         if (node == null || act == null || act.BossDeck.Length < node.FloorInAct) return null;
@@ -907,7 +947,7 @@ internal sealed partial class DungeonRun
     {
         // The act-run fields come from the pure accessors and are 0/empty on a legacy run, which then plays exactly as before:
         // the per-card records (enchantments, opening flags), the boss's start mana, extra hero Health and opening cards.
-        return new RunMatchPlan
+        var plan = new RunMatchPlan
         {
             PlayerHero = Cards.FromId(cls.HeroCard),
             // LOOTA_802 Justicar's Ring plays the power's upgraded form (DungeonRunContent.HeroPowerUpgrades); every other run plays it as chosen.
@@ -925,6 +965,8 @@ internal sealed partial class DungeonRun
             // are the pre-catalog ones.
             ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(state.IsCatalogRun),
             ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(state.IsCatalogRun),
+            // A Wild-ruleset run's matches draw from the Combined pool (combined Wild run design D7); a legacy run's from the frozen lists.
+            CombinedPools = state.Ruleset == DungeonRunRuleset.Wild,
             // A catalog run's player may generate Secrets (the boss's prior covers them: DungeonRunAdmission.CatalogSecretPrior).
             PlayerGeneratedSecrets = state.IsCatalogRun,
             PlayerDeckSlots = DungeonRunDeck.PlanSlots(state),
@@ -940,6 +982,13 @@ internal sealed partial class DungeonRun
             PlayerShrineCopies = state.BoardShrine != null ? DungeonRunShrines.Copies(state.ShrineUpgrades) : 1,
             PlayerShrineUpgrades = state.BoardShrine != null ? new List<string>(state.ShrineUpgrades) : new List<string>(),
         };
+        // A Wild-ruleset run's lists cover its Combined match pool, wave cards included (combined Wild run design D7).
+        if (plan.CombinedPools)
+        {
+            plan.ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(state.IsCatalogRun, combined: true);
+            plan.ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(state.IsCatalogRun, combined: true);
+        }
+        return plan;
     }
 
     /// <summary>The run's classes: one for a single-class row (and every legacy run), two for a dual-class row (primary first).</summary>
@@ -1084,14 +1133,17 @@ internal sealed partial class DungeonRun
     /// Why a won fight's hero power override (ULDA_306 Stolen Titan Secrets copies the boss's power) cannot be the run player's
     /// power for the rest of the run, or null when it can: it must be a scripted hero power card that the admission table admits
     /// for the run player (a boss power is boss content; one the table rejects for the player never becomes the run's).
+    /// <paramref name="admissionLifted"/> (the retail Tombs' owner-ruled lift, owner 2026-12-07 A5: any power ULDA_306 copies lasts
+    /// the rest of the run, boss powers included) skips the admission table; the other checks stay.
     /// </summary>
-    internal static string PowerOverrideError(string powerId)
+    internal static string PowerOverrideError(string powerId, bool admissionLifted = false)
     {
         SabberStoneCore.Model.Card card;
         try { card = Cards.FromId(DungeonRunSetup.PowerCardId(powerId)); } catch { card = null; }
         if (card == null) return powerId + " is not in the card data";
         if (card.Type != SabberStoneCore.Enums.CardType.HERO_POWER) return powerId + " is not a hero power";
-        if (!card.Implemented) return powerId + " is not scripted";
+        if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) return powerId + " is not scripted";
+        if (admissionLifted) return null;
         var verdict = DungeonRunAdmission.Classify(card, card.Id, AdmitScope.Player, null);
         return verdict.Admitted ? null : powerId + " is not admitted for the run player (" + verdict.Family + ")";
     }
@@ -1198,7 +1250,7 @@ internal sealed partial class DungeonRun
         profile.Archive.Add(new DungeonRunArchiveEntry
         {
             Class = state.Class, StarterDeck = state.StarterDeck, Power = state.Power ?? state.Shrine, Hero = state.Hero,
-            Seed = state.SeedText, TypedSeed = state.TypedSeed, BuiltDeck = state.BuiltDeck, FloorReached = state.Floor, Won = won,
+            Seed = state.SeedText, TypedSeed = state.TypedSeed, BuiltDeck = state.BuiltDeck, Ruleset = state.Ruleset, FloorReached = state.Floor, Won = won,
             LastBoss = LastBoss(state), Treasures = new List<string>(state.Treasures.Concat(state.ActiveTreasures)),
             BoardShrine = state.BoardShrine, ShrineUpgrades = new List<string>(state.ShrineUpgrades ?? new List<string>()),
         });
@@ -1217,8 +1269,11 @@ internal sealed partial class DungeonRun
     internal HashSet<string> TreasureAffinityTags(DungeonRunState state, DungeonRunClass cls)
     {
         var tags = new HashSet<string>(Data.TagsOf(cls));
-        foreach (string deck in state.BuiltDeck ? cls.Decks : new List<string> { state.StarterDeck })
+        foreach (string deck in state.BuiltDeck ? cls.DecksFor(state.Ruleset) : new List<string> { state.StarterDeck })
             tags.UnionWith(Data.FindDeck(deck)?.TreasureTags ?? new List<string>());
+        // Spec D9: a Wild-ruleset run also holds the Wild mechanics its deck has (jade, cthun, quest, highlander, outcast, corpse);
+        // only Wild treasures carry these tags, so every other treasure's weight is unchanged.
+        if (state.Ruleset == DungeonRunRuleset.Wild) tags.UnionWith(DungeonRunWildContent.DeckMechanics(DungeonRunWildContent.DeckOf(state)));
         return tags;
     }
 
@@ -1277,7 +1332,9 @@ internal sealed partial class DungeonRun
     /// boss prior holds them (DungeonRunAdmission.CatalogSecretPrior).
     /// </summary>
     internal static bool TreasureOfferedOn(DungeonRunTreasure t, DungeonRunState state) =>
-        t.OfferedOn(state.IsActRun, state.ScheduleVersion >= 3, state.ScheduleVersion) && DungeonRunAdmission.Classify(null, t.Id, AdmitScope.Player, null, state.IsCatalogRun).Admitted;
+        t.OfferedOn(state.IsActRun, state.ScheduleVersion >= 3, state.ScheduleVersion) && DungeonRunAdmission.Classify(null, t.Id, AdmitScope.Player, null, state.IsCatalogRun).Admitted
+        // Spec D9: a Wild treasure (content-wild-v1.json) only for a Wild-ruleset run that holds what it needs.
+        && DungeonRunWildContent.Offerable(t, state);
 
     internal void PickTreasure(DungeonRunState state, string treasureId)
     {
@@ -1520,8 +1577,9 @@ internal sealed partial class DungeonRun
     }
 
     /// <summary>
-    /// A catalog run's bundle draft (phase 3): up to three entries, each three cards. Candidates are the catalog entries
-    /// eligible for the run's classes (<see cref="DungeonRunBundle.EligibleFor"/>), a fixed entry only while not taken, a pool
+    /// A catalog run's bundle draft (phase 3): up to three entries, each three cards. Candidates are the entries of the run's
+    /// catalog (<see cref="DungeonRunData.BundlesFor"/>: the Wild catalog for a Wild run, catalog-v1.json otherwise) eligible for
+    /// the run's classes (<see cref="DungeonRunBundle.EligibleFor"/>), a fixed entry only while not taken, a pool
     /// entry only while taken fewer than its take limit (<see cref="MaxTakes"/>: draft.bucketMaxTakes, once for a distinct
     /// entry), none cooling down; ordinal id order. Weight = entry weight x theme affinity (1 + 0.25 n, n = the most drafted
     /// cards of any of its themes, capped at 6) x the band multiplier of its average cost x draft.dualMatchWeight when the run
@@ -1536,12 +1594,16 @@ internal sealed partial class DungeonRun
         var cls = RunClass(state);
         var classes = LootClasses(state);
         var cooling = Cooling(state);
-        bool secretHolds = DungeonRunAdmission.MechanicHolds(Data, classes, "secret");
+        bool secretHolds = DungeonRunAdmission.MechanicHolds(Data, classes, "secret", state.Ruleset);
         Func<string, bool> mechanic = m => m == "secret" && secretHolds;
-        var candidates = Data.Bundles
+        // A Wild run offers only what keeps its deck's runes legal (DungeonRunRuneFit: a Death Knight's 3 runes, none for another
+        // class); null for a legacy run.
+        var runes = DungeonRunRuneFit.For(this, state);
+        var candidates = Data.BundlesFor(state.Ruleset)
             .Where(b => b.EligibleFor(classes, mechanic))
             .Where(b => b.IsPool ? state.TakesOf(b.Id) < MaxTakes(b) : !state.TakenBundles.Contains(b.Id))
             .Where(b => !cooling.Contains(b.Id))
+            .Where(b => runes == null || (b.IsPool ? runes.Offers(b.Candidates.Select(c => c.Id).ToList(), 3) : runes.Allows(b.Cards)))
             .OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
         if (candidates.Count == 0) return false;
 
@@ -1590,7 +1652,7 @@ internal sealed partial class DungeonRun
         {
             var entry = offer[slot];
             draft.Offered.Add(entry.Id);
-            var cards = entry.IsPool ? DrawCards(entry, state.Seed, state.Floor, slot) : new List<string>(entry.Cards);
+            var cards = entry.IsPool ? DrawCards(entry, state.Seed, state.Floor, slot, runes) : new List<string>(entry.Cards);
             draft.Offers.Add(new DungeonRunOffer
             {
                 Id = entry.Id, Label = entry.Label ?? entry.PrimaryTheme, Theme = entry.PrimaryTheme,
@@ -1613,18 +1675,23 @@ internal sealed partial class DungeonRun
     /// <summary>
     /// The three cards of a pool entry's offer in slot <paramref name="slot"/>: card k is a weighted draw over the candidates
     /// not drawn yet (StableSeed component slot * 16 + k on BucketStep), so one offer never repeats a card. A bucket repeats
-    /// across steps instead (a later take draws again).
+    /// across steps instead (a later take draws again). With <paramref name="runes"/> (a Wild Death Knight run) card k is drawn
+    /// only from the candidates that keep the deck's runes legal with the cards drawn before it and still let the offer complete
+    /// (<see cref="DungeonRunRuneFit.Fits"/>); without, every candidate is eligible, as before.
     /// </summary>
-    internal static List<string> DrawCards(DungeonRunBundle entry, long seed, int floor, int slot)
+    internal static List<string> DrawCards(DungeonRunBundle entry, long seed, int floor, int slot, DungeonRunRuneFit runes = null)
     {
         var list = new List<DungeonRunCandidate>(entry.Candidates);
         var cards = new List<string>();
         for (int k = 0; k < 3 && list.Count > 0; k++)
         {
-            int total = list.Sum(c => Math.Max(1, c.Weight));
+            var eligible = runes == null ? list
+                : list.Where(c => runes.Fits(cards, c.Id, Math.Min(3, entry.Candidates.Count) - k - 1, list.Select(x => x.Id).ToList())).ToList();
+            if (eligible.Count == 0) break;
+            int total = eligible.Sum(c => Math.Max(1, c.Weight));
             int roll = StableSeed.Index(StableSeed.Derive(seed, DraftStream, floor, BucketStep, slot * 16 + k), total);
-            var picked = list[list.Count - 1];
-            foreach (var c in list)
+            var picked = eligible[eligible.Count - 1];
+            foreach (var c in eligible)
             {
                 roll -= Math.Max(1, c.Weight);
                 if (roll < 0) { picked = c; break; }
@@ -1724,7 +1791,7 @@ internal sealed partial class DungeonRun
     {
         var offer = draft.Offer(bundleId) ?? throw new InvalidDataException("Dungeon Run save: " + bundleId + " is offered with no stored cards.");
         if (offer.Cards == null || offer.Cards.Count == 0) throw new InvalidDataException("Dungeon Run save: the offer of " + bundleId + " has no cards.");
-        var entry = Data.Bundles.FirstOrDefault(b => b.Id == bundleId);
+        var entry = Data.BundlesFor(state.Ruleset).FirstOrDefault(b => b.Id == bundleId);
         var policy = OfflinePoolPolicy.Load();
         foreach (string card in offer.Cards)
         {
@@ -1732,11 +1799,14 @@ internal sealed partial class DungeonRun
             // The grant flag as offered (a dropped or changed candidate keeps it); a save from before Grants were stored falls
             // back to the current candidate.
             bool grant = offer.Grants.Contains(card) || (candidate?.Grant ?? false);
-            string reason = DungeonRunValidator.PoolCardFailures(card, "catalog", entry?.ClassSet, grant, policy, Data.ClientKnows, catalogRun: true)
-                .Select(f => f.Code).FirstOrDefault();
-            if (reason == null && DungeonRunValidator.HasRuneCost(card)) reason = "rune-cost";
+            string reason = DungeonRunValidator.PoolCardFailures(card, "catalog", entry?.ClassSet, grant, policy, Data.ClientKnows, catalogRun: true,
+                universe: UniverseFor(state)).Select(f => f.Code).FirstOrDefault();
+            // A Wild run's offer may hold rune-cost cards (DungeonRunRuneFit): the whole offer is checked against the deck below.
+            if (reason == null && state.Ruleset != DungeonRunRuleset.Wild && DungeonRunValidator.HasRuneCost(card)) reason = "rune-cost";
             if (reason != null) throw new InvalidDataException($"Dungeon Run: the offered card {card} of {bundleId} no longer passes the pool checks ({reason}).");
         }
+        if (DungeonRunRuneFit.For(this, state) is DungeonRunRuneFit runes && !runes.Allows(offer.Cards))
+            throw new InvalidDataException($"Dungeon Run: the offer of {bundleId} would break the deck's Death Knight runes.");
         draft.Picked = bundleId;
         string dominantBefore = DominantTheme(state);
         var cards = kept ?? offer.Cards;
@@ -1958,6 +2028,8 @@ internal sealed partial class DungeonRun
         foreach (var rule in Data.Schedules.Rules.Where(r => r.Kind == kind && r.Admitted))
         {
             if (rule.RunScope && actNo != 1) continue;
+            // Spec D9: a Wild rule (content-wild-v1.json) only for a Wild-ruleset run.
+            if (rule.WildOnly && state.Ruleset != DungeonRunRuleset.Wild) continue;
             if (rule.RunScope && runIds == null)
             {
                 runRules = state.ActiveRules.Where(r => r.Kind != null).Select(r => Data.Schedules.Rule(r.Id)).Where(r => r != null).ToList();
@@ -2024,7 +2096,10 @@ internal sealed partial class DungeonRun
             var act = schedule.Acts[a];
             if (act.TwistPool.Count == 0 || act.TwistChance <= 0) continue;
             if (StableSeed.Index(StableSeed.Derive(state.Seed, TwistStream, a + 1, 0), 100) >= act.TwistChance) continue;
-            var candidates = RuleCandidates(state, schedule, a + 1, DungeonRunGlobalRule.KindTwist).Where(r => act.TwistPool.Contains(r.Id)).ToList();
+            // Spec D9: a Wild-ruleset run's pool adds the act's Wild twists (DungeonRunAct.WildTwistPool).
+            bool wild = state.Ruleset == DungeonRunRuleset.Wild;
+            var candidates = RuleCandidates(state, schedule, a + 1, DungeonRunGlobalRule.KindTwist)
+                .Where(r => act.TwistPool.Contains(r.Id) || wild && act.WildTwistPool.Contains(r.Id)).ToList();
             if (candidates.Count == 0) continue;
             var twist = PickTwist(state, candidates, a + 1);
             state.ActiveRules.Add(new DungeonRunRule { Id = twist.Id, Act = twist.RunScope ? 0 : a + 1, FromNode = -1, Kind = DungeonRunGlobalRule.KindTwist });
@@ -2136,54 +2211,11 @@ internal sealed partial class DungeonRun
             plan.PlayerCarriedDamage = Math.Max(0, state.HeroDamage);
         }
         if (!boss.IsEncounter) return;
-        plan.EncounterId = boss.Id;
-        plan.EncounterDeck = true;
-        plan.BossGeneratedSecrets = boss.BossGeneratedSecrets;
         var variant = CurrentVariant(state);
         string deckId = variant?.Deck ?? boss.Deck;
-        plan.BossDeck = Data.BossDecks[deckId].Select(Cards.FromId).ToList();
-        plan.BossSideboards = Data.BossSideboards.TryGetValue(deckId, out var boards) ? boards : null;
-        plan.BossShrine = variant?.Shrine;
-        // Family 11: a mirror-deck boss (Face Collector) plays a copy of the run deck as this fight plays it, less the cards the
-        // admission table does not admit for a boss; a Fabled bundle the filter split is left out whole (FabledRules); with
-        // fewer than MinDeck cards left, or a copy the Fabled rules still refuse, it keeps the row's own deck.
-        if (boss.HasFlag(DungeonRunEncounterData.MirrorDeck))
-        {
-            var mirror = plan.PlayerDeck.Where(c => DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Boss, null, state.IsCatalogRun).Admitted).ToList();
-            if (SabberStoneCore.Actions.FabledRules.DeckErrors(mirror.Select(c => c.Id)).Any())
-                mirror.RemoveAll(c => SabberStoneCore.Actions.FabledRules.IsFabled(c.Id) || SabberStoneCore.Actions.FabledRules.IsCompanion(c.Id));
-            if (mirror.Count >= DungeonRunEncounterData.MinDeck && !SabberStoneCore.Actions.FabledRules.DeckErrors(mirror.Select(c => c.Id)).Any())
-            {
-                plan.BossDeck = mirror;
-                plan.BossSideboards = null;
-            }
-        }
-        if (boss.Start != null)
-        {
-            IReadOnlyList<SabberStoneCore.Model.Card> CardsOf(List<string> ids) => ids.Select(Cards.FromId).ToList();
-            plan.Start = new RunStart
-            {
-                BossBoard = CardsOf(boss.Start.BossBoard), PlayerBoard = CardsOf(boss.Start.PlayerBoard), BossDeckAdd = CardsOf(boss.Start.BossDeckAdd),
-                PlayerDeckAdd = CardsOf(boss.Start.PlayerDeckAdd), BossHandAdd = CardsOf(boss.Start.BossHandAdd), PlayerHandAdd = CardsOf(boss.Start.PlayerHandAdd),
-                BossWeapon = boss.Start.BossWeapon == null ? null : Cards.FromId(boss.Start.BossWeapon), BossArmor = boss.Start.BossArmor,
-            };
-            plan.BossOpeningHandBonus = boss.Start.BossOpeningHandBonus;
-        }
-        // Forms: form 0 is the row itself. Persistent damage puts the boss in the form its remaining Health belongs to, with
-        // that form's hero, power, Health and deck already in the plan (RunMatchPlan.BossFormStart).
-        int full = plan.BossHealth;
-        if (boss.Forms.Count > 0)
-        {
-            var forms = new List<RunForm> { new RunForm { Hero = plan.BossHero, Power = Cards.FromId(DungeonRunSetup.PowerCardId(boss.Power)), Health = full } };
-            foreach (var f in boss.Forms)
-                forms.Add(new RunForm
-                {
-                    Hero = f.Hero == null ? null : Cards.FromId(f.Hero), Power = f.Power == null ? null : Cards.FromId(f.Power), Health = f.Health,
-                    HealthAtMost = f.HealthAtMost, OnDeath = f.OnDeath, KeepExcess = f.KeepExcess, Draw = f.Draw,
-                    Deck = f.Deck == null ? null : Data.BossDecks[f.Deck].Select(Cards.FromId).ToList(),
-                });
-            plan.BossForms = forms;
-        }
+        // The encounter's own fields (DungeonRun.BossFields.cs, shared with the retail adventures); the fight-only hero cards
+        // are added there too (persistent damage below never reads them).
+        ApplyBossFields(boss, plan, Data.BossDecks[deckId], variant?.Shrine, state.IsCatalogRun, RunClass(state).HeroCard, deckId);
         if (boss.HasFlag(DungeonRunEncounterData.PersistentDamage))
         {
             int remaining = PersistentRemaining(state, profile);
@@ -2205,10 +2237,7 @@ internal sealed partial class DungeonRun
             }
             plan.BossCarriedDamage = Math.Max(0, plan.BossHealth - remaining);
         }
-        // The fight-only heroes: hero cards go to the hand after the mulligan; relay heroes enter when the hero before dies.
-        string own = RunClass(state).HeroCard;
-        foreach (var h in boss.HeroCards.Where(h => !h.SkipFor.Contains(own)))
-            plan.PlayerHeroCards.Add(new RunFightHero { Hero = Cards.FromId(h.Hero), Deck = h.Deck.Select(Cards.FromId).ToList(), Passives = h.Passives.ToList() });
+        // Relay heroes enter when the hero before dies.
         foreach (var h in RelayFor(state, boss))
             plan.PlayerRelay.Add(new RunFightHero
             {

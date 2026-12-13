@@ -4,7 +4,7 @@ using SabberStoneCore.Model.Entities;
 
 namespace SabberStoneCore.Model
 {
-    public enum QuestRewardKind { CardToHand, PlayerEffect }
+    public enum QuestRewardKind { CardToHand, PlayerEffect, Custom }
 
     /// <summary>Immutable card-module recipe. Unregistered quests use the legacy path.</summary>
     public sealed class QuestDefinition
@@ -35,6 +35,8 @@ namespace SabberStoneCore.Model
         }
 
         public static void Register(QuestDefinition definition) => Definitions.Add(definition.DbfId, definition);
+        /// <summary>Cards wave 5 (H7): a definition registered by a card's Configure, which runs again whenever the card data is loaded.</summary>
+        public static void RegisterOrReplace(QuestDefinition definition) => Definitions[definition.DbfId] = definition;
         public static bool TryGet(int dbfId, out QuestDefinition definition) => Definitions.TryGetValue(dbfId, out definition);
         internal static void Unregister(int dbfId) => Definitions.Remove(dbfId);
     }

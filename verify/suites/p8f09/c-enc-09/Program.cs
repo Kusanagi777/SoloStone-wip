@@ -110,7 +110,16 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
-List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
 void ToPlayer(Game g) { if (g.CurrentPlayer == g.Player2) EndTurn(g); Mana(g.Player1); }
@@ -118,7 +127,6 @@ void Round(Game g) { EndTurn(g); EndTurn(g); Mana(g.CurrentPlayer); }
 void Kill(Game g, Minion m) { new DestroyTask(EntityType.TARGET).Process(g, m.Controller, m.Controller.Hero, m, null); g.DeathProcessingAndAuraUpdate(); }
 int Count(Controller c, string id) => c.BoardZone.Count(m => m.Card.Id == id);
 bool Over(Game g) => g.State == State.COMPLETE;
-string Hero(Controller c) => c.Hero.Card.Id + "/" + c.Hero.HeroPower.Card.Id + " " + c.Hero.Health + "hp";
 (Game view, Controller boss, Controller player) FairView(Game g)
 {
     var bot = FairBotState.Create(g, g.Player2.PlayerId, 1, DeckStyle.Tempo);
@@ -141,6 +149,8 @@ Game FightRow(string bossId, string playerDeck = Yeti, int seed = 7, string cls 
 int Rules(Controller c) => c[EncounterRules.RoomRules];
 int Casts(Controller c) => DungeonRunEncounters.AutoCasts(c.Hero.HeroPower);
 bool PlayOptions(Controller c) => c.Options().Any(o => o is PlayCardTask);
+// The encounter boss's AI plays none of its legal hand plays now (its power's policy: A. F. Kay's idle turns).
+bool PlaysNone(Controller c) => DungeonRunEncounters.IsEncounterBoss(c) && c.Options().Where(o => o is PlayCardTask).All(o => !DungeonRunEncounters.BossWouldUse(o));
 bool AttackOptions(Controller c) => c.Options().Any(o => o is MinionAttackTask);
 // The boss's next turn starts with exactly `mana` Mana Crystals (the turn start adds one).
 void BossTurnWith(Game g, int mana) { if (g.CurrentPlayer == g.Player2) EndTurn(g); g.Player2.BaseMana = mana - 1; EndTurn(g); }
@@ -160,9 +170,9 @@ Guard("Brimstone", () =>
     var g = Fight("loot_20_brimstone");
     Controller boss = g.Player2, player = g.Player1;
     var golems = boss.BoardZone.Where(m => m.Card.Id == Golem).ToList();
-    Check("A2 after both mulligans four Stone Golems (15/5, 2 Mana, Can't attack) stand on his board; Dispel Ward (5) is never an option", golems.Count == 4 && boss.BoardZone.Count == 4
+    Check("A2 after both mulligans four Stone Golems (15/5, 2 Mana, Can't attack) stand on his board; Dispel Ward (5) is a clickable power the boss uses by rule only", golems.Count == 4 && boss.BoardZone.Count == 4
         && golems.All(m => m.AttackDamage == 15 && m.Health == 5 && m.CantAttack && m.HasDeathrattle) && C(Golem).Cost == 2 && boss.Hero.HeroPower.Cost == 5
-        && boss.Hero.HeroPower.IsPassiveHeroPower && boss.Hero.HeroPower[EncounterRules.PowerActive] == 1, golems.Count + " golems");
+        && RuleCastStarted(g, "LOOTA_BOSS_20p"), golems.Count + " golems");
     BossTurnWith(g, 3);
     Check("A3 below 5 Mana nothing is cast: the Golems cannot attack and the power is not offered", boss.BaseMana == 3 && Casts(boss) == 0 && !AttackOptions(boss) && !Offered(g) && golems.All(m => !m.IsSilenced) && boss.UsedMana == 0);
     Kill(g, golems[0]);
@@ -176,7 +186,8 @@ Guard("Brimstone", () =>
     Kill(g, golems[2]);
     Check("A7 it hits the run hero for 15; a silenced Golem's death leaves the Mana Crystals alone", player.Hero.Health == health - 15 && boss.BaseMana == 5);
     BossTurnWith(g, 6);
-    Check("A8 with every minion silenced already the power is not cast again (the Mana stays)", Casts(boss) == 1 && boss.RemainingMana == 6);
+    Check("A8 with every minion silenced already the power is not cast again (the Mana stays), and the boss's AI does not press it either", Casts(boss) == 1 && boss.RemainingMana == 6
+        && Offered(g) && NoPress(g));
     var fresh = Board(g, boss, Golem);
     var clone = g.Clone();
     BossTurnWith(g, 7);
@@ -190,10 +201,12 @@ Guard("Tad", () =>
     var row = data.Boss("loot_22_tad");
     var plan = RowPlan("loot_22_tad");
     string[] order = { "UNG_085", "NEW1_029", "LOOTA_102", "OG_024", "EX1_250", "EX1_110", "UNG_919", "EX1_298", "EX1_543", "UNG_852" };
-    Check("B1 the row's plan: Tad with Catch and Release at his own 20 Health, no bonus Mana Crystals, and the wiki's ten minions as a ten-card deck (flag listedDeck)",
+    // The 37.0 card data makes Swamp King Dred cost 6 (it was 7), so the wiki's 1-10 curve now has two 6s and no 7.
+    int[] costs = { 1, 2, 3, 4, 5, 6, 6, 8, 9, 10 };
+    Check("B1 the row's plan: Tad with Catch and Release at his own 20 Health, no bonus Mana Crystals, and the wiki's ten minions as a ten-card deck (flag listedDeck; 37.0 costs 1-6, 6, 8-10)",
         plan.BossHero.Id == "LOOTA_BOSS_22h" && plan.BossHeroPowerId == "LOOTA_BOSS_22p" && plan.BossHealth == 20 && row.FixedHealth && plan.BossStartManaBonus == 0
         && plan.BossDeck.Count == 10 && plan.BossDeck.Select(c => c.Id).OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(order.OrderBy(i => i, StringComparer.Ordinal))
-        && order.Select((id, k) => C(id).Cost == k + 1).All(x => x) && row.HasFlag("listedDeck") && row.Tier == "3" && row.Source.Kind == "authentic",
+        && order.Select((id, k) => C(id).Cost == costs[k]).All(x => x) && row.HasFlag("listedDeck") && row.Tier == "3" && row.Source.Kind == "authentic",
         string.Join(",", plan.BossDeck.Select(c => c.Id + ":" + c.Cost)));
     var g = FightRow("loot_22_tad");
     Controller boss = g.Player2, player = g.Player1;
@@ -210,23 +223,27 @@ Guard("Tad", () =>
     Check("B4 Catch and Release at 1 Mana Crystal pulls Emerald Hive Queen from his deck (the wiki's order, not a random minion); once a turn", first && boss.BoardZone.Count == 1
         && boss.BoardZone[0].Card.Id == "UNG_085" && boss.DeckZone.Count == 9 && !Offered(g));
     var pulled = new List<string> { boss.BoardZone[0].Card.Id };
+    var matched = new List<bool> { true };
     for (int turn = 2; turn <= 10; turn++)
     {
         ClearBoard(g, boss);
         boss.Hero.Damage = 0;
         Round(g);
         boss.UsedMana = 0; boss.BaseMana = turn;
-        if (Power(g)) pulled.Add(boss.BoardZone.Last().Card.Id);
+        bool had = boss.DeckZone.Any(c => C(c.Card.Id).Cost == turn);
+        if (Power(g)) { string id = boss.BoardZone.Last().Card.Id; pulled.Add(id); matched.Add(!had || C(id).Cost == turn); }
     }
-    Check("B5 turn by turn the minion whose Cost equals his Mana Crystals: Queen, Millhouse, Starving Crab, Flamewreathed Faceless, Earth Elemental, Cairne, Swamp King Dred, Ragnaros, King Krush, Tyrantus",
-        pulled.SequenceEqual(order) && boss.DeckZone.Count == 0, string.Join(",", pulled));
+    Check("B5 turn by turn the minion whose Cost equals his Mana Crystals (Queen, Millhouse, Starving Crab, Flamewreathed Faceless, Earth Elemental, a 6, ..., Ragnaros, King Krush, Tyrantus); at 7, with no 7 left (37.0 Dred costs 6), a random minion of his deck",
+        pulled.Count == 10 && matched.All(x => x) && pulled.OrderBy(i => i, StringComparer.Ordinal).SequenceEqual(order.OrderBy(i => i, StringComparer.Ordinal)) && boss.DeckZone.Count == 0,
+        string.Join(",", pulled.Select(i => i + ":" + C(i).Cost)));
     ClearBoard(g, boss); boss.Hero.Damage = 0;
     Round(g);
     string b6 = "damage " + boss.Hero.Damage + " fatigue " + boss.Hero.Fatigue + " offered " + Offered(g) + " board " + boss.BoardZone.Count + " deck " + boss.DeckZone.Count;
-    Check("B6 with his deck empty he still neither draws nor fatigues; on this eleventh turn the undamaged Tad has summoned his Sunken Chest, and the power (offered by board room alone) summons nothing more",
+    Check("B6 with his deck empty he still neither draws nor fatigues; on this eleventh turn the undamaged Tad has summoned his Sunken Chest, and the power (offered whatever the deck holds) summons nothing more",
         boss.Hero.Damage == 0 && boss.Hero.Fatigue == 0 && Offered(g) && Count(boss, SunkenChest) == 1 && Power(g) && boss.BoardZone.Count == 1, b6);
     Check("B7 a draw effect does nothing for him either (no card, no Fatigue); the run player draws as ever", Generic.Draw(boss) == null && boss.Hero.Damage == 0 && Generic.Draw(player) != null);
-    // No minion of the matching Cost: a random minion of the deck (the card's text). A full board: not offered.
+    // No minion of the matching Cost: a random minion of the deck (the card's text). A full board: still offered (36393: no
+    // slot requirement), the boss's AI declines it.
     var g2 = FightRow("loot_22_tad");
     Controller boss2 = g2.Player2;
     EndTurn(g2);
@@ -235,7 +252,7 @@ Guard("Tad", () =>
     Check("B8 with no minion of the matching Cost (0 Mana Crystals) a random minion of his deck is pulled", any && boss2.BoardZone.Count == 1 && boss2.DeckZone.Count == 9 && order.Contains(boss2.BoardZone[0].Card.Id));
     Round(g2);
     while (!boss2.BoardZone.IsFull) Board(g2, boss2, Wisp);
-    Check("B9 with a full board the power is not offered", !Offered(g2));
+    Check("B9 with a full board the power is still offered and the boss's AI declines it", Declined(g2));
     // The Sunken Chest: the start of his eleventh turn, undamaged.
     var g3 = FightRow("loot_22_tad");
     Controller boss3 = g3.Player2, player3 = g3.Player1;
@@ -306,8 +323,8 @@ Guard("Vustrasz", () =>
     var chests = boss.BoardZone.Where(m => m.Card.Id == Chest).ToList();
     var mine = Board(g, player, Yeti);
     ToBoss(g);
-    Check("C2 five Master Chests (0/8) stand on his board; with none missing Vindictive Breath (0) is not offered", chests.Count == 5 && chests.All(m => m.AttackDamage == 0 && m.Health == 8)
-        && DungeonRunEncounters.MissingChests(boss) == 0 && !Offered(g) && boss.Hero.HeroPower.Cost == 0 && !boss.Hero.HeroPower.IsPassiveHeroPower);
+    Check("C2 five Master Chests (0/8) stand on his board; with none missing Vindictive Breath (0) is still offered (36393: no live requirement) and the boss's AI declines it", chests.Count == 5 && chests.All(m => m.AttackDamage == 0 && m.Health == 8)
+        && DungeonRunEncounters.MissingChests(boss) == 0 && Declined(g) && boss.Hero.HeroPower.Cost == 0 && !boss.Hero.HeroPower.IsPassiveHeroPower);
     int hand = player.HandZone.Count;
     Kill(g, chests[0]);
     string[] marin = { "LOOT_998h", "LOOT_998j", "LOOT_998k", "LOOT_998l" };
@@ -450,15 +467,15 @@ Guard("Xol", () =>
 Guard("Azari", () =>
 {
     var plan = RowPlan("loot_34_azari");
-    Check("E1 the row's plan: Azari with Devour (0; cast by rule, never an option), a major of act I, the wiki's 30 cards", plan.BossHero.Id == "LOOTA_BOSS_34h" && plan.BossHeroPowerId == "LOOTA_BOSS_34p"
-        && plan.BossHealth == 40 && plan.BossDeck.Count == 30 && data.Boss("loot_34_azari").Source.Kind == "authentic" && DungeonRunCardsGen.PassiveHeroPowers.Contains("LOOTA_BOSS_34p") && C("LOOTA_BOSS_34p").Cost == 0);
+    Check("E1 the row's plan: Azari with Devour (0; cast by rule, never pressed by its AI), a major of act I, the wiki's 30 cards", plan.BossHero.Id == "LOOTA_BOSS_34h" && plan.BossHeroPowerId == "LOOTA_BOSS_34p"
+        && plan.BossHealth == 40 && plan.BossDeck.Count == 30 && data.Boss("loot_34_azari").Source.Kind == "authentic" && DungeonRunEncounters.Find("LOOTA_BOSS_34p").RuleCast && C("LOOTA_BOSS_34p").Cost == 0);
     var g = Fight("loot_34_azari", playerDeck: Croc);
     Controller boss = g.Player2, player = g.Player1;
     var top = new[] { player.DeckZone.TopCard };
     int deck = player.DeckZone.Count, grave = player.GraveyardZone.Count, hand = player.HandZone.Count;
     EndTurn(g);
-    Check("E2 at the start of his turn the top 2 cards of the run player's deck go to the run player's graveyard (face up); the power is not an option", player.DeckZone.Count == deck - 2
-        && player.GraveyardZone.Count == grave + 2 && player.GraveyardZone.Contains(top[0]) && player.HandZone.Count == hand && Casts(boss) == 1 && !Offered(g) && boss.UsedMana == 0,
+    Check("E2 at the start of his turn the top 2 cards of the run player's deck go to the run player's graveyard (face up); the power stays legal (no requirement) and its AI does not press it", player.DeckZone.Count == deck - 2
+        && player.GraveyardZone.Count == grave + 2 && player.GraveyardZone.Contains(top[0]) && player.HandZone.Count == hand && Casts(boss) == 1 && Declined(g) && boss.UsedMana == 0,
         deck + "->" + player.DeckZone.Count);
     var (view, viewBoss, viewPlayer) = FairView(g);
     Check("E3 the boss's fair view: the two burned cards are known in the graveyard, the deck is two shorter there too, and the rest of the deck and the hand stay masked",
@@ -572,7 +589,11 @@ Guard("Max", () =>
     }
     FillHand(g, boss);
     Round(g);
-    Check("G6 over forty crafts every one of the nine ingredients is offered; with a full hand the power is not offered", seen.Count == 9 && boss.HandZone.IsFull && !Offered(g) && !Over(g), seen.Count + " seen");
+    // Retail requires a board slot (36393: REQ_NUM_MINION_SLOTS), not hand room: with a full hand the AI declines it.
+    bool fullHand = boss.HandZone.IsFull && Declined(g);
+    while (!boss.BoardZone.IsFull) Board(g, boss, Yeti);
+    Check("G6 over forty crafts every one of the nine ingredients is offered; with a full hand the power is still offered and the boss's AI declines it; with a full board it is not offered",
+        seen.Count == 9 && fullHand && !Offered(g) && !Over(g), seen.Count + " seen");
 
     // Each ingredient, in potions given directly.
     Game Lab() { var lab = Fight("loot_50_max"); ToBoss(lab); return lab; }
@@ -662,9 +683,9 @@ Guard("Vault", () =>
     var g = FightRow("loot_52_vault");
     Controller boss = g.Player2, player = g.Player1;
     var coffers = boss.BoardZone.ToList();
-    Check("H2 seven Treasure Coffers (0/10, 1 Mana) fill its board; it holds no cards (ten in the deck), and its power (5) is never an option", coffers.Count == 7 && coffers.All(m => m.Card.Id == Coffer && m.AttackDamage == 0 && m.Health == 10)
+    Check("H2 seven Treasure Coffers (0/10, 1 Mana) fill its board; it holds no cards (ten in the deck), and its power (5) is used by rule only, never pressed by its AI", coffers.Count == 7 && coffers.All(m => m.Card.Id == Coffer && m.AttackDamage == 0 && m.Health == 10)
         && C(Coffer).Cost == 1 && boss.HandZone.Count == 0 && boss.DeckZone.Count == 10 && EncounterRules.NeverDraws(boss) && EncounterRules.PlaysNoCards(boss)
-        && boss.Hero.HeroPower.IsPassiveHeroPower && boss.Hero.HeroPower.Cost == 5);
+        && RuleCastStarted(g, "LOOTA_BOSS_52p") && boss.Hero.HeroPower.Cost == 5);
     EndTurn(g);
     Check("H3 its turn: no draw, no Fatigue, and ending the turn is its only option", boss.HandZone.Count == 0 && boss.DeckZone.Count == 10 && boss.Hero.Damage == 0 && boss.Options().Count == 1 && boss.BaseMana == 1);
     var pool = RunHelpers.TreasurePool(g);
@@ -707,10 +728,10 @@ Guard("Vault", () =>
 Guard("Inara", () =>
 {
     var plan = RowPlan("loot_53_inara");
-    Check("I1 the row's plan: Chronomancer Inara with Stolen Time (10; cast by rule, never an option), the wiki's 30 cards (Medivh's Astral Portal, Archmage's Apprentice and Archmage's Insight, 4 Looming Presences)",
+    Check("I1 the row's plan: Chronomancer Inara with Stolen Time (10; cast by rule, never pressed by its AI), the wiki's 30 cards (Medivh's Astral Portal, Archmage's Apprentice and Archmage's Insight, 4 Looming Presences)",
         plan.BossHero.Id == "LOOTA_BOSS_53h" && plan.BossHeroPowerId == "LOOTA_BOSS_53p" && plan.BossDeck.Count == 30 && plan.BossDeck.Count(c => c.Id == "KARA_00_07") == 2
         && plan.BossDeck.Count(c => c.Id == "KARA_00_08") == 2 && plan.BossDeck.Count(c => c.Id == "KARA_00_05") == 2 && plan.BossDeck.Count(c => c.Id == "LOEA_01H") == 4
-        && data.Boss("loot_53_inara").Source.Kind == "authentic" && C("LOOTA_BOSS_53p").Cost == 10 && DungeonRunCardsGen.PassiveHeroPowers.Contains("LOOTA_BOSS_53p"));
+        && data.Boss("loot_53_inara").Source.Kind == "authentic" && C("LOOTA_BOSS_53p").Cost == 10 && DungeonRunEncounters.Find("LOOTA_BOSS_53p").RuleCast);
     var g = Fight("loot_53_inara");
     Controller boss = g.Player2, player = g.Player1;
     BossTurnWith(g, 9);
@@ -761,30 +782,32 @@ Guard("Kay", () =>
     Check("J1 the row's plan: A. F. Kay with Idle (2), the wiki's 30 cards with Bag of Stuffing and Boots of Haste (2 each); the two Fel Reavers the engine does not script are Bittertide Hydras",
         plan.BossHero.Id == "LOOTA_BOSS_54h" && plan.BossHeroPowerId == "LOOTA_BOSS_54p" && plan.BossDeck.Count == 30 && plan.BossDeck.Count(c => c.Id == "LOOTA_823") == 2
         && plan.BossDeck.Count(c => c.Id == "LOOTA_812") == 2 && plan.BossDeck.Count(c => c.Id == "UNG_087") == 4 && row.Source.Kind == "substituted"
-        && row.Source.Substitutions.Count == 2 && row.Source.Substitutions.All(s => s.Listed == "GVG_016" && s.Used == "UNG_087" && s.Reason == "unscripted") && !C("GVG_016").Implemented);
+        && row.Source.Substitutions.Count == 2 && row.Source.Substitutions.All(s => s.Listed == "GVG_016" && s.Used == "UNG_087" && s.Reason == "unscripted") && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C("GVG_016")));
     var g = Fight("loot_54_kay");
     Controller boss = g.Player2, player = g.Player1;
     int hand = boss.HandZone.Count;
     EndTurn(g);
-    Check("J2 the room's rule is on her from the first turn start; she keeps her hand and draws as ever", Rules(boss) == (EncounterRules.RoomEntered | EncounterRules.RoomNoPlay) && !EncounterRules.NeverDraws(boss)
-        && boss.HandZone.Count == hand + 1 && boss.HandZone.Count > 0);
+    // Her idle turns are her AI's (the wiki: "her AI prevents her from playing any of her cards until turn 6"): her room puts no
+    // rule on her, her hand stays legal, and her power's policy declines every play (DungeonRunEncounters.BossWouldUse).
+    Check("J2 her room puts no rule on her from the first turn start (no play lock); she keeps her hand and draws as ever", Rules(boss) == EncounterRules.RoomEntered && !EncounterRules.NeverDraws(boss)
+        && !EncounterRules.PlaysNoCards(boss) && boss.HandZone.Count == hand + 1 && boss.HandZone.Count > 0);
     Mana(boss);
     var given = Board(g, boss, "CS2_124"); // Wolfrider: Charge
     int hp = player.Hero.Health;
-    Check("J3 her first turn with 10 Mana: no card of her hand can be played; Idle (2, clickable) and attacks stay", !PlayOptions(boss) && Offered(g) && AttackOptions(boss) && boss.Hero.HeroPower.Cost == 2
+    Check("J3 her first turn with 10 Mana: her hand cards are legal plays and her AI declines every one; Idle (2, clickable) and attacks stay", PlayOptions(boss) && PlaysNone(boss) && Offered(g) && AttackOptions(boss) && boss.Hero.HeroPower.Cost == 2
         && !boss.Hero.HeroPower.IsPassiveHeroPower);
     g.Process(MinionAttackTask.Any(boss, given, player.Hero));
     int board = boss.BoardZone.Count, cards = boss.HandZone.Count;
     bool idle = Power(g);
     Check("J4 Idle does nothing (2 Mana paid, nothing else changes); a minion given to her attacks", idle && boss.UsedMana == 2 && boss.BoardZone.Count == board && boss.HandZone.Count == cards && player.Hero.Health == hp - 3);
     bool blocked = true;
-    for (int turn = 2; turn <= 5; turn++) { Round(g); blocked &= !PlayOptions(boss) && boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == turn; }
-    Check("J5 through her fifth turn she plays no card", blocked && EncounterRules.PlaysNoCards(boss));
+    for (int turn = 2; turn <= 5; turn++) { Round(g); blocked &= PlaysNone(boss) && boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == turn; }
+    Check("J5 through her fifth turn her AI plays no card (each play stays legal)", blocked && !EncounterRules.PlaysNoCards(boss));
     var clone = g.Clone();
     Round(g);
-    Check("J6 from her sixth turn her hand is playable", boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == 6 && !EncounterRules.PlaysNoCards(boss) && PlayOptions(boss) && Rules(boss) == EncounterRules.RoomEntered);
+    Check("J6 from her sixth turn her AI plays her hand", boss.Hero.HeroPower[GameTag.TAG_SCRIPT_DATA_NUM_1] == 6 && PlayOptions(boss) && !PlaysNone(boss) && Rules(boss) == EncounterRules.RoomEntered);
     Round(clone);
-    Check("J7 a clone taken on her fifth turn frees her on its own sixth", PlayOptions(clone.Player2) && !EncounterRules.PlaysNoCards(clone.Player2));
+    Check("J7 a clone taken on her fifth turn frees her on its own sixth", PlayOptions(clone.Player2) && !PlaysNone(clone.Player2));
 });
 
 // ============================================================ K  King Togwaggle: Magic Candle, Rakanishu
@@ -822,7 +845,7 @@ Guard("Togwaggle", () =>
     Check("K4 at the start of his turn he casts Rakanishu (4 damage to a random enemy) now and then: about one turn in four", turns == 240 && rakanishu >= 40 && rakanishu <= 80, rakanishu + " of " + turns);
     FillHand(g, boss);
     Round(g);
-    Check("K5 with a full hand the power is not offered", boss.HandZone.IsFull && !Offered(g));
+    Check("K5 with a full hand the power is still offered (36393: no requirement) and the boss's AI declines it", boss.HandZone.IsFull && Declined(g));
     var g2 = Fight("loot_99_togwaggle");
     ToBoss(g2);
     var bystander = Board(g2, g2.Player2, Yeti);
@@ -1019,13 +1042,14 @@ Guard("Rows", () =>
     {
         var b = data.Boss(r.id);
         var plan = RowPlan(r.id);
+        // The row flag passive marks a passive power or one the boss uses by rule (D-4: a clickable power, not in the passive registry).
         bool passive = r.flags.Contains("passive");
         Check("M3 " + r.id + ": a Dungeon Run row of tier " + r.tier + " whose plan is the row's (hero, power, a " + r.deck + "-card " + r.kind + " deck"
             + (r.health > 0 ? ", its own " + r.health + " Health" : ", the act curve's Health" + (r.offset > 0 ? " plus " + r.offset : "")) + "), flags [" + string.Join(",", r.flags) + "]",
             b.Provenance == "LOOT" && b.Tier == r.tier && b.HeroCard == r.hero && b.Power == r.power && b.Source.Kind == r.kind && b.Flags.OrderBy(f => f).SequenceEqual(r.flags.OrderBy(f => f))
             && plan.EncounterId == r.id && plan.EncounterDeck && plan.BossHero.Id == r.hero && plan.BossHeroPowerId == r.power && plan.BossDeck.Count == r.deck && data.BossDecks[b.Deck].Count == r.deck
             && b.HealthOffset == r.offset && (r.health > 0 ? b.FixedHealth && b.Health == r.health && plan.BossHealth == r.health : !b.FixedHealth && b.Health == null && plan.BossHealth == 30 + r.offset)
-            && C(r.hero).Type == CardType.HERO && C(r.power).Type == CardType.HERO_POWER && DungeonRunEncounters.PassivePowers.Contains(r.power) == passive
+            && C(r.hero).Type == CardType.HERO && C(r.power).Type == CardType.HERO_POWER && (DungeonRunEncounters.PassivePowers.Contains(r.power) || DungeonRunEncounters.Find(r.power).RuleCast) == passive
             && data.Schedules.Member(b, DungeonRunEncounterData.PoolOf(b.Tier)) && b.Source.Url.StartsWith("https://hearthstone.wiki.gg/wiki/") && !b.BossGeneratedSecrets,
             b.Source.Kind + " health " + plan.BossHealth + " flags " + string.Join(",", b.Flags));
     }
@@ -1048,8 +1072,10 @@ Guard("Rows", () =>
                 : DungeonRunAdmission.GeneratedRejects(true).Contains(id) && DungeonRunAdmission.GeneratedRejects(false).Contains(id)));
     }).ToList();
     Check("M5 each has its own admission row: the eleven powers a boss's only, the boss cards a boss's and (held by the run player) the run player's; none is ever generated", wrongScope.Count == 0, string.Join(",", wrongScope));
-    Check("M6 the five rule-cast and passive powers are in the passive registry (never offered); Catch and Release, Idle and Magic Candle are clickable powers whose trigger is started at match start",
-        new[] { "LOOTA_BOSS_20p", "LOOTA_BOSS_26p8", "LOOTA_BOSS_34p", "LOOTA_BOSS_52p", "LOOTA_BOSS_53p" }.All(id => DungeonRunCardsGen.PassiveHeroPowers.Contains(id) && DungeonRunEncounters.NeedsActivation(id))
+    Check("M6 Beam Me Up! is in the passive registry; the four rule-cast powers are clickable powers the boss uses by rule only, started at match start; Catch and Release, Idle and Magic Candle are clickable powers whose trigger is started at match start",
+        DungeonRunCardsGen.PassiveHeroPowers.Contains("LOOTA_BOSS_26p8") && DungeonRunEncounters.NeedsActivation("LOOTA_BOSS_26p8")
+        && new[] { "LOOTA_BOSS_20p", "LOOTA_BOSS_34p", "LOOTA_BOSS_52p", "LOOTA_BOSS_53p" }.All(id => !DungeonRunCardsGen.PassiveHeroPowers.Contains(id) && DungeonRunEncounters.NeedsActivation(id)
+            && DungeonRunEncounters.Find(id).RuleCast && DungeonRunEncounters.Find(id).Kind == EncounterCardKind.Power)
         && new[] { "LOOTA_BOSS_22p", "LOOTA_BOSS_54p", "LOOTA_BOSS_99p" }.All(id => !DungeonRunCardsGen.PassiveHeroPowers.Contains(id) && DungeonRunEncounters.NeedsActivation(id))
         && new[] { "LOOTA_BOSS_25p", "LOOTA_BOSS_49p", "LOOTA_BOSS_50p" }.All(id => !DungeonRunCardsGen.PassiveHeroPowers.Contains(id) && !DungeonRunEncounters.NeedsActivation(id)));
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
