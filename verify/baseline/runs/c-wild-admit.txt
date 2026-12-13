@@ -3,20 +3,20 @@ PASS A1 every Wild row names an engine card once, with a reason and a lift
 PASS A2 a Wild-ruleset classification reads the Wild row
 PASS A3 the legacy and catalog-run classifications never read a Wild row
 INFO cards in both tables (the main row stays for the legacy and catalog runs): OG_254,JAIL_035,JAIL_328,TLC_100,JAIL_380,EDR_000,JAIL_384,JAIL_860,JAIL_397
-INFO Wild catalog refused rows 18: admission:wild-deck-size=4 admission:wild-deckbuilding=4 admission:wild-hidden-choice=7 admission:wild-run-rule-conflict=2 validator:first-player=1
+INFO Wild catalog refused rows 15: admission:wild-deck-size=3 admission:wild-deckbuilding=2 admission:wild-hidden-choice=7 admission:wild-run-rule-conflict=2 validator:first-player=1
 PASS A4 the Wild catalog refuses only by a named Wild refusal (or the first-player validator)  (admission:wild-deck-size,admission:wild-deckbuilding,admission:wild-hidden-choice,admission:wild-run-rule-conflict,validator:first-player)
 PASS A5 each refused card is a refused Wild row (JAIL_504 is the validator's)
-INFO refused DRUID: 1 class + 7 neutral
-INFO refused HUNTER: 1 class + 7 neutral
-INFO refused MAGE: 1 class + 7 neutral
-INFO refused PALADIN: 1 class + 7 neutral
-INFO refused PRIEST: 1 class + 7 neutral
-INFO refused ROGUE: 3 class + 7 neutral
-INFO refused SHAMAN: 0 class + 7 neutral
-INFO refused WARLOCK: 2 class + 7 neutral
-INFO refused WARRIOR: 0 class + 7 neutral
-INFO refused DEATHKNIGHT: 0 class + 7 neutral
-INFO refused DEMONHUNTER: 1 class + 7 neutral
+INFO refused DRUID: 1 class + 4 neutral
+INFO refused HUNTER: 1 class + 4 neutral
+INFO refused MAGE: 1 class + 4 neutral
+INFO refused PALADIN: 1 class + 4 neutral
+INFO refused PRIEST: 1 class + 4 neutral
+INFO refused ROGUE: 3 class + 4 neutral
+INFO refused SHAMAN: 0 class + 4 neutral
+INFO refused WARLOCK: 2 class + 4 neutral
+INFO refused WARRIOR: 0 class + 4 neutral
+INFO refused DEATHKNIGHT: 0 class + 4 neutral
+INFO refused DEMONHUNTER: 1 class + 4 neutral
 INFO S Baku all odd: run power CS2_034 -> AT_132_MAGE; deck GIL_826,AT_001,AT_002,AT_004,AT_005,AT_007,AT_032,AT_035,AT_082,AT_090
 PASS S1 Baku the Mooneater, an all-odd run deck upgrades the run's power at the start
 INFO S Baku control (one even card): run power CS2_034 -> CS2_034; deck GIL_826,AT_001,AT_002,AT_004,AT_005,AT_007,AT_032,AT_035,AT_082,AT_003
@@ -27,8 +27,8 @@ INFO S Genn control (one odd card): hero power cost 2; deck GIL_692,AT_017,AT_05
 PASS S2 Genn Greymane, a run deck with one odd card keeps the cost
 PASS S3 a Questline in the run deck is in the opening hand  (SW_450,KAR_092,UNG_020)
 PASS S4 the Questline is cast into the Secret zone (a Questline is not the Quest slot's)  (cast True secret zone SW_450)
-INFO S Malchezaar added WW_337,OG_338,DMF_002,SCH_428,BT_737 (the control game added ULDA_801t)
-PASS S5 Prince Malchezaar adds five legendary minions to the run deck at the start  (WW_337,OG_338,DMF_002,SCH_428,BT_737)
+INFO S Malchezaar added TTN_751,OG_338,SCH_428,SCH_162,BT_735 (the control game added ULDA_801t)
+PASS S5 Prince Malchezaar adds five legendary minions to the run deck at the start  (TTN_751,OG_338,SCH_428,SCH_162,BT_735)
 PASS S6 C'Thun, the Shattered breaks into four pieces in the run deck at the start  (pieces 4 whole False)
 PASS S7 Shenanigans turns the opponent's second draw into a Bananas its owner can play  (cast True drew CS2_203 banana Player2)
 INFO DK Wild starters' runes: wild_deathknight_blood=3B0F0U wild_deathknight_unholy=0B0F3U wild_deathknight_frost=0B2F0U
@@ -87,7 +87,7 @@ INFO game 23 pass 1 MAGE seed 20022 cards REV_513,REV_515,REV_516,RLK_803,SW_065
 PASS G1 game 23 (MAGE: REV_513,REV_515,REV_516,RLK_803,SW_065): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 24 pass 1 MAGE seed 20023 cards SW_450,TIME_860,TLC_364,TOY_037,TOY_371 result turn-cap played SW_450,TIME_860,TLC_364,TOY_037,TOY_371
 PASS G1 game 24 (MAGE: SW_450,TIME_860,TLC_364,TOY_037,TOY_371): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 25 pass 1 MAGE seed 20024 cards TOY_372,TOY_374,WON_040,WW_422,WW_430 result turn-cap played TOY_372,TOY_374,WON_040,WW_430
+INFO game 25 pass 1 MAGE seed 20024 cards TOY_372,TOY_374,WON_040,WW_422,WW_430 result turn-cap played TOY_372,TOY_374,WON_040,WW_422,WW_430
 PASS G1 game 25 (MAGE: TOY_372,TOY_374,WON_040,WW_422,WW_430): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 26 pass 1 MAGE seed 20025 cards WW_432 result turn-cap played WW_432
 PASS G1 game 26 (MAGE: WW_432): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
@@ -95,8 +95,8 @@ INFO game 27 pass 1 PALADIN seed 20026 cards BAR_430,BAR_550,BAR_875,BAR_876,BAR
 PASS G1 game 27 (PALADIN: BAR_430,BAR_550,BAR_875,BAR_876,BAR_879): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 28 pass 1 PALADIN seed 20027 cards CS3_016,DMF_236,DMF_241,EDR_251,EDR_256 result turn-cap played CS3_016,DMF_236,DMF_241,EDR_251,EDR_256
 PASS G1 game 28 (PALADIN: CS3_016,DMF_236,DMF_241,EDR_251,EDR_256): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 29 pass 1 PALADIN seed 20028 cards EDR_873,JAIL_035,JAIL_328,KAR_096,MAW_017 result turn-cap played EDR_873,JAIL_035,JAIL_328,MAW_017
-PASS G1 game 29 (PALADIN: EDR_873,JAIL_035,JAIL_328,KAR_096,MAW_017): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 29 pass 1 PALADIN seed 20028 cards EDR_873,JAIL_035,JAIL_328,KAR_096,MAW_017 result player played EDR_873
+PASS G1 game 29 (PALADIN: EDR_873,JAIL_035,JAIL_328,KAR_096,MAW_017): 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game 30 pass 1 PALADIN seed 20029 cards NX2_023,REV_951,SW_049,SW_078,SW_313 result turn-cap played SW_049,SW_078,SW_313
 PASS G1 game 30 (PALADIN: NX2_023,REV_951,SW_049,SW_078,SW_313): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 31 pass 1 PALADIN seed 20030 cards WC_033,WW_337 result turn-cap played WC_033,WW_337
@@ -139,22 +139,22 @@ INFO game 49 pass 2 DEATHKNIGHT seed 21048 cards ICC_851 result turn-cap played 
 PASS G1 game 49 (DEATHKNIGHT: ICC_851): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 50 pass 2 HUNTER seed 21049 cards AV_226,WON_028 result turn-cap played AV_226,WON_028
 PASS G1 game 50 (HUNTER: AV_226,WON_028): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 51 pass 2 MAGE seed 21050 cards DMF_105,JAIL_315,WW_422 result turn-cap played DMF_105,JAIL_315
-PASS G1 game 51 (MAGE: DMF_105,JAIL_315,WW_422): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 52 pass 2 PALADIN seed 21051 cards BAR_550,KAR_096,NX2_023,REV_951 result turn-cap played BAR_550,NX2_023,REV_951
-PASS G1 game 52 (PALADIN: BAR_550,KAR_096,NX2_023,REV_951): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 53 pass 2 ROGUE seed 21052 cards BAR_890,REV_825 result turn-cap played BAR_890,REV_825
-PASS G1 game 53 (ROGUE: BAR_890,REV_825): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 54 pass 2 SHAMAN seed 21053 cards WW_010 result turn-cap played WW_010
-PASS G1 game 54 (SHAMAN: WW_010): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 55 pass 2 WARLOCK seed 21054 cards BAR_916,GDB_128,SCH_517 result turn-cap played GDB_128,SCH_517
-PASS G1 game 55 (WARLOCK: BAR_916,GDB_128,SCH_517): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 56 pass 2 WARRIOR seed 21055 cards CS3_035,GIL_826 result turn-cap played CS3_035,GIL_826
-PASS G1 game 56 (WARRIOR: CS3_035,GIL_826): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 57 pass 3 MAGE seed 22056 cards WW_422 result turn-cap played WW_422
-PASS G1 game 57 (MAGE: WW_422): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 58 pass 3 PALADIN seed 22057 cards KAR_096 result turn-cap played KAR_096
-PASS G1 game 58 (PALADIN: KAR_096): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 51 pass 2 MAGE seed 21050 cards DMF_105,JAIL_315 result turn-cap played DMF_105,JAIL_315
+PASS G1 game 51 (MAGE: DMF_105,JAIL_315): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 52 pass 2 PALADIN seed 21051 cards BAR_550,JAIL_035,JAIL_328,KAR_096,MAW_017 result player played BAR_550,JAIL_328,KAR_096
+PASS G1 game 52 (PALADIN: BAR_550,JAIL_035,JAIL_328,KAR_096,MAW_017): 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game 53 pass 2 PALADIN seed 21052 cards NX2_023,REV_951 result turn-cap played NX2_023,REV_951
+PASS G1 game 53 (PALADIN: NX2_023,REV_951): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 54 pass 2 ROGUE seed 21053 cards BAR_890,REV_825 result turn-cap played BAR_890,REV_825
+PASS G1 game 54 (ROGUE: BAR_890,REV_825): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 55 pass 2 SHAMAN seed 21054 cards WW_010 result turn-cap played WW_010
+PASS G1 game 55 (SHAMAN: WW_010): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 56 pass 2 WARLOCK seed 21055 cards BAR_916,GDB_128,SCH_517 result turn-cap played GDB_128,SCH_517
+PASS G1 game 56 (WARLOCK: BAR_916,GDB_128,SCH_517): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 57 pass 2 WARRIOR seed 21056 cards CS3_035,GIL_826 result turn-cap played CS3_035,GIL_826
+PASS G1 game 57 (WARRIOR: CS3_035,GIL_826): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 58 pass 3 PALADIN seed 22057 cards JAIL_035,MAW_017 result turn-cap played JAIL_035,MAW_017
+PASS G1 game 58 (PALADIN: JAIL_035,MAW_017): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 59 pass 3 WARLOCK seed 22058 cards BAR_916 result boss played BAR_916
 PASS G1 game 59 (WARLOCK: BAR_916): 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 INFO games 59, cards 216, played 216, drawn 216; not played: none

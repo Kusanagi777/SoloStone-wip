@@ -277,7 +277,10 @@ Guard("RU2", () =>
         var bytes = File.ReadAllBytes(Path.Combine(VerifyPaths.Data, f)).Where(b => b != (byte)'\r').ToArray();
         return string.Concat(System.Security.Cryptography.SHA256.HashData(bytes).Select(b => b.ToString("x2")));
     }
-    var files = Directory.GetFiles(Path.Combine(VerifyPaths.Data, "dungeon-run"), "*.json").Select(f => "dungeon-run/" + Path.GetFileName(f))
+    // Files the combined Wild run added later (2026-12-13) are new data, not changes to the branch base's files.
+    var wildAdded = new HashSet<string>(StringComparer.Ordinal) { "dungeon-run/catalog-wild-v1.json", "dungeon-run/content-wild-v1.json", "dungeon-run/decks-wild-v1.json",
+        "dungeon-run/meta-recipes-v1.json", "dungeon-run/retail-unlocks-v1.json", "dungeon-run/rewards-v1.json", "dungeon-run/wild-exclusions-v1.json" };
+    var files = Directory.GetFiles(Path.Combine(VerifyPaths.Data, "dungeon-run"), "*.json").Select(f => "dungeon-run/" + Path.GetFileName(f)).Where(f => !wildAdded.Contains(f))
         .Concat(new[] { "retail-adventures/loot-v1.json", "retail-adventures/gil-v1.json", "retail-adventures/trl-v1.json", "retail-adventures/dal-v1.json" })
         .OrderBy(f => f, StringComparer.Ordinal).ToList();
     var changed = files.Where(f => !baseHashes.TryGetValue(f, out var want) || Sha(f) != want).ToList();

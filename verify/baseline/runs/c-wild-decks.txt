@@ -153,7 +153,7 @@ INFO recipe meta_druid_token "Token Druid" 30 cards deck wild_druid_token outsid
 INFO recipe meta_druid_malygos "Malygos Druid" 30 cards deck wild_druid_malygos outside 0
 INFO recipe meta_hunter_face "Face Hunter" 30 cards deck wild_hunter_face outside 0
 INFO recipe meta_hunter_midrange "Midrange Hunter" 30 cards deck wild_hunter_midrange outside 0
-INFO recipe meta_hunter_reno "Reno Hunter" 30 cards deck wild_hunter_reno outside 1 ULD_156=wave-gate
+INFO recipe meta_hunter_reno "Reno Hunter" 30 cards deck wild_hunter_reno outside 2 ULD_156=wave-gate,ETC_080=excluded
 INFO recipe meta_mage_secret "Secret Mage" 30 cards deck wild_mage_secret outside 0
 INFO recipe meta_mage_reno "Reno Mage" 30 cards deck wild_mage_reno outside 2 ULD_238=wave-gate,DRG_071=wave-gate
 INFO recipe meta_mage_freeze "Freeze Mage" 30 cards deck none outside 0
@@ -253,7 +253,7 @@ INFO game wild_druid_token seed 9811 boss loot_09_frostfur result player turns 1
 PASS G1 wild_druid_token game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_druid_malygos seed 9820 boss loot_09_frostfur result boss turns 14
 PASS G1 wild_druid_malygos game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_druid_malygos seed 9821 boss ulda_56_frog result boss turns 14
+INFO game wild_druid_malygos seed 9821 boss ulda_56_frog result boss turns 16
 PASS G1 wild_druid_malygos game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 INFO game wild_hunter_face seed 9830 boss ulda_56_frog result player turns 9
 PASS G1 wild_hunter_face game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
@@ -355,7 +355,7 @@ INFO game wild_deathknight_blood seed 10070 boss ulda_56_frog result player turn
 PASS G1 wild_deathknight_blood game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_blood seed 10071 boss dala_01_chomper result boss turns 16
 PASS G1 wild_deathknight_blood game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 12
+INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 9
 PASS G1 wild_deathknight_unholy game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_unholy seed 10081 boss mire_brute result player turns 7
 PASS G1 wild_deathknight_unholy game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
