@@ -404,7 +404,7 @@ internal static class DungeonRunTavernNode
                 IEnumerable<DungeonRunBundle> entries;
                 if (state.IsCatalogRun)
                 {
-                    bool secretHolds = DungeonRunAdmission.MechanicHolds(run.Data, classes, "secret");
+                    bool secretHolds = DungeonRunAdmission.MechanicHolds(run.Data, classes, "secret", state.Ruleset);
                     entries = run.Data.BundlesFor(state.Ruleset).Where(b => b.EligibleFor(classes, m => m == "secret" && secretHolds));
                 }
                 else entries = run.Data.LegacyBundles.Where(b => b.OfferedTo(run.RunClass(state).Id));

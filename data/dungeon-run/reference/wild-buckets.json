@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "about": "Rules for the Wild catalog's rule-built buckets: tools/dungeon-run-catalog writes data/dungeon-run/catalog-wild-v1.json from them (combined Wild run design D3; docs/design/dungeon-run-catalog.md, section Wild catalog). A rule matches a card when one of its 'match' clauses does: any criterion the clause names holds (tags, refTags, races, schools, types, rarities, cards, text: regular expressions over the card text as the admission reads it, used only where no tag exists) and every filter holds (minCost, maxCost, onlyTypes, notTags). Each class gets an entry per rule from its own cards; 'mixNeutral' adds the matching neutral cards to a class entry that holds a class card; neutral cards get 'Neutral' entries offered to every class ('scope' narrows a rule to class or neutral). An entry under sizes.min joins its 'broader' rule (mergeOnly rules only collect), else the fallback; one over sizes.split splits by cost band, then by release year (eras). weights: catalog-v1.json entries x legacy, neutral entries neutral, each class's entries the weight that brings the class's legacy share of offer weight to legacyShare. tagAliases name the keyword tags the engine enum leaves numeric.",
+  "about": "Rules for the Wild catalog's rule-built buckets: tools/dungeon-run-catalog writes data/dungeon-run/catalog-wild-v1.json from them (combined Wild run design D3; docs/design/dungeon-run-catalog.md, section Wild catalog). A rule matches a card when one of its 'match' clauses does: any criterion the clause names holds (tags, refTags, races, schools, types, rarities, cards, text: regular expressions over the card text as the admission reads it, used only where no tag exists) and every filter holds (minCost, maxCost, onlyTypes, notTags). Each class gets an entry per rule from its own cards; 'mixNeutral' adds the matching neutral cards to a class entry that holds a class card; neutral cards get 'Neutral' entries offered to every class ('scope' narrows a rule to class or neutral). An entry under sizes.min (or the rule's own 'min', at least 3) joins its 'broader' rule (mergeOnly rules only collect), else the fallback; a Death Knight rune-cost card matches only a clause naming its rune signature in 'runes' (B, F, U and their mixes: the Wild draft offers it while the deck's runes stay legal); one over sizes.split splits by cost band, then by release year (eras). weights: catalog-v1.json entries x legacy, neutral entries neutral, each class's entries the weight that brings the class's legacy share of offer weight to legacyShare. tagAliases name the keyword tags the engine enum leaves numeric.",
   "sizes": {"min": 6, "split": 60, "maxLabel": 26},
   "weights": {"legacy": 3, "neutral": 1, "legacyShare": 0.3},
   "bands": [
@@ -23,13 +23,14 @@
     {"year": 2025, "fromSet": 1945, "toSet": 1979},
     {"year": 2026, "fromSet": 1980, "toSet": 99999}
   ],
-  "tagAliases": {"SPELLBURST": 1427, "FRENZY": 1637, "CORRUPT": 1524, "INFUSE": 2456, "MANATHIRST": 2498, "DREDGE": 2332, "EXCAVATE": 3114, "FORGE": 2785, "FORGED": 3074, "QUICKDRAW": 2905, "COLOSSAL": 2247, "MAGNETIC": 2787, "DORMANT_KEYWORD": 1652, "HONORABLE_KILL": 1920, "FINALE": 2820, "OVERHEAL": 2821, "MINIATURIZE": 3318, "TITAN": 2772, "KINDRED": 4028, "STARSHIP_PIECE": 3568, "HERALD": 4309, "IMBUE_KEYWORD": 3692, "ELUSIVE": 1211},
+  "tagAliases": {"SPELLBURST": 1427, "FRENZY": 1637, "CORRUPT": 1524, "INFUSE": 2456, "MANATHIRST": 2498, "DREDGE": 2332, "EXCAVATE": 3114, "FORGE": 2785, "FORGED": 3074, "QUICKDRAW": 2905, "COLOSSAL": 2247, "MAGNETIC": 2787, "DORMANT_KEYWORD": 1652, "HONORABLE_KILL": 1920, "FINALE": 2820, "OVERHEAL": 2821, "MINIATURIZE": 3318, "TITAN": 2772, "KINDRED": 4028, "STARSHIP_PIECE": 3568, "HERALD": 4309, "IMBUE_KEYWORD": 3692, "ELUSIVE": 1211, "QUESTLINE": 1725},
   "fallback": {"id": "staples", "label": "Staples", "themes": ["minions"]},
   "rules": [
     {"id": "highlander", "label": "Highlander", "themes": ["legendary", "discover"], "distinct": true, "mixNeutral": true, "broader": "discover", "match": [{"text": ["no duplicates"], "cards": ["LOE_011", "CFM_621", "ULD_003", "LOE_076", "LOE_079", "LOE_077", "TSC_908", "UNG_851"]}]},
+    {"id": "odd-even", "label": "Odd & Even", "themes": ["odd-even", "legendary"], "mixNeutral": true, "min": 3, "broader": "mechanics", "match": [{"text": ["only odd- ?cost", "only even- ?cost"]}]},
     {"id": "jade", "label": "Jade Golems", "themes": ["jade", "swarm"], "mixNeutral": true, "broader": "tokens", "match": [{"text": ["jade golem"], "refTags": ["JADE_GOLEM"]}]},
     {"id": "cthun", "label": "C'Thun", "themes": ["big", "battlecry"], "mixNeutral": true, "broader": "battlecry", "match": [{"text": ["c'thun"]}]},
-    {"id": "quests", "label": "Quests", "themes": ["quest"], "mixNeutral": true, "broader": "mechanics", "match": [{"tags": ["QUEST", "SIDEQUEST"], "text": ["\\bquests?\\b"]}]},
+    {"id": "quests", "label": "Quests", "themes": ["quest"], "mixNeutral": true, "broader": "mechanics", "match": [{"tags": ["QUEST", "SIDEQUEST", "QUESTLINE"], "text": ["\\bquests?\\b"]}]},
     {"id": "discard", "label": "Discard", "themes": ["discard"], "broader": "card-draw", "match": [{"text": ["\\bdiscard"]}]},
     {"id": "big-spells", "label": "Big Spells", "themes": ["big", "spells"], "mixNeutral": true, "broader": "spells", "match": [{"types": ["SPELL"], "minCost": 7}, {"text": ["\\(5\\) or more"]}]},
     {"id": "elemental-chain", "label": "Elemental Chain", "themes": ["elemental"], "mixNeutral": true, "broader": "elemental", "match": [{"text": ["played an elemental", "elemental last turn", "next elemental", "turn in a row you've played an elemental"]}]},
@@ -53,6 +54,11 @@
     {"id": "poisonous", "label": "Poisonous", "themes": ["minions"], "broader": "minion-keywords", "match": [{"tags": ["POISONOUS"], "refTags": ["POISONOUS"]}]},
     {"id": "spell-damage", "label": "Spell Damage", "themes": ["spell-damage", "spells"], "broader": "spells", "match": [{"tags": ["SPELLPOWER"], "refTags": ["SPELLPOWER"], "text": ["spell damage"]}]},
     {"id": "secrets", "label": "Secrets", "themes": ["secret"], "broader": "spells", "match": [{"tags": ["SECRET"], "refTags": ["SECRET"]}]},
+    {"id": "runes-blood", "label": "Blood Runes", "themes": ["blood", "runes"], "scope": "class", "match": [{"runes": ["B"]}]},
+    {"id": "runes-frost", "label": "Frost Runes", "themes": ["frost", "runes"], "scope": "class", "match": [{"runes": ["F"]}]},
+    {"id": "runes-unholy", "label": "Unholy Runes", "themes": ["unholy", "runes"], "scope": "class", "match": [{"runes": ["U"]}]},
+    {"id": "runes-blood-unholy", "label": "Blood & Unholy Runes", "themes": ["blood", "unholy", "runes"], "scope": "class", "match": [{"runes": ["BU"]}]},
+    {"id": "runes-mixed", "label": "Rune Mixes", "themes": ["runes"], "scope": "class", "match": [{"runes": ["BF", "FU", "BFU"]}]},
     {"id": "combo", "label": "Combo", "themes": ["combo"], "broader": "mechanics", "match": [{"tags": ["COMBO"], "refTags": ["COMBO"]}]},
     {"id": "overload", "label": "Overload", "themes": ["overload"], "broader": "mechanics", "match": [{"tags": ["OVERLOAD"], "refTags": ["OVERLOAD"]}]},
     {"id": "outcast", "label": "Outcast", "themes": ["outcast"], "broader": "mechanics", "match": [{"tags": ["OUTCAST"], "refTags": ["OUTCAST"]}]},

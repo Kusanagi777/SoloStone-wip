@@ -900,7 +900,8 @@ internal static class NativeDungeonRunUI
                 }
                 else
                 {
-                    var bundle = rules.Data.Bundles.FirstOrDefault(b => b.Id == id);
+                    // A draft with no stored offer (a legacy bundle draft): the bundle of the run's own catalog (DungeonRunData.BundlesFor).
+                    var bundle = rules.Data.BundlesFor(state.Ruleset).FirstOrDefault(b => b.Id == id);
                     label = NativeDungeonRunText.ThemeName(bundle?.Theme);
                     line = NativeDungeonRunText.BundleLine(label, (bundle?.Cards ?? new List<string>()).Select(CardName));
                 }

@@ -2,8 +2,9 @@
 // It carries every catalog-v1.json entry (same id and members; weight scaled by the rule file's legacy knob) and new pool entries
 // built from the rules of data/dungeon-run/reference/wild-buckets.json over the combined universe (DungeonRunUniverse: the engine's
 // CombinedUniverse plus the legacy pool). A card is a candidate only when the run layer's own predicate admits it for a Wild run
-// (DungeonRunAdmission.Classify and DungeonRunValidator.PoolCardReason with the universe, catalog lifts) and it carries no rune
-// cost; every refused card is written with its reason. The run fails (exit 2) when a card a class can play and the admission admits
+// (DungeonRunAdmission.Classify with its Wild rows and DungeonRunValidator.PoolCardReason with the universe, catalog lifts); a rune-cost
+// card is a Death Knight's only and goes to the rune buckets alone (a clause's "runes"; the draft keeps the deck's runes legal at offer
+// time, DungeonRunRuneFit); every refused card is written with its reason. The run fails (exit 2) when a card a class can play and the admission admits
 // is in no offerable Wild entry of that class (the coverage check), or when the loaded catalog does not validate.
 using System;
 using System.Collections.Generic;
@@ -19,9 +20,14 @@ using EngineCard = SabberStoneCore.Model.Card;
 
 namespace DungeonRunCatalogTool
 {
-    /// <summary>One clause of a rule's "match": any criterion present holds (none present: every card), and every filter holds.</summary>
+    /// <summary>
+    /// One clause of a rule's "match": any criterion present holds (none present: every card), and every filter holds. A Death Knight
+    /// rune-cost card matches a clause naming its rune signature in "runes" ("B", "F", "U", "BF", "BU", "FU", "BFU": the rune types it
+    /// needs) and no other clause; a clause naming runes matches nothing else.
+    /// </summary>
     internal sealed class WildClause
     {
+        public HashSet<string> Runes;
         public HashSet<GameTag> Tags, RefTags, NotTags;
         public HashSet<Race> Races;
         public HashSet<int> Schools, Identities;
@@ -30,8 +36,14 @@ namespace DungeonRunCatalogTool
         public List<Regex> Text;
         public int? MinCost, MaxCost;
 
+        /// <summary>The rune types <paramref name="c"/> needs, "" for none ("B", "F", "U" in that order).</summary>
+        public static string RuneSignature(EngineCard c) =>
+            (c[GameTag.COST_BLOOD] > 0 ? "B" : "") + (c[GameTag.COST_FROST] > 0 ? "F" : "") + (c[GameTag.COST_UNHOLY] > 0 ? "U" : "");
+
         public bool Matches(EngineCard c, string text)
         {
+            string runes = RuneSignature(c);
+            if ((Runes != null) != (runes.Length > 0) || Runes != null && !Runes.Contains(runes)) return false;
             bool any = Tags != null || RefTags != null || Races != null || Schools != null || Identities != null || Types != null || Rarities != null || Text != null;
             bool hit = Tags != null && Tags.Any(t => c[t] != 0)
                 || RefTags != null && RefTags.Any(t => c.RefTags.TryGetValue(t, out int v) && v != 0)
@@ -56,6 +68,8 @@ namespace DungeonRunCatalogTool
         public string Id, Label, Broader, Scope = "both";
         public List<string> Themes = new List<string>();
         public bool MixNeutral, Distinct, MergeOnly;
+        /// <summary>The fewest cards of an entry of its own (sizes.min unless the rule's "min" is smaller: a build-around such as Odd &amp; Even).</summary>
+        public int? Min;
         public List<WildClause> Match = new List<WildClause>();
         public bool Matches(EngineCard c, string text) => Match.Any(m => m.Matches(c, text));
         public bool For(string owner) => owner == WildCatalogStep.Neutral ? Scope != "class" : Scope != "neutral";
@@ -126,7 +140,9 @@ namespace DungeonRunCatalogTool
                     MixNeutral = r.TryGetProperty("mixNeutral", out var mx) && mx.GetBoolean(),
                     Distinct = r.TryGetProperty("distinct", out var ds) && ds.GetBoolean(),
                     MergeOnly = r.TryGetProperty("mergeOnly", out var mo) && mo.GetBoolean(),
+                    Min = r.TryGetProperty("min", out var rmin) ? rmin.GetInt32() : (int?)null,
                 };
+                if (rule.Min is int ruleMin && (ruleMin < 3 || ruleMin > min)) throw new InvalidDataException($"wild-buckets.json: rule {rule.Id} has min {ruleMin}, expected 3 to sizes.min");
                 if (rule.Themes.Count == 0) throw new InvalidDataException($"wild-buckets.json: rule {rule.Id} has no themes");
                 if (rule.Scope != "both" && rule.Scope != "class" && rule.Scope != "neutral") throw new InvalidDataException($"wild-buckets.json: rule {rule.Id} has scope {rule.Scope}");
                 if (r.TryGetProperty("match", out var match))
@@ -134,6 +150,8 @@ namespace DungeonRunCatalogTool
                     {
                         var clause = new WildClause
                         {
+                            Runes = Set(c, "runes", n => new[] { "B", "F", "U", "BF", "BU", "FU", "BFU" }.Contains(n) ? n
+                                : throw new InvalidDataException($"wild-buckets.json: rule {rule.Id} names unknown rune signature {n}")),
                             Tags = Set(c, "tags", Tag), RefTags = Set(c, "refTags", Tag), NotTags = Set(c, "notTags", Tag),
                             Races = Set(c, "races", n => Enum<Race>(n, "race")), Types = Set(c, "types", n => Enum<CardType>(n, "type")),
                             OnlyTypes = Set(c, "onlyTypes", n => Enum<CardType>(n, "type")), Rarities = Set(c, "rarities", n => Enum<Rarity>(n, "rarity")),
@@ -278,7 +296,7 @@ namespace DungeonRunCatalogTool
             {
                 var cards = acc[rule.Id];
                 if (cards.Count == 0) continue;
-                if (cards.Count < min) { acc[rule.Broader ?? FallbackKey].UnionWith(cards); continue; }
+                if (cards.Count < (rule.Min ?? min)) { acc[rule.Broader ?? FallbackKey].UnionWith(cards); continue; }
                 built.Add((rule, cards));
             }
             var covered = new HashSet<EngineCard>(built.SelectMany(b => b.Cards));
@@ -314,11 +332,13 @@ namespace DungeonRunCatalogTool
             string Reason(EngineCard c, string owner)
             {
                 var classes = new[] { owner };
-                var verdict = DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Player, null, catalogRun: true);
+                var verdict = DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Player, null, catalogRun: true, wild: true);
                 if (!verdict.Admitted) return "admission:" + verdict.Family;
                 string reason = DungeonRunValidator.PoolCardReason(c.Id, classes, false, policy, catalogRun: true, universe: universe);
                 if (reason != null) return "validator:" + reason;
-                return DungeonRunValidator.HasRuneCost(c.Id) ? "rune-cost" : null;
+                // A rune-cost card goes to a Death Knight rune bucket; a Wild run's draft offers it only while the deck's runes stay
+                // legal (DungeonRunRuneFit). Any other owner never holds one.
+                return DungeonRunValidator.HasRuneCost(c.Id) && owner != "DEATHKNIGHT" ? "rune-class" : null;
             }
             var texts = universe.All.ToDictionary(c => c, Text);
             var playable = new Dictionary<string, List<EngineCard>>(StringComparer.Ordinal);
@@ -347,7 +367,7 @@ namespace DungeonRunCatalogTool
             // Weights: catalog-v1.json entries x weights.legacy, NEUTRAL entries weights.neutral, and each class's entries the weight
             // that brings the class's legacy share of the summed weights it can be offered to weights.legacyShare (at least 1).
             bool Eligible(Entry e, string cls) => e.Offerable && (e.Classes.SequenceEqual(new[] { Neutral }) || e.Classes.Contains(cls)) && e.ClassesAll.All(c => c == cls)
-                && (e.Mechanic == null || DungeonRunAdmission.MechanicHolds(data, new[] { cls }, e.Mechanic));
+                && (e.Mechanic == null || DungeonRunAdmission.MechanicHolds(data, new[] { cls }, e.Mechanic, DungeonRunRuleset.Wild));
             int neutralEntries = pieces.Count(p => p.Owner == Neutral);
             var classWeights = new SortedDictionary<string, object>(StringComparer.Ordinal);
             foreach (string cls in ClassOrder)
@@ -430,7 +450,7 @@ namespace DungeonRunCatalogTool
             foreach (string cls in ClassOrder)
             {
                 var runClasses = new[] { cls };
-                bool secret = DungeonRunAdmission.MechanicHolds(probe, runClasses, "secret");
+                bool secret = DungeonRunAdmission.MechanicHolds(probe, runClasses, "secret", DungeonRunRuleset.Wild);
                 var offered = new HashSet<int>(probe.WildBundles.Where(b => b.EligibleFor(runClasses, m => m == "secret" && secret))
                     .SelectMany(b => b.IsPool ? b.Candidates.Select(c => c.Id) : b.Cards).Select(id => Cards.FromId(id).Identity));
                 var cardsOf = playable[cls].Concat(playable[Neutral]).ToList();
