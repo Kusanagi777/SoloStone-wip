@@ -70,10 +70,13 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q23 Big buckets split by cost, then by release years (C2).** Decision: a bucket over 60 cards splits into Cheap
   (1-3), Mid (4-6) and Big (7+); a band still over 60 splits into consecutive release years, labelled like
   "Battlecry '22-23 (Cheap)". Such neutral labels drop the "Neutral" prefix to stay within 26 characters.
-- **Q24 What stays on catalog-v1.json in a Wild run (C2).** Decision: only the catalog draft and the tavern's catalog
-  cards read the Wild catalog. Generated starters (`DungeonRunValidator.GeneratorPool`), the admission table's
-  design-time deck sources and the Secret-mechanic check (`MechanicHolds`), and the native UI's legacy-bundle fallback
-  still read catalog-v1.json. Rule-built entries never require the Secret mechanic.
+- **Q24 What stays on catalog-v1.json in a Wild run (C2).** Decision: the catalog draft, the tavern's catalog cards,
+  generated starters (`DungeonRunValidator.GeneratorPool`, through `DungeonRunData.BundlesFor`) and the Secret-mechanic
+  check (`MechanicHolds`, which for a Wild run is `WildSecretsHold`) read the Wild catalog, as Q41 says. Only the admission
+  table's design-time deck sources (`CatalogDeckSourceCards`, the legacy-ruleset boss's Secret prior; a Wild run's boss
+  keeps the open Secret pool) still read catalog-v1.json, and the legacy-bundle fallback reads pool-v1.json's fixed
+  bundles as before. Rule-built entries never require the Secret mechanic. (Corrected in the C8 fix batch: the first
+  wording said generated starters and `MechanicHolds` read catalog-v1.json.)
 - **Q25 Where the Wild deck lists live.** Decision: each class row's Wild decks are a `wildDecks` map in
   `data/dungeon-run/decks-wild-v1.json`, not a field on the rows of `run-v1.json`: `run-v1.json` is a hashed input of the
   generated `catalog-v1.json` and the restoration ledger, which stay byte-identical (D3).
@@ -161,3 +164,13 @@ Each question has the decision taken so the work could go on. Answer any you dis
   cost or condition rather than because they fail, but nothing proves them. Splendiferous Whizbang (TOY_700) stays
   excluded: its Start of Game replaces the whole run deck. Lifting a card takes one proof game per card (as in
   `c-wild-admit` G) and an entry in `PROVEN_ELSEWHERE`. Do you want the four lifted after proofs?
+- **Q50 A finished run whose reward is unpaid stays on the save (C8 fix I2).** Decision: the summary's New run
+  row and a new run that would replace a finished one settle the reward first; if the run still owes it (a failed
+  profile commit), the run is kept, the failure is logged and the player sees "This run's reward has not been paid yet.
+  Try again in a moment." A reward that cannot be worked out at all (an exception in the rule itself) does not hold the
+  run. The settlement also pays nothing short: with packs due and no pack type to open it waits for the next settle point
+  (today the legacy pack type is always openable, so this never waits).
+- **Q51 A stale Wild catalog disables only the Wild ruleset (C8 fix M2).** Decision: when catalog-wild-v1.json was built
+  for another universe key (a Wild format or exclusion edit without regenerating it), the mode stays available, new runs
+  start with the legacy ruleset whatever the setting says, and the reason is logged at load. A Wild run already in
+  progress keeps going on the stale catalog (its cards are still real, scripted cards). Do you want such a run frozen too?

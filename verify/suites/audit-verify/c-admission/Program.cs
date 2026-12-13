@@ -637,7 +637,10 @@ var missing = new List<string>(); var wrongSide = new List<string>(); var extra 
 // Classify rejects, such as Improved Secrets) is in no pool a run generates from, so it is left out unless the admission table
 // lists it (the lists union the table's ids back in), and the lists stay what they were. A card the wave gate holds (a frozen
 // list holds it) stays in, read through the gate as the stub it was.
-foreach (var card in Cards.All.Where(c => c?.Id != null && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0 || DungeonRunAdmission.RuleFor(c.Id) != null
+// The Wild ruleset's own content shells (DungeonRunAdmission.IsWildContentShell) are listed in a Wild-ruleset run's lists only, so
+// these lists (a legacy run's) hold them as they did before their rows: they are left out here.
+foreach (var card in Cards.All.Where(c => c?.Id != null && !DungeonRunAdmission.IsWildContentShell(c.Id)
+    && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0 || DungeonRunAdmission.RuleFor(c.Id) != null
     || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
     .GroupBy(c => c.Id).Select(g => g.First()))
 {

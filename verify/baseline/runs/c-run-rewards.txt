@@ -21,6 +21,7 @@ PASS RR3.5 fights won come from the fight record: an escape, a fault, a tie or a
 PASS RR3.6 RewardFor = the table at the run's bosses, its majors and its seed  (65/50/1897)
 PASS RR3.7 no reward: an unfinished run, a typed seed, a run with no fight played (abandoned first) or only faults
 PASS RR3.8 a run that played a fight and won none pays row 0
+PASS RR3.9 a finished run that earns a reward is owed it until its receipt exists; a run that earns none never holds the save
 PASS RR4.1 retail-unlocks-v1.json validates against the five retail adventures and the combined data  (0: )
 PASS RR4.2 415 rows, 269 keyed over 157 keys; every adventure has rows
 PASS RR4.3 a broken mapping is refused (16 cases)  (accepted: )
@@ -44,4 +45,4 @@ PASS RR6.7 shared keys are never stored or listed as unlocked by the run  (profi
 PASS RR6.8 the retail file's bytes and write time are unchanged after the combined rules loaded, evaluated and finished a run  (retail-adventures.xml,dungeon-run.xml)
 PASS RR6.9 a changed retail file is read again (live)  (mage_floor3,mage_floor4,mage_floor5,mage_win,rogue_floor3,rogue_floor4,rogue_floor5,rogue_win)
 PASS RR6.10 clearing the shared keys locks the content again
-SUMMARY 46 passed, 0 failed
+SUMMARY 47 passed, 0 failed

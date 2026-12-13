@@ -15,14 +15,14 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //   D  the data: 11 ghost bosses (one per class, a full 30-card meta deck, act II-III pool band2, Wild only), 8 treasures, 3
 //      tavern options and 2 twists, each Wild only; the data with the file validates
 //   A  admission: every ghost deck card is in the universe, scripted and admitted for the boss; each borrowed shell has its row
-//      (twists scope Rule); every shell is in the generated-card exclusion lists (never generated)
+//      (twists scope Rule); every shell is in a Wild run's generated-card exclusion lists (never generated) and in no legacy list
 //   L  Legacy stays byte-identical: whole Legacy runs walked with and without the file save the same XML (boss sequences,
 //      twists, treasure offers, tavern offers and buys)
 //   O  offers in Wild runs: ghosts only in act II-III fights, Wild twists rolled, Wild treasures offered (weighted by deck
 //      mechanics, Grave Shovel only with Corpses), Wild tavern options offered and bought at most once a run
 //   X  each treasure's exact effect, state before and after (a control match of the same seed without it)
 //   T  each twist's exact effect, the same way
-//   V  each tavern option's exact deck change
+//   V  each tavern option's exact deck change; a Death Knight run is offered no card its runes refuse
 //   G  every ghost plays two real run games through the run setup (DungeonRun.BuildPlan -> DungeonRunSetup.Configure /
 //      ApplyAfterStart) against a Wild starter, the fair AI on both sides: 0 faults, 0 fallbacks, 0 swallowed
 //   P  every treasure and twist plays one such game (a Wild deck that shows it), held in the plan: the same three zeros
@@ -148,13 +148,15 @@ DungeonRunState NewWildRun(DungeonRunStarterDeck deck, long seed, DungeonRun r =
     var row = r.Data.Class(deck.Class);
     return r.NewRun(all, row.Id, deck.Id, row.Powers[0], seed, ruleset: DungeonRunRuleset.Wild);
 }
-(Game Game, RunMatchPlan Plan, DungeonRunBoss Boss, DungeonRunBossPilot Pilot) StartMatch(DungeonRunState s)
+// startPlayer: 1 as in every run match (DungeonRunSetup.Configure); 2 only where a check needs the boss to go first.
+(Game Game, RunMatchPlan Plan, DungeonRunBoss Boss, DungeonRunBossPilot Pilot) StartMatch(DungeonRunState s, int startPlayer = 1)
 {
     var plan = run.BuildPlan(s, all);
     var boss = run.CurrentBoss(s);
     var pilot = DungeonRunBossPilot.Build(boss, plan, data, runClasses: run.MatchClasses(s));
     var cfg = new GameConfig { RandomSeed = run.MatchSeed(s), Shuffle = true, SkipMulligan = false, History = false, Logging = false, FormatType = FormatType.FT_WILD };
     DungeonRunSetup.Configure(cfg, plan);
+    cfg.StartPlayer = startPlayer;
     var game = new Game(cfg);
     game.StartGame();
     DungeonRunSetup.ApplyAfterStart(game, plan);
@@ -201,6 +203,19 @@ Guard("D", () =>
         && DungeonRunGlobalRules.IsScripted(Shell(k))) && new[] { "acts-v4h", "acts-v4t" }.All(id => data.Schedules.Find(id).Acts.Where(a => !a.IsFinale)
             .All(a => a.WildTwistPool.Count == 2)));
     Check("D8 the encounters' scripted rule list is unchanged by the content rules", !DungeonRunGlobalRules.Scripted.Contains(Shell("format_chaos")));
+    // The validator keeps every ghost deck card and every Wild starter card inside the Wild run universe, so neither may hold a card
+    // of the exclusion list (wild-exclusions-v1.json): one excluded card put into a fresh copy of each is refused.
+    var excluded = SabberStoneCore.Model.RandomPools.CombinedUniverse.ExcludedCards.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+    var onList = ghosts.SelectMany(g => data.BossDecks[g.Deck]).Concat(wildDecks.SelectMany(d => d.Cards)).Where(excluded.Contains).Distinct().ToList();
+    var tampered = Load(true);
+    var ghost0 = tampered.Bosses.First(b => b.WildOnly);
+    var starter0 = tampered.FindDeck(wildDecks[0].Id);
+    tampered.BossDecks[ghost0.Deck][0] = excluded[0];
+    starter0.Cards[0] = excluded[0];
+    var guard = DungeonRunValidator.Validate(tampered, null).Where(e => e.Contains("not in the combined universe: excluded")).ToList();
+    Check("D10 no ghost deck card and no Wild starter card is on the exclusion list, and the validator refuses one there",
+        onList.Count == 0 && excluded.Count > 0 && guard.Any(e => e.Contains("boss " + ghost0.Id)) && guard.Any(e => e.Contains(starter0.Id)),
+        "on the list: " + string.Join(",", onList) + "; refusals: " + string.Join(" | ", guard.Take(3)));
     var legacy = Load(false);
     Check("D9 without the file nothing is Wild only", !legacy.Bosses.Any(b => b.WildOnly) && !legacy.Treasures.Any(t => t.WildOnly)
         && !legacy.Tavern.Options.Any(x => x.WildOnly) && !legacy.Schedules.Rules.Any(x => x.WildOnly));
@@ -225,13 +240,17 @@ Guard("A", () =>
     var playerShells = new[] { "fx_wild_gemini", "fx_wild_blindfold", "fx_wild_format_chaos", "every_card_grimoire" }.Concat(TavernKeys).Select(Shell).ToList();
     Check("A3 each treasure, effect and tavern shell has its player row", playerShells.All(id => DungeonRunAdmission.RuleFor(id)?.Family == "wild-run-content"
         && DungeonRunAdmission.Classify(Cards.FromId(id), id, AdmitScope.Player, null, true).Admitted), string.Join(",", playerShells));
-    // Every shell is in a generated-card exclusion list of every kind of run (a rule shell in both sides' list, a player shell in
-    // the boss side's), as every listed id is, and none is collectible, so no generation pool held it.
-    bool listedEverywhere = new[] { false, true }.All(cat => new[] { false, true }.All(comb =>
-        RuleKeys.Select(Shell).All(id => DungeonRunAdmission.GeneratedRejects(cat, comb).Contains(id))
-        && playerShells.All(id => DungeonRunAdmission.GeneratedRejectsBoss(cat, comb).Contains(id))));
-    Check("A4 every Wild shell is in the generated-card exclusion lists and is not collectible",
-        listedEverywhere && playerShells.Concat(RuleKeys.Select(Shell)).All(id => !Cards.FromId(id).Collectible));
+    // Every shell is in a Wild-ruleset run's generated-card exclusion lists (a rule shell in both sides' list, a player shell in the
+    // boss side's), as every listed id is, and none is collectible, so no generation pool held it. The legacy and catalog lists leave
+    // the content rows out, so they stay what they were before them (c-admission's note and c-gen-9 U7 pin their sizes).
+    var shells = playerShells.Concat(RuleKeys.Select(Shell)).ToList();
+    bool listedInWild = new[] { false, true }.All(cat =>
+        RuleKeys.Select(Shell).All(id => DungeonRunAdmission.GeneratedRejects(cat, true).Contains(id))
+        && playerShells.All(id => DungeonRunAdmission.GeneratedRejectsBoss(cat, true).Contains(id)));
+    bool absentElsewhere = new[] { false, true }.All(cat =>
+        !shells.Any(id => DungeonRunAdmission.GeneratedRejects(cat, false).Contains(id) || DungeonRunAdmission.GeneratedRejectsBoss(cat, false).Contains(id)));
+    Check("A4 every Wild shell is in a Wild run's generated-card exclusion lists, in no legacy or catalog run's list, and is not collectible",
+        listedInWild && absentElsewhere && shells.All(id => !Cards.FromId(id).Collectible));
     Check("A5 the treasures are admitted for the run player", TreasureKeys.All(k => DungeonRunAdmission.Classify(null, k, AdmitScope.Player, null, true).Admitted));
 });
 
@@ -388,12 +407,12 @@ Guard("X", () =>
 // ============================================================ T. twists, exact effects
 Guard("T", () =>
 {
-    (Game Game, RunMatchPlan Plan) Match(string rule)
+    (Game Game, RunMatchPlan Plan) Match(string rule, string cls = "MAGE", long seed = 9800, int startPlayer = 1)
     {
-        var s = ToFight(run, NewWildRun(StarterOf("MAGE"), 9800));
+        var s = ToFight(run, NewWildRun(StarterOf(cls), seed));
         s.ActiveRules.RemoveAll(r => r.Kind != null);
         if (rule != null) s.ActiveRules.Add(new DungeonRunRule { Id = rule, Act = run.CurrentNode(s).Act, FromNode = -1, Kind = DungeonRunGlobalRule.KindTwist });
-        var m = StartMatch(s);
+        var m = StartMatch(s, startPlayer);
         KeepAll(m.Game);
         m.Game.MainBegin();
         return (m.Game, m.Plan);
@@ -412,6 +431,39 @@ Guard("T", () =>
     Check("T3 the pack odds are the real ones", DungeonRunContent.PackRarity(0) == Rarity.COMMON && DungeonRunContent.PackRarity(714) == Rarity.COMMON
         && DungeonRunContent.PackRarity(715) == Rarity.RARE && DungeonRunContent.PackRarity(943) == Rarity.RARE && DungeonRunContent.PackRarity(944) == Rarity.EPIC
         && DungeonRunContent.PackRarity(987) == Rarity.EPIC && DungeonRunContent.PackRarity(988) == Rarity.LEGENDARY && DungeonRunContent.PackRarity(999) == Rarity.LEGENDARY);
+    // Pack Rain runs outside any task, so the engine's generator is the player whose turn it is; each side's picks pass its own
+    // generation filter too (Game.GenerateFor). In a catalog run the run player may generate Secrets and the boss may not, so the
+    // boss's three cards are never a Secret or a card of its own exclusion list (GeneratedRejectsBoss), whoever goes first; the
+    // pools are checked directly as well, with the unscoped pool's offending cards counted to show the check has teeth.
+    var bad = new List<string>();
+    int matches = 0, bossCards = 0, unscopedOffenders = 0;
+    var rarities = new[] { Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY };
+    foreach (int first in new[] { 1, 2 })
+        for (int k = 0; k < classRows.Count * 2; k++)
+        {
+            string cls = classRows[k % classRows.Count].Id;
+            var (g, plan) = Match(Shell("pack_rain"), cls, 9900 + k, first);
+            var g0 = Match(null, cls, 9900 + k, first).Game;
+            var bossList = new HashSet<string>(plan.ExcludedGeneratedBoss ?? Array.Empty<string>(), StringComparer.Ordinal);
+            bool Offends(Card c) => c.IsSecret || bossList.Contains(c.Id);
+            if (!plan.PlayerGeneratedSecrets || plan.BossGeneratedSecrets || g.FirstPlayer.PlayerId != first) bad.Add($"{cls}/{first}: not a catalog run's split or wrong first player");
+            var bossPack = Extra(Hand(g.Player2), Hand(g0.Player2));
+            // At least Pack Rain's three: with the boss first, its hand can also differ from the control game's by a draw or the Coin
+            // (INFO lines below list such matches).
+            matches++; bossCards += bossPack.Count;
+            if (bossPack.Count < 3) bad.Add($"{cls}/{first}: {bossPack.Count} extra boss cards");
+            if (bossPack.Count > 3) Info($"Pack Rain {cls}/{first}: {bossPack.Count} extra boss cards ({string.Join(",", bossPack)})");
+            bad.AddRange(bossPack.Where(id => Offends(Cards.FromId(id))).Select(id => $"{cls}/{first}: {id} in the boss's hand"));
+            foreach (var rarity in rarities)
+            {
+                using (g.GenerateFor(g.Player2))
+                    bad.AddRange(DungeonRunContent.WildClassAndNeutral(g.Player2, rarity).Where(Offends).Select(c => $"{cls}/{first}: {c.Id} in the boss's {rarity} pool"));
+                unscopedOffenders += DungeonRunContent.WildClassAndNeutral(g.Player2, rarity).Count(Offends);
+            }
+        }
+    Info($"Pack Rain filter: {matches} matches, {bossCards} boss cards, {unscopedOffenders} offending cards in the boss's pools read without its filter");
+    Check("T5 Pack Rain in a catalog run: the boss's cards and pools hold no Secret and no GeneratedRejectsBoss id, either player first",
+        bad.Count == 0 && matches == classRows.Count * 4, string.Join(", ", bad.Take(5)));
     var rain = data.Schedules.Rule(Shell("pack_rain"));
     Check("T4 Pack Rain never shares an act with the hand-size rules", rain.IncompatibleModifiers.Contains("mod_open_road") && rain.IncompatibleRules.Contains("ULDA_715")
         && rain.IncompatibleRules.Contains("DALA_859") && rain.IncompatibleFlags.Contains("handAdd") && rain.ExclusionEntries.All(rain.ExclusionReasons.ContainsKey));
@@ -463,6 +515,24 @@ Guard("V", () =>
     Check("V4 Era Swap turns a picked card into one of the same class and Cost from another set", era.Ok && picks.Count >= 1 && picks.Count <= 3 && swapped.Ok
         && b != null && a.Id != b.Id && a.Class == b.Class && a.Cost == b.Cost && a.Set != b.Set && universe.Allows(a), $"{before} -> {after}");
     Check("V5 each Wild option bought once is bought out for the run", s.WildTavernBuys.Count == 3 && TavernKeys.All(k => !DungeonRunTavernNode.Applicable(run, s, data.Tavern.Option(Shell(k)))));
+    // A Death Knight run's deck fixes its runes: no Wild option offers a card DungeonRunDeck.Commit would refuse for them (ErrRunes).
+    var dk = AtTavern("DEATHKNIGHT", 9852);
+    var dkDeck = dk.Cards.Select(c => c.Id).ToList();
+    bool Legal(IEnumerable<string> deck) => DungeonRunDeck.RunesLegal(run, dk, deck);
+    var refusedRunes = universe.All.Where(c => c.Collectible && c.Class == CardClass.DEATHKNIGHT && DungeonRunValidator.HasRuneCost(c.Id)
+        && !Legal(dkDeck.Append(c.Id))).Select(c => c.Id).Distinct().ToList();
+    var packOffers = new[] { Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY }.SelectMany(r => DungeonRunWildContent.PackPool(run, dk, r)).ToList();
+    var metaOffers = DungeonRunWildContent.MetaPool(run, dk);
+    var badOffers = packOffers.Concat(metaOffers).Where(id => !Legal(dkDeck.Append(id))).Select(id => "add " + id).ToList();
+    foreach (var c in dk.Cards)
+        badOffers.AddRange(DungeonRunWildContent.EraTargets(run, dk, c.Uid, c.Id)
+            .Where(id => !Legal(dk.Cards.Where(x => x.Uid != c.Uid).Select(x => x.Id).Append(id))).Select(id => c.Id + "->" + id));
+    var dkShip = DungeonRunTavernNode.Buy(run, dk, Shell("meta_shipment"));
+    var dkRunes = DungeonRunRuneFit.Needs(dkDeck);
+    Info($"Death Knight runes B{dkRunes.Blood} F{dkRunes.Frost} U{dkRunes.Unholy}: {refusedRunes.Count} universe rune cards the deck refuses, {packOffers.Count(DungeonRunValidator.HasRuneCost)} rune cards in its packs, "
+        + $"{metaOffers.Count(DungeonRunValidator.HasRuneCost)} in its meta pool");
+    Check("V7 a Death Knight run's Wild Pack Stall, Meta Shipment and Era Swap offer no card its runes refuse, and the shipment buys",
+        refusedRunes.Count > 0 && badOffers.Count == 0 && dkShip.Ok, string.Join(", ", badOffers.Take(5)) + (dkShip.Ok ? "" : " shipment: " + dkShip.Message));
     Check("V6 a Legacy run is never offered a Wild option", !DungeonRunTavernNode.Applicable(run, run.NewRun(all, "PALADIN", data.Class("PALADIN").Decks[0], data.Class("PALADIN").Powers[0], 9851),
         data.Tavern.Option(Shell("meta_shipment"))));
 });

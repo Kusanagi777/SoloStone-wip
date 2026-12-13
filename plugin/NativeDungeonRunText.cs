@@ -51,6 +51,7 @@ internal static class NativeDungeonRunText
     internal const string AbandonCaption = "Abandon this run? It counts as a defeat and cannot be undone.";
     internal const string InMatchCaption = "Fight in progress";
     internal const string NoSaveCaption = "No save is loaded.";
+    internal const string RewardUnpaidCaption = "This run's reward has not been paid yet. Try again in a moment.";
     internal const string EmptyDeckCaption = "Your deck is empty.";
     internal const string NoTreasuresCaption = "No treasures yet.";
     internal const string NoChoicesCaption = "Nothing is on offer.";

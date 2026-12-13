@@ -51,6 +51,8 @@ internal static class DungeonRunRuntime
                 loggedRulesetValue = value;
                 Log?.Invoke("Dungeon Run: unknown [DungeonRun] Ruleset \"" + value + "\"; new runs use " + DungeonRunRulesets.Name(ruleset));
             }
+            // A stale Wild catalog disables the Wild ruleset only (DungeonRunValidator.ValidateWildRuleset, logged at load).
+            if (ruleset == DungeonRunRuleset.Wild && WildDisabledReasons.Count > 0) return DungeonRunRuleset.Legacy;
             return ruleset;
         }
     }
@@ -68,6 +70,7 @@ internal static class DungeonRunRuntime
     private static DungeonRun rules;
     private static DungeonRunRewardTable rewardTable;
     private static List<string> disabledReasons;
+    private static List<string> wildDisabledReasons = new List<string>();
     private static string loadedDirectory;
     private static DungeonRunSave save;
     // The loaded save has been upgraded, refreshed and resumed under the current rules (they can load after the save does).
@@ -86,6 +89,12 @@ internal static class DungeonRunRuntime
     internal static Action<string> Log;
 
     private static readonly List<string> NotReady = new List<string> { "the client has not finished loading" };
+
+    /// <summary>
+    /// Why the Wild ruleset is disabled while the mode is available (DungeonRunValidator.ValidateWildRuleset): new runs then start
+    /// with the legacy ruleset (<see cref="NextRuleset"/>). Empty when the Wild ruleset is available.
+    /// </summary>
+    internal static IReadOnlyList<string> WildDisabledReasons { get { EnsureLoaded(); return wildDisabledReasons; } }
 
     private static void EnsureLoaded()
     {
@@ -117,6 +126,8 @@ internal static class DungeonRunRuntime
                 errors.AddRange(rewardTable.Validate());
                 disabledReasons = errors;
                 rules = errors.Count == 0 ? new DungeonRun(data) : null;
+                wildDisabledReasons = DungeonRunValidator.ValidateWildRuleset(data);
+                foreach (string reason in wildDisabledReasons) Log?.Invoke("Dungeon Run Wild ruleset disabled, new runs use Legacy: " + reason);
             }
             catch (Exception failure)
             {
@@ -295,8 +306,13 @@ internal static class DungeonRunRuntime
             if (profile.DungeonRunReward(state.SeedText) != null) return;
             var reward = run.RewardFor(state, rewardTable, FairPackRules.AllPackTypes.Where(FairPackRules.IsOpenable).ToList());
             if (reward == null) { Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + ": none (no fight was played)"); return; }
+            // A receipt is final, so a reward is never paid short: with packs due and no pack type to open, nothing is paid now and
+            // the next settle point tries again.
             if (reward.PacksWithoutType > 0)
-                Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + ": " + reward.PacksWithoutType + " packs not paid, no pack type can be opened");
+            {
+                Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + ": deferred, " + reward.PacksWithoutType + " packs due and no pack type can be opened yet");
+                return;
+            }
             bool paid = profile.GrantDungeonRunReward(new LocalDungeonRunReward
             {
                 Seed = state.SeedText, Bosses = reward.Bosses, Majors = reward.Majors, Gold = reward.Gold, Dust = reward.Dust,
@@ -306,6 +322,37 @@ internal static class DungeonRunRuntime
                 + " gold=" + reward.Gold + " dust=" + reward.Dust + " packs=" + string.Join(",", reward.Packs));
         }
         catch (Exception failure) { Log?.Invoke("DUNGEON_RUN reward failed: " + failure.GetType().Name + ": " + failure.Message); }
+    }
+
+    // A finished run whose reward is still unpaid after a settle attempt (DungeonRun.RewardOwed): it must stay on the save. Logged.
+    private static bool RewardStillOwed(DungeonRunState state)
+    {
+        var run = rules;
+        if (state == null || !state.Finished || run == null || rewardTable == null) return false;
+        bool owed;
+        // A reward that cannot even be worked out can never be paid: it does not hold the run (logged).
+        try { owed = run.RewardOwed(state, rewardTable, PaidReward(state) != null); }
+        catch (Exception failure) { Log?.Invoke("DUNGEON_RUN reward check failed: " + failure.GetType().Name + ": " + failure.Message); return false; }
+        if (owed) Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + ": still unpaid, the finished run stays on the save");
+        return owed;
+    }
+
+    /// <summary>
+    /// Removes the finished run from the save (the summary's New run row). Its reward is settled first; while it is
+    /// still unpaid (a failed profile commit, retried at the next settle point) the run is kept and this throws
+    /// <see cref="NativeDungeonRunText.RewardUnpaidCaption"/>, so a cleared run was always paid (spec D5). Throws on a run that is not over.
+    /// </summary>
+    internal static void ClearFinishedRun()
+    {
+        lock (Gate)
+        {
+            var loaded = Save ?? throw new InvalidOperationException(NativeDungeonRunText.NoSaveCaption);
+            if (loaded.Active == null) return;
+            if (!loaded.Active.Finished) throw new InvalidOperationException("The run is not over.");
+            SettleRunReward(loaded);
+            if (RewardStillOwed(loaded.Active)) throw new InvalidOperationException(NativeDungeonRunText.RewardUnpaidCaption);
+            Mutate(s => s.Active = null);
+        }
     }
 
     /// <summary>What the profile paid for a finished run (its receipt), or null: not paid (yet), or a run that earns nothing.</summary>
@@ -446,6 +493,7 @@ internal static class DungeonRunRuntime
             // The finished run this one replaces is paid first (a no-op once its receipt exists), and the retail projection is
             // re-read so the unlock check sees what the retail adventures opened since.
             SettleRunReward(loaded);
+            if (RewardStillOwed(loaded.Active)) return NativeDungeonRunText.RewardUnpaidCaption;
             lock (Gate) ApplySharedUnlocks(run, loadedDirectory);
             if (builtCards != null)
             {

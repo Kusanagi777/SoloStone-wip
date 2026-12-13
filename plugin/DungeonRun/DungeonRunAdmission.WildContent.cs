@@ -1,11 +1,25 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 // Combined Wild run, spec D9 (handoff/combined-wild/content-design.md): the admission rows of the Wild ruleset's own content
 // (DungeonRunWild.cs, content-wild-v1.json), a method the table concatenates (DungeonRunAdmission.BuildRules). Every id is a
 // borrowed, unscripted Tavern Brawl shell: two twist display cards (scope Rule) and the treasure, effect and tavern display
 // shells (the run player's). The shell-less passive treasures and the ghost boss rows are not cards, so they have no row; every
 // card of a ghost's deck is admitted for the boss by its own row or detection (c-wild-content A checks). Like every listed id, each
-// shell joins the generated-card exclusion lists (no generation pool holds a non-collectible shell). Tests: c-wild-content.
+// shell joins a Wild-ruleset run's generated-card exclusion lists (no generation pool holds a non-collectible shell); the legacy and
+// catalog lists leave these rows out (WildContentIds), so they stay byte-identical. Tests: c-wild-content.
 internal static partial class DungeonRunAdmission
 {
+    // The ids of RulesWild: left out of the generated-card lists of a run that is not a Wild-ruleset run.
+    private static readonly HashSet<string> WildContentIds = new HashSet<string>(RulesWild().SelectMany(r => r.Ids), StringComparer.Ordinal);
+
+    /// <summary>
+    /// True for a shell of the Wild ruleset's own content (<see cref="RulesWild"/>): its row lists it in a Wild-ruleset run's
+    /// generated-card lists only, so a legacy or catalog run's lists stay as they were before the row.
+    /// </summary>
+    internal static bool IsWildContentShell(string id) => id != null && WildContentIds.Contains(id);
+
     private static AdmissionRule[] RulesWild() => new[]
     {
         new AdmissionRule

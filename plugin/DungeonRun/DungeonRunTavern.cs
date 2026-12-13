@@ -180,8 +180,8 @@ internal static class DungeonRunTavernNode
             }
             case "metaShipment":
             {
-                var picks = Sample(state, DungeonRunWildContent.MetaPool(run, state), DungeonRunWildContent.ShipmentCards);
-                if (picks.Count == 0) { result = Fail(ErrNothing, "no meta recipe card fits this deck"); break; }
+                var picks = DrawShipment(run, state);
+                if (picks.Count < DungeonRunWildContent.ShipmentCards) { result = Fail(ErrNothing, "no meta recipe card fits this deck"); break; }
                 result = DungeonRunDeck.TryAddAll(run, state, picks, DungeonRunDeck.OriginTavern);
                 if (result.Ok) targets.AddRange(picks);
                 break;
@@ -312,7 +312,7 @@ internal static class DungeonRunTavernNode
             case "eraSwap":
             {
                 var card = DungeonRunDeck.Find(state, uid);
-                var pool = card == null ? new List<string>() : DungeonRunWildContent.EraTargets(run, state, card.Id);
+                var pool = card == null ? new List<string>() : DungeonRunWildContent.EraTargets(run, state, card.Uid, card.Id);
                 if (pool.Count == 0) { tavern.Step = step; return Fail(ErrNothing, "no card of that class and Cost from another set"); }
                 string into = pool[Roll(state, pool.Count)];
                 result = DungeonRunDeck.Replace(run, state, uid, into, DungeonRunDeck.OriginTavern);
@@ -382,7 +382,12 @@ internal static class DungeonRunTavernNode
             case "removeBuffNeighbours": return friendly.Count > 0 && size - 1 >= min;
             case "repickPower": return run.RetrainPowers(state).Count > 0;
             case "wildPack": return size + 1 <= max && DungeonRunWildContent.PackPool(run, state, Rarity.COMMON).Count > 0;
-            case "metaShipment": return size + DungeonRunWildContent.ShipmentCards <= max && DungeonRunWildContent.MetaPool(run, state).Count >= DungeonRunWildContent.ShipmentCards;
+            case "metaShipment":
+            {
+                var pool = DungeonRunWildContent.MetaPool(run, state);
+                int n = DungeonRunWildContent.ShipmentCards;
+                return size + n <= max && pool.Count >= n && (DungeonRunRuneFit.For(run, state)?.Offers(pool, n) ?? true);
+            }
             case "eraSwap": return DungeonRunWildContent.EraCandidates(run, state).Count > 0;
             case "removeWhereCostAtMost":
             {
@@ -418,13 +423,8 @@ internal static class DungeonRunTavernNode
     /// catalog weapon of any class, class waived. A card is left out when it would break the deck's Death Knight runes.
     /// Ordinal id order.
     /// </summary>
-    internal static List<string> DiscoverPool(DungeonRun run, DungeonRunState state, string pool)
-    {
-        var baseList = BasePool(run, state, pool);
-        if (!baseList.Any(DungeonRunValidator.HasRuneCost)) return baseList;
-        var deck = state.Cards.Select(c => c.Id).ToList();
-        return baseList.Where(id => !DungeonRunValidator.HasRuneCost(id) || DungeonRunDeck.RunesLegal(run, state, deck.Concat(new[] { id }))).ToList();
-    }
+    internal static List<string> DiscoverPool(DungeonRun run, DungeonRunState state, string pool) =>
+        DungeonRunDeck.RuneLegalAdds(run, state, BasePool(run, state, pool));
 
     // The pools before the rune filter, cached per run rules, class set and catalog mode (they depend on nothing else).
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DungeonRun, Dictionary<string, List<string>>> Pools =
@@ -577,6 +577,26 @@ internal static class DungeonRunTavernNode
         StableSeed.Index(StableSeed.Derive(state.Seed, DungeonRun.TavernStream, state.Tavern.Node, state.Tavern.Step++), count);
 
     // Draws up to n items without replacement, in draw order.
+    // Meta Shipment's cards: ShipmentCards distinct cards of the meta pool, drawn one at a time among those that keep the deck's Death
+    // Knight runes legal together with the cards drawn and still let the shipment finish (DungeonRunRuneFit.Fits, as the catalog
+    // draft draws). With no rune limit in play the draw is Sample's.
+    private static List<string> DrawShipment(DungeonRun run, DungeonRunState state)
+    {
+        var fit = DungeonRunRuneFit.For(run, state);
+        int n = DungeonRunWildContent.ShipmentCards;
+        var rest = new List<string>(DungeonRunWildContent.MetaPool(run, state));
+        var picked = new List<string>();
+        while (picked.Count < n)
+        {
+            var open = fit == null ? rest : rest.Where(id => fit.Fits(picked, id, n - picked.Count - 1, rest)).ToList();
+            if (open.Count == 0) break;
+            string id = open[Roll(state, open.Count)];
+            picked.Add(id);
+            rest.Remove(id);
+        }
+        return picked;
+    }
+
     private static List<T> Sample<T>(DungeonRunState state, List<T> items, int n)
     {
         var rest = new List<T>(items);

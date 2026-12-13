@@ -178,8 +178,11 @@ Guard("L", () =>
     Check("L5 a changed catalog-v1.json makes the Wild catalog stale", changedCatalog != catalogText
         && Refusal(() => Load(catalog: changedCatalog))?.StartsWith(DungeonRunData.StaleWildCatalog) == true, Refusal(() => Load(catalog: changedCatalog)) ?? "loaded");
     var tamperedKey = Load(wild: wildText.Replace(data.WildUniverseKey, data.WildUniverseKey + "x"));
-    var keyErrors = DungeonRunValidator.Validate(tamperedKey, null);
-    Check("L6 a Wild catalog of another universe key fails validation as stale", keyErrors.Any(e => e.Contains(DungeonRunData.StaleWildCatalog)), string.Join("; ", keyErrors.Take(2)));
+    var keyErrors = DungeonRunValidator.ValidateWildRuleset(tamperedKey);
+    var keyMode = DungeonRunValidator.Validate(tamperedKey, null);
+    Check("L6 a Wild catalog of another universe key disables the Wild ruleset as stale, and only it (the mode validates)",
+        keyErrors.Any(e => e.Contains(DungeonRunData.StaleWildCatalog)) && keyMode.Count == 0 && DungeonRunValidator.ValidateWildRuleset(data).Count == 0,
+        string.Join("; ", keyErrors.Concat(keyMode).Take(2)));
     string hash = JsonDocument.Parse(wildText).RootElement.GetProperty("catalogV1Hash").GetString();
     Check("L7 a Wild catalog with another catalogV1Hash is refused as stale",
         Refusal(() => Load(wild: wildText.Replace(hash, new string('0', hash.Length))))?.StartsWith(DungeonRunData.StaleWildCatalog) == true);

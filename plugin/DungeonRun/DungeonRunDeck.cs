@@ -374,6 +374,18 @@ internal static class DungeonRunDeck
         catch { return false; }
     }
 
+    /// <summary>
+    /// The cards of <paramref name="ids"/> the run deck can take one at a time without breaking its Death Knight runes
+    /// (<see cref="RunesLegal"/>, the check every deck change commits under), <paramref name="replacing"/> the uid of the deck card the
+    /// change takes out, if any. The same list when none of its cards has a rune cost. Tavern offers read their cached pools through it.
+    /// </summary>
+    internal static List<string> RuneLegalAdds(DungeonRun run, DungeonRunState state, List<string> ids, int? replacing = null)
+    {
+        if (!ids.Any(DungeonRunValidator.HasRuneCost)) return ids;
+        var deck = state.Cards.Where(c => c.Uid != replacing).Select(c => c.Id).ToList();
+        return ids.Where(id => !DungeonRunValidator.HasRuneCost(id) || RunesLegal(run, state, deck.Concat(new[] { id }))).ToList();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static OfflinePoolPolicy policy;

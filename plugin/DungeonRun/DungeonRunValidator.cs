@@ -632,8 +632,7 @@ internal static class DungeonRunValidator
                 CatalogEntry(entry, true);
             }
             foreach (string id in data.CatalogV1Ids.Where(id => !wildIds.Contains(id))) Fail(wildFile, $"misses the catalog-v1.json entry {id}");
-            string key = SabberStoneCore.Model.RandomPools.CombinedUniverse.Key;
-            if (data.WildUniverseKey != key) Fail(wildFile, $"{DungeonRunData.StaleWildCatalog} (built for universe {data.WildUniverseKey ?? "(none)"}, the engine's is {key})");
+            // Built against another universe it is stale: ValidateWildRuleset, which disables the Wild ruleset only.
         }
 
         // Classes: each with its portrait, PowerOptions powers (the basic one first, no unlock) and DeckOptions decks.
@@ -950,11 +949,15 @@ internal static class DungeonRunValidator
             try { SabberStoneCore.Actions.DeckbuildingRules.Validate(deck, boards, FormatType.FT_WILD); }
             catch (Exception e) { Fail("boss " + boss.Id, $"deck {boss.Deck}: {e.Message}"); }
             var heroCard = Find(boss.HeroCard, "boss " + boss.Id);
+            // A Wild-only boss (spec D9: a ghost) is fought in Wild runs only: its deck is Wild run cards, so none is outside the
+            // Wild run universe (a card of the exclusion list, wild-exclusions-v1.json, included), as a Wild starter's (PoolCard).
+            var bossUniverse = boss.WildOnly ? DungeonRunUniverse.Of(data) : null;
             foreach (string id in deck.Distinct())
             {
                 var card = Find(id, "boss " + boss.Id);
                 if (card == null) continue;
                 Client(id, "boss " + boss.Id);
+                if (bossUniverse?.Reason(card) is string outside) Fail(id, $"not in the combined universe: {outside} (boss {boss.Id})");
                 if (!SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) Fail(id, $"not scripted (boss {boss.Id})");
                 if (id == AyaId) Fail(id, $"can change who goes first (boss {boss.Id})");
                 Admission(card, id, AdmitScope.Boss, "boss " + boss.Id);
@@ -1263,6 +1266,21 @@ internal static class DungeonRunValidator
     /// The shrine-upgrade pool lists nine distinct cards; every scripted upgrade is in it. With <paramref name="clientKnows"/>,
     /// every id is a client card. Data with none of the three keys (a test's synthetic data) checks nothing here.
     /// </summary>
+    /// <summary>
+    /// Why the Wild ruleset cannot start a run although the data validates (one line each; empty when it can): a Wild catalog built
+    /// against another card universe (its "universeKey" is not the engine's CombinedUniverse.Key, as after a Wild format edit that
+    /// was not followed by tools/dungeon-run-catalog). Such a catalog would offer cards the Wild universe no longer holds, or miss new
+    /// ones, so new runs fall back to the legacy ruleset; legacy runs never read the Wild catalog, so nothing else is disabled.
+    /// </summary>
+    internal static List<string> ValidateWildRuleset(DungeonRunData data)
+    {
+        var errors = new List<string>();
+        string key = SabberStoneCore.Model.RandomPools.CombinedUniverse.Key;
+        if (data.WildBundles != null && data.WildUniverseKey != key)
+            errors.Add($"catalog-wild-v1.json: {DungeonRunData.StaleWildCatalog} (built for universe {data.WildUniverseKey ?? "(none)"}, the engine's is {key})");
+        return errors;
+    }
+
     internal static List<string> ValidateShrines(DungeonRunData data, Func<string, bool> clientKnows = null)
     {
         var errors = new List<string>();

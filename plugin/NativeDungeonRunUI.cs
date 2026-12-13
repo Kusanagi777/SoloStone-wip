@@ -419,11 +419,8 @@ internal static class NativeDungeonRunUI
     private static void ClearFinished(bool close)
     {
         Mutate(() => {
-            DungeonRunRuntime.Mutate(save =>
-            {
-                if (save.Active != null && !save.Active.Finished) throw new InvalidOperationException("The run is not over.");
-                save.Active = null;
-            });
+            // Settles the run's reward first and keeps the run while it is unpaid (spec D5).
+            DungeonRunRuntime.ClearFinishedRun();
             ResetFlow();
         });
         if (message != null) return;

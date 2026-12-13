@@ -156,35 +156,38 @@ internal static class DungeonRunWildContent
         card.Class == CardClass.NEUTRAL || classes.Contains(card.Class.ToString());
 
     /// <summary>
-    /// The universe cards of <paramref name="rarity"/> of the run's classes or Neutral that the run deck may take (DungeonRunDeck.AddError),
-    /// ordinal id order: a Wild Pack Stall pack draws from them.
+    /// The universe cards of <paramref name="rarity"/> of the run's classes or Neutral that the run deck may take (DungeonRunDeck.AddError,
+    /// and its Death Knight runes: DungeonRunDeck.RuneLegalAdds), ordinal id order: a Wild Pack Stall pack draws from them.
     /// </summary>
     internal static List<string> PackPool(DungeonRun run, DungeonRunState state, Rarity rarity)
     {
         var universe = run.UniverseFor(state);
         if (universe == null) return new List<string>();
         var classes = run.RunClasses(state);
-        return Cached(run, "pack|" + rarity + "|" + string.Join("/", classes) + "|" + state.IsCatalogRun, () => universe.All
+        return DungeonRunDeck.RuneLegalAdds(run, state, Cached(run, "pack|" + rarity + "|" + string.Join("/", classes) + "|" + state.IsCatalogRun, () => universe.All
             .Where(c => c.Collectible && c.Rarity == rarity && OfRunClasses(c, classes)).Select(c => c.Id).Distinct(StringComparer.Ordinal)
-            .OrderBy(id => id, StringComparer.Ordinal).Where(id => DungeonRunDeck.AddError(run, state, id, false, out _) == null).ToList());
+            .OrderBy(id => id, StringComparer.Ordinal).Where(id => DungeonRunDeck.AddError(run, state, id, false, out _) == null).ToList()));
     }
 
-    /// <summary>Every card of the run classes' usable meta recipes (meta-recipes-v1.json) the run deck may take, ordinal id order.</summary>
+    /// <summary>
+    /// Every card of the run classes' usable meta recipes (meta-recipes-v1.json) the run deck may take (with its runes), ordinal id
+    /// order. Meta Shipment draws its two cards so that they also keep the runes together.
+    /// </summary>
     internal static List<string> MetaPool(DungeonRun run, DungeonRunState state)
     {
         var book = run.Data.MetaRecipes;
         if (book == null || run.UniverseFor(state) == null) return new List<string>();
         var classes = run.RunClasses(state);
-        return Cached(run, "meta|" + string.Join("/", classes) + "|" + state.IsCatalogRun, () => classes.SelectMany(book.For).SelectMany(r => r.Cards)
+        return DungeonRunDeck.RuneLegalAdds(run, state, Cached(run, "meta|" + string.Join("/", classes) + "|" + state.IsCatalogRun, () => classes.SelectMany(book.For).SelectMany(r => r.Cards)
             .Select(c => c.Id).Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal)
-            .Where(id => DungeonRunDeck.AddError(run, state, id, false, out _) == null).ToList());
+            .Where(id => DungeonRunDeck.AddError(run, state, id, false, out _) == null).ToList()));
     }
 
     /// <summary>
-    /// The cards Era Swap may turn deck card <paramref name="id"/> into: universe cards of its class and printed Cost from another
-    /// set that the run deck may take, ordinal id order.
+    /// The cards Era Swap may turn the deck card <paramref name="uid"/> (id <paramref name="id"/>) into: universe cards of its class and
+    /// printed Cost from another set that the run deck may take in its place (with its runes), ordinal id order.
     /// </summary>
-    internal static List<string> EraTargets(DungeonRun run, DungeonRunState state, string id)
+    internal static List<string> EraTargets(DungeonRun run, DungeonRunState state, int uid, string id)
     {
         var card = DungeonRunDeck.BaseCard(id);
         var universe = run.UniverseFor(state);
@@ -193,12 +196,12 @@ internal static class DungeonRunWildContent
         var same = Cached(run, "era|" + card.Class + "|" + card.Cost + "|" + string.Join("/", classes) + "|" + state.IsCatalogRun, () => universe.All
             .Where(c => c.Collectible && c.Class == card.Class && c.Cost == card.Cost).Select(c => c.Id).Distinct(StringComparer.Ordinal)
             .OrderBy(x => x, StringComparer.Ordinal).Where(x => DungeonRunDeck.AddError(run, state, x, false, out _) == null).ToList());
-        return same.Where(x => x != id && DungeonRunDeck.BaseCard(x)?.Set != card.Set).ToList();
+        return DungeonRunDeck.RuneLegalAdds(run, state, same.Where(x => x != id && DungeonRunDeck.BaseCard(x)?.Set != card.Set).ToList(), uid);
     }
 
     /// <summary>The deck records Era Swap may take: not a treasure shell, with at least one target, record order.</summary>
     internal static List<DungeonRunCard> EraCandidates(DungeonRun run, DungeonRunState state) =>
-        state.Cards.Where(c => c.Origin != DungeonRunDeck.OriginTreasure && EraTargets(run, state, c.Id).Count > 0).ToList();
+        state.Cards.Where(c => c.Origin != DungeonRunDeck.OriginTreasure && EraTargets(run, state, c.Uid, c.Id).Count > 0).ToList();
 
     // ------------------------------------------------------------------ json helpers
 

@@ -159,4 +159,12 @@ internal sealed partial class DungeonRun
         if (!state.Matches.Any(m => m != null && m.Outcome != DungeonRunOutcome.Fault)) return null;
         return table.For(BossesBeaten(state), state.MajorsCleared, state.Seed, openablePackTypes);
     }
+
+    /// <summary>
+    /// True when a finished run still owes its reward: it earns one (<see cref="RewardFor"/>) and the profile holds no receipt for
+    /// its seed (<paramref name="paid"/> false). Such a run stays on the save, so a settle point can pay it later (spec D5); nothing
+    /// may clear or replace it before then.
+    /// </summary>
+    internal bool RewardOwed(DungeonRunState state, DungeonRunRewardTable table, bool paid) =>
+        !paid && RewardFor(state, table, Array.Empty<string>()) != null;
 }

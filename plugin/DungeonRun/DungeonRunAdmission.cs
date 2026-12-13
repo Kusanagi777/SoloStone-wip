@@ -1048,9 +1048,12 @@ internal static partial class DungeonRunAdmission
     /// <see cref="AdmissionRule.CatalogAdmit"/> replaces its <see cref="AdmissionRule.Admit"/>.</param>
     /// <param name="wild">The card is asked for a Wild-ruleset run: its Wild row (<see cref="WildRules"/>), when it has one,
     /// decides before the main table.</param>
-    internal static AdmissionVerdict Classify(EngineCard card, string id, AdmitScope scope, string text = null, bool catalogRun = false, bool wild = false)
+    internal static AdmissionVerdict Classify(EngineCard card, string id, AdmitScope scope, string text = null, bool catalogRun = false, bool wild = false) =>
+        ClassifyBy(card, id ?? card?.Id, scope, text, catalogRun, wild, RuleFor(id ?? card?.Id));
+
+    // Classify with the main-table row given (null: the card's detection decides, as for a card with no row).
+    private static AdmissionVerdict ClassifyBy(EngineCard card, string id, AdmitScope scope, string text, bool catalogRun, bool wild, AdmissionRule rule)
     {
-        id = id ?? card?.Id;
         var verdict = new AdmissionVerdict { Asked = scope };
         if (wild && WildRuleFor(id) is AdmissionRule wildRule)
         {
@@ -1063,7 +1066,6 @@ internal static partial class DungeonRunAdmission
             verdict.Lift = wildRule.Lift;
             return verdict;
         }
-        var rule = RuleFor(id);
         if (rule == null)
         {
             var detected = Detected(card, id, text);
@@ -1122,7 +1124,10 @@ internal static partial class DungeonRunAdmission
         var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (combined || SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0
             || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
             .Select(c => c.Id), StringComparer.Ordinal);
-        ids.UnionWith(ById.Keys);
+        // The Wild ruleset's own content rows (RulesWild: borrowed shells no generation pool holds) list their ids in a Wild-ruleset
+        // run's lists only: a legacy or catalog run's lists stay what they were before those rows, each shell classified as it was then.
+        bool Rowless(string id) => !combined && IsWildContentShell(id);
+        ids.UnionWith(ById.Keys.Where(id => !Rowless(id)));
         var unscripted = new HashSet<string>(UnscriptedGenerated(), StringComparer.Ordinal);
         foreach (string id in ids)
         {
@@ -1139,14 +1144,15 @@ internal static partial class DungeonRunAdmission
             // a catalog run never generates one the legacy lists keep out (GeneratedRejects(true) holds every unscripted id of
             // GeneratedRejects(false)).
             bool lifts = catalogRun && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card);
-            var generated = Classify(card, id, AdmitScope.Generated, null, lifts, wild: combined);
+            var row = Rowless(id) ? null : RuleFor(id);
+            var generated = ClassifyBy(card, id, AdmitScope.Generated, null, lifts, combined, row);
             if (generated.Rule?.NeverGenerated == true) { all.Add(id); continue; }
             // A catalog lift admits the run player's generation only: the boss side keeps generated Secrets off, so the
             // boss's own generation never yields a Secret generator (it would do nothing).
             if (generated.Admitted) { if (generated.CatalogLifted) boss.Add(id); continue; }
             // Admitted for the run player: the Generated rejection is a boss AI limit (its lift is boss-side work), so the
             // player's own Discovers and random cards keep the card and only the boss's generation drops it.
-            if (Classify(card, id, AdmitScope.Player, null, lifts, wild: combined).Admitted) boss.Add(id); else all.Add(id);
+            if (ClassifyBy(card, id, AdmitScope.Player, null, lifts, combined, row).Admitted) boss.Add(id); else all.Add(id);
         }
         return (all.ToArray(), boss.ToArray());
     }

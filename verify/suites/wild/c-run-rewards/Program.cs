@@ -10,7 +10,7 @@ using System.Linq;
 //   RR2  the pure rule (DungeonRunRewardTable.For): every row, the major bonus, clamping, seed-deterministic pack types, an empty
 //        pack-type list
 //   RR3  a run's reward (DungeonRun.RewardFor, BossesBeaten): the run's own fight record, scaled to the table for an act run;
-//        no reward for an unfinished, typed-seed or fightless run
+//        no reward for an unfinished, typed-seed or fightless run; the clear guard (DungeonRun.RewardOwed)
 //   RR4  the mapping (data/dungeon-run/retail-unlocks-v1.json): it validates against the retail data and the combined data, and
 //        a broken row is refused
 //   RR5  RetailUnlocks.Project for every row: synthetic retail progress at the row's threshold opens its key, one step below
@@ -176,6 +176,10 @@ Guard("RR3", () =>
     var abandonedAfterLoss = Ended(DungeonRunSchedules.LegacyId, DungeonRunPhase.Defeat, M(DungeonRunOutcome.Loss));
     var r0 = run.RewardFor(abandonedAfterLoss, t, packTypes);
     Check("RR3.8 a run that played a fight and won none pays row 0", r0 != null && r0.Bosses == 0 && r0.Gold == 10 && r0.Dust == 0 && r0.Packs.Count == 0);
+    // The clear guard (DungeonRunRuntime.ClearFinishedRun and NewRun keep a finished run on the save while this holds).
+    Check("RR3.9 a finished run that earns a reward is owed it until its receipt exists; a run that earns none never holds the save",
+        run.RewardOwed(lost, t, paid: false) && run.RewardOwed(abandonedAfterLoss, t, paid: false) && !run.RewardOwed(lost, t, paid: true)
+        && !run.RewardOwed(typed, t, paid: false) && !run.RewardOwed(fightless, t, paid: false) && !run.RewardOwed(faultOnly, t, paid: false));
 });
 
 // ---------------------------------------------------------------- the mapping
