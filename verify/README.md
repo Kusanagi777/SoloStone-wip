@@ -151,6 +151,14 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   unchanged, the Quest Mage's quest from the opening hand to its reward, and two real run games per deck against the act-1
   boss with the fair AI (0 faults, 0 fallbacks, 0 swallowed). It is compared with `baseline/runs/c-wild-decks.txt`, recorded
   by its first run (2026-12-13). `C_WILD_DECKS_ONLY=D,P,R,T,Q,G` runs only those sections.
+- `wild/c-wild-admit` (build entry 109, run entry 87; combined Wild run design, chunk C5) checks the Wild admission rows
+  (`plugin/DungeonRun/DungeonRunAdmission.Wild.cs`, read only by a Wild-ruleset run) and the Wild catalog's refusals, Start of
+  Game and deck conditions on the run deck through the run setup (Baku the Mooneater, Genn Greymane, a Questline in the
+  opening hand, Prince Malchezaar, C'Thun, the Shattered), 200 seeded Death Knight Wild runs whose rune-aware drafts never
+  break the 3-rune limit (and no rune card in legacy offers) with a real game of drafted rune cards, and real run games in
+  which the fair AI draws and plays every admitted Wild row's card (0 faults, 0 fallbacks, 0 swallowed). It is compared with
+  `baseline/runs/c-wild-admit.txt`, recorded by its first run (2026-12-13). `C_WILD_ADMIT_ONLY=A,S,R,G` runs only those
+  sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

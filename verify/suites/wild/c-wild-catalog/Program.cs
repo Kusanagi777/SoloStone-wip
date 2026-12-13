@@ -20,10 +20,12 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //      entry is in it with its id, members and its weight times weights.legacy; a tampered catalog-v1.json, pool or universe key
 //      is refused as stale; without the Wild catalog a Wild run draws from catalog-v1.json
 //   S  size rules (wild-buckets.json "sizes"): every rule-built entry is an offerable one-class pool entry with at least min
-//      distinct cards, at most split unless distinct, a label of at most maxLabel characters, unique within its class
-//   C  coverage: every universe card a class can play and the admission admits is in an offerable Wild entry a run of that class
-//      is offered; every refused row is refused for its reason; the counts per class equal the catalog's summary; every member
-//      of a rule-built entry passes the checks for its class
+//      distinct cards (a rule's own "min" where it sets one), at most split unless distinct, a label of at most maxLabel
+//      characters, unique within its class
+//   C  coverage: every universe card a class can play and the Wild admission admits (its Wild rows first; a rune-cost card in a
+//      Death Knight entry only) is in an offerable Wild entry a run of that class is offered; every refused row is refused for
+//      its reason; the counts per class equal the catalog's summary; every member of a rule-built entry passes the checks for
+//      its class
 //   D  the first draft of a Wild run (3 seeds per class, printed) and of a legacy run (legacy offers only v1 entries)
 //   W  the offer share of the first draft over 2000 Wild seeds: v1 entries hold at least 25% of the offer slots
 //   G  a real Wild run game: two catalog drafts (a rule-built entry taken each time), the fight-3 deck holds the drafted cards and
@@ -192,8 +194,13 @@ Guard("S", () =>
     int Distinct(DungeonRunBundle b) => b.Candidates.Select(c => Cards.FromId(c.Id).Identity).Distinct().Count();
     var shape = wildOnly.Where(b => !b.IsPool || !b.Offerable || b.ClassSet.Count != 1 || b.ClassesAll.Count > 0 || b.Quest != null).Select(b => b.Id).ToList();
     Check("S1 every rule-built entry is an offerable one-class pool entry without requirements or quest", shape.Count == 0, string.Join(",", shape.Take(5)));
-    var small = wildOnly.Where(b => Distinct(b) < min).Select(b => b.Id + ":" + Distinct(b)).ToList();
-    Check($"S2 every rule-built entry has at least {min} distinct cards", small.Count == 0, string.Join(",", small.Take(5)));
+    // A rule may set its own smaller minimum ("min", at least 3: the Odd & Even buckets); an entry id is wild.<owner>.<rule>[.<part>].
+    var ruleMin = rulesDoc.RootElement.GetProperty("rules").EnumerateArray().Where(r => r.TryGetProperty("min", out _))
+        .ToDictionary(r => r.GetProperty("id").GetString(), r => r.GetProperty("min").GetInt32(), StringComparer.Ordinal);
+    int MinOf(DungeonRunBundle b) => b.Id.Split('.') is var parts && parts.Length > 2 && ruleMin.TryGetValue(parts[2], out int m) ? m : min;
+    var small = wildOnly.Where(b => Distinct(b) < MinOf(b)).Select(b => b.Id + ":" + Distinct(b)).ToList();
+    Check($"S2 every rule-built entry has at least {min} distinct cards (or its rule's own min, at least 3)", small.Count == 0
+        && ruleMin.Values.All(m => m >= 3 && m <= min), string.Join(",", small.Take(5)));
     var big = wildOnly.Where(b => !b.Distinct && b.Candidates.Count > split).Select(b => b.Id + ":" + b.Candidates.Count).ToList();
     Check($"S3 no rule-built entry but a distinct one has more than {split} cards", big.Count == 0, string.Join(",", big.Take(5)));
     var longLabels = wildOnly.Where(b => string.IsNullOrEmpty(b.Label) || b.Label.Length > maxLabel).Select(b => b.Id + ":" + b.Label).ToList();
@@ -212,11 +219,12 @@ Guard("C", () =>
     var policy = OfflinePoolPolicy.Load();
     string Reason(Card c, string owner)
     {
-        var verdict = DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Player, null, catalogRun: true);
+        // The Wild verdict (the Wild admission rows first); a rune-cost card is a Death Knight rune bucket's (DungeonRunRuneFit).
+        var verdict = DungeonRunAdmission.Classify(c, c.Id, AdmitScope.Player, null, catalogRun: true, wild: true);
         if (!verdict.Admitted) return "admission:" + verdict.Family;
         string reason = DungeonRunValidator.PoolCardReason(c.Id, new[] { owner }, false, policy, catalogRun: true, universe: universe);
         if (reason != null) return "validator:" + reason;
-        return DungeonRunValidator.HasRuneCost(c.Id) ? "rune-cost" : null;
+        return DungeonRunValidator.HasRuneCost(c.Id) && owner != "DEATHKNIGHT" ? "rune-class" : null;
     }
     var wildRoot = JsonDocument.Parse(wildText).RootElement;
     var coverage = wildRoot.GetProperty("summary").GetProperty("coverage");
@@ -227,7 +235,7 @@ Guard("C", () =>
     foreach (string cls in classIds)
     {
         var runClasses = new[] { cls };
-        bool secret = DungeonRunAdmission.MechanicHolds(data, runClasses, "secret");
+        bool secret = DungeonRunAdmission.MechanicHolds(data, runClasses, "secret", DungeonRunRuleset.Wild);
         var offered = new HashSet<int>(data.WildBundles.Where(b => b.EligibleFor(runClasses, m => m == "secret" && secret))
             .SelectMany(b => b.IsPool ? b.Candidates.Select(c => c.Id) : b.Cards).Select(id => Cards.FromId(id).Identity));
         int playable = 0, admitted = 0, covered = 0;
@@ -259,7 +267,7 @@ Guard("C", () =>
     }
     Check("C3 every refused row is a universe card refused for its reason", wrong.Count == 0 && rows > 0, $"{rows} rows" + (wrong.Count > 0 ? ", wrong " + string.Join(",", wrong.Take(5)) : ""));
     var failing = wildOnly.SelectMany(b => b.Candidates.Where(c => Reason(byId[c.Id], b.ClassSet[0]) != null).Select(c => b.Id + ":" + c.Id)).ToList();
-    Check("C4 every member of a rule-built entry passes the admission, validator and rune-cost checks for its class", failing.Count == 0, string.Join(",", failing.Take(5)));
+    Check("C4 every member of a rule-built entry passes the admission, validator and rune checks for its class", failing.Count == 0, string.Join(",", failing.Take(5)));
 });
 
 // ============================================================ D. first drafts

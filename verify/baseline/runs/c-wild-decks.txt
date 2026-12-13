@@ -253,7 +253,7 @@ INFO game wild_druid_token seed 9811 boss loot_09_frostfur result player turns 1
 PASS G1 wild_druid_token game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_druid_malygos seed 9820 boss loot_09_frostfur result boss turns 14
 PASS G1 wild_druid_malygos game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_druid_malygos seed 9821 boss ulda_56_frog result boss turns 16
+INFO game wild_druid_malygos seed 9821 boss ulda_56_frog result boss turns 14
 PASS G1 wild_druid_malygos game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 INFO game wild_hunter_face seed 9830 boss ulda_56_frog result player turns 9
 PASS G1 wild_hunter_face game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
@@ -275,7 +275,7 @@ INFO game wild_mage_reno seed 9870 boss ulda_26_thudd result player turns 19
 PASS G1 wild_mage_reno game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_mage_reno seed 9871 boss gila_65_gobbles result player turns 7
 PASS G1 wild_mage_reno game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_mage_quest seed 9880 boss loot_11_mogark result player turns 11
+INFO game wild_mage_quest seed 9880 boss loot_11_mogark result player turns 15
 PASS G1 wild_mage_quest game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_mage_quest seed 9881 boss ulda_15_herring result player turns 5
 PASS G1 wild_mage_quest game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
@@ -293,7 +293,7 @@ INFO game wild_paladin_control seed 9911 boss dala_66_marei result player turns 
 PASS G1 wild_paladin_control game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_priest_combo seed 9920 boss mire_brute result player turns 9
 PASS G1 wild_priest_combo game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_priest_combo seed 9921 boss loot_45_bink result player turns 11
+INFO game wild_priest_combo seed 9921 boss loot_45_bink result player turns 7
 PASS G1 wild_priest_combo game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_priest_control seed 9930 boss ulda_68_wasp result player turns 11
 PASS G1 wild_priest_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
@@ -355,10 +355,10 @@ INFO game wild_deathknight_blood seed 10070 boss ulda_56_frog result player turn
 PASS G1 wild_deathknight_blood game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_blood seed 10071 boss dala_01_chomper result boss turns 16
 PASS G1 wild_deathknight_blood game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 7
+INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 12
 PASS G1 wild_deathknight_unholy game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_deathknight_unholy seed 10081 boss mire_brute result boss turns 22
-PASS G1 wild_deathknight_unholy game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_deathknight_unholy seed 10081 boss mire_brute result player turns 7
+PASS G1 wild_deathknight_unholy game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_frost seed 10090 boss loot_45_bink result player turns 5
 PASS G1 wild_deathknight_frost game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_frost seed 10091 boss ulda_23_skarik result boss turns 14
@@ -375,7 +375,7 @@ INFO game wild_demonhunter_big seed 10120 boss dala_66_marei result player turns
 PASS G1 wild_demonhunter_big game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_demonhunter_big seed 10121 boss ulda_31_drasar result boss turns 15
 PASS G1 wild_demonhunter_big game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO games 66 boss=20 player=46
+INFO games 66 boss=19 player=47
 PASS G2 66 games, 0 faults, 0 fallbacks  (games 66 faults 0 fallbacks 0)
 PASS G3 0 swallowed leaf exceptions  (0)
 SUMMARY c-wild-decks: 212 passed, 0 failed
