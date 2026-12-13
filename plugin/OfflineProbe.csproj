@@ -118,6 +118,8 @@
     <EmbeddedResource Include="../data/dungeon-run/schedule-v1.json" LogicalName="SoloStone.DungeonRun.schedule-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/tavern-v1.json" LogicalName="SoloStone.DungeonRun.tavern-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/encounters-v1.json" LogicalName="SoloStone.DungeonRun.encounters-v1.json" />
+    <EmbeddedResource Include="../data/dungeon-run/rewards-v1.json" LogicalName="SoloStone.DungeonRun.rewards-v1.json" />
+    <EmbeddedResource Include="../data/dungeon-run/retail-unlocks-v1.json" LogicalName="SoloStone.DungeonRun.retail-unlocks-v1.json" />
     <EmbeddedResource Include="../data/retail-adventures/loot-v1.json" LogicalName="SoloStone.Retail.loot-v1.json" />
     <EmbeddedResource Include="../data/retail-adventures/gil-v1.json" LogicalName="SoloStone.Retail.gil-v1.json" />
     <EmbeddedResource Include="../data/retail-adventures/trl-v1.json" LogicalName="SoloStone.Retail.trl-v1.json" />

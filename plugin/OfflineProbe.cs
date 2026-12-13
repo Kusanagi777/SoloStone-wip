@@ -245,6 +245,8 @@ public sealed class OfflineProbe : BaseUnityPlugin
         var dungeonRunRuleset = Config.Bind("DungeonRun", "Ruleset", "wild",
             "Which cards a new Dungeon Run may use. wild (the default): every card of every set the engine plays, Standard or Wild, and random effects in its fights draw from the same cards. legacy: the run's own card pool, as before. Any other value is wild. Read when a run starts; a run in progress keeps the ruleset it began with.");
         DungeonRunRuntime.RulesetSetting = () => dungeonRunRuleset.Value;
+        // One-way unlock sharing (combined Wild run spec D8): the combined Dungeon Run reads what the retail adventures unlocked.
+        DungeonRunRuntime.SharedUnlocksSource = RetailAdventureRuntime.CombinedUnlocks;
 #if !SOLOSTONE_RELEASE
         ForceBoardId = Config.Bind("Gameplay", "ForceBoardId", 0,
             "0 = the player's board (shop Themes > Boards); any other BOARD id forces that board (verification aid; ignores the allowlist and ownership, must exist in the client's BOARD table). Re-read at each match start when this file changed.");

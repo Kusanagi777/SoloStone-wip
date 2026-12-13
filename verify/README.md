@@ -134,6 +134,10 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   field and its save, the universe's counts per set, class and type, legality and Build Deck candidates per ruleset, class
   rows' Wild decks, and two real run games (Wild and legacy) through the run setup with the fair AI and first-turn
   Discovers. `C_WILD_RUN_ONLY=L,W,...` runs only those sections.
+- `wild/c-run-rewards` (build entry 106, run entry 84; combined Wild run spec D5 and D8) checks the run-end reward table
+  and rule and the one-way retail unlock sharing (`data/dungeon-run/retail-unlocks-v1.json`, `RetailUnlocks.Project`, a
+  missing or unreadable retail file, the retail file unchanged after a combined run). Its first record,
+  `baseline/runs/c-run-rewards.txt`, is from its own branch (46 passed, 0 failed).
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

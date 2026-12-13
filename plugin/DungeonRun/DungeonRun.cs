@@ -58,7 +58,20 @@ internal sealed partial class DungeonRun
     // ------------------------------------------------------------------ unlocks (design R13)
 
     internal bool IsUnlocked(DungeonRunProfile profile, string unlockKey) =>
-        unlockKey == null || profile.Unlocked.Contains(unlockKey);
+        unlockKey == null || profile.Unlocked.Contains(unlockKey) || SharedUnlocks.Contains(unlockKey);
+
+    /// <summary>
+    /// The unlock keys the player's retail adventure progress opens (one-way sharing, spec D8: RetailUnlocks.Project of the
+    /// profile's retail-adventures.xml), set by the plugin and evaluated live: <see cref="IsUnlocked"/> answers them beside the
+    /// profile's own keys, but they are never added to <see cref="DungeonRunProfile.Unlocked"/> (so never saved in dungeon-run.xml)
+    /// and never listed as unlocked by a run. Empty unless set (every headless harness), so nothing changes without retail data.
+    /// </summary>
+    internal IReadOnlyCollection<string> SharedUnlocks
+    {
+        get => sharedUnlocks;
+        set => sharedUnlocks = value ?? new HashSet<string>(StringComparer.Ordinal);
+    }
+    private IReadOnlyCollection<string> sharedUnlocks = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
     /// Every class is always selectable; decks and powers within it unlock (design R13). The class rows only: a named hero row

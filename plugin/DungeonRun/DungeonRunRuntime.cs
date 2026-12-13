@@ -48,6 +48,8 @@ internal static class DungeonRunRuntime
             return ruleset;
         }
     }
+    /// <summary>The run-end reward table (spec D5; <see cref="DungeonRunRewardTable"/>).</summary>
+    internal const string RewardsResource = "SoloStone.DungeonRun.rewards-v1.json";
 
     private static List<string> catalogDiagnostics = new List<string>();
     /// <summary>
@@ -58,6 +60,7 @@ internal static class DungeonRunRuntime
 
     private static readonly object Gate = new object();
     private static DungeonRun rules;
+    private static DungeonRunRewardTable rewardTable;
     private static List<string> disabledReasons;
     private static string loadedDirectory;
     private static DungeonRunSave save;
@@ -101,6 +104,8 @@ internal static class DungeonRunRuntime
                 catalogDiagnostics = DungeonRunValidator.DropClientUnknown(data, clientKnows);
                 foreach (string line in catalogDiagnostics) Log?.Invoke("Dungeon Run " + line);
                 var errors = DungeonRunValidator.Validate(data, clientKnows);
+                rewardTable = DungeonRunRewardTable.Parse(Read(RewardsResource));
+                errors.AddRange(rewardTable.Validate());
                 disabledReasons = errors;
                 rules = errors.Count == 0 ? new DungeonRun(data) : null;
             }
@@ -158,9 +163,12 @@ internal static class DungeonRunRuntime
                     {
                         DungeonRunMigration.Upgrade(save, run, Log);
                         run.RefreshUnlocks(save.Profile);
+                        ApplySharedUnlocks(run, directory);
                         if (save.Active != null && save.Active.Class != null) run.Resume(save.Active);
                     }
                     catch (Exception failure) { Log?.Invoke("Dungeon Run save preparation failed: " + failure.GetType().Name + ": " + failure.Message); }
+                    // A run that ended but was not paid (the game stopped between the run's commit and the profile's) pays now.
+                    SettleRunReward(save);
                 }
                 return save;
             }
@@ -204,8 +212,81 @@ internal static class DungeonRunRuntime
             var run = Rules;
             DungeonRunSave loaded;
             try { loaded = Save; } catch (Exception) { return; }
-            if (run != null && loaded != null) run.RefreshUnlocks(loaded.Profile);
+            if (run != null && loaded != null)
+            {
+                run.RefreshUnlocks(loaded.Profile);
+                ApplySharedUnlocks(run, loadedDirectory);
+            }
         }
+    }
+
+    // ------------------------------------------------------------------ one-way unlock sharing (spec D8)
+
+    /// <summary>
+    /// The combined unlock keys a profile's retail adventure progress opens (RetailAdventureRuntime.CombinedUnlocks: the
+    /// profile directory's retail-adventures.xml, read only, projected through retail-unlocks-v1.json), given the profile directory
+    /// and the loaded data; null (the default, and every harness) shares nothing.
+    /// </summary>
+    internal static Func<string, DungeonRunData, IReadOnlyCollection<string>> SharedUnlocksSource;
+
+    // Re-reads the retail projection into the rules (DungeonRun.SharedUnlocks): when a save is prepared, when the unlocks are
+    // refreshed (the picker and the run screen open) and before a new run. Never written to the save; a failure shares nothing.
+    private static void ApplySharedUnlocks(DungeonRun run, string directory)
+    {
+        if (run == null) return;
+        try { run.SharedUnlocks = directory == null ? null : SharedUnlocksSource?.Invoke(directory, run.Data); }
+        catch (Exception failure)
+        {
+            run.SharedUnlocks = null;
+            Log?.Invoke("Dungeon Run retail unlocks failed: " + failure.GetType().Name + ": " + failure.Message);
+        }
+    }
+
+    // ------------------------------------------------------------------ run-end rewards (spec D5)
+
+    /// <summary>
+    /// Pays the active run's reward if it is due (a finished random-seed run whose seed has no receipt on the profile; the receipt is
+    /// the guard, so a replayed end, a reload or a second call pays nothing): <see cref="DungeonRun.RewardFor"/> with the pack types
+    /// the player can open now, in one profile commit with its receipt (<see cref="LocalProfile.GrantDungeonRunReward"/>). Called
+    /// after a fight that ended the run, after an abandon, when a save is prepared (a run that ended just before the game stopped)
+    /// and before a new run replaces a finished one. Never throws: a failure is logged and retried at the next of those.
+    /// </summary>
+    internal static void SettleRunReward()
+    {
+        DungeonRunSave loaded;
+        try { loaded = Save; } catch (Exception) { return; }
+        SettleRunReward(loaded);
+    }
+
+    private static void SettleRunReward(DungeonRunSave loaded)
+    {
+        var state = loaded?.Active;
+        var run = rules;
+        var profile = LocalLadder.Profile;
+        if (state == null || !state.Finished || state.TypedSeed || run == null || rewardTable == null || profile == null) return;
+        try
+        {
+            if (profile.DungeonRunReward(state.SeedText) != null) return;
+            var reward = run.RewardFor(state, rewardTable, FairPackRules.AllPackTypes.Where(FairPackRules.IsOpenable).ToList());
+            if (reward == null) { Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + ": none (no fight was played)"); return; }
+            if (reward.PacksWithoutType > 0)
+                Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + ": " + reward.PacksWithoutType + " packs not paid, no pack type can be opened");
+            bool paid = profile.GrantDungeonRunReward(new LocalDungeonRunReward
+            {
+                Seed = state.SeedText, Bosses = reward.Bosses, Majors = reward.Majors, Gold = reward.Gold, Dust = reward.Dust,
+                Packs = reward.Packs.ToList(),
+            }, state.TypedSeed);
+            if (paid) Log?.Invoke("DUNGEON_RUN reward seed=" + state.SeedText + " bosses=" + reward.Bosses + " majors=" + reward.Majors
+                + " gold=" + reward.Gold + " dust=" + reward.Dust + " packs=" + string.Join(",", reward.Packs));
+        }
+        catch (Exception failure) { Log?.Invoke("DUNGEON_RUN reward failed: " + failure.GetType().Name + ": " + failure.Message); }
+    }
+
+    /// <summary>What the profile paid for a finished run (its receipt), or null: not paid (yet), or a run that earns nothing.</summary>
+    internal static LocalDungeonRunReward PaidReward(DungeonRunState state)
+    {
+        try { return state == null || state.TypedSeed ? null : LocalLadder.Profile?.DungeonRunReward(state.SeedText); }
+        catch (Exception) { return null; }
     }
 
     // ------------------------------------------------------------------ start-a-run API (plank menu and native picker)
@@ -336,6 +417,10 @@ internal static class DungeonRunRuntime
             var loaded = Save;
             if (loaded == null) return NativeDungeonRunText.NoSaveCaption;
             if (loaded.Active != null && !loaded.Active.Finished) return "A run is already in progress.";
+            // The finished run this one replaces is paid first (a no-op once its receipt exists), and the retail projection is
+            // re-read so the unlock check sees what the retail adventures opened since.
+            SettleRunReward(loaded);
+            lock (Gate) ApplySharedUnlocks(run, loadedDirectory);
             if (builtCards != null)
             {
                 string builtRefusal = BuiltListRefusal(run, classId, builtCards);
@@ -444,6 +529,8 @@ internal static class DungeonRunRuntime
         foreach (string note in notes) Log?.Invoke("Dungeon Run match result: " + note);
         Log?.Invoke("Dungeon Run fight recorded: floor " + current.Floor + " " + outcome + " -> " + current.Phase
             + (current.IsActRun ? " (node " + current.Node + ", deck " + current.Deck.Count + ", majors " + current.MajorsCleared + ")" : ""));
+        // The run's end is on disk: pay its reward (the receipt makes this once per seed; a crash before it pays on the next load).
+        if (current.Finished) SettleRunReward(loaded);
         return current;
     }
 

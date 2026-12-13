@@ -401,6 +401,8 @@ internal static class NativeDungeonRunUI
     private static void ConfirmAbandon() => Mutate(() => {
         var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable.");
         DungeonRunRuntime.Mutate(save => rules.Abandon(save.Active ?? throw new InvalidOperationException("No run in progress."), save.Profile));
+        // An abandon ends the run: its reward is paid now (spec D5), so the summary shows it.
+        DungeonRunRuntime.SettleRunReward();
         view = View.Main; page = 0;
     });
 
@@ -931,6 +933,29 @@ internal static class NativeDungeonRunUI
         catch (Exception) { return NativeDungeonRunText.ResultLine(false, state.Floor); }
     }
 
+    // The run-end reward line (spec D5): what the profile's receipt says was paid; a typed seed's "none"; null while nothing was
+    // paid (a run abandoned before its first fight earns nothing).
+    private static string RewardLine(DungeonRunState state)
+    {
+        if (state.TypedSeed) return NativeDungeonRunText.TypedSeedRewardLine;
+        var paid = DungeonRunRuntime.PaidReward(state);
+        return paid == null ? null : NativeDungeonRunText.RewardLine(paid.Gold, paid.Dust, (paid.Packs ?? new List<string>()).Select(PackName));
+    }
+
+    // A pack type's name: Standard, Legacy, or its card set's name (EXPERT1 Classic, GVG Goblins vs Gnomes); the type itself when the
+    // engine has no name for it.
+    private static string PackName(string packType)
+    {
+        if (packType == FairPackRules.Standard) return "Standard";
+        if (packType == FairPackRules.Legacy) return "Legacy";
+        try
+        {
+            if (Enum.TryParse(packType, out SabberStoneCore.Enums.CardSet set)) return SabberStoneCore.Model.Cards.CardSetToName(set);
+        }
+        catch (ArgumentOutOfRangeException) { }
+        return packType;
+    }
+
     private static void Summary(RunPage result, DungeonRun rules, DungeonRunState state)
     {
         bool won = state.Phase == DungeonRunPhase.Victory;
@@ -945,6 +970,8 @@ internal static class NativeDungeonRunUI
         if (shrineLine != null) result.Lines.Add(shrineLine);
         string unlocked = NativeDungeonRunText.UnlockedLine((state.UnlockedThisRun ?? new List<string>()).Select(key => DungeonRunCatalog.UnlockName(rules, key)));
         if (unlocked != null) result.Lines.Add(unlocked);
+        string reward = RewardLine(state);
+        if (reward != null) result.Lines.Add(reward);
         result.Row(NativeDungeonRunText.NewRunId, NativeDungeonRunText.NewRunLabel, () => ClearFinished(false));
         // Close keeps the summary, as Escape and a click outside the board do; only New run clears the finished run.
         result.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, Close);
