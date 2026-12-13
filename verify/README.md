@@ -138,6 +138,12 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   and rule and the one-way retail unlock sharing (`data/dungeon-run/retail-unlocks-v1.json`, `RetailUnlocks.Project`, a
   missing or unreadable retail file, the retail file unchanged after a combined run). Its first record,
   `baseline/runs/c-run-rewards.txt`, is from its own branch (46 passed, 0 failed).
+- `wild/c-wild-catalog` (build entry 107, run entry 85; combined Wild run spec G2, D3) checks the Wild catalog
+  (`data/dungeon-run/catalog-wild-v1.json`): it runs the catalog tool (build it first with `builds.sh tool`) twice and
+  compares both catalogs and the report with the repository's, loads and validates the Wild catalog and its stale checks,
+  the size rules, coverage per class, a first-draft sample of 3 seeds per class, the v1 share of 2000 Wild first drafts and
+  a real Wild run game after two drafts of rule-built entries. Its first record, `baseline/runs/c-wild-catalog.txt`, is from
+  its own branch (34 passed, 0 failed). `C_WILD_CATALOG_ONLY=T,L,...` runs only those sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 
