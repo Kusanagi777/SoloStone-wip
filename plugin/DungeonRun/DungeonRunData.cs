@@ -286,6 +286,10 @@ internal sealed class DungeonRunLegacyHero
 internal sealed class DungeonRunTreasure
 {
     internal string Id, Rarity, UpgradesTo;
+    /// <summary>Spec D9 (content-wild-v1.json): offered to Wild-ruleset runs only. False for every row of run-v1.json.</summary>
+    internal bool WildOnly;
+    /// <summary>Spec D9: a deck mechanic the run must hold to be offered it (DungeonRunWildContent.DeckMechanics); null for none.</summary>
+    internal string Needs;
     internal bool Universal, Active, Offered = true;
     /// <summary>Kept only so version-1 saves that hold it still resolve; never offered.</summary>
     internal bool Legacy;
@@ -373,6 +377,11 @@ internal sealed class DungeonRunPowerUpgrade
 internal sealed class DungeonRunBoss
 {
     internal string Id, Name, HeroCard, Power, Deck, Unlock;
+    /// <summary>
+    /// Spec D9 (content-wild-v1.json "bosses", DungeonRunWildContent): drawn by Wild-ruleset runs only and plays its whole deck
+    /// (no act deck-size cut). False for every row of run-v1.json and encounters-v1.json.
+    /// </summary>
+    internal bool WildOnly;
     /// <summary>AI archetype for the boss plan (aggro/tempo/midrange/control). Library decks fall back to their own tag.</summary>
     internal string Archetype;
     internal int Band;
@@ -1293,6 +1302,8 @@ internal sealed class DungeonRunAct
     /// <summary>The twist rules one of which may be rolled for this act at NewRun, and the chance in percent.</summary>
     internal List<string> TwistPool = new List<string>();
     internal int TwistChance;
+    /// <summary>Spec D9 (content-wild-v1.json "twistPools"): twists a Wild-ruleset run adds to <see cref="TwistPool"/>; empty otherwise.</summary>
+    internal List<string> WildTwistPool = new List<string>();
     /// <summary>A finale act (synthesized from the schedule's enabled "finale"): its bosses in fight order, one per floor, no draw and no card draft.</summary>
     internal List<string> FixedBosses = new List<string>();
     /// <summary>A finale act opens with a tavern node (finale "tavernBefore").</summary>
@@ -1336,6 +1347,8 @@ internal sealed class DungeonRunGlobalRule
     internal const string None = "none";
     internal string Id, Kind = KindAnomaly, Provenance, Scope = ScopeAct, Effect = EffectMatch, Status = StatusAdmitted, Reason;
     internal int Weight = 1;
+    /// <summary>Spec D9 (content-wild-v1.json "rules"): rolled by Wild-ruleset runs only. False for every row of schedule-v1.json.</summary>
+    internal bool WildOnly;
     /// <summary>Rule ids it never shares an act with (checked both ways).</summary>
     internal List<string> IncompatibleRules = new List<string>();
     /// <summary>Boss flags (DungeonRunEncounterData.Flags) it is never active with: no boss pre-rolled for the act has one.</summary>
@@ -1841,6 +1854,8 @@ internal sealed class DungeonRunTavernOption
     /// run state counts may name it: "health" (DungeonRunState.HealthBonus / amount; DALA_904 Good Food).
     /// </summary>
     internal int MaxPerRun;
+    /// <summary>Spec D9 (content-wild-v1.json "tavern"): offered in Wild-ruleset runs only, and bought at most once a run.</summary>
+    internal bool WildOnly;
     /// <summary>Whether a tavern of a run on schedule stamp <paramref name="scheduleVersion"/> may offer it.</summary>
     internal bool OfferedOn(int scheduleVersion) => Runs == DungeonRunTreasure.RunsAll || Runs == DungeonRunTreasure.RunsEncounters && scheduleVersion >= 3;
 }
@@ -1861,6 +1876,8 @@ internal sealed class DungeonRunTavernTable
         "recruit", "remove", "setcost", "health", "opening", "recruitAll", "discover", "buff", "removeAllFriendly", "copy",
         "removeFromSample", "reroll", "discountFromSample", "replace", "discoverOpening", "discoverBuff", "rerollTribe",
         "removeBuffNeighbours", "removeWhereCostAtMost", "repickPower",
+        // Spec D9: the Wild tavern options (DungeonRunWildContent).
+        "wildPack", "metaShipment", "eraSwap",
     };
     /// <summary>The "runs" values an option may name (absent: every run).</summary>
     internal static readonly string[] KnownRuns = { DungeonRunTreasure.RunsAll, DungeonRunTreasure.RunsEncounters };

@@ -228,8 +228,11 @@ internal sealed partial class DungeonRun
         // champions' wiki pages): a run that will hold a board shrine never draws a boss row with a shrine variant of that class.
         string runShrine = BoardShrineFor(state);
         // Wave 5: a run never meets a boss row of the character it plays (the hero row's "excludeBosses").
+        // Spec D9: a Legacy-ruleset run never draws a Wild-only boss (content-wild-v1.json), as if already used: its draw is unchanged.
+        var excluded = ruleset == DungeonRunRuleset.Wild ? cls.ExcludeBosses
+            : (cls.ExcludeBosses ?? new List<string>()).Concat(Data.Bosses.Where(b => b.WildOnly).Select(b => b.Id)).ToList();
         state.BossSequence = ActBossSequence(profile, seed, acts, ledger: !typedSeed,
-            excludeShrineClass: runShrine == null ? (CardClass?)null : Cards.FromId(runShrine).Class, excludeBosses: cls.ExcludeBosses);
+            excludeShrineClass: runShrine == null ? (CardClass?)null : Cards.FromId(runShrine).Class, excludeBosses: excluded);
         foreach (string id in starter) DungeonRunDeck.Add(state, id, DungeonRunDeck.OriginStarter);
         // Step 9 (lane R, the ordering fix): the board shrine is the run's before its twists are rolled and its first node is
         // entered, so a "noBoardShrine" twist or act I anomaly is never rolled or offered to a shrine run (ApplyLoadout sets the
@@ -476,7 +479,7 @@ internal sealed partial class DungeonRun
         var sequence = new List<string>();
         for (int band = 1; band <= Rules.BandSplit.Length; band++)
         {
-            var pool = Data.Bosses.Where(b => !b.Final && b.Band == band && IsUnlocked(profile, b.Unlock)).Select(b => b.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
+            var pool = Data.Bosses.Where(b => !b.Final && !b.WildOnly && b.Band == band && IsUnlocked(profile, b.Unlock)).Select(b => b.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
             if (pool.Count < Rules.BandSplit[band - 1]) throw new InvalidDataException($"Band {band} needs {Rules.BandSplit[band - 1]} bosses, has {pool.Count}.");
             Shuffle(pool, seed, BossStream, band);
             sequence.AddRange(pool.Take(Rules.BandSplit[band - 1]));
@@ -917,6 +920,8 @@ internal sealed partial class DungeonRun
     {
         if (!Tuned(state) || boss == null) return null;
         if (boss.IsEncounter && boss.FixedHealth || boss.HasFlag(DungeonRunEncounterData.MirrorDeck)) return null;
+        // Spec D9: a Ghost of the Meta plays its whole meta deck.
+        if (boss.WildOnly) return null;
         var node = CurrentNode(state);
         var act = CurrentAct(state);
         if (node == null || act == null || act.BossDeck.Length < node.FloorInAct) return null;
@@ -1266,6 +1271,9 @@ internal sealed partial class DungeonRun
         var tags = new HashSet<string>(Data.TagsOf(cls));
         foreach (string deck in state.BuiltDeck ? cls.DecksFor(state.Ruleset) : new List<string> { state.StarterDeck })
             tags.UnionWith(Data.FindDeck(deck)?.TreasureTags ?? new List<string>());
+        // Spec D9: a Wild-ruleset run also holds the Wild mechanics its deck has (jade, cthun, quest, highlander, outcast, corpse);
+        // only Wild treasures carry these tags, so every other treasure's weight is unchanged.
+        if (state.Ruleset == DungeonRunRuleset.Wild) tags.UnionWith(DungeonRunWildContent.DeckMechanics(DungeonRunWildContent.DeckOf(state)));
         return tags;
     }
 
@@ -1324,7 +1332,9 @@ internal sealed partial class DungeonRun
     /// boss prior holds them (DungeonRunAdmission.CatalogSecretPrior).
     /// </summary>
     internal static bool TreasureOfferedOn(DungeonRunTreasure t, DungeonRunState state) =>
-        t.OfferedOn(state.IsActRun, state.ScheduleVersion >= 3, state.ScheduleVersion) && DungeonRunAdmission.Classify(null, t.Id, AdmitScope.Player, null, state.IsCatalogRun).Admitted;
+        t.OfferedOn(state.IsActRun, state.ScheduleVersion >= 3, state.ScheduleVersion) && DungeonRunAdmission.Classify(null, t.Id, AdmitScope.Player, null, state.IsCatalogRun).Admitted
+        // Spec D9: a Wild treasure (content-wild-v1.json) only for a Wild-ruleset run that holds what it needs.
+        && DungeonRunWildContent.Offerable(t, state);
 
     internal void PickTreasure(DungeonRunState state, string treasureId)
     {
@@ -2006,6 +2016,8 @@ internal sealed partial class DungeonRun
         foreach (var rule in Data.Schedules.Rules.Where(r => r.Kind == kind && r.Admitted))
         {
             if (rule.RunScope && actNo != 1) continue;
+            // Spec D9: a Wild rule (content-wild-v1.json) only for a Wild-ruleset run.
+            if (rule.WildOnly && state.Ruleset != DungeonRunRuleset.Wild) continue;
             if (rule.RunScope && runIds == null)
             {
                 runRules = state.ActiveRules.Where(r => r.Kind != null).Select(r => Data.Schedules.Rule(r.Id)).Where(r => r != null).ToList();
@@ -2072,7 +2084,10 @@ internal sealed partial class DungeonRun
             var act = schedule.Acts[a];
             if (act.TwistPool.Count == 0 || act.TwistChance <= 0) continue;
             if (StableSeed.Index(StableSeed.Derive(state.Seed, TwistStream, a + 1, 0), 100) >= act.TwistChance) continue;
-            var candidates = RuleCandidates(state, schedule, a + 1, DungeonRunGlobalRule.KindTwist).Where(r => act.TwistPool.Contains(r.Id)).ToList();
+            // Spec D9: a Wild-ruleset run's pool adds the act's Wild twists (DungeonRunAct.WildTwistPool).
+            bool wild = state.Ruleset == DungeonRunRuleset.Wild;
+            var candidates = RuleCandidates(state, schedule, a + 1, DungeonRunGlobalRule.KindTwist)
+                .Where(r => act.TwistPool.Contains(r.Id) || wild && act.WildTwistPool.Contains(r.Id)).ToList();
             if (candidates.Count == 0) continue;
             var twist = PickTwist(state, candidates, a + 1);
             state.ActiveRules.Add(new DungeonRunRule { Id = twist.Id, Act = twist.RunScope ? 0 : a + 1, FromNode = -1, Kind = DungeonRunGlobalRule.KindTwist });

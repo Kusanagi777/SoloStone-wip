@@ -117,6 +117,7 @@
     <EmbeddedResource Include="../data/dungeon-run/decks-wild-v1.json" LogicalName="SoloStone.DungeonRun.decks-wild-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/catalog-wild-v1.json" LogicalName="SoloStone.DungeonRun.catalog-wild-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/meta-recipes-v1.json" LogicalName="SoloStone.DungeonRun.meta-recipes-v1.json" />
+    <EmbeddedResource Include="../data/dungeon-run/content-wild-v1.json" LogicalName="SoloStone.DungeonRun.content-wild-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/schedule-v1.json" LogicalName="SoloStone.DungeonRun.schedule-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/tavern-v1.json" LogicalName="SoloStone.DungeonRun.tavern-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/encounters-v1.json" LogicalName="SoloStone.DungeonRun.encounters-v1.json" />

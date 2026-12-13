@@ -26,6 +26,8 @@ internal static class DungeonRunRuntime
     internal const string WildCatalogResource = "SoloStone.DungeonRun.catalog-wild-v1.json";
     /// <summary>The meta recipe book the Wild ruleset starters were cut from (combined Wild run design G3).</summary>
     internal const string MetaRecipesResource = "SoloStone.DungeonRun.meta-recipes-v1.json";
+    /// <summary>The Wild ruleset's own content (spec D9: ghost bosses, treasures, tavern options, twists; DungeonRunWildContent).</summary>
+    internal const string WildContentResource = "SoloStone.DungeonRun.content-wild-v1.json";
 
     /// <summary>
     /// The BepInEx setting [DungeonRun] Ruleset ("wild", the default, or "legacy"; combined Wild run design D2), read at each
@@ -100,6 +102,8 @@ internal static class DungeonRunRuntime
                 // legacy eight floors (ScheduleVersion 0).
                 var data = DungeonRunData.Parse(Read(RunResource), Read(PoolResource), Read(NpcDeckLibrary.ResourceName), Read(CatalogResource),
                     Read(ScheduleResource), Read(TavernResource), Read(EncountersResource), Read(WildDecksResource), Read(WildCatalogResource));
+                // Spec D9: the Wild ruleset's own rows, all WildOnly (a Legacy-ruleset run never meets one); validated with the rest.
+                DungeonRunWildContent.Apply(data, Read(WildContentResource));
                 // Matches send engine ids through NativeMatch.TransportCardId (e.g. CS2_017 -> HERO_06bp, the 37.x basic
                 // powers), so check the id the client will actually be sent.
                 Func<string, bool> clientKnows = id => ClientBridge.ClientKnowsCard(NativeMatch.TransportCardId(id));

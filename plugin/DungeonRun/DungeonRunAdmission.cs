@@ -165,7 +165,8 @@ internal static partial class DungeonRunAdmission
         .Concat(RulesF01()).Concat(RulesF02()).Concat(RulesF03()).Concat(RulesF04()).Concat(RulesF05()).Concat(RulesF06()).Concat(RulesF07())
         .Concat(RulesF08()).Concat(RulesF09()).Concat(RulesF10()).Concat(RulesF11()).Concat(RulesF12()).Concat(RulesF13()).Concat(RulesF14())
         .Concat(RulesF15()).Concat(RulesF16()).Concat(RulesF17()).Concat(RulesF18()).Concat(RulesF19()).Concat(RulesF20()).Concat(RulesF21())
-        .Concat(RulesF22()).Concat(RulesF23()).Concat(RulesF24()).Concat(RulesF25()).ToArray();
+        .Concat(RulesF22()).Concat(RulesF23()).Concat(RulesF24()).Concat(RulesF25())
+        .Concat(RulesWild()).ToArray();
 
     private static AdmissionRule[] CoreRules() => new AdmissionRule[]
     {

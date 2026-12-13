@@ -33,6 +33,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// run may play it, at its run <see cref="RunContent.Health"/>. Its powers, decks and treasures are other entries.
 		/// </summary>
 		Hero,
+		/// <summary>
+		/// Combined Wild run (spec D9): a run-layer twist's display card (schedule rule id = this shell). Its
+		/// <see cref="RunContent.EffectKey"/> lands on both players and its <see cref="RunContent.RuleHooks"/> act as an encounter
+		/// rule's do (DungeonRunGlobalRules).
+		/// </summary>
+		Rule,
+		/// <summary>Combined Wild run (spec D9): a tavern option's display card; the run layer runs its op.</summary>
+		TavernOption,
 	}
 
 	/// <summary>
@@ -69,6 +77,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public string EffectKey { get; internal set; }
 		/// <summary>Passive treasure: a one-off change applied after the game starts, before the mulligan.</summary>
 		internal Action<Controller> OnMatchStart { get; set; }
+		/// <summary>Rule (spec D9): what the rule adds beyond its player enchantment (DungeonRunGlobalRules reads it as an encounter rule's hooks).</summary>
+		internal RuleHooks RuleHooks { get; set; }
 		/// <summary>Hero power: minion cards it can summon, so the run layer can check the client knows them.</summary>
 		public IReadOnlyList<string> Tokens { get; internal set; } = new string[0];
 		internal Func<CardDef> Script { get; set; }
@@ -512,6 +522,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			TombsPassives();
 			Deferrals();
 			PlagueLordTreasures(); // phase 8 family 24: ULDA_115 (DungeonRunEncounters.F24.cs)
+			WildContent(); // combined Wild run, spec D9 (DungeonRunWild.cs)
 
 			ByKeyMap = Entries.ToDictionary(e => e.Key);
 		}

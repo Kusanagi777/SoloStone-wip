@@ -358,12 +358,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static IReadOnlyList<string> Scripted =>
 			DungeonRunEncounters.All.Where(e => e.Kind == EncounterCardKind.Rule).Select(e => e.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
 
-		public static bool IsScripted(string ruleId) => DungeonRunEncounters.Find(ruleId)?.Kind == EncounterCardKind.Rule;
+		/// <remarks>Spec D9: a Wild content rule (DungeonRunContent kind Rule, keyed by its display shell) is scripted too; <see cref="Scripted"/> stays the encounters' list.</remarks>
+		public static bool IsScripted(string ruleId) => IsEncounterRule(ruleId) || DungeonRunContent.WildRuleFor(ruleId) != null;
+
+		private static bool IsEncounterRule(string ruleId) => DungeonRunEncounters.Find(ruleId)?.Kind == EncounterCardKind.Rule;
 
 		/// <summary>The rule's player enchantment card id, or null for an unscripted rule.</summary>
-		public static string EffectOf(string ruleId) => IsScripted(ruleId) ? DungeonRunEncounters.Find(ruleId).EffectId : null;
+		public static string EffectOf(string ruleId) => IsEncounterRule(ruleId) ? DungeonRunEncounters.Find(ruleId).EffectId
+			: DungeonRunContent.WildRuleFor(ruleId)?.EffectKey is string key ? DungeonRunContent.Get(key).ShellId : null;
 
-		private static RuleHooks HooksOf(string ruleId) => IsScripted(ruleId) ? DungeonRunEncounters.Find(ruleId).Hooks : null;
+		private static RuleHooks HooksOf(string ruleId) => IsEncounterRule(ruleId) ? DungeonRunEncounters.Find(ruleId).Hooks
+			: DungeonRunContent.WildRuleFor(ruleId)?.RuleHooks;
 
 		/// <summary>The rule places something after both mulligans (<see cref="RuleHooks.OnStart"/>).</summary>
 		public static bool HasStart(string ruleId) => HooksOf(ruleId)?.OnStart != null;
@@ -399,8 +404,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static void Apply(Game game, string ruleId)
 		{
 			if (!IsScripted(ruleId)) throw new ArgumentException("Not a scripted global rule: " + ruleId);
-			EncounterCard rule = DungeonRunEncounters.Find(ruleId);
-			Card card = rule.EffectId == null ? null : Cards.FromId(rule.EffectId);
+			string effectId = EffectOf(ruleId);
+			Card card = effectId == null ? null : Cards.FromId(effectId);
 			foreach (Controller c in new[] { game.FirstPlayer, game.FirstPlayer.Opponent })
 			{
 				if (card == null || c.AppliedEnchantments?.Any(e => e.Card.Id == card.Id) == true) continue;
@@ -408,7 +413,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				if (card.Power?.Aura != null) card.Power.Aura.Activate(c.AppliedEnchantments.Last(e => e.Card.Id == card.Id));
 			}
 			// Family 05: a hooked rule is marked on the game (one bit per hooked rule), so its apply hook runs once however often
-			// the rule is applied, in the game and in every clone.
+			// the rule is applied, in the game and in every clone. A Wild content rule has no apply hook and no bit (spec D9).
+			if (!IsEncounterRule(ruleId)) return;
+			EncounterCard rule = DungeonRunEncounters.Find(ruleId);
 			if (rule.Hooks == null) return;
 			int bit = 1 << rule.HookIndex, applied = game[EncounterRules.RuleApplied];
 			if ((applied & bit) != 0) return;
@@ -421,8 +428,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			string effectId = EffectOf(ruleId);
 			if (effectId != null) return c.AppliedEnchantments?.Any(e => e.Card.Id == effectId) == true;
-			// A rule that is hooks only (no player enchantment): its mark on the game.
-			EncounterCard rule = IsScripted(ruleId) ? DungeonRunEncounters.Find(ruleId) : null;
+			// A rule that is hooks only (no player enchantment): its mark on the game; a Wild content rule, its place in the plan.
+			if (!IsEncounterRule(ruleId)) return DungeonRunContent.WildRuleFor(ruleId) != null && c.Game.EncounterOrNull?.GlobalRules.Contains(ruleId) == true;
+			EncounterCard rule = DungeonRunEncounters.Find(ruleId);
 			return rule?.Hooks != null && (c.Game[EncounterRules.RuleApplied] & (1 << rule.HookIndex)) != 0;
 		}
 	}

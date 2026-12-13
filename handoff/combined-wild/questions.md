@@ -92,3 +92,15 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q30 Starter shape rules in the validator.** Decision: a Wild starter with 3 copies, 2 of a Legendary, more than 2
   cards costing 6 or more, a hero card or no display card now fails run data validation, which turns the mode off like
   every other data error.
+- **Q31 Ghost portraits for Death Knight and Demon Hunter.** Decision: these classes have no alternate basic hero card,
+  so their ghosts show a collectible hero card (TOY_829 and AV_204) as the portrait. In the match the card carries the
+  ghost's name. The plan checks 0 starting Armor.
+- **Q32 Ghost archetypes that could not follow the rule.** Decision: Shaman plays Control Shaman, because the Evolve
+  recipe has 29 cards and the Totem recipe has unscripted cards. Death Knight plays Frost, because the Blood recipe is a
+  40-card deck.
+- **Q33 Every-Card Grimoire's "once per turn".** Decision: the active treasure is a 2-Mana deck card that Discovers a card
+  from any set and shuffles itself back into the deck, so it returns at most once per draw. A deck card has no "once per
+  turn".
+- **Q34 Era Swap's pick.** Decision: Bob shows 3 deck cards that have a target, never a treasure card, and the player
+  picks one. This is the tavern's usual pick flow, not a pick from the whole deck.
+- **Q35 New hero powers.** Decision: none. Every class row keeps its 3 powers, and the new ghost decks fit them.

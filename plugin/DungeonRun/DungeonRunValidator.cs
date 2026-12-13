@@ -1161,6 +1161,8 @@ internal static class DungeonRunValidator
             .Concat(data.LegacyHeroes.Values.Where(h => h.Power != null).Select(h => h.Power)).Concat(data.Treasures.Select(t => t.Id)), StringComparer.Ordinal);
         foreach (string key in playerContent.ToList()) if (TryContent(key, out var used) && used.EffectKey != null) playerContent.Add(used.EffectKey);
         AdmitScope ContentScope(RunContent c) =>
+            // Spec D9: a Wild rule's display card is a global rule card (admission scope Rule, as ValidateRules asks it).
+            c.Kind == RunContentKind.Rule ? AdmitScope.Rule :
             (bossContent.Contains(c.Key) ? AdmitScope.Boss : AdmitScope.None)
             | (playerContent.Contains(c.Key) || !bossContent.Contains(c.Key) ? AdmitScope.Player : AdmitScope.None);
         foreach (var content in contentList.Where(c => c.ShellId != null))
@@ -1184,6 +1186,8 @@ internal static class DungeonRunValidator
                 : content.Kind == RunContentKind.ActiveTreasure ? card.Type == CardType.MINION || card.Type == CardType.WEAPON ? card.Type : CardType.SPELL
                 : content.Kind == RunContentKind.Hero ? CardType.HERO
                 : content.Kind == RunContentKind.PassiveTreasure ? CardType.SPELL
+                // Spec D9: a Wild rule's and a Wild tavern option's display cards are spells, as the retail ones are.
+                : content.Kind == RunContentKind.Rule || content.Kind == RunContentKind.TavernOption ? CardType.SPELL
                 : CardType.HERO_POWER;
             if (content.Kind == RunContentKind.Hero && content.Health < 1) Fail(content.ShellId, $"content {content.Key} has no run Health");
             if (card.Type != expected) Fail(content.ShellId, $"is {card.Type}, content {content.Key} needs {expected}");

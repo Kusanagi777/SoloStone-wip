@@ -135,11 +135,14 @@ internal static class NativeDungeonRunText
     internal const string NoModifierLabel = "No modifier", NoModifierText = "Play this act without a modifier.";
     internal static string RuleName(string ruleId)
     {
-        try { return SabberStoneCore.Model.Cards.FromId(ruleId)?.Name ?? ruleId; } catch (System.Exception) { return ruleId; }
+        // Spec D9: a Wild twist's display shell shows its run name.
+        try { return SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.WildRuleFor(ruleId)?.Name ?? SabberStoneCore.Model.Cards.FromId(ruleId)?.Name ?? ruleId; }
+        catch (System.Exception) { return ruleId; }
     }
     internal static string RuleText(string ruleId)
     {
-        try { return DungeonRunValidator.MatchText(SabberStoneCore.Model.Cards.FromId(ruleId)?.Text ?? ""); } catch (System.Exception) { return ""; }
+        try { return DungeonRunValidator.MatchText(SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.WildRuleFor(ruleId)?.Text ?? SabberStoneCore.Model.Cards.FromId(ruleId)?.Text ?? ""); }
+        catch (System.Exception) { return ""; }
     }
     internal static string TavernLine(string act, int gold) => "Act " + act + Dot + "Gold: " + gold;
     internal const string TavernClosedCaption = "Bob has nothing for sale yet.";

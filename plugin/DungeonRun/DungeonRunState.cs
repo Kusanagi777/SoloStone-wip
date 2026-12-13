@@ -488,6 +488,12 @@ public sealed class DungeonRunState
     public List<DungeonRunMatchSummary> Matches = new List<DungeonRunMatchSummary>();
     /// <summary>Unlock keys this run earned when it ended, for the summary page.</summary>
     public List<string> UnlockedThisRun = new List<string>();
+    /// <summary>
+    /// Spec D9: the Wild tavern options this run has bought (each at most once a run, content-wild-v1.json "oncePerRun"), in
+    /// purchase order; omitted when empty, so every earlier run reads and writes as before.
+    /// </summary>
+    public List<string> WildTavernBuys = new List<string>();
+    public bool ShouldSerializeWildTavernBuys() => WildTavernBuys != null && WildTavernBuys.Count > 0;
 
     [XmlIgnore] public bool Finished => Phase == DungeonRunPhase.Victory || Phase == DungeonRunPhase.Defeat;
     [XmlIgnore] public DungeonRunDraft OpenDraft => Drafts.LastOrDefault(d => d.Picked == null);
