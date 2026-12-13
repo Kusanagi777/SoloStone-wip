@@ -5,7 +5,7 @@ using System.Linq;
 using System.Xml.Serialization;
 
 // Dungeon Run save (design R1, R11, R13): one sidecar per profile directory, dungeon-run.xml.
-// Kept out of LocalProfileData so the strict V15 profile schema is untouched. Public for XmlSerializer.
+// Kept out of LocalProfileData so the strict V17 profile schema is untouched (it only flags a run fight's Pending). Public for XmlSerializer.
 // Version 2 (class, deck, power) adds fields only; a version-1 file loads as-is and DungeonRunMigration upgrades it.
 // Version 3 (the shared draft catalog) adds fields only: a run's CatalogVersion (absent = 0, a legacy run pinned to the
 // fixed bundles), its bucket takes and the cards (and grant cards) of each bundle offer.
@@ -335,6 +335,13 @@ public sealed class DungeonRunState
     /// </summary>
     [XmlAttribute] public bool BuiltDeck;
     public bool ShouldSerializeBuiltDeck() => BuiltDeck;
+    /// <summary>
+    /// The rules the run's cards follow (combined Wild run design D2, still save version 6): Wild draws from the combined universe
+    /// (DungeonRunUniverse) and its matches from the Combined pool; Legacy is every earlier run, byte for byte. Stamped by NewRun
+    /// and never changed. Omitted when Legacy, so a file without the attribute (every run before it) reads as Legacy.
+    /// </summary>
+    [XmlAttribute] public DungeonRunRuleset Ruleset;
+    public bool ShouldSerializeRuleset() => Ruleset != DungeonRunRuleset.Legacy;
     /// <summary>The run's class (an engine CardClass name, "MAGE"); set on every version-2 run.</summary>
     [XmlAttribute] public string Class;
     /// <summary>The starter deck the run began with (pool "starterDecks" id).</summary>
@@ -481,6 +488,12 @@ public sealed class DungeonRunState
     public List<DungeonRunMatchSummary> Matches = new List<DungeonRunMatchSummary>();
     /// <summary>Unlock keys this run earned when it ended, for the summary page.</summary>
     public List<string> UnlockedThisRun = new List<string>();
+    /// <summary>
+    /// Spec D9: the Wild tavern options this run has bought (each at most once a run, content-wild-v1.json "oncePerRun"), in
+    /// purchase order; omitted when empty, so every earlier run reads and writes as before.
+    /// </summary>
+    public List<string> WildTavernBuys = new List<string>();
+    public bool ShouldSerializeWildTavernBuys() => WildTavernBuys != null && WildTavernBuys.Count > 0;
 
     [XmlIgnore] public bool Finished => Phase == DungeonRunPhase.Victory || Phase == DungeonRunPhase.Defeat;
     [XmlIgnore] public DungeonRunDraft OpenDraft => Drafts.LastOrDefault(d => d.Picked == null);
@@ -526,6 +539,9 @@ public sealed class DungeonRunArchiveEntry
     /// <summary>Build Deck: the run's starter was built (DungeonRunState.BuiltDeck); omitted when false.</summary>
     [XmlAttribute] public bool BuiltDeck;
     public bool ShouldSerializeBuiltDeck() => BuiltDeck;
+    /// <summary>The run's ruleset (DungeonRunState.Ruleset); omitted when Legacy.</summary>
+    [XmlAttribute] public DungeonRunRuleset Ruleset;
+    public bool ShouldSerializeRuleset() => Ruleset != DungeonRunRuleset.Legacy;
     [XmlAttribute] public int FloorReached;
     [XmlAttribute] public bool Won;
     [XmlAttribute] public string LastBoss;

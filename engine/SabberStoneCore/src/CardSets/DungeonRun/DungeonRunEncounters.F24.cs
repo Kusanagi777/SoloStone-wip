@@ -22,8 +22,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	//   Vesh, Plague Lord of Murlocs (ULDA_BOSS_39h): Made of Murlocs, Ashes Anew, Mur-nado; Scaly Golem.
 	//   Tekahn, Plague Lord of Flame (ULDA_BOSS_67h): Awaken the Flame, Curse of Flame, Soul Pyre; Sanctum Golem, Enflamed
 	//   Golem, Rakanishu, The Final Plague?!.
-	// The texts are the client's (facts/violet-hold-2026-09.json). A power that would do nothing is offered by a condition that
-	// reads only the public boards; every random choice uses the game RNG and is reported as a random event; the only state is
+	// The texts are the client's (facts/violet-hold-2026-09.json). A clickable power or boss card is legal exactly when retail's
+	// play requirements allow it (HearthstoneJSON 36393), also where it would do nothing; not pressing it then is the boss's AI
+	// policy (DungeonRunEncounters.BossWouldUse), which reads only the public boards; every random choice uses the game RNG and is reported as a random event; the only state is
 	// one private tag (Actions.EncounterRules.PlagueCount). A run shrine never changes sides (K'zrath's rotation passes it over),
 	// never leaves its board for a deck (Mur-nado: it goes dormant, as from any such effect: Actions.ShrineRules), and is never a
 	// minion that "dies" for these powers.
@@ -56,15 +57,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public static bool IsLackey(IPlayable p) => p is Minion && p.Card[GameTag.MARK_OF_EVIL] == 1;
 
 		/// <summary>
-		/// ULDA_BOSS_39p3 Mur-nado: how much less it costs, the Murlocs that died while the power was active (the counter is on
-		/// the power: Actions.EncounterRules.PlagueCount), as the negative value EncounterRules.RefreshCosts adds.
+		/// ULDA_BOSS_39p3 Mur-nado (and its Heroic 39px3): how much less it costs, the Murlocs that died while the power was
+		/// active (the counter is on the power: Actions.EncounterRules.PlagueCount), as the negative value
+		/// EncounterRules.RefreshCosts adds.
 		/// </summary>
 		public static int MurnadoReduction(Game g)
 		{
 			foreach (Controller c in new[] { g.Player2, g.Player1 })
 			{
 				HeroPower power = c.Hero?.HeroPower;
-				if (power != null && power.Card.Id == "ULDA_BOSS_39p3") return -power[EncounterRules.PlagueCount];
+				if (power != null && (power.Card.Id == "ULDA_BOSS_39p3" || power.Card.Id == "ULDA_BOSS_39px3")) return -power[EncounterRules.PlagueCount];
 			}
 			return 0;
 		}
@@ -107,10 +109,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// ULDA_BOSS_39p2 Ashes Anew: the friendly Murloc is destroyed (its death resolves first, so a full board has room), then
 		/// a Scaly Golem is summoned where it stood (the right end when that slot is gone).
 		/// </summary>
-		private static void AshesAnew(Game g, Controller c, IEntity s, IPlayable t)
+		/// <remarks>
+		/// The Heroic ULDA_BOSS_39px2 ("Destroy a Murloc to summon a Scaly Golem", <paramref name="anySide"/>) takes a Murloc of
+		/// either side; the golem is the caster's, where the Murloc stood when it was the caster's, else at the right end.
+		/// </remarks>
+		private static void AshesAnew(Game g, Controller c, IEntity s, IPlayable t, bool anySide = false)
 		{
-			if (!(t is Minion murloc) || murloc.Controller != c || !IsMurloc(murloc)) return;
-			int position = murloc.ZonePosition;
+			if (!(t is Minion murloc) || (!anySide && murloc.Controller != c) || !IsMurloc(murloc)) return;
+			int position = murloc.Controller == c ? murloc.ZonePosition : c.BoardZone.Count;
 			DeathContextRules.RecordDestroy(murloc, s);
 			murloc.Destroy();
 			g.DeathProcessingAndAuraUpdate();
@@ -136,7 +142,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// ULDA_BOSS_39p3 Mur-nado: every minion of both boards (in play order) is shuffled into the boss's deck (MoveToDeck: an
 		/// enemy minion changes controller as it goes); a run shrine goes dormant instead and a permanent stays.
 		/// </summary>
-		private static void Murnado(Game g, Controller c, IEntity s)
+		private static void MurnadoCast(Game g, Controller c, IEntity s)
 		{
 			var stack = new TaskStack
 			{
@@ -183,6 +189,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			new RandomTask(n, EntityType.STACK),
 			new SummonCopyTask(EntityType.STACK));
 
+		/// <summary>ULDA_BOSS_67p1 Awaken the Flame: the Sanctum Golems an effect can pick, the caster's board first.</summary>
+		private static List<Minion> SanctumGolems(Controller c) =>
+			Touchable(c).Concat(Touchable(c.Opponent)).Where(m => m.Card.Id == SanctumGolem).ToList();
+
 		private static void F24()
 		{
 			// ================ Xatma, Plague Lord of Death (ULDA_BOSS_37h / h2 / h3: 300, 200, 100)
@@ -204,7 +214,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				},
 			});
 			// Death's Gaze (1): "Deal 1 damage to all minions. If any die, add an Untimely Demise to your hand."
-			Power("ULDA_BOSS_37p3", null, () => new CustomTask((g, c, s, t, stack) => DeathsGaze(g, c, s)));
+			void DeathsGazePower(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) => DeathsGaze(g, c, s)));
+			DeathsGazePower("ULDA_BOSS_37p3");
 			// Untimely Demise (3): "Deal $3 damage to all enemies."
 			BossCard(UntimelyDemise, () => new CardDef(new Power { PowerTask = new DamageTask(3, EntityType.ENEMIES, true) }));
 
@@ -212,17 +223,17 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// The client links the 300 form to Systematic Betrayal (38p2) and the 200 form to Evoke Panic (38p1); the rows follow it.
 			// Systematic Betrayal (0): "Rotate all minions counter-clockwise. Minions that switch sides gain +1/+1." Counter-clockwise
 			// as the run player sees the boards (its row at the bottom): family 16's EncounterRules.Rotate; a run shrine keeps its
-			// place. Offered while any minion can rotate.
+			// place. No play requirement (36393); the boss's AI presses it only while any minion can rotate.
 			Power("ULDA_BOSS_38p2", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion crossed in EncounterRules.Rotate(c.Opponent, false, s))
 					if (crossed.Zone?.Type == Zone.PLAY) Generic.AddEnchantmentBlock(g, Cards.FromId(ChosenBetrayer), (IPlayable)s, crossed);
-			}), usable: c => EncounterRules.RotationRing(c).Count + EncounterRules.RotationRing(c.Opponent).Count > 0);
+			}), worth: c => EncounterRules.RotationRing(c).Count + EncounterRules.RotationRing(c.Opponent).Count > 0);
 			Enchantment(ChosenBetrayer, () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
-			// Evoke Panic (0): "Force the minion with the lowest Health to attack one of its neighbors." (Either row; offered while
-			// a row holds two neighbors that can fight.)
+			// Evoke Panic (0): "Force the minion with the lowest Health to attack one of its neighbors." (Either row.) No play
+			// requirement (36393); the boss's AI presses it only while a row holds two neighbors that can fight.
 			Power("ULDA_BOSS_38p1", null, () => new CustomTask((g, c, s, t, stack) => EncounterRules.EvokePanic(g)),
-				usable: c => EncounterRules.PanicPossible(c.Game));
+				worth: c => EncounterRules.PanicPossible(c.Game));
 			// Murmurs of Mortality: "Passive Hero Power. After a friendly minion dies, bring an enemy minion to 1 Health."
 			Passive("ULDA_BOSS_38p3", () => new Power
 			{
@@ -251,16 +262,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					}),
 				},
 			});
-			// Ashes Anew (0): "Destroy a friendly Murloc to summon a Scaly Golem."
+			// Ashes Anew (0): "Destroy a friendly Murloc to summon a Scaly Golem." Exactly its retail play requirements (36393:
+			// REQ_TARGET_TO_PLAY, REQ_MINION_TARGET, REQ_FRIENDLY_TARGET, REQ_TARGET_WITH_RACE 14 = MURLOC, a valued one, so an
+			// explicit dictionary): a friendly Murloc minion, nothing else gates it. No AI policy: every legal target is a use.
 			Add("ULDA_BOSS_39p2", EncounterCardKind.Power, () => new CardDef(
-				new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_FRIENDLY_TARGET, 0 } },
-				new Power { PowerTask = new CustomTask((g, c, s, t, stack) => AshesAnew(g, c, s, t)) }),
-				card => card.SourceTargetingPredicate = (source, target) => IsMurloc(target));
+				new Dictionary<PlayReq, int>
+				{
+					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_FRIENDLY_TARGET, 0 },
+					{ PlayReq.REQ_TARGET_WITH_RACE, (int)Race.MURLOC },
+				},
+				new Power { PowerTask = new CustomTask((g, c, s, t, stack) => AshesAnew(g, c, s, t)) }));
 			// Mur-nado (15): "Shuffle all minions into your deck. After a Murloc dies, reduce this Cost by (1)." The Murlocs that
 			// died while the power was active are counted on it (EncounterRules.PlagueCount); its Cost follows at every aura update.
-			Add("ULDA_BOSS_39p3", EncounterCardKind.Power, () => new CardDef(new Power
+			void Murnado(string id) => Add(id, EncounterCardKind.Power, () => new CardDef(new Power
 			{
-				PowerTask = new CustomTask((g, c, s, t, stack) => Murnado(g, c, s)),
+				PowerTask = new CustomTask((g, c, s, t, stack) => MurnadoCast(g, c, s)),
 				Trigger = new Trigger(TriggerType.DEATH)
 				{
 					TriggerSource = TriggerSource.ALL_MINIONS,
@@ -270,6 +286,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 					}),
 				},
 			}), activate: true).DynamicCost = MurnadoReduction;
+			Murnado("ULDA_BOSS_39p3");
 			// Scaly Golem (1, 0/4 Taunt): "Deathrattle: Give all Murlocs +1/+1." Every Murloc of both boards.
 			BossCard(ScalyGolem, () => new CardDef(new Power
 			{
@@ -295,12 +312,23 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			}));
 
 			// ================ Tekahn, Plague Lord of Flame (ULDA_BOSS_67h: 300; the Tombs finale)
-			// Awaken the Flame (2): "Imbue a Sanctum Golem with the power of fire." The Sanctum Golem becomes an Enflamed Golem in
-			// place, keeping its enchantments, stats and damage (the wiki's note).
-			Add("ULDA_BOSS_67p1", EncounterCardKind.Power, () => new CardDef(
-				new Dictionary<PlayReq, int> { { PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 } },
-				new Power { PowerTask = new ChangeEntityTask(EnflamedGolem, EntityType.TARGET) }),
-				card => card.SourceTargetingPredicate = (source, target) => target.Card.Id == SanctumGolem);
+			// Awaken the Flame (2): "Imbue a Sanctum Golem with the power of fire." Untargeted, with no play requirement (36393): the
+			// power finds a Sanctum Golem itself (an effect can pick it, on either board, a random one of several by the game RNG:
+			// the engine's reading, as the data does not say which one retail takes) and it becomes an Enflamed Golem in place,
+			// keeping its enchantments, stats and damage (the wiki's note); with none it does nothing. The boss's AI presses it
+			// only while a Sanctum Golem is on a board.
+			Power("ULDA_BOSS_67p1", null, () => new CustomTask((g, c, s, t, stack) =>
+			{
+				var golems = SanctumGolems(c);
+				if (golems.Count == 0) return;
+				Minion golem = golems[0];
+				if (golems.Count > 1)
+				{
+					golem = golems[g.Random.Next(golems.Count)];
+					g.OnRandomHappened(true);
+				}
+				new ChangeEntityTask(EnflamedGolem, EntityType.TARGET).Process(g, c, s, golem, stack);
+			}), worth: c => SanctumGolems(c).Count > 0);
 			// Curse of Flame (2): "Choose an enemy minion. If it lives until your next turn, deal 5 damage to all characters."
 			Power("ULDA_BOSS_67p2", new[] { PlayReq.REQ_TARGET_TO_PLAY, PlayReq.REQ_MINION_TARGET, PlayReq.REQ_ENEMY_TARGET },
 				() => new AddEnchantmentTask("ULDA_BOSS_67p2e", EntityType.TARGET));
@@ -335,8 +363,53 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// Rakanishu (2, 4/4): "Battlecry: For the rest of the game, your Lackeys are 4/4." Dark Pharaoh Tekahn's rule: the
 			// client's player enchantment ULD_168e (a hand-and-board aura of ULD_168e3, 4/4, on every Lackey).
 			BossCard("ULDA_033", () => new CardDef(new Power { PowerTask = new AddEnchantmentTask("ULD_168e", EntityType.CONTROLLER) }));
-			// The Final Plague?! (10): "Resummon that which was long dead." The four Old Gods.
-			BossCard("ULDA_BOSS_67t", () => new CardDef(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => FinalPlague(g, c, s)) }));
+			// The Final Plague?! (10): "Resummon that which was long dead." The four Old Gods. Retail requires a board slot (36393:
+			// REQ_NUM_MINION_SLOTS 1).
+			BossCard("ULDA_BOSS_67t", () => new CardDef(Reqs(PlayReq.REQ_NUM_MINION_SLOTS), new Power { PowerTask = new CustomTask((g, c, s, t, stack) => FinalPlague(g, c, s)) }));
+
+			// ================================================================ Heroic (Tombs of Terror Heroic mode, plan Task 3, research E1)
+			// The Plague Lords' px phase powers (the Heroic forms' powers, uld-v1.json levelDecks phases): the Normal script where
+			// the px text is the Normal text, the px card's own Cost (0 with no COST tag), the Normal power's 36393 requirements
+			// unless the px text changed the target. Tekahn has no px card (Q15 open).
+			// Death's Gaze (0): Xatma's phase 3, the Normal text.
+			DeathsGazePower("ULDA_BOSS_37px3");
+			// Evoke Panic (0): "Force an enemy minion with the lowest Health to attack one of its neighbors." The run player's row
+			// only (the caster's opponent's); the boss's AI presses it only while that row holds two neighbors that can fight.
+			Power("ULDA_BOSS_38px1", null, () => new CustomTask((g, c, s, t, stack) => EncounterRules.EvokePanic(g, c.Opponent)),
+				worth: c => EncounterRules.PanicPossible(c.Game, c.Opponent));
+			// Murmurs of Mortality: "Passive Hero Power. After a friendly minion dies, destroy a random enemy minion." A random
+			// minion of the enemy board an effect can pick (TombsD.Pickables, by the game RNG); a run shrine so destroyed goes
+			// dormant (ShrineRules).
+			Passive("ULDA_BOSS_38px3", () => new Power
+			{
+				Trigger = new Trigger(TriggerType.DEATH)
+				{
+					TriggerSource = TriggerSource.MINIONS,
+					SingleTask = new CustomTask((g, c, s, t, stack) =>
+					{
+						if (!Died(t, out _) || g.State == State.COMPLETE) return;
+						var enemies = TombsD.Pickables(c.Opponent);
+						if (enemies.Count == 0) return;
+						Minion pick = enemies[0];
+						if (enemies.Count > 1)
+						{
+							g.OnRandomHappened(true);
+							pick = enemies[g.Random.Next(enemies.Count)];
+						}
+						new DestroyTask(EntityType.TARGET).Process(g, c, s, pick, stack);
+					}),
+				},
+			});
+			// Ashes Anew (0): "Destroy a Murloc to summon a Scaly Golem." Any Murloc minion: the Normal requirements without
+			// REQ_FRIENDLY_TARGET (the px text names no side).
+			Add("ULDA_BOSS_39px2", EncounterCardKind.Power, () => new CardDef(
+				new Dictionary<PlayReq, int>
+				{
+					{ PlayReq.REQ_TARGET_TO_PLAY, 0 }, { PlayReq.REQ_MINION_TARGET, 0 }, { PlayReq.REQ_TARGET_WITH_RACE, (int)Race.MURLOC },
+				},
+				new Power { PowerTask = new CustomTask((g, c, s, t, stack) => AshesAnew(g, c, s, t, anySide: true)) }));
+			// Mur-nado (10, less 1 per Murloc that died while it was active): the Normal text.
+			Murnado("ULDA_BOSS_39px3");
 		}
 	}
 

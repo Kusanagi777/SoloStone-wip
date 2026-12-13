@@ -256,7 +256,10 @@ var secretPoolMethod = typeof(FairBotState).GetMethod("SecretPool", BindingFlags
             || history.Events<CardTransferredFact>().Any(f => f.ControllerId == opp.Id)
             || publicCards.Any(f => Cards.FromAssetId(f.DbfId).Id == "TIME_860");
     }
-    if (broad || pool.Count < count) pool.UnionWith(Cards.All.Where(c => c.Implemented && c.IsSecret).Select(c => c.Id).Distinct(StringComparer.Ordinal));
+    // The card waves (0cd431a and later) leave their cards out of FairBotState's Secret universe on purpose (they are in no
+    // pool, so no opponent can hold one); the reference leaves them out the same way, or the wave Secret reprints widen it.
+    if (broad || pool.Count < count) pool.UnionWith(Cards.All.Where(c => c.Implemented && c.IsSecret && !SabberStoneCore.CardSets.Client.AddedCards.Contains(c.Id))
+        .Select(c => c.Id).Distinct(StringComparer.Ordinal));
     var ordered = pool.OrderByDescending(id => prior.TryGetValue(id, out double w) ? w : 0).ThenBy(id => id, StringComparer.Ordinal).ToArray();
     var worlds = new List<string[]>(); var selected = new string[count];
     bool Visit(int depth)

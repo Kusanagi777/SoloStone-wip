@@ -86,12 +86,12 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 					string id = target.Card.Id;
 					if (Actions.Generic.UsesChooseBoth(target, controller)
-					    && !id.Equals("EX1_165")	// OG_044a, using choose one 0 option
+					    && !id.Equals("EX1_165") && !id.Equals("CORE_EX1_165")	// OG_044a, using choose one 0 option
 					    && !id.Equals("BRM_010")	// OG_044b, using choose one 0 option
 					    && !id.Equals("AT_042")		// OG_044c, using choose one 0 option
 					    && !id.Equals("UNG_101")	// UNG_101t3
-					    && !id.Equals("ICC_051")	// ICC_051t3
-					    && !id.Equals("ICC_047"))	// using choose one 0 option
+					    && !id.Equals("ICC_051") && !id.Equals("CORE_ICC_051")	// ICC_051t3
+					    && !id.Equals("ICC_047") && !id.Equals("CORE_ICC_047"))	// using choose one 0 option
 					{
 						foreach (IPlayable p in targets)
 						{
@@ -111,6 +111,19 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				}
 				else
 					task = target.Card.Power.PowerTask;
+
+				// A decision spell's body is a recipe that runs outside the task queue and may suspend on a choice, so a pending
+				// copy has no queue to rejoin and must not outlive the suspension (and a plain StateTaskList refuses a recipe for
+				// the Overload wrap). Cast each copy now, from this event's queue, as an automatic cast; Overload once per copy.
+				if (task is DecisionSpellTask)
+				{
+					foreach (IPlayable p in targets)
+					{
+						game.TaskQueue.Enqueue(in task, in controller, target, in p);
+						if (target.Card.HasOverload) game.TaskQueue.Enqueue(OverloadTask.Task, in controller, target, in p);
+					}
+					return TaskState.COMPLETE;
+				}
 
 				if (target.Card.HasOverload)
 					task = ComplexTask.Create(task, OverloadTask.Task);

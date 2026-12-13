@@ -1,0 +1,19 @@
+G g=0 seed=9313000 card=ICC_086 p1=HERO_08 p2=HERO_05 result=p2 turns=22 decisions=97 fallbacks=0 snapshots=0
+G g=1 seed=9313001 card=ICC_086 p1=HERO_08 p2=HERO_03 result=p2 turns=16 decisions=65 fallbacks=0 snapshots=0
+G g=2 seed=9313002 card=ICC_086 p1=HERO_08 p2=HERO_02 result=p2 turns=30 decisions=123 fallbacks=0 snapshots=0
+G g=3 seed=9313003 card=ICC_086 p1=HERO_08 p2=HERO_07 result=p2 turns=18 decisions=63 fallbacks=0 snapshots=2
+G g=4 seed=9313004 card=ICC_086 p1=HERO_08 p2=HERO_10 result=p2 turns=30 decisions=145 fallbacks=0 snapshots=0
+G g=5 seed=9313005 card=ICC_086 p1=HERO_08 p2=HERO_11 result=p2 turns=18 decisions=72 fallbacks=0 snapshots=0
+G g=6 seed=9313006 card=ICC_086 p1=HERO_08 p2=HERO_08 result=p2 turns=14 decisions=45 fallbacks=0 snapshots=0
+G g=7 seed=9313007 card=ICC_086 p1=HERO_08 p2=HERO_04 result=p1 turns=19 decisions=87 fallbacks=0 snapshots=0
+G g=8 seed=9313008 card=ICC_841 p1=HERO_07 p2=HERO_09 result=p2 turns=22 decisions=96 fallbacks=0 snapshots=0
+G g=9 seed=9313009 card=ICC_841 p1=HERO_07 p2=HERO_01 result=p2 turns=20 decisions=80 fallbacks=0 snapshots=0
+G g=10 seed=9313010 card=ICC_841 p1=HERO_07 p2=HERO_06 result=p2 turns=14 decisions=41 fallbacks=0 snapshots=0
+G g=11 seed=9313011 card=ICC_841 p1=HERO_07 p2=HERO_05 result=p2 turns=18 decisions=54 fallbacks=0 snapshots=0
+G g=12 seed=9313012 card=ICC_841 p1=HERO_07 p2=HERO_03 result=p2 turns=20 decisions=75 fallbacks=0 snapshots=0
+G g=13 seed=9313013 card=ICC_841 p1=HERO_07 p2=HERO_02 result=p2 turns=18 decisions=79 fallbacks=0 snapshots=0
+G g=14 seed=9313014 card=ICC_841 p1=HERO_07 p2=HERO_07 result=p2 turns=18 decisions=78 fallbacks=0 snapshots=0
+G g=15 seed=9313015 card=ICC_841 p1=HERO_07 p2=HERO_10 result=p1 turns=17 decisions=66 fallbacks=0 snapshots=0
+C card=ICC_086 decks=8 drawn=8 played=2
+C card=ICC_841 decks=8 drawn=8 played=2
+S set=ICECROWN cards=2 unplayed=0 games=16 faults=0 fallbacks=0 swallowed=0 snapshots=2 snapfail=0 poolsha=e0bdfd73bb817f7c3b9d74ca63e900692235b3445e2e9cd9164c7667b7e4f7cc

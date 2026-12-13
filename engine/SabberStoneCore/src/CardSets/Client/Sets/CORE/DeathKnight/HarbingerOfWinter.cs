@@ -16,6 +16,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             42676, 42747, 42754, 42760, 42763, 43193, 43502, 47409, 47821, 51440, 51537,
             51538, 52255, 52639, 53174, 54193, 55248, 56168, 56171, 76273, 111365
         };
+        internal static bool IsFrost(Card card) => card.Type == CardType.SPELL && (card[GameTag.SPELL_SCHOOL] == 3 || LegacyFrostSpells.Contains(card.AssetId));
         internal static void Configure(Card card)
         {
             card.Implemented = true;

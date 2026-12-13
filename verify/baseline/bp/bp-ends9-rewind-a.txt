@@ -1,0 +1,5 @@
+rewind case 1 acts-v4h floor  1 dala_03_akazamzarak      DRUID       g0 player t7/100 hp 12 boss 0 d14 f0 -> goes on (TreasureDraft) checks ok
+rewind case 2 acts-v4h floor  4 cellar_matron            MAGE        g0 restart:rewind t8/100 hp 0 boss 19 d10 f0, g1 player t9/192 hp 6 boss 0 d11 f0 -> goes on (BundleDraft) checks ok
+rewind case 3 acts-v4h floor  7 dala_14_tierra           PRIEST      g0 restart:rewind t14/100 hp 0 boss 21 d22 f0, g1 player t11/186 hp 12 boss 0 d13 f0 -> goes on (TreasureDraft) checks ok
+rewind case 4 acts-v4h floor 15 ulda_37_xatma            HUNTER      g0 restart:rewind t6/100 hp 0 boss 296 d14 f0, g1 boss t6/194 hp 0 boss 294 d11 f0 -> defeat checks ok
+ends9 rewind: games 7, escapes 0, restarts 3 rewind / 0 timeline, boss wins 4, turn caps 0, faults 0, fallbacks 0, failed checks 0, swallowed leaf exceptions 0

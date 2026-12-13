@@ -60,8 +60,10 @@ BOSSES = [
               ("Poison Seeds", 2), ("Force of Nature", 2), ("Living Mana", 2), ("Nourish", 2), ("Ancient of Lore", 2), ("Ancient of War", 2),
               ("Rotten Applebaum", 2), ("Splitting Festeroot", 2)),
         [power("Grafted Bark (2) copies a minion of either board into the boss's hand as a fresh card of its kind, set to 2/2 and Cost (2) "
-               "(Petrified, GILA_BOSS_40e); the copy is a generated card, so a minion whose card the run's generation filter keeps from the "
-               "boss is not a legal choice. Offered only while the hand has room.")],
+               "(Petrified, GILA_BOSS_40e); the copy is a generated card. Any minion is a choice, as retail has it "
+               "(HearthstoneJSON 36393: a minion target, no hand requirement): with a full hand, or on a minion whose card the "
+               "run's generation filter keeps from the boss, the use adds nothing; the boss's AI presses it only while the hand"
+               " has room and aims it only at a minion it may copy.")],
         cards=["GILA_BOSS_40e"], fillers=["Wild Growth", "Ancient of Lore", "Ancient of War"]),
     row("41", "gila_41_brushwood", "Brushwood Centurion", "Brushwood_Centurion", "4", 60, "4-5", "midrange",
         cards(("Hack", 4, "GILA_BOSS_41t"), ("Gahz'rilla", 1), ("Execute", 1), ("Slam", 1), ("Whirlwind", 2), ("Armorsmith", 2), ("Battle Rage", 1),
@@ -69,8 +71,9 @@ BOSSES = [
               ("Brawl", 1), ("Rotface", 1), ("Grim Patron", 2), ("Gurubashi Berserker", 3), ("Hogger, Doom of Elwynn", 1)),
         [power("Survival of the Fittest (3; the wiki's Monster Hunt table calls it Axe Around): every minion of both boards, in the order "
                "they entered play, attacks a random enemy minion, as Mass Hysteria's attacks do (whatever its state; Taunt and Stealth do not "
-               "matter); each attack's deaths resolve before the next; a minion with no enemy minion left does not attack; the heroes are "
-               "never attacked. Offered only while both boards hold a minion."),
+               "matter); each attack's deaths resolve before the next; a minion with no enemy minion left does not attack; the "
+               "heroes are never attacked. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the "
+               "boss's AI presses it only while both boards hold a minion."),
          power("Hack (3), \"Deal 1 damage to a minion. Then do it four more times\": five hits on the chosen minion, each its own damage "
                "event with Spell Damage (the deck's Frothing Berserkers and Armorsmiths count each); the hits stop once it is dead.")],
         flags=["forcedAttack"], fillers=["Fiery War Axe", "Shield Block"]),
@@ -79,8 +82,10 @@ BOSSES = [
               ("Mountainfire Armor", 1), ("Reckless Flurry", 2), ("Shield Block", 1), ("Axe Flinger", 1), ("Kor'kron Elite", 2), ("Militia Commander", 2),
               ("Alley Armorsmith", 2), ("Ironforge Portal", 1), ("Gemstudded Golem", 2), ("Shieldmaiden", 1), ("Lesser Mithril Spellstone", 1),
               ("Geosculptor Yip", 1), ("Rotface", 1), ("Tauren Warrior", 2)),
-        [power("Bulldoze (1) spends all the boss's Armor (it is gone) as one hit of that much damage on a random minion of either board (a "
-               "hero power: no Spell Damage). Offered only while the boss has Armor and a minion is on a board.")],
+        [power("Bulldoze (1) spends all the boss's Armor (it is gone) as one hit of that much damage on a random minion of "
+               "either board (a hero power: no Spell Damage). It is legal as retail has it (HearthstoneJSON 36393: no play "
+               "requirement): with no Armor or no minion the use does nothing, and the boss's AI presses it only while the boss"
+               " has Armor and a minion is on a board.")],
         fillers=["Shield Block", "Armorsmith", "Fiery War Axe"]),
     row("43", "gila_43_damph", "Gravekeeper Damph", "Gravekeeper_Damph", "3", 35, "3", "midrange",
         cards(("Corpse Widow", 1), ("Resurrect", 1), ("Twilight's Call", 2), ("Coffin Crasher", 1), ("Entomb", 1), ("Lesser Diamond Spellstone", 1),
@@ -89,8 +94,10 @@ BOSSES = [
         [extended(20),
          power("Grave Mistake (3), \"Trigger all minions' Deathrattles twice\": every minion of both boards, in the order they entered play, "
                "has each of its Deathrattles (its card's and its enchantments') resolve twice for its own controller, as Feign Death "
-               "triggers them; a silenced minion's card Deathrattle stays quiet. Offered only while a minion with a Deathrattle is on a "
-               "board. Grave Mistake the spell (GILA_BOSS_43t, 0 Cost) is the treasure the hunt drops after this fight and is in no deck "
+               "triggers them; a silenced minion's card Deathrattle stays quiet. It is legal as retail has it (HearthstoneJSON "
+               "36393: no live play requirement); the boss's AI presses it only while a minion with a Deathrattle is on a "
+               "board. Grave Mistake the spell (GILA_BOSS_43t, 0 Cost) is the treasure the hunt drops after this fight and is "
+               "in no deck "
                "row; it is scripted and admitted for both sides, and tested from a fixture boss's hand.")],
         flags=["doubleDeathrattle"], fillers=["Harvest Golem", "Haunted Creeper", "Kindly Grandmother", "Sludge Belcher", "Abomination"],
         # Step 9 (D9): on a stamp-4 run (acts-v4h, acts-v4t) beating Damph grants the hunt's drop, Grave Mistake the spell.
@@ -110,8 +117,9 @@ BOSSES = [
               ("Gravelsnout Knight", 2), ("Dirty Rat", 2), ("Hungry Dragon", 2), ("Rattling Rascal", 2), ("Burgly Bully", 2), ("Leeroy Jenkins", 1),
               ("Muck Hunter", 2), ("Hungry Ettin", 2), ("The Beast", 1)),
         [power("Death and Taxes (1) deals the enemy hero one hit of 1 damage for each minion its controller has on the board (a dormant "
-               "minion and a permanent, such as a dormant run shrine, are not counted: they are not minions an effect can pick). Offered "
-               "only while the enemy has such a minion.")],
+               "minion and a permanent, such as a dormant run shrine, are not counted: they are not minions an effect can "
+               "pick). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it only"
+               " while the enemy has such a minion.")],
         fillers=["Pick Pocket", "Cutpurse", "Dirty Rat"]),
     row("52", "gila_52_pete", "Crooked Pete", "Crooked_Pete", "3", 40, "4-5", "tempo",
         PETE_DECK,
@@ -124,8 +132,10 @@ BOSSES = [
                "portrait's printed 50), his hand goes to the set-aside zone, Beastly Pete's list replaces his deck and he draws 6 from "
                "it, and he gains 15 Armor. A Pete killed outright before such a turn start dies, as in the original (the phase-8 design "
                "had sketched an on-death form; the wiki's rule is the one implemented).")]),
-         power("Soot Up (1) gives a minion of the boss Stealth until his next turn (Covered in Soot); a minion that has Stealth already is "
-               "not a choice. Beast Within (1 in the client data; 2 in the wiki's table) gives the boss's minions +1 Attack for good (Beast "
+         power("Soot Up (1) gives a minion of the boss Stealth until his next turn (Covered in Soot); any friendly minion is a "
+               "choice, as retail has it (HearthstoneJSON 36393), one that has Stealth already too; the boss's AI aims it only "
+               "at one that has none. Beast Within (1 in the client data; 2 in the wiki's table) gives the boss's minions +1 "
+               "Attack for good (Beast "
                "Mode).")],
         flags=["forms", "deckReplace"], cards=["GILA_BOSS_52e", "GILA_BOSS_52e2"],
         lists=[OD([("label", "Deck"), ("cards", PETE_DECK)]), OD([("label", "Beastly Pete"), ("cards", cards(TOUCH, ("Feral Rage", 2), ("Ferocious Howl", 2),
@@ -137,7 +147,8 @@ BOSSES = [
         cards(TOUCH, ("Jungle Giants", 1), ("Wild Growth", 2), ("Grove Tender", 2), ("Poison Seeds", 2), ("Nourish", 2), ("Ancient of Lore", 1),
               ("Ancient of War", 2), ("Giant Anaconda", 2), ("Ironbark Protector", 1), ("Emperor Thaurissan", 1), ("Rotten Applebaum", 1), ("Sea Giant", 2),
               ("Y'Shaarj, Rage Unbound", 1), ("Arcane Giant", 2), ("Clockwork Giant", 2), ("Mountain Giant", 2), ("Molten Giant", 2)),
-        [power("One with the Trees (2) makes every minion the boss holds cost (1) less (Assimilation, GILA_BOSS_54e). Offered only while it "
+        [power("One with the Trees (2) makes every minion the boss holds cost (1) less (Assimilation, GILA_BOSS_54e). It is "
+               "legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it only while it "
                "holds a minion that costs (1) or more.")],
         cards=["GILA_BOSS_54e"], fillers=["Ancient of Lore", "Ironbark Protector", "Wild Growth"]),
     row("55", "gila_55_azalina", "Azalina Soulthief", "Azalina_Soulthief_(boss)", "4", 50, "6-8", "midrange",
@@ -160,17 +171,24 @@ BOSSES = [
                "as this fight plays it, less the cards the admission table does not admit for a boss (DungeonRun.ApplyEncounter); the row's "
                "own deck, a curated Rogue list of basic and classic cards (the hero's class) the wiki does not give, is used only when fewer "
                "than 10 such cards remain.")]),
-         power("A New Face (0) transforms a minion of either board into a random scripted minion whose Cost is its card's Cost + 2 (any "
-               "class, behind the run's generation filter for the side that controls it); a minion with no such minion is not a choice. A "
-               "run shrine chosen is destroyed instead and goes dormant, as from any transform.")],
+         power("A New Face (0) transforms a friendly minion into a random scripted minion whose Cost is its card's Cost + 2 "
+               "(any "
+               "class, behind the run's generation filter for the side that controls it); any friendly minion is a choice "
+               "(retail's play requirements, HearthstoneJSON 36393, name a friendly minion; the text says \"a minion\"), under "
+               "retail's rule for an evolve effect (hearthstone.wiki.gg/wiki/Transform): never above 10 for a minion that costs"
+               " 10 or less, the same Cost "
+               "for a minion that costs 11 or more (Patch 32.0), and the nearest Cost with a scripted minion when its Cost has none (Patch "
+               "16.0; the lower Cost on a tie, which retail does not document). The run player's board shrine is never the "
+               "boss's choice; a transform that reaches one destroys it instead and it goes dormant, as from any transform.")],
         flags=["mirrorDeck"], deckSpec=OD([("list", "Deck"), ("kind", "curated")])),
     row("57", "gila_57_raeth", "Raeth Ghostsong", "Raeth_Ghostsong", "4", 60, "6-8", "control",
         cards(("Shallow Graves", 4, "GILA_BOSS_57t"), ("Resurrect", 2), ("Acolyte of Agony", 2), ("Lesser Diamond Spellstone", 2), ("Corrupting Mist", 2),
               ("Twisting Nether", 2), ("Acolyte of Pain", 2), ("Flesheating Ghoul", 2), ("Shallow Gravedigger", 2), ("Cult Master", 2), ("Carnivorous Cube", 2),
               ("Gurubashi Berserker", 2), ("Cairne Bloodhoof", 1), ("Moat Lurker", 2), ("Sylvanas Windrunner", 1)),
         [power("Desecrate (1) deals 1 damage to every minion of both boards (a hero power: no Spell Damage); when a hit leaves one dead, the "
-               "power is readied again after the use (its own Inspire trigger, as Darius Crowley's Fire! is), so each use still costs its "
-               "Mana. Offered only while a minion is on a board."),
+               "power is readied again after the use (its own Inspire trigger, as Darius Crowley's Fire! is), so each use still"
+               " costs its Mana. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI "
+               "presses it only while a minion is on a board."),
          power("Shallow Graves (9), \"Summon 7 random minions that died this game\": fresh minions of up to seven random deaths of either "
                "player this game (one per death; the graveyards are public), for the caster, while its board has room. A dead run shrine "
                "(ShrineRules.IsCorpse), a permanent and a card the run's generation filter keeps from the caster are never summoned.")],
@@ -184,7 +202,9 @@ BOSSES = [
                "10: Stranglethorn Tiger, Ogre Magi and Hungry Ettin.")]),
          power("Terrify (4; 3 in the wiki's table) shuffles a minion of either board into its own controller's deck through the engine's "
                "MoveToDeck, as Recycle's returns are (the card itself, reset as that task resets it: its damage gone), and then makes it cost (4) less "
-               "there (Terrified, GILA_BOSS_58e). A minion whose owner's deck is full is not a choice. A run shrine chosen is destroyed "
+               "there (Terrified, GILA_BOSS_58e). Any minion is a choice, as retail has it (HearthstoneJSON 36393); while its "
+               "owner's deck is full the use does nothing, and the boss's AI does not aim it there. A run shrine chosen is "
+               "destroyed "
                "instead and goes dormant (ShrineRules.InterceptLeave); it never enters a deck.")],
         cards=["GILA_BOSS_58e"], replacements=OD([("Ogre Ninja", "Stranglethorn Tiger"), ("Ogre Brute", "Ogre Magi"), ("Mogor's Champion", "Hungry Ettin")]),
         fillers=["Slam", "Shield Block", "Boulderfist Ogre"]),
@@ -194,7 +214,8 @@ BOSSES = [
               ("River Crocolisk", 2), ("King Mukla", 1), ("Carnivorous Cube", 2), ("Mukla's Champion", 2), ("Stampeding Kodo", 1)),
         [power("Cull the Meek (1) destroys a minion with the lowest Attack among the minions of both boards an effect can pick; a tie is "
                "broken by the game RNG. The wiki marks it auto-cast; here the boss's AI chooses when to pay for it, as family 08's Ixlid and "
-               "family 10's Sazzmi, and it is offered only while a minion is on a board.")],
+               "family 10's Sazzmi; it is legal as retail has it (HearthstoneJSON 36393: no play requirement), and the boss's "
+               "AI presses it only while a minion is on a board.")],
         fillers=["Kill Command", "Bearshark", "River Crocolisk"]),
 ]
 

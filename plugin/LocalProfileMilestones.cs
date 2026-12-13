@@ -24,7 +24,7 @@ public sealed partial class LocalProfile
         var lookup = NpcLegendNumber;
         if (lookup == null || match.Result == "Abandoned" || match.Ladder.StarsAfter < LadderRules.LegendIndex || !match.Ladder.RatingAfter.HasValue) return null;
         try {
-            int? number = lookup(match.Ladder.RatingAfter.Value, RankedMatches(next).Count + 1);
+            int? number = lookup(match.Ladder.RatingAfter.Value, RankedMatches(next, match.Format).Count + 1);
             return number.HasValue && number.Value >= 1 ? number : null;
         } catch (Exception) { return null; }
     }
@@ -51,7 +51,7 @@ public sealed partial class LocalProfile
         if (profileOptions.StartLegendOne) return;
         var ladder = LadderOf(data);
         var rewards = LocalLadderMilestones.EvaluateCatchUp(Math.Max(data.LadderState?.BestStarIndex ?? 0, ladder.BestStarIndex),
-            data.LadderState?.FloorsRewarded ?? new List<string>(), MilestoneCatalog.V1);
+            RewardedFloors(data), MilestoneCatalog.V1);
         if (rewards.Count == 0) return;
         var next = Snapshot();
         if (next.LadderState == null) next.LadderState = new LocalLadderState { StarIndex = ladder.StarIndex, BestStarIndex = ladder.BestStarIndex };
@@ -75,30 +75,38 @@ public sealed partial class LocalProfile
         next.MilestoneCatchUp = new LocalMilestoneCatchUp { Id = CreationReceiptId, TierRewards = granted, Acknowledged = true };
     }
 
+    // Owner answer W0-2: a rank tier's reward is paid once across Standard and Wild. Each ladder records the tiers it paid;
+    // either ladder pays only a tier neither has paid.
+    internal static List<string> RewardedFloors(LocalProfileData profile) => (profile.LadderState?.FloorsRewarded ?? new List<string>())
+        .Concat(profile.WildLadderState?.FloorsRewarded ?? new List<string>()).Distinct(StringComparer.Ordinal).ToList();
+
     private static List<LocalTierReward> SettleMilestones(LocalProfileData next, LocalMatchRecord match)
     {
         var context = new MatchMilestoneContext(next, match);
+        var rewarded = RewardedFloors(next);
         var rewards = LocalLadderMilestones.Evaluate(match.Ladder.StarsBefore, match.Ladder.StarsAfter,
-            LegendNumberAfter(next, match), next.LadderState.FloorsRewarded, MilestoneCatalog.V1, context);
+            LegendNumberAfter(next, match), rewarded, MilestoneCatalog.V1, context);
         if (match.Ladder.LadderRuleVersion >= 2) {
             // Ladder receipts store floor indices, omit Legend, and report only new best floors.
             var expected = match.Ladder.FloorsReached.Select(floor => MilestoneCatalog.V1.Milestones.Single(m =>
                 m.Kind == "StarIndex" && m.Threshold.ToString(CultureInfo.InvariantCulture) == floor).Id)
                 .Concat(match.Ladder.LegendReached ? new[] { "legend" } : Array.Empty<string>())
-                .Where(id => !next.LadderState.FloorsRewarded.Contains(id));
+                .Where(id => !rewarded.Contains(id));
             // Legend-number milestones are not in the receipt; they follow the NPC field.
             if (!expected.SequenceEqual(rewards.Select(r => r.MilestoneId).Where(id => MilestoneCatalog.V1.Milestones
                 .Single(m => m.Id == id).Kind == "StarIndex")))
                 throw new InvalidOperationException("Milestone rewards differ from the ladder receipt.");
         }
         return ApplyMilestoneGrants(next, rewards, match,
-            rewards.Any(r => r.MilestoneId == "legend") ? context.DeckSnapshot : null);
+            rewards.Any(r => r.MilestoneId == "legend") ? context.DeckSnapshot : null,
+            paidTo: IsWildMatch(match) ? next.WildLadderState : next.LadderState);
     }
 
     private static List<LocalTierReward> ApplyMilestoneGrants(LocalProfileData next,
         IReadOnlyList<MilestoneTierReward> rewards, LocalMatchRecord match, LocalLegendDeck snapshot,
-        string origin = "catchup:v1", string originUtc = "1970-01-01T00:00:00.0000000Z")
+        string origin = "catchup:v1", string originUtc = "1970-01-01T00:00:00.0000000Z", LocalLadderState paidTo = null)
     {
+        paidTo = paidTo ?? next.LadderState;
         var receipts = new List<LocalTierReward>();
         foreach (var reward in rewards) {
             var receipt = new LocalTierReward { MilestoneId = reward.MilestoneId, FirstTime = reward.FirstTime,
@@ -149,7 +157,7 @@ public sealed partial class LocalProfile
                 // Native card-back ids make presentation a direct integer parse; recipes retain Count when already owned.
                 receipt.Grants.Add(new LocalTierGrant { Kind = kind, Ref = reference, Count = grant.Count });
             }
-            next.LadderState.FloorsRewarded.Add(reward.MilestoneId);
+            paidTo.FloorsRewarded.Add(reward.MilestoneId);
             receipts.Add(receipt);
         }
         return receipts;

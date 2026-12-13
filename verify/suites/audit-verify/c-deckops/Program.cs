@@ -353,6 +353,22 @@ string[] tavernEnchants = table.Options.Where(o => o.Ench != null).Select(o => o
     Refused("above deckMax: three copies past 50", big, () => DungeonRunDeck.Copy(run, big, big.Cards.First(c => c.Origin != "treasure").Uid, 3), DungeonRunDeck.ErrDeckMax);
     Refused("an inadmissible id (Aya Blackpaw: seat order)", s, () => DungeonRunDeck.TryAdd(run, s, DungeonRunValidator.AyaId, "tavern"), DungeonRunDeck.ErrInadmissible);
     Refused("an unknown card id", s, () => DungeonRunDeck.TryAdd(run, s, "NOT_A_CARD", "tavern"), DungeonRunDeck.ErrUnknownId);
+    // Cards waves 1 to 3 (AddedCards) are playable, never offered: before a wave a wave id was refused for being unknown; now it
+    // is refused by name (inadmissible:wave-card), in a legacy and a catalog run, with the class check waived or not. Argent Squire's
+    // Core reprint (a neutral minion whose original EX1_008 the run admits) is what nothing else would refuse. Every wave's cards
+    // are checked (AddedCards.Ids).
+    const string waveSquire = "CORE_EX1_008";
+    string waveCode = DungeonRunDeck.ErrInadmissible + ":" + DungeonRunValidator.WaveCardCode;
+    Refused("a wave card id (AddedCards: Argent Squire's Core reprint)", s, () => DungeonRunDeck.TryAdd(run, s, waveSquire, "tavern"), waveCode);
+    Refused("a wave card id Replace", s, () => DungeonRunDeck.Replace(run, s, FirstMinion(s), waveSquire, "tavern"), waveCode);
+    var catalogState = Clone(s); catalogState.CatalogVersion = 1;
+    var waveCodes = new[] { s, catalogState }.SelectMany(st => new[] { false, true }.SelectMany(waived =>
+        SabberStoneCore.CardSets.Client.AddedCards.Ids.Select(id => (id, code: DungeonRunDeck.AddError(run, st, id, waived, out _))))).ToList();
+    Check("D9 every wave card id is refused by AddError as inadmissible:wave-card (legacy and catalog run, class waived or not), and its original is not",
+        SabberStoneCore.CardSets.Client.AddedCards.Wave1.Contains(waveSquire)
+            && waveCodes.Count == 4 * SabberStoneCore.CardSets.Client.AddedCards.Ids.Count && waveCodes.All(w => w.code == waveCode)
+            && DungeonRunDeck.AddError(run, s, "EX1_008", false, out _) == null,
+        string.Join(",", waveCodes.Where(w => w.code != waveCode).Take(10).Select(w => w.id + "=" + (w.code ?? "null"))));
     string warrior = Cards.All.Where(c => c.Class == CardClass.WARRIOR && c.Collectible && c.Implemented && c.Type == CardType.MINION).Select(c => c.Id)
         .FirstOrDefault(id => DungeonRunValidator.PoolCardReason(id, new[] { "WARRIOR" }, false, null, true) == null);
     Refused("an off-class Replace (a Warrior minion in a Mage run)", s, () => DungeonRunDeck.Replace(run, s, FirstMinion(s), warrior, "tavern"), DungeonRunDeck.ErrClass);

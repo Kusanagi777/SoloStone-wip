@@ -6,8 +6,12 @@
 // are the suite c-enc-18 (verify/suites/p8f18/c-enc-18) and the enc18 bosspilot modes (verify/bin/bp.sh).
 internal static partial class DungeonRunAdmission
 {
-    /// <summary>The lift of Commander Bolan's quests (a data gap: no source for the five quests).</summary>
-    internal const string BolanQuestsLift = "none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win";
+    /// <summary>
+    /// The lift of Commander Bolan's quests in the combined mode (a data gap: no source for the five quests). The retail
+    /// Dalaran Heist scripts them for its own Bolan fight from the owner's reading (June-2019 working design, owner
+    /// 2026-12-06; plan 2026-12-06-dalaran-heist-retail Task 7); this rule and its lift stay the combined mode's.
+    /// </summary>
+    internal const string BolanQuestsLift = "none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win (the combined mode; the retail Dalaran Heist scripts them for its own Bolan fight by the owner's 2026-12-06 reading)";
     /// <summary>The lift of a card the adventure never used (nothing to restore).</summary>
     internal const string UnusedCardLift = "none: unused in the adventure (no encounter, deck, treasure or reward of The Dalaran Heist names it)";
 
@@ -19,12 +23,14 @@ internal static partial class DungeonRunAdmission
             Reason = "a clickable Dalaran Heist boss hero power whose whole effect is public board and hero state the engine resolves: "
                 + "Darken gives every minion of both boards -2 Attack until the boss's next turn (DALA_BOSS_62p, Darkened), Bully deals 2 "
                 + "damage to a damaged minion (DALA_BOSS_63p), Invest! returns a minion of the boss to its own hand and gives it +4/+4 "
-                + "there (DALA_BOSS_64p, Capital Gains; offered only while its hand has room), Bombardment deals 2 damage to every minion "
-                + "and is offered again only on the boss's turn after next (DALA_BOSS_70p: the shot's turn is a tag of the power), Summon "
+                + "there (DALA_BOSS_64p, Capital Gains), Bombardment deals 2 damage to every minion and is legal again only on the boss's "
+                + "turn after next (DALA_BOSS_70p: retail's reload, DALA_BOSS_70e; the shot's turn is a tag of the power), Summon "
                 + "Protectors summons a 2/2 Treant with Taunt (DALA_BOSS_71p), Earthmother's Rage gives a minion of the boss Windfury "
                 + "(DALA_BOSS_73p), Dragonwrath gives the boss's hero Spell Damage +1 for the match (DALA_BOSS_69p) and Summon Elemental "
-                + "summons a Kirin Tor Elemental (DALA_BOSS_60p). A power that would do nothing is not offered, by a condition that reads "
-                + "only the public boards and the boss's own hand count; no hidden zone is read (c-enc-18 sections B, C, D, G, H, J, P, "
+                + "summons a Kirin Tor Elemental (DALA_BOSS_60p). Each is legal exactly as retail's play requirements have it "
+                + "(HearthstoneJSON 36393), also where it would do nothing; the boss's AI does not press it then "
+                + "(DungeonRunEncounters.BossWouldUse: Darken and Bombardment only with a minion on a board, Invest! only with hand room), "
+                + "by a condition that reads only the public boards and the boss's own hand count; no hidden zone is read (c-enc-18 sections B, C, D, G, H, J, P, "
                 + "Q; the enc18 and enc18-finale bosspilot modes)",
             Ids = new[] { "DALA_BOSS_62p", "DALA_BOSS_63p", "DALA_BOSS_64p", "DALA_BOSS_70p", "DALA_BOSS_71p", "DALA_BOSS_73p", "DALA_BOSS_69p", "DALA_BOSS_60p" },
         },
@@ -34,7 +40,9 @@ internal static partial class DungeonRunAdmission
             Reason = "a clickable Dalaran Heist boss hero power that writes the boss's own hand, which it knows exactly and the run player "
                 + "sees as a count: Soul Weave discards a random card of the boss's hand (a public discard) and summons a random scripted "
                 + "minion of that Cost from the pool the run's generation filter allows for the boss (DALA_BOSS_74p), Arcane Runes adds one "
-                + "of the wiki's five Arcane spells to its hand behind the same filter (DALA_BOSS_67p). Every pick uses the game RNG and is "
+                + "of the wiki's five Arcane spells to its hand behind the same filter (DALA_BOSS_67p). Soul Weave needs a board slot, "
+                + "Arcane Runes hand room (36393); with an empty hand Soul Weave does nothing and the boss's AI does not press it. Every "
+                + "pick uses the game RNG and is "
                 + "a reported random event; the run player's hidden zones are neither read nor written (c-enc-18 sections L, O; the enc18 "
                 + "and enc18-finale bosspilot modes)",
             Ids = new[] { "DALA_BOSS_74p", "DALA_BOSS_67p" },
@@ -60,8 +68,8 @@ internal static partial class DungeonRunAdmission
                 + "the run player's hand summoned to that player's board without its Battlecry (nothing with no minion there or a full "
                 + "board). The summoned minion becomes public as any summon does; the rest of the hand stays hidden. In the boss's fair "
                 + "view the run player's hidden cards are no minions, so its search pulls nothing and the real pull is a random public "
-                + "event; the power is offered by public counts only (that board has room, that hand holds a card) (c-enc-18 section A; "
-                + "the enc18 bosspilot mode)",
+                + "event; the power is legal always (36393: no requirement) and the boss's AI presses it by public counts only (that board "
+                + "has room, that hand holds a card) (c-enc-18 section A; the enc18 bosspilot mode)",
             Ids = new[] { "DALA_BOSS_61p" },
         },
         new AdmissionRule
@@ -105,7 +113,8 @@ internal static partial class DungeonRunAdmission
             Family = "boss-rejected-data", Admit = AdmitScope.None, Lift = BolanQuestsLift,
             Reason = "Commander Bolan's A Quest!, \"Give your opponent a Quest!\": the five quests it hands out (DALA_BOSS_75e1-75e5) have "
                 + "no text, requirement or reward in the client data and the wiki gives none, nor the minions he summons instead of a "
-                + "deck; the encounter is rejected (reference/encounters/F18.json \"rejected\")",
+                + "deck; the combined mode rejects the encounter (reference/encounters/F18.json \"rejected\"). The retail Dalaran Heist scripts "
+                + "A Quest! and the quests for its own Bolan fight by the owner's 2026-12-06 reading (June-2019 working design)",
             Ids = new[] { "DALA_BOSS_75p" },
         },
         new AdmissionRule

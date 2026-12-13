@@ -587,7 +587,8 @@ Check("T1 tokens: the Curios list their Ghosts, the Tracker stages and Beastly B
         p2.BoardZone.Count == 0 && p2.HandZone.Count == hand && !mine.IsDead && p1.DeckZone.Count == deck);
     var (_, _, g2) = Fight(Shaw, 412, new[] { "GILA_821c" });
     var c2 = Draw(g2, "GILA_821c"); Mana(g2.Player1, 10);
-    Check("T16 GILA_821c: playable on an empty board", Play(g2, c2));
+    Check("T16 GILA_821c: not playable with no enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, as Surly and Angry Mob)",
+        !g2.Player1.Options().OfType<PlayCardTask>().Any(o => o.Source == c2));
 }
 
 // ---------------------------------------------------------------- T17 GILA_851a-c Tracker chain (self-transforming minion)

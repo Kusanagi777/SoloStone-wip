@@ -38,6 +38,13 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			Controller c = _op ? controller.Opponent : controller;
 
+			// WON_318 Poisoned Blade: the Hero Power gives the equipped weapon +1 Attack instead of replacing it
+			if (!_op && source is HeroPower && c.Hero.Weapon is Weapon held && held.Card.HeroPowerBuffsWeapon && !held.ToBeDestroyed)
+			{
+				held[SabberStoneCore.Enums.GameTag.ATK] = held[SabberStoneCore.Enums.GameTag.ATK] + 1;
+				return TaskState.COMPLETE;
+			}
+
 			Weapon weapon = _card != null
 				? Entity.FromCard(c, _card) as Weapon
 				: stack?.Playables[0] as Weapon;

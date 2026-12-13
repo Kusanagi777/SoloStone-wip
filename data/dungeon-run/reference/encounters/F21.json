@@ -141,7 +141,7 @@
     },
     {
      "kind": "power",
-     "note": "Running Wild (2) draws a random minion of the boss's deck (its own deck, which the boss knows); if it is a Beast, a second copy of that card goes to its hand (while the hand has room). Offered while its hand has room and its deck is not empty (both counts are public)."
+     "note": "Running Wild (2) draws a random minion of the boss's deck (its own deck, which the boss knows); if it is a Beast, a second copy of that card goes to its hand (while the hand has room). It needs hand room, as retail has it (HearthstoneJSON 36393: REQ_HAND_NOT_FULL); the boss's AI presses it only while its deck is not empty (a public count)."
     }
    ]
   },
@@ -311,7 +311,7 @@
     },
     {
      "kind": "power",
-     "note": "Sand Shapin' (3) shuffles a plain copy of an enemy minion's card (the board is public; never a run shrine) into the boss's deck as a public shuffle, marked \"Summon when Drawn\" (ULDA_BOSS_42e). When the boss draws it, it is summoned from its hand while the board has room and the boss draws a card (the Casts When Drawn rule, as family 04's Shadow of Death); with a full board it stays in hand as a playable card. Offered while the deck has room."
+     "note": "Sand Shapin' (3) shuffles a plain copy of an enemy minion's card (the board is public) into the boss's deck as a public shuffle, marked \"Summon when Drawn\" (ULDA_BOSS_42e). When the boss draws it, it is summoned from its hand while the board has room and the boss draws a card (the Casts When Drawn rule, as family 04's Shadow of Death); with a full board it stays in hand as a playable card. Any enemy minion is a target, as retail has it (HearthstoneJSON 36393), a run shrine too, which is never copied: the use then does nothing, as with a full deck; the boss's AI presses it only while the deck has room and never aims it at a run shrine."
     },
     {
      "kind": "power",
@@ -520,7 +520,7 @@
     },
     {
      "kind": "power",
-     "note": "Spoil the Ending (2) puts into the boss's hand a new copy of the card of a random spell in the run player's hand (the card, Mind Vision's rule, not its enchantments), Spoiled: it costs (2) less (ULDA_BOSS_43e1). The boss learns exactly that card (the copy in its own hand); nothing links the copy to the run player's hand card, whose hand stays masked in the boss's fair view. Offered while the run player holds a card and the boss's hand has room (both counts are public); with no spell in that hand it does nothing (the boss cannot know beforehand)."
+     "note": "Spoil the Ending (2) puts into the boss's hand a new copy of the card of a random spell in the run player's hand (the card, Mind Vision's rule, not its enchantments), Spoiled: it costs (2) less (ULDA_BOSS_43e1). The boss learns exactly that card (the copy in its own hand); nothing links the copy to the run player's hand card, whose hand stays masked in the boss's fair view. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while the run player holds a card and the boss's hand has room (both counts are public); with no spell in that hand it does nothing (the boss cannot know beforehand)."
     }
    ]
   },
@@ -1097,7 +1097,7 @@
     },
     {
      "kind": "power",
-     "note": "What's in the Jar? (2) summons for the boss a copy of any minion (the board is public; never a run shrine, which no copy may duplicate), its stats set to 1/1 (ULDA_BOSS_47e); it needs a free slot."
+     "note": "What's in the Jar? (2) summons for the boss a copy of any minion (the board is public), its stats set to 1/1 (ULDA_BOSS_47e). Any minion is a target, as retail has it (HearthstoneJSON 36393: no slot requirement), a run shrine too, which no copy may duplicate: the use then does nothing, as on a full board; the boss's AI presses it only while its board has room and never aims it at a run shrine."
     }
    ]
   },
@@ -2230,7 +2230,7 @@
     },
     {
      "kind": "power",
-     "note": "E.V.I.L. Conscription (1) adds a random Lackey (the engine's Lackey pool: the seven Lackeys, scripted ones only, behind the run's generation filter) to the boss's hand; offered while its hand has room."
+     "note": "E.V.I.L. Conscription (1) adds a random Lackey (the engine's Lackey pool: the seven Lackeys, scripted ones only, behind the run's generation filter) to the boss's hand. It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while its hand has room."
     }
    ]
   },
@@ -2539,7 +2539,7 @@
     },
     {
      "kind": "power",
-     "note": "Fish Food (1) restores 2 Health to every Murloc of either board (\"all Murlocs\" names no side); offered while a Murloc is on either board."
+     "note": "Fish Food (1) restores 2 Health to every Murloc of either board (\"all Murlocs\" names no side). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while a Murloc is on either board."
     }
    ]
   },

@@ -120,7 +120,7 @@
     },
     {
      "kind": "power",
-     "note": "Boom Bullets (2) summons a 0/2 Goblin Bomb (Boomsday's BOT_031) for the boss and gives every other Goblin Bomb on either board +1 Attack (\"all other Goblin Bombs\" names no side); it needs a free board slot."
+     "note": "Boom Bullets (2) summons a 0/2 Goblin Bomb (Boomsday's BOT_031) for the boss and gives every other Goblin Bomb on either board +1 Attack (\"all other Goblin Bombs\" names no side). It is legal as retail has it (HearthstoneJSON 36393: no live play requirement, no slot requirement), also on a full board, where no Bomb is summoned and the other Goblin Bombs still gain the Attack; the boss's AI presses it while its board has room or, on a full board, while a Goblin Bomb of its own is there."
     }
    ]
   },
@@ -511,7 +511,7 @@
     },
     {
      "kind": "power",
-     "note": "Belch (3) summons for the boss a new copy of a random minion of either player that died this game (both graveyards are public; a dead run shrine never). It needs a free slot and such a dead minion."
+     "note": "Belch (3) summons for the boss a new copy of a random minion of either player that died this game (both graveyards are public; a dead run shrine never). It needs such a dead minion, as retail has it (HearthstoneJSON 36393: REQ_MINION_DIED_THIS_GAME, a dead run shrine counted as any), not a free slot: on a full board it summons nothing, and the boss's AI presses it only while its board has room and a minion it can bring back died."
     }
    ]
   },
@@ -672,7 +672,7 @@
     },
     {
      "kind": "power",
-     "note": "Venomous Stinger (2) stings any minion that is not stung yet (enchantment ULDA_BOSS_05e): the next time it takes damage it is destroyed (a run shrine goes dormant, as from any destroy effect)."
+     "note": "Venomous Stinger (2) stings any minion, as retail has it (HearthstoneJSON 36393), a stung one too (enchantment ULDA_BOSS_05e; the boss's AI aims it only at one not stung yet): the next time it takes damage it is destroyed (a run shrine goes dormant, as from any destroy effect)."
     }
    ]
   },
@@ -898,7 +898,7 @@
     },
     {
      "kind": "power",
-     "note": "Druid of the Rat (2) gives each of the boss's minions +1/+1 (enchantment ULDA_BOSS_07e); offered while it has one."
+     "note": "Druid of the Rat (2) gives each of the boss's minions +1/+1 (enchantment ULDA_BOSS_07e). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while it has one."
     }
    ]
   },
@@ -1302,7 +1302,7 @@
     },
     {
      "kind": "power",
-     "note": "Well Equipped (2) adds a random scripted collectible Rogue spell or weapon the run's generation filter allows for the boss to its hand; Quests and Secrets are left out of the pool (the boss generates no Secret on this row). Offered while its hand has room."
+     "note": "Well Equipped (2) adds a random scripted collectible Rogue spell or weapon the run's generation filter allows for the boss to its hand; Quests and Secrets are left out of the pool (the boss generates no Secret on this row). It is legal as retail has it (HearthstoneJSON 36393: no live play requirement); the boss's AI presses it while its hand has room."
     }
    ]
   },
@@ -1781,7 +1781,7 @@
     },
     {
      "kind": "power",
-     "note": "Snakeshot (2) summons a 1/1 Snake (Snake Trap's EX1_554t) with Poisonous (enchantment ULDA_BOSS_13e); it needs a free slot."
+     "note": "Snakeshot (2) summons a 1/1 Snake (Snake Trap's EX1_554t) with Poisonous (enchantment ULDA_BOSS_13e). It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also on a full board, where it summons nothing; the boss's AI presses it only while its board has room."
     }
    ]
   },
@@ -2023,7 +2023,7 @@
     },
     {
      "kind": "power",
-     "note": "Puffertrooper (2) gives each Murloc on the boss's board that has no Rush yet Rush (enchantment ULDA_BOSS_15e; the client's enchantment text reads \"is granting\", but the power is a one-time gift: Murlocs played later do not get it). Offered while such a Murloc is on its board."
+     "note": "Puffertrooper (2) gives each Murloc on the boss's board that has no Rush yet Rush (enchantment ULDA_BOSS_15e; the client's enchantment text reads \"is granting\", but the power is a one-time gift: Murlocs played later do not get it). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while such a Murloc is on its board."
     }
    ]
   },

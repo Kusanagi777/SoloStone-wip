@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- NPC-AI table generator: runs the canonical death and trigger probes on this tree's engine and writes
+       plugin/Npc/DeathValueData.cs and plugin/Npc/TriggerValueData.cs. See README.md. Nothing it compiles is shipped. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- The same compile as tests/ai-golden/GoldenTests.csproj, whose sync tests check the tables: C# 7.3 plugin sources
+         with the engine compiled from source (ENGINE_SOURCE). -->
+    <LangVersion>7.3</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+    <EngineSource>true</EngineSource>
+    <DefineConstants>$(DefineConstants);ENGINE_SOURCE</DefineConstants>
+    <AssemblyName>AiTableGen</AssemblyName>
+    <RootNamespace>AiTableGen</RootNamespace>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</RepoRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)\plugin\LocalDecks.cs" Link="LocalDecks.cs" />
+    <Compile Include="$(RepoRoot)\plugin\LocalDeckCards.cs" Link="LocalDeckCards.cs" />
+    <Compile Include="$(RepoRoot)\plugin\LocalCardCatalog.cs" Link="LocalCardCatalog.cs" />
+    <Compile Include="$(RepoRoot)\plugin\FairBotState.cs" Link="FairBotState.cs" />
+    <Compile Include="$(RepoRoot)\plugin\BotSearch.cs" Link="BotSearch.cs" />
+    <Compile Include="$(RepoRoot)\plugin\BotDriver.cs" Link="BotDriver.cs" />
+    <Compile Include="$(RepoRoot)\plugin\LocalBot.cs" Link="LocalBot.cs" />
+    <Compile Include="$(RepoRoot)\plugin\Npc\*.cs" LinkBase="Npc" />
+    <Compile Include="$(RepoRoot)\plugin\arena\ArenaReplyTable.cs" LinkBase="arena" />
+    <ProjectReference Include="$(RepoRoot)\engine\SabberStoneCore\SabberStoneCore.csproj" />
+  </ItemGroup>
+</Project>

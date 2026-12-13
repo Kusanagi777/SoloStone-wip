@@ -27,6 +27,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             } };
         }
 
+        internal static bool IsHolyCard(Card c) => c.Type == CardType.SPELL && (c[GameTag.SPELL_SCHOOL] == 5 || LegacyHolySpells.Contains(c.AssetId));
         internal static bool IsHoly(IPlayable p) => p is Spell &&
             (p.Card[GameTag.SPELL_SCHOOL] == 5 || LegacyHolySpells.Contains(p.Card.AssetId));
 

@@ -1,0 +1,53 @@
+PASS A1 the 22 Monster Hunt label cards (GILA_Darius_01-11, GILA_Toki_01-11) are support rows, each its bucket's label row (curation.json labelRecords)
+PASS A1 no "label:" row stands beside them (the Darius Crowley and Toki buckets have one label row each: 11 + 11)
+PASS A2 the three tavern keepers (Bartendotron, Bartender Bob, Bazaar Bob) are portrait support rows of Bob's tavern, and no encounter row is one of them  (DALA_BOSS_98h=duplicate/support/portrait DALA_BOSS_99h=duplicate/support/portrait ULDA_BOSS_99h=duplicate/support/portrait)
+PASS A3 DALA_740 Wondrous Wisdomball stays rejected (a data gap: missing, ai:treasure-data-gap) and is no treasure a run is offered  (engine:unscripted;ai:treasure-data-gap;run:treasure-content)
+PASS A3 its five token spells DALA_740ts-ts5 are its support rows and inherit its rejection  (DALA_740ts=duplicate/support DALA_740ts2=duplicate/support DALA_740ts3=duplicate/support DALA_740ts4=duplicate/support DALA_740ts5=duplicate/support)
+PASS A4 ULDA_911 Kindle is enabled: the Tombs card of DALA_911's removeFromSample (alias, weight 0), implemented
+PASS A5 ULDA_038 Explorer Retraining is a tavern option of encounter schedules (repickPower, runs encounters, weight 1), implemented
+PASS A6 ULDA_607 House Special stays out: in tavern-v1.json deferred with its reason (rejected for good, step 9), no option, missing with data:bombastic-decks-absent
+PASS A7 ULDA_111 Hearthstone and GILA_911 Rewind are implemented (step 9's tuned-run treasures); GILA_900p Temporal Loop is partial, scripted for the retail Monster Hunt only  (ULDA_111=implemented GILA_911=implemented GILA_900p=partial)
+PASS A8 the 2 weight-0 tavern aliases (ULDA_911 Kindle, ULDA_912 Recruit) are offered only as their targets: each row reads "via <target>" and says it is never drawn under its own id
+PASS A9 the 2 fight hero cards (Hagatha's hunters' cards) are rows of their encounter: owned by its boss hero, noted as the fight hero card the run player plays, never a portrait variant
+PASS B1 the rows left missing (9) or partial (4) are exactly the pinned rejections, deferrals and unreached rows (step 9: 13 / 10 before)  ( / 13)
+PASS B2 each of them carries a blocker, and the ledger's blocker table describes every blocker it names (a non-empty "What it needs" cell)
+PASS B2 each partial row names its own reason (run:hunt-reward, data:unused-in-adventure, 48t's restart gate, Temporal Loop's AI and hero gates), not a generic capability  (GILA_900p=ai:turn-rewind;run:adventure-heroes GILA_BOSS_43t=run:hunt-reward GILA_BOSS_48t=ai:nemesis-rejected-restart;validation:encounter-rejected;run:encounter-roster GILA_BOSS_99t=data:unused-in-adventure)
+PASS B3 every rejection the families reported is recorded: not implemented in the ledger, the reason in its notes, and in curation.json (the family's rejected list or encounterRejections)
+PASS B4 Infinite Toki's deck leaves out Alternate Timeline and Enhance-a-matic (recorded adaptations)
+PASS B5 the stale F14 "rejected" note for TRLA_065p is gone (Steady Throw is Zul'jin's scripted power, implemented)
+PASS B6 curation.json lands family E25 with its ids, support records and rejections
+PASS B7 the 0 admitted twists no default schedule rolls: none since step 9; the eight act I-III twists (DALA_829, 831-833, ULDA_801-804) are rolled by a default and implemented, and HANDOFF 3.3 says they roll on the v4 defaults
+NOTE B ledger: 4994 rows; duplicate/support 1067, implemented 3914, missing 9, partial 4
+PASS C1 a new run of an encounter schedule records the starting powers its row offered (MAGE with every unlock: the three, in row order)  (CS2_034 carto_survey mage_rimebite)
+PASS C2 none is recorded with one open power (a fresh profile) or on a schedule of stamp 2 (acts-v2), so a saved older run writes nothing new
+PASS C3 a hero row records its own powers (Reno's row on acts-v3t)  (ULDA_Reno_HP1 ULDA_Reno_HP2 ULDA_Reno_HP3)
+PASS C4 300 new runs on the default roll reach a tavern; some of those taverns offer ULDA_038  (35 of 300)
+PASS C5 the same seeds on acts-v2: no tavern offers ULDA_038, and each offers what it offers with the option removed from the table  (0 offered, 300 of 300 the same)
+NOTE C ULDA_038 in 35 of 300 first taverns of default-roll runs
+PASS D1 an acts-v3h run meets the Heist finale on floors 16-19 (Norroa first, after the finale's tavern), The Finale active in act IV
+PASS D2 an acts-v3t run meets Tekahn on floor 16 with the hero relay: the four explorers (three finale decks each) after the run's own hero  (ULDA_Elise,ULDA_Finley,ULDA_Brann,ULDA_Reno / 12)
+PASS D3 an explorer's own run relays the other three (Reno's row: Elise, Finley, Brann)  (ULDA_Elise,ULDA_Finley,ULDA_Brann)
+PASS P1 every AI_MUST_PLAY encounter power is cast by rule or its row's power note says why the AI chooses instead (37 powers, 19 cast by rule)
+PASS P2 the five the close-out review moved to a rule cast (Sand Surge, Power of Wrath, Mighty Windstorm, Out of Control, Next...) are cast by rule and their notes say so
+PASS L1 10 runs saved before the close-out (2 version-5 golden saves, 8 acts-v2 runs of the then default) load and replay to their end step for step as recorded on the 0.4.0 tree (re-recorded after the 37.0 card data; 341 lines, the state's digest after every step)  (0 lines differ)
+PASS L2 the eight version-6 saves are runs of the then default schedule, acts-v2 (stamp 2), with no recorded power choices
+PASS L3 every replayed run ends in victory (the policy wins every fight)
+PASS L4 the 8 saves recorded on f62275b (verify/tools/gen/p9/record_replay_v3.sh) are stamp-3 runs of acts-v3h and acts-v3t at their stops (act I anomaly, a shrine run's act I anomaly holding a rule its board shrine excludes, the finale tavern, Hagatha's and the relay's pre-match, a Plague Lord in the match, a modifier node, a tavern purchase waiting for its target), and each loads and resumes as it did there  (0 load lines differ: )
+PASS L4 each replay equals the recording line for line, except steps whose state differs only by a moved offer that lifting the step-9 exclusions (those f62275b's exclusions.txt lacks) redraws exactly as recorded; with that offer put back the walk goes on as recorded (281 of 281 lines walked, 0 moved: 0 attributed offers, 0 unattributed)
+PASS L4 a stored offer is never redrawn: the shrine run's act I anomaly offer (anomaly DALA_854,ULDA_706,none), made before the ordering fix, replays as recorded
+PASS L4 every replayed run ends in victory
+NOTE R DALA: 74 rows, 74 met, 2988 meetings; fresh profile 74 met
+NOTE R GIL: 47 rows, 47 met, 1592 meetings; fresh profile 47 met
+NOTE R LOOT: 48 rows, 48 met, 1381 meetings; fresh profile 48 met
+NOTE R TRL: 9 rows, 9 met, 562 meetings; fresh profile 9 met
+NOTE R ULDA: 77 rows, 77 met, 2209 meetings; fresh profile 77 met
+NOTE R solostone: 20 rows, 20 met, 1849 meetings; fresh profile 19 met
+NOTE R schedules rolled: acts-v4h 327, acts-v4t 273
+PASS R1 600 new runs on the default roll (every run row in turn, every unlock held) follow both defaults  (acts-v4h=327 acts-v4t=273)
+PASS R2 every adventure is met: each provenance's rows meet the run in hundreds of fights  (DALA: 74 rows, 74 met, 2988 meetings; fresh profile 74 met; GIL: 47 rows, 47 met, 1592 meetings; fresh profile 47 met; LOOT: 48 rows, 48 met, 1381 meetings; fresh profile 48 met; TRL: 9 rows, 9 met, 562 meetings; fresh profile 9 met; ULDA: 77 rows, 77 met, 2209 meetings; fresh profile 77 met; solostone: 20 rows, 20 met, 1849 meetings; fresh profile 19 met)
+PASS R3 every boss row a default schedule can draw is met at least once; every row never met has a structural reason
+PASS R4 every encounter row (the five adventures) is met: no encounter row is left to a tier no pool holds, and every finale row is fixed by a default finale
+PASS R5 with a fresh profile no row behind an unlock is met; each of them is met with every unlock held (reason: unlock)  (1 locked rows: hollow_sovereign)
+PASS R6 the 6 hero rows with excludeBosses never meet their own character in 100 default-roll runs each (reason: exclusion), and other rows meet those bosses  (0 breaches, 6 met by others)
+NOTE R excluded: DALA_Barkeye:ulda_50_barkeye DALA_Vessina:ulda_63_vessina DALA_Chu:ulda_06_chu DALA_Squeamlish:ulda_07_squeamlish DALA_Tekahn:ulda_67_tekahn DALA_George:loot_15_george_karl; locked behind an unlock: 1
+RESULT 42 passed, 0 failed

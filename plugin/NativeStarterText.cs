@@ -1,9 +1,11 @@
+using System.Collections.Generic;
+using System.Linq;
 // #57 hidden starter decks (owner 2026-10-28): copy and test-control ids. Pure text, so test-control checks it on the Mac.
 internal static class NativeStarterText
 {
     // Native tray delete of a Core starter loaner hides it for this save; the native confirm says so.
     internal const string HideHeader = "Hide Starter Deck";
-    internal const string HideBody = "Hide this starter deck? Its cards and your class progress stay. You can restore starter decks in Options.";
+    internal const string HideBody = "Hide this starter deck? Its cards and your class progress stay. You can restore starter decks in Options > SoloStone Options.";
     // Native Options button (a rare fallback), shown only while this save hides at least one starter.
     internal const string OptionsObject = "SoloStoneRestoreStarters", OptionsLabel = "Restore Starter Decks", OptionsId = "options.restore-starters";
     internal const string RestorePopupId = "LOCAL_SOLOSTONE_RESTORE_STARTERS";
@@ -15,4 +17,35 @@ internal static class NativeStarterText
 
     internal static string DialogButtonId(string popupId, string button) =>
         popupId != RestorePopupId ? null : button == "confirm" ? ConfirmId : button == "cancel" ? CancelId : null;
+}
+
+// #87: a saved Standard deck that still holds Wild (Classic/Basic) cards. Shown when Play is pressed on such a deck.
+internal static class NativeStandardText
+{
+    internal const string WildDeckHeader = "Wild Cards";
+    internal const string FormatDeckHeader = "Not a Standard Deck";
+    // W0.6: a Wild deck plays in Wild ranked and Casual; a format this build does not know plays nowhere.
+    internal static string FormatDeckBody(string format) => format == LocalProfile.WildDeckFormat
+        ? "This is a Wild deck. Play it in Wild or Casual, or convert it to Standard."
+        : "This is a " + format + " deck. This version of SoloStone plays Standard and Wild decks only.";
+    internal const string NotWildHeader = "Cards Not Available";
+    internal static string NotWildBody(IReadOnlyList<string> ids) => "This deck has cards that are not available in Wild yet: "
+        + Names(ids) + ". Edit the deck and replace them to play.";
+    internal const int NamedCards = 6;
+    internal static string WildDeckBody(IReadOnlyList<string> ids)
+    {
+        return "This deck has cards that are not in Standard: " + Names(ids)
+            + ". Edit the deck and replace them to play.";
+    }
+    private static string Names(IReadOnlyList<string> ids)
+    {
+        var names = ids.Take(NamedCards).Select(CardName).ToList();
+        if (ids.Count > NamedCards) names.Add("and " + (ids.Count - NamedCards) + " more");
+        return string.Join(", ", names);
+    }
+    private static string CardName(string id)
+    {
+        try { return SabberStoneCore.Model.Cards.FromId(id)?.Name ?? id; }
+        catch (KeyNotFoundException) { return id; }
+    }
 }

@@ -273,7 +273,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// </summary>
 		private static void FillWithLegendaries(Game g, Controller c, IEntity s, TaskStack stack)
 		{
-			var pool = RandomCardTask.GetCardList(s, CardType.MINION, rarity: Rarity.LEGENDARY).Where(card => card.Implemented).ToList();
+			var pool = RandomCardTask.GetCardList(s, CardType.MINION, rarity: Rarity.LEGENDARY).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)).ToList();
 			if (pool.Count == 0) return;
 			var ctx = new EffectContext(g, c.Id, s.Id, stack: stack);
 			RepeatUntil(() => c.BoardZone.IsFull, 7, () => ctx.Summon(pool[g.Random.Next(pool.Count)].Id) != 0);
@@ -283,7 +283,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>LOOTA_819: a random scripted Mage spell of the engine's generation pool (run exclusions honoured) into the hand.</summary>
 		private static void AddRandomMageSpell(Game g, Controller c, IEntity s)
 		{
-			var pool = RandomCardTask.GetCardList(s, CardType.SPELL, CardClass.MAGE).Where(card => card.Implemented).ToList();
+			var pool = RandomCardTask.GetCardList(s, CardType.SPELL, CardClass.MAGE).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)).ToList();
 			if (pool.Count == 0) return;
 			Generic.AddHandPhase(c, Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
 			g.OnRandomHappened(true);
@@ -291,7 +291,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>LOOTA_841's Discover pool: the scripted Legendary weapons of the engine's generation pool (run exclusions honoured).</summary>
 		internal static IReadOnlyList<Card> ScriptedLegendaryWeapons(IEntity source) =>
-			RandomCardTask.GetCardList(source, CardType.WEAPON, rarity: Rarity.LEGENDARY).Where(card => card.Implemented && card.Type == CardType.WEAPON).ToList();
+			RandomCardTask.GetCardList(source, CardType.WEAPON, rarity: Rarity.LEGENDARY).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.WEAPON).ToList();
 
 		/// <summary>
 		/// LOOTA_820 Aleatoric Cube: both decks are pooled, shuffled with the game RNG and dealt back, the owner taking the larger

@@ -10993,7 +10993,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3,
+      "avgCost": 2.6667,
       "cards": ["FIR_922", "ICC_850", "CS2_080"],
       "classes": ["ROGUE"],
       "distinct": false,
@@ -11029,7 +11029,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6667,
+      "avgCost": 3,
       "cards": ["DAL_433", "UNG_938", "UNG_208"],
       "classes": ["SHAMAN"],
       "distinct": false,
@@ -11065,7 +11065,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4,
+      "avgCost": 3.6667,
       "cards": ["GIL_531", "CORE_EX1_250", "OG_028"],
       "classes": ["SHAMAN"],
       "distinct": false,
@@ -11137,7 +11137,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3333,
+      "avgCost": 3,
       "cards": ["EDR_485", "TLC_469", "UNG_830"],
       "classes": ["WARLOCK"],
       "distinct": false,
@@ -11173,7 +11173,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6667,
+      "avgCost": 3.3333,
       "cards": ["CAP_107", "TLC_606", "OG_301"],
       "classes": ["WARRIOR"],
       "distinct": false,
@@ -11371,7 +11371,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6667,
+      "avgCost": 3.3333,
       "cards": ["AT_105", "TRL_509", "UNG_847"],
       "classes": ["NEUTRAL"],
       "distinct": false,
@@ -11407,7 +11407,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6667,
+      "avgCost": 3.3333,
       "cards": ["CFM_095", "TLC_242", "UNG_002"],
       "classes": ["NEUTRAL"],
       "distinct": false,
@@ -11515,7 +11515,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.125,
+      "avgCost": 5.0625,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11552,7 +11552,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7222,
+      "avgCost": 2.6667,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11591,7 +11591,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.6667,
+      "avgCost": 6.5556,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11704,7 +11704,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.05,
+      "avgCost": 7,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11745,7 +11745,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.3889,
+      "avgCost": 5.3333,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11820,7 +11820,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.7333,
+      "avgCost": 5.6667,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11893,7 +11893,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.4375,
+      "avgCost": 6.375,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -11968,7 +11968,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7368,
+      "avgCost": 4.6842,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12008,7 +12008,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4,
+      "avgCost": 4.35,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12049,7 +12049,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.1667,
+      "avgCost": 7.1111,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12088,7 +12088,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.35,
+      "avgCost": 4.4,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12169,7 +12169,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.35,
+      "avgCost": 7.3,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12210,7 +12210,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8889,
+      "avgCost": 3.7222,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12249,7 +12249,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.1765,
+      "avgCost": 4.1176,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12287,7 +12287,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5789,
+      "avgCost": 2.5263,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12327,7 +12327,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.5789,
+      "avgCost": 4.5263,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12367,7 +12367,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6111,
+      "avgCost": 3.7222,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12406,7 +12406,7 @@
       "weight": 1
     },
     {
-      "avgCost": 1.7895,
+      "avgCost": 1.6842,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -12446,7 +12446,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.7368,
+      "avgCost": 3.6842,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -12486,7 +12486,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3529,
+      "avgCost": 3.2941,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -12524,7 +12524,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4211,
+      "avgCost": 4.2632,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -12606,7 +12606,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.8421,
+      "avgCost": 6.6842,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -12726,7 +12726,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5789,
+      "avgCost": 3.4737,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -12962,7 +12962,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8125,
+      "avgCost": 3.75,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -12999,7 +12999,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.5882,
+      "avgCost": 5.4706,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13037,7 +13037,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.2941,
+      "avgCost": 3.1765,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13075,7 +13075,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.1875,
+      "avgCost": 6,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13151,7 +13151,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.0588,
+      "avgCost": 3,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13266,7 +13266,7 @@
       "weight": 1
     },
     {
-      "avgCost": 1.8235,
+      "avgCost": 1.7647,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13304,7 +13304,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5,
+      "avgCost": 2.4375,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13341,7 +13341,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4375,
+      "avgCost": 4.3125,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -13459,7 +13459,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.85,
+      "avgCost": 5.8,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -13540,7 +13540,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.1429,
+      "avgCost": 6.0952,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -13582,7 +13582,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6316,
+      "avgCost": 3.5789,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -13735,7 +13735,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4211,
+      "avgCost": 3.3158,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -13854,7 +13854,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4,
+      "avgCost": 3.9474,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -13894,7 +13894,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.6923,
+      "avgCost": 4.8462,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -13928,7 +13928,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.0833,
+      "avgCost": 3,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -13961,7 +13961,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4615,
+      "avgCost": 3.3846,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -13995,7 +13995,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8667,
+      "avgCost": 4.8,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -14031,7 +14031,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8667,
+      "avgCost": 3.6667,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -14067,7 +14067,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.3846,
+      "avgCost": 2.1538,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -14139,7 +14139,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6875,
+      "avgCost": 3.625,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -14214,7 +14214,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.9333,
+      "avgCost": 3.8667,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -14250,7 +14250,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.3889,
+      "avgCost": 4.4444,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -14363,7 +14363,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.1875,
+      "avgCost": 3,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -14400,7 +14400,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.4706,
+      "avgCost": 5.1765,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -14481,7 +14481,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4737,
+      "avgCost": 4.3158,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -14634,7 +14634,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5,
+      "avgCost": 3.3889,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -14714,7 +14714,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4118,
+      "avgCost": 4.2941,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -14752,7 +14752,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.65,
+      "avgCost": 6.6,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -14793,7 +14793,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3889,
+      "avgCost": 3.2778,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -14832,7 +14832,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.2353,
+      "avgCost": 4.9412,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -14988,7 +14988,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.1,
+      "avgCost": 6,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -15070,7 +15070,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7895,
+      "avgCost": 2.8421,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -15110,7 +15110,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2632,
+      "avgCost": 4.2105,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -15150,7 +15150,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.6111,
+      "avgCost": 2.5556,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -15189,7 +15189,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.8889,
+      "avgCost": 2.7778,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -15228,7 +15228,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7059,
+      "avgCost": 4.5882,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15266,7 +15266,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.35,
+      "avgCost": 3.2,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15307,7 +15307,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.95,
+      "avgCost": 3.9,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15425,7 +15425,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.381,
+      "avgCost": 3.3333,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15509,7 +15509,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.5714,
+      "avgCost": 4.619,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15551,7 +15551,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.55,
+      "avgCost": 7.45,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15592,7 +15592,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4,
+      "avgCost": 3.35,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -15715,7 +15715,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4,
+      "avgCost": 3.875,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15775,7 +15775,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4,
+      "avgCost": 3.8,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15801,7 +15801,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2143,
+      "avgCost": 4.1429,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15836,7 +15836,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.6364,
+      "avgCost": 4.5455,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15868,7 +15868,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.1,
+      "avgCost": 3.2,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15899,7 +15899,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.0909,
+      "avgCost": 3.1818,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15962,7 +15962,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3,
+      "avgCost": 2.9286,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -15997,7 +15997,7 @@
       "weight": 1
     },
     {
-      "avgCost": 8.6154,
+      "avgCost": 8.5385,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -16099,7 +16099,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.8889,
+      "avgCost": 2.7778,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16129,7 +16129,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6,
+      "avgCost": 5.9091,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16161,7 +16161,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8125,
+      "avgCost": 4.75,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16229,7 +16229,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.3,
+      "avgCost": 7.2,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16260,7 +16260,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.375,
+      "avgCost": 2.3125,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16297,7 +16297,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.9167,
+      "avgCost": 2.8333,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16330,7 +16330,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.625,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16359,7 +16359,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2308,
+      "avgCost": 4.1538,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16393,7 +16393,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5,
+      "avgCost": 2.4,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -16520,7 +16520,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.3636,
+      "avgCost": 6.2727,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -16614,7 +16614,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7143,
+      "avgCost": 4.5714,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -16935,7 +16935,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.6364,
+      "avgCost": 4.4545,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -16967,7 +16967,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.625,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -16996,7 +16996,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2727,
+      "avgCost": 3.9091,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -17060,7 +17060,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.25,
+      "avgCost": 3,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -17097,7 +17097,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4286,
+      "avgCost": 3.3571,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -17163,7 +17163,7 @@
       "weight": 1
     },
     {
-      "avgCost": 1.7,
+      "avgCost": 1.6,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -17194,7 +17194,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.0909,
+      "avgCost": 3.9091,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -17297,7 +17297,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.9,
+      "avgCost": 3.8,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -17359,7 +17359,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7778,
+      "avgCost": 2.6667,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -17426,7 +17426,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.4211,
+      "avgCost": 5.3684,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -17466,7 +17466,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4545,
+      "avgCost": 4.1818,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -17573,7 +17573,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.1,
+      "avgCost": 5,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -17664,7 +17664,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6923,
+      "avgCost": 3.4615,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -17698,7 +17698,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.9167,
+      "avgCost": 2.75,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -17731,7 +17731,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.0769,
+      "avgCost": 3,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -17765,7 +17765,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7857,
+      "avgCost": 2.5714,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -17800,7 +17800,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.3,
+      "avgCost": 5.1,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -17831,7 +17831,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4,
+      "avgCost": 4.0556,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -17963,7 +17963,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5,
+      "avgCost": 3.25,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -18055,7 +18055,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.875,
+      "avgCost": 4.8125,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18123,7 +18123,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.1538,
+      "avgCost": 4.7692,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18157,7 +18157,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.5385,
+      "avgCost": 4.4615,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18191,7 +18191,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5556,
+      "avgCost": 3.4444,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18221,7 +18221,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.6,
+      "avgCost": 4.4,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18247,7 +18247,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.9167,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18280,7 +18280,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3,
+      "avgCost": 2.9412,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18318,7 +18318,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3,
+      "avgCost": 3.2,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18415,7 +18415,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3636,
+      "avgCost": 3.0909,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -18447,7 +18447,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.4,
+      "avgCost": 5.5,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -18540,7 +18540,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.9091,
+      "avgCost": 6.8182,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -18636,7 +18636,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.1111,
+      "avgCost": 3.8889,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -18698,7 +18698,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5333,
+      "avgCost": 3.3333,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -18826,7 +18826,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8,
+      "avgCost": 3.6,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -18898,7 +18898,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.2,
+      "avgCost": 5.1,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -18970,7 +18970,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.9375,
+      "avgCost": 3.6875,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19007,7 +19007,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.7368,
+      "avgCost": 6.6842,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19079,7 +19079,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.1429,
+      "avgCost": 3.8571,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19137,7 +19137,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.1111,
+      "avgCost": 3,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19240,7 +19240,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.3846,
+      "avgCost": 4.1538,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19407,7 +19407,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.5385,
+      "avgCost": 7.3846,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19441,7 +19441,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4167,
+      "avgCost": 3.3333,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19474,7 +19474,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.6667,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19572,7 +19572,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.75,
+      "avgCost": 4.5833,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -19605,7 +19605,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7692,
+      "avgCost": 4.6154,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19672,7 +19672,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8462,
+      "avgCost": 3.6154,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19706,7 +19706,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.3333,
+      "avgCost": 5.2222,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19736,7 +19736,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.8,
+      "avgCost": 2.7,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19767,7 +19767,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5455,
+      "avgCost": 3.1818,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19832,7 +19832,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.2727,
+      "avgCost": 6.0909,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19864,7 +19864,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.25,
+      "avgCost": 5.3333,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19927,7 +19927,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.3846,
+      "avgCost": 5.4615,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19961,7 +19961,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3,
+      "avgCost": 2.9,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20028,7 +20028,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.125,
+      "avgCost": 3,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20094,7 +20094,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8,
+      "avgCost": 4.8667,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20199,7 +20199,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.6667,
+      "avgCost": 2.4667,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20268,7 +20268,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2308,
+      "avgCost": 3.9231,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20302,7 +20302,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5833,
+      "avgCost": 2.5,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20335,7 +20335,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6,
+      "avgCost": 5.9231,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -20401,7 +20401,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8571,
+      "avgCost": 3.7857,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -20471,7 +20471,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4615,
+      "avgCost": 3.3077,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -20603,7 +20603,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2,
+      "avgCost": 4.1333,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -20639,7 +20639,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.0667,
+      "avgCost": 4.2,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -20804,7 +20804,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.6667,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -20837,7 +20837,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5,
+      "avgCost": 2.6,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -20897,7 +20897,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.5455,
+      "avgCost": 4.4545,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -20929,7 +20929,7 @@
       "weight": 1
     },
     {
-      "avgCost": 8.8,
+      "avgCost": 8.6,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -20960,7 +20960,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8182,
+      "avgCost": 4.7273,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -21024,7 +21024,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.7368,
+      "avgCost": 3.6842,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21064,7 +21064,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.6667,
+      "avgCost": 2.6,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21100,7 +21100,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6,
+      "avgCost": 5.9286,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21135,7 +21135,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.35,
+      "avgCost": 4.3,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21213,7 +21213,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.3125,
+      "avgCost": 6.25,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21250,7 +21250,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4615,
+      "avgCost": 3.6154,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21284,7 +21284,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5556,
+      "avgCost": 2.5,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21357,7 +21357,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.2308,
+      "avgCost": 3.1538,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -21452,7 +21452,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6,
+      "avgCost": 3.4667,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -21488,7 +21488,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5714,
+      "avgCost": 3.5,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -21523,7 +21523,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.9,
+      "avgCost": 2.8,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -21554,7 +21554,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.5,
+      "avgCost": 7.4167,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -21620,7 +21620,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4,
+      "avgCost": 3.9167,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -21843,7 +21843,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8182,
+      "avgCost": 4,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -21875,7 +21875,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.5,
+      "avgCost": 4.3,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -21906,7 +21906,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6364,
+      "avgCost": 3.4545,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -21938,7 +21938,7 @@
       "weight": 1
     },
     {
-      "avgCost": 1.8462,
+      "avgCost": 1.7692,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -22003,7 +22003,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.25,
+      "avgCost": 3.1667,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -22102,7 +22102,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.8125,
+      "avgCost": 3.75,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -22139,7 +22139,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4545,
+      "avgCost": 4.2727,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -22229,7 +22229,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.2,
+      "avgCost": 5.1,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -22260,7 +22260,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.5,
+      "avgCost": 6.4,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -22453,7 +22453,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5,
+      "avgCost": 3.4,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -22582,7 +22582,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.9286,
+      "avgCost": 2.8571,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -22617,7 +22617,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.1667,
+      "avgCost": 2.8333,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -22650,7 +22650,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.1818,
+      "avgCost": 3,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -22682,7 +22682,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.75,
+      "avgCost": 4.6875,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -22752,7 +22752,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.8462,
+      "avgCost": 3,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -22786,7 +22786,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.6,
+      "avgCost": 4.35,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -22827,7 +22827,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2353,
+      "avgCost": 4.2941,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -22907,7 +22907,7 @@
       "withdrawn": "membership:unknown"
     },
     {
-      "avgCost": 3.1429,
+      "avgCost": 3.0714,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -22942,7 +22942,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.9091,
+      "avgCost": 3.8182,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -23047,7 +23047,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.2308,
+      "avgCost": 3,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -23114,7 +23114,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7273,
+      "avgCost": 4.6364,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23146,7 +23146,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.4167,
+      "avgCost": 5.3333,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23179,7 +23179,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3,
+      "avgCost": 2.9375,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23256,7 +23256,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7,
+      "avgCost": 4.5,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23287,7 +23287,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.7273,
+      "avgCost": 3.5455,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23319,7 +23319,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6923,
+      "avgCost": 3.5385,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23387,7 +23387,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.375,
+      "avgCost": 5.25,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -23497,7 +23497,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7368,
+      "avgCost": 2.6842,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -23537,7 +23537,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.2,
+      "avgCost": 7.15,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -23578,7 +23578,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.7143,
+      "avgCost": 3.8571,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -23710,7 +23710,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.8182,
+      "avgCost": 2.7273,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -23742,7 +23742,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.45,
+      "avgCost": 3.3,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24181,7 +24181,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.5625,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24220,7 +24220,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.619,
+      "avgCost": 6.4286,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24296,7 +24296,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.0556,
+      "avgCost": 4.9444,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24383,7 +24383,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.5556,
+      "avgCost": 4.5,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24424,7 +24424,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.1111,
+      "avgCost": 4.7778,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24498,7 +24498,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.2,
+      "avgCost": 3.15,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24579,7 +24579,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.8,
+      "avgCost": 5.7333,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24617,7 +24617,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.6364,
+      "avgCost": 2.2727,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24651,7 +24651,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.05,
+      "avgCost": 5,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24694,7 +24694,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.5714,
+      "avgCost": 7.4762,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24738,7 +24738,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.9231,
+      "avgCost": 3.8846,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24834,7 +24834,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5789,
+      "avgCost": 3.4211,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24919,7 +24919,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.92,
+      "avgCost": 3.84,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -24967,7 +24967,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4706,
+      "avgCost": 4.2941,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -25007,7 +25007,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.5833,
+      "avgCost": 2.5,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -25043,7 +25043,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2,
+      "avgCost": 1.95,
       "classes": ["HUNTER", "WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -25120,7 +25120,7 @@
       "weight": 1
     },
     {
-      "avgCost": 8.3636,
+      "avgCost": 8.2727,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25154,7 +25154,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.7857,
+      "avgCost": 3.7143,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25309,7 +25309,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.9333,
+      "avgCost": 5,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25347,7 +25347,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.25,
+      "avgCost": 3.1667,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25382,7 +25382,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.8333,
+      "avgCost": 5.7222,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25500,7 +25500,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.0769,
+      "avgCost": 7.0256,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25562,7 +25562,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.3333,
+      "avgCost": 5.2857,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25681,7 +25681,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.16,
+      "avgCost": 4.12,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25803,7 +25803,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.1667,
+      "avgCost": 5.0833,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25910,7 +25910,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.9286,
+      "avgCost": 3.8571,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -25990,7 +25990,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.6667,
+      "avgCost": 6.4,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26028,7 +26028,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.6667,
+      "avgCost": 2.6,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26112,7 +26112,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.3529,
+      "avgCost": 4.2353,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26152,7 +26152,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4211,
+      "avgCost": 4.3158,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26230,7 +26230,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3125,
+      "avgCost": 3.25,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26269,7 +26269,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7857,
+      "avgCost": 2.5,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26306,7 +26306,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5882,
+      "avgCost": 3.7059,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26346,7 +26346,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.8333,
+      "avgCost": 7.7222,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26424,7 +26424,7 @@
       "weight": 1
     },
     {
-      "avgCost": 5.0833,
+      "avgCost": 4.9167,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26581,7 +26581,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2222,
+      "avgCost": 4.1111,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26785,7 +26785,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.75,
+      "avgCost": 4.8125,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -26824,7 +26824,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.0909,
+      "avgCost": 3.9545,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -26869,7 +26869,7 @@
       "weight": 1
     },
     {
-      "avgCost": 6.3158,
+      "avgCost": 6.1579,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -26911,7 +26911,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5556,
+      "avgCost": 3.5,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -26952,7 +26952,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.1429,
+      "avgCost": 4,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27029,7 +27029,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2632,
+      "avgCost": 4.3158,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27119,7 +27119,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.45,
+      "avgCost": 2.4,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27162,7 +27162,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.4762,
+      "avgCost": 4.2857,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27206,7 +27206,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.6786,
+      "avgCost": 3.6071,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27296,7 +27296,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4667,
+      "avgCost": 3.6,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27372,7 +27372,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7692,
+      "avgCost": 4.5385,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27491,7 +27491,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.3684,
+      "avgCost": 4.2632,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27533,7 +27533,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4783,
+      "avgCost": 3.3478,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27579,7 +27579,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.2273,
+      "avgCost": 4.1364,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27663,7 +27663,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5333,
+      "avgCost": 3.4,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -27701,7 +27701,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.7692,
+      "avgCost": 2.6154,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",

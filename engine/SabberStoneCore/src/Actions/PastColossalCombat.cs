@@ -23,6 +23,8 @@ namespace SabberStoneCore.Actions
         public static void Force(Minion attacker, ICharacter target)
         {
             var g = attacker.Game;
+            // The triggered attack rule (CombatRules.CanFight): no attack by or on a combatant that cannot fight.
+            if (!CombatRules.CanFight(attacker) || !CombatRules.CanFight(target)) return;
             var previous = g.CurrentEventData;
             try { Generic.AttackBlock(attacker.Controller, attacker, target, true, false); }
             finally { g.CurrentEventData = previous; }

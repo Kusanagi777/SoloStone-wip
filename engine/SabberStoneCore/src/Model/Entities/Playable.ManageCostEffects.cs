@@ -14,8 +14,12 @@ namespace SabberStoneCore.Model.Entities
 	{
 		internal class CostManager
 		{
+			// A floored reduction never takes the cost below (1) where it applies ("costs (1) less (but not less than 1)",
+			// CostRules.FloorsAtOne); a manager holding one replays its operations in order instead of the cached arithmetic. It is
+			// stored with its source id negated, so the snapshot schema keeps this list's three-field tuple.
 			private readonly List<(EffectOperator Operator, int Value, int Source)> _costEffects =
 				new List<(EffectOperator Operator, int Value, int Source)>();
+			private static bool Floor((EffectOperator Operator, int Value, int Source) e) => e.Source < 0;
 			private readonly List<(EffectOperator Operator, int Value)> _costEnchantments =
 				new List<(EffectOperator Operator, int Value)>();
 
@@ -55,9 +59,10 @@ namespace SabberStoneCore.Model.Entities
 			/// <summary>
 			/// Apply a new Cost effect of an <see cref="Aura"/>
 			/// </summary>
-			public void AddCostAura(EffectOperator @operator, int value, int sourceId = 0)
+			public void AddCostAura(EffectOperator @operator, int value, int sourceId = 0, bool floor = false)
 			{
-				_costEffects.Add((@operator, value, sourceId));
+				_costEffects.Add((@operator, value, floor && sourceId > 0 ? -sourceId : sourceId));
+				if (HasFloor) _toBeUpdated = true;
 
                 // A capped cache has lost information; replay the retained aura operations.
                 if (_cachedValue == int.MaxValue || _cachedValue == int.MinValue) _toBeUpdated = true;
@@ -84,7 +89,8 @@ namespace SabberStoneCore.Model.Entities
 			{
                 int index = -1;
                 for (int i = 0; i < _costEffects.Count; i++)
-                    if (_costEffects[i] == (@operator, value, sourceId)) { index = i; break; }
+                    if (_costEffects[i].Operator == @operator && _costEffects[i].Value == value
+                        && (_costEffects[i].Source == sourceId || sourceId > 0 && _costEffects[i].Source == -sourceId)) { index = i; break; }
                 if (index < 0) return;
                 _costEffects.RemoveAt(index);
                 // A later SET may have overwritten the removed operation; replay survivors in order.
@@ -92,13 +98,18 @@ namespace SabberStoneCore.Model.Entities
 			}
 
             internal bool HasAuraEffects => _costEffects.Count != 0;
+            private bool HasFloor => _costEffects.Exists(Floor);
 
             internal void HashAuras(StringBuilder hash)
             {
                 if (!HasAuraEffects) return;
                 hash.Append("[CA:");
                 foreach (var effect in _costEffects)
-                    hash.Append((int)effect.Operator).Append(',').Append(effect.Value).Append(',').Append(effect.Source).Append(';');
+                {
+                    hash.Append((int)effect.Operator).Append(',').Append(effect.Value).Append(',').Append(Math.Abs(effect.Source));
+                    if (Floor(effect)) hash.Append(",F");
+                    hash.Append(';');
+                }
                 hash.Append(']');
             }
 
@@ -157,6 +168,7 @@ namespace SabberStoneCore.Model.Entities
 				}
 
 				_costEnchantments.Add((@operator, value));
+				if (HasFloor) _toBeUpdated = true;
 			}
 
 			public int GetCost(int c)
@@ -176,7 +188,7 @@ namespace SabberStoneCore.Model.Entities
             {
                 TransformBaseCost = null;
                 // Preserve legacy aura/adaptive cache arithmetic; permanent-only managers track the scalar.
-                if (_costEffects.Count == 0 && _adaptiveCostEffect == null) QueueUpdate();
+                if (_costEffects.Count == 0 && _adaptiveCostEffect == null || HasFloor) QueueUpdate();
             }
 
             internal void ResetEnchantments()
@@ -240,7 +252,8 @@ namespace SabberStoneCore.Model.Entities
 							wide += e.Value;
 							break;
 						case EffectOperator.SUB:
-							wide -= e.Value;
+							if (!Floor(e)) wide -= e.Value;
+							else if (wide > 1) wide = Math.Max(1, wide - e.Value);
 							break;
 						case EffectOperator.SET:
 							wide = e.Value;

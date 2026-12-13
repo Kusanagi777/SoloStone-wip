@@ -106,7 +106,12 @@ Guard("Brandlemar", () =>
         && Power(g) && Secrets(boss).SequenceEqual(new[] { "EX1_287" }) && boss.UsedMana == 2 && boss.SecretZone[0].ActivatedTrigger != null && boss.NumSpellsPlayedThisGame == 0,
         string.Join(",", Secrets(boss)));
     Round(g);
-    Check("S2 while Counterspell is in play the power is not offered (never a second copy)", !Offered(g) && !Power(g) && boss.SecretZone.Count == 1);
+    // Retail lists no play requirement (HearthstoneJSON 36393): the power stays legal, its use puts nothing; not pressing it is
+    // the boss's AI policy (DungeonRunEncounters.BossWouldUse), never a rule.
+    bool offered2 = Offered(g), declined2 = DungeonRunEncounters.IsEncounterBoss(boss)
+        && !boss.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+    Check("S2 while Counterspell is in play the power is still offered, its AI declines it, and its use puts no second copy", offered2 && declined2 && Power(g)
+        && Secrets(boss).SequenceEqual(new[] { "EX1_287" }), $"offered {offered2}, declined {declined2}, Secrets {string.Join(",", Secrets(boss))}");
     ToPlayer(g);
     int hand = g.Player1.HandZone.Count;
     bool cast = CastSpell(g);
@@ -116,7 +121,10 @@ Guard("Brandlemar", () =>
     var g2 = Ready(Plan("LOOTA_BOSS_35h", "LOOTA_BOSS_35p"));
     ToBoss(g2);
     foreach (string id in hunterSecrets) DungeonRunEncounters.PutSecret(g2.Player2, C(id));
-    Check("S5 with a full Secret zone it is not offered", g2.Player2.SecretZone.IsFull && !Offered(g2));
+    var full = Secrets(g2.Player2);
+    bool offered5 = Offered(g2), declined5 = !g2.Player2.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+    Check("S5 with a full Secret zone it is still offered, its AI declines it, and its use changes nothing", g2.Player2.SecretZone.IsFull && offered5 && declined5
+        && Power(g2) && Secrets(g2.Player2).SequenceEqual(full), $"offered {offered5}, declined {declined5}");
     var b = data.Boss("loot_35_brandlemar");
     Check("S6 the shipped row: Elder Brandlemar, Dungeon Run, tier 1, the wiki's 30-card list unchanged", b.Provenance == "LOOT" && b.Tier == "1"
         && b.HeroCard == "LOOTA_BOSS_35h" && b.Power == "LOOTA_BOSS_35p" && b.Source.Kind == DungeonRunDeckSource.KindAuthentic && data.BossDecks[b.Deck].Count == 30

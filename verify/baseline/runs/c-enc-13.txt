@@ -73,8 +73,8 @@ PASS S137b the boss damaging the run player's hero does not answer
 PASS S137c the guard is cleared
 PASS S138a Shirvallah's Grace (Thekal, early): Blessing of Kings on the boss's Yeti is cast again on the shrine (0/5 -> 4/9)  (4/9)
 PASS S138b cast on a run player's minion: no copy
-PASS S146a Bwonsamdi's Tome (Talanji, early): each spell the boss casts adds one random Priest spell to its hand, always through the boss's generation filter (admitted for a boss, never a Secret or a listed exclusion)  (30 made, 21 kinds, bad )
-PASS S146c on the boss's turn its generation pool of Priest spells drops every id the boss's lists exclude (1 of 80), and keeps the rest  (79 of 80; excluded TRL_500)
+PASS S146a Bwonsamdi's Tome (Talanji, early): each spell the boss casts adds one random Priest spell to its hand, always through the boss's generation filter (admitted for a boss, never a Secret or a listed exclusion)  (30 made, 23 kinds, bad )
+PASS S146c on the boss's turn its generation pool of Priest spells drops every id the boss's lists exclude (6 of 80), and keeps the rest  (74 of 80; excluded DRG_246,DRG_301,DRG_302,DRG_307,TRL_500,ULD_272)
 PASS S146b the run player's spell adds nothing for anyone
 PASS S147a Bwonsamdi's Covenant (Talanji, middle): the run player healing its own hero (8) damages it instead  (20->12)
 PASS S147b the boss's own heals still heal (Lesser Heal: +2)  (25->27)
@@ -85,7 +85,7 @@ PASS S155a Krag'wa's Grace (Zentimo, early): the boss's spells cost (2) less (Fi
 PASS S162a Halazzi's Hunt (Zul'jin, middle): the boss's War Golem Overkills a Wisp: the cards in the boss's hand cost (1) less (TRLA_162e2)  (CS2_182:3,CS2_029:3)
 PASS S162b the run player's Overkill cuts nothing
 PASS S163a Halazzi's Guise (Zul'jin, early): each Beast the boss summons gains one of Rush, Taunt or Poisonous; the run player's Beast none  (TRLA_163e,TRLA_163e,TRLA_163e4,TRLA_163e,TRLA_163e,TRLA_163e4)
-PASS S178a Dark Reliquary (Jeklik, middle): each discard of the boss summons one random Demon for the boss, through the boss's generation filter  (12: BOT_224,CFM_900,LOOT_136,BOT_224,CS2_065,DINO_435,DAL_607,DRG_402,LOOT_136,CFM_751,EX1_310,GVG_100 bad )
+PASS S178a Dark Reliquary (Jeklik, middle): each discard of the boss summons one random Demon for the boss, through the boss's generation filter  (12: BOT_224,CFM_900,LOOT_136,BOT_224,CS2_064,DINO_435,DAL_582,DAL_751,LOOT_136,CFM_751,EX1_310,GVG_100 bad )
 PASS S178b the run player's discard summons nothing
 PASS S179a Hir'eek's Hunger (Jeklik, late): Life Tap's 2 damage on the boss's turn goes to the run player's hero instead; the card is drawn  (boss 30->30 me 30->28)
 PASS S179b on the run player's turn the boss's hero takes its damage

@@ -24,8 +24,9 @@ internal static class Step9
     internal static bool FormRatchet(RunMatchPlan plan) => formRatchet != null && (bool)formRatchet.GetValue(plan);
     internal static IList<string> Restarts(RunMatchPlan plan) => restarts == null ? new List<string>() : (IList<string>)restarts.GetValue(plan) ?? new List<string>();
     /// <summary>
-    /// Closes the fight's escape: RunMatchPlan.EscapeAllowed false, as on a fight that allows none (the engine then makes ULDA_111
-    /// Hearthstone unplayable). Returns whether the plan had allowed it; false on a tree without it.
+    /// Closes the fight's escape: RunMatchPlan.EscapeAllowed false, as on a fight that allows none (ULDA_111 Hearthstone's cast
+    /// then escapes nothing; the card stays playable, 36393: no play requirement). Returns whether the plan had allowed it; false
+    /// on a tree without it.
     /// </summary>
     internal static bool CloseEscape(RunMatchPlan plan)
     {

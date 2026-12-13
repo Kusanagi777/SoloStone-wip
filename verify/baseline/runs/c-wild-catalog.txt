@@ -1,0 +1,95 @@
+PASS T1 the tool exits 0 both runs (coverage and both self-checks pass)  (0,0)
+PASS T2 two runs give byte-identical catalog-v1.json, catalog-wild-v1.json and report
+PASS T3 catalog-v1.json is unchanged: the tool's output is the repository's
+PASS T4 catalog-wild-v1.json is the tool's current output (not stale)
+PASS T5 the report (Wild catalog section included) is the tool's current output
+PASS T6 catalog-wild-v1.json: no BOM, LF only
+PASS L1 the data with the Wild catalog validates
+INFO Wild catalog: 1127 entries (506 of catalog-v1.json, 621 rule-built), universe key combined-v1:8dea454a6204f69e
+PASS L2 every catalog-v1.json entry is in the Wild catalog with its id, members and weight x weights.legacy
+PASS L3 a legacy run draws from catalog-v1.json, a Wild run from the Wild catalog
+PASS L4 without the Wild catalog a Wild run draws from catalog-v1.json
+PASS L5 a changed catalog-v1.json makes the Wild catalog stale  (catalog-wild-v1.json is stale: run tools/dungeon-run-catalog (catalog-v1.json changed))
+PASS L6 a Wild catalog of another universe key disables the Wild ruleset as stale, and only it (the mode validates)  (catalog-wild-v1.json: catalog-wild-v1.json is stale: run tools/dungeon-run-catalog (built for universe combined-v1:8dea454a6204f69ex, the engine's is combined-v1:8dea454a6204f69e))
+PASS L7 a Wild catalog with another catalogV1Hash is refused as stale
+PASS L8 the Wild catalog needs catalog-v1.json
+PASS S1 every rule-built entry is an offerable one-class pool entry without requirements or quest
+PASS S2 every rule-built entry has at least 6 distinct cards (or its rule's own min, at least 3)
+PASS S3 no rule-built entry but a distinct one has more than 60 cards
+PASS S4 every rule-built entry's label has 1 to 26 characters
+PASS S5 labels are unique within a class
+PASS S6 no rule-built entry lists a card twice
+INFO rule-built entries 621: smallest 3, largest 60, distinct 10, neutral 110
+INFO coverage DEATHKNIGHT: universe 1773, admitted 1769, covered 1769, refused 4
+INFO coverage DEMONHUNTER: universe 1862, admitted 1857, covered 1857, refused 5
+INFO coverage DRUID: universe 1976, admitted 1971, covered 1971, refused 5
+INFO coverage HUNTER: universe 1974, admitted 1969, covered 1969, refused 5
+INFO coverage MAGE: universe 1978, admitted 1973, covered 1973, refused 5
+INFO coverage PALADIN: universe 1979, admitted 1974, covered 1974, refused 5
+INFO coverage PRIEST: universe 1984, admitted 1979, covered 1979, refused 5
+INFO coverage ROGUE: universe 1978, admitted 1971, covered 1971, refused 7
+INFO coverage SHAMAN: universe 1969, admitted 1965, covered 1965, refused 4
+INFO coverage WARLOCK: universe 1968, admitted 1962, covered 1962, refused 6
+INFO coverage WARRIOR: universe 1978, admitted 1974, covered 1974, refused 4
+PASS C1 every admitted universe card a class can play is in an offerable Wild entry of that class
+PASS C2 the counts per class equal the catalog's summary.coverage
+PASS C3 every refused row is a universe card refused for its reason  (15 rows)
+PASS C4 every member of a rule-built entry passes the admission, validator and rune checks for its class
+DRAFT DEATHKNIGHT seed 7100 floor 1: [v1] Ghoul Tide (ss.deathknight.ghoul-tide): CATA_161,CORE_RLK_062,DINO_417 | [wild] Battlecry '14-16 (Cheap) (wild.neutral.battlecry.cheap.y14-16): AT_115,CS2_117,EX1_015 | [wild] Shadow Spells (wild.deathknight.shadow): DINO_417,TIME_616,LEG_RLK_715
+DRAFT DEATHKNIGHT seed 7101 floor 1: [wild] Discover (wild.deathknight.discover): GIFT_04,TOY_830,TTN_737 | [wild] Neutral Deathrattle (Big) (wild.neutral.deathrattle.big): UNG_010,TTN_330,TIME_064 | [wild] Neutral Card Draw (Mid) (wild.neutral.card-draw.mid): GIL_581,VAC_441,DMF_069
+DRAFT DEATHKNIGHT seed 7102 floor 1: [wild] Neutral Spell Damage (wild.neutral.spell-damage): SW_061,GIL_121,AT_093 | [wild] Neutral Lifesteal (wild.neutral.lifesteal): WW_420,ICC_810,WON_144 | [wild] Neutral Rush (Big) (wild.neutral.rush.big): AV_141t,ONY_004,CORE_ULD_178
+DRAFT DEMONHUNTER seed 7100 floor 1: [wild] Battlecry (Cheap) (wild.demonhunter.battlecry.cheap): BT_321,BT_142,BT_323 | [wild] Deathrattle '20-26 (Mid) (wild.neutral.deathrattle.mid.y20-26): REV_012,RLK_591,REV_251 | [v1] Outcast Strikes (ss.demonhunter.outcast-strikes): CS3_020,CATA_533,CORE_BT_491
+DRAFT DEMONHUNTER seed 7101 floor 1: [wild] Beasts '18-25 (Cheap) (wild.neutral.beast.cheap.y18-25): ULD_188,BAR_065,WW_431 | [wild] Neutral Poisonous (wild.neutral.poisonous): TOY_517,FP1_010,BAR_065 | [wild] Tokens '19-26 (Mid) (wild.neutral.tokens.mid.y19-26): MIS_025,MIS_314,REV_900
+DRAFT DEMONHUNTER seed 7102 floor 1: [wild] Neutral Murlocs (wild.neutral.murloc): GVG_064,TOY_517,SC_013 | [wild] Neutral Enrage (wild.neutral.enrage): EX1_390,FP1_024,BAR_078 | [wild] Deathrattle '14-21 (Cheap) (wild.neutral.deathrattle.cheap.y14-21): DMF_067,LOE_046,UNG_076
+DRAFT DRUID seed 7100 floor 1: [wild] Arcane Spells (wild.druid.arcane): DMF_057,BAR_539,CS2_008 | [v1] Taunt (bundle_neutral_taunt): AT_097,EX1_396,TRL_550 | [wild] Resurrect (wild.druid.resurrect): ULD_727,END_009,TRL_537
+DRAFT DRUID seed 7101 floor 1: [wild] Battlecry '25-26 (Cheap) (wild.neutral.battlecry.cheap.y25-26): JAIL_101,TLC_109,JAIL_986 | [v1] Swarm (dh.druid.swarm): DAL_351,ICC_808,CFM_614 | [wild] Keyword Mix (wild.druid.mechanics): DMF_730,REV_336,BAR_538
+DRAFT DRUID seed 7102 floor 1: [wild] Card Draw (wild.druid.card-draw): ULD_273,SCH_616,MAW_024 | [wild] Battlecry (Cheap) (wild.druid.battlecry.cheap): DMF_733,YOG_528,YOD_040 | [wild] Resurrect (wild.druid.resurrect): DMF_002,FP1_014,END_009
+DRAFT HUNTER seed 7100 floor 1: [wild] Quests (wild.hunter.quests): TLC_830,YOD_030,END_017 | [wild] Dormant (wild.hunter.dormant): EDR_416,REV_360,SW_323 | [wild] Hero Power (wild.hunter.hero-power): TRL_065,EDR_226,LOE_021
+DRAFT HUNTER seed 7101 floor 1: [wild] Deathrattle (Mid) (wild.hunter.deathrattle.mid): EDR_227,JAM_005,BOT_039 | [wild] Removal (wild.hunter.removal): EDR_262,LOOT_077,TLC_823 | [wild] Mechs (wild.hunter.mechanical): DMF_085,DAL_604,MIS_914
+DRAFT HUNTER seed 7102 floor 1: [v1] Weapons (dr.hunter.weapons): EX1_536,NEW1_018,CFM_325 | [wild] Nature Spells (wild.hunter.nature): EDR_262,OG_045,AV_333 | [wild] Neutral Manathirst (wild.neutral.manathirst): RLK_222,RLK_221,NX2_051
+DRAFT MAGE seed 7100 floor 1: [v1] Spell Power (rr.mage.spell-power): BOT_604,EX1_012,EX1_563 | [wild] Neutral Lifesteal (wild.neutral.lifesteal): GIL_578,GDB_330,TOY_646 | [v1] Frosty (mh.toki-time-tinker.frosty): ICC_836,GVG_002,UNG_079
+DRAFT MAGE seed 7101 floor 1: [wild] Hero Power (wild.mage.hero-power): AV_200,ICC_068,YOD_009 | [wild] Odd & Even (wild.mage.odd-even): GIL_692,GIL_838,GIL_826 | [v1] Summoning (dh.mage.summoning): UNG_948,GIL_664,BOT_254
+DRAFT MAGE seed 7102 floor 1: [wild] Beasts (wild.mage.beast): DAL_182,GIL_838,TRL_311 | [wild] Legends (Cheap) (wild.mage.legendary.cheap): BOT_103,UNG_027,JAIL_319 | [wild] C'Thun (wild.mage.cthun): OG_303,OG_286,OG_284
+DRAFT PALADIN seed 7100 floor 1: [v1] Silver Hand (dr.paladin.silver-hand): GVG_060,LOOT_363,UNG_962 | [v1] Self-Sacrifice (rr.paladin.self-sacrifice): BOT_107,EX1_082,BOT_447 | [wild] Mechs (wild.paladin.mechanical): TTN_906,TIME_015,YOG_525
+DRAFT PALADIN seed 7101 floor 1: [wild] Enrage (wild.paladin.enrage): AV_129,GIL_117,BT_715 | [wild] Tokens (Big) (wild.paladin.tokens.big): UNG_950,ULD_716,LOE_026 | [wild] Neutral Silence (wild.neutral.silence): CFM_855,FP1_016,TSC_926
+DRAFT PALADIN seed 7102 floor 1: [v1] Reinforce (rr.paladin.reinforce): AT_074,TRL_306,CS2_087 | [v1] Silver Hand (dr.paladin.silver-hand): AT_075,GVG_061,LOOT_363 | [v1] Helping Hand (dr.paladin.helping-hand): CFM_753,CFM_639,CFM_853
+DRAFT PRIEST seed 7100 floor 1: [wild] Beasts (wild.priest.beast): EDR_449,GIL_837,CAP_800 | [wild] Big Spells (wild.priest.big-spells): TIME_436,DAL_539,VAC_521 | [v1] Dragonfire (dh.priest.dragonfire): GVG_008,LOOT_528,LOOT_540
+DRAFT PRIEST seed 7101 floor 1: [v1] Dragon Priest (dr.priest.dragon-priest): LOOT_540,BRM_033,CFM_605 | [v1] Elementals (rr.priest.elementals): EX1_335,UNG_032,KAR_036 | [wild] Shadow Spells (Mid) (wild.priest.shadow.mid): EX1_334,WW_600,TLC_815
+DRAFT PRIEST seed 7102 floor 1: [wild] Beasts (wild.priest.beast): GIL_837,DINO_431,EDR_449 | [wild] C'Thun (wild.priest.cthun): OG_096,WON_144,OG_321 | [v1] Old God (dh.priest.old-god): OG_162,OG_281,OG_321
+DRAFT ROGUE seed 7100 floor 1: [wild] Demons (wild.rogue.demon): CATA_200,GDB_870,GDB_472 | [v1] Battlecry (bundle_neutral_battlecry): AT_105,TRL_509,UNG_847 | [v1] Weapons (bundle_rogue_weapons): FIR_922,ICC_850,CS2_080
+DRAFT ROGUE seed 7101 floor 1: [wild] Discover (wild.rogue.discover): YOG_410,BOT_243,MAW_018 | [wild] Hero Power (wild.rogue.hero-power): END_000,CATA_190h,ICC_827 | [wild] Nature Spells (wild.rogue.nature): BAR_318,CS2_074,YOP_015
+DRAFT ROGUE seed 7102 floor 1: [wild] Legends (Cheap) (wild.rogue.legendary.cheap): GIL_677,BT_713,LOOT_542 | [wild] Combo (Mid) (wild.rogue.combo.mid): NEW1_005,TIME_712,WON_079 | [wild] Mechs (wild.rogue.mechanical): BOT_283,TTN_920,ETC_078
+DRAFT SHAMAN seed 7100 floor 1: [wild] Tokens '20-26 (Cheap) (wild.neutral.tokens.cheap.y20-26): VAC_521,BT_159,RLK_824 | [wild] Nature Spells (Cheap) (wild.shaman.nature.cheap): UNG_956,FP1_025,CS2_041 | [wild] Neutral C'Thun (wild.neutral.cthun): WON_144,OG_131,OG_255
+DRAFT SHAMAN seed 7101 floor 1: [v1] Murlocs (rr.shaman.murlocs): CFM_310,EX1_506,EX1_507 | [v1] Flood (dh.shaman.flood): LOOT_167,AT_046,KAR_073 | [wild] Freeze (wild.shaman.freeze): AV_251,ICC_088,ICC_289
+DRAFT SHAMAN seed 7102 floor 1: [wild] Nature Spells (Cheap) (wild.shaman.nature.cheap): FP1_025,TTN_317,WW_080 | [wild] Legends (Cheap) (wild.shaman.legendary.cheap): VAC_449,DED_522,SCH_182 | [v1] Jade Lotus (dr.shaman.jade-lotus): CFM_717,CFM_707,CFM_312
+DRAFT WARLOCK seed 7100 floor 1: [v1] Destruction (dh.warlock.destruction): OG_239,DAL_173,LOOT_161 | [wild] C'Thun (wild.warlock.cthun): OG_283,OG_162,OG_255 | [v1] Jinx (rr.warlock.jinx): KAR_711,GIL_543,GIL_191
+DRAFT WARLOCK seed 7101 floor 1: [wild] Fire Spells (wild.warlock.fire): WW_441,MAW_001,CS2_062 | [wild] Highlander (wild.warlock.highlander): CFM_621,LOE_076,LOE_011 | [v1] Elemental (bundle_neutral_elemental): CORE_UNG_205,UNG_845,UNG_813
+DRAFT WARLOCK seed 7102 floor 1: [wild] Elementals (wild.warlock.elemental): DEEP_027,GDB_121,UNG_049 | [v1] Destruction (dr.warlock.destruction): NEW1_030,ICC_041,CFM_608 | [wild] Tokens (Cheap) (wild.warlock.tokens.cheap): OG_241,VAC_940,NX2_016
+DRAFT WARRIOR seed 7100 floor 1: [v1] Dragonfire (mh.darius-crowley.dragonfire): OG_317,ICC_029,UNG_848 | [v1] Berserker (dr.warrior.berserker): FP1_021,BRM_019,EX1_603 | [wild] Enrage (Cheap) (wild.warrior.enrage.cheap): TRL_321,FP1_024,YOD_024
+DRAFT WARRIOR seed 7101 floor 1: [v1] Berserker (mh.darius-crowley.berserker): EX1_392,OG_149,EX1_400 | [v1] Battlecry (bundle_warrior_battlecry): CAP_107,TLC_606,OG_301 | [wild] Fire Spells (wild.warrior.fire): DEEP_011,FIR_939,ETC_417
+DRAFT WARRIOR seed 7102 floor 1: [v1] Smash! (dr.warrior.smash): CS2_114,KAR_028,AT_064 | [v1] Attack! (mh.darius-crowley.attack): GIL_803,GIL_113,GIL_653 | [v1] Armored Up (dh.warrior.armored-up): ICC_062,LOOT_364,LOOT_365
+PASS D1 a Wild run's first draft offers Wild catalog entries
+PASS D2 every class's three sampled Wild drafts offer a rule-built entry
+PASS D3 a legacy run's first draft offers only catalog-v1.json entries  (110 runs)
+INFO share DEATHKNIGHT: v1 201 rule-built 345 (36.8% v1)
+INFO share DEMONHUNTER: v1 145 rule-built 401 (26.6% v1)
+INFO share DRUID: v1 164 rule-built 382 (30.0% v1)
+INFO share HUNTER: v1 175 rule-built 371 (32.1% v1)
+INFO share MAGE: v1 174 rule-built 372 (31.9% v1)
+INFO share PALADIN: v1 169 rule-built 377 (31.0% v1)
+INFO share PRIEST: v1 179 rule-built 367 (32.8% v1)
+INFO share ROGUE: v1 166 rule-built 380 (30.4% v1)
+INFO share SHAMAN: v1 144 rule-built 402 (26.4% v1)
+INFO share WARLOCK: v1 152 rule-built 391 (28.0% v1)
+INFO share WARRIOR: v1 171 rule-built 372 (31.5% v1)
+SHARE 2000 Wild first drafts: 6000 offer slots, v1 1840 (30.7%), rule-built 4160 (69.3%); target weights.legacyShare 0.3
+PASS W1 v1 entries hold at least 25% of the Wild offer slots  (30.7%)
+PASS W2 rule-built entries hold at least half of the Wild offer slots  (69.3%)
+INFO G drafted entries wild.neutral.elemental.cheap,wild.mage.giants; cards GILA_853b,GDB_435,DAL_748,ETC_089,AV_134,DINO_409,BRM_025
+PASS G1 two catalog drafts, each taking a rule-built entry  (wild.neutral.elemental.cheap,wild.mage.giants)
+PASS G2 the fight-3 deck holds every drafted card  (7 drafted, deck 17)
+PASS G3 the game ends with 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+PASS G4 a drafted card reaches play  (AV_134,DAL_748)
+GAME Wild catalog: boss loot_13_thaddock result boss turns 10 decisions 44
+PASS G5 0 swallowed leaf exceptions  (0)
+SUMMARY c-wild-catalog: 34 passed, 0 failed

@@ -6,6 +6,13 @@ namespace SabberStoneCore.Actions
     /// <summary>Printed deck membership, including modern class masks and historical faction groups.</summary>
     public static class CardClassRules
     {
+        /// <summary>
+        /// "From another class": a class card of a class other than <paramref name="heroClass"/>. Neutral cards (and cards
+        /// with no class) are of no class. Every card's "from another class" check uses this one predicate.
+        /// </summary>
+        public static bool FromAnotherClass(Card card, CardClass heroClass) =>
+            card != null && card.Class != CardClass.NEUTRAL && card.Class != CardClass.INVALID && card.Class != heroClass;
+
         public static bool IsAllowedInDeck(Card card, CardClass heroClass)
         {
             if (card == null) return false;

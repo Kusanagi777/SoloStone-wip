@@ -8,7 +8,10 @@ command from the repository root.
 The repository contains no Hearthstone program files, art or sound. To compile the plugin you need **your own Hearthstone client** as
 reference libraries (step 1). Without one you can still build and test the launcher (step 3).
 
-The card and rules test suites are not published yet. What is here are the launcher tests and the build checks below.
+The public test suites (cards, rules, opponent AI, packs, ladder, launcher) are in this repository and need no Hearthstone
+files: see [TESTING.md](TESTING.md). The tests that need your own client are the `client` tier, run with `--client`; some
+of them also need card data exported from your client, and the tools for that are not in this repository yet. Step 3
+below runs only the launcher tests.
 
 ## What you need
 
@@ -125,6 +128,43 @@ where this source is (made from `installer/SOURCE.template.txt` and the `--repo`
 Without `-Staged`, `build.ps1` builds the launcher, runs the launcher tests and builds the plugin itself. It then
 needs the reference folders from step 1, or `-References <folder>` for a folder that holds `game\` and `bepinex\`.
 
+## Faster testing: dev-update
+
+To try plugin or engine changes on your own Windows PC without reinstalling each time. A build made this way can never
+be published: its files are named `SoloStone-DEV-UPDATE-...`, its `build-result.json` says so, and `check-release`
+and `tools/release_scan.py` refuse its launcher.
+
+Once:
+
+1. Build with `-DevUpdate`: `build.ps1 ... -DevUpdate` (without `-Staged`), or `stage.py ... --dev-update` and then
+   `build.ps1 -Staged <stage folder> ... -DevUpdate`.
+2. Uninstall SoloStone from Windows Settings, keeping your saves, and install
+   `installer\out\SoloStone-DEV-UPDATE-Setup-<version>.exe`.
+
+Then, for each change:
+
+1. Build the plugin as in step 2 (the `Installer=true` build, whose plugin is `SoloStone.Plugin.dll`).
+2. Copy `SoloStone.Plugin.dll` and the `SabberStoneCore.dll` beside it into an empty folder. Only these two files:
+   anything else in the folder is refused.
+3. Close the game, then run, from a command prompt:
+
+   ```text
+   %LOCALAPPDATA%\SoloStone\app\SoloStone.exe dev-update <folder> --quiet
+   ```
+
+   It refuses while the game, Battle.net or other SoloStone work is running, or a match is pending, and changes nothing.
+4. The launcher window opens again when the swap is finished. Press **Play**.
+
+It goes through the normal update path: the two files go into the game copy and into the app's payload, and
+`install.json` records their hashes, so the usual checks before a launch pass. Each run is a version of its own:
+`1.4.0` becomes `1.4.1-dev.1`, then `1.4.1-dev.2` (from a prerelease: `1.5.0-rc.1` becomes `1.5.0-rc.1.dev.1`). The
+next real release is newer, so it replaces a developer build as usual. As with any update:
+
+- If the game does not confirm the mod on the first start, the previous files come back by themselves.
+- **Roll back** returns to the files from before the last dev-update, one step back.
+- Saves are only read. Each run backs them up first, and the newest three backups stay, so after a few runs the
+  backups from before your first dev-update are gone.
+
 ## Reproducing a release
 
 The release notes record the tool versions and the hash of every reference file that built the download. Our
@@ -134,6 +174,7 @@ published hashes.
 
 ## Known gaps
 
-- Tests for cards and rules are not in this repository yet.
+- The tools that export card data from your client are not in this repository yet, so the client suites that read it
+  skip unless you already have that data ([TESTING.md](TESTING.md)).
 - The release hashes cannot be reproduced without the same reference client files.
 - Signing a release (the update signature) is done by the maintainer with a private key that is not in any build.

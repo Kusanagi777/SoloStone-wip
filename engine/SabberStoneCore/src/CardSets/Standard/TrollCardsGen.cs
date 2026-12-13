@@ -2759,9 +2759,13 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("TRL_532", new CardDef(new Power
 			{
-				// TODO [TRL_532] Mosh'Ogg Announcer && Test: Mosh'Ogg Announcer_TRL_532
-				//PowerTask = null,
-				//Trigger = null,
+				// Cards wave 3: the Kind Waitress's (DALA_BOSS_14t) rule, the same text.
+				Trigger = new Trigger(TriggerType.ATTACK)
+				{
+					TriggerSource = TriggerSource.SELF_AS_TARGET,
+					FastExecution = true,
+					SingleTask = SabberStoneCore.Actions.EncounterRules.WrongTargetTask
+				}
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL

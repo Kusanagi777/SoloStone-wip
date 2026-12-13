@@ -180,7 +180,7 @@ Check("T1 TRLA_065p has no client loadout row (ADVENTURE_HERO_POWER, ADVENTURE_L
             Check($"T2 {d.Id}: every card scripted and admitted for a {cls} catalog run", d.Cards.All(x => DungeonRunValidator.PoolCardReason(x, new[] { cls }, false, policy, catalogRun: true) == null),
                 string.Join(",", d.Cards.Where(x => DungeonRunValidator.PoolCardReason(x, new[] { cls }, false, policy, catalogRun: true) != null)));
             foreach (var orig in client.Where(reprints.ContainsKey))
-                Check($"T2 {d.Id}: {orig} is unscripted, so {reprints[orig]} plays", !C(orig).Implemented && C(reprints[orig]).Implemented && d.Cards.Contains(reprints[orig]) && !d.Cards.Contains(orig));
+                Check($"T2 {d.Id}: {orig} is unscripted, so {reprints[orig]} plays", !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(orig)) && C(reprints[orig]).Implemented && d.Cards.Contains(reprints[orig]) && !d.Cards.Contains(orig));
         }
     }
     Check("T2 the four decks that waited on family F10 ship: TRLA_106 (Captain's Parrot), TRLA_109 (Huge Toad), TRLA_112 (Snapjaw Shellfighter), TRLA_155 (Wartbringer)",

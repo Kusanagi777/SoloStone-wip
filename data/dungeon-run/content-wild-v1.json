@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "about": "Combined Wild run, spec D9 (handoff/combined-wild/content-design.md): the Wild ruleset's own content, loaded by DungeonRunWildContent after the other data files and offered to Wild-ruleset runs only. Ghost bosses play a full meta-recipes-v1.json deck; treasure, tavern and rule keys are DungeonRunContent keys (DungeonRunWild.cs), tavern options and rules shown on their borrowed shells.",
+  "bosses": [
+    {
+      "id": "ghost_druid_jade",
+      "name": "Ghost of Jade Druid (Gadgetzan, 2016)",
+      "recipe": "meta_druid_jade",
+      "class": "DRUID",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "midrange",
+      "hero": "HERO_06b",
+      "power": "AT_132_DRUID",
+      "deck": "ghost-druid_jade"
+    },
+    {
+      "id": "ghost_hunter_face",
+      "name": "Ghost of Face Hunter (Goblins vs Gnomes, 2015)",
+      "recipe": "meta_hunter_face",
+      "class": "HUNTER",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "aggro",
+      "hero": "HERO_05b",
+      "power": "AT_132_HUNTER",
+      "deck": "ghost-hunter_face"
+    },
+    {
+      "id": "ghost_mage_freeze",
+      "name": "Ghost of Freeze Mage (Classic, 2014)",
+      "recipe": "meta_mage_freeze",
+      "class": "MAGE",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "control",
+      "hero": "HERO_08a",
+      "power": "AT_132_MAGE",
+      "deck": "ghost-mage_freeze"
+    },
+    {
+      "id": "ghost_paladin_secret",
+      "name": "Ghost of Secret Paladin (Kobolds and Catacombs, 2018)",
+      "recipe": "meta_paladin_secret",
+      "class": "PALADIN",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "tempo",
+      "hero": "HERO_04d",
+      "power": "AT_132_PALADIN",
+      "deck": "ghost-paladin_secret"
+    },
+    {
+      "id": "ghost_priest_big",
+      "name": "Ghost of Big Priest (Kobolds and Catacombs, 2018)",
+      "recipe": "meta_priest_big",
+      "class": "PRIEST",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "control",
+      "hero": "HERO_09b",
+      "power": "AT_132_PRIEST",
+      "deck": "ghost-priest_big"
+    },
+    {
+      "id": "ghost_rogue_miracle",
+      "name": "Ghost of Miracle Rogue (Wild, 2016)",
+      "recipe": "meta_rogue_miracle",
+      "class": "ROGUE",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "tempo",
+      "hero": "HERO_03b",
+      "power": "AT_132_ROGUE",
+      "deck": "ghost-rogue_miracle"
+    },
+    {
+      "id": "ghost_shaman_control",
+      "name": "Ghost of Control Shaman (Wild, 2017)",
+      "recipe": "meta_shaman_control",
+      "class": "SHAMAN",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "control",
+      "hero": "HERO_02b",
+      "power": "AT_132_SHAMAN",
+      "deck": "ghost-shaman_control"
+    },
+    {
+      "id": "ghost_warlock_zoo",
+      "name": "Ghost of Zoo Warlock (Wild, 2018)",
+      "recipe": "meta_warlock_zoo",
+      "class": "WARLOCK",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "aggro",
+      "hero": "HERO_07b",
+      "power": "AT_132_WARLOCK",
+      "deck": "ghost-warlock_zoo"
+    },
+    {
+      "id": "ghost_warrior_pirate",
+      "name": "Ghost of Pirate Warrior (Gadgetzan, 2016)",
+      "recipe": "meta_warrior_pirate",
+      "class": "WARRIOR",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "aggro",
+      "hero": "HERO_01a",
+      "power": "AT_132_WARRIOR",
+      "deck": "ghost-warrior_pirate"
+    },
+    {
+      "id": "ghost_deathknight_frost",
+      "name": "Ghost of Frost DK (March of the Lich King, 2022)",
+      "recipe": "meta_deathknight_frost",
+      "class": "DEATHKNIGHT",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "midrange",
+      "hero": "TOY_829",
+      "power": "HERO_11bp2",
+      "deck": "ghost-deathknight_frost"
+    },
+    {
+      "id": "ghost_demonhunter_aggro",
+      "name": "Ghost of Aggro Demon Hunter (Ashes of Outland, 2020)",
+      "recipe": "meta_demonhunter_aggro",
+      "class": "DEMONHUNTER",
+      "pools": [
+        "band2"
+      ],
+      "band": 2,
+      "archetype": "aggro",
+      "hero": "AV_204",
+      "power": "HERO_10bp2",
+      "deck": "ghost-demonhunter_aggro"
+    }
+  ],
+  "bossDecks": {
+    "ghost-druid_jade": ["CFM_602", "CFM_602", "AT_037", "AT_037", "AT_042", "CS2_013", "CS2_013", "CORE_EX1_154", "CORE_EX1_154", "OG_047", "OG_047", "CFM_713", "CFM_713", "AT_044", "CS2_012", "CS2_012", "OG_044", "CFM_715", "CFM_715", "CFM_343", "CFM_343", "EX1_164", "EX1_164", "CFM_902", "EX1_165", "EX1_165", "EX1_178", "EX1_178", "EX1_284", "EX1_284"],
+    "ghost-hunter_face": ["CS2_084", "EX1_610", "EX1_610", "GVG_043", "GVG_043", "BRM_013", "BRM_013", "NEW1_031", "NEW1_031", "EX1_536", "EX1_536", "EX1_539", "EX1_539", "EX1_538", "EX1_538", "CS2_188", "CS2_188", "EX1_029", "EX1_029", "FP1_002", "FP1_002", "NEW1_019", "NEW1_019", "FP1_004", "FP1_004", "EX1_089", "EX1_089", "AT_087", "AT_087", "CS2_203"],
+    "ghost-mage_freeze": ["CS2_031", "CS2_031", "CS2_024", "CS2_024", "CS2_023", "CS2_023", "EX1_275", "CS2_026", "CS2_026", "EX1_289", "EX1_289", "EX1_295", "EX1_295", "CS2_029", "CS2_029", "CS2_028", "EX1_559", "CS2_032", "EX1_012", "NEW1_021", "NEW1_021", "EX1_096", "EX1_096", "FP1_004", "FP1_004", "EX1_007", "EX1_007", "GVG_069", "BRM_028", "EX1_561"],
+    "ghost-paladin_secret": ["FP1_020", "FP1_020", "AT_073", "EX1_130", "EX1_130", "EX1_136", "ICC_038", "ICC_038", "GVG_058", "GVG_058", "EX1_349", "EX1_349", "GVG_061", "GVG_061", "OG_222", "OG_222", "LOOT_093", "LOOT_093", "AT_079", "AT_079", "UNG_015", "LOE_076", "FP1_002", "FP1_002", "NEW1_019", "NEW1_019", "FP1_004", "EX1_048", "EX1_048", "FP1_030"],
+    "ghost-priest_big": ["EX1_332", "BRM_017", "BRM_017", "UNG_029", "UNG_029", "EX1_622", "CS2_234", "CS2_234", "ICC_802", "ICC_213", "ICC_213", "CFM_604", "EX1_626", "OG_100", "OG_100", "LOE_111", "LOE_111", "GVG_008", "LOOT_507", "LOOT_507", "LOOT_008", "LOOT_008", "ICC_235", "ICC_235", "ICC_214", "ICC_214", "KAR_114", "EX1_298", "ICC_314", "OG_042"],
+    "ghost-rogue_miracle": ["CS2_072", "CS2_072", "CFM_630", "EX1_145", "EX1_145", "CS2_073", "CS2_073", "EX1_128", "EX1_128", "KAR_069", "EX1_124", "EX1_124", "EX1_129", "EX1_581", "EX1_581", "EX1_613", "LOE_012", "LOE_012", "CFM_637", "CFM_325", "CFM_325", "EX1_012", "EX1_044", "EX1_044", "EX1_284", "EX1_284", "EX1_116", "FP1_030", "EX1_095", "EX1_095"],
+    "ghost-shaman_control": ["FP1_025", "FP1_025", "AT_053", "AT_053", "CS2_038", "CS2_038", "CFM_696", "CFM_696", "KAR_073", "KAR_073", "CS2_053", "CS2_053", "AT_048", "AT_048", "EX1_259", "EX1_259", "EX1_575", "UNG_025", "UNG_025", "CFM_324", "OG_028", "OG_028", "EX1_012", "KAR_114", "BRM_028", "FP1_012", "FP1_012", "EX1_016", "FP1_013", "OG_133"],
+    "ghost-warlock_zoo": ["EX1_319", "EX1_319", "LOOT_014", "LOOT_014", "EX1_316", "EX1_316", "EX1_308", "EX1_308", "CS2_065", "CS2_065", "EX1_596", "EX1_596", "KAR_089", "KAR_089", "LOOT_013", "LOOT_013", "OG_113", "OG_113", "BRM_006", "BRM_006", "CFM_610", "CFM_610", "FP1_022", "FP1_022", "ICC_075", "ICC_075", "EX1_310", "EX1_310", "FP1_002", "FP1_002"],
+    "ghost-warrior_pirate": ["OG_312", "OG_312", "EX1_409", "EX1_409", "CS2_106", "CS2_106", "CS2_105", "CS2_105", "OG_315", "OG_315", "EX1_604", "EX1_604", "NEW1_011", "NEW1_011", "EX1_408", "EX1_408", "CS2_112", "CS2_112", "CFM_637", "LOE_076", "CFM_325", "CFM_325", "CS2_146", "CS2_146", "NEW1_018", "NEW1_018", "NEW1_022", "NEW1_022", "NEW1_024", "EX1_116"],
+    "ghost-deathknight_frost": ["RLK_042", "RLK_042", "CORE_RLK_083", "CORE_RLK_083", "LEG_RLK_101", "LEG_RLK_101", "RLK_025", "RLK_025", "RLK_511", "RLK_511", "RLK_708", "RLK_708", "RLK_512", "RLK_512", "RLK_015", "RLK_015", "LEG_RLK_710", "LEG_RLK_710", "RLK_713", "RLK_709", "RLK_709", "LEG_RLK_224", "CORE_RLK_063", "CORE_RLK_063", "RLK_222", "EX1_012", "BAR_064", "BAR_064", "TSC_052", "TSC_052"],
+    "ghost-demonhunter_aggro": ["BT_351", "BT_351", "SCH_600", "SCH_600", "SCH_422", "BAR_891", "BAR_891", "CORE_YOP_001", "CORE_YOP_001", "SW_451", "SW_451", "BT_035", "BT_035", "BAR_325", "BAR_325", "BT_491", "CORE_WC_701", "CORE_WC_701", "BAR_326", "BAR_326", "SW_043", "SW_043", "BT_187", "SW_042", "SW_042", "DMF_223", "DMF_223", "CS3_020", "CS3_020", "SW_044"]
+  },
+  "treasures": [
+    {
+      "id": "highlander_charter",
+      "rarity": "rare",
+      "tags": [
+        "highlander"
+      ]
+    },
+    {
+      "id": "questing_satchel",
+      "rarity": "common",
+      "tags": [
+        "quest"
+      ]
+    },
+    {
+      "id": "jade_shrine",
+      "rarity": "common",
+      "tags": [
+        "jade"
+      ]
+    },
+    {
+      "id": "cthun_altar",
+      "rarity": "common",
+      "tags": [
+        "cthun"
+      ]
+    },
+    {
+      "id": "gemini_amulet",
+      "rarity": "rare",
+      "tags": [
+        "heropower"
+      ],
+      "scope": {
+        "powers": ["CS2_017", "DS1h_292", "CS2_034", "CS2_101", "CS1h_001", "CS2_083b", "CS2_049", "CS2_056", "CS2_102", "HERO_11bp", "HERO_10bp"]
+      }
+    },
+    {
+      "id": "grave_shovel",
+      "rarity": "common",
+      "tags": [
+        "corpse"
+      ],
+      "needs": "corpse"
+    },
+    {
+      "id": "illidari_blindfold",
+      "rarity": "common",
+      "tags": [
+        "outcast"
+      ]
+    },
+    {
+      "id": "every_card_grimoire",
+      "rarity": "rare",
+      "active": true,
+      "tags": [
+        "spells"
+      ]
+    }
+  ],
+  "tavern": [
+    {
+      "content": "wild_pack_stall",
+      "op": "wildPack",
+      "cost": 1,
+      "weight": 2,
+      "weightByAct": [2, 2, 2]
+    },
+    {
+      "content": "meta_shipment",
+      "op": "metaShipment",
+      "cost": 1,
+      "weight": 2,
+      "weightByAct": [2, 2, 2]
+    },
+    {
+      "content": "era_swap",
+      "op": "eraSwap",
+      "cost": 1,
+      "weight": 2,
+      "weightByAct": [2, 2, 2]
+    }
+  ],
+  "rules": [
+    {
+      "content": "format_chaos",
+      "kind": "twist",
+      "provenance": "WILD",
+      "scope": "act",
+      "effect": "match",
+      "weight": 1,
+      "status": "admitted",
+      "incompatibleFlags": [
+        "handAdd"
+      ],
+      "exclusionReasons": {
+        "handAdd": "a Legendary every turn on top of a fight's own start hand adds overflows the ten-card hand early (spec D9)"
+      }
+    },
+    {
+      "content": "pack_rain",
+      "kind": "twist",
+      "provenance": "WILD",
+      "scope": "act",
+      "effect": "match",
+      "weight": 1,
+      "status": "admitted",
+      "incompatibleRules": ["ULDA_715", "DALA_859"],
+      "incompatibleModifiers": [
+        "mod_open_road"
+      ],
+      "incompatibleFlags": [
+        "handAdd"
+      ],
+      "exclusionReasons": {
+        "ULDA_715": "Bountiful deals nine cards; three more overflow the ten-card hand (spec D9)",
+        "DALA_859": "Gorged gives two extra opening cards; with three pack cards the hand starts near its cap (spec D9)",
+        "mod_open_road": "both raise the starting hand, which the ten-card hand caps (spec D9)",
+        "handAdd": "three pack cards plus the fight's own start hand adds overflow the ten-card hand (spec D9)"
+      }
+    }
+  ],
+  "twistPools": {
+    "acts-v4h": [
+      ["format_chaos", "pack_rain"],
+      ["format_chaos", "pack_rain"],
+      ["format_chaos", "pack_rain"]
+    ],
+    "acts-v4t": [
+      ["format_chaos", "pack_rain"],
+      ["format_chaos", "pack_rain"],
+      ["format_chaos", "pack_rain"]
+    ]
+  }
+}

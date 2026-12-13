@@ -15,11 +15,11 @@ PASS X4b a run shrine that goes dormant has not died for Death's Embrace: the ru
 PASS X5 at 100 or less: ULDA_BOSS_37h3 with Death's Gaze (1): 1 damage to every minion; a minion died, so Untimely Demise joins the boss's hand (Death's Embrace is no longer active: the Wisp stays dead)  (ULDA_BOSS_37h3/ULDA_BOSS_37p3 90hp CS2_182:4/4)
 PASS X6 when no minion dies Death's Gaze adds nothing
 PASS X7 Untimely Demise (3) deals 3 damage to every enemy (the run player's hero and minions), none to the boss's own  (3 3 0)
-PASS K1 Systematic Betrayal (0), K'zrath's first form: not offered with both boards empty; it rotates the minions counter-clockwise (the run player's rightmost to the boss's right end, the boss's leftmost to the run player's left end)  (player CS2_120:3/4,CS2_231:1/1 boss EX1_096:2/1,CS2_182:5/6)
+PASS K1 Systematic Betrayal (0), K'zrath's first form: with both boards empty still offered (36393: no requirement) and the boss's AI declines it; it rotates the minions counter-clockwise (the run player's rightmost to the boss's right end, the boss's leftmost to the run player's left end)  (player CS2_120:3/4,CS2_231:1/1 boss EX1_096:2/1,CS2_182:5/6)
 PASS K2 the two that switched sides gain +1/+1 (Chosen Betrayer); the others gain nothing
 PASS K3 a run board shrine never changes sides: the rotation passes it over and moves the others  (player CS2_120:3/4,TRLA_154:0/3 boss CS2_182:5/6)
 PASS K4 Evoke Panic (0), the 200 form: the lowest-Health minion of both rows (the run player's Wisp) attacks one of its neighbors (the Yeti or the Croc) and dies  (CS2_182:4/4,CS2_120:2/3)
-PASS K5 it is not offered while no row holds two minions that can fight  (CS2_182:4/4 | CS2_182:4/5)
+PASS K5 while no row holds two minions that can fight it is still offered (36393: no requirement) and the boss's AI declines it  (CS2_182:4/4 | CS2_182:4/5)
 PASS K6 Murmurs of Mortality (passive, the 100 form): after a friendly minion dies, an enemy minion above 1 Health is brought to 1 Health (no damage dealt: no damage event)  (yeti 1)
 PASS K7 with no enemy minion above 1 Health it does nothing
 PASS V1 Made of Murlocs (passive): the boss's hero is Immune (6 damage does nothing)  (300 -> 300)
@@ -32,7 +32,7 @@ PASS V7 Mur-nado shuffles every minion of both boards into the boss's deck (the 
 PASS V8 Mur-nado (now at 10) takes the run player's Yeti into the boss's deck but not its board shrine: the shrine goes dormant on its own board, as from any such effect  (TRLA_154t:0/3)
 PASS V9 Mrgl Mrgl Nyah Nyah summons Murlocs that died this game (the two that died: up to 3); Demonic Presence draws 3 and gains 10 Armor  (summoned 1)
 PASS V10 Giantfin draws its owner 2 cards at the end of its turn  (9 -> 10)
-PASS T1 Awaken the Flame (2) aims only at a Sanctum Golem and turns it into an Enflamed Golem in place, keeping its damage and enchantments; not offered without one  (ULDA_032 ULDA_032)
+PASS T1 Awaken the Flame (2) is untargeted (36393: no requirement): it finds the Sanctum Golem and turns it into an Enflamed Golem in place, keeping its damage and enchantments; without one it is still offered and the boss's AI declines it  ( ULDA_032)
 PASS T2 Sanctum Golem can't attack; the Enflamed Golem's Deathrattle deals 3 damage to all minions and summons a Sanctum Golem  (ULDA_031:6/6,ULDA_031:6/3)
 PASS T3 at 200 or less Tekahn keeps his hero and Health and takes Curse of Flame; his deck is the phase-2 list (40 cards, no extra draw)  (ULDA_BOSS_67h/ULDA_BOSS_67p2 199hp deck 40)
 PASS T4 Curse of Flame (2) aims at an enemy minion only; the cursed minion living to the boss's next turn deals 5 damage to every character, then the curse is gone  (player 30->25 boss 199->194)

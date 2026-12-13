@@ -49,7 +49,8 @@ namespace SabberStoneCore.Actions
             // Phase 8 family 09: a special-room boss that holds no cards (Tad, the Treasure Vault) never draws and never fatigues.
             if (EncounterRules.NeverDraws(controller)) return null;
             if (!PreDrawPhase(controller)) return null;
-            return CompleteDraw(controller, controller.DeckZone.Draw(selected));
+            // Cards wave 7: Opportunity Knocks (one of Cho'gall's anomalies) picks an affordable first card of the turn.
+            return CompleteDraw(controller, controller.DeckZone.Draw(selected ?? Wave7Rules.OpportunityPick(controller)));
         };
 
         /// <summary>Draw from a specified deck, using the recipient's counters, hand and reactions.</summary>
@@ -106,6 +107,20 @@ namespace SabberStoneCore.Actions
                 if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
             }
 
+            // Cards wave 5: a spell drawn while an effect gave the next spell(s) you draw "Cast When Drawn" (CastWhenDrawnRules).
+            if (entered && playable.Zone == controller.HandZone && playable is Spell claimed && CastWhenDrawnRules.Claim(controller, claimed))
+            {
+                if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, claimed.Id, "", 0, 0));
+                using (var cast = game.Facts.Cast(claimed, HistoryCastKind.Drawn))
+                {
+                    cast.AllowBodyClaim = true;
+                    new PlayTask(PlayType.SPELL, randTarget: true).Process(game, controller, claimed, null,
+                        new TaskStack { Playables = new System.Collections.Generic.List<IPlayable> { claimed } });
+                    cast.Complete();
+                }
+                if (game.History) game.PowerHistory.Add(PowerHistoryBuilder.BlockEnd());
+            }
+
             // A "When you draw this" minion (it stays in hand: not a spell, not Summoned When Drawn) dealt into the opening hand
             // does not fire, as in Hearthstone and as a mulligan replacement (Choose.cs, AddHandPhase) already does not.
             bool openingDeal = game.Step == Step.BEGIN_DRAW && !(playable is Spell) && playable.Card[SummonedWhenDrawn] == 0;
@@ -113,13 +128,15 @@ namespace SabberStoneCore.Actions
             if (task != null)
             {
                 if (game.History)
-                    game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, playable.Id, "", 0, 0));
-                // Only a card the draw consumes leaves the hand: a Casts When Drawn spell (every spell with a TopdeckTask) and a
-                // Summoned When Drawn minion, whose task moves the card itself. A "When you draw this" minion (Sea Reaver,
-                // Flame Leviathan) stays in hand. Illusion retains its actual hand residence when its summon cannot fit.
-                if ((playable is Spell || playable.Card[SummonedWhenDrawn] != 0)
-                    && (playable.Card.Id != "EDR_260t" || !controller.BoardZone.IsFull))
+                    // Retail: TRIGGER, EffectIndex 0, TriggerKeyword TOPDECK. The keyword is what tells the client (through
+                    // NativeMatch's ShowInHistory) that this is a card drawn and cast, so it gets a history tile.
+                    game.PowerHistory.Add(PowerHistoryBuilder.BlockStart(BlockType.TRIGGER, playable.Id, "", 0, 0,
+                        effectIndex: 0, triggerKeyword: (int)GameTag.TOPDECK));
+                if (LeavesHandWhenDrawn(controller, playable))
+                {
+                    if (game.History) game.PowerHistory.RevealDrawShow(playable.Id);
                     controller.SetasideZone.Add(controller.HandZone.Remove(playable));
+                }
                 game.Log(LogLevel.INFO, BlockType.TRIGGER, "TOPDECK",
                     !game.Logging ? "" : $"{playable}'s TOPDECK effect is activated.");
                 using (var cast = playable is Spell drawn && (drawn.Card[GameTag.CASTSWHENDRAWN] != 0
@@ -136,6 +153,21 @@ namespace SabberStoneCore.Actions
             QuestRules.SettleHandCountChanges(controller);
             return playable;
         }
+
+        // A when-drawn card leaves the hand for its TOPDECK effect (cast, summoned, or a summon that fails to the
+        // graveyard); an Illusion with no room to summon keeps its hand residence. Such a draw is public: its draw SHOW
+        // carries REVEALED, as in retail, so the native client shows the drawn card face up (for the opponent too) and
+        // holds it there until the TOPDECK block moves it out of the hand. This is the only "leaves the hand" rule and it
+        // is read once, after the draw triggers, where the card really moves: a card held in hand is never revealed.
+        // #165 merge rule: "When you draw this" minions without Summoned When Drawn (tag 3128; #165's staysInHand,
+        // e.g. Flame Leviathan, Sea Reaver) stay in hand, so that rule must live in this function, never beside it.
+        // Only a card the draw consumes leaves the hand: a Casts When Drawn spell (every spell with a TopdeckTask) and a
+        // Summoned When Drawn minion, whose task moves the card itself. Illusion (EDR_260t) retains its actual hand
+        // residence when its summon cannot fit.
+        internal static bool LeavesHandWhenDrawn(Controller controller, IPlayable playable) =>
+            playable.Power?.TopdeckTask != null
+            && (playable is Spell || playable.Card[SummonedWhenDrawn] != 0)
+            && (playable.Card.Id != "EDR_260t" || !controller.BoardZone.IsFull);
 
         private static bool PreDrawPhase(Controller controller, bool emptySource = false)
         {

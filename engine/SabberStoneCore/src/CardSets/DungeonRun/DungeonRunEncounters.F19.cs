@@ -19,8 +19,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	// clickable powers, five passive ones (E.V.I.L. Promotion, "Confiscated" Goods, Unstable Weaponry, Sword Dance, Under
 	// Wraps) and one cast by rule (Sand Surge, the wiki's Auto-cast: family 09's AutoCast since the close-out review). The texts are the client's (facts/violet-hold-2026-09.json). A power works on public zones (the boards, the heroes,
 	// both graveyards) or on the boss's own hand and deck; Sand Surge puts a publicly known card into the run player's deck. A
-	// power that would do nothing is not offered, by a condition that reads only public zones or the boss's own hand (never a
-	// deck). Every random choice uses the game RNG and is reported as a random event. The only state is E.V.I.L. Promotion's
+	// clickable power is legal exactly when retail's play requirements allow it (HearthstoneJSON 36393), also where it would do
+	// nothing; not pressing it then is the boss's AI policy (DungeonRunEncounters.BossWouldUse), which reads only public zones
+	// or the boss's own hand (never a deck). Every random choice uses the game RNG and is reported as a random event. The only state is E.V.I.L. Promotion's
 	// count, kept on the power itself in its client script number (the @ of its text). A run shrine is never resurrected (a dead
 	// shrine is a corpse: ShrineRules.IsCorpse), and a destroy aimed at one makes it go dormant (ShrineRules).
 	public static partial class DungeonRunEncounters
@@ -130,7 +131,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			/// <summary>ULDA_BOSS_10p Well Equipped: the Rogue spells and weapons it may give <paramref name="c"/> (no Quest, no Secret).</summary>
 			public static IReadOnlyList<Card> WellEquippedPool(Game g, Controller c, IEntity source) =>
-				ScriptedPool(g, c, source, card => card.Class == CardClass.ROGUE && (card.Type == CardType.SPELL && !card.IsQuest && !card.IsSecret
+				ScriptedPool(g, c, source, card => card.Class == CardClass.ROGUE && (card.Type == CardType.SPELL && !card.IsUngeneratedQuest && !card.IsSecret
 					|| card.Type == CardType.WEAPON), anyClass: true);
 
 			/// <summary>ULDA_BOSS_12p Brick by Brick: the Elementals it may offer <paramref name="c"/> (its class and neutral).</summary>
@@ -158,26 +159,39 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Waste Wanderer Cardish (ULDA_BOSS_01h)
 			// Boom Bullets (2): "Summon a 0/2 Goblin Bomb. Give all other Goblin Bombs +1 Attack." The new Bomb first, then every
-			// other Goblin Bomb on either board ("all other" names no side) gains +1 Attack. Needs a free slot.
-			Power("ULDA_BOSS_01p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
+			// other Goblin Bomb on either board ("all other" names no side) gains +1 Attack. On a full board no Bomb is summoned and
+			// the others still gain the Attack. No live play requirement (36393: REQ_MINION_TARGET, inert on an untargeted power; no
+			// slot requirement); the boss's AI presses it while its board has room (a Bomb is summoned) or, on a full board, while a
+			// Goblin Bomb of its own stands to gain the Attack: it declines a full-board press that would only buff the run player's
+			// Bombs (or nothing).
+			// The Heroic Boom Bullets (01px) is this power with its own enchantment (+2 Attack).
+			void BoomBullets(string id, string enchantment) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
-				if (c.BoardZone.IsFull) return;
-				var bomb = (Minion)Entity.FromCard(c, Cards.FromId(TombsA.GoblinBomb));
-				Generic.SummonBlock.Invoke(g, bomb, -1, s);
+				Minion bomb = null;
+				if (!c.BoardZone.IsFull)
+				{
+					bomb = (Minion)Entity.FromCard(c, Cards.FromId(TombsA.GoblinBomb));
+					Generic.SummonBlock.Invoke(g, bomb, -1, s);
+				}
 				foreach (Minion other in Touchable(c).Concat(Touchable(c.Opponent)).Where(m => m != bomb && m.Card.Id == TombsA.GoblinBomb).ToList())
-					Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_01e"), (IPlayable)s, other);
-			}));
+					Generic.AddEnchantmentBlock(g, Cards.FromId(enchantment), (IPlayable)s, other);
+			}), worth: c => !c.BoardZone.IsFull || Touchable(c).Any(m => m.Card.Id == TombsA.GoblinBomb));
+			BoomBullets("ULDA_BOSS_01p", "ULDA_BOSS_01e");
 			Enchantment("ULDA_BOSS_01e", () => new Power { Enchant = new Enchant(Effects.Attack_N(1)) });
 
 			// ---------------- Dark Ritualist Zafarr (ULDA_BOSS_02h)
 			// Mummy Ritual (3): "Resurrect a Reborn minion with 1 Health." A new copy of a random minion of the boss's that died
 			// this game and has Reborn on its card, with 1 Health (as a Reborn return; the copy keeps its card's Reborn). Offered
-			// while such a dead minion exists (the graveyard is public) and the board has room.
-			Power("ULDA_BOSS_02p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
+			// while such a dead minion exists (the graveyard is public) and the board has room. Kept as it was (retail: 36393
+			// REQ_FRIENDLY_REBORN_MINION_DIED_THIS_GAME and REQ_NUM_MINION_SLOTS 1): this gate also leaves out a run shrine's corpse,
+			// and whether retail counts a dead minion whose Reborn came from an enchantment, or a dead shrine, is not in the data;
+			// flagged for the owner, not converted.
+			void MummyRitual(string id) => Power(id, new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				Minion back = TombsA.Resurrect(g, c, s, TombsA.RitualCorpses(c));
 				if (back != null && back.Health > 1) back.Damage = back.Health - 1;
 			}), usable: c => TombsA.RitualCorpses(c).Count > 0);
+			MummyRitual("ULDA_BOSS_02p");
 
 			// ---------------- Vera Ridley (ULDA_BOSS_03h)
 			// E.V.I.L. Promotion (passive): "After you play a Lackey, give it +@/+@ (upgrades each time you play a Lackey)." The
@@ -202,15 +216,19 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Nash the Greatworm (ULDA_BOSS_04h)
 			// Belch (3): "Summon a minion that died this game." A new copy of a random minion of either player that died this game,
-			// for the boss. Offered while one exists (both graveyards are public) and the board has room.
-			Power("ULDA_BOSS_04p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => new CustomTask((g, c, s, t, stack) =>
-				TombsA.Resurrect(g, c, s, TombsA.BelchCorpses(c))), usable: c => TombsA.BelchCorpses(c).Count > 0);
+			// for the boss (never a run shrine's corpse: the effect leaves it out); nothing on a full board. Retail requires a minion
+			// that died this game (36393: REQ_MINION_DIED_THIS_GAME, a dead run shrine counted as any; its MINION target is inert;
+			// no slot requirement); the boss's AI presses it only while its board has room and a corpse it can bring back exists
+			// (both graveyards are public).
+			void Belch(string id) => Power(id, new[] { PlayReq.REQ_MINION_DIED_THIS_GAME }, () => new CustomTask((g, c, s, t, stack) =>
+				TombsA.Resurrect(g, c, s, TombsA.BelchCorpses(c))), worth: c => !c.BoardZone.IsFull && TombsA.BelchCorpses(c).Count > 0);
+			Belch("ULDA_BOSS_04p");
 
 			// ---------------- Glack the Scorpid (ULDA_BOSS_05h)
-			// Venomous Stinger (2): "Sting a minion. When it takes damage, destroy it." Any minion not stung yet.
-			Add("ULDA_BOSS_05p", EncounterCardKind.Power, () => new CardDef(Reqs(aMinion),
-				new Power { PowerTask = new AddEnchantmentTask("ULDA_BOSS_05e", EntityType.TARGET) }),
-				card => card.SourceTargetingPredicate = (source, target) => target is Minion m && !TombsA.Stung(m));
+			// Venomous Stinger (2): "Sting a minion. When it takes damage, destroy it." Any minion (36393: TTP, MINION; a stung one
+			// too); the boss's AI aims it only at a minion not stung yet.
+			Power("ULDA_BOSS_05p", aMinion, () => new AddEnchantmentTask("ULDA_BOSS_05e", EntityType.TARGET),
+				worthTarget: (c, t) => t is Minion m && !TombsA.Stung(m));
 			Enchantment("ULDA_BOSS_05e", () => new Power
 			{
 				Trigger = new Trigger(TriggerType.TAKE_DAMAGE)
@@ -246,12 +264,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Squeamlish (ULDA_BOSS_07h)
-			// Druid of the Rat (2): "Give your minions +1/+1." Offered while the boss has a minion.
+			// Druid of the Rat (2): "Give your minions +1/+1." No play requirement (36393); the boss's AI presses it only while it
+			// has a minion.
 			Power("ULDA_BOSS_07p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion m in Touchable(c).ToList())
 					Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_07e"), (IPlayable)s, m);
-			}), usable: c => Touchable(c).Any());
+			}), worth: c => Touchable(c).Any());
 			Enchantment("ULDA_BOSS_07e", () => new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) });
 
 			// ---------------- Sinkhole (ULDA_BOSS_08h)
@@ -259,8 +278,9 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// player sees it go in; the boss's fair view keeps that deck masked, Sand Trap included. The wiki marks it Auto-cast and the
 			// card carries AI_MUST_PLAY, so it is cast by rule (family 09's AutoCast, the close-out review): at the start of the boss's
 			// turn, after the draw, while that deck has room (its count is public) and the boss can pay (1).
-			AutoCast("ULDA_BOSS_08p", c => !c.Opponent.DeckZone.IsFull, (g, c, s, stack) =>
+			void SandSurge(string id) => AutoCast(id, c => !c.Opponent.DeckZone.IsFull, (g, c, s, stack) =>
 				Generic.ShuffleIntoDeck(c.Opponent, s, Entity.FromCard(c.Opponent, Cards.FromId(TombsA.SandTrap)), revealGenerated: true));
+			SandSurge("ULDA_BOSS_08p");
 			// Sand Trap: "Casts When Drawn. Remove the top 2 cards of your deck." Each card goes from the top of its holder's deck
 			// to the holder's graveyard, a public zone (Azari's Devour), then the holder draws a card (the Casts When Drawn rule).
 			BossCard(TombsA.SandTrap, () => new CardDef(new Power
@@ -275,14 +295,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				c.Hero.GainArmor((IPlayable)s, c.Hero.Armor < TombsA.ArmorRepairsBelow ? 4 : 2)));
 
 			// ---------------- Terraviss (ULDA_BOSS_10h)
-			// Well Equipped (2): "Put a random Rogue Spell or Weapon into your hand." Offered while the hand has room.
+			// Well Equipped (2): "Put a random Rogue Spell or Weapon into your hand." Nothing with a full hand. No live play
+			// requirement (36393: an inert REQ_MINION_TARGET; no hand requirement); the boss's AI presses it only while the hand has
+			// room.
 			Power("ULDA_BOSS_10p", null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				var pool = TombsA.WellEquippedPool(g, c, s);
 				if (pool.Count == 0 || c.HandZone.IsFull) return;
 				g.OnRandomHappened(true);
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
-			}), usable: c => !c.HandZone.IsFull);
+			}), worth: c => !c.HandZone.IsFull);
 
 			// ---------------- R.O.B.O.L.D. (ULDA_BOSS_11h)
 			// Unstable Weaponry (passive): "After you summon a Mech, deal 2 damage to a random enemy." Any enemy character an effect
@@ -299,8 +321,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 			// ---------------- Pyramad (ULDA_BOSS_12h)
 			// Brick by Brick (3): "Discover an Elemental. It costs (2) less." Among three distinct scripted Elementals of the boss's
-			// class and neutral; the picked card gets "Bricked" (Costs 2 less). Offered while the hand has room.
-			Power("ULDA_BOSS_12p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// class and neutral; the picked card gets "Bricked" (Costs 2 less). Needs hand room (36393: REQ_HAND_NOT_FULL).
+			void BrickByBrick(string id) => Power(id, new[] { PlayReq.REQ_HAND_NOT_FULL }, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.HandZone.IsFull) return;
 				var pool = TombsA.BrickPool(g, c, s);
@@ -308,12 +330,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				var ctx = new EffectContext(g, c.Id, s.Id, stack: stack);
 				ctx.Discover(ctx.SampleDistinct(pool, 3), ChoiceAction.HAND, new AddEnchantmentTask("ULDA_BOSS_12e", EntityType.TARGET));
 				g.OnRandomHappened(true);
-			}), usable: c => !c.HandZone.IsFull);
+			}));
+			BrickByBrick("ULDA_BOSS_12p");
 			Enchantment("ULDA_BOSS_12e", () => new Power { Enchant = new Enchant(Effects.ReduceCost(2)) });
 
 			// ---------------- Snakeflinger Scalesnout (ULDA_BOSS_13h)
-			// Snakeshot (2): "Summon a 1/1 Snake and give it Poisonous." Needs a free slot.
-			Power("ULDA_BOSS_13p", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => TombsA.SummonWith(TombsA.SnakeshotSnake, "ULDA_BOSS_13e"));
+			// Snakeshot (2): "Summon a 1/1 Snake and give it Poisonous." Nothing on a full board. No play requirement (36393); the
+			// boss's AI presses it only while its board has room.
+			Power("ULDA_BOSS_13p", null, () => TombsA.SummonWith(TombsA.SnakeshotSnake, "ULDA_BOSS_13e"), worth: c => !c.BoardZone.IsFull);
 			Enchantment("ULDA_BOSS_13e", () => new Power { Enchant = new Enchant(GameTag.POISONOUS, EffectOperator.SET, 1) });
 
 			// ---------------- Sword Dancer Sirinell (ULDA_BOSS_14h)
@@ -331,13 +355,14 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			});
 
 			// ---------------- Lt. Herring (ULDA_BOSS_15h)
-			// Puffertrooper (2): "Give your Murlocs Rush." Each Murloc on the boss's board without Rush (ULDA_BOSS_15e). Offered
-			// while there is one.
-			Power("ULDA_BOSS_15p", null, () => new CustomTask((g, c, s, t, stack) =>
+			// Puffertrooper (2): "Give your Murlocs Rush." Each Murloc on the boss's board without Rush (ULDA_BOSS_15e). No play
+			// requirement (36393); the boss's AI presses it only while there is one.
+			void Puffertrooper(string id) => Power(id, null, () => new CustomTask((g, c, s, t, stack) =>
 			{
 				foreach (Minion m in TombsA.RushlessMurlocs(c))
 					Generic.AddEnchantmentBlock(g, Cards.FromId("ULDA_BOSS_15e"), (IPlayable)s, m);
-			}), usable: c => TombsA.RushlessMurlocs(c).Count > 0);
+			}), worth: c => TombsA.RushlessMurlocs(c).Count > 0);
+			Puffertrooper("ULDA_BOSS_15p");
 			Enchantment("ULDA_BOSS_15e", () => new Power { Enchant = new Enchant(Effects.Rush) });
 
 			// ---------------- Battrund (ULDA_BOSS_16h)
@@ -366,6 +391,25 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// the minion's controller when it dies (an enchantment's Deathrattle runs for its target's controller).
 			Power("ULDA_BOSS_18p", aMinion, () => new AddEnchantmentTask("ULDA_BOSS_18e", EntityType.TARGET));
 			Enchantment("ULDA_BOSS_18e", () => new Power { DeathrattleTask = new DamageTask(2, EntityType.OP_HERO) });
+
+			// ================================================================ Heroic (Tombs of Terror Heroic mode, plan Task 3, research E1)
+			// The px powers the Heroic bosses hold instead of their Normal power, each with its Normal power's script where the
+			// client's px text is the Normal text (only the Cost differs: the px card's own, facts/violet-hold-2026-09.json; a px
+			// with no COST tag costs 0). The repository holds no play requirements of a px power, so each keeps its Normal power's
+			// (36393), as the Heroic Heist powers do.
+			// Boom Bullets (2): "Summon a 0/2 Goblin Bomb. Give all other Goblin Bombs +2 Attack." (ULDA_BOSS_01ex "Power of the Boom")
+			BoomBullets("ULDA_BOSS_01px", "ULDA_BOSS_01ex");
+			Enchantment("ULDA_BOSS_01ex", () => new Power { Enchant = new Enchant(Effects.Attack_N(2)) });
+			// Mummy Ritual (2), Belch (1), Sand Surge (0, cast by rule as 08p), Brick by Brick (1), Puffertrooper (1): the Normal texts.
+			MummyRitual("ULDA_BOSS_02px");
+			Belch("ULDA_BOSS_04px");
+			SandSurge("ULDA_BOSS_08px");
+			BrickByBrick("ULDA_BOSS_12px");
+			Puffertrooper("ULDA_BOSS_15px");
+			// Spreading the Curse (1): the Normal text.
+			Power("ULDA_BOSS_17px", new[] { PlayReq.REQ_NUM_MINION_SLOTS }, () => TombsA.SummonWith(TombsA.CursedGnome, "ULDA_BOSS_17e"));
+			// Plagued Horde (0): the Normal text.
+			Power("ULDA_BOSS_18px", aMinion, () => new AddEnchantmentTask("ULDA_BOSS_18e", EntityType.TARGET));
 		}
 
 	}

@@ -171,9 +171,9 @@ PASS V1 without the rule the loot classes are the run's own
 PASS V2 with the rule: every class, the run's own first  (MAGE,DRUID,HUNTER,PALADIN,PRIEST,ROGUE,SHAMAN,WARLOCK,WARRIOR,DEATHKNIGHT,DEMONHUNTER)
 PASS V3 the run's own classes, its class Discovers and its hero are unchanged; the boss's Secret prior covers every class
 PASS V4 it is a run-layer rule: no match script, effect run, scope run
-PASS V5 over 12 seeds the first card draft offers other classes' loot with the rule (30 entries) and never without it
+PASS V5 over 12 seeds the first card draft offers other classes' loot with the rule (28 entries) and never without it
 PASS V6 a draft with another class's entry was found
-PASS V7 the picked cards of another class are in the run deck  (ICC_047,AT_037,OG_044)
+PASS V7 the picked cards of another class are in the run deck  (BOT_245,GIL_596,EX1_586)
 PASS V8 the deck accepts a copy of such a card while the rule is active
 PASS V9 the fight's plan holds the card; no match rule is added and the match starts
 PASS V10 without the rule the copy is refused for its class
@@ -204,22 +204,23 @@ PASS W6 the shipped data validates with the family's rule rows
 PASS W7 schedule-v1.json lists the 17 anomalies and the 4 plague twists of Tombs of Terror, all admitted
 PASS W8 every rule of the family is admitted as a rule only and never generated
 PASS W9 the tokens are admitted for a rule only and never generated
-PASS W10 no shipped act names a plague in its twist pool yet (the close-out fills the pools)
+PASS W10 only step 9's acts-v4h and acts-v4t name a plague in a twist pool, chapter-mapped in acts I-III (no released schedule, no finale)  (acts-v4h:1:ULDA_801 acts-v4h:2:ULDA_802 acts-v4h:3:ULDA_803+ULDA_804 acts-v4t:1:ULDA_801 acts-v4t:2:ULDA_802 acts-v4t:3:ULDA_803+ULDA_804)
 PASS W11 over 900 seeds the act I anomaly node offers each of the other 15 Tombs anomalies and never a twist
 PASS W11b an act of bosses without flags may be offered all 17
 PASS W12 an act with a shrine boss (Voone) is never offered No-Face; the others stay possible
 PASS W13 an act with a deck-replacing boss (Icarax) is never offered Aleatory and never gets Plague of Murlocs
 PASS W14 a boss that plays Secrets from its deck (Ivan) or a hero-switch fight (Hagatha) excludes Aleatory
-PASS W15 boss flags exclude the rule that would clash: heroImmune No-Face, damageCap In the Face, boardStart Marin's Return and Plague of Death, relay Aleatory and Plague of Murlocs  (DALA_850,DALA_864,DALA_866,DALA_851,DALA_853,DALA_854,DALA_855,DALA_856,DALA_858,DALA_859,DALA_860,DALA_861,DALA_862,DALA_865,DALA_867,ULDA_702,ULDA_705,ULDA_707,ULDA_708,ULDA_709,ULDA_710,ULDA_711,ULDA_712,ULDA_713,ULDA_715,ULDA_720,ULDA_724,ULDA_729 | ULDA_802,ULDA_803,DALA_830)
+PASS W15 boss flags exclude the rule that would clash: heroImmune No-Face, damageCap In the Face, boardStart Marin's Return and Plague of Death, relay Aleatory and Plague of Murlocs  (DALA_850,DALA_864,DALA_866,DALA_851,DALA_853,DALA_854,DALA_855,DALA_856,DALA_858,DALA_859,DALA_860,DALA_861,DALA_862,DALA_865,DALA_867,ULDA_702,ULDA_705,ULDA_707,ULDA_708,ULDA_709,ULDA_710,ULDA_712,ULDA_713,ULDA_715,ULDA_720,ULDA_724,ULDA_729 | ULDA_802,ULDA_803,DALA_830)
 PASS W16 a run with a board shrine is never offered No-Face
+PASS W16b the act I anomaly offer a new shrine run stores never holds No-Face (27 shrine decks x 20 seeds)  (540 offers, 0 with ULDA_706)
 PASS W17 The Stench (a twist) excludes Angelic Presence
 PASS W18 the board-start rules exclude one another: Plague of Death active, no Marin's Return and no Heist board twist
 PASS W19 Plague of Murlocs excludes Aleatory
 PASS W20 Bountiful and the opening-hand modifier exclude each other
 PASS W21 the validator refuses a match effect for a rule with no script (ULDA_720) and an unknown modifier
 PASS W22 the validator checks that the client knows each card a rule creates  (JAIL_202: no client entity definition (deck druid_thicket) | CORE_CS2_009: no client entity definition (deck druid_barkbough) | CORE_EX1_154: no client entity definition (deck druid_forked))
-PASS W23 the fixture schedule (the four plagues in every twist pool, chance 100) validates and rolls each of them  (ULDA_804x208,ULDA_801x190,ULDA_803x251,ULDA_802x251)
+PASS W23 the fixture schedule (the four plagues in every twist pool, chance 100) validates and rolls each of them  (ULDA_804x216,ULDA_801x182,ULDA_803x259,ULDA_802x243)
 PASS W24 a rolled plague is never one a boss of its act excludes
 PASS W25 the rolled plague is on the fight's plan and active in the match (ULDA_804)
 PASS W26 the rule page shows each rule card's own name and text
-RESULT 224 passed, 0 failed
+RESULT 225 passed, 0 failed

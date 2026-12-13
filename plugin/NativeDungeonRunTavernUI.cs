@@ -76,7 +76,8 @@ internal static class NativeDungeonRunTavernUI
     {
         try
         {
-            string text = SabberStoneCore.Model.Cards.FromId(id)?.Text ?? "";
+            // Spec D9: a Wild option's display shell shows its run text.
+            string text = SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.ForShell(id)?.Text ?? SabberStoneCore.Model.Cards.FromId(id)?.Text ?? "";
             text = System.Text.RegularExpressions.Regex.Replace(text, "<[^>]*>", "").Replace("[x]", "");
             return System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
         }

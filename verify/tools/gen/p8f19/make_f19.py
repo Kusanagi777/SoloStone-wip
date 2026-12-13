@@ -86,7 +86,10 @@ B.append(boss(1, "cardish", "Waste Wanderer Cardish", "Waste_Wanderer_Cardish", 
     why="Hunter's Pack (it can give the boss a random Hunter Secret; this row generates none) by Animal Companion, Injured Tol'vir "
         "by Frostwolf Grunt, Kobold Sandtrooper by Leper Gnome (the same Deathrattle, 2 damage), Sunstruck Henchman by Chillwind Yeti.",
     notes=[("power", "Boom Bullets (2) summons a 0/2 Goblin Bomb (Boomsday's BOT_031) for the boss and gives every other Goblin Bomb on "
-                     "either board +1 Attack (\"all other Goblin Bombs\" names no side); it needs a free board slot.")]))
+                     'either board +1 Attack ("all other Goblin Bombs" names no side). It is legal as retail has it '
+                     "(HearthstoneJSON 36393: no live play requirement, no slot requirement), also on a full board, where no "
+                     "Bomb is summoned and the other Goblin Bombs still gain the Attack; the boss's AI presses it while its "
+                     "board has room or, on a full board, while a Goblin Bomb of its own is there.")]))
 B.append(boss(2, "zafarr", "Dark Ritualist Zafarr", "Dark_Ritualist_Zafarr", 3, "3", "control", [
     ("Ultimate Infestation", 1), ("Grandmummy", 2), ("Shadow Word: Death", 2), ("Shadow Word: Pain", 2), ("Dark Cultist", 2),
     ("Wretched Reclaimer", 2), ("High Priest Amet", 1), ("Convincing Infiltrator", 1), ("Entomb", 2), ("Herald Volazj", 1), ("Murmy", 2),
@@ -119,7 +122,10 @@ B.append(boss(4, "nash", "Nash the Greatworm", "Nash_the_Greatworm", 2, "3", "mi
     ("Ramkahen Wildtamer", 2), ("Starving Buzzard", 2), ("Tundra Rhino", 1), ("Scarlet Webweaver", 2), ("Wild Bloodstinger", 1),
     ("Giant Sand Worm", 2), ("Golden Scarab", 2), ("Infested Goblin", 2), ("Wasteland Assassin", 2), ("Wasteland Scorpid", 2)],
     notes=[("power", "Belch (3) summons for the boss a new copy of a random minion of either player that died this game (both graveyards "
-                     "are public; a dead run shrine never). It needs a free slot and such a dead minion.")]))
+                     "are public; a dead run shrine never). It needs such a dead minion, as retail has it (HearthstoneJSON "
+                     "36393: REQ_MINION_DIED_THIS_GAME, a dead run shrine counted as any), not a free slot: on a full board it "
+                     "summons nothing, and the boss's AI presses it only while its board has room and a minion it can bring "
+                     "back died.")]))
 B.append(boss(5, "glack", "Glack the Scorpid", "Glack_the_Scorpid", 3, "2", "aggro", [
     ("BEEEES!!!", 2), ("Gnash", 2), ("Bite", 2), ("Spreading Plague", 1), ("The Beast Within", 2), ("Webspinner", 2), ("Call Pet", 2),
     ("Dreadscale", 1), ("Infest", 1), ("Huge Toad", 2), ("Vicious Scalehide", 2), ("Golden Scarab", 2), ("Infested Goblin", 2),
@@ -128,7 +134,8 @@ B.append(boss(5, "glack", "Glack the Scorpid", "Glack_the_Scorpid", 3, "2", "agg
             ("Knife Juggler", 2), ("Scavenging Hyena", 2), ("Unleash the Hounds", 2), ("Halazzi, the Lynx", 1), ("Swarm of Locusts", 2),
             ("Wild Bloodstinger", 2), ("Corridor Creeper", 2)],
     cards_=["ULDA_BOSS_05e"],
-    notes=[("power", "Venomous Stinger (2) stings any minion that is not stung yet (enchantment ULDA_BOSS_05e): the next time it takes "
+    notes=[("power", "Venomous Stinger (2) stings any minion, as retail has it (HearthstoneJSON 36393), a stung one too "
+                     "(enchantment ULDA_BOSS_05e; the boss's AI aims it only at one not stung yet): the next time it takes "
                      "damage it is destroyed (a run shrine goes dormant, as from any destroy effect).")]))
 B.append(boss(6, "chu", "Mister Chu", "Mister_Chu", 3, "4", "midrange", [
     ("Mirage Blade", 2), ("I Know a Guy", 2), ("Improve Morale", 2), ("Into the Fray", 1), ("Forge of Souls", 2), ("Frightened Flunky", 2),
@@ -146,7 +153,8 @@ B.append(boss(7, "squeamlish", "Squeamlish", "Squeamlish_(boss)", 2, "4", "midra
     cards_=["ULDA_BOSS_07e"],
     replacements={"Crystal Merchant": "Enchanted Raven"},
     why="Crystal Merchant by Enchanted Raven (a 1-Cost Druid minion).",
-    notes=[("power", "Druid of the Rat (2) gives each of the boss's minions +1/+1 (enchantment ULDA_BOSS_07e); offered while it has one.")]))
+    notes=[("power", "Druid of the Rat (2) gives each of the boss's minions +1/+1 (enchantment ULDA_BOSS_07e). It is legal as "
+                     "retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI presses it while it has one.")]))
 B.append(boss(8, "sinkhole", "Sinkhole", "Sinkhole", 1, "3", "control", [
     ("BEEEES!!!", 2), ("Swarm of Locusts", 2), ("Giant Sand Worm", 2), ("Sandwasp Queen", 2), ("Dust Devil", 2), ("Sandstorm Elemental", 2),
     ("Rumbling Elemental", 2), ("Earthquake", 2), ("Dire Mole", 1), ("Nat, the Darkfisher", 1), ("Quicksand Elemental", 2), ("Dancing Swords", 2),
@@ -175,8 +183,9 @@ B.append(boss(10, "terraviss", "Terraviss", "Terraviss", 3, "2a", "tempo", [
     heroic=[("Preparation", 2), ("Beneath the Grounds", 2), ("Fan of Knives", 2), ("Academic Espionage", 2), ("Fal'dorei Strider", 2),
             ("Bloodmage Thalnos", 1), ("Loot Hoarder", 2), ("Coldlight Oracle", 2)],
     notes=[("power", "Well Equipped (2) adds a random scripted collectible Rogue spell or weapon the run's generation filter allows for the "
-                     "boss to its hand; Quests and Secrets are left out of the pool (the boss generates no Secret on this row). Offered "
-                     "while its hand has room.")]))
+                     "boss to its hand; Quests and Secrets are left out of the pool (the boss generates no Secret on this row)."
+                     " It is legal as retail has it (HearthstoneJSON 36393: no live play requirement); the boss's AI presses it"
+                     " while its hand has room.")]))
 B.append(boss(11, "robold", "R.O.B.O.L.D.", "R.O.B.O.L.D.", 2, "2", "midrange", [
     ("Cybertech Chip", 1), ("Flamecannon", 2), ("Pyromaniac", 2), ("Soot Spewer", 2), ("Fireball", 1), ("Goblin Blastmage", 2),
     ("Flamestrike", 1), ("Tomb Warden", 1), ("Clockwork Gnome", 2), ("Cogmaster", 2), ("Galvanizer", 1), ("Kobold Geomancer", 2),
@@ -207,8 +216,9 @@ B.append(boss(13, "scalesnout", "Snakeflinger Scalesnout", "Snakeflinger_Scalesn
     heroic=["Alleycat", "Snake Trap", "Venomstrike Trap", "Animal Companion", "Houndmaster", "Hyena Alpha", "Cobra Shot", "Piranha Launcher",
             "Savannah Highmane", "Waterboy", "Emperor Cobra"],
     cards_=["EX1_554t", "ULDA_BOSS_13e"],
-    notes=[("power", "Snakeshot (2) summons a 1/1 Snake (Snake Trap's EX1_554t) with Poisonous (enchantment ULDA_BOSS_13e); it needs a "
-                     "free slot.")]))
+    notes=[("power", "Snakeshot (2) summons a 1/1 Snake (Snake Trap's EX1_554t) with Poisonous (enchantment ULDA_BOSS_13e). It "
+                     "is legal as retail has it (HearthstoneJSON 36393: no play requirement), also on a full board, where it "
+                     "summons nothing; the boss's AI presses it only while its board has room.")]))
 B.append(boss(14, "sirinell", "Sword Dancer Sirinell", "Sword_Dancer_Sirinell", 4, "3", "tempo", [
     ("Shadowstep", 2), ("Deadly Poison", 2), ("Doomerang", 2), ("Cavern Shinyfinder", 2), ("Goblin Auto-Barber", 2), ("Stolen Steel", 1),
     ("Toxicologist", 2), ("Fan of Knives", 2), ("Hooked Scimitar", 2), ("Perdition's Blade", 1), ("Blade Flurry", 2), ("Spectral Cutlass", 1),
@@ -225,8 +235,9 @@ B.append(boss(15, "herring", "Lt. Herring", "Lt._Herring", 1, "1", "aggro", [
     replacements={"Murmy": "Bluegill Warrior"},
     why="Murmy by Bluegill Warrior (a Murloc that Puffertrooper's Rush does not need).",
     notes=[("power", "Puffertrooper (2) gives each Murloc on the boss's board that has no Rush yet Rush (enchantment ULDA_BOSS_15e; the "
-                     "client's enchantment text reads \"is granting\", but the power is a one-time gift: Murlocs played later do not "
-                     "get it). Offered while such a Murloc is on its board.")]))
+                     "client's enchantment text reads \"is granting\", but the power is a one-time gift: Murlocs played later do "
+                     "not get it). It is legal as retail has it (HearthstoneJSON 36393: no play requirement); the boss's AI "
+                     "presses it while such a Murloc is on its board.")]))
 B.append(boss(16, "battrund", "Battrund", "Battrund", 4, "2", "midrange", [
     ("Pharaoh Cat", 2), ("Improve Morale", 2), ("Whirlwind", 2), ("Battle Rage", 2), ("Cleave", 2), ("Slam", 2), ("Ogre Warmaul", 2),
     ("Restless Mummy", 2), ("Crush", 1), ("Temple Berserker", 2), ("Ogre Brute", 2), ("Bone Wraith", 1), ("Body Wrapper", 1),

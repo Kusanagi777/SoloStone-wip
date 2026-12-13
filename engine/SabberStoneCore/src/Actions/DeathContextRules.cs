@@ -65,6 +65,7 @@ namespace SabberStoneCore.Actions
 
         internal static void Destroying(Minion victim)
         {
+            if (victim.RescuedFromDamageWound) victim.ClearPendingDeathCause();
             if (victim.ToBeDestroyed) return;
             var frame = victim.Game.Resolution.Current;
             bool direct = frame.Kind == Model.Events.ResolutionKind.TaskResolution
@@ -83,6 +84,7 @@ namespace SabberStoneCore.Actions
 
         public static void RecordDestroy(IPlayable victim, IEntity source)
         {
+            if (victim is Minion rescued && rescued.RescuedFromDamageWound) rescued.ClearPendingDeathCause();
             if(!victim.ToBeDestroyed) victim.Game.Facts.CaptureDestroy(victim,source);
             if (victim is Minion minion && !minion.ToBeDestroyed && minion[CaptureDeath] != 0)
                 minion[FatalSource] = source?.Id ?? 0;
@@ -167,8 +169,12 @@ namespace SabberStoneCore.Actions
             source.NativeTags.Remove(CancelAttack);
             return cancelled;
         }
+        // ExcessCombat 1: excess damage hits the enemy hero (Briarspawn Drake: a Divine Shield defender still spills, as pinned).
+        // ExcessCombat 2 (cards wave 4, Trampling Rhino DMF_087): only after it kills the minion, so a Divine Shield or Immune
+        // defender, which does not die, spills nothing.
         internal static int AllocateExcess(ICharacter source, ICharacter target, int attack) =>
-            source[ExcessCombat] != 0 && target is Minion ? Math.Max(0, attack - target.Health) : 0;
+            source[ExcessCombat] != 0 && source[GameTag.SILENCED] == 0 && target is Minion minion && (source[ExcessCombat] != 2 || !minion.HasDivineShield && !minion.IsImmune)
+                ? Math.Max(0, attack - target.Health) : 0;
         internal static void ApplyExcess(ICharacter source, int excess)
         {
             if (excess > 0) source.Controller.Opponent.Hero.TakeDamage(source, excess);

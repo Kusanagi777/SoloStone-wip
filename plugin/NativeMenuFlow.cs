@@ -2,6 +2,7 @@ internal enum NativeHomeControl
 {
     Unsupported,
     Traditional,
+    Arena,
     Collection,
     OpenPacks,
     Store,
@@ -12,6 +13,7 @@ internal enum NativeMenuTarget
 {
     None,
     Picker,
+    Arena,
     Collection,
     Pack,
     // The local shop already opened the store (NativeShop fires the STORE press itself): nothing to route or block.
@@ -24,6 +26,7 @@ internal static class NativeMenuFlow
 {
     internal static NativeMenuTarget HomeRoute(NativeHomeControl control)
     {
+        if (control == NativeHomeControl.Arena) return NativeMenuTarget.Arena;
         if (control == NativeHomeControl.Traditional) return NativeMenuTarget.Picker;
         if (control == NativeHomeControl.Collection) return NativeMenuTarget.Collection;
         if (control == NativeHomeControl.OpenPacks) return NativeMenuTarget.Pack;
@@ -32,8 +35,10 @@ internal static class NativeMenuFlow
         return NativeMenuTarget.None;
     }
 
-    internal static bool CollectionExitAllowed(bool loggedIn, bool localActive, bool pickerOrigin) =>
-        loggedIn || (localActive && pickerOrigin);
+    // runBuildLeaving: a Build Deck editor session is leaving CM (design K "Belt"). DungeonRunEditor.ExitAllowed is the same
+    // formula, kept as its mirror (the verify suites test it there; this file builds without the Dungeon Run sources).
+    internal static bool CollectionExitAllowed(bool loggedIn, bool localActive, bool pickerOrigin, bool runBuildLeaving = false) =>
+        loggedIn || localActive && (pickerOrigin || runBuildLeaving);
 
     internal static bool FatalPackDisconnectReturnsHome(bool replayActive) => !replayActive;
 }

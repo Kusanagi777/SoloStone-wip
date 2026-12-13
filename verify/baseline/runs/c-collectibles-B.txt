@@ -50,9 +50,9 @@ PASS B33 ULD_177 Octosari (8 mana 8/8 Beast): Deathrattle draws 8 cards
 PASS B34 ULD_179 Phalanx Commander (5 mana 4/5): its owner's Taunt minions have +2 Attack; others and enemy Taunt minions do not
 PASS B35 a minion that gains Taunt gains the bonus
 PASS B35 the bonus ends when the Commander leaves play
-PASS B36 ULD_195 Frightened Flunky (2 mana 2/2 Taunt) opens a Discover of three different scripted Taunt minions, never itself  (CFM_653,CORE_LOOT_137,TLC_101)
+PASS B36 ULD_195 Frightened Flunky (2 mana 2/2 Taunt) opens a Discover of three different scripted Taunt minions, never itself  (CFM_652,CORE_LOOT_137,TLC_101)
 PASS B37 the pick goes to the hand  (CORE_LOOT_137)
-PASS B37 a boss's Flunky offers three scripted Taunt minions outside the boss's generation rejections  (CFM_653,CORE_LOOT_137,TLC_101)
+PASS B37 a boss's Flunky offers three scripted Taunt minions outside the boss's generation rejections  (CFM_652,CORE_LOOT_137,TLC_101)
 PASS B38 ULD_208 Khartut Defender (6 mana 3/4 Taunt, Reborn): each death restores 3 Health to its owner's hero, the reborn one's too  (True True 4)
 PASS B39 ULD_209 Vulpera Scoundrel (3 mana 2/3) opens a Discover of three different scripted Mage spells and, last, Mystery Choice!  (BOT_453,CORE_CS2_028,OG_086,ULD_209t)
 PASS B40 a picked spell goes to the hand  (BOT_453)
@@ -67,8 +67,8 @@ PASS B46 one random minion of the hand is pulled each time (all three occur over
 PASS B46 a boss's Bloodstinger pulls the run player's minion the same way
 PASS B47 ULD_215 Wrapped Golem (7 mana 7/5 Reborn): at the end of its owner's turn (not the opponent's) a 1/1 Scarab with Taunt is summoned to its right  (True True 2)
 PASS B48 ULD_216 Puzzle Box of Yogg-Saron (10) casts ten spells for its owner (fewer only when a hero is down), leaving no open choice  (120 casts)
-PASS B49 the spells are random scripted spells: never the Box, a Quest or a hidden-stat card, and no run exclusion  (113 different)
-PASS B50 a catalog run's player may cast Secrets with it (their classes are any)  (9 Secret casts, 9 left in play)
+PASS B49 the spells are random scripted spells: never the Box, a Quest or a hidden-stat card, and no run exclusion  (111 different)
+PASS B50 a catalog run's player may cast Secrets with it (their classes are any)  (8 Secret casts, 8 left in play)
 PASS B51 a boss's Box casts no Secret and nothing its generation rejects  (120 casts, 0 Secrets)
 PASS B52 on a legacy run the player's Box casts no Secret  (80 casts)
 PASS B53 ULD_236 Tortollan Pilgrim (8 mana 5/5) opens a Discover of three different spells of its owner's deck  (CS2_023,CS2_027,CS2_025)
@@ -83,7 +83,7 @@ PASS B60 a boss's Flame Ward answers the run player's minion attacking the boss'
 PASS B61 ULD_253 Tomb Warden (8 mana 3/6 Taunt Mech): Battlecry summons a copy of itself to its right
 PASS B61 with one free slot the Warden lands and no copy fits
 PASS B62 ULD_256 Into the Fray (1): the Taunt minions in its owner's hand get +2/+2; other cards and the board do not
-PASS B63 ULD_258 Armagedillo (6 mana 4/7 Taunt Beast): at the end of its owner's turn (only) the Taunt minions in its owner's hand get +2/+2  (True True True 7)
+PASS B63 ULD_258 Armagedillo (6 mana 4/8 Taunt Beast; 37.0 card data, was 4/7): at the end of its owner's turn (only) the Taunt minions in its owner's hand get +2/+2  (True True True 7)
 PASS B63 the buffed minion is played with its stats
 PASS B64 ULD_262 High Priest Amet (4 mana 2/7): a minion its owner summons has its Health set to Amet's; enemy minions and Amet do not
 PASS B65 it is Amet's current Health (3 after damage), for a minion played from hand too; earlier minions keep theirs

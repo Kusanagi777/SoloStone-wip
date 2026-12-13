@@ -78,6 +78,8 @@ internal sealed class AdmissionVerdict
     internal AdmissionRule Rule;
     /// <summary>The verdict is a catalog run's and its rule's catalog lift applied (<see cref="AdmissionRule.CatalogAdmit"/>).</summary>
     internal bool CatalogLifted;
+    /// <summary>The verdict is a Wild-ruleset run's from its Wild row (DungeonRunAdmission.WildRules).</summary>
+    internal bool Wild;
     /// <summary>Not a subject, or admitted in every scope asked. A rule with pending Requires admits no scope (BuildIndex).</summary>
     internal bool Admitted => !Subject || Asked != AdmitScope.None && (Admit & Asked) == Asked;
     /// <summary>Not a subject, or admitted in at least one scope asked.</summary>
@@ -165,7 +167,8 @@ internal static partial class DungeonRunAdmission
         .Concat(RulesF01()).Concat(RulesF02()).Concat(RulesF03()).Concat(RulesF04()).Concat(RulesF05()).Concat(RulesF06()).Concat(RulesF07())
         .Concat(RulesF08()).Concat(RulesF09()).Concat(RulesF10()).Concat(RulesF11()).Concat(RulesF12()).Concat(RulesF13()).Concat(RulesF14())
         .Concat(RulesF15()).Concat(RulesF16()).Concat(RulesF17()).Concat(RulesF18()).Concat(RulesF19()).Concat(RulesF20()).Concat(RulesF21())
-        .Concat(RulesF22()).Concat(RulesF23()).Concat(RulesF24()).Concat(RulesF25()).ToArray();
+        .Concat(RulesF22()).Concat(RulesF23()).Concat(RulesF24()).Concat(RulesF25())
+        .Concat(RulesWild()).ToArray();
 
     private static AdmissionRule[] CoreRules() => new AdmissionRule[]
     {
@@ -411,9 +414,10 @@ internal static partial class DungeonRunAdmission
             Family = "start-of-game-draw", Admit = AdmitScope.Player, Lift = RunTreasureLift,
             Reason = "treasure: only the player can hold it (a tuned run's, run-v1.json runs v4); drawn at the start of the game "
                 + "(StartOfGameRules, a self-drawing source never dealt in an opening hand), so it is public to both players; playable "
-                + "only while the match allows an escape (RunMatchPlan.EscapeAllowed: the deck above deckMin, not a finale act, not the "
-                + "last node), and its cast ends the fight as an escape (Actions.EncounterRules.EscapeToTavern: the boss leaves the table "
-                + "alive, the run layer records no kill or major credit, removes the card and opens an escape tavern; step 9 D14)",
+                + "in every match (36393: no play requirement); its cast ends the fight as an escape only while the match allows one "
+                + "(RunMatchPlan.EscapeAllowed: the deck above deckMin, not a finale act, not the last node; elsewhere it does nothing) "
+                + "(Actions.EncounterRules.EscapeToTavern: the boss leaves the table alive, the run layer records no kill or major "
+                + "credit, removes the card and opens an escape tavern; step 9 D14)",
             Ids = new[] { "ULDA_111" },
         },
         new AdmissionRule
@@ -916,9 +920,11 @@ internal static partial class DungeonRunAdmission
         },
         new AdmissionRule
         {
-            Family = "treasure-data-gap", Admit = AdmitScope.None,
-            Lift = "none: a data gap no phase owns; the client data does not state the hidden effects' triggers or chances",
-            Reason = "rejected (" + DungeonRunContent.WisdomballRejection + ") (c-treasures-F8 T19)",
+            Family = "run-treasure-wisdomball", Admit = AdmitScope.Player, Lift = RunTreasureLift,
+            Reason = "treasure: only the player can hold it; a SoloStone rule (owner 2026-12-06, not retail): the wiki's 21 trigger -> "
+                + "effect pairs, each event rolling 2% x the run round on the game RNG, at most one effect a turn; its board effects are "
+                + "public, and its hand and deck effects touch only the owner's hidden cards, whose identities and Costs the boss "
+                + "never knew, so its beliefs lose nothing (engine-proof heist-wisdomball)",
             Ids = new[] { "DALA_740" },
         },
 
@@ -1040,11 +1046,26 @@ internal static partial class DungeonRunAdmission
     /// </summary>
     /// <param name="catalogRun">The card is asked for a catalog run (CatalogVersion 1 or later): a rule's
     /// <see cref="AdmissionRule.CatalogAdmit"/> replaces its <see cref="AdmissionRule.Admit"/>.</param>
-    internal static AdmissionVerdict Classify(EngineCard card, string id, AdmitScope scope, string text = null, bool catalogRun = false)
+    /// <param name="wild">The card is asked for a Wild-ruleset run: its Wild row (<see cref="WildRules"/>), when it has one,
+    /// decides before the main table.</param>
+    internal static AdmissionVerdict Classify(EngineCard card, string id, AdmitScope scope, string text = null, bool catalogRun = false, bool wild = false) =>
+        ClassifyBy(card, id ?? card?.Id, scope, text, catalogRun, wild, RuleFor(id ?? card?.Id));
+
+    // Classify with the main-table row given (null: the card's detection decides, as for a card with no row).
+    private static AdmissionVerdict ClassifyBy(EngineCard card, string id, AdmitScope scope, string text, bool catalogRun, bool wild, AdmissionRule rule)
     {
-        id = id ?? card?.Id;
         var verdict = new AdmissionVerdict { Asked = scope };
-        var rule = RuleFor(id);
+        if (wild && WildRuleFor(id) is AdmissionRule wildRule)
+        {
+            verdict.Subject = true;
+            verdict.Wild = true;
+            verdict.Rule = wildRule;
+            verdict.Family = wildRule.Family;
+            verdict.Admit = wildRule.Admit;
+            verdict.Reason = wildRule.Reason;
+            verdict.Lift = wildRule.Lift;
+            return verdict;
+        }
         if (rule == null)
         {
             var detected = Detected(card, id, text);
@@ -1083,15 +1104,30 @@ internal static partial class DungeonRunAdmission
 
     // The Generated scope over the whole card pool, computed once: every card generation could yield, classified like a
     // listed card, so a detected card with no rule (unclassified) or a family default is blocked too, never only table ids.
-    private static readonly Lazy<(string[] All, string[] Boss)> GeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(false));
-    private static readonly Lazy<(string[] All, string[] Boss)> CatalogGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(true));
+    private static readonly Lazy<(string[] All, string[] Boss)> GeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(false, false));
+    private static readonly Lazy<(string[] All, string[] Boss)> CatalogGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(true, false));
+    // A Wild-ruleset run's (combined Wild run design D7): its matches draw from the Combined pool, which holds wave cards.
+    private static readonly Lazy<(string[] All, string[] Boss)> CombinedGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(false, true));
+    private static readonly Lazy<(string[] All, string[] Boss)> CombinedCatalogGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(true, true));
 
-    private static (string[] All, string[] Boss) BuildGeneratedLists(bool catalogRun)
+    private static Lazy<(string[] All, string[] Boss)> GeneratedListsFor(bool catalogRun, bool combined) =>
+        combined ? (catalogRun ? CombinedCatalogGeneratedLists : CombinedGeneratedLists) : catalogRun ? CatalogGeneratedLists : GeneratedLists;
+
+    private static (string[] All, string[] Boss) BuildGeneratedLists(bool catalogRun, bool combined)
     {
         var all = new SortedSet<string>(StringComparer.Ordinal);
         var boss = new SortedSet<string>(StringComparer.Ordinal);
-        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null).Select(c => c.Id), StringComparer.Ordinal);
-        ids.UnionWith(ById.Keys);
+        // A card or support row a wave added (AddedCards.WaveOf) is in no pool a legacy run generates from (the frozen legacy lists, the pinned Demon Hunter and
+        // Death Knight lists): it needs no verdict, and the run's exclusion lists stay what they were before the wave. A card the
+        // wave gate holds (WaveGate: a frozen list holds it, as the stub it was) keeps its verdict from before its wave. A
+        // Wild-ruleset run's Combined match pool holds wave cards, so every card gets its verdict there.
+        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (combined || SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0
+            || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
+            .Select(c => c.Id), StringComparer.Ordinal);
+        // The Wild ruleset's own content rows (RulesWild: borrowed shells no generation pool holds) list their ids in a Wild-ruleset
+        // run's lists only: a legacy or catalog run's lists stay what they were before those rows, each shell classified as it was then.
+        bool Rowless(string id) => !combined && IsWildContentShell(id);
+        ids.UnionWith(ById.Keys.Where(id => !Rowless(id)));
         var unscripted = new HashSet<string>(UnscriptedGenerated(), StringComparer.Ordinal);
         foreach (string id in ids)
         {
@@ -1100,22 +1136,23 @@ internal static partial class DungeonRunAdmission
             if (card == null) continue;
             // A catalog run's player may generate Secrets, and the engine's Secret generation does not check Implemented
             // (Pressure Plate ULD_152 was generated for a Hunter): an unscripted Secret is never generated, by either side.
-            if (catalogRun && card.IsSecret && !card.Implemented) { all.Add(id); continue; }
+            if (catalogRun && card.IsSecret && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)) { all.Add(id); continue; }
             // Step 9 (generation hygiene): an engine generation pool's card that does nothing its text says is never generated,
             // by either side, in either kind of run (UnscriptedGenerated).
             if (unscripted.Contains(id)) { all.Add(id); continue; }
             // A catalog lift admits scripted cards only: an unscripted card (Hunter's Pack ULD_429) keeps its legacy verdict, so
             // a catalog run never generates one the legacy lists keep out (GeneratedRejects(true) holds every unscripted id of
             // GeneratedRejects(false)).
-            bool lifts = catalogRun && card.Implemented;
-            var generated = Classify(card, id, AdmitScope.Generated, null, lifts);
+            bool lifts = catalogRun && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card);
+            var row = Rowless(id) ? null : RuleFor(id);
+            var generated = ClassifyBy(card, id, AdmitScope.Generated, null, lifts, combined, row);
             if (generated.Rule?.NeverGenerated == true) { all.Add(id); continue; }
             // A catalog lift admits the run player's generation only: the boss side keeps generated Secrets off, so the
             // boss's own generation never yields a Secret generator (it would do nothing).
             if (generated.Admitted) { if (generated.CatalogLifted) boss.Add(id); continue; }
             // Admitted for the run player: the Generated rejection is a boss AI limit (its lift is boss-side work), so the
             // player's own Discovers and random cards keep the card and only the boss's generation drops it.
-            if (Classify(card, id, AdmitScope.Player, null, lifts).Admitted) boss.Add(id); else all.Add(id);
+            if (ClassifyBy(card, id, AdmitScope.Player, null, lifts, combined, row).Admitted) boss.Add(id); else all.Add(id);
         }
         return (all.ToArray(), boss.ToArray());
     }
@@ -1191,7 +1228,7 @@ internal static partial class DungeonRunAdmission
         {
             EngineCard card;
             try { card = Cards.FromId(id); } catch { card = null; }
-            if (card == null || card.Implemented || mechanism.Contains(id) || PlaysFromTags(card)) continue;
+            if (card == null || SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) || mechanism.Contains(id) || PlaysFromTags(card)) continue;
             result.Add(id);
         }
         return result.ToArray();
@@ -1200,15 +1237,15 @@ internal static partial class DungeonRunAdmission
     /// <summary>
     /// Cards generation never yields in a run match, whoever generates (RunMatchPlan.ExcludedGenerated): every card of the
     /// engine's pool that <see cref="Classify"/> rejects in the Generated scope and does not admit for the run player.
-    /// Ordinal order.
+    /// Ordinal order. <paramref name="combined"/>: a Wild-ruleset run, whose Combined match pool also holds the wave cards.
     /// </summary>
-    internal static IReadOnlyList<string> GeneratedRejects(bool catalogRun = false) => (catalogRun ? CatalogGeneratedLists : GeneratedLists).Value.All;
+    internal static IReadOnlyList<string> GeneratedRejects(bool catalogRun = false, bool combined = false) => GeneratedListsFor(catalogRun, combined).Value.All;
 
     /// <summary>
     /// Cards generation never yields when the boss generates, in addition to <see cref="GeneratedRejects"/>
     /// (RunMatchPlan.ExcludedGeneratedBoss): rejected in the Generated scope but admitted for the run player. Ordinal order.
     /// </summary>
-    internal static IReadOnlyList<string> GeneratedRejectsBoss(bool catalogRun = false) => (catalogRun ? CatalogGeneratedLists : GeneratedLists).Value.Boss;
+    internal static IReadOnlyList<string> GeneratedRejectsBoss(bool catalogRun = false, bool combined = false) => GeneratedListsFor(catalogRun, combined).Value.Boss;
 
     /// <summary>
     /// Every card id a version-2 run of <paramref name="classId"/> can put in the player's deck, one entry per copy: the
@@ -1220,9 +1257,12 @@ internal static partial class DungeonRunAdmission
     internal static IEnumerable<string> DeckSourceCards(DungeonRunData data, string classId)
     {
         var cls = data.FindClass(classId);
+        // The class's decks of every ruleset: a treasure scoped to a Wild ruleset starter (decks-wild-v1.json) counts for the class
+        // too. Only a legacy-ruleset run reads this prior (a Wild run's boss keeps the open Secret pool), so the cards come from
+        // its starters alone and the Wild ones never widen it.
         var decks = data.Decks.Where(d => string.Equals(d.Class, classId, StringComparison.Ordinal)
-            || cls != null && cls.Decks.Contains(d.Id)).ToList();
-        foreach (var deck in decks) foreach (string id in deck.Cards) yield return id;
+            || cls != null && (cls.Decks.Contains(d.Id) || cls.WildDecks.Contains(d.Id))).ToList();
+        foreach (var deck in decks.Where(d => !d.Wild)) foreach (string id in deck.Cards) yield return id;
         foreach (var bundle in data.LegacyBundles.Where(b => b.OfferedTo(classId))) foreach (string id in bundle.Cards) yield return id;
         foreach (string id in TreasureSourceCards(data, classId, decks.Select(d => d.Id), cls?.Powers ?? new List<string>())) yield return id;
     }
@@ -1261,11 +1301,13 @@ internal static partial class DungeonRunAdmission
     /// Whether a catalog entry's required mechanic (DungeonRunBundle.RequiresMechanic) holds for a catalog run of
     /// <paramref name="runClasses"/>. "secret": the table admits player Secrets and the run's Secret prior is non-empty
     /// (<see cref="CatalogSecretPrior"/>, its deck sources read over the entries that require no mechanic, so the check never
-    /// reads the entries it gates). Any other mechanic does not hold.
+    /// reads the entries it gates). Any other mechanic does not hold. A Wild-ruleset run reads its own sources
+    /// (<see cref="WildSecretsHold"/>: its Wild starters, the Wild catalog and its Combined generation).
     /// </summary>
-    internal static bool MechanicHolds(DungeonRunData data, IReadOnlyList<string> runClasses, string mechanic)
+    internal static bool MechanicHolds(DungeonRunData data, IReadOnlyList<string> runClasses, string mechanic, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
         if (data == null || runClasses == null || mechanic != "secret") return false;
+        if (ruleset == DungeonRunRuleset.Wild) return WildSecretsHold(data, runClasses);
         return SecretsHold(data, runClasses, CatalogSecretCopies(data, runClasses, _ => false), GeneratedSecretPool(runClasses));
     }
 
@@ -1289,8 +1331,10 @@ internal static partial class DungeonRunAdmission
     {
         if (data == null || runClasses == null) yield break;
         var rows = data.Classes.Where(c => c.ClassSet.SequenceEqual(runClasses)).ToList();
-        var deckIds = new HashSet<string>(rows.SelectMany(r => r.Decks), StringComparer.Ordinal);
-        foreach (var deck in data.Decks.Where(d => deckIds.Contains(d.Id))) foreach (string id in deck.Cards) yield return id;
+        // A treasure may be scoped to a row's deck of either ruleset (its Wild ruleset starters too), but the cards are the legacy
+        // starters' alone: only a legacy-ruleset run reads this prior (a Wild run's boss keeps the open Secret pool).
+        var deckIds = new HashSet<string>(rows.SelectMany(r => r.Decks.Concat(r.WildDecks)), StringComparer.Ordinal);
+        foreach (var deck in data.Decks.Where(d => deckIds.Contains(d.Id) && !d.Wild)) foreach (string id in deck.Cards) yield return id;
         foreach (var entry in data.Bundles.Where(b => b.EligibleFor(runClasses, mechanicHolds)))
         {
             if (entry.IsPool) foreach (var c in entry.Candidates) yield return c.Id;
@@ -1325,11 +1369,12 @@ internal static partial class DungeonRunAdmission
     /// (<see cref="GeneratedRejects"/> of a catalog run; RunMatchPlan.ExcludedGenerated, which holds every unscripted Secret).
     /// Ordinal order.
     /// </summary>
-    internal static IReadOnlyList<string> GeneratedSecretPool(IReadOnlyList<string> runClasses)
+    /// <param name="combined">A Wild-ruleset run's match (its Combined pool's exclusions, <see cref="GeneratedRejects"/> with combined).</param>
+    internal static IReadOnlyList<string> GeneratedSecretPool(IReadOnlyList<string> runClasses, bool combined = false)
     {
         var result = new SortedSet<string>(StringComparer.Ordinal);
         if (runClasses == null || runClasses.Count == 0) return result.ToArray();
-        var blocked = new HashSet<string>(GeneratedRejects(catalogRun: true), StringComparer.Ordinal);
+        var blocked = new HashSet<string>(GeneratedRejects(catalogRun: true, combined), StringComparer.Ordinal);
         var ids = new SortedSet<string>(StringComparer.Ordinal);
         try { foreach (var m in OfflinePoolPolicy.Load().Members) if (m?.CardId != null) ids.Add(m.CardId); } catch { }
         foreach (string name in runClasses)

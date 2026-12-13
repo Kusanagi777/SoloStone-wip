@@ -327,16 +327,15 @@ namespace SabberStoneCore.CardSets
 			new DiscardTask(EntityType.HAND),
 			new CustomTask((g, c, s, t, stack) =>
 				{
-					if (c.BaseMana == 10 || c.RemainingMana == 10)
+					if (c.BaseMana >= c[GameTag.MAXRESOURCES])
 					{
 						stack.Flag = true;
 						return;
 					}
 
-					int oldMaximum=c.BaseMana;c.BaseMana = 10;g.Facts.BaseManaChanged(c,oldMaximum,s);
+					SabberStoneCore.Actions.Generic.ChangeManaCrystal.Invoke(c, 10, true);
 					c.OverloadLocked = 0;
 					c.OverloadOwed = 0;
-					c.UsedMana = 0;
 					c.TemporaryMana = 0;
 				}),
 			new FlagTask(true, new AddCardTo("CS2_013t", EntityType.HAND)))
@@ -1427,13 +1426,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - DURABILITY = 3
 			// --------------------------------------------------------
-			cards.Add("AT_034", new CardDef(new Power
-			{
-				// TODO [AT_034] Poisoned Blade && Test: Poisoned Blade_AT_034
-				InfoCardId = "AT_034e",
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+// AT_034 scripted in a cards wave 6 batch (see Wave6L6*CardsGen)
 
 		}
 
@@ -1933,12 +1926,7 @@ namespace SabberStoneCore.CardSets
 			// Text: Also damages the minions next to whomever
 			//       he attacks.
 			// --------------------------------------------------------
-			cards.Add("AT_067", new CardDef(new Power
-			{
-				// TODO [AT_067] Magnataur Alpha && Test: Magnataur Alpha_AT_067
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 4 (M1): AT_067 is scripted in Wave4M1CardsGen.
 
 			// --------------------------------------- MINION - WARRIOR
 			// [AT_069] Sparring Partner - COST:2 [ATK:3/HP:2]
@@ -2280,12 +2268,7 @@ namespace SabberStoneCore.CardSets
 			// GameTag:
 			// - FORGETFUL = 1
 			// --------------------------------------------------------
-			cards.Add("AT_088", new CardDef(new Power
-			{
-				// TODO [AT_088] Mogor's Champion && Test: Mogor's Champion_AT_088
-				//PowerTask = null,
-				//Trigger = null,
-			}));
+			// Cards wave 5 (H4): AT_088 is scripted in Wave5H4FrenzyCardsGen.
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [AT_089] Boneguard Lieutenant - COST:2 [ATK:3/HP:2]

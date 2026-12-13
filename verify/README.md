@@ -4,8 +4,10 @@ The headless suites, fixtures, recorded baselines and runners that verify the un
 They used to live in a session scratchpad on one Windows PC, with absolute paths; here they build and run from any
 clone, on Linux or Windows, with only the .NET SDK pinned in `global.json` (10.0.402) and bash.
 
-The current baseline is the wave-6 integration (`handoff/phase8/reports/integrate-wave6.md`), recorded on Linux. Every
-number a runner prints must equal it (section 4 below). `MANIFEST.md` maps every file here to where it came from.
+The current baseline is the upstream 0.4.0 landing (`handoff/integrate-upstream-0.4.0.md`, section 7), recorded on Linux:
+the final tree's suite logs and bosspilot results, except the few that section lists as left out. The hall is still
+wave 3's. Section 4 below gives the landing's numbers first, then the wave-6 numbers it replaced. `MANIFEST.md` maps
+every file here to where it came from.
 
 ## 1. Quick start
 
@@ -34,6 +36,7 @@ suites check that repository data files are LF only. `verify/.gitattributes` kee
 verify/
   README.md  MANIFEST.md  .gitignore  .gitattributes
   Directory.Build.props        imported by every suite .csproj: $(SoloStoneRoot) $(VerifyRoot) $(EngineDll) $(EngineDir)
+  Directory.Build.targets      imported after each suite's items: the four non-Npc files plugin/Npc/** needs (upstream 0.4.0)
   lib/env.sh                   sourced by every runner: VERIFY ROOT SUITES FIX BASE OUT ENGINE_DLL UP
   lib/suites.sh                the suite registry: BUILD_LIST (83), RUN_LIST (70), HALL_BASE + HALL_LIST (38), PILOT_LIST
   lib/VerifyPaths.cs           compiled into every suite: VerifyPaths.Root/Repo/Data/Fixture/Out/ReadText/WindowsText
@@ -42,8 +45,8 @@ verify/
   suites/<origin>/<name>/      one folder per suite: Program.cs (+ other .cs), the .csproj; <origin> = the scratchpad
                                folder it came from (audit-verify, p6f15, p7, p8f01, ...); the hall is suites/hall/<name>
   fixtures/<old path>/         inputs the suites read, at the path they had under the old scratchpad
-  baseline/runs/<name>.txt     the wave-6 log of each run entry (selfplay, selfplay-games, randplay), Linux
-  baseline/bp/bp-<mode>-a.txt  the wave-6 bosspilot results, every mode (196 files), Linux
+  baseline/runs/<name>.txt     the 0.4.0 landing's log of each run entry (selfplay, selfplay-games, randplay), Linux
+  baseline/bp/bp-<mode>-a.txt  the 0.4.0 landing's bosspilot results (236 files: 233 recorded, 3 left on wave 6), Linux
   baseline/bp-port/            history: the modes wave 3 did not rerun, recorded by the port on the wave-3 tree
   baseline/bp-w1/ bp-w2/       history: the wave-1 and wave-2 records (section 6); bp.sh reads them only for a mode
                                baseline/bp does not hold
@@ -92,7 +95,90 @@ from a suite folder; runners use it for paths they hand to a harness.
 8. **Never change what a test asserts**, only how it finds files. If a number moves after porting, find out why and
    fix the port. `tools/port_paths.py` does the mechanical rewrites and lists every line left to look at.
 
-## 4. The baseline (wave 6, recorded on Linux; every number must match)
+## 4. The baseline (the upstream 0.4.0 landing, recorded on Linux)
+
+Recorded 2026-11-30 from the final tree of `wip/land040` (upstream 0.4.0, cards waves 1 and 2, the DAL_774 fix; the
+comparison with the tree before the merge, with every moved line's cause, is `handoff/integrate-upstream-0.4.0.md`):
+- `baseline/runs`: 75 of the 77 run entries, from their second run (run 1 = run 2 except c-secretsearch's timing lines
+  and c-longrun-9's TIME line). c-enc-25 and c-dkdh-play were not recorded then; both have a baseline since the owner's
+  decisions of 2026-12-05 (c-enc-25 at `1b97f60`, c-dkdh-play at `d2966f2`; HANDOFF.md 3.8). Expect `same.sh` to print
+  "1 vs 2 identical; vs baseline: 0 differing lines" for every other entry, except c-secretsearch (only its timing lines
+  differ, run to run and from the baseline), c-longrun-9 ("identical (TIME excepted)", 0 lines) and selfplay ("games
+  identical to the baseline; summary equal"). Results: c-runlayer 244, c-catalog 127,
+  c-content 907, c-admission 4117, c-acts 181, c-deferrals 150, c-deckops 182, c-enc-model 155, c-secretsearch 692 / 0,
+  c-collectibles-B 108, c-enc-09 166, c-enc-11 109, c-sched-9 74, c-econ-9 27, c-ends-9 65, c-gen-9 111, c-longrun-9 10,
+  all 0 failed; known failures c-enc-18 108 / 1 (R2), c-rules-9 56 / 2 (T2, K1), c-enc-25 39 / 3, c-dkdh-play 4 / 1;
+  selfplay digest B79E3FAF857F2844; randplay digest BDA5B49253AC50A6 (cards 11976, regkeys 2678). Engine 0 warnings,
+  0 errors (Linux md5 62df7d2c6b6f838ddb8c306a9da49ef2).
+- `baseline/bp`: 233 bosspilot results (every `final.sh` mode, with the close-out's c25 modes and step 9's p9 modes now
+  recorded too). Left on their wave-6 records, and expected to differ until each is fixed or decided:
+  `rules06 ULDA_709` (a failed check: Angelic Presence during a pending Discover), `enc22-seeds-a` (exit 134, a stack
+  overflow in the boss search), `seeds07 19000` (a FAULT: a no-op hero power loop), and with no record `pairs9 7` (a
+  FAULT: NullReferenceException). sweep25-c is recorded with its FAULT line (identical before the merge). `bp.sh` still
+  labels the comparison "vs wave-6 baseline"; it reads `baseline/bp`, which is now the landing's.
+- `baseline/hall.txt`: unchanged (wave 3). 16 harnesses differ from it since the merge (the 37.0 card rows and three
+  upstream rules: the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target); it is
+  re-recorded once the owner confirms those rules.
+- The Wild exposure harness `wild/c-wild-exposure` (build entry 104; Wild plan Task W0.8) is built only, like the other
+  fair-AI harnesses, and each run is checked against the pass rule. Since 2026-12-08 (owner answer X4) its results also
+  have a record: `baseline/bp/bp-wildset-<SET>-a.txt` for the nine W1 sets and HOF, and `bp-wildcard-<SET>-s<seed>-a.txt`
+  for each wildcard round (the round's cards and `GAMES` are in `baseline/bp/wild-exposure-rounds.txt`), all from the
+  head of `wip/wild` after the W1 close-out; `bp.sh same` compares a run with them. `bp.sh wildset <SET> 1`,
+  `... 2`, then `bp.sh same wildset-<SET>` (and `bp.sh wildcard <SET> <id,id> <k>` for a card no deck played). Pass:
+  the last line `S set=... unplayed=0 games=... faults=0 fallbacks=0 swallowed=0 snapshots=... snapfail=0 poolsha=...`,
+  run 1 = run 2, and the set's fair-pack groups. Self-check on 2026-12-08, Hall of Fame: `cards=23 unplayed=0 games=16
+  faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=-`, identical twice. Per-set results go in
+  `docs/superpowers/specs/2026-12-07-wild-sources-w<N>.md`.
+- The combined Wild run's exposure sweep (design D6, chunk C6) uses the same harness: `bp.sh wilduniverse` prints the
+  combined universe's prints, `python3 tools/wild_sweep.py plan` lists the ones no record proves yet (not Standard, not in
+  the legacy pool, not played in a `bp-wild*` record), and each set runs as `ONLY=<its ids> FROM=<f> N=<n> bp.sh wildset
+  <SET> 1` and then `bp.sh wildcard` rounds over its unplayed cards (round r: `SEED_BASE` 9310000+1000r, `GAMES` 4 then 8).
+  A game that faults, falls back or swallows a leaf exception prints CONTEXT, SWALLOWED, FAULTMSG and FAULTAT lines on
+  stderr (its G line adds `swallowed=<n>`; nothing changes for a clean game, so the `bp-wild*` records hold). The sweep's
+  logs are not recorded here; `tools/wild_sweep.py collect` turns them into `data/dungeon-run/reference/wild-sweep-v1.txt`
+  (per card and incident, with the commands' seeds) and `data/dungeon-run/wild-exclusions-v1.json`;
+  `tools/wild_sweep.py exclusions --check` compares the two.
+- The combined Wild run's `wild/c-wild-run` (build entry 105, run entry 83; combined Wild run design D1, D2, D4, D7) runs
+  like any suite and is compared with `baseline/runs/c-wild-run.txt`, recorded by its first run (2026-12-13) and recorded
+  again by the exposure sweep's chunk (C6) once the exclusion list held its cards (the universe counts, key and Build Deck
+  numbers moved, U1 checks the list instead of its emptiness, run 1 = run 2): the ruleset
+  field and its save, the universe's counts per set, class and type, legality and Build Deck candidates per ruleset, class
+  rows' Wild decks, and two real run games (Wild and legacy) through the run setup with the fair AI and first-turn
+  Discovers. `C_WILD_RUN_ONLY=L,W,...` runs only those sections.
+- `wild/c-run-rewards` (build entry 106, run entry 84; combined Wild run spec D5 and D8) checks the run-end reward table
+  and rule and the one-way retail unlock sharing (`data/dungeon-run/retail-unlocks-v1.json`, `RetailUnlocks.Project`, a
+  missing or unreadable retail file, the retail file unchanged after a combined run). Its first record,
+  `baseline/runs/c-run-rewards.txt`, is from its own branch (46 passed, 0 failed).
+- `wild/c-wild-catalog` (build entry 107, run entry 85; combined Wild run spec G2, D3) checks the Wild catalog
+  (`data/dungeon-run/catalog-wild-v1.json`): it runs the catalog tool (build it first with `builds.sh tool`) twice and
+  compares both catalogs and the report with the repository's, loads and validates the Wild catalog and its stale checks,
+  the size rules, coverage per class, a first-draft sample of 3 seeds per class, the v1 share of 2000 Wild first drafts and
+  a real Wild run game after two drafts of rule-built entries. Its first record, `baseline/runs/c-wild-catalog.txt`, is from
+  its own branch (34 passed, 0 failed). `C_WILD_CATALOG_ONLY=T,L,...` runs only those sections.
+- `wild/c-wild-decks` (build entry 108, run entry 86; combined Wild run design G3, D4) checks the 33 Wild ruleset starter
+  decks (`data/dungeon-run/decks-wild-v1.json`, its rows and the class rows' `wildDecks` map): the deck shape rules, the
+  shipped data's validation, the picker per class row (3 Wild decks and Build Deck, unlocks, display cards), the meta recipe
+  book (`data/dungeon-run/meta-recipes-v1.json`; a broken recipe is set aside with a note), the legacy admission priors
+  unchanged, the Quest Mage's quest from the opening hand to its reward, and two real run games per deck against the act-1
+  boss with the fair AI (0 faults, 0 fallbacks, 0 swallowed). It is compared with `baseline/runs/c-wild-decks.txt`, recorded
+  by its first run (2026-12-13). `C_WILD_DECKS_ONLY=D,P,R,T,Q,G` runs only those sections.
+- `wild/c-wild-content` (build entry 109, run entry 87; combined Wild run design D9, `handoff/combined-wild/content-design.md`)
+  checks the Wild ruleset's own content (`data/dungeon-run/content-wild-v1.json`): 11 ghost bosses, 8 treasures, 3 tavern
+  options and 2 twists. It covers the data and its validation, the admission rows, whole Legacy runs saving the same XML
+  with and without the file, the offers in Wild walks, each treasure's, twist's and tavern option's exact effect against a
+  control, and real run games with the fair AI for every ghost (two each) and every treasure and twist (one each): 0 faults,
+  0 fallbacks, 0 swallowed. It is compared with `baseline/runs/c-wild-content.txt`, recorded by its first run (2026-12-13).
+  `C_WILD_CONTENT_ONLY=D,A,L,O,X,T,V,G,P` runs only those sections.
+- `wild/c-wild-admit` (build entry 110, run entry 88; combined Wild run design, chunk C5) checks the Wild admission rows
+  (`plugin/DungeonRun/DungeonRunAdmission.Wild.cs`, read only by a Wild-ruleset run) and the Wild catalog's refusals, Start of
+  Game and deck conditions on the run deck through the run setup (Baku the Mooneater, Genn Greymane, a Questline in the
+  opening hand, Prince Malchezaar, C'Thun, the Shattered), 200 seeded Death Knight Wild runs whose rune-aware drafts never
+  break the 3-rune limit (and no rune card in legacy offers) with a real game of drafted rune cards, and real run games in
+  which the fair AI draws and plays every admitted Wild row's card (0 faults, 0 fallbacks, 0 swallowed). It is compared with
+  `baseline/runs/c-wild-admit.txt`, recorded by its first run (2026-12-13). `C_WILD_ADMIT_ONLY=A,S,R,G` runs only those
+  sections.
+
+## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 
 The baseline is the wave-6 integration (families 20-24; `handoff/phase8/reports/integrate-wave6.md`), run on Linux
 (the cloud container, .NET SDK 10.0.402) on 2026-11-16/17: every suite twice, every bosspilot mode twice, the hall.

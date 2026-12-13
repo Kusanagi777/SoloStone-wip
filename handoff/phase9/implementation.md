@@ -92,7 +92,7 @@ Review fixes on lane R (commit `8b8cb35`), all confirmed by the review:
 
 | Item | State |
 |---|---|
-| ULDA_111 Hearthstone (D14): Start of Game self-draw, unplayable unless `EscapeAllowed`, tag 32638, `RecordEscape` (Win plus Escaped, no credit or drafts, escape tavern on the node) | done |
+| ULDA_111 Hearthstone (D14): Start of Game self-draw, playable as retail (36393: no play requirement) but escaping only where `EscapeAllowed`, tag 32638, `RecordEscape` (Win plus Escaped, no credit or drafts, escape tavern on the node) | done |
 | GILA_911 Rewind (D13): passive, tag 32639, `RecordRestart` (Fault plus Restarted, restaged, new seed for restartIndex > 0, consumed) | done |
 | GILA_BOSS_48t restart path (`RestartCarriedDamage`) | done; the card stays out of Toki's deck and its admission stays rejected until the stage-3 gate (real games: the user's) |
 | Per-source caps, 2 x TurnCap budget, seed rule | done |

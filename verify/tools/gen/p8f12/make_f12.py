@@ -161,7 +161,8 @@ BOSSES = [
                             "cards (the ordinary draw rules: a short deck fatigues). Both hands and both decks change while hidden: a belief "
                             "reset of hand and deck is recorded for each player (RunHelpers.BeliefReset), so what either side learned about "
                             "those cards before is dropped, and the boss's own-deck ledger is told its deck's exact list "
-                            "(EncounterRules.DeckRewritten). Offered while either hand holds a card (hand sizes are public).")])]),
+                            "(EncounterRules.DeckRewritten). It is legal as retail has it (HearthstoneJSON 36393: no play "
+                            "requirement); the boss's AI presses it while either hand holds a card (hand sizes are public).")])]),
     O([("id", "gila_66_mute"), ("name", "The Mute"), ("n", "66"), ("printed", 25), ("rounds", "2-3"), ("archetype", "control"),
        ("flags", []), ("page", "The_Mute"),
        ("list", cards(("Circle of Healing", 2), ("Silence", 2), ("Northshire Cleric", 2), ("Power Word: Shield", 2), ("Purify", 2), ("Mass Dispel", 1),

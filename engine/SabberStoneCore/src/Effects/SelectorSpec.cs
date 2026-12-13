@@ -25,13 +25,16 @@ namespace SabberStoneCore.Model.Effects
         public bool ExcludeEarlierPicks { get; }
         public bool ApplyTargetingRules { get; }
         public EmptySelectorAction IfEmpty { get; }
+        /// <summary>Cards wave 5 (Titan abilities): an extra definition-level filter (candidate, source of the effect); null for none.</summary>
+        public Func<IEntity, IEntity, bool> Filter { get; }
 
         public SelectorSpec(SelectorSource source, SelectorSide side = SelectorSide.Friendly,
             bool includeHeroes = false, CardType? cardType = null, int? spellSchool = null,
             int? maximumCurrentCost = null, string groupKey = null, bool excludePlayTarget = false,
             bool excludeEarlierPicks = false, EmptySelectorAction ifEmpty = EmptySelectorAction.Continue,
-            bool applyTargetingRules = true)
+            bool applyTargetingRules = true, Func<IEntity, IEntity, bool> filter = null)
         {
+            Filter = filter;
             Source = source; Side = side; IncludeHeroes = includeHeroes; CardType = cardType;
             SpellSchool = spellSchool; MaximumCurrentCost = maximumCurrentCost; GroupKey = groupKey;
             ExcludePlayTarget = excludePlayTarget; ExcludeEarlierPicks = excludeEarlierPicks;
@@ -75,6 +78,7 @@ namespace SabberStoneCore.Model.Effects
                     entity.Controller != controller && (character.HasStealth || character.IsImmune || character.CantBeTargetedByOpponents)))
                     return false;
             }
+            if (spec.Filter != null && (!game.IdEntityDic.TryGetValue(frame.SourceId, out var filterSource) || !spec.Filter(entity, filterSource))) return false;
             return (!spec.CardType.HasValue || entity.Card.Type == spec.CardType) &&
                 (!spec.SpellSchool.HasValue || entity.Card[GameTag.SPELL_SCHOOL] == spec.SpellSchool) &&
                 (!spec.MaximumCurrentCost.HasValue || entity.Cost <= spec.MaximumCurrentCost) &&

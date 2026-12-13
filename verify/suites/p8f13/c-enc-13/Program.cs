@@ -233,7 +233,7 @@ Guard("A", () =>
                 if (v.GetProperty("deck").TryGetProperty("substitutions", out var list))
                     foreach (var x in list.EnumerateArray())
                         if (x.TryGetProperty("listed", out var listed)) subs.Add((listed.GetString(), x.GetProperty("reason").GetString()));
-    var badSubs = subs.Where(x => x.Reason == "unscripted" ? C(x.Listed).Implemented
+    var badSubs = subs.Where(x => x.Reason == "unscripted" ? SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed))
         : x.Reason.StartsWith("admission:") ? DungeonRunAdmission.Classify(C(x.Listed), x.Listed, AdmitScope.Boss, null, catalogRun: true).Admitted : x.Reason != "over-size").Select(x => x.Listed + ":" + x.Reason).ToList();
     var teammates = subs.Count(x => x.Reason == "admission:teammate");
     Check("A12 every listed card left out of a champion's deck is unscripted or not admitted for a boss (the Rumble Run teammates the champions play), each recorded",

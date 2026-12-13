@@ -62,7 +62,8 @@ internal sealed partial class DungeonRun
     /// <summary>
     /// D14: ULDA_111 Hearthstone may end the current fight as an escape: a tuned run whose deck holds the card and at least
     /// deckMin + 1 cards (the card leaves it), on a fight that is not in a finale act and not the schedule's last node (an
-    /// escape never skips the run's last fight or a finale). The engine makes the card unplayable when this is false.
+    /// escape never skips the run's last fight or a finale). When this is false the card stays playable, as retail has it
+    /// (HearthstoneJSON 36393 lists no play requirement), and the engine's cast escapes nothing (EncounterRules.EscapeToTavern).
     /// </summary>
     internal bool EscapeAllowed(DungeonRunState state)
     {

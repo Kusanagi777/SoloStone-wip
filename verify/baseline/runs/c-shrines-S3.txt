@@ -75,8 +75,8 @@ PASS W5 a spell that would cost all the hero's Health cannot be played (4 Health
 PASS W6 the boss's spells cost Mana
 PASS W7 the Pact dormant: spells cost Mana again
 PASS W8 Dark Reliquary lands: 0/4
-PASS W9 Soulfire discards a card: one random Demon is summoned (scripted, not one the run's generation filter rejects)  (DAL_751)
-PASS W10 Doomguard discards two: two Demons (beside the Doomguard)  (CORE_EX1_310,GIL_608)
+PASS W9 Soulfire discards a card: one random Demon is summoned (scripted, not one the run's generation filter rejects)  (DAL_607)
+PASS W10 Doomguard discards two: two Demons (beside the Doomguard)  (CORE_EX1_310,GIL_584)
 PASS W11 Soulfire with an empty hand discards nothing: no Demon
 PASS W12 a full board: the discard summons nothing
 PASS W13 the boss's discard summons nothing for anyone

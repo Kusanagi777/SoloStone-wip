@@ -612,7 +612,7 @@ namespace SabberStoneCore.Auras
         {
             if (!On || Condition != null && !Condition.Eval(probe)) return;
             foreach (var effect in Effects)
-                if (effect.Tag == GameTag.COST) effect.ApplyAuraTo(probe);
+                if (effect.Tag == GameTag.COST) effect.ApplyAuraTo(probe, Actions.CostRules.FloorsAtOne(Game, _ownerId) ? _ownerId : 0);
         }
 
 		/// <summary>

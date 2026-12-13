@@ -1,0 +1,76 @@
+G g=0 seed=9311000 card=LOOT_085 p1=HERO_05 p2=HERO_05 result=p2 turns=14 decisions=63 fallbacks=0 snapshots=0
+G g=1 seed=9311001 card=LOOT_085 p1=HERO_05 p2=HERO_03 result=p2 turns=14 decisions=45 fallbacks=0 snapshots=0
+G g=2 seed=9311002 card=LOOT_085 p1=HERO_05 p2=HERO_02 result=p1 turns=19 decisions=77 fallbacks=0 snapshots=0
+G g=3 seed=9311003 card=LOOT_085 p1=HERO_05 p2=HERO_07 result=p2 turns=18 decisions=55 fallbacks=0 snapshots=0
+G g=4 seed=9311004 card=LOOT_118 p1=HERO_04 p2=HERO_10 result=p2 turns=18 decisions=66 fallbacks=0 snapshots=0
+G g=5 seed=9311005 card=LOOT_118 p1=HERO_09 p2=HERO_11 result=p2 turns=12 decisions=39 fallbacks=0 snapshots=0
+G g=6 seed=9311006 card=LOOT_118 p1=HERO_01 p2=HERO_08 result=p2 turns=28 decisions=123 fallbacks=0 snapshots=0
+G g=7 seed=9311007 card=LOOT_118 p1=HERO_06 p2=HERO_04 result=p1 turns=23 decisions=114 fallbacks=0 snapshots=0
+G g=8 seed=9311008 card=LOOT_184 p1=HERO_09 p2=HERO_09 result=p2 turns=22 decisions=89 fallbacks=0 snapshots=0
+G g=9 seed=9311009 card=LOOT_184 p1=HERO_01 p2=HERO_01 result=p2 turns=14 decisions=51 fallbacks=0 snapshots=0
+G g=10 seed=9311010 card=LOOT_184 p1=HERO_06 p2=HERO_06 result=p2 turns=14 decisions=53 fallbacks=0 snapshots=0
+G g=11 seed=9311011 card=LOOT_184 p1=HERO_05 p2=HERO_05 result=p1 turns=19 decisions=74 fallbacks=0 snapshots=0
+G g=12 seed=9311012 card=LOOT_187 p1=HERO_09 p2=HERO_03 result=p2 turns=12 decisions=42 fallbacks=0 snapshots=0
+G g=13 seed=9311013 card=LOOT_187 p1=HERO_09 p2=HERO_02 result=p2 turns=38 decisions=172 fallbacks=0 snapshots=0
+G g=14 seed=9311014 card=LOOT_187 p1=HERO_09 p2=HERO_07 result=p2 turns=14 decisions=63 fallbacks=0 snapshots=0
+G g=15 seed=9311015 card=LOOT_187 p1=HERO_09 p2=HERO_10 result=p2 turns=16 decisions=65 fallbacks=0 snapshots=0
+G g=16 seed=9311016 card=LOOT_203 p1=HERO_01 p2=HERO_11 result=p2 turns=18 decisions=71 fallbacks=0 snapshots=0
+G g=17 seed=9311017 card=LOOT_203 p1=HERO_01 p2=HERO_08 result=p2 turns=28 decisions=107 fallbacks=0 snapshots=0
+G g=18 seed=9311018 card=LOOT_203 p1=HERO_01 p2=HERO_04 result=p1 turns=23 decisions=94 fallbacks=0 snapshots=0
+G g=19 seed=9311019 card=LOOT_203 p1=HERO_01 p2=HERO_09 result=p2 turns=22 decisions=96 fallbacks=0 snapshots=0
+G g=20 seed=9311020 card=LOOT_204 p1=HERO_03 p2=HERO_01 result=p2 turns=20 decisions=83 fallbacks=0 snapshots=0
+G g=21 seed=9311021 card=LOOT_204 p1=HERO_03 p2=HERO_06 result=p1 turns=17 decisions=73 fallbacks=0 snapshots=0
+G g=22 seed=9311022 card=LOOT_204 p1=HERO_03 p2=HERO_05 result=p2 turns=18 decisions=80 fallbacks=0 snapshots=0
+G g=23 seed=9311023 card=LOOT_204 p1=HERO_03 p2=HERO_03 result=p2 turns=20 decisions=87 fallbacks=0 snapshots=0
+G g=24 seed=9311024 card=LOOT_209 p1=HERO_09 p2=HERO_02 result=p1 turns=25 decisions=83 fallbacks=0 snapshots=0
+G g=25 seed=9311025 card=LOOT_209 p1=HERO_09 p2=HERO_07 result=p1 turns=21 decisions=79 fallbacks=0 snapshots=0
+G g=26 seed=9311026 card=LOOT_209 p1=HERO_09 p2=HERO_10 result=p1 turns=17 decisions=64 fallbacks=0 snapshots=0
+G g=27 seed=9311027 card=LOOT_209 p1=HERO_09 p2=HERO_11 result=p2 turns=26 decisions=102 fallbacks=0 snapshots=0
+G g=28 seed=9311028 card=LOOT_216 p1=HERO_04 p2=HERO_08 result=p2 turns=18 decisions=76 fallbacks=0 snapshots=0
+G g=29 seed=9311029 card=LOOT_216 p1=HERO_04 p2=HERO_04 result=p1 turns=19 decisions=84 fallbacks=0 snapshots=0
+G g=30 seed=9311030 card=LOOT_216 p1=HERO_04 p2=HERO_09 result=p2 turns=20 decisions=84 fallbacks=0 snapshots=0
+G g=31 seed=9311031 card=LOOT_216 p1=HERO_04 p2=HERO_01 result=p2 turns=16 decisions=51 fallbacks=0 snapshots=0
+G g=32 seed=9311032 card=LOOT_217 p1=HERO_05 p2=HERO_06 result=p2 turns=16 decisions=63 fallbacks=0 snapshots=0
+G g=33 seed=9311033 card=LOOT_217 p1=HERO_05 p2=HERO_05 result=p2 turns=18 decisions=66 fallbacks=0 snapshots=0
+G g=34 seed=9311034 card=LOOT_217 p1=HERO_05 p2=HERO_03 result=p2 turns=18 decisions=74 fallbacks=0 snapshots=0
+G g=35 seed=9311035 card=LOOT_217 p1=HERO_05 p2=HERO_02 result=p1 turns=23 decisions=97 fallbacks=0 snapshots=0
+G g=36 seed=9311036 card=LOOT_357 p1=HERO_10 p2=HERO_07 result=p1 turns=11 decisions=39 fallbacks=0 snapshots=0
+G g=37 seed=9311037 card=LOOT_357 p1=HERO_11 p2=HERO_10 result=p1 turns=25 decisions=117 fallbacks=0 snapshots=0
+G g=38 seed=9311038 card=LOOT_357 p1=HERO_08 p2=HERO_11 result=p2 turns=18 decisions=68 fallbacks=0 snapshots=0
+G g=39 seed=9311039 card=LOOT_357 p1=HERO_04 p2=HERO_08 result=p1 turns=19 decisions=71 fallbacks=0 snapshots=0
+G g=40 seed=9311040 card=LOOT_380 p1=HERO_01 p2=HERO_04 result=p1 turns=23 decisions=105 fallbacks=0 snapshots=0
+G g=41 seed=9311041 card=LOOT_380 p1=HERO_01 p2=HERO_09 result=p2 turns=16 decisions=60 fallbacks=0 snapshots=0
+G g=42 seed=9311042 card=LOOT_380 p1=HERO_01 p2=HERO_01 result=p1 turns=17 decisions=76 fallbacks=0 snapshots=0
+G g=43 seed=9311043 card=LOOT_380 p1=HERO_01 p2=HERO_06 result=p1 turns=15 decisions=53 fallbacks=0 snapshots=0
+G g=44 seed=9311044 card=LOOT_420 p1=HERO_07 p2=HERO_05 result=p2 turns=16 decisions=53 fallbacks=0 snapshots=0
+G g=45 seed=9311045 card=LOOT_420 p1=HERO_07 p2=HERO_03 result=p2 turns=16 decisions=50 fallbacks=0 snapshots=0
+G g=46 seed=9311046 card=LOOT_420 p1=HERO_07 p2=HERO_02 result=p1 turns=19 decisions=67 fallbacks=0 snapshots=0
+G g=47 seed=9311047 card=LOOT_420 p1=HERO_07 p2=HERO_07 result=p2 turns=19 decisions=70 fallbacks=0 snapshots=0
+G g=48 seed=9311048 card=LOOT_511 p1=HERO_05 p2=HERO_10 result=p2 turns=20 decisions=83 fallbacks=0 snapshots=0
+G g=49 seed=9311049 card=LOOT_511 p1=HERO_05 p2=HERO_11 result=p2 turns=14 decisions=53 fallbacks=0 snapshots=0
+G g=50 seed=9311050 card=LOOT_511 p1=HERO_05 p2=HERO_08 result=p2 turns=22 decisions=83 fallbacks=0 snapshots=0
+G g=51 seed=9311051 card=LOOT_511 p1=HERO_05 p2=HERO_04 result=p1 turns=17 decisions=64 fallbacks=0 snapshots=0
+G g=52 seed=9311052 card=LOOT_516 p1=HERO_09 p2=HERO_09 result=p2 turns=28 decisions=117 fallbacks=0 snapshots=0
+G g=53 seed=9311053 card=LOOT_516 p1=HERO_01 p2=HERO_01 result=p1 turns=17 decisions=79 fallbacks=0 snapshots=0
+G g=54 seed=9311054 card=LOOT_516 p1=HERO_06 p2=HERO_06 result=p2 turns=26 decisions=110 fallbacks=0 snapshots=0
+G g=55 seed=9311055 card=LOOT_516 p1=HERO_05 p2=HERO_05 result=p2 turns=16 decisions=64 fallbacks=0 snapshots=0
+G g=56 seed=9311056 card=LOOT_541 p1=HERO_01 p2=HERO_03 result=p2 turns=18 decisions=94 fallbacks=0 snapshots=0
+G g=57 seed=9311057 card=LOOT_541 p1=HERO_06 p2=HERO_02 result=p1 turns=17 decisions=69 fallbacks=0 snapshots=0
+G g=58 seed=9311058 card=LOOT_541 p1=HERO_05 p2=HERO_07 result=p2 turns=18 decisions=74 fallbacks=0 snapshots=0
+G g=59 seed=9311059 card=LOOT_541 p1=HERO_03 p2=HERO_10 result=p1 turns=19 decisions=82 fallbacks=0 snapshots=0
+C card=LOOT_085 decks=4 drawn=4 played=2
+C card=LOOT_118 decks=4 drawn=4 played=5
+C card=LOOT_184 decks=4 drawn=4 played=2
+C card=LOOT_187 decks=4 drawn=4 played=1
+C card=LOOT_203 decks=4 drawn=4 played=4
+C card=LOOT_204 decks=4 drawn=4 played=5
+C card=LOOT_209 decks=4 drawn=4 played=1
+C card=LOOT_216 decks=4 drawn=4 played=0
+C card=LOOT_217 decks=4 drawn=4 played=3
+C card=LOOT_357 decks=4 drawn=4 played=1
+C card=LOOT_380 decks=4 drawn=4 played=3
+C card=LOOT_420 decks=4 drawn=4 played=1
+C card=LOOT_511 decks=4 drawn=4 played=3
+C card=LOOT_516 decks=4 drawn=4 played=4
+C card=LOOT_541 decks=4 drawn=4 played=0
+S set=LOOTAPALOOZA cards=15 unplayed=2 games=60 faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=8bf926d6e92cce5f2f7f1a65e793513577e49989da2e10ad33bd416460482244

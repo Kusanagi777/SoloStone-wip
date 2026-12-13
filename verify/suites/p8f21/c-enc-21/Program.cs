@@ -116,6 +116,18 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
+// The boss's AI aims its power at this target (its policy; the target is legal).
+bool AimsAt(Game g, ICharacter target) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Where(o => o.Target == target).Any(DungeonRunEncounters.BossWouldUse);
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -166,10 +178,10 @@ Guard("Alda", () =>
     Check("A4 a deck without minions: nothing is drawn", g3.Player2.HandZone.Count == 0 && g3.Player2.DeckZone.Count == spells);
     Round(g3);
     FillHand(g3.Player2);
-    Check("A5 with a full hand it is not offered", !Offered(g3));
+    Check("A5 with a full hand it is not offered (36393: REQ_HAND_NOT_FULL)", !Offered(g3));
     Round(g3);
     EmptyHand(g3.Player2); EmptyDeck(g3.Player2);
-    Check("A6 with an empty deck it is not offered", !Offered(g3));
+    Check("A6 with an empty deck it is still offered (36393: hand room only) and the boss's AI declines it", Declined(g3));
 });
 
 // ============================================================ B  Sandshaper Rhogi: Sand Shapin'
@@ -182,8 +194,9 @@ Guard("Rhogi", () =>
     var own = Board(g, boss, Raptor);
     var shrine = ShrineRules.Of(player).FirstOrDefault();
     var targets = PowerTargets(g);
-    Check("B1 Sand Shapin' costs (3); its targets are enemy minions only, never a run shrine or a friendly minion", C("ULDA_BOSS_42p").Cost == 3 && shrine != null
-        && targets.Contains(croc) && !targets.Contains(shrine) && !targets.Contains(own) && targets.Count == 1, string.Join(",", targets.Select(t => t.Card.Id)));
+    Check("B1 Sand Shapin' costs (3); its targets are enemy minions only (36393), the run shrine too, never a friendly minion; the boss's AI never aims it at the shrine (never copied)",
+        C("ULDA_BOSS_42p").Cost == 3 && shrine != null && targets.Contains(croc) && targets.Contains(shrine) && !targets.Contains(own) && targets.Count == 2
+        && AimsAt(g, croc) && !AimsAt(g, shrine), string.Join(",", targets.Select(t => t.Card.Id)));
     int deck = boss.DeckZone.Count;
     bool used = Power(g, croc);
     var copy = boss.DeckZone.FirstOrDefault(p => p.Card.Id == Croc);
@@ -206,7 +219,7 @@ Guard("Rhogi", () =>
     Check("B5 the boss's fair view counts its own deck (the public shuffle is known to it)", view.boss.DeckZone.Count == boss.DeckZone.Count);
     Round(g);
     while (!boss.DeckZone.IsFull) Entity.FromCard(boss, C(Yeti), zone: boss.DeckZone);
-    Check("B6 with a full deck it is not offered", !Offered(g));
+    Check("B6 with a full deck it is still offered (36393: no deck requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ C  Jolene Knottley: Spoil the Ending
@@ -217,7 +230,8 @@ Guard("Jolene", () =>
     EmptyHand(player);
     ToBoss(g);
     EmptyHand(boss);
-    Check("C1 Spoil the Ending costs (2); with the run player's hand empty it is not offered", C("ULDA_BOSS_43p").Cost == 2 && Clickable(g) && !Offered(g));
+    Check("C1 Spoil the Ending costs (2); with the run player's hand empty it is still offered (36393: no requirement) and the boss's AI declines it", C("ULDA_BOSS_43p").Cost == 2
+        && Clickable(g) && Declined(g));
     Round(g);
     EmptyHand(player);
     var fireball = ToHand(g, player, Fireball);
@@ -258,7 +272,7 @@ Guard("Jolene", () =>
         string.Join(",", costs.Distinct()));
     Round(g);
     FillHand(boss);
-    Check("C6 with the boss's hand full it is not offered", !Offered(g));
+    Check("C6 with the boss's hand full it is still offered and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ D  Belloc Brightblade: Reliquary's Relics
@@ -288,14 +302,14 @@ Guard("Wildtooth", () =>
 {
     var g = Fight("ulda_46_wildtooth");
     Controller boss = g.Player2, player = g.Player1;
-    Check("E1 Maw of the Desert costs (0) and is cast by rule: passive in the registry (never an option), started at match start; the card carries AI_MUST_PLAY",
-        C("ULDA_BOSS_46p").Cost == 0 && PassiveStarted(g, "ULDA_BOSS_46p") && C("ULDA_BOSS_46p")[(GameTag)367] == 1);
+    Check("E1 Maw of the Desert costs (0) and is cast by rule: a clickable power (never pressed by the boss's AI), started at match start; the card carries AI_MUST_PLAY",
+        C("ULDA_BOSS_46p").Cost == 0 && RuleCastStarted(g, "ULDA_BOSS_46p") && C("ULDA_BOSS_46p")[(GameTag)367] == 1);
     var wisp = Board(g, player, Wisp);
     var yeti = Board(g, player, Yeti);
     var own = Board(g, boss, Croc);
     EndTurn(g);
     Check("E2 at the start of the boss's turn the minion with the lowest Health (the run player's Wisp) is destroyed; the others stay",
-        wisp.Zone != player.BoardZone && yeti.Zone == player.BoardZone && own.Zone == boss.BoardZone && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && !Offered(g));
+        wisp.Zone != player.BoardZone && yeti.Zone == player.BoardZone && own.Zone == boss.BoardZone && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 1 && NoPress(g));
     Round(g);
     Check("E3 next turn it takes the boss's own River Crocolisk (3 Health) over the Yeti", own.Zone != boss.BoardZone && yeti.Zone == player.BoardZone && DungeonRunEncounters.AutoCasts(boss.Hero.HeroPower) == 2);
     ClearBoard(player); ClearBoard(boss);
@@ -327,7 +341,7 @@ Guard("Ilza", () =>
 {
     var g = Fight("ulda_48_ilza", bossDeck: Yeti, playerDeck: Croc);
     Controller boss = g.Player2, player = g.Player1;
-    Check("F1 Arena Expert costs (0) and is cast by rule: passive in the registry, started at match start", C("ULDA_BOSS_48p").Cost == 0 && PassiveStarted(g, "ULDA_BOSS_48p") && SameText("ULDA_BOSS_48p"));
+    Check("F1 Arena Expert costs (0) and is cast by rule: a clickable power (never pressed by the boss's AI), started at match start", C("ULDA_BOSS_48p").Cost == 0 && RuleCastStarted(g, "ULDA_BOSS_48p") && SameText("ULDA_BOSS_48p"));
     int bossDeck = boss.DeckZone.Count, playerDeck = player.DeckZone.Count;
     EndTurn(g);
     var yeti = boss.BoardZone.FirstOrDefault();
@@ -356,8 +370,8 @@ Guard("Jar", () =>
     ToBoss(g);
     var own = Board(g, boss, Croc);
     var targets = PowerTargets(g);
-    Check("G1 What's in the Jar? costs (2); any minion is a target, never a run shrine", C("ULDA_BOSS_47p").Cost == 2 && shrine != null && targets.Contains(yeti) && targets.Contains(own)
-        && !targets.Contains(shrine) && targets.Count == 2);
+    Check("G1 What's in the Jar? costs (2); any minion is a target (36393), the run shrine too; the boss's AI never aims it at the shrine (never copied)", C("ULDA_BOSS_47p").Cost == 2
+        && shrine != null && targets.Contains(yeti) && targets.Contains(own) && targets.Contains(shrine) && targets.Count == 3 && AimsAt(g, yeti) && !AimsAt(g, shrine));
     Hit(g, yeti, 2);
     Generic.AddEnchantmentBlock(g, C("ULDA_BOSS_57e"), player.Hero, yeti);
     bool used = Power(g, yeti);
@@ -367,7 +381,7 @@ Guard("Jar", () =>
         copy == null ? "none" : copy.AttackDamage + "/" + copy.Health);
     Round(g);
     FillBoard(g, boss);
-    Check("G3 with a full board it is not offered", !Offered(g));
+    Check("G3 with a full board it is still offered (36393: no slot requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ H  Lich Baz'hial: Lich's Phylactery, Broken Phylactery (the power swap)
@@ -380,8 +394,8 @@ Guard("Bazhial", () =>
     Controller boss = g.Player2, player = g.Player1;
     var phylactery = boss.Hero.HeroPower;
     ToBoss(g);
-    Check("H2 Lich's Phylactery costs (0), is clickable, is started (its death count runs) and restores 20 on the card; at full Health it is not offered",
-        C("ULDA_BOSS_52p1").Cost == 0 && Clickable(g) && phylactery[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery) == 20 && !Offered(g));
+    Check("H2 Lich's Phylactery costs (0), is clickable, is started (its death count runs) and restores 20 on the card; at full Health it is still offered (36393: no requirement) and the boss's AI declines it",
+        C("ULDA_BOSS_52p1").Cost == 0 && Clickable(g) && phylactery[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery) == 20 && Declined(g));
     for (int i = 0; i < 3; i++) Kill(g, Board(g, boss, Wisp));
     Kill(g, Board(g, player, Wisp));
     Check("H3 three friendly minions die (and one of the run player's): it now restores 17", DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery) == 17, DungeonRunEncounters.TombsC.PhylacteryHeal(phylactery).ToString());
@@ -517,7 +531,7 @@ Guard("Maru", () =>
     Check("L1 E.V.I.L. Conscription costs (1); each use adds a random scripted Lackey (only Lackeys of the pool, several kinds)", C("ULDA_BOSS_53p").Cost == 1 && pool.Count >= 4
         && pool.All(c => c.Implemented) && seen.Count >= 3 && seen.All(id => pool.Any(c => c.Id == id)), "pool " + pool.Count + ": " + string.Join(",", seen));
     FillHand(boss);
-    Check("L2 with a full hand it is not offered", !Offered(g));
+    Check("L2 with a full hand it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ M  Janak: Cavalry of E.V.I.L.
@@ -549,7 +563,7 @@ Guard("Murlocs", () =>
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
     var yeti = Board(g, boss, Yeti);
-    Check("N1 Fish Food costs (1); with no Murloc on either board it is not offered", C("ULDA_BOSS_55p").Cost == 1 && !Offered(g));
+    Check("N1 Fish Food costs (1); with no Murloc on either board it is still offered (36393: no requirement) and the boss's AI declines it", C("ULDA_BOSS_55p").Cost == 1 && Declined(g));
     var mine = Board(g, boss, "EX1_103");
     var theirs = Board(g, player, "EX1_507");
     Hit(g, mine, 1); Hit(g, theirs, 1); Hit(g, yeti, 3);
@@ -658,17 +672,18 @@ Guard("Rows", () =>
             && b.Pools.SequenceEqual(new[] { "enc-t" + r.tier }),
             b.Source.Kind + " flags " + string.Join(",", b.Flags) + " health " + plan.BossHealth + " tier " + b.Tier + " pools " + string.Join(",", b.Pools));
     }
-    string[] passives = { "ULDA_BOSS_45p", "ULDA_BOSS_46p", "ULDA_BOSS_48p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p" };
+    string[] passives = { "ULDA_BOSS_45p", "ULDA_BOSS_50p", "ULDA_BOSS_51p", "ULDA_BOSS_52p2", "ULDA_BOSS_56p" };
+    string[] ruleCast = { "ULDA_BOSS_46p", "ULDA_BOSS_48p" };
     string[] powers = rows.Select(r => r.n == "52" ? "ULDA_BOSS_52p1" : "ULDA_BOSS_" + r.n + "p").Concat(new[] { "ULDA_BOSS_52p2" }).ToArray();
     string[] enchantments = { "ULDA_BOSS_42e", "ULDA_BOSS_43e1", "ULDA_BOSS_47e", "ULDA_BOSS_54e", "ULDA_BOSS_56e", "ULDA_BOSS_57e" };
     var unscripted = powers.Concat(enchantments).Where(id => !C(id).Implemented || DungeonRunEncounters.Find(id)?.Family != "21").ToList();
     // The engine's card text of Lich's Phylactery carries its loader's " @spelldmg" marker after the client text.
     var retexted = powers.Concat(enchantments).Where(id => !SameText(id) && C(id).Text != factById[id].GetProperty("text").GetString() + " @spelldmg").ToList();
-    Check("S4 every power and enchantment of the family is scripted by family 21 and keeps the client's text (18 powers, 6 enchantments); Jythiros's power and the dummy are not scripted",
-        unscripted.Count == 0 && retexted.Count == 0 && powers.Length == 18 && !DungeonRunEncounters.IsScripted("ULDA_BOSS_58p") && !DungeonRunEncounters.IsScripted("ULDA_BOSS_42d")
-        && DungeonRunEncounters.All.Count(e => e.Family == "21") == 24, string.Join(",", unscripted.Concat(retexted)) + " | " + string.Join(" | ", retexted.Select(id => C(id).Text)));
-    Check("S5 the seven passive or rule-cast powers are the registry's passive ones (never an option), the eleven others clickable; each power's Cost is the client's",
-        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
+    Check("S4 every power and enchantment of the family is scripted by family 21 and keeps the client's text (18 powers, 6 enchantments, and the seven Heroic Tombs px powers 41px, 42px, 43px, 49px, 53px, 57px and 59px); Jythiros's power is scripted for the retail Tombs only (owner 2026-12-07 Q14; the combined mode still rejects him, S7), the dummy is not",
+        unscripted.Count == 0 && retexted.Count == 0 && powers.Length == 18 && DungeonRunEncounters.IsScripted("ULDA_BOSS_58p") && DungeonRunEncounters.Find("ULDA_BOSS_58p").Family == "21"
+        && !DungeonRunEncounters.IsScripted("ULDA_BOSS_42d") && DungeonRunEncounters.All.Count(e => e.Family == "21") == 24 + 7 + 1, string.Join(",", unscripted.Concat(retexted)) + " | " + string.Join(" | ", retexted.Select(id => C(id).Text)));
+    Check("S5 the five passive powers are the registry's passive ones (never an option), the thirteen others clickable, the two rule-cast ones among them (D-4); each power's Cost is the client's",
+        powers.All(p => DungeonRunEncounters.PassivePowers.Contains(p) == passives.Contains(p) && DungeonRunEncounters.Find(p).RuleCast == ruleCast.Contains(p) && DungeonRunEncounters.Find(p).Kind == (passives.Contains(p) ? EncounterCardKind.Passive : EncounterCardKind.Power)
             && C(p).Cost == FactCost(p)));
     var expectFamily = new Dictionary<string, string>
     {
@@ -697,7 +712,7 @@ Guard("Rows", () =>
     string Subs(string id) => string.Join(",", data.Boss(id).Source.Substitutions.Where(x => x.Listed != null).Select(x => x.Listed + ">" + (x.Used ?? "-") + ":" + x.Reason).Distinct().OrderBy(x => x, StringComparer.Ordinal));
     var replaced = rows.SelectMany(r => data.Boss(r.id).Source.Substitutions).Where(x => x.Listed != null && x.Reason != "over-size").ToList();
     Check("S8 the listed cards replaced are only cards the engine does not script (or Secret generators, or Gral, the Shark, whose deck pull no boss row admits), each with its named replacement",
-        replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !C(x.Listed).Implemented || x.Reason.StartsWith("admission:")))
+        replaced.All(x => x.Used != null && (x.Reason == "unscripted" && !SabberStoneCore.CardSets.Client.WaveGate.Implemented(C(x.Listed)) || x.Reason.StartsWith("admission:")))
         && Subs("ulda_43_jolene") == "ULD_160>DAL_614:unscripted,ULD_162>BRM_006:unscripted,ULD_163>CS2_065:unscripted"
         && Subs("ulda_47_jar") == "ULD_163>OG_241:unscripted,ULD_184>EX1_029:unscripted,ULD_703>FP1_007:unscripted" && Subs("ulda_52_bazhial") == "",
         Subs("ulda_43_jolene") + " | " + Subs("ulda_47_jar"));
@@ -709,8 +724,8 @@ Guard("Rows", () =>
     Check("S10 the tier pools: three rows in enc-t1, eight in enc-t2, three in enc-t3, three in enc-t4", rows.Count(r => r.tier == "1") == 3 && rows.Count(r => r.tier == "2") == 8
         && rows.Count(r => r.tier == "3") == 3 && rows.Count(r => r.tier == "4") == 3);
     DungeonRunData Changed(Action<DungeonRunData> change) { var d = Load(); change(d); return d; }
-    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_59_dire_bat").Power = "ULDA_BOSS_59px"), null);
-    Check("S11 the validator refuses a row whose power is not scripted (the Heroic Food Chain ULDA_BOSS_59px)", badPower.Count > 0, string.Join(" | ", badPower.Take(2)));
+    var badPower = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_59_dire_bat").Power = "BOTA_BOSS_20p4"), null);
+    Check("S11 the validator refuses a row whose power is not scripted (the Puzzle Lab's BOTA_BOSS_20p4 Death Ray, which no script defines; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)", badPower.Any(e => e.Contains("not scripted")), string.Join(" | ", badPower.Take(2)));
     var noForm = DungeonRunValidator.Validate(Changed(d => d.Boss("ulda_52_bazhial").Forms.Clear()), null);
     Check("S12 the validator refuses Baz'hial's row without its form (flag forms and the forms go together)", noForm.Count > 0, string.Join(" | ", noForm.Take(2)));
 });

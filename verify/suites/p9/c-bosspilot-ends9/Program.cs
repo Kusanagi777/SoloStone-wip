@@ -20,7 +20,8 @@ using SabberStoneCore.Tasks.PlayerTasks;
 // checks that a lost fight changes nothing, so it can neither restage a restarted floor nor take an escape tavern.
 //   PART=escape   ULDA_111 Hearthstone held: a combat fight, a major and a Plague Lord; the run player casts it from its turn
 //                 ESCAPE_TURN on (default 7; before that it is left out of the bot's options) and the run takes the escape tavern
-//   PART=refuse   Hearthstone held on the acts-v4h Heist finale and the acts-v4t Tekahn finale: never playable, the fight as usual
+//   PART=refuse   Hearthstone held on the acts-v4h Heist finale and the acts-v4t Tekahn finale: playable (36393: no play
+//                 requirement); the run player casts it the first time it is offered, the cast escapes nothing, the fight as usual
 //   PART=rewind   GILA_911 Rewind held, the run hero 18 Health down at the start of each game (the harness's handicap, so it dies):
 //                 a death restarts the floor once under a fresh seed, and the restarted game decides it
 //   PART=toki     Infinite Toki with GILA_BOSS_48t in his deck (a data copy: the stage-3 gate has not put it back) and Rewind held:
@@ -225,6 +226,7 @@ foreach (var c in cases)
                     var hearth = options.OfType<PlayCardTask>().FirstOrDefault(t => t.Source?.Card.Id == hearthShell);
                     hearthSeen |= hearth != null;
                     if (hearth != null && part == "escape" && game.Turn >= escapeTurn) { castHearth = true; Act(hearth, "player"); continue; }
+                    if (hearth != null && part == "refuse" && !castHearth) { castHearth = true; Act(hearth, "player"); continue; }
                     // The bot never sees Hearthstone (it would score the escape as a win and cast it at once: lane-x.md section 6).
                     var pool = options.Where(t => !(t is PlayCardTask p && p.Source?.Card.Id == hearthShell)).ToList();
                     var heroCard = pool.FirstOrDefault(t => t is PlayCardTask play && play.Source is Hero);
@@ -238,7 +240,7 @@ foreach (var c in cases)
             var end = DungeonRunSetup.Harvest(game);
             // A game stopped by its cap ends on turn cap + 1 (the loop's own bound) having played cap turns: it counts as cap.
             floorTurns += Math.Min(end.Turns, plan.TurnCap);
-            if (part == "refuse") Check(!hearthSeen, "Hearthstone was playable on a finale", problems);
+            if (part == "refuse") Check(hearthSeen && castHearth && !end.Escaped, "Hearthstone on a finale: offered " + hearthSeen + ", cast " + castHearth + ", escaped " + end.Escaped, problems);
             if (part == "escape") Check(castHearth == end.Escaped, "Hearthstone cast " + castHearth + ", escaped " + end.Escaped, problems);
             if (part == "tekahn" || boss.Forms.Count > 0)
             {

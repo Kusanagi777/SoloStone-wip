@@ -20,8 +20,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		// ---------------------------------------------------------------- MonsterHuntShawToki
 		// The Witchwood Monster Hunt heroes Houndmaster Shaw and Toki, Time-Tinker (phase 6, family F4): Shaw's power GILA_400p
 		// Dog Whistle with its Bloodhound (GILA_400t), and the hero treasures of both. Toki plays the Mage basic power as a
-		// stand-in for Temporal Loop (GILA_900p), whose turn restart step 9 rejects for good (NativeMatch has no client history
-		// re-sync); Rewind (GILA_911), a game restart, is scripted by step 9 (DungeonRunDeferrals.cs, EncounterRules.S9.cs).
+		// stand-in for Temporal Loop (GILA_900p), a turn restart only the retail Monster Hunt gives her (DungeonRunEncounters.F01.cs,
+		// Model/TurnLoop/Game.TurnLoop.cs); Rewind (GILA_911), a game restart, is scripted by step 9 (DungeonRunDeferrals.cs, EncounterRules.S9.cs).
 		// Every id is keyed and shelled by its own client id, so the run deck, the treasure picker and the match show the real
 		// card; every name and text is the client's own, word for word (facts/violet-hold-2026-09.json). The treasures are the
 		// run player's cards (DungeonRunAdmission); none enters a boss deck. Every random choice uses the game RNG; every piece
@@ -195,7 +195,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			foreach (var cls in EnhanceAMaticClasses)
 			{
-				var pool = RandomCardTask.GetCardList(s, CardType.SPELL, cls).Where(card => card.Implemented && card.Type == CardType.SPELL && !card.IsQuest).ToList();
+				var pool = RandomCardTask.GetCardList(s, CardType.SPELL, cls).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.SPELL && !card.IsUngeneratedQuest).ToList();
 				if (pool.Count == 0) continue;
 				Generic.AddHandPhase.Invoke(c, Entity.FromCard(c, pool[g.Random.Next(pool.Count)]));
 				g.OnRandomHappened(true);
@@ -243,8 +243,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 
 		/// <summary>
 		/// GILA_910 Puzzle Box: every minion in play (the owner's board first, then the opponent's, left to right) becomes a
-		/// random scripted minion of the generation pool that costs (3) more than its card (as Evolve, OG_027); a minion with no
-		/// such minion stays. Each side's new minions pass that side's generation rules.
+		/// random scripted minion of the generation pool that costs (3) more than its card (as Evolve, OG_027), by retail's rule for
+		/// an evolve effect (Actions.CostTransformRules): capped at 10 for a minion of 10 or less, a minion of 11 or more keeps its
+		/// Cost, and a Cost with no minion rerolls at the nearest Cost that has one. Each side's new minions pass that side's
+		/// generation rules.
 		/// </summary>
 		private static void PuzzleBox(Game g, Controller c, IEntity s)
 		{
@@ -256,10 +258,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				var side = minion.Controller;
 				if (!pools.TryGetValue(side, out var pool))
 					using (g.GenerateFor(side))
-						pools[side] = pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => card.Implemented && card.Type == CardType.MINION).ToList();
-				int cost = minion.Card.Cost + PuzzleBoxCostDelta;
+						pools[side] = pool = RandomCardTask.GetCardList(s, CardType.MINION).Where(card => SabberStoneCore.CardSets.Client.WaveGate.Implemented(card) && card.Type == CardType.MINION).ToList();
+				int cost = CostTransformRules.ResolveCost(minion.Card.Cost, PuzzleBoxCostDelta, n => pool.Any(card => card.Cost == n));
+				if (cost < 0) continue;
 				var options = pool.Where(card => card.Cost == cost).ToList();
-				if (options.Count == 0) continue;
 				Generic.ChangeEntityBlock(c, minion, options[g.Random.Next(options.Count)], true);
 			}
 			g.OnRandomHappened(true);
@@ -325,7 +327,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Treasure("GILA_415", "Lunar Signet", "<b>Passive</b>\nAfter you play a minion, trigger its <b>Deathrattle</b> effect.",
 				effect: "fx_GILA_415", ownShell: true);
 
-			// ---------------- Toki, Time-Tinker: her treasures (her power is the Mage basic power, a stand-in)
+			// ---------------- Toki, Time-Tinker: her treasures (her power is the Mage basic power, a stand-in; the retail Monster
+			// Hunt's Toki has Temporal Loop, DungeonRunEncounters.F01.cs)
 			Effect("fx_GILA_913", "GILA_913e", "Double Time Player Enchant", null,
 				() => new Power { Trigger = Trig(TriggerType.AFTER_CAST, new CustomTask((g, c, s, t, stack) => DoubleTime(g, c, s, t))) });
 
@@ -333,8 +336,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => ChaosTheory(g, c)) }));
 			Active("GILA_903", "Enhance-a-matic", "Add a random spell from each class to your_hand.", 1,
 				() => Def(new Power { PowerTask = new CustomTask((g, c, s, t, stack) => EnhanceAMatic(g, c, s)) }));
+			// 36393 lists REQ_MINIMUM_TOTAL_MINIONS 1 (a minion on either board), not an enemy minion, whatever the text says: the
+			// data governs, so it is playable with only friendly minions and then destroys nothing.
 			Active("GILA_904", "Stroke of Midnight", "<b>Echo</b>\nDestroy a random enemy minion.", 2,
-				() => new CardDef(new Dictionary<PlayReq, int> { [PlayReq.REQ_MINIMUM_ENEMY_MINIONS] = 1 }, new Power
+				() => new CardDef(new Dictionary<PlayReq, int> { [PlayReq.REQ_MINIMUM_TOTAL_MINIONS] = 1 }, new Power
 				{
 					PowerTask = ComplexTask.Create(new IncludeTask(EntityType.OP_MINIONS), new RandomTask(1, EntityType.STACK), new DestroyTask(EntityType.STACK)),
 				}));

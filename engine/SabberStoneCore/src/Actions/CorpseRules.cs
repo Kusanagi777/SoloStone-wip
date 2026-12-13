@@ -10,6 +10,8 @@ namespace SabberStoneCore.Actions
     {
         // Pinned RLK_008t/RLK_061t restriction; the client supplies no trustworthy enum name.
         private const GameTag NoCorpse = (GameTag)2217;
+        /// <summary>Hero tag PLAYER_DEATHRATTLE: entity id of the card the client shows beside the hero's Deathrattle skull.</summary>
+        internal const GameTag PlayerDeathrattle = (GameTag)4398;
         public static int Available(Controller controller) =>
             Math.Max(0, checked(controller[GameTag.CORPSES] - controller[GameTag.CORPSES_SPENT_THIS_GAME]));
 
@@ -21,7 +23,11 @@ namespace SabberStoneCore.Actions
             if (controller.BoardZone.Any(m => m.Card.Id == "CORE_EDR_003" && !m.IsSilenced && !m.Untouchable && !m.ToBeDestroyed))
                 amount = checked(amount * 2);
             controller[GameTag.CORPSES] = checked(controller[GameTag.CORPSES] + amount);
+            AfterGain?.Invoke(controller, amount);
         }
+
+        /// <summary>Cards wave 6 (batch L4): the hook of the Spinel Spellstones (Corpses gained).</summary>
+        internal static Action<Controller, int> AfterGain;
 
         public static bool TrySpend(Controller controller, int amount,IEntity source=null)
         {
@@ -31,6 +37,7 @@ namespace SabberStoneCore.Actions
             controller[GameTag.CORPSES_SPENT_THIS_GAME] = checked(controller[GameTag.CORPSES_SPENT_THIS_GAME] + amount);
             controller.Game.Facts.CorpsesSpent(controller,amount,source);
             QuestRules.CorpsesSpent(controller, amount);
+            Wave9Rules.CorpsesSpent(controller, amount);
             return true;
         }
 
@@ -39,6 +46,16 @@ namespace SabberStoneCore.Actions
             if (limit < 0) throw new ArgumentOutOfRangeException(nameof(limit));
             int amount = Math.Min(Available(controller), limit);
             return TrySpend(controller, amount) ? amount : 0;
+        }
+
+        /// <summary>The skull follows the player-level grant, so a replacement hero takes it over from the old one.</summary>
+        internal static void CarryPlayerDeathrattle(Hero oldHero, Hero newHero)
+        {
+            if (oldHero == null || oldHero == newHero) return;
+            int linked = oldHero[PlayerDeathrattle];
+            if (linked == 0) return;
+            oldHero[PlayerDeathrattle] = 0;
+            newHero[PlayerDeathrattle] = linked;
         }
 
         internal static void ResurrectHeroes(Model.Game game)
@@ -50,6 +67,7 @@ namespace SabberStoneCore.Actions
                 var grant = owner.AppliedEnchantments?.FirstOrDefault(e => e.Card.Id == "TIME_618e");
                 if (grant == null) continue;
                 grant.Remove();
+                owner.Hero[PlayerDeathrattle] = 0;
                 int paid = SpendUpTo(owner, 20);
                 if (paid == 0) continue;
                 owner.Hero.ToBeDestroyed = false;

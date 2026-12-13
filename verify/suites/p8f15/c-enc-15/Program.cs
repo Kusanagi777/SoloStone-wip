@@ -109,6 +109,16 @@ bool Play(Game g, IPlayable card, ICharacter target = null) { Mana(g.CurrentPlay
 bool Cast(Game g, string id, ICharacter target = null) => Play(g, ToHand(g, g.CurrentPlayer, id), target);
 void EndTurn(Game g) => g.Process(EndTurnTask.Any(g.CurrentPlayer));
 bool Offered(Game g) => g.CurrentPlayer.Options().Any(o => o is HeroPowerTask);
+// Legal (retail allows the press) and declined by the encounter boss's AI policy (DungeonRunEncounters.BossWouldUse).
+bool Declined(Game g) => Offered(g) && DungeonRunEncounters.IsEncounterBoss(g.CurrentPlayer)
+    && !g.CurrentPlayer.Options().Where(o => o is HeroPowerTask).Any(DungeonRunEncounters.BossWouldUse);
+// D-4 (retail play requirements): a power the encounter boss uses by rule (DungeonRunEncounters.AutoCast) is a clickable power for
+// every holder, not a passive one, started at match start; the boss's AI never presses it (its policy declines every press).
+bool RuleCastStarted(Game g, string power) => g.Player2.Hero.HeroPower.Card.Id == power && !g.Player2.Hero.HeroPower.IsPassiveHeroPower
+    && g.Player2.Hero.HeroPower[EncounterRules.PowerActive] == 1 && DungeonRunEncounters.Find(power)?.RuleCast == true
+    && DungeonRunEncounters.Find(power).Kind == EncounterCardKind.Power && !DungeonRunCardsGen.PassiveHeroPowers.Contains(power);
+// The boss's AI presses no hero power now: none is offered, or the power's policy declines each press.
+bool NoPress(Game g) => !g.CurrentPlayer.Options().Any(o => o is HeroPowerTask && DungeonRunEncounters.BossWouldUse(o));
 List<ICharacter> PowerTargets(Game g) => g.CurrentPlayer.Options().OfType<HeroPowerTask>().Select(o => o.Target).Where(t => t != null).ToList();
 bool Power(Game g, ICharacter target = null) => Offered(g) && g.Process(HeroPowerTask.Any(g.CurrentPlayer, target));
 void ToBoss(Game g) { if (g.CurrentPlayer == g.Player1) EndTurn(g); Mana(g.Player2); }
@@ -147,9 +157,9 @@ Guard("Wendy", () =>
     var bossDeck = boss.DeckZone.ToArray();
     foreach (var p in bossDeck) boss.SetasideZone.Add(boss.DeckZone.Remove(p));
     EndTurn(g);
-    bool passive = IsPassive(boss, "DALA_BOSS_16p");
-    Check("A1 Equivalent Exchange costs (1) and is cast by rule (a passive power, never offered): at the start of the boss's turn, after her draw (an empty deck: no card), with both hands holding one card, the two change sides",
-        Cost("DALA_BOSS_16p") == 1 && passive && !Offered(g) && Casts(boss) == 1 && boss.UsedMana == 1 && boss.HandZone.Count == 1 && player.HandZone.Count == 1
+    bool passive = RuleCastStarted(g, "DALA_BOSS_16p");
+    Check("A1 Equivalent Exchange costs (1) and is cast by rule (a clickable power its AI never presses): at the start of the boss's turn, after her draw (an empty deck: no card), with both hands holding one card, the two change sides",
+        Cost("DALA_BOSS_16p") == 1 && passive && NoPress(g) && Casts(boss) == 1 && boss.UsedMana == 1 && boss.HandZone.Count == 1 && player.HandZone.Count == 1
         && fireball.Controller == boss && fireball.Zone == boss.HandZone && moonfire.Controller == player && moonfire.Zone == player.HandZone,
         "casts " + Casts(boss) + " used " + boss.UsedMana + " hands " + boss.HandZone.Count + "/" + player.HandZone.Count + " fireball " + fireball.Zone?.Type + "/" + fireball.Controller.PlayerId);
     var transfers = g.HistoryFacts.Records.OfType<CardTransferredFact>().Where(f => f.EntityId == fireball.Id || f.EntityId == moonfire.Id).ToList();
@@ -223,8 +233,8 @@ Guard("Disidra", () =>
     Mana(boss);
     EndTurn(g);
     var totem = boss.BoardZone.LastOrDefault();
-    Check("C2 Totemic Summons costs (2) and is cast by rule at the start of the boss's turn: one random Totem is summoned", Cost("DALA_BOSS_18p") == 2 && IsPassive(boss, "DALA_BOSS_18p")
-        && !Offered(g) && Casts(boss) == 1 && boss.UsedMana == 2 && boss.BoardZone.Count == 1 && totem != null && totem.Card.IsRace(Race.TOTEM), totem?.Card.Id);
+    Check("C2 Totemic Summons costs (2) and is cast by rule at the start of the boss's turn: one random Totem is summoned", Cost("DALA_BOSS_18p") == 2 && RuleCastStarted(g, "DALA_BOSS_18p")
+        && NoPress(g) && Casts(boss) == 1 && boss.UsedMana == 2 && boss.BoardZone.Count == 1 && totem != null && totem.Card.IsRace(Race.TOTEM), totem?.Card.Id);
     var kinds = new HashSet<string>();
     for (int i = 0; i < 12; i++) { EmptyBoard(boss); Mana(boss); EndTurn(g); Mana(boss); EndTurn(g); kinds.UnionWith(boss.BoardZone.Select(m => m.Card.Id)); }
     Check("C3 twelve more casts: always a Totem of the pool, of several kinds", kinds.Count >= 4 && kinds.All(id => pool.Any(c => c.Id == id)), string.Join(",", kinds));
@@ -287,13 +297,13 @@ Guard("BaeChao", () =>
     var g = Fight("dala_22_bae_chao");
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("F1 Shhh! costs (3) and is not offered while no minion is on a board", Cost("DALA_BOSS_22p") == 3 && !Offered(g));
+    Check("F1 Shhh! costs (3); with no minion on a board it is still offered (36393: no requirement) and the boss's AI declines it", Cost("DALA_BOSS_22p") == 3 && Declined(g));
     var theirs = Board(g, player, Shieldbearer); var mine = Board(g, boss, Shieldbearer);
     Check("F2 it silences every minion of both boards", Power(g) && theirs.IsSilenced && mine.IsSilenced && !theirs.HasTaunt && !mine.HasTaunt && boss.UsedMana == 3);
     Round(g);
     EmptyBoard(boss); EmptyBoard(player);
     var permanent = Board(g, boss, "DALA_833t");
-    Check("F3 a permanent (an untouchable Cart) is not a minion it can pick: alone on the boards it is not offered", permanent.Untouchable && !Offered(g));
+    Check("F3 a permanent (an untouchable Cart) is not a minion it can pick: alone on the boards the boss's AI declines the power", permanent.Untouchable && Declined(g));
 });
 
 // ============================================================ G  Sharky McFin: Sharkbite
@@ -304,7 +314,7 @@ Guard("Sharky", () =>
     var yeti = Board(g, player, Yeti);
     ToBoss(g);
     var croc = Board(g, boss, Croc);
-    Check("G1 Sharkbite costs (2) and is not offered while no minion is damaged", Cost("DALA_BOSS_23p") == 2 && !Offered(g));
+    Check("G1 Sharkbite costs (2); with no minion damaged it is still offered (36393: no requirement) and the boss's AI declines it", Cost("DALA_BOSS_23p") == 2 && Declined(g));
     yeti.Damage = 1;
     Check("G2 it destroys the one damaged minion; the undamaged ones stay", Power(g) && yeti.IsDead && croc.Zone == boss.BoardZone && boss.UsedMana == 2);
     Round(g);
@@ -328,8 +338,10 @@ Guard("Sharky", () =>
     var form = ShrineRules.Of(gs.Player1).FirstOrDefault();
     Check("G4 a damaged run shrine picked goes dormant (as from any destroy effect): its dormant form holds its place", bit && ShrineRules.IsCorpse(shrine) && form != null && form.IsDormant
         && form.Controller == gs.Player1, form?.Card.Id);
+    Round(gs);
     form.Damage = 1;
-    Check("G5 a dormant shrine form is never a damaged minion it can pick: with only the (damaged) dormant form on the boards it is not offered", form.Damage == 1 && !Offered(gs));
+    Check("G5 a dormant shrine form is never a damaged minion it can pick: with only the (damaged) dormant form on the boards the boss's AI declines the power", form.IsDormant
+        && form.Damage == 1 && Declined(gs));
 });
 
 // ============================================================ H  Ranger Ar'ha: Ar'ha's Call
@@ -338,7 +350,7 @@ Guard("Arha", () =>
     var g = Fight("dala_24_arha", bossDeck: Yeti);
     Controller boss = g.Player2, player = g.Player1;
     ToBoss(g);
-    Check("H1 Ar'ha's Call costs (2); it attaches its player enchantment to the boss and is not offered while one waits", Cost("DALA_BOSS_24p") == 2 && Power(g)
+    Check("H1 Ar'ha's Call costs (2); it attaches its player enchantment to the boss (once a turn)", Cost("DALA_BOSS_24p") == 2 && Power(g)
         && boss.AppliedEnchantments.Count(e => e.Card.Id == DungeonRunEncounters.ArhasCall) == 1 && BattlecryRules.Additional(boss) == 1 && !Offered(g) && boss.UsedMana == 2);
     Cast(g, Yeti);
     Check("H2 a minion without a Battlecry leaves it waiting", BattlecryRules.Additional(boss) == 1);
@@ -441,7 +453,7 @@ Guard("Rasil", () =>
     Check("K2 with 0 to 5 Mana left the minion always costs exactly that much", costs.SetEquals(new[] { 0, 1, 2, 3, 4, 5 }), string.Join(",", costs));
     Round(g);
     while (!boss.BoardZone.IsFull) Board(g, boss, Wisp);
-    Check("K3 with a full board it is not offered", !Offered(g));
+    Check("K3 with a full board it is still offered (36393: no requirement) and the boss's AI declines it", Declined(g));
 });
 
 // ============================================================ L  Xur'ios: Scroll Savvy
@@ -628,13 +640,14 @@ Guard("Rows", () =>
         var b = data.Boss(r.id);
         var plan = RowPlan(r.id);
         string hero = "DALA_BOSS_" + r.n + "h", power = "DALA_BOSS_" + r.n + "p";
+        // Equivalent Exchange and Totemic Summons: the row flag passive marks a power the boss uses by rule (D-4: a clickable power).
         bool passive = passives.Contains(r.n);
         Check("P3 " + r.id + ": a Dalaran Heist row of tier " + r.tier + " (wiki level " + r.level + "; the hero prints " + r.printed + " Health) whose plan is the row's (hero, "
             + (passive ? "passive" : "clickable") + " power, a 30-card " + r.kind + " deck, the act curve's Health), flags [" + string.Join(",", r.flags) + "]",
             b.Provenance == "DALA" && b.Name == r.name && b.Tier == r.tier && b.HeroCard == hero && b.Power == power && b.Source.Kind == r.kind && b.Flags.OrderBy(f => f).SequenceEqual(r.flags.OrderBy(f => f))
             && plan.EncounterId == r.id && plan.EncounterDeck && plan.BossHero.Id == hero && plan.BossHeroPowerId == power && plan.BossDeck.Count == 30 && data.BossDecks[b.Deck].Count == 30
             && !b.FixedHealth && b.Health == null && plan.BossHealth == 30 && C(hero).Type == CardType.HERO && C(hero).Health == r.printed && C(power).Type == CardType.HERO_POWER
-            && DungeonRunEncounters.PassivePowers.Contains(power) == passive && C(hero).Name == r.name
+            && (DungeonRunEncounters.PassivePowers.Contains(power) || DungeonRunEncounters.Find(power).RuleCast) == passive && C(hero).Name == r.name
             && data.Schedules.Member(b, DungeonRunEncounterData.PoolOf(b.Tier)) && b.Source.Url.StartsWith("https://hearthstone.wiki.gg/wiki/") && !b.BossGeneratedSecrets
             && b.Forms.Count == (r.n == "30" ? 1 : 0),
             b.Source.Kind + " health " + plan.BossHealth + " flags " + string.Join(",", b.Flags) + " tier " + b.Tier);

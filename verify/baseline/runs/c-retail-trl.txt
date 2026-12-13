@@ -1,0 +1,96 @@
+NOTE trl-v1.json: 9 classes, 27 shrines, 8 rounds, 90 buckets, 63 pool entries, 27 sources, 289 source references
+PASS RT1.1 identity: TRL, AdventureDbId 432, mode 5, AdventureData 1168, boss card back 153
+PASS RT1.2 nine classes in the client's sort order, each Rikkar TRLA_209h_<Class> with its guest hero (GUEST_HERO 15-23), no class starter  (DRUID:TRLA_209h_Druid:16:0,HUNTER:TRLA_209h_Hunter:17:0,MAGE:TRLA_209h_Mage:15:0,PALADIN:TRLA_209h_Paladin:18:0,PRIEST:TRLA_209h_Priest:19:0,ROGUE:TRLA_209h_Rogue:20:0,SHAMAN:TRLA_209h_Shaman:22:0,WARLOCK:TRLA_209h_Warlock:23:0,WARRIOR:TRLA_209h_Warrior:21:0)
+PASS RT1.3 every class's power and upgraded power are loot-v1.json's (owner Q7) and its TAG_CLASS too  (DRUID:CS2_017/AT_132_DRUID,HUNTER:DS1h_292/AT_132_HUNTER,MAGE:CS2_034/AT_132_MAGE,PALADIN:CS2_101/AT_132_PALADIN,PRIEST:CS1h_001/AT_132_PRIEST,ROGUE:CS2_083b/AT_132_ROGUE,SHAMAN:CS2_049/AT_132_SHAMAN,WARLOCK:CS2_056/AT_132_WARLOCK,WARRIOR:CS2_102/AT_132_WARRIOR)
+PASS RT1.4 27 shrines, 3 per class, one per tier, with research section 1's ids and names
+PASS RT1.5 every shrine's starter is its client DECK row (2041-2069), 10 cards in the row's order
+PASS RT1.6 the Druid starters hold EX1_154 / EX1_160 as the client rows do; no starter holds a CORE_ id
+PASS RT1.7 nine champions, one per class (research section 1)
+PASS RT1.8 eight rounds, each drawing from the nine champions; uniform, no repeats (Q2)
+PASS RT1.9 Rikkar 20 Health, +5 per win (55 for round 8); boss Health per round 10 x round
+PASS RT1.10 boss mana bonus 0 in rounds 1-6, 1 in round 7, 2 in round 8 (Q7)
+PASS RT1.11 boss shrine tiers low, low, med, med, med, high, high, high; deck rules low-draw x2, med-draw, med-no-round5, med, high x3 (Q3)  (low/low-draw,low/low-draw,med/med-draw,med/med-no-round5,med/med,high/high,high/high,high/high)
+PASS RT1.12 picks exactly (2,treasure,companions) (4,treasure,companions) (6,passive,shrineUpgrades); offers of 3 distinct, owned not excluded (Q6)
+PASS RT1.13 54 companions, card entries, 6 per class with one class each (research section 4)
+PASS RT1.14 nine shrine upgrades TRLA_801-809, the shared data's table, for every class
+PASS RT1.15 90 buckets, 10 per class; Shaman without Jade Lotus TRLA_Shaman_11 and Mechanized TRLA_Shaman_13; every title a TRLA_<Class>_NN card  (DRUID:10,HUNTER:10,MAGE:10,PALADIN:10,PRIEST:10,ROGUE:10,SHAMAN:10,WARLOCK:10,WARRIOR:10)
+PASS RT1.16 loot (Q5): 3 distinct buckets of 3 cards, duplicates allowed, synergy 1 + 1 per shared card, no neutral buckets, no round scaling
+PASS RT1.17 tie retry (Q1); client entry gate, no Coin, unbuildable runs trashed (Q7)
+PASS RT1.18 rewards: a crown per (shrine) class, the Rumble Runner card back 153 for a won run, nothing owed (Q7)
+PASS RT1.19 shrine offer (Q4): 3 shrines of distinct classes; after a loss the played, a random and the lost-to shrine
+PASS RT1.20 no boss decks, drops, encounter rules, restarts or final challenge; nine champion decks and boss-only lifts (RT2)
+PASS RT1.21 every source reference resolves; every source is a URL, a client row or an owner ruling of 2026-12-05 (the lifts': 2026-12-04's restored boss decks)
+PASS RT1.22 provisional entries equal the open questions (3: loot.weighting, championDecks.draw, tie.deal)  (loot.weighting | championDecks.draw | tie.deal)
+PASS RT1.23 Validate with clientKnows = _ => true reports no error (Task 3 wrote the champion decks and their lifts)
+PASS RT1.24 a shrine with tier "top" gives an error naming it  (shrine TRLA_116: tier top is not low, med or high | class DRUID: 0 shrines of tier low, not 1)
+PASS RT1.25 a champion naming trl_299_none gives an error naming it  (champion MAGE: trl_299_none is not a TRL encounter | champion MAGE: trl_299_none is not an encounter of any round | champion MAGE: trl_299_none has no championDecks entry | champion deck trl_207_malacrass: not a champion)
+PASS RT1.26 a round of a shrine adventure without a deck rule gives an error  (round 3: deck rule (none) is not a champion deck rule)
+PASS RT1.27 a shrine offer of 4 gives an error  (shrine offer: 4 options, not 3 | shrine offer: afterLoss has 3 entries, not 4)
+PASS RT1.28 LOOT and GIL data validate as before (no error) and carry none of the new keys
+PASS RT2.1 every champion has a championDecks entry with its boss page as source
+PASS RT2.2 med lists 30; without the challenge-5-only cards 28 (Voone, Zul'jin) or 29; high lists 30 (Zul'jin 31)  (trl_200_voone:30/28/30,trl_201_zentimo:30/29/30,trl_202_hooktusk:30/29/30,trl_203_thekal:30/29/30,trl_204_zuljin:30/28/31,trl_205_loti:30/29/30,trl_206_jeklik:30/29/30,trl_207_malacrass:30/29/30,trl_208_talanji:30/29/30)
+PASS RT2.3 low pools (each card once): Voone 17, Zentimo 17, Hooktusk 16, Thekal 18, Zul'jin 20, Loti 17, Jeklik 23, Malacrass 19, Talanji 18  (trl_200_voone:17,trl_201_zentimo:17,trl_202_hooktusk:16,trl_203_thekal:18,trl_204_zuljin:20,trl_205_loti:17,trl_206_jeklik:23,trl_207_malacrass:19,trl_208_talanji:18)
+PASS RT2.4 Q3's round rules: sizes 10 / 13 (Hooktusk 15); challenge-5-only cards as research section 2; Jeklik's round 3 without UNG_829; round 3 17 (Voone, Zul'jin 16); Voone and Malacrass singles
+PASS RT2.5 every list is its variant deck with the substitutions undone (the wiki-only cards restored, every project filler dropped)
+PASS RT2.6 research section 2's restored cards: Voone AT_067 + TRL_532 (low), Zentimo TRL_345 (low, high) + ICC_851, Malacrass TRL_532, Hooktusk TRL_409, Zul'jin BOT_402 x2, Talanji TRLA_148
+PASS RT2.7 every card of every list is implemented and admitted for a boss or lifted (462 distinct)
+PASS RT2.8 the lifts are the 29 teammates, TRLA_148, ICC_851, TRL_409 and BOT_402, boss scope, owner 2026-12-04; none unused (each in a list and refused without it)  (unused )
+PASS RT2.9 E2: AT_067, TRL_532, TRL_345, EX1_154 and EX1_160 are implemented engine cards
+PASS RT2.10 Validate returns no error
+PASS RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's
+PASS RT3.1 rounds 1-2 (seeds 1-200): 10 and 13 cards (Hooktusk 15), all from the low pool
+PASS RT3.2 rounds 1-2: no non-Legendary over 2 copies, no Legendary over 1
+PASS RT3.3 round 3: 17 cards (Voone, Zul'jin 16) from the med list, no challenge-5-only card, none over its listed count
+PASS RT3.4 round 3: Jeklik never holds Lakkari Sacrifice (UNG_829); Voone and Malacrass hold no duplicate
+PASS RT3.5 round 4: the med list without its challenge-5-only cards (28 Voone, Zul'jin; 29 the others)
+PASS RT3.6 round 5: the full med list (30)
+PASS RT3.7 rounds 6-8: the high list in list order (30, Zul'jin 31), every round
+PASS RT3.8 the same seed and round give the same deck
+PASS RT3.9 over seeds 1-200 every low-pool card of each champion appears in round 1 or 2
+PASS RT3.10 the draw follows the seed: round 3 decks differ across seeds
+PASS RT3.11 every LOOT and GIL round's boss deck is BossDeckOf's (no deck rule there)
+PASS RT4.1 NewShrineRun for each of the 27 shrines: its class, Rikkar TRLA_209h_<Class>, the class's power, the shrine's starter in order, the shrine
+PASS RT4.2 eight distinct champions, never the shrine class's own (27 shrines x seeds 1-200)
+PASS RT4.3 every champion of the other eight classes is drawn in round 1 for some seed and in round 8 for some seed (Q2: no constraint on the final boss)
+PASS RT4.4 Rikkar's Health 20, 25 ... 55 for wins 0-7  (20,25,30,35,40,45,50,55)
+PASS RT4.5 the boss's Health 10 x round  (10,20,30,40,50,60,70,80)
+PASS RT4.6 the boss's Mana bonus 1 in round 7, 2 in round 8, else 0  (0,0,0,0,0,0,1,2)
+PASS RT4.7 the boss's shrine is its class's low shrine in rounds 1-2, med in 3-5, high in 6-8
+PASS RT4.8 plans of every shrine and round: the player's and the boss's shrines, no Coin, Rikkar's and the boss's Health, the boss's Mana, deck = BossDeckFor
+PASS RT4.9 a run holding Everlasting Devotion TRLA_804: two shrine copies, TRLA_804 only in PlayerShrineUpgrades
+PASS RT4.10 a run holding Pact with the Loa TRLA_805: it is in PlayerShrineUpgrades, PlayerTreasures empty, one shrine
+PASS RT4.11 a shrine run's store round trip keeps the shrine, wins, deck and passives (same XML); a LOOT and a GIL run's XML has no Shrine or TieIndex
+PASS RT4.12 Unplayable: a shrine run builds; one without a shrine or with an unknown shrine does not (each names why)  (- | it has no shrine | its shrine TRLA_999 is not a scripted shrine of TRL)
+PASS RT5.1 after wins 1-7 a loot pick of three bundles opens; after win 8 the run is won with none
+PASS RT5.2 three distinct buckets of the run class, never a Shaman empty bucket, three of the bucket's cards each; duplicates occur (Q5)
+PASS RT5.3 the bundle weight is the Dungeon Run's synergy reading: 1 + the bucket's distinct cards already in the deck (Open O3)  (TRLA_Shaman_01=4,TRLA_Shaman_02=2,TRLA_Shaman_03=1,TRLA_Shaman_04=1,TRLA_Shaman_05=1,TRLA_Shaman_06=1,TRLA_Shaman_07=2,TRLA_Shaman_08=4,TRLA_Shaman_09=1,TRLA_Shaman_12=3)
+PASS RT5.4 after wins 2 and 4 three distinct companions of the run class (9 classes x seeds 1-50)
+PASS RT5.5 a companion taken after round 2 is offered again after round 4 for some seed (1-200)
+PASS RT5.6 taking it twice puts two copies in the deck  (TRLA_124 seed 1)
+PASS RT5.7 after win 6 three distinct of TRLA_801-809; each of the nine offered for some seed  ( seen 9)
+PASS RT5.8 picking the passive adds it to Passives (not the deck), and the plan routes it to PlayerShrineUpgrades  (TRLA_804)
+PASS RT5.9 no treasure or passive offer after wins 1, 3, 5 and 7
+PASS RT5.10 a tie leaves wins, Health, boss, boss deck, boss shrine and the run deck as they were, back at pre-match; no crown or count, the run goes on
+PASS RT5.11 a tie in round 3, then a restart (store round trip): the plan's boss deck card for card, the boss shrine and Health as before the tie
+PASS RT5.12 ten ties in a row are all retries of the same fight
+PASS RT5.12b a retried tie is dealt from a fresh match seed each time (Open O5, provisional reading: tie.deal reshuffle)  (315678094,2019102772,1682343826,35829734,1391860312,212792575,1290952836,721717377,136197920,1267038249,732527591)
+PASS RT5.12c a won round after ties clears the tie count (the next round's seed is its own)
+PASS RT5.13 a concede and a loss end the run with LostTo the boss, no crown
+PASS RT6.1 the first offer: three shrines of three classes; over seeds 1-500 each of the 27 is offered  ( seen 27)
+PASS RT6.2 lost in round 4 to Hooktusk (Rogue) with Bonds of Balance (Druid): [TRLA_116, a third class's shrine, Treasure from Below TRLA_186]  (TRLA_116,TRLA_129,TRLA_186)
+PASS RT6.3 lost in round 7: the lost-to shrine is the high one (Pirate's Mark TRLA_187)  (TRLA_116,TRLA_163,TRLA_187)
+PASS RT6.4 after a loss the third shrine's class differs from both (seeds 1-200, every round), and each other class occurs  ( thirds 8)
+PASS RT6.5 after a won run: three random shrines of three classes, not the loss shape (the played shrine is in few of 50 offers)  (7/50)
+PASS RT6.6 a store round trip keeps the offer and the pick; a trashed run leaves no offer and EnsureShrineOffer draws a random one; starting a run clears the offer  (TRL mode 5: the stored PRIEST run at round 1 no longer builds and was deleted (its shrine TRLA_999 is not a scripted shrine of TRL))
+PASS RT6.7 a won run gives its shrine class one crown, RunWins 1 and 8 boss wins; the totals add up
+PASS RT6.8 a lost run grants nothing; the first won run grants card back 153 once; a second won run nothing; nothing owed
+PASS RT6.10 a LOOT run end and EnsureShrineOffer leave a LOOT record without a shrine offer (its XML unchanged)
+PASS RT7.1 no run (TRL map §B.1): SHRINE_OPTIONS holds the offer's three shrine dbIds in offer order, PLAYER_CHOSEN_SHRINE 0, no run subkey  (TRLA_109,TRLA_116,TRLA_108)
+PASS RT7.2 after a pick PLAYER_CHOSEN_SHRINE is index + 1 (2), the offer unchanged; with no offer stored no shrine subkey is written (never an empty offer, TRL map §B.2)
+PASS RT7.3 an active round-3 run (TRL map §D): Rikkar by class (DECK_CLASS and PLAYER_SELECTED_HERO_CLASS Hunter), the class's power, HERO_HEALTH 30, NEXT_BOSS_HEALTH 30, the next champion in all 8 slots, two defeated, the deck then the shrine, the companion offer and three bundles; no shrine offer subkey; HERO_CARD_DB_ID unwritten  (deck True phase Picks)
+PASS RT7.3b a held shrine passive is listed after the shrine card (deck, shrine, passives); HERO_HEALTH 50, NEXT_BOSS_HEALTH 70  (TRLA_803)
+PASS RT7.4 an ended lost run (TRL map §D.4): IS_RUN_ACTIVE 0, BOSS_LOST_TO Hooktusk, the run end unseen; the next offer [played, third class, lost-to] with PLAYER_CHOSEN_SHRINE 0  (TRLA_116,TRLA_129,TRLA_186)
+PASS RT7.5 PlayWithoutRun (TRL map §C.3): LOOT and GIL 'client' (their class tray / adventurer picker); TRL with no pick 'ignore', with a pick 'start'
+PASS RT7.6 EntrySubscene for TRL (TRL map §A.4): the playmat (DUNGEON_CRAWL) with and without a run, never ADVENTURER_PICKER although its classes have guest heroes
+PASS RT7.7 the client's shrine pick write: PLAYER_CHOSEN_SHRINE [3] is (shrine, 2) and is kept; [0] is no pick; LOOT keys (no run and active) carry no shrine subkey
+RESULT 94 passed, 0 failed

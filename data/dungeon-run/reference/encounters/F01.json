@@ -1253,7 +1253,7 @@
    "adaptations": [
     {
      "kind": "power",
-     "note": "The wiki marks Dampen Magic (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power, and it is not offered while Counterspell is already in play (one Secret of a name) or the Secret zone is full."
+     "note": "The wiki marks Dampen Magic (2) as auto-cast. Here the boss's AI chooses when to pay for it like any hero power. It is legal as retail has it (HearthstoneJSON 36393: no play requirement), also while Counterspell is already in play (one Secret of a name) or the Secret zone is full, where it puts nothing; the boss's AI does not press it then."
     }
    ]
   },

@@ -473,6 +473,10 @@ namespace SabberStoneCore.CardSets
 							var target = (ICharacter)plist[1];
 							if (target.Card.Untouchable)
 								return null;
+							// Retail: Dred attacks only if the played minion "is still a minion and has not received lethal
+							// damage" (CombatRules.CanFight, for Dred too).
+							if (!CombatRules.CanFight(source) || !CombatRules.CanFight(target))
+								return null;
 							EventMetaData temp = source.Game.CurrentEventData;
 							Generic.AttackBlock.Invoke(source.Controller, source, target, true, false);
 							source.Game.CurrentEventData = temp;
@@ -1553,14 +1557,14 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_061", new CardDef(new Power
 			{
-				// TODO: possible performance hit
+				// Each card played from another class (Neutral cards are of no class).
 				Aura = new AdaptiveCostEffect(p =>
 				{
 					List<PlayHistoryEntry> history = p.Controller.PlayHistory;
 					CardClass heroClass = p.Controller.HeroClass;
 					int count = 0;
 					for (int i = 0; i < history.Count; i++)
-						if (history[i].SourceCard.Class != heroClass)
+						if (CardClassRules.FromAnotherClass(history[i].SourceCard, heroClass))
 							count++;
 					return count;
 				})

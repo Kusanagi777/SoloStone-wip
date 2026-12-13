@@ -6,6 +6,9 @@
 # verify/fixtures/p8f25/pre-closeout-1..8.xml and replay.txt of THIS checkout. The engine is built in the export unless its
 # engine/ equals this checkout's (then this checkout's verify/.out/engine-out is copied). Run it through the harness lock.
 # Deterministic: a second run writes the same bytes.
+# REPLAY_ONLY=1 BASE=<commit> keeps the saves in verify/fixtures/p8f25 and re-records replay.txt alone on that commit's tree.
+# replay.txt was re-recorded so on the 0.4.0 tree (owner, 2026-12-05): saves made before the merge's 37.0 card data replay
+# differently from how they did before it, so the replay is pinned on the current engine; the saves are the pre-close-out ones.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; V="$(cd "$HERE/../../.." && pwd)"; REPO="$(dirname "$V")"
 BASE=${BASE:-68e7163}

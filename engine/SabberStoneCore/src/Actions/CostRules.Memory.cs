@@ -40,7 +40,7 @@ namespace SabberStoneCore.Actions
         {
             switch (source.Card.Id)
             {
-                case "NEW1_030": case "CORE_NEW1_030": case "OG_317": case "CORE_OG_317":
+                case "NEW1_030": case "CORE_NEW1_030": case "VAN_NEW1_030": case "OG_317": case "CORE_OG_317":
                 case "DRG_026": case "CORE_DRG_026": case "CS3_036": case "CORE_CS3_036": case "CATA_190h":
                     return source.Controller.AppliedEnchantments?.Where(e => e.Card.Id == "CATA_497e")
                         .Sum(e => e[GameTag.TAG_SCRIPT_DATA_NUM_1]) ?? 0;
