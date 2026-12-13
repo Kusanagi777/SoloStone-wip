@@ -38,6 +38,7 @@ internal static class NativeDungeonRunEditor
         internal DungeonRunEditor.EditorCards Cards;
         internal SabberStoneCore.Model.OfflinePoolPolicy Policy;
         internal Func<string, string> CardReason;           // DungeonRunBuild.CardReason, memoized for the session
+        internal DungeonRunUniverse Universe;               // the next run's card universe (DungeonRunRuntime.BuildUniverse; null: legacy)
         internal int Size;
         internal long TempId;
         internal IReadOnlyList<string> Heroes;              // A2: header hero candidates (client ids), in order
@@ -354,11 +355,13 @@ internal static class NativeDungeonRunEditor
         }
         var policy = SabberStoneCore.Model.OfflinePoolPolicy.Load();
         var classSet = row.ClassSet;
+        // The session asks one ruleset's universe throughout (combined Wild run design D2): the one the next run starts with.
+        var universe = DungeonRunRuntime.BuildUniverse;
         var memo = new Dictionary<string, string>(StringComparer.Ordinal);
         Func<string, string> cardReason = card =>
         {
-            if (card == null) return DungeonRunBuild.CardReason(card, classSet, policy);
-            if (!memo.TryGetValue(card, out string reason)) memo[card] = reason = DungeonRunBuild.CardReason(card, classSet, policy);
+            if (card == null) return DungeonRunBuild.CardReason(card, classSet, policy, universe);
+            if (!memo.TryGetValue(card, out string reason)) memo[card] = reason = DungeonRunBuild.CardReason(card, classSet, policy, universe);
             return reason;
         };
         if (cards.Collisions.Count > 0) Log("begin: client ids shared by several engine ids (the lowest maps): " + string.Join(",", cards.Collisions));
@@ -368,7 +371,7 @@ internal static class NativeDungeonRunEditor
             // A2: a Death Knight re-open carries its runes on the header and the template, whatever the header hero is.
             SeedRunes = seed != null && row.ClassSet.Contains("DEATHKNIGHT") ? NativeDeckRunes.Order("HERO_11", seed) : null,
             Classes = classes,
-            Cards = cards, Policy = policy, CardReason = cardReason, Size = size, TempId = id.Value, Heroes = heroes,
+            Cards = cards, Policy = policy, CardReason = cardReason, Universe = universe, Size = size, TempId = id.Value, Heroes = heroes,
             ClassHero = classHero, Stage = DungeonRunEditor.Stage.Creating, StageSince = Now,
         };
     }
@@ -636,7 +639,7 @@ internal static class NativeDungeonRunEditor
             if (s.Stage != DungeonRunEditor.Stage.Editing) return false;
             var edited = CollectionManager.Get().GetEditedDeck();
             List<string> slots = edited.GetCardsWithCardID();
-            var reasons = DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason);
+            var reasons = DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
             if (reasons.Count > 0)
             {
                 Log("done refused " + s.TempId + ": " + string.Join("; ", reasons));
@@ -754,7 +757,7 @@ internal static class NativeDungeonRunEditor
             string key = string.Join(",", slots.OrderBy(id => id, StringComparer.Ordinal));
             if (s.ValidKey != key)
             {
-                var reasons = DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason);
+                var reasons = DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
                 s.ValidText = NativeDungeonRunText.EditorDoneRefusal(reasons, id => CardName(s, id));
                 s.ValidKey = key;
             }
@@ -869,7 +872,7 @@ internal static class NativeDungeonRunEditor
     // E2 + E4 for one add to the deck: (null, null) when the run's rules allow it, else the code and its worded refusal.
     private static (string Code, string Text) AddCheck(EditorSession s, CollectionDeck deck, string clientId, EntityDef card)
     {
-        var (code, engineId) = DungeonRunEditor.AddCode(s.Cards, deck.GetCardsWithCardID(), clientId, s.Row, s.Size, s.Policy, s.CardReason);
+        var (code, engineId) = DungeonRunEditor.AddCode(s.Cards, deck.GetCardsWithCardID(), clientId, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
         return code == null ? (null, null) : (code, NativeDungeonRunText.BuildAddRefusal(AddName(s, engineId ?? clientId, card), code));
     }
 

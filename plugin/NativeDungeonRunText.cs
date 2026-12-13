@@ -235,6 +235,10 @@ internal static class NativeDungeonRunText
     internal static string PageLine(int page, int pages) => pages > 1 ? "Page " + (page + 1) + " of " + pages : null;
 
     internal static string ConfirmLine(string hero) => "Start a run as " + hero + "?";
+    // The Wild ruleset's marker (combined Wild run design D2), appended to the start page's confirm line and the summary's seed
+    // line of a Wild run; a legacy run shows neither line changed.
+    internal const string WildMarker = "Wild: every card legal";
+    internal static string ConfirmLine(string hero, bool wild) => wild ? ConfirmLine(hero) + Dot + WildMarker : ConfirmLine(hero);
 
     internal static string BundleLine(string theme, IEnumerable<string> cards) => theme + ": " + string.Join(", ", cards);
 
@@ -253,6 +257,7 @@ internal static class NativeDungeonRunText
         "No card draft after floor " + floor + ": nothing is left on offer for your class, or your deck is full.";
     internal static string LastBossLine(string boss) => "Last boss: " + boss;
     internal static string SeedLine(string seed) => "Seed: " + seed;
+    internal static string SeedLine(string seed, bool wild) => wild ? SeedLine(seed) + Dot + WildMarker : SeedLine(seed);
     internal static string TreasureNamesLine(IEnumerable<string> names)
     {
         var list = (names ?? Enumerable.Empty<string>()).ToList();

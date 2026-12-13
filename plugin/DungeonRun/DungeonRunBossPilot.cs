@@ -61,7 +61,10 @@ internal sealed class DungeonRunBossPilot
         var profile = new NpcProfile(ProfilePrefix + boss.Id, 1, boss.Name, deckId, null, 0, personality,
             NpcCatalog.All[0].Budget, deckPlan.Id);
         var classes = runClasses ?? (plan.PlayerHero == null ? null : new[] { plan.PlayerHero.Class.ToString() });
-        var prior = data == null || classes == null || legacyDeck ? null : DungeonRunAdmission.SecretPrior(data, classes, plan.PlayerGeneratedSecrets);
+        // A Wild-ruleset run (plan.CombinedPools) can hold any Secret of the combined universe: no closed pool would hold the
+        // truth, so the boss keeps the open class pool.
+        var prior = data == null || classes == null || legacyDeck || plan.CombinedPools ? null
+            : DungeonRunAdmission.SecretPrior(data, classes, plan.PlayerGeneratedSecrets);
         return new DungeonRunBossPilot { Deck = deck, Profile = profile, Plan = deckPlan, SecretPrior = prior };
     }
 

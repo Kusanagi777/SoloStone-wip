@@ -333,7 +333,8 @@ internal static class DungeonRunDeck
     /// <summary>
     /// Why a card id may not be added to (or replace a card of) this run's deck, or null: the drafted-card predicate
     /// (DungeonRunValidator.PoolCardFailures: client, scripting, meta, deck size, sideboards, seat order, admission for the
-    /// player deck, and the run's class set unless <paramref name="classWaived"/>), plus the run's generation exclusions.
+    /// player deck, and the run's class set unless <paramref name="classWaived"/>), plus the run's generation exclusions. A
+    /// Wild-ruleset run asks its universe (DungeonRun.UniverseFor) instead of the wave-card, scripting and meta checks.
     /// Returns the error code (<see cref="ErrUnknownId"/>, <see cref="ErrClass"/>, <see cref="ErrInadmissible"/>:code). A card a
     /// wave added (AddedCards) is <see cref="ErrInadmissible"/>:<see cref="DungeonRunValidator.WaveCardCode"/>, whatever else holds.
     /// </summary>
@@ -341,14 +342,14 @@ internal static class DungeonRunDeck
     {
         message = null;
         if (BaseCard(id) == null) { message = (id ?? "(none)") + " is not a card"; return ErrUnknownId; }
-        var failure = DungeonRunValidator.PoolCardFailures(id, "tavern", run.RunClasses(state), classWaived, Policy, run.Data.ClientKnows, state.IsCatalogRun)
-            .FirstOrDefault();
+        var failure = DungeonRunValidator.PoolCardFailures(id, "tavern", run.RunClasses(state), classWaived, Policy, run.Data.ClientKnows, state.IsCatalogRun,
+            run.UniverseFor(state)).FirstOrDefault();
         if (failure.Code != null)
         {
             message = failure.Message ?? id + " is not a card";
             return failure.Code == "missing" ? ErrUnknownId : failure.Code == "class" ? ErrClass : ErrInadmissible + ":" + failure.Code;
         }
-        if (GeneratedRejects(state.IsCatalogRun).Contains(id)) { message = id + " is never generated in a run match"; return ErrInadmissible + ":generated"; }
+        if (GeneratedRejects(state.IsCatalogRun, state.Ruleset == DungeonRunRuleset.Wild).Contains(id)) { message = id + " is never generated in a run match"; return ErrInadmissible + ":generated"; }
         return null;
     }
 
@@ -360,7 +361,7 @@ internal static class DungeonRunDeck
     {
         var card = Find(state, uid);
         if (card == null) return "no card " + uid + " in the run deck";
-        var failure = DungeonRunValidator.PoolCardFailures(card.Id, "copy", run.LootClasses(state), false, null, null, state.IsCatalogRun)
+        var failure = DungeonRunValidator.PoolCardFailures(card.Id, "copy", run.LootClasses(state), false, null, null, state.IsCatalogRun, run.UniverseFor(state))
             .FirstOrDefault(f => f.Code == "class");
         return failure.Code == null ? null : card.Id + " cannot be copied: " + failure.Message;
     }
@@ -377,13 +378,13 @@ internal static class DungeonRunDeck
 
     private static OfflinePoolPolicy policy;
     private static OfflinePoolPolicy Policy => policy ?? (policy = OfflinePoolPolicy.Load());
-    private static readonly Dictionary<bool, HashSet<string>> generatedRejects = new Dictionary<bool, HashSet<string>>();
-    private static HashSet<string> GeneratedRejects(bool catalogRun)
+    private static readonly Dictionary<(bool, bool), HashSet<string>> generatedRejects = new Dictionary<(bool, bool), HashSet<string>>();
+    private static HashSet<string> GeneratedRejects(bool catalogRun, bool combined)
     {
         lock (generatedRejects)
         {
-            if (!generatedRejects.TryGetValue(catalogRun, out var set))
-                generatedRejects[catalogRun] = set = new HashSet<string>(DungeonRunAdmission.GeneratedRejects(catalogRun), StringComparer.Ordinal);
+            if (!generatedRejects.TryGetValue((catalogRun, combined), out var set))
+                generatedRejects[(catalogRun, combined)] = set = new HashSet<string>(DungeonRunAdmission.GeneratedRejects(catalogRun, combined), StringComparer.Ordinal);
             return set;
         }
     }

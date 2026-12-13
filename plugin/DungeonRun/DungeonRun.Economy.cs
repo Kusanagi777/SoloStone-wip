@@ -114,10 +114,10 @@ internal sealed partial class DungeonRun
 
     /// <summary>
     /// Whether <paramref name="scope"/> names the run natively: one of its classes, its starter deck or its power. A built run
-    /// (<see cref="DungeonRunState.BuiltDeck"/>, Build Deck) holds every deck of its row, so a scope naming any of them matches.
+    /// (<see cref="DungeonRunState.BuiltDeck"/>, Build Deck) holds every deck of its row (of its ruleset), so a scope naming any of them matches.
     /// </summary>
     internal static bool ScopeMatchesRun(DungeonRunScope scope, DungeonRunClass cls, DungeonRunState state) =>
-        scope.Matches(cls.ClassSet, state.StarterDeck, state.Power) || state.BuiltDeck && cls.Decks.Any(scope.Decks.Contains);
+        scope.Matches(cls.ClassSet, state.StarterDeck, state.Power) || state.BuiltDeck && cls.DecksFor(state.Ruleset).Any(scope.Decks.Contains);
 
     /// <summary>
     /// D6: the treasure offer of a stamp-4 run (OpenTreasureDraft's candidates, already filtered and in ordinal order). Slot 1 a

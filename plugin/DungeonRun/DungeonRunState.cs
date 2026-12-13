@@ -335,6 +335,13 @@ public sealed class DungeonRunState
     /// </summary>
     [XmlAttribute] public bool BuiltDeck;
     public bool ShouldSerializeBuiltDeck() => BuiltDeck;
+    /// <summary>
+    /// The rules the run's cards follow (combined Wild run design D2, still save version 6): Wild draws from the combined universe
+    /// (DungeonRunUniverse) and its matches from the Combined pool; Legacy is every earlier run, byte for byte. Stamped by NewRun
+    /// and never changed. Omitted when Legacy, so a file without the attribute (every run before it) reads as Legacy.
+    /// </summary>
+    [XmlAttribute] public DungeonRunRuleset Ruleset;
+    public bool ShouldSerializeRuleset() => Ruleset != DungeonRunRuleset.Legacy;
     /// <summary>The run's class (an engine CardClass name, "MAGE"); set on every version-2 run.</summary>
     [XmlAttribute] public string Class;
     /// <summary>The starter deck the run began with (pool "starterDecks" id).</summary>
@@ -526,6 +533,9 @@ public sealed class DungeonRunArchiveEntry
     /// <summary>Build Deck: the run's starter was built (DungeonRunState.BuiltDeck); omitted when false.</summary>
     [XmlAttribute] public bool BuiltDeck;
     public bool ShouldSerializeBuiltDeck() => BuiltDeck;
+    /// <summary>The run's ruleset (DungeonRunState.Ruleset); omitted when Legacy.</summary>
+    [XmlAttribute] public DungeonRunRuleset Ruleset;
+    public bool ShouldSerializeRuleset() => Ruleset != DungeonRunRuleset.Legacy;
     [XmlAttribute] public int FloorReached;
     [XmlAttribute] public bool Won;
     [XmlAttribute] public string LastBoss;

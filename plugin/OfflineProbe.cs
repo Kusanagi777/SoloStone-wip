@@ -242,6 +242,9 @@ public sealed class OfflineProbe : BaseUnityPlugin
             "Native idle 'thinking' voice lines are off by default: SoloStone is play-at-your-own-pace. Enable to restore native behaviour.");
         RetailAdventureRuntime.UnlockEverything = Config.Bind("Adventures", "UnlockEverything", false,
             "Off by default: the retail solo adventures (Solo Adventures from the Modes button) open by the client's own rules. On opens every one of them at once; it grants no reward and changes no progress. Read at start-up and on each visit.");
+        var dungeonRunRuleset = Config.Bind("DungeonRun", "Ruleset", "wild",
+            "Which cards a new Dungeon Run may use. wild (the default): every card of every set the engine plays, Standard or Wild, and random effects in its fights draw from the same cards. legacy: the run's own card pool, as before. Any other value is wild. Read when a run starts; a run in progress keeps the ruleset it began with.");
+        DungeonRunRuntime.RulesetSetting = () => dungeonRunRuleset.Value;
 #if !SOLOSTONE_RELEASE
         ForceBoardId = Config.Bind("Gameplay", "ForceBoardId", 0,
             "0 = the player's board (shop Themes > Boards); any other BOARD id forces that board (verification aid; ignores the allowlist and ownership, must exist in the client's BOARD table). Re-read at each match start when this file changed.");

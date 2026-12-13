@@ -178,31 +178,32 @@ internal static class DungeonRunEditor
     /// A candidate gets <see cref="DungeonRunBuild.AddReason"/>'s code. Any other card: "size" on a full deck, else the card's own
     /// <see cref="DungeonRunBuild.CardReason"/> code and id ("class AT_064", the engine id being the client id), else "owned &lt;id&gt;"
     /// (legal but no copy owned); an id the engine does not know is "unavailable &lt;id&gt;" with a null engine id.
-    /// <paramref name="cardReason"/> null computes <see cref="DungeonRunBuild.CardReason"/> per call.
+    /// <paramref name="cardReason"/> null computes <see cref="DungeonRunBuild.CardReason"/> per call, in the run universe
+    /// <paramref name="universe"/> (null: the legacy pool).
     /// </summary>
     internal static (string Code, string EngineId) AddCode(EditorCards cards, IReadOnlyList<string> clientSlots, string clientId, DungeonRunClass row,
-        int size, OfflinePoolPolicy policy, Func<string, string> cardReason)
+        int size, OfflinePoolPolicy policy, Func<string, string> cardReason, DungeonRunUniverse universe = null)
     {
         string engine = cards.Engine(clientId);
         if (engine != null)
         {
             var list = cards.EngineList(clientSlots, out _);
-            return (DungeonRunBuild.AddReason(list, engine, row.ClassSet, size, cards.Owned, cards.Group, policy, cardReason), engine);
+            return (DungeonRunBuild.AddReason(list, engine, row.ClassSet, size, cards.Owned, cards.Group, policy, cardReason, universe), engine);
         }
         if (clientSlots != null && clientSlots.Count >= size) return ("size", null);
         bool known;
         try { known = clientId != null && SabberStoneCore.Model.Cards.FromId(clientId) != null; } catch (Exception) { known = false; }
         if (!known) return ("unavailable " + clientId, null);
-        string reason = cardReason != null ? cardReason(clientId) : DungeonRunBuild.CardReason(clientId, row.ClassSet, policy);
+        string reason = cardReason != null ? cardReason(clientId) : DungeonRunBuild.CardReason(clientId, row.ClassSet, policy, universe);
         return (reason != null ? reason + " " + clientId : "owned " + clientId, clientId);
     }
 
     /// <summary>E2/I: every reason the editor's deck is not ready: <see cref="DungeonRunBuild.DeckReasons"/> over the mapped slots, plus "unavailable &lt;id&gt;" per unmapped slot.</summary>
     internal static IReadOnlyList<string> DoneReasons(EditorCards cards, IReadOnlyList<string> clientSlots, DungeonRunClass row, int size,
-        OfflinePoolPolicy policy, Func<string, string> cardReason)
+        OfflinePoolPolicy policy, Func<string, string> cardReason, DungeonRunUniverse universe = null)
     {
         var list = cards.EngineList(clientSlots, out var unmapped);
-        var reasons = DungeonRunBuild.DeckReasons(list, row.ClassSet, size, cards.Owned, cards.Group, policy, cardReason).ToList();
+        var reasons = DungeonRunBuild.DeckReasons(list, row.ClassSet, size, cards.Owned, cards.Group, policy, cardReason, universe).ToList();
         reasons.AddRange(unmapped.Select(id => "unavailable " + id));
         return reasons;
     }

@@ -1086,17 +1086,24 @@ internal static partial class DungeonRunAdmission
 
     // The Generated scope over the whole card pool, computed once: every card generation could yield, classified like a
     // listed card, so a detected card with no rule (unclassified) or a family default is blocked too, never only table ids.
-    private static readonly Lazy<(string[] All, string[] Boss)> GeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(false));
-    private static readonly Lazy<(string[] All, string[] Boss)> CatalogGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(true));
+    private static readonly Lazy<(string[] All, string[] Boss)> GeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(false, false));
+    private static readonly Lazy<(string[] All, string[] Boss)> CatalogGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(true, false));
+    // A Wild-ruleset run's (combined Wild run design D7): its matches draw from the Combined pool, which holds wave cards.
+    private static readonly Lazy<(string[] All, string[] Boss)> CombinedGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(false, true));
+    private static readonly Lazy<(string[] All, string[] Boss)> CombinedCatalogGeneratedLists = new Lazy<(string[] All, string[] Boss)>(() => BuildGeneratedLists(true, true));
 
-    private static (string[] All, string[] Boss) BuildGeneratedLists(bool catalogRun)
+    private static Lazy<(string[] All, string[] Boss)> GeneratedListsFor(bool catalogRun, bool combined) =>
+        combined ? (catalogRun ? CombinedCatalogGeneratedLists : CombinedGeneratedLists) : catalogRun ? CatalogGeneratedLists : GeneratedLists;
+
+    private static (string[] All, string[] Boss) BuildGeneratedLists(bool catalogRun, bool combined)
     {
         var all = new SortedSet<string>(StringComparer.Ordinal);
         var boss = new SortedSet<string>(StringComparer.Ordinal);
-        // A card or support row a wave added (AddedCards.WaveOf) is in no pool a run generates from (the frozen legacy lists, the pinned Demon Hunter and
+        // A card or support row a wave added (AddedCards.WaveOf) is in no pool a legacy run generates from (the frozen legacy lists, the pinned Demon Hunter and
         // Death Knight lists): it needs no verdict, and the run's exclusion lists stay what they were before the wave. A card the
-        // wave gate holds (WaveGate: a frozen list holds it, as the stub it was) keeps its verdict from before its wave.
-        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0
+        // wave gate holds (WaveGate: a frozen list holds it, as the stub it was) keeps its verdict from before its wave. A
+        // Wild-ruleset run's Combined match pool holds wave cards, so every card gets its verdict there.
+        var ids = new SortedSet<string>(Cards.All.Where(c => c?.Id != null && (combined || SabberStoneCore.CardSets.Client.AddedCards.WaveOf(c.Id) == 0
             || SabberStoneCore.CardSets.Client.WaveGate.Holds(c.Id)))
             .Select(c => c.Id), StringComparer.Ordinal);
         ids.UnionWith(ById.Keys);
@@ -1208,15 +1215,15 @@ internal static partial class DungeonRunAdmission
     /// <summary>
     /// Cards generation never yields in a run match, whoever generates (RunMatchPlan.ExcludedGenerated): every card of the
     /// engine's pool that <see cref="Classify"/> rejects in the Generated scope and does not admit for the run player.
-    /// Ordinal order.
+    /// Ordinal order. <paramref name="combined"/>: a Wild-ruleset run, whose Combined match pool also holds the wave cards.
     /// </summary>
-    internal static IReadOnlyList<string> GeneratedRejects(bool catalogRun = false) => (catalogRun ? CatalogGeneratedLists : GeneratedLists).Value.All;
+    internal static IReadOnlyList<string> GeneratedRejects(bool catalogRun = false, bool combined = false) => GeneratedListsFor(catalogRun, combined).Value.All;
 
     /// <summary>
     /// Cards generation never yields when the boss generates, in addition to <see cref="GeneratedRejects"/>
     /// (RunMatchPlan.ExcludedGeneratedBoss): rejected in the Generated scope but admitted for the run player. Ordinal order.
     /// </summary>
-    internal static IReadOnlyList<string> GeneratedRejectsBoss(bool catalogRun = false) => (catalogRun ? CatalogGeneratedLists : GeneratedLists).Value.Boss;
+    internal static IReadOnlyList<string> GeneratedRejectsBoss(bool catalogRun = false, bool combined = false) => GeneratedListsFor(catalogRun, combined).Value.Boss;
 
     /// <summary>
     /// Every card id a version-2 run of <paramref name="classId"/> can put in the player's deck, one entry per copy: the

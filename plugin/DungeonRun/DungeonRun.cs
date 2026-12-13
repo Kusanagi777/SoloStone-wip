@@ -78,9 +78,21 @@ internal sealed partial class DungeonRun
         return new[] { cls }.Concat(Data.HeroRows.Where(h => h.ClassSet.Count > 0 && h.ClassSet[0] == classId));
     }
 
-    /// <summary>The class's starter decks this profile may start with, in data order; the default is always first.</summary>
-    internal IEnumerable<DungeonRunStarterDeck> AvailableDecks(DungeonRunClass cls, DungeonRunProfile profile) =>
-        cls.Decks.Select(Data.FindDeck).Where(d => d != null && IsUnlocked(profile, d.Unlock));
+    /// <summary>
+    /// The class's starter decks this profile may start a run of <paramref name="ruleset"/> with (DungeonRunClass.DecksFor), in
+    /// data order; the default is always first.
+    /// </summary>
+    internal IEnumerable<DungeonRunStarterDeck> AvailableDecks(DungeonRunClass cls, DungeonRunProfile profile, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy) =>
+        cls.DecksFor(ruleset).Select(Data.FindDeck).Where(d => d != null && IsUnlocked(profile, d.Unlock));
+
+    /// <summary>
+    /// The card universe a run of <paramref name="ruleset"/> asks (DungeonRunValidator.PoolCardFailures): null for Legacy, the
+    /// data's <see cref="DungeonRunUniverse"/> for Wild.
+    /// </summary>
+    internal DungeonRunUniverse UniverseFor(DungeonRunRuleset ruleset) => ruleset == DungeonRunRuleset.Wild ? DungeonRunUniverse.Of(Data) : null;
+
+    /// <summary>The card universe of the run's own ruleset (<see cref="UniverseFor(DungeonRunRuleset)"/>).</summary>
+    internal DungeonRunUniverse UniverseFor(DungeonRunState state) => UniverseFor(state.Ruleset);
 
     /// <summary>Powers this class may start with, in data order; the basic power is always available.</summary>
     internal IEnumerable<string> AvailablePowers(DungeonRunClass cls, DungeonRunProfile profile) =>
@@ -134,21 +146,24 @@ internal sealed partial class DungeonRun
     /// unlock is not checked; the list must pass <see cref="DungeonRunBuild.DeckReasons"/> (ownership is the client's), else
     /// <see cref="InvalidOperationException"/> with the reasons. The run deck is the list and the run is marked
     /// <see cref="DungeonRunState.BuiltDeck"/>. A start with no list on a "build" deck throws (a build deck has no cards).</param>
+    /// <param name="ruleset">The rules the run's cards follow (combined Wild run design D2), stamped as
+    /// <see cref="DungeonRunState.Ruleset"/>: Legacy (the default, every suite's run) or Wild, whose starter decks are the row's
+    /// DungeonRunClass.DecksFor and whose built list, generated starter and later cards ask <see cref="UniverseFor(DungeonRunRuleset)"/>.</param>
     internal DungeonRunState NewRun(DungeonRunProfile profile, string classId, string deckId, string powerId, long seed, bool typedSeed = false,
-        string schedule = null, string signatureId = null, IReadOnlyList<string> builtCards = null)
+        string schedule = null, string signatureId = null, IReadOnlyList<string> builtCards = null, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
-        var state = NewRunCore(profile, classId, deckId, powerId, seed, typedSeed, schedule, builtCards);
+        var state = NewRunCore(profile, classId, deckId, powerId, seed, typedSeed, schedule, builtCards, ruleset);
         ApplyLoadout(profile, state, signatureId);
         return state;
     }
 
     private DungeonRunState NewRunCore(DungeonRunProfile profile, string classId, string deckId, string powerId, long seed, bool typedSeed,
-        string schedule, IReadOnlyList<string> builtCards)
+        string schedule, IReadOnlyList<string> builtCards, DungeonRunRuleset ruleset = DungeonRunRuleset.Legacy)
     {
         var cls = Data.FindClass(classId) ?? throw new ArgumentException("Unknown class " + (classId ?? "(none)") + ".");
         var deck = Data.FindDeck(deckId) ?? throw new ArgumentException("Unknown deck " + (deckId ?? "(none)") + ".");
         if (powerId == null || !cls.Powers.Contains(powerId)) throw new ArgumentException("Unknown hero power " + (powerId ?? "(none)") + " for " + cls.Id + ".");
-        if (deck.Class != cls.Id || !cls.Decks.Contains(deck.Id)) throw new InvalidOperationException(OtherClassDeck);
+        if (deck.Class != cls.Id || !cls.DecksFor(ruleset).Contains(deck.Id)) throw new InvalidOperationException(OtherClassDeck);
         bool built = builtCards != null;
         // Build Deck: a built list starts only on the row's build deck, which is always open (the Heist/Tombs generated deck's
         // *_win unlock gates its generated start, never a built one); a "build" deck has no cards of its own to start from.
@@ -158,7 +173,8 @@ internal sealed partial class DungeonRun
         if (!IsUnlocked(profile, cls.PowerUnlock(powerId))) throw new InvalidOperationException(LockedPower);
         if (built)
         {
-            var reasons = DungeonRunBuild.DeckReasons(builtCards, cls.ClassSet, Rules.StarterSize, null, null, OfflinePoolPolicy.Load());
+            var reasons = DungeonRunBuild.DeckReasons(builtCards, cls.ClassSet, Rules.StarterSize, null, null, OfflinePoolPolicy.Load(),
+                universe: UniverseFor(ruleset));
             if (reasons.Count > 0) throw new InvalidOperationException(IllegalBuiltList + string.Join(", ", reasons) + ".");
         }
         DungeonRunSchedule acts = null;
@@ -171,21 +187,21 @@ internal sealed partial class DungeonRun
             if (FinaleExcludes(acts, cls)) throw new InvalidOperationException(ExcludedFinale);
         }
         // A built starter is the player's list; a generated one (phase 6) is drawn from the run seed; a fixed one is the deck's cards.
-        var starter = built ? builtCards.ToList() : deck.IsGenerated ? GenerateStarter(cls, deck, seed) : deck.Cards;
+        var starter = built ? builtCards.ToList() : deck.IsGenerated ? GenerateStarter(cls, deck, seed, universe: UniverseFor(ruleset)) : deck.Cards;
         if (acts == null)
             return new DungeonRunState
             {
                 // A new run drafts from the loaded catalog (catalog-v1.json "catalogVersion"); with no catalog loaded it is a
                 // legacy run (0), as every run of an older save is.
                 DataVersion = Data.DataVersion, CatalogVersion = Data.CatalogVersion, Seed = seed, TypedSeed = typedSeed, BuiltDeck = built,
-                Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
+                Ruleset = ruleset, Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
                 Deck = new List<string>(starter),
                 BossSequence = BossSequence(profile, seed),
             };
         var state = new DungeonRunState
         {
             DataVersion = Data.DataVersion, CatalogVersion = Data.CatalogVersion, Seed = seed, TypedSeed = typedSeed, BuiltDeck = built,
-            Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
+            Ruleset = ruleset, Class = cls.Id, StarterDeck = deck.Id, Power = powerId,
             // A schedule an older version released unchanged keeps that version's stamp (DungeonRunSchedule.StampVersion).
             ScheduleVersion = acts.StampVersion, Schedule = acts.Id, Node = 0,
         };
@@ -412,8 +428,9 @@ internal sealed partial class DungeonRun
     /// <see cref="InvalidOperationException"/> when a pool is too small (the validator checks it at load).
     /// <paramref name="neutral"/> (the retail Tombs' Random deck, owner 2026-12-07 A6; false everywhere else) adds neutral cards as
     /// a last group after the classes (<see cref="GeneratorPool"/> of NEUTRAL): an equal share each, the last group the rest.
+    /// <paramref name="universe"/>: the run's ruleset (<see cref="UniverseFor(DungeonRunRuleset)"/>; null for Legacy).
     /// </summary>
-    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed, bool neutral = false)
+    internal List<string> GenerateStarter(DungeonRunClass cls, DungeonRunStarterDeck deck, long seed, bool neutral = false, DungeonRunUniverse universe = null)
     {
         int size = Rules.StarterSize;
         var classes = deck.Generator == DungeonRunStarterDeck.GeneratorRandomDual ? cls.ClassSet.ToList() : new List<string> { cls.ClassSet[0] };
@@ -422,7 +439,7 @@ internal sealed partial class DungeonRun
         for (int c = 0; c < classes.Count; c++)
         {
             int take = c == classes.Count - 1 ? size - cards.Count : size / classes.Count;
-            var pool = GeneratorPool(cls, classes[c]).Where(id => !cards.Contains(id)).ToList();
+            var pool = GeneratorPool(cls, classes[c], universe).Where(id => !cards.Contains(id)).ToList();
             if (pool.Count < take) throw new InvalidOperationException($"The {deck.Id} generator has {pool.Count} {classes[c]} cards, needs {take}.");
             Shuffle(pool, seed, GeneratorStream, 100 * c);
             cards.AddRange(pool.Take(take));
@@ -434,9 +451,11 @@ internal sealed partial class DungeonRun
     /// What a generated starter of <paramref name="cls"/> draws its <paramref name="cardClass"/> cards from: the candidates of the
     /// catalog's offerable pool entries (grants excluded) and the cards of its fixed entries whose classes include
     /// <paramref name="cardClass"/>, of that card class (no neutral card), passing the drafted-card checks for the row's classes
-    /// and carrying no rune cost; distinct, ordinal order. Empty without a catalog.
+    /// and carrying no rune cost; distinct, ordinal order. Empty without a catalog. <paramref name="universe"/>: the run's ruleset
+    /// (null for Legacy).
     /// </summary>
-    internal List<string> GeneratorPool(DungeonRunClass cls, string cardClass) => DungeonRunValidator.GeneratorPool(Data, cls, cardClass);
+    internal List<string> GeneratorPool(DungeonRunClass cls, string cardClass, DungeonRunUniverse universe = null) =>
+        DungeonRunValidator.GeneratorPool(Data, cls, cardClass, universe);
 
     /// <summary>Design F2: per band, sort by id, seeded shuffle, take the band's floors; then one final boss.</summary>
     internal List<string> BossSequence(DungeonRunProfile profile, long seed)
@@ -910,7 +929,7 @@ internal sealed partial class DungeonRun
     {
         // The act-run fields come from the pure accessors and are 0/empty on a legacy run, which then plays exactly as before:
         // the per-card records (enchantments, opening flags), the boss's start mana, extra hero Health and opening cards.
-        return new RunMatchPlan
+        var plan = new RunMatchPlan
         {
             PlayerHero = Cards.FromId(cls.HeroCard),
             // LOOTA_802 Justicar's Ring plays the power's upgraded form (DungeonRunContent.HeroPowerUpgrades); every other run plays it as chosen.
@@ -928,6 +947,8 @@ internal sealed partial class DungeonRun
             // are the pre-catalog ones.
             ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(state.IsCatalogRun),
             ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(state.IsCatalogRun),
+            // A Wild-ruleset run's matches draw from the Combined pool (combined Wild run design D7); a legacy run's from the frozen lists.
+            CombinedPools = state.Ruleset == DungeonRunRuleset.Wild,
             // A catalog run's player may generate Secrets (the boss's prior covers them: DungeonRunAdmission.CatalogSecretPrior).
             PlayerGeneratedSecrets = state.IsCatalogRun,
             PlayerDeckSlots = DungeonRunDeck.PlanSlots(state),
@@ -943,6 +964,13 @@ internal sealed partial class DungeonRun
             PlayerShrineCopies = state.BoardShrine != null ? DungeonRunShrines.Copies(state.ShrineUpgrades) : 1,
             PlayerShrineUpgrades = state.BoardShrine != null ? new List<string>(state.ShrineUpgrades) : new List<string>(),
         };
+        // A Wild-ruleset run's lists cover its Combined match pool, wave cards included (combined Wild run design D7).
+        if (plan.CombinedPools)
+        {
+            plan.ExcludedGenerated = DungeonRunAdmission.GeneratedRejects(state.IsCatalogRun, combined: true);
+            plan.ExcludedGeneratedBoss = DungeonRunAdmission.GeneratedRejectsBoss(state.IsCatalogRun, combined: true);
+        }
+        return plan;
     }
 
     /// <summary>The run's classes: one for a single-class row (and every legacy run), two for a dual-class row (primary first).</summary>
@@ -1204,7 +1232,7 @@ internal sealed partial class DungeonRun
         profile.Archive.Add(new DungeonRunArchiveEntry
         {
             Class = state.Class, StarterDeck = state.StarterDeck, Power = state.Power ?? state.Shrine, Hero = state.Hero,
-            Seed = state.SeedText, TypedSeed = state.TypedSeed, BuiltDeck = state.BuiltDeck, FloorReached = state.Floor, Won = won,
+            Seed = state.SeedText, TypedSeed = state.TypedSeed, BuiltDeck = state.BuiltDeck, Ruleset = state.Ruleset, FloorReached = state.Floor, Won = won,
             LastBoss = LastBoss(state), Treasures = new List<string>(state.Treasures.Concat(state.ActiveTreasures)),
             BoardShrine = state.BoardShrine, ShrineUpgrades = new List<string>(state.ShrineUpgrades ?? new List<string>()),
         });
@@ -1223,7 +1251,7 @@ internal sealed partial class DungeonRun
     internal HashSet<string> TreasureAffinityTags(DungeonRunState state, DungeonRunClass cls)
     {
         var tags = new HashSet<string>(Data.TagsOf(cls));
-        foreach (string deck in state.BuiltDeck ? cls.Decks : new List<string> { state.StarterDeck })
+        foreach (string deck in state.BuiltDeck ? cls.DecksFor(state.Ruleset) : new List<string> { state.StarterDeck })
             tags.UnionWith(Data.FindDeck(deck)?.TreasureTags ?? new List<string>());
         return tags;
     }
@@ -1738,8 +1766,8 @@ internal sealed partial class DungeonRun
             // The grant flag as offered (a dropped or changed candidate keeps it); a save from before Grants were stored falls
             // back to the current candidate.
             bool grant = offer.Grants.Contains(card) || (candidate?.Grant ?? false);
-            string reason = DungeonRunValidator.PoolCardFailures(card, "catalog", entry?.ClassSet, grant, policy, Data.ClientKnows, catalogRun: true)
-                .Select(f => f.Code).FirstOrDefault();
+            string reason = DungeonRunValidator.PoolCardFailures(card, "catalog", entry?.ClassSet, grant, policy, Data.ClientKnows, catalogRun: true,
+                universe: UniverseFor(state)).Select(f => f.Code).FirstOrDefault();
             if (reason == null && DungeonRunValidator.HasRuneCost(card)) reason = "rune-cost";
             if (reason != null) throw new InvalidDataException($"Dungeon Run: the offered card {card} of {bundleId} no longer passes the pool checks ({reason}).");
         }

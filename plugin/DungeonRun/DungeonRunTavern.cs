@@ -388,7 +388,7 @@ internal static class DungeonRunTavernNode
     private static List<string> BasePool(DungeonRun run, DungeonRunState state, string pool)
     {
         var classes = run.RunClasses(state);
-        string key = pool + "|" + string.Join("/", classes) + "|" + (state.IsCatalogRun ? "catalog" : "legacy");
+        string key = pool + "|" + string.Join("/", classes) + "|" + (state.IsCatalogRun ? "catalog" : "legacy") + "|" + DungeonRunRulesets.Name(state.Ruleset);
         var cache = Pools.GetValue(run, _ => new Dictionary<string, List<string>>(StringComparer.Ordinal));
         lock (cache)
         {

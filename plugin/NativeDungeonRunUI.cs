@@ -363,7 +363,7 @@ internal static class NativeDungeonRunUI
         if (built != null && cls != null)
         {
             string reason = DungeonRunBuild.AddReason(built, id, cls.ClassSet, rules.Rules.StarterSize, BuildOwned, BuildGroup,
-                SabberStoneCore.Model.OfflinePoolPolicy.Load());
+                SabberStoneCore.Model.OfflinePoolPolicy.Load(), universe: DungeonRunRuntime.BuildUniverse);
             if (reason == null) built.Add(id); else message = NativeDungeonRunText.BuildAddRefusal(BuildName(id), reason);
         }
         Refresh();
@@ -656,7 +656,7 @@ internal static class NativeDungeonRunUI
                 break;
             default:
                 result.Header = NativeDungeonRunText.ConfirmHeader;
-                result.Lines.Add(NativeDungeonRunText.ConfirmLine(row.Name));
+                result.Lines.Add(NativeDungeonRunText.ConfirmLine(row.Name, DungeonRunRuntime.NextRuleset == DungeonRunRuleset.Wild));
                 result.Lines.Add(NativeDungeonRunText.StarterDeckLine(deck.Name));
                 // A built start lists the cards built. A generated starter (Heist and Tombs "Random", outside Build Deck) is drawn
                 // when the run starts: it lists no cards here.
@@ -717,7 +717,7 @@ internal static class NativeDungeonRunUI
         bool any = built.Count > 0;
         result.Row(NativeDungeonRunText.BuildRemoveId, NativeDungeonRunText.BuildRemoveLabel, any ? RemoveLastBuildCard : (Action)null, any);
         bool legal = cls != null && DungeonRunBuild.DeckReasons(built, cls.ClassSet, size, BuildOwned, BuildGroup,
-            SabberStoneCore.Model.OfflinePoolPolicy.Load()).Count == 0;
+            SabberStoneCore.Model.OfflinePoolPolicy.Load(), universe: DungeonRunRuntime.BuildUniverse).Count == 0;
         result.Row(NativeDungeonRunText.BuildDoneId, NativeDungeonRunText.BuildDoneLabel, legal ? BuildDone : (Action)null, legal);
     }
 
@@ -938,7 +938,7 @@ internal static class NativeDungeonRunUI
         result.Lines.Add(ResultLine(rules, state, won));
         string last = DungeonRun.LastBoss(state);
         if (last != null) result.Lines.Add(NativeDungeonRunText.LastBossLine(BossName(rules, last)));
-        result.Lines.Add(NativeDungeonRunText.SeedLine(state.SeedText));
+        result.Lines.Add(NativeDungeonRunText.SeedLine(state.SeedText, state.Ruleset == DungeonRunRuleset.Wild));
         result.Lines.Add(NativeDungeonRunText.DeckLine(state.Deck.Count));
         result.Lines.Add(NativeDungeonRunText.TreasureNamesLine(state.Treasures.Concat(state.ActiveTreasures).Select(Named)));
         string shrineLine = ShrineLine(state);
