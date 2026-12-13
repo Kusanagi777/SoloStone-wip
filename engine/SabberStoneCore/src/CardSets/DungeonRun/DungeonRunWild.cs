@@ -59,7 +59,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			Game game = c.Game;
 			var pool = Cards.RandomPool(game, PoolDestination.Hand, c.Hero);
-			return pool.ClassOnly(c.HeroClass).Where(card => card != null && card.Class == c.HeroClass && card.Tags.ContainsKey(GameTag.QUEST)
+			// ClassAndNeutral, not the new-mode ClassOnly: the class filter below is the same, and a legacy-pool game reads it too.
+			return pool.ClassAndNeutral(c.HeroClass).Where(card => card != null && card.Class == c.HeroClass && card.Tags.ContainsKey(GameTag.QUEST)
 					&& !card.Tags.ContainsKey((GameTag)1725) && SabberStoneCore.CardSets.Client.WaveGate.Implemented(card)
 					&& !(game.FiltersGenerated && game.BlocksGenerated(card)))
 				.GroupBy(card => card.Id, StringComparer.Ordinal).Select(g => g.First()).OrderBy(card => card.Id, StringComparer.Ordinal).ToList();
@@ -114,13 +115,16 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		private static void PackRain(Game game)
 		{
 			foreach (Controller c in new[] { game.FirstPlayer, game.FirstPlayer.Opponent })
-				for (int i = 0; i < PackRainCards; i++)
-				{
-					var pool = WildClassAndNeutral(c, PackRarity(game.Random.Next(1000)));
-					if (pool.Count == 0) pool = WildClassAndNeutral(c, Rarity.COMMON);
-					if (pool.Count == 0) break;
-					Generic.AddHandPhase(c, Entity.FromCard(c, pool[game.Random.Next(pool.Count)]));
-				}
+				// The rule runs outside any task, so the generator is the player whose turn it is: each side's picks pass its
+				// own generation filter too (a boss never gets a Secret or a card its AI cannot play), as the encounter rules do.
+				using (game.GenerateFor(c))
+					for (int i = 0; i < PackRainCards; i++)
+					{
+						var pool = WildClassAndNeutral(c, PackRarity(game.Random.Next(1000)));
+						if (pool.Count == 0) pool = WildClassAndNeutral(c, Rarity.COMMON);
+						if (pool.Count == 0) break;
+						Generic.AddHandPhase(c, Entity.FromCard(c, pool[game.Random.Next(pool.Count)]));
+					}
 			game.OnRandomHappened(true);
 		}
 
