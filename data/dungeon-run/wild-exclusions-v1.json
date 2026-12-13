@@ -1,3 +1,21 @@
 {"schemaVersion":1,
-"generatedBy":"the Wild exposure sweep (combined Wild run design D6); not run yet, so no card is excluded",
-"cards":[]}
+"generatedBy":"tools/wild_sweep.py exclusions from data/dungeon-run/reference/wild-sweep-v1.txt (the combined Wild run's exposure sweep, design D6); never hand-edited",
+"cards":[
+{"id":"DMF_518","reason":"fallback","evidence":"DARKMOON_FAIRE seed=9321040 wildcard-DARKMOON_FAIRE-s9321000-c0 g40: p1 t13: InvalidOperationException:Sequence contains no matching element"},
+{"id":"ETC_080","reason":"unplayable","evidence":"BATTLE_OF_THE_BANDS: no deck could hold it (deck: Missing sideboard selections for ETC_080)"},
+{"id":"ETC_320","reason":"unplayable","evidence":"BATTLE_OF_THE_BANDS: drawn 23 times in 24 decks, never played (runs wildcard-BATTLE_OF_THE_BANDS-s9311000-c0,wildcard-BATTLE_OF_THE_BANDS-s9312000-c0,wildcard-BATTLE_OF_THE_BANDS-s9313000-c0,wildset-BATTLE_OF_THE_BANDS-f0; seed = SEED_BASE + game)"},
+{"id":"GDB_131","reason":"fault","evidence":"SPACE seed=9300022 wildset-SPACE-f0 g22: process died: Stack overflow."},
+{"id":"SCH_147","reason":"fallback","evidence":"SCHOLOMANCE seed=9300018 wildset-SCHOLOMANCE-f0 g18: p2 t14: InvalidOperationException:Sequence contains no matching element (shared by every game with this exception)"},
+{"id":"SCH_250","reason":"fault","evidence":"SCHOLOMANCE seed=9320004 wildcard-SCHOLOMANCE-s9320000-c0 g4: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'operator')"},
+{"id":"SCH_307","reason":"fallback","evidence":"SCHOLOMANCE seed=9300018 wildset-SCHOLOMANCE-f0 g18: p2 t14: InvalidOperationException:Sequence contains no matching element (shared by every game with this exception)"},
+{"id":"SC_756","reason":"unplayable","evidence":"SPACE: drawn 22 times in 24 decks, never played (runs wildcard-SPACE-s9311000-c12,wildcard-SPACE-s9312000-c0,wildcard-SPACE-s9313000-c0,wildset-SPACE-f90; seed = SEED_BASE + game)"},
+{"id":"SC_758","reason":"unplayable","evidence":"SPACE: drawn 23 times in 24 decks, never played (runs wildcard-SPACE-s9311000-c12,wildcard-SPACE-s9312000-c0,wildcard-SPACE-s9313000-c0,wildset-SPACE-f90; seed = SEED_BASE + game)"},
+{"id":"SC_762","reason":"unplayable","evidence":"SPACE: drawn 22 times in 24 decks, never played (runs wildcard-SPACE-s9311000-c12,wildcard-SPACE-s9312000-c0,wildcard-SPACE-s9313000-c0,wildset-SPACE-f90; seed = SEED_BASE + game)"},
+{"id":"TID_719","reason":"fallback","evidence":"THE_SUNKEN_CITY seed=9312008 wildcard-THE_SUNKEN_CITY-s9312000-c0 g8: p1 t15: ArgumentOutOfRangeException:Specified argument was out of the range of valid values. (Parameter 'type')"},
+{"id":"TOY_330","reason":"unplayable","evidence":"WHIZBANGS_WORKSHOP: no deck could hold it (deck: Missing sideboard selections for TOY_330)"},
+{"id":"TOY_700","reason":"unplayable","evidence":"WHIZBANGS_WORKSHOP: drawn 0 times in 20 decks, never played (runs wildcard-WHIZBANGS_WORKSHOP-s9311000-c12,wildcard-WHIZBANGS_WORKSHOP-s9312000-c0,wildcard-WHIZBANGS_WORKSHOP-s9313000-c0; seed = SEED_BASE + game)"},
+{"id":"VAC_438","reason":"fault","evidence":"ISLAND_VACATION seed=9300019 wildset-ISLAND_VACATION-f90 g19: snapfail snapfail t20: SerializationException: Invalid history facts snapshot. (shared by every game with this exception)"},
+{"id":"VAC_947","reason":"fault","evidence":"ISLAND_VACATION seed=9300019 wildset-ISLAND_VACATION-f90 g19: snapfail snapfail t20: SerializationException: Invalid history facts snapshot. (shared by every game with this exception)"},
+{"id":"WC_023","reason":"fallback","evidence":"THE_BARRENS seed=9320024 wildcard-THE_BARRENS-s9320000-c0 g24: p2 t16: KeyNotFoundException:The given key was not present in the dictionary."},
+{"id":"WW_384","reason":"fault","evidence":"WILD_WEST seed=9321004 wildcard-WILD_WEST-s9321000-c0 g4: snapfail snapfail t7: NotSupportedException: Unsupported snapshot continuation: SabberStoneCore.CardSets.Standard.Wave4M3CardsGen+<>c__DisplayClass4_0.<Discover"}
+]}

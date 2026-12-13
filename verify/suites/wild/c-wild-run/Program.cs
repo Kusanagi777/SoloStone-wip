@@ -18,7 +18,8 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //   W  the Wild ruleset round-trips: the state, and the archive entry an abandoned run leaves (Ruleset="wild"); the configuration
 //      names parse (DungeonRunRulesets.Parse: unknown and empty are Wild)
 //   U  the universe: CombinedUniverse and the run layer's DungeonRunUniverse (plus the legacy pool), counts per set and per class
-//      (pinned by the baseline), the key, the exclusion list (empty), one card per identity in All
+//      (pinned by the baseline), the key, the exclusion list (chunk C6's exposure sweep, design D6: every row out of both universes
+//      with a known reason, and the rows of data/dungeon-run/reference/wild-sweep-v1.txt), one card per identity in All
 //   A  Allows: a GvG, a TGT, a LoE card outside the legacy pool and a Standard card in; a hidden Core copy, a Classic-format copy and
 //      a never-Wild card out; a legacy pool card the engine rule leaves out (a hidden Core copy) is in the run universe
 //   V  legality per ruleset: a card the legacy checks refuse passes the Wild ones (PoolCardReason, DungeonRunDeck.AddError; the
@@ -180,7 +181,17 @@ Guard("U", () =>
         Info($"class {g.Key} {g.Count()}");
     foreach (var g in runAll.GroupBy(c => c.Type).OrderBy(g => g.Key.ToString(), StringComparer.Ordinal))
         Info($"type {g.Key} {g.Count()}");
-    Check("U1 the exclusion list is empty", CombinedUniverse.ExcludedCards.Count == 0);
+    var excluded = CombinedUniverse.ExcludedCards.Values.OrderBy(x => x.CardId, StringComparer.Ordinal).ToList();
+    foreach (var g in excluded.GroupBy(x => x.Reason).OrderBy(g => g.Key, StringComparer.Ordinal))
+        Info($"excluded {g.Key} {g.Count()}");
+    Check("U1 every excluded card is out of both universes, with a sweep reason and evidence", excluded.All(x =>
+            new[] { "fault", "fallback", "swallowed", "unplayable" }.Contains(x.Reason) && x.Evidence.Length > 0
+            && CombinedUniverse.Reason(Cards.FromId(x.CardId)) == CombinedUniverse.Excluded && !universe.Allows(x.CardId)),
+        string.Join(",", excluded.Where(x => universe.Allows(x.CardId)).Select(x => x.CardId).Take(5)));
+    var sweepRows = R("dungeon-run/reference/wild-sweep-v1.txt").Split('\n').Where(l => l.StartsWith("X "))
+        .Select(l => l.Split(' ')[1]).OrderBy(id => id, StringComparer.Ordinal).ToList();
+    Check("U1b the exclusion list is the sweep summary's", sweepRows.SequenceEqual(excluded.Select(x => x.CardId)),
+        $"{sweepRows.Count} rows, {excluded.Count} excluded");
     Check("U2 All holds one card per identity", engine.Select(c => c.Identity).Distinct().Count() == engine.Count
         && runAll.Select(c => c.Identity).Distinct().Count() == runAll.Count);
     Check("U3 All is ordered by dbfId", engine.Zip(engine.Skip(1), (a, b) => a.AssetId < b.AssetId).All(x => x));

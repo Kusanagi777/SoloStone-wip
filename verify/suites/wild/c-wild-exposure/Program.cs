@@ -20,8 +20,12 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //                  multi-class card's its classes in turn), at most PER_DECK (default 10) set cards a deck, two copies each
 //                  (one of a Legendary), filled to the deck size with Wild-legal Classic cards (Standard cards when Classic runs
 //                  out) by a fixed ordinal rule. Decks are played in pairs: deck 2g against deck 2g + 1 in game g.
+//                  ONLY=id,id (combined Wild run sweep, design D6) keeps only those cards of the set, before FROM / N.
 //   MODE=wildcard  SET=<set name> IDS=id,id: each named card in player 1's opening hand (GameConfig.Player1OpeningSlots, kept
 //                  in the mulligan) for GAMES games, against a filler deck.
+//   MODE=universe  (no SET; combined Wild run design D6) one "U card=<id> set=<set name> standard=<0|1> excluded=<0|1>" line per
+//                  print of the combined universe, the cards its exclusion list keeps out included (CombinedUniverse.Reason null
+//                  or excluded), ordered by dbfId: the input of tools/wild_sweep.py, the same whatever the list holds.
 // Every deck passes the checks LocalShop.ValidateDeck(..., format: "Wild") makes of a deck's cards: Wild legality
 // (LocalCardCatalog.IsWildLegal), copy limits across printings (LocalCardCatalog.WithinCopyLimits), the class and rune rules
 // (LocalDecks), the deck size and the sideboard rules (DeckbuildingRules.Validate). A deck that fails is a fault.
@@ -30,7 +34,15 @@ using SabberStoneCore.Tasks.PlayerTasks;
 // loaded game must offer the same options (entity and card ids) with the Wild pool, or it counts a snapfail. Play goes on with
 // the loaded game. "played" = the card left the hand by a play action of either side. A set card that changes in hand counts as
 // itself (W1.3): a hand entity once seen as a set card keeps that origin (Shifting Scroll, a Worgen), and an Unidentified card's
-// revealed forms (its Entourage, ChangeUnidentifiedTask on entering the hand) count as it.
+// revealed forms (its Entourage, ChangeUnidentifiedTask on entering the hand) and a remixed card's forms count as it.
+// A game that faults, falls back, fails a snapshot or swallows a leaf exception also prints, on stderr, a CONTEXT line (the last task and its card,
+// each side's played set cards in order, the set cards on the boards), each swallowed "Type: message" of that game, and a fault's
+// full message and the top of its stack; its G line ends with swallowed=<n> when it swallowed any.
+// A game that kills the process (a stack overflow) or hangs it is found again with two settings that change nothing else (the decks
+// and seeds stay): SKIP=g,g prints those games as "result=FAULT aborted" without playing them, and GAME=g plays only game g and
+// prints each task it decides on stderr ("TRACE g<g> t<turn> <task type>:<card>"), so the last TRACE line names the play it died in,
+// and each distinct exception thrown in it, caught or not ("FIRSTCHANCE g<g> <type>: <message>" and its frames as "FIRSTAT g<g>"),
+// so an exception the fair AI turned into a fallback, or a snapshot load refused, shows where it was thrown.
 // Output: one G line per game, one "C card=<id> decks=<n> drawn=<n> played=<n>" line per card, and the summary line last:
 //   S set=<SET> cards=<n> unplayed=<n> games=<n> faults=<n> fallbacks=<n> swallowed=<n> snapshots=<n> snapfail=<n> poolsha=<hex>
 // Pass (G4): unplayed=0 faults=0 fallbacks=0 swallowed=0 snapfail=0, and run 1 = run 2 (bp.sh same wildset-<SET>).
@@ -38,10 +50,42 @@ using SabberStoneCore.Tasks.PlayerTasks;
 string Env(string name) => Environment.GetEnvironmentVariable(name) is string v && v.Length > 0 ? v : null;
 string[] List(string name) => Env(name)?.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
 string mode = Env("MODE") ?? "wildset";
+if (mode == "universe")
+{
+    var policy = OfflinePoolPolicy.Load();
+    foreach (var c in Cards.All.Where(c => CombinedUniverse.Reason(c) is null or CombinedUniverse.Excluded).OrderBy(c => c.AssetId))
+        Console.WriteLine($"U card={c.Id} set={WildFormat.SetName((int)c.Set)} standard={(policy.IsStandard(c) ? 1 : 0)}"
+            + $" excluded={(CombinedUniverse.IsExcluded(c.Id) ? 1 : 0)}");
+    return 0;
+}
 string setName = Env("SET") ?? throw new Exception("SET is required");
 int perCard = Env("GAMES") is string gs ? int.Parse(gs) : 4;
 int perDeck = Env("PER_DECK") is string pd ? int.Parse(pd) : 10;
 long seedBase = Env("SEED_BASE") is string sb ? long.Parse(sb) : 9300000;
+var skipGames = new HashSet<int>((List("SKIP") ?? new string[0]).Select(int.Parse));
+int traceGame = Env("GAME") is string tg ? int.Parse(tg) : -1;
+if (traceGame >= 0)
+{
+    var thrown = new HashSet<string>(StringComparer.Ordinal);
+    bool inHandler = false;
+    AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
+    {
+        if (inHandler) return;
+        inHandler = true;
+        try
+        {
+            var frames = new StackTrace(1, false).GetFrames().Select(f => f.GetMethod()).Where(m => m != null)
+                .Select(m => m.DeclaringType?.FullName + "." + m.Name).Take(30).ToList();
+            string head = e.Exception.GetType().Name + ": " + e.Exception.Message.Split('\n')[0];
+            if (thrown.Add(head + " @ " + string.Join(" < ", frames.Take(4))))
+            {
+                Console.Error.WriteLine($"  FIRSTCHANCE g{traceGame} {head}");
+                foreach (string f in frames) Console.Error.WriteLine($"  FIRSTAT g{traceGame} at {f}");
+            }
+        }
+        finally { inHandler = false; }
+    };
+}
 const int TurnCap = 100;
 
 // The set: a planned Wild set is opened for this process (before anything builds a Wild pool); an always-Wild set (Basic,
@@ -74,6 +118,13 @@ var revealedFrom = new Dictionary<string, string>(StringComparer.Ordinal);
 foreach (var c in setCards)
     if (c.Power?.Trigger?.SingleTask is SabberStoneCore.Tasks.SimpleTasks.ChangeUnidentifiedTask && c.Entourage != null)
         foreach (string form in c.Entourage) revealedFrom[form] = c.Id;
+// A remixed set card (a draw trigger in hand that turns it into one of its forms <id>t, <id>t2, ...: the JAM_ cards, combined Wild
+// run sweep) counts its forms as it.
+foreach (var c in setCards)
+    if (c.Power?.Trigger is SabberStoneCore.Triggers.MultiTrigger multi
+        && multi.Any(t => t.Type == TriggerType.DRAW && t.TriggerActivation == TriggerActivation.HAND))
+        foreach (var form in Cards.All.Where(f => !f.Collectible && System.Text.RegularExpressions.Regex.IsMatch(f.Id, "^" + c.Id + @"t\d*$")))
+            revealedFrom[form.Id] = c.Id;
 bool Filler(Card c) => c.Collectible && c.Implemented && LocalCardCatalog.IsWildLegal(c) && !setIds.Contains(c.Id) && c.Rarity != Rarity.LEGENDARY
     && (c.Type == CardType.MINION || c.Type == CardType.SPELL) && !DeckbuildingRules.HasSideboard(c.Id) && LocalDecks.DeckSize(new[] { c.Id }) == 30
     && c.Class != CardClass.DEATHKNIGHT;
@@ -211,6 +262,12 @@ string Play(int g, string heroA, string[] a, string heroB, string[] b, int[] kee
     var sideB = new FairSide(game, game.Player2.PlayerId, pb.Deck.Style, new GoldenPilot(pb.Profile, pb.Plan, null, null), pb.Profile, "g" + g + " p2");
     var done = new HashSet<string>(StringComparer.Ordinal);
     int snaps = 0, fails = 0, decisions = 0, fb = 0;
+    // For the CONTEXT line: the swallowed leaf exceptions before this game, the last task, each side's played set cards.
+    int leafBefore = SearchTelemetry.SwallowedLeafErrors;
+    var leafKeysBefore = SearchTelemetry.Details().ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+    string lastTask = "-";
+    var playedBy = new Dictionary<int, List<string>> { [game.Player1.PlayerId] = new List<string>(), [game.Player2.PlayerId] = new List<string>() };
+    Exception fault = null;
     string result;
     var sw = Stopwatch.StartNew();
     try
@@ -237,7 +294,13 @@ string Play(int g, string heroA, string[] a, string heroB, string[] b, int[] kee
                     else throw new SwapGame(loaded);
                 }
                 var task = side.Decide();
-                if (task is PlayCardTask play && play.Source != null && SetCardOf(play.Source) is string playedId) Bump(played, playedId);
+                lastTask = task == null ? "-" : task.PlayerTaskType + (task.Source != null ? ":" + task.Source.Card.Id : "");
+                if (g == traceGame) Console.Error.WriteLine($"  TRACE g{g} t{current.Turn} {lastTask}");
+                if (task is PlayCardTask play && play.Source != null && SetCardOf(play.Source) is string playedId)
+                {
+                    Bump(played, playedId);
+                    playedBy[task.Controller.PlayerId].Add(playedId);
+                }
                 return task;
             }
             try
@@ -262,13 +325,39 @@ string Play(int g, string heroA, string[] a, string heroB, string[] b, int[] kee
     {
         decisions += sideA.Decisions + sideB.Decisions; fb += sideA.Fallbacks + sideB.Fallbacks;
         faults++; result = "result=FAULT " + e.GetType().Name + ": " + e.Message.Split('\n')[0];
+        fault = e;
     }
     fallbacks += fb;
-    return $"{result} fallbacks={fb} snapshots={snaps}{(fails > 0 ? " snapfail=" + fails : "")} {sw.ElapsedMilliseconds / 1000.0,6:F1}s";
+    int leaf = SearchTelemetry.SwallowedLeafErrors - leafBefore;
+    if (fault != null || fb > 0 || leaf > 0 || fails > 0)
+    {
+        string Played(Controller p) => string.Join(",", playedBy[p.PlayerId]);
+        string Board(Controller p) => string.Join(",", p.BoardZone.Select(m => m.Card.Id).Where(setIds.Contains));
+        Console.Error.WriteLine($"  CONTEXT g{g} t{game.Turn} last={lastTask} p1played={Played(game.Player1)} p2played={Played(game.Player2)}"
+            + $" p1board={Board(game.Player1)} p2board={Board(game.Player2)}");
+        foreach (var kv in SearchTelemetry.Details())
+        {
+            int n = kv.Value - (leafKeysBefore.TryGetValue(kv.Key, out int before) ? before : 0);
+            if (n > 0) Console.Error.WriteLine($"  SWALLOWED g{g} {n} x {kv.Key}");
+        }
+        if (fault != null)
+        {
+            foreach (string line in fault.Message.Split('\n').Take(12)) Console.Error.WriteLine($"  FAULTMSG g{g} {line.TrimEnd()}");
+            foreach (string line in (fault.StackTrace ?? "").Split('\n').Take(8)) Console.Error.WriteLine($"  FAULTAT g{g} {line.Trim()}");
+        }
+    }
+    return $"{result} fallbacks={fb} snapshots={snaps}{(fails > 0 ? " snapfail=" + fails : "")}{(leaf > 0 ? " swallowed=" + leaf : "")} {sw.ElapsedMilliseconds / 1000.0,6:F1}s";
 }
 
 void RunGame(int g, string heroA, string[] a, string heroB, string[] b, int[] keep, string head)
 {
+    if (traceGame >= 0 && g != traceGame) return;
+    if (skipGames.Contains(g))
+    {
+        faults++;
+        Console.WriteLine($"G g={g} seed={seedBase + g} {head} p1={heroA} p2={heroB} result=FAULT aborted: the process died in this game (SKIP)");
+        return;
+    }
     string line = Play(g, heroA, a, heroB, b, keep);
     Console.WriteLine($"G g={g} seed={seedBase + g} {head} p1={heroA} p2={heroB} {line}");
 }
@@ -278,9 +367,13 @@ switch (mode)
 {
     case "wildset":
     {
+        var only = List("ONLY");
+        var stray = only?.FirstOrDefault(id => !setIds.Contains(id));
+        if (stray != null) throw new Exception(stray + " is not a Wild-legal card of " + setName);
+        var listed = only == null ? setCards : setCards.Where(c => only.Contains(c.Id)).ToList();
         int from = Env("FROM") is string fs ? int.Parse(fs) : 0;
-        int count = Env("N") is string ns ? int.Parse(ns) : setCards.Count - from;
-        var cards = setCards.Skip(from).Take(count).ToList();
+        int count = Env("N") is string ns ? int.Parse(ns) : listed.Count - from;
+        var cards = listed.Skip(from).Take(count).ToList();
         foreach (var c in setCards.Except(cards).ToList()) { decksOf.Remove(c.Id); drawn.Remove(c.Id); played.Remove(c.Id); }
         // The k-th deck of each card: its hero.
         var wants = new Dictionary<string, List<int>>(StringComparer.Ordinal);   // hero -> card indices, in card order, k-major

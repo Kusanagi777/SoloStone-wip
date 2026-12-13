@@ -129,8 +129,19 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   run 1 = run 2, and the set's fair-pack groups. Self-check on 2026-12-08, Hall of Fame: `cards=23 unplayed=0 games=16
   faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=-`, identical twice. Per-set results go in
   `docs/superpowers/specs/2026-12-07-wild-sources-w<N>.md`.
+- The combined Wild run's exposure sweep (design D6, chunk C6) uses the same harness: `bp.sh wilduniverse` prints the
+  combined universe's prints, `python3 tools/wild_sweep.py plan` lists the ones no record proves yet (not Standard, not in
+  the legacy pool, not played in a `bp-wild*` record), and each set runs as `ONLY=<its ids> FROM=<f> N=<n> bp.sh wildset
+  <SET> 1` and then `bp.sh wildcard` rounds over its unplayed cards (round r: `SEED_BASE` 9310000+1000r, `GAMES` 4 then 8).
+  A game that faults, falls back or swallows a leaf exception prints CONTEXT, SWALLOWED, FAULTMSG and FAULTAT lines on
+  stderr (its G line adds `swallowed=<n>`; nothing changes for a clean game, so the `bp-wild*` records hold). The sweep's
+  logs are not recorded here; `tools/wild_sweep.py collect` turns them into `data/dungeon-run/reference/wild-sweep-v1.txt`
+  (per card and incident, with the commands' seeds) and `data/dungeon-run/wild-exclusions-v1.json`;
+  `tools/wild_sweep.py exclusions --check` compares the two.
 - The combined Wild run's `wild/c-wild-run` (build entry 105, run entry 83; combined Wild run design D1, D2, D4, D7) runs
-  like any suite and is compared with `baseline/runs/c-wild-run.txt`, recorded by its first run (2026-12-13): the ruleset
+  like any suite and is compared with `baseline/runs/c-wild-run.txt`, recorded by its first run (2026-12-13) and recorded
+  again by the exposure sweep's chunk (C6) once the exclusion list held its cards (the universe counts, key and Build Deck
+  numbers moved, U1 checks the list instead of its emptiness, run 1 = run 2): the ruleset
   field and its save, the universe's counts per set, class and type, legality and Build Deck candidates per ruleset, class
   rows' Wild decks, and two real run games (Wild and legacy) through the run setup with the fair AI and first-turn
   Discovers. `C_WILD_RUN_ONLY=L,W,...` runs only those sections.

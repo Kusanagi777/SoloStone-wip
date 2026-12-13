@@ -60,13 +60,23 @@ internal static class PlayGame
     /// <paramref name="actionLimit"/> actions or when the engine rejects a task, with the last ten actions in the message, or when
     /// a side acts past the other side's open choice. Returns how many choices were answered off turn.
     /// </summary>
+    /// <summary>
+    /// The task as the action history prints it. The engine's PlayerTask.ToString has no case for an Old God activation
+    /// (ActivateOldGodTask) and throws; the history then names the task type and its card, so the harness does not fault on its own log.
+    /// </summary>
+    internal static string Text(PlayerTask task)
+    {
+        try { return task.ToString(); }
+        catch (ArgumentOutOfRangeException) { return $"[{task.PlayerTaskType}] {task.Source}[P{task.Controller?.PlayerId}]"; }
+    }
+
     internal static int Loop(Game game, int turnCap, Func<PlayerTask> boss, Func<PlayerTask> player, Action afterBoss = null, int actionLimit = 1500)
     {
         int actions = 0;
         var recent = new Queue<string>();
         void Act(PlayerTask task, string who)
         {
-            recent.Enqueue($"t{game.Turn} {who}: {task}");
+            recent.Enqueue($"t{game.Turn} {who}: {Text(task)}");
             if (recent.Count > 10) recent.Dequeue();
             if (++actions > actionLimit) throw new Exception("stuck after " + actionLimit + " actions | " + string.Join(" | ", recent));
             // The live host's order (NativeMatch.DriveUntilHumanInput, NpcCanAct): the boss never acts while the run player holds
