@@ -1235,9 +1235,12 @@ internal static partial class DungeonRunAdmission
     internal static IEnumerable<string> DeckSourceCards(DungeonRunData data, string classId)
     {
         var cls = data.FindClass(classId);
+        // The class's decks of every ruleset: a treasure scoped to a Wild ruleset starter (decks-wild-v1.json) counts for the class
+        // too. Only a legacy-ruleset run reads this prior (a Wild run's boss keeps the open Secret pool), so the cards come from
+        // its starters alone and the Wild ones never widen it.
         var decks = data.Decks.Where(d => string.Equals(d.Class, classId, StringComparison.Ordinal)
-            || cls != null && cls.Decks.Contains(d.Id)).ToList();
-        foreach (var deck in decks) foreach (string id in deck.Cards) yield return id;
+            || cls != null && (cls.Decks.Contains(d.Id) || cls.WildDecks.Contains(d.Id))).ToList();
+        foreach (var deck in decks.Where(d => !d.Wild)) foreach (string id in deck.Cards) yield return id;
         foreach (var bundle in data.LegacyBundles.Where(b => b.OfferedTo(classId))) foreach (string id in bundle.Cards) yield return id;
         foreach (string id in TreasureSourceCards(data, classId, decks.Select(d => d.Id), cls?.Powers ?? new List<string>())) yield return id;
     }
@@ -1304,8 +1307,10 @@ internal static partial class DungeonRunAdmission
     {
         if (data == null || runClasses == null) yield break;
         var rows = data.Classes.Where(c => c.ClassSet.SequenceEqual(runClasses)).ToList();
-        var deckIds = new HashSet<string>(rows.SelectMany(r => r.Decks), StringComparer.Ordinal);
-        foreach (var deck in data.Decks.Where(d => deckIds.Contains(d.Id))) foreach (string id in deck.Cards) yield return id;
+        // A treasure may be scoped to a row's deck of either ruleset (its Wild ruleset starters too), but the cards are the legacy
+        // starters' alone: only a legacy-ruleset run reads this prior (a Wild run's boss keeps the open Secret pool).
+        var deckIds = new HashSet<string>(rows.SelectMany(r => r.Decks.Concat(r.WildDecks)), StringComparer.Ordinal);
+        foreach (var deck in data.Decks.Where(d => deckIds.Contains(d.Id) && !d.Wild)) foreach (string id in deck.Cards) yield return id;
         foreach (var entry in data.Bundles.Where(b => b.EligibleFor(runClasses, mechanicHolds)))
         {
             if (entry.IsPool) foreach (var c in entry.Candidates) yield return c.Id;

@@ -138,6 +138,13 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   and rule and the one-way retail unlock sharing (`data/dungeon-run/retail-unlocks-v1.json`, `RetailUnlocks.Project`, a
   missing or unreadable retail file, the retail file unchanged after a combined run). Its first record,
   `baseline/runs/c-run-rewards.txt`, is from its own branch (46 passed, 0 failed).
+- `wild/c-wild-decks` (build entry 107, run entry 85; combined Wild run design G3, D4) checks the 33 Wild ruleset starter
+  decks (`data/dungeon-run/decks-wild-v1.json`, its rows and the class rows' `wildDecks` map): the deck shape rules, the
+  shipped data's validation, the picker per class row (3 Wild decks and Build Deck, unlocks, display cards), the meta recipe
+  book (`data/dungeon-run/meta-recipes-v1.json`; a broken recipe is set aside with a note), the legacy admission priors
+  unchanged, the Quest Mage's quest from the opening hand to its reward, and two real run games per deck against the act-1
+  boss with the fair AI (0 faults, 0 fallbacks, 0 swallowed). It is compared with `baseline/runs/c-wild-decks.txt`, recorded
+  by its first run (2026-12-13). `C_WILD_DECKS_ONLY=D,P,R,T,Q,G` runs only those sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

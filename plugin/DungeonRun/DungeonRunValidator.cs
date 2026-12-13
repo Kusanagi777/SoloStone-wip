@@ -184,6 +184,89 @@ internal static class DungeonRunValidator
         DungeonRunUniverse universe = null) =>
         PoolCardFailures(id, "catalog", classes, grant, policy ?? OfflinePoolPolicy.Load(), null, catalogRun, universe).Select(f => f.Code).FirstOrDefault();
 
+    /// <summary>The most copies of one card a Wild ruleset starter lists (one for a Legendary).</summary>
+    internal const int WildStarterMaxCopies = 2;
+    /// <summary>A Wild ruleset starter lists at most this many cards of cost <see cref="WildStarterBigCost"/> or more.</summary>
+    internal const int WildStarterMaxBig = 2, WildStarterBigCost = 6;
+
+    /// <summary>
+    /// The deck-shape rules of a Wild ruleset starter (decks-wild-v1.json, combined Wild run design G3), apart from card legality:
+    /// at most <see cref="WildStarterMaxCopies"/> copies of a card and one of a Legendary, at most <see cref="WildStarterMaxBig"/>
+    /// cards costing <see cref="WildStarterBigCost"/> or more, no hero card, and a display card (the picker's pouch card, the deck's
+    /// signature) that is the first card it lists. One message per broken rule; empty when it keeps them all.
+    /// </summary>
+    internal static IEnumerable<string> WildStarterProblems(DungeonRunStarterDeck deck)
+    {
+        var cards = deck.Cards.Select(id => (Id: id, Card: FindCard(id))).ToList();
+        foreach (var group in cards.GroupBy(c => c.Id, StringComparer.Ordinal))
+        {
+            var card = group.First().Card;
+            int most = card?.Rarity == Rarity.LEGENDARY ? 1 : WildStarterMaxCopies;
+            if (group.Count() > most) yield return $"lists {group.Key} {group.Count()} times, at most {most}";
+            if (card?.Type == CardType.HERO) yield return $"lists the hero card {group.Key}";
+        }
+        int big = cards.Count(c => c.Card != null && c.Card.Cost >= WildStarterBigCost);
+        if (big > WildStarterMaxBig) yield return $"lists {big} cards costing {WildStarterBigCost} or more, at most {WildStarterMaxBig}";
+        if (deck.DisplayCard == null) yield return "a Wild ruleset starter needs a displayCard";
+        else if (deck.Cards.FirstOrDefault() != deck.DisplayCard) yield return $"its displayCard {deck.DisplayCard} must be the first card it lists";
+    }
+
+    /// <summary>The card count a meta recipe may have, copies included (a 30-card list; a Death Knight list of 40).</summary>
+    internal const int MetaRecipeMinSize = 20, MetaRecipeMaxSize = 40;
+
+    /// <summary>
+    /// Checks the meta recipe book (<see cref="DungeonRunData.MetaRecipes"/>, meta-recipes-v1.json) and reports, never fails: the
+    /// book feeds later Wild content only, so a bad recipe must not disable the mode. A recipe with a missing or repeated id, a
+    /// class that is no class row, a deck that is no Wild ruleset starter of its class, no era or source, a card its class cannot
+    /// play, a count out of range (1 to <see cref="WildStarterMaxCopies"/>, 1 for a Legendary, the card
+    /// listed once) or a size outside <see cref="MetaRecipeMinSize"/> to <see cref="MetaRecipeMaxSize"/> is set aside
+    /// (<see cref="DungeonRunMetaRecipe.Usable"/> false). A card outside the Wild run universe (the card data's lost cards
+    /// included, "missing") that the book does not mark "outside" (it left the universe since), or a marked card back inside it,
+    /// is reported only: content skips the cards whose
+    /// <see cref="DungeonRunUniverse.Reason(string)"/> is not null. One line per finding; empty with no book.
+    /// </summary>
+    internal static List<string> MetaRecipeNotes(DungeonRunData data)
+    {
+        var notes = new List<string>();
+        var book = data?.MetaRecipes;
+        if (book == null) return notes;
+        var universe = DungeonRunUniverse.Of(data);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var recipe in book.Recipes)
+        {
+            string where = "meta recipe " + (recipe.Id ?? "(no id)");
+            var broken = new List<string>();
+            if (string.IsNullOrEmpty(recipe.Id) || !ids.Add(recipe.Id)) broken.Add("its id is missing or repeated");
+            var cls = data.FindClass(recipe.Class);
+            if (cls == null || cls.IsHero || cls.IsDual || !Enum.TryParse(recipe.Class, out CardClass cardClass)) { broken.Add($"class {recipe.Class} is no class row"); cardClass = CardClass.INVALID; }
+            if (string.IsNullOrEmpty(recipe.Era) || string.IsNullOrEmpty(recipe.Source)) broken.Add("it needs an era and a source");
+            if (recipe.Deck != null && (cls == null || !cls.WildDecks.Contains(recipe.Deck) || data.FindDeck(recipe.Deck)?.Wild != true))
+                broken.Add($"deck {recipe.Deck} is no Wild ruleset starter of {recipe.Class}");
+            if (recipe.Size < MetaRecipeMinSize || recipe.Size > MetaRecipeMaxSize) broken.Add($"holds {recipe.Size} cards, expected {MetaRecipeMinSize} to {MetaRecipeMaxSize}");
+            foreach (var group in recipe.Cards.GroupBy(c => c.Id, StringComparer.Ordinal).Where(g => g.Count() > 1)) broken.Add($"lists {group.Key} on {group.Count()} rows");
+            foreach (var entry in recipe.Cards)
+            {
+                var card = FindCard(entry.Id);
+                int most = card?.Rarity == Rarity.LEGENDARY ? 1 : WildStarterMaxCopies;
+                if (entry.Count < 1 || entry.Count > most) broken.Add($"card {entry.Id} has count {entry.Count}, expected 1 to {most}");
+                if (card != null && cardClass != CardClass.INVALID && !SabberStoneCore.Actions.CardClassRules.IsAllowedInDeck(card, cardClass))
+                    broken.Add($"card {entry.Id} is {card.Class}, not playable by {recipe.Class}");
+                // A card the card data no longer has left the universe too ("missing").
+                string outside = universe.Reason(card);
+                if (outside != null && entry.Outside == null) notes.Add($"{where}: card {entry.Id} left the Wild run universe ({outside})");
+                else if (outside == null && entry.Outside != null) notes.Add($"{where}: card {entry.Id} is marked outside ({entry.Outside}) but is in the Wild run universe");
+            }
+            recipe.Usable = broken.Count == 0;
+            foreach (string problem in broken) notes.Add($"{where}: {problem}; set aside");
+        }
+        return notes;
+    }
+
+    private static EngineCard FindCard(string id)
+    {
+        try { return id == null ? null : Cards.FromId(id); } catch { return null; }
+    }
+
     /// <summary>A drafted card carries a Death Knight rune cost (a draft could break a Death Knight deck's runes).</summary>
     internal static bool HasRuneCost(string id)
     {
@@ -383,7 +466,7 @@ internal static class DungeonRunValidator
             if (card.Type != CardType.HERO) Fail(id, $"is {card.Type}, not a hero ({where})");
         }
 
-        // A class row's Wild ruleset decks (run-v1.json "wildDecks", combined Wild run design D4), the rules of its decks: DeckOptions
+        // A class row's Wild ruleset decks (decks-wild-v1.json "wildDecks", combined Wild run design D4), the rules of its decks: DeckOptions
         // fixed Wild ruleset starters (decks-wild-v1.json) of the row, the default first with no unlock, each later one on the
         // unlock of the legacy deck at its position (the class ladder's keys, so whatever opens a legacy deck opens its Wild
         // counterpart), then the row's build deck, last.
@@ -462,6 +545,7 @@ internal static class DungeonRunValidator
             {
                 if (deck.Build || deck.IsGenerated) Fail(where, "a Wild ruleset starter is a fixed deck");
                 foreach (string id in deck.Cards) PoolCard(id, where, deckClasses, catalogRun: data.CatalogVersion >= 1, wild: true);
+                foreach (string problem in WildStarterProblems(deck)) Fail(where, problem);
             }
             else if (!dualDeck) foreach (string id in deck.Cards) PoolCard(id, where, deckClasses, catalogRun: owner?.IsHero == true);
             // Death Knight runes: a deck may need at most 3 runes in all (RuneRules, as deckbuilding).

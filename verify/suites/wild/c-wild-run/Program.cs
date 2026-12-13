@@ -63,9 +63,17 @@ void Guard(string name, Action body)
 
 string root = VerifyPaths.Data;
 string R(string f) => File.ReadAllText(Path.Combine(root, f));
+// C1's checks run on the shipped decks-wild-v1.json without its wildDecks map (chunk C3 gave every class row its Wild starters;
+// a row without them still starts a Wild run on its legacy decks, which W and G play): V5 validates the file as shipped.
+string C1Decks()
+{
+    var node = JsonNode.Parse(R("dungeon-run/decks-wild-v1.json"));
+    node.AsObject().Remove("wildDecks");
+    return node.ToJsonString();
+}
 DungeonRunData Load(string runJson = null, string wildDecks = null) => DungeonRunData.Parse(runJson ?? R("dungeon-run/run-v1.json"), R("dungeon-run/pool-v1.json"),
     R("npc/decks-v1.json"), R("dungeon-run/catalog-v1.json"), R("dungeon-run/schedule-v1.json"), R("dungeon-run/tavern-v1.json"),
-    R("dungeon-run/encounters-v1.json"), wildDecks ?? R("dungeon-run/decks-wild-v1.json"));
+    R("dungeon-run/encounters-v1.json"), wildDecks ?? C1Decks());
 var data = Load();
 var run = new DungeonRun(data);
 var all = new DungeonRunProfile(); all.Unlocked.AddRange(data.Unlocks.Keys);
@@ -239,8 +247,8 @@ Guard("V", () =>
     Check("V3 a Wild run refuses a Classic-format copy", DungeonRunDeck.AddError(run, wildState, vanillaId, false, out _) != null
         && DungeonRunValidator.PoolCardReason(vanillaId, classes, false, policy, catalogRun: true, universe: universe) == DungeonRunUniverse.Code);
     Check("V4 the Wild checks keep the others (sideboard)", DungeonRunValidator.PoolCardReason("ETC_080", new[] { "NEUTRAL", "MAGE" }, false, policy, catalogRun: true, universe: universe) is string sb && sb != null);
-    Check("V5 the shipped data validates (decks-wild-v1.json loaded)", DungeonRunValidator.Validate(data, null).Count == 0,
-        string.Join(" | ", DungeonRunValidator.Validate(data, null).Take(3)));
+    var shipped = DungeonRunValidator.Validate(Load(null, R("dungeon-run/decks-wild-v1.json")), null);
+    Check("V5 the shipped data validates (decks-wild-v1.json loaded)", shipped.Count == 0, string.Join(" | ", shipped.Take(3)));
 
     // A class row with Wild ruleset decks: three fixed starters of Wild-only cards (cards the legacy checks refuse), then the
     // row's build deck.
@@ -255,18 +263,19 @@ Guard("V", () =>
     string Deck(string id, int i, IEnumerable<string> cards) => new JsonObject
     {
         ["id"] = id, ["class"] = "MAGE", ["name"] = "Wild " + i, ["description"] = "A Wild ruleset test deck.",
-        ["unlock"] = unlock(i), ["treasureTags"] = new JsonArray("spells"), ["cards"] = new JsonArray(cards.Select(x => (JsonNode)x).ToArray()),
+        ["unlock"] = unlock(i), ["treasureTags"] = new JsonArray("spells"), ["displayCard"] = cards.First(), ["cards"] = new JsonArray(cards.Select(x => (JsonNode)x).ToArray()),
     }.ToJsonString();
     string Decks(params string[] rows) => "{\"schemaVersion\":1,\"starterDecks\":[" + string.Join(",", rows) + "]}";
-    string RunWith(params string[] wildDecks)
+    // The decks file with the MAGE row's wildDecks (decks-wild-v1.json "wildDecks").
+    string With(string decksJson, params string[] wildDecks)
     {
-        var node = JsonNode.Parse(R("dungeon-run/run-v1.json"));
-        var row = node["classes"].AsArray().First(c => (string)c["id"] == "MAGE");
-        row["wildDecks"] = new JsonArray(wildDecks.Select(x => (JsonNode)x).ToArray());
+        var node = JsonNode.Parse(decksJson);
+        node["wildDecks"] = new JsonObject { ["MAGE"] = new JsonArray(wildDecks.Select(x => (JsonNode)x).ToArray()) };
         return node.ToJsonString();
     }
+    string runJson = R("dungeon-run/run-v1.json");
     string fine = Decks(Deck("wild_mage_a", 0, wildOnly), Deck("wild_mage_b", 1, wildOnly), Deck("wild_mage_c", 2, wildOnly));
-    var wd = Load(RunWith("wild_mage_a", "wild_mage_b", "wild_mage_c", build), fine);
+    var wd = Load(runJson, With(fine, "wild_mage_a", "wild_mage_b", "wild_mage_c", build));
     var errors = DungeonRunValidator.Validate(wd, null);
     Check("V6 a wildDecks row of Wild-only starters validates", wildOnly.Count == size && errors.Count == 0,
         $"{wildOnly.Count} cards; " + string.Join(" | ", errors.Take(3)));
@@ -291,24 +300,24 @@ Guard("V", () =>
     Check("V12 a Wild run of a row with wildDecks refuses its legacy decks", refused);
     Check("V13 the legacy pool is unchanged by Wild decks", new HashSet<string>(wd.LegacyPoolCards(), StringComparer.Ordinal).SetEquals(legacyPool));
 
-    bool Fails(string runJson, string decksJson, string needle, out string seen)
+    bool Fails(string run, string decksJson, string needle, out string seen)
     {
-        var errs = DungeonRunValidator.Validate(Load(runJson, decksJson), null);
+        var errs = DungeonRunValidator.Validate(Load(run, decksJson), null);
         seen = string.Join(" | ", errs.Take(2));
         return errs.Any(e => e.Contains(needle));
     }
     var bad = wildOnly.Take(size - 1).Append(vanillaId);
     Check("V14 a Wild starter with a Classic-format copy fails",
-        Fails(RunWith("wild_mage_a", "wild_mage_b", "wild_mage_c", build), Decks(Deck("wild_mage_a", 0, bad), Deck("wild_mage_b", 1, wildOnly), Deck("wild_mage_c", 2, wildOnly)),
+        Fails(runJson, With(Decks(Deck("wild_mage_a", 0, bad), Deck("wild_mage_b", 1, wildOnly), Deck("wild_mage_c", 2, wildOnly)), "wild_mage_a", "wild_mage_b", "wild_mage_c", build),
             "not in the combined universe", out string seen), seen);
     Check("V15 wildDecks without the build deck fails",
-        Fails(RunWith("wild_mage_a", "wild_mage_b", "wild_mage_c"), fine, "build deck", out seen), seen);
+        Fails(runJson, With(fine, "wild_mage_a", "wild_mage_b", "wild_mage_c"), "build deck", out seen), seen);
     Check("V16 a Wild deck on the wrong unlock fails",
-        Fails(RunWith("wild_mage_b", "wild_mage_a", "wild_mage_c", build), fine, "needs unlock", out seen), seen);
+        Fails(runJson, With(fine, "wild_mage_b", "wild_mage_a", "wild_mage_c", build), "needs unlock", out seen), seen);
     Check("V17 a Wild deck listed in decks fails",
-        Fails(RunWith("wild_mage_a", "wild_mage_b", "wild_mage_c", build).Replace("\"mage_survey\"", "\"wild_mage_c\""), fine, "listed in decks", out seen), seen);
+        Fails(runJson.Replace("\"mage_survey\"", "\"wild_mage_c\""), With(fine, "wild_mage_a", "wild_mage_b", "wild_mage_c", build), "listed in decks", out seen), seen);
     Check("V18 a legacy deck in wildDecks fails",
-        Fails(RunWith("wild_mage_a", "wild_mage_b", mage.Decks[2], build), fine, "not a Wild ruleset starter", out seen), seen);
+        Fails(runJson, With(fine, "wild_mage_a", "wild_mage_b", mage.Decks[2], build), "not a Wild ruleset starter", out seen), seen);
 });
 
 // ============================================================ B. Build Deck candidates per ruleset
