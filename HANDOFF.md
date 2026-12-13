@@ -1305,7 +1305,7 @@ Owner questions (W1):
 
 Spec `docs/superpowers/specs/2026-12-13-combined-wild-run-design.md` (decisions D1-D9); recon
 `handoff/combined-wild/recon.md`; content design `handoff/combined-wild/content-design.md`; the owner's questions,
-each with the decision taken so the work could go on: `handoff/combined-wild/questions.md` (Q1-Q51).
+each with the decision taken so the work could go on: `handoff/combined-wild/questions.md` (Q1-Q52).
 
 The unified Dungeon Run gets a second ruleset. A new run started in the game is a **Wild** run: every collectible card
 the engine implements from every set (Standard, Wild, the legacy pool) can be drafted, offered or generated, with the

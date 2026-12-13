@@ -61,7 +61,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
   the Relicologist, Elise the Enlightened, Sir Finley of the Sands and Dinotamer Brann are missing from it. The
   Highlander bucket keeps the payoffs that are admitted. A bucket appears by itself once the cards are admitted.
 - **Q20 Death Knight rune-cost cards (C2).** Decision: the existing rule stays, so the 155 Death Knight cards with a
-  rune cost are never drafted. Death Knight gets 19 rule-built buckets from its rune-free cards and the neutral ones.
+  rune cost are never drafted. Death Knight gets 19 rule-built buckets from its cards with no rune cost and the neutral ones.
 - **Q21 Wild catalog weights (C2).** Decision: `wild-buckets.json` weights: catalog-v1.json entries x3, neutral
   rule-built entries x1, and each class's own buckets one weight chosen so that v1 entries hold about 30% of offer
   weight. Measured over 2000 Wild first drafts: 30.2% of offer slots are v1 entries (28.0% to 33.0% per class).
@@ -174,3 +174,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
   for another universe key (a Wild format or exclusion edit without regenerating it), the mode stays available, new runs
   start with the legacy ruleset whatever the setting says, and the reason is logged at load. A Wild run already in
   progress keeps going on the stale catalog (its cards are still real, scripted cards). Do you want such a run frozen too?
+- **Q52 The Wild catalog is over the release scan's 2 MiB limit.** Decision: `data/dungeon-run/catalog-wild-v1.json`
+  (3.3 MB, generated, 15361 member references) is named in `large_allow` in `tools/release_scan.public.json`, next to
+  `tests/goldens/classic-source.json`, as the scan requires for a file over 2 MiB. Alternative: write it compact to get
+  under 2 MiB, in a format unlike `catalog-v1.json`. The private hooks pin this file's sha256 (`guard_rails.py repin`).

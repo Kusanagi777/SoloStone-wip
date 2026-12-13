@@ -17,7 +17,8 @@
     "data/carddb/**"
   ],
   "large_allow": [
-    "tests/goldens/classic-source.json"
+    "tests/goldens/classic-source.json",
+    "data/dungeon-run/catalog-wild-v1.json"
   ],
   "waivers": [
     {
