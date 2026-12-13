@@ -529,6 +529,25 @@ internal sealed class DungeonRunData
     internal IEnumerable<DungeonRunBundle> LegacyBundles => Bundles.Where(b => b.Legacy);
     /// <summary>catalog-v1.json "catalogVersion"; 0 when no catalog was loaded.</summary>
     internal int CatalogVersion;
+    /// <summary>
+    /// The Wild catalog's entries (catalog-wild-v1.json, combined Wild run design D3): every catalog-v1.json entry with its id and
+    /// members (its weight scaled), then the rule-built Wild entries, in ordinal id order after the fixed ones; null when it was
+    /// not loaded. Read through <see cref="BundlesFor"/> only.
+    /// </summary>
+    internal List<DungeonRunBundle> WildBundles;
+    /// <summary>The ids of catalog-v1.json's entries (with the Wild catalog loaded): a Wild entry outside it is a rule-built one.</summary>
+    internal HashSet<string> CatalogV1Ids = new HashSet<string>(StringComparer.Ordinal);
+    /// <summary>catalog-wild-v1.json "universeKey": the CombinedUniverse.Key it was built against (the validator compares it).</summary>
+    internal string WildUniverseKey;
+
+    /// <summary>
+    /// The draft entries a run of <paramref name="ruleset"/> draws from: the Wild catalog for a Wild run when it is loaded, else
+    /// <see cref="Bundles"/>. The one selection point between the two catalogs (a legacy run never sees a Wild entry).
+    /// </summary>
+    internal List<DungeonRunBundle> BundlesFor(DungeonRunRuleset ruleset) => ruleset == DungeonRunRuleset.Wild && WildBundles != null ? WildBundles : Bundles;
+
+    /// <summary>A rule-built entry of the Wild catalog (not a catalog-v1.json entry).</summary>
+    internal bool IsWildOnly(DungeonRunBundle entry) => WildBundles != null && entry != null && !CatalogV1Ids.Contains(entry.Id);
     /// <summary>Boss decks by id: the pool's band-1/2 decks plus NPC library decks the bosses name.</summary>
     internal Dictionary<string, List<string>> BossDecks = new Dictionary<string, List<string>>();
     /// <summary>Deckbuilding selections of library boss decks, by deck id then owner card id.</summary>
@@ -625,6 +644,46 @@ internal sealed class DungeonRunData
             data.Decks.Add(deck);
         }
         return data;
+    }
+
+    /// <summary>
+    /// As below, and when <paramref name="wildCatalogJson"/> is given (data/dungeon-run/catalog-wild-v1.json, combined Wild run
+    /// design D3) loads the Wild catalog into <see cref="WildBundles"/>, which Wild runs draft from (<see cref="BundlesFor"/>). It
+    /// needs <paramref name="catalogJson"/>: the Wild catalog carries catalog-v1.json's entries and its hash, and it is stale when
+    /// either catalog changed without the other. Without it the data is exactly what it was before.
+    /// </summary>
+    internal static DungeonRunData Parse(string runJson, string poolJson, string npcDecksJson, string catalogJson, string scheduleJson, string tavernJson,
+        string encountersJson, string wildDecksJson, string wildCatalogJson)
+    {
+        var data = Parse(runJson, poolJson, npcDecksJson, catalogJson, scheduleJson, tavernJson, encountersJson, wildDecksJson);
+        if (wildCatalogJson == null) return data;
+        if (catalogJson == null) throw new InvalidDataException("catalog-wild-v1.json needs catalog-v1.json");
+        var wild = Obj(NpcWorldJson.Parse(wildCatalogJson));
+        if (NpcWorldJson.Integer(wild, "schemaVersion") != CatalogSchemaVersion) throw new InvalidDataException("catalog-wild-v1.json: unsupported schemaVersion");
+        if (NpcWorldJson.Text(wild, "catalogV1Hash") != Sha256Hex(catalogJson)) throw new InvalidDataException(StaleWildCatalog + " (catalog-v1.json changed)");
+        string poolHash = PoolBundlesHash(data.LegacyBundles);
+        if (NpcWorldJson.Text(wild, "poolBundlesHash") != poolHash) throw new InvalidDataException(StaleWildCatalog + " (pool bundles changed)");
+        var entries = CatalogEntries(wild, "catalog-wild-v1.json");
+        if (PoolBundlesHash(entries.Where(b => b.Legacy)) != poolHash) throw new InvalidDataException(StaleWildCatalog + " (its fixed entries differ from pool-v1.json)");
+        data.WildBundles = entries;
+        data.CatalogV1Ids = new HashSet<string>(data.Bundles.Select(b => b.Id), StringComparer.Ordinal);
+        data.WildUniverseKey = NpcWorldJson.Text(wild, "universeKey");
+        return data;
+    }
+
+    /// <summary>The message the loader raises when catalog-wild-v1.json does not match catalog-v1.json or pool-v1.json.</summary>
+    internal const string StaleWildCatalog = "catalog-wild-v1.json is stale: run tools/dungeon-run-catalog";
+
+    /// <summary>SHA-256 (lower-case hex) of <paramref name="text"/> as UTF-8 without BOM: the Wild catalog's catalogV1Hash.</summary>
+    internal static string Sha256Hex(string text)
+    {
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+        {
+            byte[] hash = sha.ComputeHash(new System.Text.UTF8Encoding(false).GetBytes(text));
+            var hex = new System.Text.StringBuilder(hash.Length * 2);
+            foreach (byte b in hash) hex.Append(b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
+            return hex.ToString();
+        }
     }
 
     /// <summary>The schema decks-wild-v1.json carries.</summary>
@@ -979,13 +1038,7 @@ internal sealed class DungeonRunData
         var text = new System.Text.StringBuilder();
         foreach (var b in bundles)
             text.Append(b.Id).Append('\t').Append(b.Class).Append('\t').Append(b.Theme).Append('\t').Append(string.Join(",", b.Cards)).Append('\n');
-        using (var sha = System.Security.Cryptography.SHA256.Create())
-        {
-            byte[] hash = sha.ComputeHash(new System.Text.UTF8Encoding(false).GetBytes(text.ToString()));
-            var hex = new System.Text.StringBuilder(hash.Length * 2);
-            foreach (byte b in hash) hex.Append(b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
-            return hex.ToString();
-        }
+        return Sha256Hex(text.ToString());
     }
 
     // Replaces data.Bundles (the pool's bundles) with the catalog's entries after checking the catalog carries those bundles.
@@ -995,6 +1048,16 @@ internal sealed class DungeonRunData
         if (NpcWorldJson.Integer(catalog, "schemaVersion") != CatalogSchemaVersion) throw new InvalidDataException("catalog-v1.json: unsupported schemaVersion");
         string poolHash = PoolBundlesHash(data.Bundles);
         if (NpcWorldJson.Text(catalog, "poolBundlesHash") != poolHash) throw new InvalidDataException(StaleCatalog + " (pool bundles changed)");
+        var entries = CatalogEntries(catalog, "catalog-v1.json");
+        // The fixed legacy entries must be the pool's bundles, in pool order.
+        if (PoolBundlesHash(entries.Where(b => b.Legacy)) != poolHash) throw new InvalidDataException(StaleCatalog + " (its fixed entries differ from pool-v1.json)");
+        data.Bundles = entries;
+        data.CatalogVersion = NpcWorldJson.Integer(catalog, "catalogVersion");
+    }
+
+    // The entries of a catalog file (catalog-v1.json or catalog-wild-v1.json, named by file in its errors), in file order.
+    private static List<DungeonRunBundle> CatalogEntries(IDictionary<string, object> catalog, string file)
+    {
         var entries = new List<DungeonRunBundle>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in NpcWorldJson.List(catalog, "entries").Cast<object>().Select(Obj))
@@ -1015,8 +1078,8 @@ internal sealed class DungeonRunData
                 Withdrawn = NpcWorldJson.Text(row, "withdrawn", false),
                 Cards = NpcWorldJson.Strings(row, "cards") ?? new List<string>(),
             };
-            if (e.Kind != DungeonRunBundle.KindFixed && e.Kind != DungeonRunBundle.KindPool) throw new InvalidDataException("catalog-v1.json: " + e.Id + " has draw " + e.Kind);
-            if (!seen.Add(e.Id)) throw new InvalidDataException("catalog-v1.json: entry " + e.Id + " is listed twice");
+            if (e.Kind != DungeonRunBundle.KindFixed && e.Kind != DungeonRunBundle.KindPool) throw new InvalidDataException(file + ": " + e.Id + " has draw " + e.Kind);
+            if (!seen.Add(e.Id)) throw new InvalidDataException(file + ": entry " + e.Id + " is listed twice");
             e.Class = e.Classes.FirstOrDefault() ?? "NEUTRAL";
             e.Theme = e.Themes.FirstOrDefault();
             if (row.TryGetValue("requires", out object req) && req is IDictionary<string, object> requires)
@@ -1048,10 +1111,7 @@ internal sealed class DungeonRunData
                 e.Quest = new DungeonRunQuest { CardId = NpcWorldJson.Text(q, "cardId"), OnFirstTake = NpcWorldJson.Boolean(q, "onFirstTake") };
             entries.Add(e);
         }
-        // The fixed legacy entries must be the pool's bundles, in pool order.
-        if (PoolBundlesHash(entries.Where(b => b.Legacy)) != poolHash) throw new InvalidDataException(StaleCatalog + " (its fixed entries differ from pool-v1.json)");
-        data.Bundles = entries;
-        data.CatalogVersion = NpcWorldJson.Integer(catalog, "catalogVersion");
+        return entries;
     }
 
     private static DungeonRunScope ParseScope(IDictionary<string, object> row)

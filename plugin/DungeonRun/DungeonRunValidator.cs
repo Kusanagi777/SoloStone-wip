@@ -219,7 +219,8 @@ internal static class DungeonRunValidator
         var lines = new List<string>();
         if (data == null || clientKnows == null) return lines;
         data.ClientKnows = clientKnows;
-        foreach (var entry in data.Bundles.Where(b => b.IsPool))
+        // The Wild catalog (DungeonRunData.WildBundles) holds its own entry objects, catalog-v1.json's included: both lists are filtered.
+        foreach (var entry in data.Bundles.Concat(data.WildBundles ?? new List<DungeonRunBundle>()).Where(b => b.IsPool))
         {
             int before = entry.Candidates.Count;
             foreach (var c in entry.Candidates.Where(c => !clientKnows(c.Id)).ToList())
@@ -476,7 +477,7 @@ internal static class DungeonRunValidator
         foreach (var bundle in data.Bundles)
         {
             if (!bundleIds.Add(bundle.Id)) Fail(bundle.Id, "listed twice");
-            if (bundle.IsPool) { CatalogEntry(bundle); continue; }
+            if (bundle.IsPool) { CatalogEntry(bundle, false); continue; }
             if (bundle.Kind != DungeonRunBundle.KindFixed) Fail(bundle.Id, $"draw {bundle.Kind}, expected fixed or pool");
             if (bundle.Cards.Count != 3) Fail(bundle.Id, $"has {bundle.Cards.Count} cards, expected 3");
             IReadOnlyList<string> classes = bundle.Classes.Count > 0 ? bundle.Classes : bundle.Class == null ? null : new[] { bundle.Class };
@@ -489,7 +490,9 @@ internal static class DungeonRunValidator
         // every candidate as a drafted card of the entry's class set (or a grant of the entry), with no rune cost. The
         // catalog tool admitted every candidate with the same predicate (PoolCardReason), so any failure here means the
         // catalog is stale against the engine or the admission rules: run tools/dungeon-run-catalog again.
-        void CatalogEntry(DungeonRunBundle entry)
+        // A rule-built entry of the Wild catalog (wild) is drafted by Wild runs only: its candidates are checked with the Wild
+        // ruleset's universe (PoolCardFailures) and the catalog lifts.
+        void CatalogEntry(DungeonRunBundle entry, bool wild)
         {
             string id = entry.Id;
             if (id == null || !DungeonRunData.EntryIdPattern.IsMatch(id)) Fail(id ?? "(no id)", "catalog entry id must match " + DungeonRunData.EntryIdPattern);
@@ -514,13 +517,33 @@ internal static class DungeonRunValidator
             {
                 if (c.Weight < 1) Fail(id, $"candidate {c.Id} has weight {c.Weight}, must be at least 1");
                 // A pool entry is offered to catalog runs only, so its candidates are checked with the catalog lifts.
-                PoolCard(c.Id, id, entry.Classes, c.Grant, catalogRun: true);
+                PoolCard(c.Id, id, entry.Classes, c.Grant, catalogRun: true, wild: wild);
                 if (HasRuneCost(c.Id)) Fail(id, $"candidate {c.Id} has a rune cost (a draft could break a Death Knight deck's runes)");
             }
             if (entry.Quest != null && !entry.Candidates.Any(c => c.Id == entry.Quest.CardId)) Fail(id, $"quest {entry.Quest.CardId} is not a candidate");
             double average = CandidateAverageCost(entry);
             if (Math.Abs(average - entry.AvgCost) > 0.01)
                 Fail(id, $"avgCost {entry.AvgCost.ToString(System.Globalization.CultureInfo.InvariantCulture)} but the candidates average {average.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}");
+        }
+        // The Wild catalog (catalog-wild-v1.json, combined Wild run design D3): every catalog-v1.json entry is in it (the loader
+        // checked its hash, so they are the same entries), each id once, and every rule-built entry is a pool entry of one class
+        // or NEUTRAL with no requirement, checked as above with the Wild universe. Built against another universe it is stale.
+        if (data.WildBundles != null)
+        {
+            const string wildFile = "catalog-wild-v1.json";
+            var wildIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in data.WildBundles)
+            {
+                if (!wildIds.Add(entry.Id)) Fail(wildFile, $"lists {entry.Id} twice");
+                if (!data.IsWildOnly(entry)) continue;
+                if (!entry.IsPool) { Fail(entry.Id, "a Wild catalog entry must be a pool entry"); continue; }
+                if (entry.Classes.Count != 1) Fail(entry.Id, "a Wild catalog entry has one class (or NEUTRAL)");
+                if (entry.ClassesAll.Count > 0 || entry.RequiresMechanic != null) Fail(entry.Id, "a Wild catalog entry has no requirement");
+                CatalogEntry(entry, true);
+            }
+            foreach (string id in data.CatalogV1Ids.Where(id => !wildIds.Contains(id))) Fail(wildFile, $"misses the catalog-v1.json entry {id}");
+            string key = SabberStoneCore.Model.RandomPools.CombinedUniverse.Key;
+            if (data.WildUniverseKey != key) Fail(wildFile, $"{DungeonRunData.StaleWildCatalog} (built for universe {data.WildUniverseKey ?? "(none)"}, the engine's is {key})");
         }
 
         // Classes: each with its portrait, PowerOptions powers (the basic one first, no unlock) and DeckOptions decks.

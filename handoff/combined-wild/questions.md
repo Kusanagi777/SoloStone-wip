@@ -55,3 +55,22 @@ Each question has the decision taken so the work could go on. Answer any you dis
   nothing in the combined mode.
 - **Q18 "Unlocked this run".** Decision: lists only keys the combined run earned itself, even if a retail unlock had
   already opened the same content. Keys shared from retail are never saved in `dungeon-run.xml`.
+- **Q19 Odd/Even, Galakrond and several Highlander payoffs have no bucket (C2).** Decision: no bucket, because the
+  cards are not draftable: Baku and Genn (and most odd/even payoffs) are refused by the admission table
+  (`unclassified`), Galakrond and Invoke cards are not in the universe (wave-gated), and Dragonqueen Alexstrasza, Reno
+  the Relicologist, Elise the Enlightened, Sir Finley of the Sands and Dinotamer Brann are missing from it. The
+  Highlander bucket keeps the payoffs that are admitted. A bucket appears by itself once the cards are admitted.
+- **Q20 Death Knight rune-cost cards (C2).** Decision: the existing rule stays, so the 155 Death Knight cards with a
+  rune cost are never drafted. Death Knight gets 19 rule-built buckets from its rune-free cards and the neutral ones.
+- **Q21 Wild catalog weights (C2).** Decision: `wild-buckets.json` weights: catalog-v1.json entries x3, neutral
+  rule-built entries x1, and each class's own buckets one weight chosen so that v1 entries hold about 30% of offer
+  weight. Measured over 2000 Wild first drafts: 30.2% of offer slots are v1 entries (28.0% to 33.0% per class).
+- **Q22 Neutral-coloured multi-class cards (C2).** Decision: Gadgetzan tri-class, Scholomance and Darkmoon dual cards
+  (32 cards) go in the class buckets of each class that may play them, not in neutral buckets.
+- **Q23 Big buckets split by cost, then by release years (C2).** Decision: a bucket over 60 cards splits into Cheap
+  (1-3), Mid (4-6) and Big (7+); a band still over 60 splits into consecutive release years, labelled like
+  "Battlecry '22-23 (Cheap)". Such neutral labels drop the "Neutral" prefix to stay within 26 characters.
+- **Q24 What stays on catalog-v1.json in a Wild run (C2).** Decision: only the catalog draft and the tavern's catalog
+  cards read the Wild catalog. Generated starters (`DungeonRunValidator.GeneratorPool`), the admission table's
+  design-time deck sources and the Secret-mechanic check (`MechanicHolds`), and the native UI's legacy-bundle fallback
+  still read catalog-v1.json. Rule-built entries never require the Secret mechanic.

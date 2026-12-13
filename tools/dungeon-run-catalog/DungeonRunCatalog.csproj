@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Shared draft catalog generator: reads the original bucket memberships, the SoloStone bundles and the engine, writes
-       data/dungeon-run/catalog-v1.json and docs/design/dungeon-run-catalog.md. See README.md. Nothing it compiles is shipped. -->
+       data/dungeon-run/catalog-v1.json, catalog-wild-v1.json and docs/design/dungeon-run-catalog.md. See README.md. Nothing it compiles is shipped. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

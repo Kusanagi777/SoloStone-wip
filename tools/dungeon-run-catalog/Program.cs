@@ -98,7 +98,7 @@ namespace DungeonRunCatalogTool
             ("legendary", new Regex(@"\blegend")),
         };
 
-        private static readonly Dictionary<string, string> Inputs = new Dictionary<string, string>(StringComparer.Ordinal);
+        internal static readonly Dictionary<string, string> Inputs = new Dictionary<string, string>(StringComparer.Ordinal);
         private static Dictionary<string, EngineCard> engine;
         private static OfflinePoolPolicy policy;
         /// <summary>curation.json "exclusionNotes": a note written on every excluded member with that listed id.</summary>
@@ -128,14 +128,14 @@ namespace DungeonRunCatalogTool
             throw new DirectoryNotFoundException("Repository root not found; pass --repo <path>.");
         }
 
-        private static string ReadInput(string label, string path)
+        internal static string ReadInput(string label, string path)
         {
             byte[] bytes = File.ReadAllBytes(path);
             Inputs[label] = Sha256(bytes);
             return new UTF8Encoding(false).GetString(bytes).TrimStart('\uFEFF');
         }
 
-        private static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        internal static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
         private static object FromJson(JsonElement e)
         {
@@ -158,7 +158,7 @@ namespace DungeonRunCatalogTool
         {
             if (args.Contains("--help") || args.Contains("-h"))
             {
-                Console.WriteLine("DungeonRunCatalogTool [--repo DIR] [--out FILE] [--out-md FILE]");
+                Console.WriteLine("DungeonRunCatalogTool [--repo DIR] [--out FILE] [--out-md FILE] [--out-wild FILE]");
                 return 0;
             }
             string repo = Path.GetFullPath(Arg(args, "--repo", null) ?? FindRepo());
@@ -166,6 +166,8 @@ namespace DungeonRunCatalogTool
             string refDir = Path.Combine(dataDir, "reference");
             string outJson = Arg(args, "--out", Path.Combine(dataDir, "catalog-v1.json"));
             string outMd = Arg(args, "--out-md", Path.Combine(repo, "docs", "design", "dungeon-run-catalog.md"));
+            // The Wild catalog goes next to catalog-v1.json unless named (a run with --out alone writes both into that folder).
+            string outWild = Arg(args, "--out-wild", Path.Combine(Path.GetDirectoryName(Path.GetFullPath(outJson)), "catalog-wild-v1.json"));
 
             // ------------------------------------------------------------------ inputs
             NpcWorldJson.Parser = text => { using var doc = JsonDocument.Parse(text); return FromJson(doc.RootElement); };
@@ -515,14 +517,20 @@ namespace DungeonRunCatalogTool
             Console.WriteLine($"validation errors on the loaded catalog: {errors.Count} ({catalogErrors.Count} on catalog entries)");
             foreach (string e in errors.Take(40)) Console.WriteLine("  " + e);
 
+            // The Wild catalog (WildCatalog.cs): catalog-v1.json's entries plus the rule-built ones, and its section of the report.
+            var wild = WildCatalogStep.Build(repo, ordered, json, runText, poolText, npcText, poolHash);
+
             Directory.CreateDirectory(Path.GetDirectoryName(outJson));
             File.WriteAllText(outJson, json, new UTF8Encoding(false));
             Directory.CreateDirectory(Path.GetDirectoryName(outMd));
-            File.WriteAllText(outMd, Report(ordered, summary, merges, themeFallbacks, viaList, grants, errors), new UTF8Encoding(false));
+            File.WriteAllText(outMd, Report(ordered, summary, merges, themeFallbacks, viaList, grants, errors) + wild.Report, new UTF8Encoding(false));
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outWild)));
+            File.WriteAllText(outWild, wild.Json, new UTF8Encoding(false));
             Console.WriteLine($"wrote {outJson}: {ordered.Count} entries ({poolEntries.Count(e => e.Offerable)} offerable pool, {poolEntries.Count(e => !e.Offerable)} withdrawn, "
                 + $"{ordered.Count(e => e.Legacy)} fixed), {allMembers.Count(m => m.Admitted)} admitted and {excluded.Count} excluded member references");
+            Console.WriteLine($"wrote {outWild}");
             Console.WriteLine($"wrote {outMd}");
-            return errors.Count == 0 ? 0 : 2;
+            return errors.Count == 0 && wild.Errors == 0 ? 0 : 2;
         }
 
         /// <summary>The catalog document: every entry, the cards index and the summary, keys in ordinal order.</summary>
@@ -581,16 +589,16 @@ namespace DungeonRunCatalogTool
             return m;
         }
 
-        private static SortedDictionary<string, object> Obj(params (string key, object value)[] pairs)
+        internal static SortedDictionary<string, object> Obj(params (string key, object value)[] pairs)
         {
             var d = new SortedDictionary<string, object>(StringComparer.Ordinal);
             foreach (var (k, v) in pairs) d[k] = v;
             return d;
         }
 
-        private static double Round(double value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);
+        internal static double Round(double value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);
 
-        private static SortedDictionary<string, object> EntryJson(Entry e)
+        internal static SortedDictionary<string, object> EntryJson(Entry e)
         {
             var requires = new SortedDictionary<string, object>(StringComparer.Ordinal);
             if (e.ClassesAll.Count > 0) requires["classesAll"] = e.ClassesAll.Cast<object>().ToList();
@@ -616,10 +624,10 @@ namespace DungeonRunCatalogTool
             return row;
         }
 
-        private static string Name(string id) =>
+        internal static string Name(string id) =>
             factNames.TryGetValue(id, out string n) ? n : engine.TryGetValue(id, out var c) && c.Name != null ? c.Name : id;
 
-        private static string Cell(string s) => (s ?? "").Replace("|", "\\|").Replace("\n", " ");
+        internal static string Cell(string s) => (s ?? "").Replace("|", "\\|").Replace("\n", " ");
 
         private static string Report(List<Entry> entries, SortedDictionary<string, object> summary, List<(string kept, string merged)> merges,
             SortedSet<string> fallbacks, List<(string entry, string wiki, string id)> via, List<Member> grants, List<string> errors)

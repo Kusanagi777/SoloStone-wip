@@ -1567,8 +1567,9 @@ internal sealed partial class DungeonRun
     }
 
     /// <summary>
-    /// A catalog run's bundle draft (phase 3): up to three entries, each three cards. Candidates are the catalog entries
-    /// eligible for the run's classes (<see cref="DungeonRunBundle.EligibleFor"/>), a fixed entry only while not taken, a pool
+    /// A catalog run's bundle draft (phase 3): up to three entries, each three cards. Candidates are the entries of the run's
+    /// catalog (<see cref="DungeonRunData.BundlesFor"/>: the Wild catalog for a Wild run, catalog-v1.json otherwise) eligible for
+    /// the run's classes (<see cref="DungeonRunBundle.EligibleFor"/>), a fixed entry only while not taken, a pool
     /// entry only while taken fewer than its take limit (<see cref="MaxTakes"/>: draft.bucketMaxTakes, once for a distinct
     /// entry), none cooling down; ordinal id order. Weight = entry weight x theme affinity (1 + 0.25 n, n = the most drafted
     /// cards of any of its themes, capped at 6) x the band multiplier of its average cost x draft.dualMatchWeight when the run
@@ -1585,7 +1586,7 @@ internal sealed partial class DungeonRun
         var cooling = Cooling(state);
         bool secretHolds = DungeonRunAdmission.MechanicHolds(Data, classes, "secret");
         Func<string, bool> mechanic = m => m == "secret" && secretHolds;
-        var candidates = Data.Bundles
+        var candidates = Data.BundlesFor(state.Ruleset)
             .Where(b => b.EligibleFor(classes, mechanic))
             .Where(b => b.IsPool ? state.TakesOf(b.Id) < MaxTakes(b) : !state.TakenBundles.Contains(b.Id))
             .Where(b => !cooling.Contains(b.Id))
@@ -1771,7 +1772,7 @@ internal sealed partial class DungeonRun
     {
         var offer = draft.Offer(bundleId) ?? throw new InvalidDataException("Dungeon Run save: " + bundleId + " is offered with no stored cards.");
         if (offer.Cards == null || offer.Cards.Count == 0) throw new InvalidDataException("Dungeon Run save: the offer of " + bundleId + " has no cards.");
-        var entry = Data.Bundles.FirstOrDefault(b => b.Id == bundleId);
+        var entry = Data.BundlesFor(state.Ruleset).FirstOrDefault(b => b.Id == bundleId);
         var policy = OfflinePoolPolicy.Load();
         foreach (string card in offer.Cards)
         {

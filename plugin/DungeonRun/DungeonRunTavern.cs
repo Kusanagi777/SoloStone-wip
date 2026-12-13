@@ -367,7 +367,8 @@ internal static class DungeonRunTavernNode
 
     /// <summary>
     /// A discover pool, computed from the catalog plus admission (no catalog file change): "minion" and "spell" are the run's
-    /// draftable cards of that type (every catalog entry the run is eligible for, the predicate the catalog draft uses; a
+    /// draftable cards of that type (every entry of the run's catalog the run is eligible for, DungeonRunData.BundlesFor and the
+    /// predicate the catalog draft uses; a
     /// legacy-catalog run's fixed bundles offered to its class) that pass the deck-change admission
     /// (<see cref="DungeonRunDeck.AddError"/>); "legendaryMinion" the legendary minions of those; "anyClassWeapon" every
     /// catalog weapon of any class, class waived. A card is left out when it would break the deck's Death Knight runes.
@@ -395,7 +396,7 @@ internal static class DungeonRunTavernNode
             if (cache.TryGetValue(key, out var hit)) return hit;
             List<string> list;
             if (pool == "anyClassWeapon")
-                list = run.Data.Bundles.Where(b => b.Offerable).SelectMany(EntryCards).Distinct().OrderBy(id => id, StringComparer.Ordinal)
+                list = run.Data.BundlesFor(state.Ruleset).Where(b => b.Offerable).SelectMany(EntryCards).Distinct().OrderBy(id => id, StringComparer.Ordinal)
                     .Where(id => DungeonRunDeck.BaseCard(id)?.Type == CardType.WEAPON && DungeonRunDeck.AddError(run, state, id, true, out _) == null).ToList();
             else
             {
@@ -404,7 +405,7 @@ internal static class DungeonRunTavernNode
                 if (state.IsCatalogRun)
                 {
                     bool secretHolds = DungeonRunAdmission.MechanicHolds(run.Data, classes, "secret");
-                    entries = run.Data.Bundles.Where(b => b.EligibleFor(classes, m => m == "secret" && secretHolds));
+                    entries = run.Data.BundlesFor(state.Ruleset).Where(b => b.EligibleFor(classes, m => m == "secret" && secretHolds));
                 }
                 else entries = run.Data.LegacyBundles.Where(b => b.OfferedTo(run.RunClass(state).Id));
                 list = entries.SelectMany(EntryCards).Distinct().OrderBy(id => id, StringComparer.Ordinal)

@@ -6,7 +6,12 @@ Writes the shared draft catalog of the unified Dungeon Run:
   (`draw: fixed`, `legacy: true`) and one pool entry per original adventure bucket (`draw: pool`), with its admitted
   members, its excluded members and their reasons, classes, requirements, themes and provenance. Embedded in the plugin
   (`SoloStone.DungeonRun.catalog-v1.json`) and loaded by `DungeonRunData.Parse`.
-- `docs/design/dungeon-run-catalog.md`: counts, every exclusion, every merge, grants, reprint resolutions and themes.
+- `data/dungeon-run/catalog-wild-v1.json`: the Wild catalog that wild-ruleset runs draft from. Every v1 entry with the
+  same id and members (weights scaled by `weights.legacy`), then the rule-built buckets of
+  `data/dungeon-run/reference/wild-buckets.json` over the combined universe. Embedded as
+  `SoloStone.DungeonRun.catalog-wild-v1.json`; legacy runs keep drafting from `catalog-v1.json` only.
+- `docs/design/dungeon-run-catalog.md`: counts, every exclusion, every merge, grants, reprint resolutions and themes,
+  and the "Wild catalog" section (bucket counts, coverage per class, every rule-built entry).
 
 Both files are generated. Change the inputs below and run the generator again; never edit the outputs by hand. The
 plugin refuses a catalog whose `poolBundlesHash` does not match `pool-v1.json` ("catalog-v1.json is stale: run
@@ -29,6 +34,7 @@ To use an engine DLL that is already built instead: `dotnet run -c Release -p:En
 | `--repo DIR` | the folder above this one that holds `plugin/` and `engine/` |
 | `--out FILE` | `data/dungeon-run/catalog-v1.json` |
 | `--out-md FILE` | `docs/design/dungeon-run-catalog.md` |
+| `--out-wild FILE` | `catalog-wild-v1.json` in the folder of `--out` |
 
 The output is deterministic: the same inputs give byte-identical files (UTF-8 without BOM, LF line endings, object
 keys in ordinal order). The catalog's `sources` holds the SHA-256 of every data input. The tool loads its own output
@@ -44,6 +50,7 @@ with the run layer's parser and validator before writing and exits 2 if validati
 | `data/dungeon-run/reference/adventures.json` | the Tombs of Terror guest heroes' class pairs (checked against the bucket classes) |
 | `data/dungeon-run/pool-v1.json`, `run-v1.json`, `data/npc/decks-v1.json` | the fixed bundles, starter decks (for the `cards` index) and the run data the self-check validates |
 | `facts/violet-hold-2026-09.json` | card names for the report |
+| `data/dungeon-run/reference/wild-buckets.json`, `CombinedUniverse` | the Wild catalog's bucket rules, sizes, weights, cost bands and eras; the combined card universe |
 | `curation.json` (this folder) | label typo fixes, granting heroes, distinct (Unique) labels, hand exclusions, exclusion notes, entry weights, hand theme tags, adaptations |
 
 ## How a member is decided
@@ -74,6 +81,29 @@ The game checks the one fact the tool cannot: whether the client knows each cand
 it drops a client-unknown candidate, logs `catalog: <entry> dropped <id> client-unknown`, counts it on the class page,
 clears a dropped quest card (`catalog: <entry> quest <id> dropped client-unknown`), and withdraws an entry left with
 fewer than 3.
+
+## Wild catalog
+
+The same run writes `catalog-wild-v1.json`. Its rule-built entries come from `data/dungeon-run/reference/wild-buckets.json`:
+
+- the universe is `CombinedUniverse` plus the legacy pool (`DungeonRunUniverse.Of`), one print per card; a card the
+  admission table (`Classify`, player side, catalog run), `PoolCardReason` (wild) or the rune-cost rule refuses is listed
+  in `refused` with its reason and is in no entry;
+- each rule matches cards by tags (names or the numeric aliases in `tagAliases`), races, spell schools, card types,
+  identities, cost and, only where no tag exists, a text pattern. A rule is built per class (class cards, plus the
+  class's neutral matches when `mixNeutral`) and once for neutral cards (`NEUTRAL` entries, offered to every class);
+- an entry under `sizes.min` merges into its `broader` rule (children first), else into the `fallback` bucket; a card no
+  rule matched joins the fallback bucket, so no admitted card loses its only bucket;
+- an entry over `sizes.split` splits by the cost `bands`, and a band still over the limit splits into consecutive `eras`
+  (release years); a `distinct` entry never splits;
+- weights: v1 entries keep their weight times `weights.legacy`, `NEUTRAL` entries get `weights.neutral`, and each
+  class's own entries share one weight chosen so that v1 entries hold about `weights.legacyShare` of that class's offer
+  weight.
+
+The tool fails (exit 2) when an admitted universe card a class can play is in no offerable entry that class can be
+offered (the coverage check), and loads the Wild catalog with the run layer's parser and validator before writing. The
+plugin refuses a Wild catalog whose `catalogV1Hash`, `poolBundlesHash` or `universeKey` no longer match
+("catalog-wild-v1.json is stale: run tools/dungeon-run-catalog").
 
 ## Encounters (phase 8)
 
