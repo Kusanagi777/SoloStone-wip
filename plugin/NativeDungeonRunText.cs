@@ -194,7 +194,7 @@ internal static class NativeDungeonRunText
 
     internal static string PowerLine(string name, string text) => "Power: " + Described(name, text);
 
-    // "2x Ray of Frost, Breath of Sindragosa, ..." in deck order, repeats folded into a count.
+    // "2x Ray of Frost, Breath of Sindragosa, ..." in deck order, repeats folded into a count (also the reward line's pack names).
     internal static string DeckCardsLine(IEnumerable<string> names)
     {
         var groups = new List<KeyValuePair<string, int>>();
@@ -253,6 +253,21 @@ internal static class NativeDungeonRunText
         "No card draft after floor " + floor + ": nothing is left on offer for your class, or your deck is full.";
     internal static string LastBossLine(string boss) => "Last boss: " + boss;
     internal static string SeedLine(string seed) => "Seed: " + seed;
+
+    // The run-end reward (spec D5), as paid (the profile's receipt): "Rewards: 105 gold, 85 dust, 2 packs (Legacy, Standard)".
+    // Pack names are grouped in first-seen order ("3 packs (2x Legacy, Standard)"); an amount of 0 is left out.
+    internal static string RewardLine(int gold, int dust, IEnumerable<string> packNames)
+    {
+        var packs = (packNames ?? Enumerable.Empty<string>()).ToList();
+        var parts = new List<string>();
+        if (gold > 0) parts.Add(gold + " gold");
+        if (dust > 0) parts.Add(dust + " dust");
+        if (packs.Count > 0) parts.Add(packs.Count + (packs.Count == 1 ? " pack (" : " packs (") + DeckCardsLine(packs) + ")");
+        return "Rewards: " + (parts.Count == 0 ? "none" : string.Join(", ", parts));
+    }
+
+    /// <summary>A typed-seed run's summary: such a run never pays (as it never counts for stats).</summary>
+    internal const string TypedSeedRewardLine = "Rewards: none (typed seed)";
     internal static string TreasureNamesLine(IEnumerable<string> names)
     {
         var list = (names ?? Enumerable.Empty<string>()).ToList();

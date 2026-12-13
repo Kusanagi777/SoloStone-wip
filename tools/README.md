@@ -82,3 +82,10 @@ down to some ids as normalized JSON (the generator reads such a subset as `--bas
 rows. Never commit that output: it is Blizzard card data in every locale, which no licence here covers (hsdata has no licence;
 hearthstonejson.com says its data is Copyright Blizzard Entertainment, All Rights Reserved), and NOTICE section 5 limits the
 repository's card data to `facts/`. The test suite therefore runs its always-on tier on made-up cards.
+
+## retail_unlocks.py: the retail-to-combined unlock mapping
+
+`python3 tools/retail_unlocks.py` writes `data/dungeon-run/retail-unlocks-v1.json`, which retail adventure progress opens
+which combined Dungeon Run unlock key (combined Wild run spec D8). Run it after a change to `data/retail-adventures/*.json`,
+`run-v1.json` or `pool-v1.json`; `--check` compares instead of writing. It stops on anything it cannot map. The verify suite
+`wild/c-run-rewards` checks the file against the data (`RetailUnlocks.Validate`) and every row's predicate.

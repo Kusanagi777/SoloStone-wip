@@ -254,6 +254,21 @@ public sealed class LocalAdventureGrant
     public string Utc;
 }
 
+/// <summary>
+/// The combined Dungeon Run's run-end reward receipt (LocalProfile.GrantDungeonRunReward; spec D5): one row per random run seed
+/// (the run's 16-digit seed text), with the bosses and majors it counted and exactly what it paid.
+/// </summary>
+public sealed class LocalDungeonRunReward
+{
+    public string Seed;
+    public int Bosses;
+    public int Majors;
+    public int Gold;
+    public int Dust;
+    public List<string> Packs = new List<string>();
+    public string Utc;
+}
+
 public sealed class LocalProfileData
 {
     public ArenaRun ArenaRun;
@@ -276,6 +291,10 @@ public sealed class LocalProfileData
     // only with its grant row. Optional element, written only once a grant exists (no version bump).
     public List<LocalAdventureGrant> AdventureGrants = new List<LocalAdventureGrant>();
     public bool ShouldSerializeAdventureGrants() => AdventureGrants != null && AdventureGrants.Count > 0;
+    // The combined Dungeon Run's run-end rewards, one receipt per run seed (GrantDungeonRunReward): the receipt is what keeps a run
+    // from paying twice. Optional element, written only once a run paid (no version bump).
+    public List<LocalDungeonRunReward> DungeonRunRewards = new List<LocalDungeonRunReward>();
+    public bool ShouldSerializeDungeonRunRewards() => DungeonRunRewards != null && DungeonRunRewards.Count > 0;
     public List<LocalClassRewardGrant> ClassRewardGrants = new List<LocalClassRewardGrant>();
     public List<LocalPortraitGrant> PortraitGrants = new List<LocalPortraitGrant>();
     public int CoreScheduleVersion;
@@ -2075,6 +2094,7 @@ public sealed partial class LocalProfile : IDisposable
         ArenaEntryRequestIds = data.ArenaEntryRequestIds.ToList(),
         MasteryGrants = data.MasteryGrants.Select(LocalCardMastery.Clone).ToList(),
         AdventureGrants = (data.AdventureGrants ?? new List<LocalAdventureGrant>()).Select(Copy).ToList(),
+        DungeonRunRewards = (data.DungeonRunRewards ?? new List<LocalDungeonRunReward>()).Select(Copy).ToList(),
         ClassRewardGrants = data.ClassRewardGrants.Select(Copy).ToList(),
         PortraitGrants = data.PortraitGrants.Select(Copy).ToList(),
         PremiumCollection = data.PremiumCollection.Select(Copy).ToList(),
@@ -2274,6 +2294,7 @@ public sealed partial class LocalProfile : IDisposable
         ValidateV8(profile, allCosmetics, legendRating, allDecks);
         ValidateAchievements(profile);
         ValidateArena(profile);
+        ValidateDungeonRunRewards(profile);
         if (profile.HiddenLoaners == null || profile.HiddenLoaners.Any(key => !IsStarterLoanerShape(key))
             || profile.HiddenLoaners.Distinct(StringComparer.Ordinal).Count() != profile.HiddenLoaners.Count)
             throw new InvalidOperationException("Invalid hidden starter decks.");
@@ -2867,6 +2888,10 @@ public sealed partial class LocalProfile : IDisposable
     private static LocalAdventureGrant Copy(LocalAdventureGrant row) => row == null ? null : new LocalAdventureGrant {
         Adventure = row.Adventure, Reward = row.Reward, CardBackId = row.CardBackId, Utc = row.Utc
     };
+    private static LocalDungeonRunReward Copy(LocalDungeonRunReward row) => row == null ? null : new LocalDungeonRunReward {
+        Seed = row.Seed, Bosses = row.Bosses, Majors = row.Majors, Gold = row.Gold, Dust = row.Dust,
+        Packs = row.Packs?.ToList(), Utc = row.Utc
+    };
 
     private static LocalPortraitGrant Copy(LocalPortraitGrant row) => row == null ? null : new LocalPortraitGrant {
         Hero = row.Hero, Kind = row.Kind, CardId = row.CardId, GrantedUtc = row.GrantedUtc
@@ -3039,6 +3064,56 @@ public sealed partial class LocalProfile : IDisposable
             if (!next.OwnedCardBacks.Contains(cardBackId)) next.OwnedCardBacks.Add(cardBackId);
             return true;
         });
+    }
+
+    // ------------------------------------------------------------------ the combined Dungeon Run's run-end rewards (spec D5)
+
+    /// <summary>Receipts kept (the oldest roll off): only the run on the Dungeon Run save can still be paid, so a short history guards it.</summary>
+    internal const int DungeonRunRewardCap = 200;
+    /// <summary>The most bosses a receipt counts (DungeonRunRewardTable.WinBosses: a won run).</summary>
+    internal const int DungeonRunRewardBosses = 8;
+
+    public IReadOnlyList<LocalDungeonRunReward> DungeonRunRewards => (data.DungeonRunRewards ?? new List<LocalDungeonRunReward>()).Select(Copy).ToArray();
+
+    /// <summary>The receipt of the run with seed text <paramref name="seed"/> (a copy), or null when that run has not been paid.</summary>
+    public LocalDungeonRunReward DungeonRunReward(string seed) =>
+        Copy((data.DungeonRunRewards ?? new List<LocalDungeonRunReward>()).LastOrDefault(r => r != null && r.Seed == seed));
+
+    /// <summary>
+    /// Pays a finished combined Dungeon Run's reward in one commit with its receipt (spec D5; the Arena run-end precedent): the gold,
+    /// the dust and each pack (one per entry of <see cref="LocalDungeonRunReward.Packs"/>, whose types must be known to the pack
+    /// ledger). True when it paid; false, committing nothing, when that run seed already has a receipt (a replayed run end). A
+    /// typed-seed run never pays (<paramref name="typedSeed"/>: ArgumentException), nor does a malformed reward.
+    /// </summary>
+    public bool GrantDungeonRunReward(LocalDungeonRunReward reward, bool typedSeed)
+    {
+        if (typedSeed) throw new ArgumentException("A typed-seed run earns no reward.");
+        if (reward == null || !ValidDungeonRunReward(reward)) throw new ArgumentException("Invalid Dungeon Run reward.");
+        if (DungeonRunReward(reward.Seed) != null) return false;
+        return CommitChange(next => {
+            var row = Copy(reward);
+            row.Utc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            next.GoldBalance = checked(next.GoldBalance + row.Gold);
+            next.DustBalance = checked(next.DustBalance + row.Dust);
+            foreach (string pack in row.Packs) AddPacks(next, pack, 1);
+            next.DungeonRunRewards.Add(row);
+            while (next.DungeonRunRewards.Count > DungeonRunRewardCap) next.DungeonRunRewards.RemoveAt(0);
+            return true;
+        });
+    }
+
+    // A receipt's own shape: a 16-digit seed text, bosses 0..8, no negative amount, and every pack type known to the ledger.
+    private static bool ValidDungeonRunReward(LocalDungeonRunReward r) =>
+        r.Seed != null && r.Seed.Length == 16 && r.Seed.All(Uri.IsHexDigit)
+        && r.Bosses >= 0 && r.Bosses <= DungeonRunRewardBosses && r.Majors >= 0 && r.Gold >= 0 && r.Dust >= 0
+        && r.Packs != null && r.Packs.All(FairPackRules.IsKnown);
+
+    private static void ValidateDungeonRunRewards(LocalProfileData profile)
+    {
+        var rewards = profile.DungeonRunRewards;
+        if (rewards == null || rewards.Count > DungeonRunRewardCap || rewards.Any(r => r == null || !ValidDungeonRunReward(r))
+            || rewards.Select(r => r.Seed).Distinct(StringComparer.Ordinal).Count() != rewards.Count)
+            throw new InvalidOperationException("Invalid Dungeon Run reward receipt.");
     }
 
     /// <summary>Writes the queued viewed versions in one commit; false when none were pending.</summary>

@@ -129,6 +129,10 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   run 1 = run 2, and the set's fair-pack groups. Self-check on 2026-12-08, Hall of Fame: `cards=23 unplayed=0 games=16
   faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=-`, identical twice. Per-set results go in
   `docs/superpowers/specs/2026-12-07-wild-sources-w<N>.md`.
+- `wild/c-run-rewards` (build entry 105, run entry 83; combined Wild run spec D5 and D8) checks the run-end reward table
+  and rule and the one-way retail unlock sharing (`data/dungeon-run/retail-unlocks-v1.json`, `RetailUnlocks.Project`, a
+  missing or unreadable retail file, the retail file unchanged after a combined run). Its first record,
+  `baseline/runs/c-run-rewards.txt`, is from its own branch (46 passed, 0 failed).
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 
