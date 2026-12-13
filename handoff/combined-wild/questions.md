@@ -55,3 +55,23 @@ Each question has the decision taken so the work could go on. Answer any you dis
   nothing in the combined mode.
 - **Q18 "Unlocked this run".** Decision: lists only keys the combined run earned itself, even if a retail unlock had
   already opened the same content. Keys shared from retail are never saved in `dungeon-run.xml`.
+- **Q44 Unplayable cards leave the universe.** Decision: a swept card no harness game played (after the wildset run and
+  three wildcard rounds) is excluded as `unplayable`, because D6 lets a card into a run only once it has been played. That
+  takes out 8 cards: three 12-Mana Protoss minions (SC_756, SC_758, SC_762); two Start of Game cards that never reach
+  the hand (DMF_254 breaks into pieces, TOY_700 swaps the deck); ETC_320, which needs a friendly Divine Shield minion and
+  was never cast; and the two sideboard cards the harness cannot build a deck for (ETC_080, TOY_330).
+- **Q45 A failed snapshot counts as a fault.** Decision: a Discover or Choose that does not survive a save and load
+  (`snapfail`) puts its card on the list with reason `fault`. The list's schema has no `snapfail` reason, and a run saves
+  and reloads its games.
+- **Q46 Shared suspects.** Decision: when a fault or fallback cannot be pinned on one card after two wildcard rounds over
+  the cards played in that game, every game in the set with the same exception is compared. The cards all of them played
+  (the side that fell back, for a fallback) are excluded: SCH_147 and SCH_307 (a fallback), VAC_438 and VAC_947 (a
+  snapfail). This may take out a card that is not at fault.
+- **Q47 The harness's own crash on Old God activations.** Decision: the engine's `PlayerTask.ToString` throws for an
+  `ActivateOldGodTask`. The exposure harness now prints that task itself and no longer faults on it, so no card is
+  excluded for it. The engine bug is left to the Wild project; live play does not format tasks.
+- **Q48 Sweep by print, against the Wild format's pool.** Decision: the sweep plays every universe print that is not
+  Standard, not in the legacy pool and not played in a `bp-wild*` record. It uses the Wild exposure harness as it is (the
+  Wild pool, the set opened for that process), not the combined pool through the run setup that D6 describes; the
+  `c-wild-run` game covers the Combined pool. Classic cards that the harness plays only as filler are swept as their
+  own set.
