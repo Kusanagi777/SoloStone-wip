@@ -20,8 +20,11 @@ using System.Linq;
 
 namespace SabberStoneCore.Config
 {
-	/// <summary>Pool policy of a match for random generation.</summary>
-	public enum GenerationFormat { Standard, Wild }
+	/// <summary>
+	/// Pool policy of a match for random generation. Combined (appended, so the published values stay put) is the Dungeon Run's
+	/// Wild ruleset: Standard plus every card of <see cref="Model.RandomPools.CombinedUniverse"/>, opened Wild set or not.
+	/// </summary>
+	public enum GenerationFormat { Standard, Wild, Combined }
 
 	/// <summary>
 	/// Holds all configuration values to create a new <see cref="Game"/> instance.

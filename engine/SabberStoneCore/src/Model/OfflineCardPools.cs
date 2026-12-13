@@ -13,7 +13,7 @@ namespace SabberStoneCore.Model
     {
         private static readonly CardClass[] PlayableClasses = PoolRequirement.PlayableClasses.Select(PoolRequirement.HeroClass).ToArray();
         private static readonly int PlayableClassMask = PlayableClasses.Aggregate(0, (mask, c) => mask | 1 << ((int)c - 1));
-        // The last key field is "" for Standard and "wild:" + WildFormat.OpenedKey for Wild.
+        // The last key field is "" for Standard, "wild:" + WildFormat.OpenedKey for Wild and "combined:" + CombinedUniverse.Key for Combined.
         private static readonly ConcurrentDictionary<(string, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int, string), IReadOnlyList<Card>> Cache =
             new ConcurrentDictionary<(string, CardClass, OfflinePoolFilter, int, PoolDestination, bool, int, string), IReadOnlyList<Card>>();
 
@@ -44,13 +44,15 @@ namespace SabberStoneCore.Model
             // Runtime definitions may keep another card's class under a neutral generated-token ID.
             int classes = allowDiscoverFallback && filter.DiscoverFallback && filter.ClassMode == PoolClassMode.ControllerAndNeutral
                 ? (sourceClassMask ?? PrintedClassMask(Cards.FromAssetId(sourceDbfId))) & PlayableClassMask : 0;
-            // A Wild game (GameConfig.PoolFormat) adds WildFormat's members to the Standard and Wild scopes; Past is unchanged.
-            bool wild = format == GenerationFormat.Wild;
-            string wildKey = wild ? "wild:" + RandomPools.WildFormat.OpenedKey : "";
-            return Cache.GetOrAdd((manifest.Hash, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes, wildKey), _ => {
+            // A Wild game (GameConfig.PoolFormat) adds WildFormat's members to the Standard and Wild scopes, a Combined game (a
+            // Wild-ruleset run match) CombinedUniverse's; Past is unchanged.
+            bool wild = format == GenerationFormat.Wild, combined = format == GenerationFormat.Combined;
+            string formatKey = wild ? "wild:" + RandomPools.WildFormat.OpenedKey : combined ? "combined:" + RandomPools.CombinedUniverse.Key : "";
+            return Cache.GetOrAdd((manifest.Hash, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes, formatKey), _ => {
                 int sourceIdentity = Cards.FromAssetId(sourceDbfId)?.Identity ?? sourceDbfId;
                 var eligible = (filter.Scope == PoolScope.Past ? manifest.Past
                     : wild ? WildScope(manifest, filter.Scope == PoolScope.Wild)
+                    : combined ? CombinedScope(manifest, filter.Scope == PoolScope.Wild)
                     : filter.Scope == PoolScope.Wild ? manifest.Standard.Concat(manifest.Past).OrderBy(m => m.DbfId)
                     : (IEnumerable<OfflinePoolPolicy.Member>)manifest.Standard)
                 // The source's reprints are the source too (#225).
@@ -78,6 +80,16 @@ namespace SabberStoneCore.Model
             var members = withPast ? manifest.Standard.Concat(manifest.Past) : manifest.Standard;
             var seen = new HashSet<int>();
             return members.Concat(RandomPools.WildFormat.WildMembers(manifest)).Where(m => seen.Add(m.DbfId)).OrderBy(m => m.DbfId).ToArray();
+        }
+
+        // CombinedUniverse's Standard members (and Past, for the Wild scope, less the exclusion list) plus its extra members,
+        // deduped by dbfId (the first, catalog, member wins) and ordered by dbfId.
+        private static IEnumerable<OfflinePoolPolicy.Member> CombinedScope(OfflinePoolManifest manifest, bool withPast)
+        {
+            var members = RandomPools.CombinedUniverse.StandardMembers(manifest);
+            if (withPast) members = members.Concat(manifest.Past.Where(m => !RandomPools.CombinedUniverse.IsExcluded(m.CardId)));
+            var seen = new HashSet<int>();
+            return members.Concat(RandomPools.CombinedUniverse.ExtraMembers(manifest)).Where(m => seen.Add(m.DbfId)).OrderBy(m => m.DbfId).ToArray();
         }
 
         private static OfflinePoolManifest Manifest(Game game)

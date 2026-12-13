@@ -33,8 +33,9 @@ namespace SabberStoneCore.CardSets.Client
         {
             var c = source.Controller; var g = source.Game;
             // Pool policy, not FormatType: a live match is FT_WILD yet plays the Standard pool. A Dungeon Run match keeps its
-            // pre-policy rule, the FormatType (GameConfig.RunPoolsLegacy; run matches are FT_WILD).
-            var standard = g.RunPoolsLegacy ? g.FormatType == FormatType.FT_STANDARD : g.PoolFormat != Config.GenerationFormat.Wild;
+            // pre-policy rule, the FormatType (GameConfig.RunPoolsLegacy; run matches are FT_WILD); a Wild-ruleset run match plays
+            // the Combined pool, a Wild one.
+            var standard = g.RunPoolsLegacy ? g.FormatType == FormatType.FT_STANDARD : g.PoolFormat == Config.GenerationFormat.Standard;
             var first = StormOffers(g, c, standard ? PoolScope.Standard : PoolScope.Wild, true);
             var second = StormOffers(g, c, PoolScope.Wild, false);
             if (first.Length == 0 || second.Length == 0) return;

@@ -232,7 +232,7 @@ namespace SabberStoneCore.Model.RandomPools
         }
 
         // The planned or always-Wild set's name in this file; a Standard set's name from the active meta.
-        private static string SetName(int setId)
+        internal static string SetName(int setId)
         {
             var data = Data.Value;
             var set = data.Sets.FirstOrDefault(s => s.SetId == setId);
@@ -242,10 +242,10 @@ namespace SabberStoneCore.Model.RandomPools
         }
 
         // A collectible, implemented deck card: hero portraits (a HERO card without a cost, such as HERO_01) are not.
-        private static bool DeckCard(Card card) => card != null && card.Collectible && card.Implemented
+        internal static bool DeckCard(Card card) => card != null && card.Collectible && card.Implemented
             && !(card.Type == CardType.HERO && card[GameTag.COST] == 0);
 
-        private static string Sha256(byte[] bytes)
+        internal static string Sha256(byte[] bytes)
         {
             using (var sha = SHA256.Create())
                 return string.Concat(sha.ComputeHash(bytes).Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
@@ -255,9 +255,7 @@ namespace SabberStoneCore.Model.RandomPools
         // arrays and objects. An unknown or duplicate key, or a wrong type, throws InvalidDataException.
         private static Document Parse(byte[] bytes)
         {
-            var reader = new Reader(new UTF8Encoding(false, true).GetString(bytes));
-            var root = reader.Object();
-            reader.End();
+            var root = ReadObject(bytes, "Wild format file");
             Keys(root, "file", "schemaVersion", "alwaysWild", "ignored", "neverWild", "sets");
             if (Int(root, "schemaVersion") != SchemaVersion) throw new InvalidDataException("Unsupported Wild format schema");
             var alwaysWild = NamedSets(ArrayOf(root, "alwaysWild"), "alwaysWild");
@@ -329,6 +327,18 @@ namespace SabberStoneCore.Model.RandomPools
             };
         }
 
+        /// <summary>
+        /// Reads a data file of the closed schema below (strict UTF-8, one top-level object); <paramref name="label"/> names the
+        /// file in the error. Shared with <see cref="CombinedUniverse"/>'s exclusion list.
+        /// </summary>
+        internal static Dictionary<string, object> ReadObject(byte[] bytes, string label)
+        {
+            var reader = new Reader(new UTF8Encoding(false, true).GetString(bytes), label);
+            var root = reader.Object();
+            reader.End();
+            return root;
+        }
+
         private static Dictionary<int, string> NamedSets(List<object> rows, string label)
         {
             var result = new Dictionary<int, string>();
@@ -343,7 +353,7 @@ namespace SabberStoneCore.Model.RandomPools
             return result;
         }
 
-        private static void Keys(Dictionary<string, object> row, string label, params string[] keys) => Keys(row, label, Array.Empty<string>(), keys);
+        internal static void Keys(Dictionary<string, object> row, string label, params string[] keys) => Keys(row, label, Array.Empty<string>(), keys);
 
         // Every required key must be present; an optional key may be.
         private static void Keys(Dictionary<string, object> row, string label, string[] optional, params string[] keys)
@@ -352,15 +362,15 @@ namespace SabberStoneCore.Model.RandomPools
             foreach (var key in keys) if (!row.ContainsKey(key)) throw new InvalidDataException("Missing " + label + " key: " + key);
         }
 
-        private static IEnumerable<Dictionary<string, object>> Objects(List<object> rows, string label) =>
+        internal static IEnumerable<Dictionary<string, object>> Objects(List<object> rows, string label) =>
             rows.Select(r => r as Dictionary<string, object> ?? throw new InvalidDataException("Expected objects in " + label));
 
         private static T Value<T>(Dictionary<string, object> row, string key, string type) =>
             row[key] is T value ? value : throw new InvalidDataException("Expected " + type + " for " + key);
-        private static List<object> ArrayOf(Dictionary<string, object> row, string key) => Value<List<object>>(row, key, "an array");
-        private static int Int(Dictionary<string, object> row, string key) => Value<int>(row, key, "an integer");
+        internal static List<object> ArrayOf(Dictionary<string, object> row, string key) => Value<List<object>>(row, key, "an array");
+        internal static int Int(Dictionary<string, object> row, string key) => Value<int>(row, key, "an integer");
         private static bool Bool(Dictionary<string, object> row, string key) => Value<bool>(row, key, "true or false");
-        private static string Text(Dictionary<string, object> row, string key)
+        internal static string Text(Dictionary<string, object> row, string key)
         {
             string text = Value<string>(row, key, "a string");
             if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("Empty " + key);
@@ -369,9 +379,9 @@ namespace SabberStoneCore.Model.RandomPools
 
         private sealed class Reader
         {
-            private readonly string _json;
+            private readonly string _json, _label;
             private int _at;
-            internal Reader(string json) { _json = json; }
+            internal Reader(string json, string label) { _json = json; _label = label; }
 
             internal void End()
             {
@@ -487,7 +497,7 @@ namespace SabberStoneCore.Model.RandomPools
                 }
             }
 
-            private InvalidDataException Bad(string message) => new InvalidDataException("Invalid Wild format file at " + _at + ": " + message);
+            private InvalidDataException Bad(string message) => new InvalidDataException("Invalid " + _label + " at " + _at + ": " + message);
         }
     }
 }

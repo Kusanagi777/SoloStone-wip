@@ -45,6 +45,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// generated Secrets stay off either way (<see cref="GameConfig.Player2ExcludeGeneratedSecrets"/>).
 		/// </summary>
 		public bool PlayerGeneratedSecrets { get; set; }
+		/// <summary>
+		/// A run of the Wild ruleset (DungeonRunState.Ruleset "wild", combined Wild run design D7): the match's random effects draw
+		/// from the Combined pool (<see cref="GenerationFormat.Combined"/>: Standard plus the combined universe), not the frozen legacy
+		/// lists. False (every legacy run) keeps <see cref="GameConfig.RunPoolsLegacy"/> on, exactly as before.
+		/// </summary>
+		public bool CombinedPools { get; set; }
 
 		/// <summary>
 		/// An act run's per-card records (phase 5), index-aligned with <see cref="PlayerDeck"/>: each card's persistent
@@ -627,7 +633,10 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// 3-of draw (OfflineCardPools.IsSource, SampleDistinct) and Dark Gift offers. The identity rules upstream gates on the
 			// match pool (Discover's dedup and choices, EffectContext.SampleDistinct, the Build-A-Beast part lists,
 			// MatchRandomPool.WithoutSource) do not apply here.
-			config.RunPoolsLegacy = true;
+			// A Wild-ruleset run (plan.CombinedPools, combined Wild run design D7) instead draws from the Combined match pool, so a
+			// Discover can find a card of any era; the run's generation filter applies on top as in a legacy run.
+			config.RunPoolsLegacy = !plan.CombinedPools;
+			if (plan.CombinedPools) config.PoolFormat = GenerationFormat.Combined;
 			// Death Knight decks gain and spend Corpses; the live match already enables them (NativeMatch), and every run
 			// match, headless ones included, plays by the same rule.
 			config.EnableCorpses = true;

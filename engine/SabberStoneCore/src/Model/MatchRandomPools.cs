@@ -16,7 +16,9 @@ namespace SabberStoneCore.Model.RandomPools
     /// Standard-policy game only ever generates Standard cards. Legacy mode (schema-2 replays, records written
     /// before the policy was recorded, and Dungeon Run matches, <see cref="GameConfig.RunPoolsLegacy"/>) hands out the very
     /// same frozen list objects as before, so those recordings stay byte-identical and run generation keeps the lists it
-    /// was built and tested on. The pool key is <see cref="GameConfig.PoolFormat"/>, never <see cref="Game.FormatType"/>.
+    /// was built and tested on. The pool key is <see cref="GameConfig.PoolFormat"/>, never <see cref="Game.FormatType"/>. A
+    /// Dungeon Run match of the Wild ruleset plays the Combined format: Standard plus <see cref="CombinedUniverse"/>, less its
+    /// exclusion list.
     /// </summary>
     public sealed class MatchRandomPool
     {
@@ -31,7 +33,8 @@ namespace SabberStoneCore.Model.RandomPools
         internal static IReadOnlyList<OfflinePoolPolicy.Member> WildExtra(OfflinePoolManifest manifest) =>
             WildFormat.WildMembers(manifest);
 
-        // Keyed by format, destination and the Wild opened-set key ("" for Standard, WildFormat.OpenedKey for Wild).
+        // Keyed by format, destination and the format's data key ("" for Standard, WildFormat.OpenedKey for Wild,
+        // CombinedUniverse.Key for Combined).
         private sealed class Slot { public readonly ConcurrentDictionary<(GenerationFormat, PoolDestination, string), MatchRandomPool> Pools =
             new ConcurrentDictionary<(GenerationFormat, PoolDestination, string), MatchRandomPool>(); }
         private static readonly ConditionalWeakTable<OfflinePoolManifest, Slot> PerManifest = new ConditionalWeakTable<OfflinePoolManifest, Slot>();
@@ -73,6 +76,7 @@ namespace SabberStoneCore.Model.RandomPools
             var cards = new List<Card>();
             IEnumerable<OfflinePoolPolicy.Member> source = manifest.Standard;
             if (format == GenerationFormat.Wild) source = source.Concat(WildExtra(manifest));
+            if (format == GenerationFormat.Combined) source = CombinedUniverse.StandardMembers(manifest).Concat(CombinedUniverse.ExtraMembers(manifest));
             foreach (var m in source)
             {
                 // Hero cards never belong to a random pool (legacy pools excluded them too). Neither did they hold
@@ -115,8 +119,9 @@ namespace SabberStoneCore.Model.RandomPools
             if (legacy) return game.FormatType == FormatType.FT_STANDARD ? LegacyStandard : LegacyWild;
             var manifest = game.OfflinePools ?? OfflinePoolManifest.Installed;
             var slot = PerManifest.GetValue(manifest, _ => new Slot());
-            string wildKey = game.PoolFormat == GenerationFormat.Wild ? WildFormat.OpenedKey : "";
-            return slot.Pools.GetOrAdd((game.PoolFormat, destination, wildKey), key => new MatchRandomPool(manifest, key.Item1, key.Item2));
+            string dataKey = game.PoolFormat == GenerationFormat.Wild ? WildFormat.OpenedKey
+                : game.PoolFormat == GenerationFormat.Combined ? CombinedUniverse.Key : "";
+            return slot.Pools.GetOrAdd((game.PoolFormat, destination, dataKey), key => new MatchRandomPool(manifest, key.Item1, key.Item2));
         }
 
         /// <summary>Every generatable card (the AllStandard shape): no heroes.</summary>
