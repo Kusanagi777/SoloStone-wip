@@ -15,7 +15,7 @@ PASS W9 "wild" parses Wild
 PASS W10 an unknown value is Wild, flagged
 PASS W11 an empty value is Wild, flagged
 PASS W12 the names
-INFO universe key combined-v1:43ccf34a524335bd exclusions 17 engine 5784 run 5787 legacy pool 1980
+INFO universe key combined-v1:8dea454a6204f69e exclusions 13 engine 5788 run 5791 legacy pool 1980
 INFO set CORE 133
 INFO set EXPERT1 238
 INFO set HOF 23
@@ -50,13 +50,13 @@ INFO set THE_SUNKEN_CITY 169
 INFO set REVENDRETH 170
 INFO set PATH_OF_ARTHAS 26
 INFO set RETURN_OF_THE_LICH_KING 183
-INFO set BATTLE_OF_THE_BANDS 181
+INFO set BATTLE_OF_THE_BANDS 182
 INFO set TITANS 183
 INFO set WILD_WEST 182
 INFO set WHIZBANGS_WORKSHOP 181
 INFO set WONDERS 36
 INFO set ISLAND_VACATION 181
-INFO set SPACE 190
+INFO set SPACE 193
 INFO set 1946 183
 INFO set THE_LOST_CITY 183
 INFO set TIME_TRAVEL 183
@@ -66,27 +66,27 @@ INFO set 1988 164
 INFO set 1994 1
 INFO class DEATHKNIGHT 214
 INFO class DEMONHUNTER 294
-INFO class DRUID 408
+INFO class DRUID 409
 INFO class HUNTER 407
 INFO class INVALID 40
-INFO class MAGE 407
+INFO class MAGE 408
 INFO class NEUTRAL 1576
-INFO class PALADIN 415
-INFO class PRIEST 422
+INFO class PALADIN 416
+INFO class PRIEST 423
 INFO class ROGUE 404
 INFO class SHAMAN 394
 INFO class WARLOCK 399
 INFO class WARRIOR 407
 INFO type HERO 30
 INFO type LOCATION 52
-INFO type MINION 3724
-INFO type SPELL 1791
+INFO type MINION 3727
+INFO type SPELL 1792
 INFO type WEAPON 190
 INFO excluded fallback 5
 INFO excluded fault 5
-INFO excluded unplayable 7
+INFO excluded unplayable 3
 PASS U1 every excluded card is out of both universes, with a sweep reason and evidence
-PASS U1b the exclusion list is the sweep summary's  (17 rows, 17 excluded)
+PASS U1b the exclusion list is the sweep summary's  (13 rows, 13 excluded)
 PASS U2 All holds one card per identity
 PASS U3 All is ordered by dbfId
 PASS U4 every engine card is in the run universe
@@ -126,7 +126,7 @@ PASS V15 wildDecks without the build deck fails  (class MAGE: has 3 wildDecks, e
 PASS V16 a Wild deck on the wrong unlock fails  (class MAGE: wildDecks deck wild_mage_b needs unlock (none), the unlock of deck 1 of decks | class MAGE: wildDecks deck wild_mage_a needs unlock mage_floor3, the unlock of deck 2 of decks)
 PASS V17 a Wild deck listed in decks fails  (deck mage_survey: listed by 0 classes, expected 1 | deck wild_mage_c: a Wild ruleset starter is listed in decks, not wildDecks)
 PASS V18 a legacy deck in wildDecks fails  (class MAGE: wildDecks deck mage_survey is not a Wild ruleset starter (decks-wild-v1.json) | deck wild_mage_c: listed by 0 classes, expected 1)
-INFO build MAGE legacy 1227 wild 2074
+INFO build MAGE legacy 1227 wild 2075
 INFO build MAGE wild-only OG 1
 INFO build MAGE wild-only KARA 2
 INFO build MAGE wild-only ICECROWN 4
@@ -152,7 +152,7 @@ INFO build MAGE wild-only WHIZBANGS_WORKSHOP 51
 INFO build MAGE wild-only WONDERS 37
 INFO build MAGE wild-only LEGACY 16
 INFO build MAGE wild-only ISLAND_VACATION 51
-INFO build MAGE wild-only SPACE 51
+INFO build MAGE wild-only SPACE 52
 INFO build MAGE wild-only 1946 2
 INFO build MAGE wild-only THE_LOST_CITY 4
 INFO build MAGE wild-only TIME_TRAVEL 3
@@ -210,10 +210,10 @@ PASS G1a2 the plan's generation lists are the ruleset's
 INFO G1 Wild UNG_941 offers OG_090/OG,tt_010/EXPERT1,SC_759/SPACE
 INFO G1 Wild UNG_072 offers TTN_931/TITANS,OG_321/OG,REV_956/REVENDRETH
 INFO G1 Wild LOE_003 offers EDR_941/1946,TTN_085/TITANS,SW_110/STORMWIND
-INFO G1 Wild CFM_649 offers LOOT_172/LOOTAPALOOZA,GDB_439/SPACE,CS3_002/LEGACY
+INFO G1 Wild CFM_649 offers LOOT_172/LOOTAPALOOZA,GDB_440/SPACE,CS3_002/LEGACY
 PASS G1c the game ends with 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 PASS G1d a Wild run's Discover offers a card outside the legacy pool  (SC_759,TTN_931,REV_956,EDR_941,TTN_085,SW_110)
-PASS G1f a Wild run's Discover offers a card of a set the legacy pool never had  (SC_759/SPACE,TTN_931/TITANS,REV_956/REVENDRETH,TTN_085/TITANS,SW_110/STORMWIND,GDB_439/SPACE)
+PASS G1f a Wild run's Discover offers a card of a set the legacy pool never had  (SC_759/SPACE,TTN_931/TITANS,REV_956/REVENDRETH,TTN_085/TITANS,SW_110/STORMWIND,GDB_440/SPACE)
 PASS G1e every Wild offer is a Combined pool card
 PASS G2a the plan's pools  (combined False runPoolsLegacy True format Standard)
 PASS G2a2 the plan's generation lists are the ruleset's

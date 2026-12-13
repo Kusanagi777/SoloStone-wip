@@ -109,7 +109,7 @@ INFO pack ICC_905,EX1_362,ETC_101,DMF_068,EDR_001
 PASS V1 Wild Pack Stall: five different cards of the run's class or Neutral, in the universe, at least one Rare or better
 PASS V2 Wild Pack Stall keeps one card, once a run
 PASS V3 Meta Shipment adds two cards of the class's meta recipes for its cost  (UNG_011,FP1_012)
-PASS V4 Era Swap turns a picked card into one of the same class and Cost from another set  (BOT_908 -> BAR_873)
+PASS V4 Era Swap turns a picked card into one of the same class and Cost from another set  (BT_019 -> TTN_854)
 PASS V5 each Wild option bought once is bought out for the run
 INFO Death Knight runes B3 F0 U0: 118 universe rune cards the deck refuses, 38 rune cards in its packs, 11 in its meta pool
 PASS V7 a Death Knight run's Wild Pack Stall, Meta Shipment and Era Swap offer no card its runes refuse, and the shipment buys
@@ -155,7 +155,7 @@ PASS G1 ghost_warlock_zoo game 1: 0 faults and 0 fallbacks  (boss faults 0 fallb
 INFO game ghost_warlock_zoo vs wild_warrior_control seed 9571 result boss turns 17
 PASS G1 ghost_warlock_zoo game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 PASS G0 ghost_warrior_pirate: the plan plays its whole 30-card deck, its hero, its power and its act Health  (deck 30 hero HERO_01a power AT_132_WARRIOR health 10 armor 0)
-INFO game ghost_warrior_pirate vs wild_deathknight_unholy seed 9580 result player turns 11
+INFO game ghost_warrior_pirate vs wild_deathknight_unholy seed 9580 result player turns 9
 PASS G1 ghost_warrior_pirate game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game ghost_warrior_pirate vs wild_deathknight_frost seed 9581 result player turns 9
 PASS G1 ghost_warrior_pirate game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
@@ -172,7 +172,7 @@ PASS G1 ghost_demonhunter_aggro game 2: 0 faults and 0 fallbacks  (boss faults 0
 INFO games 22 boss=10 player=12
 PASS G2 22 games, 0 faults, 0 fallbacks  (games 22 faults 0 fallbacks 0)
 PASS G3 0 swallowed leaf exceptions  (0)
-INFO game highlander_charter wild_mage_reno seed 9900 result player turns 18
+INFO game highlander_charter wild_mage_reno seed 9900 result player turns 15
 PASS P1 highlander_charter: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game questing_satchel wild_mage_quest seed 9901 result player turns 11
 PASS P1 questing_satchel: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)

@@ -355,7 +355,7 @@ INFO game wild_deathknight_blood seed 10070 boss ulda_56_frog result player turn
 PASS G1 wild_deathknight_blood game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_blood seed 10071 boss dala_01_chomper result boss turns 16
 PASS G1 wild_deathknight_blood game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 9
+INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 12
 PASS G1 wild_deathknight_unholy game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_unholy seed 10081 boss mire_brute result player turns 7
 PASS G1 wild_deathknight_unholy game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)

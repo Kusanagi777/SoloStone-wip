@@ -2,6 +2,9 @@
 
 Each question has the decision taken so the work could go on. Answer any you disagree with.
 
+Answers (2026-12-13, the owner asked for them to be answered): every decision stands as written unless its entry has an
+**Answer** line below. Q28 and Q31 wait on the live client test.
+
 - **Q1 Which cards count as "every card"?** Decision: every collectible card the engine implements from every Wild
   set, opened or not, plus Standard, minus the hidden Core copies and Classic-format copies and minus cards the exposure
   sweep catches faulting (D1, D6). So GvG, TGT, LoE, Boomsday, Uldum and the rest are in the combined mode even though
@@ -31,6 +34,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q10 The boss's Secret guess in Wild runs.** The fair AI guesses the player's Secrets from the cards the run could
   hold. A Wild run can hold any Secret of the universe, so the guess is left open (no prior), as for an open pool.
   Decision: open.
+  **Answer:** Superseded by Q42: a Wild run's boss starts from the open class Secret pool, not from no prior.
 - **Q11 Where the reward table lives.** Decision: `data/dungeon-run/rewards-v1.json`, its own file, not `run-v1.json`:
   an edit to `run-v1.json` would stale the generated catalog's source hash and the restoration ledger. The plugin
   refuses to start the mode if the table fails its checks (9 rows, 0-8 bosses, never decreasing).
@@ -60,8 +64,10 @@ Each question has the decision taken so the work could go on. Answer any you dis
   (`unclassified`), Galakrond and Invoke cards are not in the universe (wave-gated), and Dragonqueen Alexstrasza, Reno
   the Relicologist, Elise the Enlightened, Sir Finley of the Sands and Dinotamer Brann are missing from it. The
   Highlander bucket keeps the payoffs that are admitted. A bucket appears by itself once the cards are admitted.
+  **Answer:** Superseded by Q39 and Q40: Baku, Genn and the odd/even payoffs are admitted and have an "Odd & Even" bucket; the Galakrond and missing Highlander payoffs still wait on the wave gate.
 - **Q20 Death Knight rune-cost cards (C2).** Decision: the existing rule stays, so the 155 Death Knight cards with a
   rune cost are never drafted. Death Knight gets 19 rule-built buckets from its cards with no rune cost and the neutral ones.
+  **Answer:** Superseded by Q40: Death Knight rune-cost cards are drafted through rune buckets while the deck keeps 3 runes or fewer.
 - **Q21 Wild catalog weights (C2).** Decision: `wild-buckets.json` weights: catalog-v1.json entries x3, neutral
   rule-built entries x1, and each class's own buckets one weight chosen so that v1 entries hold about 30% of offer
   weight. Measured over 2000 Wild first drafts: 30.2% of offer slots are v1 entries (28.0% to 33.0% per class).
@@ -89,6 +95,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
   deck-dependent cards (Selective Breeder, Brann, Sightless Watcher) also have no admission class yet.
 - **Q28 Display card.** Decision: each starter's display card is its signature card, listed first, because the picker
   pouch shows the deck's cards in list order. Not yet checked on a live client.
+  **Answer:** Open until the live test shows the picker pouch.
 - **Q29 Recipe book prints.** Decision: recipes name the print the Wild run can offer (for example the Core print of
   Power of the Wild); a recipe card the run cannot offer is marked with its reason. A broken recipe is set aside with a
   log note and never stops the run data from loading.
@@ -98,6 +105,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q31 Ghost portraits for Death Knight and Demon Hunter.** Decision: these classes have no alternate basic hero card,
   so their ghosts show a collectible hero card (TOY_829 and AV_204) as the portrait. In the match the card carries the
   ghost's name. The plan checks 0 starting Armor.
+  **Answer:** Open until the live test shows the ghost portraits.
 - **Q32 Ghost archetypes that could not follow the rule.** Decision: Shaman plays Control Shaman, because the Evolve
   recipe has 29 cards and the Totem recipe has unscripted cards. Death Knight plays Frost, because the Blood recipe is a
   40-card deck.
@@ -107,6 +115,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q34 Era Swap's pick.** Decision: Bob shows 3 deck cards that have a target, never a treasure card, and the player
   picks one. This is the tavern's usual pick flow, not a pick from the whole deck.
 - **Q35 New hero powers.** Decision: none. Every class row keeps its 3 powers, and the new ghost decks fit them.
+  **Answer:** Stands: the 33 decks fit the existing powers, and a new power would add scripts and checks without filling a gap.
 - **Q36 A Wild-only admission table.** Decision: the 232 cards the main admission table left unclassified or refused in
   Wild runs get Wild rows of their own (`DungeonRunAdmission.Wild.cs`, 16 mechanic families), read only by a Wild-ruleset
   run and by the Wild catalog tool. Legacy and catalog runs keep the main table's verdicts unchanged (c-admission pins them),
@@ -141,6 +150,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
   takes out 8 cards: three 12-Mana Protoss minions (SC_756, SC_758, SC_762); two Start of Game cards that never reach
   the hand (DMF_254 breaks into pieces, TOY_700 swaps the deck); ETC_320, which needs a friendly Divine Shield minion and
   was never cast; and the two sideboard cards the harness cannot build a deck for (ETC_080, TOY_330).
+  **Answer:** Partly superseded by Q49: C'Thun, the Shattered and the four cards Q49 lifts are back in the universe; Splendiferous Whizbang and the two sideboard cards stay out.
 - **Q45 A failed snapshot counts as a fault.** Decision: a Discover or Choose that does not survive a save and load
   (`snapfail`) puts its card on the list with reason `fault`. The list's schema has no `snapfail` reason, and a run saves
   and reloads its games.
@@ -151,6 +161,7 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q47 The harness's own crash on Old God activations.** Decision: the engine's `PlayerTask.ToString` throws for an
   `ActivateOldGodTask`. The exposure harness now prints that task itself and no longer faults on it, so no card is
   excluded for it. The engine bug is left to the Wild project; live play does not format tasks.
+  **Answer:** Stands for this work; the `PlayerTask.ToString` crash on `ActivateOldGodTask` is a small engine fix worth doing in the Wild project so the harness no longer works around it.
 - **Q48 Sweep by print, against the Wild format's pool.** Decision: the sweep plays every universe print that is not
   Standard, not in the legacy pool and not played in a `bp-wild*` record. It uses the Wild exposure harness as it is (the
   Wild pool, the set opened for that process), not the combined pool through the run setup that D6 describes; the
@@ -159,11 +170,12 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q49 Sweep exclusions that may be innocent (merge).** Decision: C'Thun, the Shattered (DMF_254) stays in the universe:
   its Start of Game breaks it into pieces before any draw, so no sweep game can draw it, and `c-wild-admit` S plays it
   through the run setup (`PROVEN_ELSEWHERE` in `tools/wild_sweep.py`). Carrier (SC_756, 12 Mana), Colossus (SC_758, 12)
-  and Mothership (SC_762, 10) and Spotlight (ETC_320, needs a friendly Divine Shield minion) stay excluded as
+  and Mothership (SC_762, 12) and Spotlight (ETC_320, needs a friendly Divine Shield minion) stay excluded as
   "unplayable": they were drawn 22-23 times and never played, most likely because the sweep's games never reach their
   cost or condition rather than because they fail, but nothing proves them. Splendiferous Whizbang (TOY_700) stays
   excluded: its Start of Game replaces the whole run deck. Lifting a card takes one proof game per card (as in
   `c-wild-admit` G) and an entry in `PROVEN_ELSEWHERE`. Do you want the four lifted after proofs?
+  **Answer:** Yes. Carrier, Colossus and Mothership (12 Mana each in the engine) and Spotlight are lifted: `c-wild-admit` P plays each once through the run setup with its cost or condition met (P1-P4), each has a `PROVEN_ELSEWHERE` entry, and the exclusion list is 13 cards. Splendiferous Whizbang stays out.
 - **Q50 A finished run whose reward is unpaid stays on the save (C8 fix I2).** Decision: the summary's New run
   row and a new run that would replace a finished one settle the reward first; if the run still owes it (a failed
   profile commit), the run is kept, the failure is logged and the player sees "This run's reward has not been paid yet.
@@ -174,7 +186,9 @@ Each question has the decision taken so the work could go on. Answer any you dis
   for another universe key (a Wild format or exclusion edit without regenerating it), the mode stays available, new runs
   start with the legacy ruleset whatever the setting says, and the reason is logged at load. A Wild run already in
   progress keeps going on the stale catalog (its cards are still real, scripted cards). Do you want such a run frozen too?
+  **Answer:** No: a Wild run in progress keeps going; its cards are real, scripted cards, and freezing it would strand the run over a data file not rebuilt. New runs fall back to Legacy with the reason logged.
 - **Q52 The Wild catalog is over the release scan's 2 MiB limit.** Decision: `data/dungeon-run/catalog-wild-v1.json`
-  (3.3 MB, generated, 15361 member references) is named in `large_allow` in `tools/release_scan.public.json`, next to
+  (3.3 MB, generated) is named in `large_allow` in `tools/release_scan.public.json`, next to
   `tests/goldens/classic-source.json`, as the scan requires for a file over 2 MiB. Alternative: write it compact to get
   under 2 MiB, in a format unlike `catalog-v1.json`. The private hooks pin this file's sha256 (`guard_rails.py repin`).
+  **Answer:** Keep it in `large_allow`; a compact format would differ from `catalog-v1.json` and make diffs unreadable. The catalog now holds 15377 member references.

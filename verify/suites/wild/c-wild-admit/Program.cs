@@ -20,6 +20,8 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //      the run's hero power), Genn Greymane (an all-even run deck: the hero power costs 1), each with a control deck that breaks
 //      the condition; a Questline in the run deck is in the opening hand and is cast; Prince Malchezaar and C'Thun, the
 //      Shattered act at the start of the game
+//   P  the four sweep exclusions the sweep could not play (Q49): Carrier, Colossus, Mothership, Spotlight, each played once
+//      through the run setup with its cost or condition met
 //   R  rune-aware Death Knight drafts: 200 seeded Wild-ruleset Death Knight runs walked to their end, taking rune cards when
 //      offered, never hold a deck past 3 runes; the legacy ruleset still offers no rune card; a real game with drafted rune cards
 //   G  every admitted Wild row's card is drawn and played by the fair AI in a real run game through the run setup
@@ -273,6 +275,76 @@ Guard("S", () =>
         p2.UsedMana = 0;
         Check("S7 Shenanigans turns the opponent's second draw into a Bananas its owner can play", cast && banana != null
             && banana.Controller == p2 && banana.IsPlayableByPlayer, $"cast {cast} drew {drawn?.Card.Id} banana {banana?.Controller?.Name}");
+    }
+});
+
+// ============================================================ P. sweep exclusions proved here (questions Q49)
+// The sweep never played these four (their cost or condition is not reached in its games), so each is proved by one game
+// through the run setup that meets it: cost set to the run player's 10 Mana, a friendly Divine Shield minion for Spotlight.
+// tools/wild_sweep.py PROVEN_ELSEWHERE names this guard for each.
+Guard("P", () =>
+{
+    (Game Game, Controller P1, Controller P2) Fight(string cls, long seed, string id)
+    {
+        var s = ToFight(NewWildRun(WildDeck(cls), seed));
+        SetDeck(s, WildDeck(cls).Cards.Take(size - 1).Concat(new[] { id }));
+        var (game, _, _, _) = StartMatch(s);
+        KeepAll(game);
+        game.Player1.BaseMana = 10; game.Player1.UsedMana = 0;
+        return (game, game.Player1, game.Player2);
+    }
+    IPlayable InHand(Game g, Controller c, string id, int cost)
+    {
+        var e = Entity.FromCard(c, Cards.FromId(id));
+        Generic.AddHandPhase.Invoke(c, e); g.DeathProcessingAndAuraUpdate();
+        e.Cost = cost;
+        return e;
+    }
+    int Made(Game g, Controller c, string id) => g.IdEntityDic.Values.Count(e => e.Card.Id == id && e.Controller == c);
+    // Carrier: at the end of the run player's turn, four 4/1 Interceptors are summoned and attack.
+    {
+        var (g, p1, _) = Fight("DRUID", 9960, "SC_756");
+        var carrier = InHand(g, p1, "SC_756", 10);
+        bool played = g.Process(PlayCardTask.Minion(p1, carrier));
+        bool ended = g.Process(EndTurnTask.Any(p1));
+        int made = Made(g, p1, "SC_756t");
+        Check("P1 Carrier (SC_756) is played and summons four Interceptors at the end of the turn", played && ended && made == 4,
+            $"played {played} ended {ended} interceptors {made}");
+    }
+    // Colossus: deals 1 damage to all enemies twice (no Protoss spell cast this game).
+    {
+        var (g, p1, p2) = Fight("MAGE", 9961, "SC_758");
+        p2.Hero.Armor = 0;
+        int before = p2.Hero.Health;
+        var colossus = InHand(g, p1, "SC_758", 10);
+        bool played = g.Process(PlayCardTask.Minion(p1, colossus));
+        int lost = before - p2.Hero.Health;
+        Check("P2 Colossus (SC_758) is played and deals 1 damage to all enemies twice", played && lost == 2, $"played {played} hero lost {lost}");
+    }
+    // Mothership: Battlecry and Deathrattle each give two random Protoss minions.
+    {
+        var (g, p1, _) = Fight("PRIEST", 9962, "SC_762");
+        var mothership = InHand(g, p1, "SC_762", 10);
+        int hand = p1.HandZone.Count;
+        bool played = g.Process(PlayCardTask.Minion(p1, mothership));
+        int battlecry = p1.HandZone.Count - (hand - 1);
+        ((Minion)mothership).Destroy(); g.DeathProcessingAndAuraUpdate();
+        int deathrattle = p1.HandZone.Count - (hand - 1) - battlecry;
+        bool protoss = p1.HandZone.Skip(hand - 1).All(e => e.Card.Type == CardType.MINION);
+        Check("P3 Mothership (SC_762) is played and its Battlecry and Deathrattle each give two random minions",
+            played && battlecry == 2 && deathrattle == 2 && protoss, $"played {played} battlecry {battlecry} deathrattle {deathrattle}");
+    }
+    // Spotlight: transforms a friendly Divine Shield minion into a 5/5 Elemental.
+    {
+        var (g, p1, _) = Fight("PALADIN", 9963, "ETC_320");
+        var squire = (Minion)Entity.FromCard(p1, Cards.FromId("EX1_008"));
+        Generic.SummonBlock(g, squire, -1, p1.Hero); g.DeathProcessingAndAuraUpdate();
+        var spotlight = InHand(g, p1, "ETC_320", 2);
+        bool shield = squire.HasDivineShield;
+        bool played = g.Process(PlayCardTask.SpellTarget(p1, spotlight, squire));
+        bool elemental = p1.BoardZone.Any(m => m.Card.Id == "ETC_320t") && !p1.BoardZone.Any(m => m.Card.Id == "EX1_008");
+        Check("P4 Spotlight (ETC_320) is cast on a friendly Divine Shield minion and makes a 5/5 Elemental", shield && played && elemental,
+            $"shield {shield} played {played} board {string.Join(",", p1.BoardZone.Select(m => m.Card.Id))}");
     }
 });
 

@@ -45,6 +45,12 @@ REASONS = ['fault', 'fallback', 'swallowed', 'unplayable']
 PROVEN_ELSEWHERE = {
     'DMF_254': 'Start of Game breaks it into its four pieces before the first draw, so no harness game draws it; '
                'c-wild-admit S plays it through the run setup',
+    # Drawn but never played by the sweep (10-12 Mana, or no friendly Divine Shield minion in its games); each is played once
+    # through the run setup with its cost or condition met (owner's answer to Q49).
+    'SC_756': 'the sweep never reached its 12 Mana; c-wild-admit P1 plays it and its four Interceptors through the run setup',
+    'SC_758': 'the sweep never reached its 12 Mana; c-wild-admit P2 plays it through the run setup',
+    'SC_762': 'the sweep never reached its 12 Mana; c-wild-admit P3 plays it and its Deathrattle through the run setup',
+    'ETC_320': 'the sweep never had a friendly Divine Shield minion for it; c-wild-admit P4 casts it through the run setup',
 }
 GENERATED_BY = ('tools/wild_sweep.py exclusions from data/dungeon-run/reference/wild-sweep-v1.txt (the combined Wild run\'s '
                 'exposure sweep, design D6); never hand-edited')

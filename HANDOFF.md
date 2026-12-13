@@ -1309,8 +1309,10 @@ each with the decision taken so the work could go on: `handoff/combined-wild/que
 
 The unified Dungeon Run gets a second ruleset. A new run started in the game is a **Wild** run: every collectible card
 the engine implements from every set (Standard, Wild, the legacy pool) can be drafted, offered or generated, with the
-exposure sweep's 17 exclusions (D6, `data/dungeon-run/wild-exclusions-v1.json` from `tools/wild_sweep.py` and the sweep record
-`data/dungeon-run/reference/wild-sweep-v1.txt`: 3062 cards swept in 2960 games) as the only cut. Runs saved before keep the **legacy** ruleset (`DungeonRunState.Ruleset`,
+exposure sweep's 13 exclusions (D6, `data/dungeon-run/wild-exclusions-v1.json` from `tools/wild_sweep.py` and the sweep record
+`data/dungeon-run/reference/wild-sweep-v1.txt`: 3062 cards swept in 2960 games; the four the sweep never played
+because their cost or condition was not reached, Carrier, Colossus, Mothership and Spotlight, are proved by `c-wild-admit` P
+instead) as the only cut. Runs saved before keep the **legacy** ruleset (`DungeonRunState.Ruleset`,
 an append-only save field: an old save reads as legacy, `NewRun` defaults to legacy, BepInEx `[DungeonRun] Ruleset`
 switches new runs back). Legacy runs are byte-for-byte unchanged: every legacy suite equals its baseline.
 
@@ -1350,7 +1352,8 @@ c-wild-admit (110 / 88).
 
 Final regression (2026-12-13, Linux, `final.sh engine builds runs1 runs2 same`, then `tests/run.py --ci`): every verify
 suite passes with run 1 identical to run 2. The five new Wild suites' baselines were re-recorded from run 2 (their lines
-moved with the C5 pool growth, the 17 sweep exclusions and the review fixes); c-run-rewards matches its baseline. The
+moved with the C5 pool growth, the sweep exclusions and the review fixes, and again when the owner's answer to Q49
+lifted four exclusions: 17 to 13, c-wild-admit P proves the four); c-run-rewards matches its baseline. The
 retail byte guards RD2.3 and RU2.3 (c-retail-dal, c-retail-uld) now leave out the seven data files the Wild run adds; the
 files they guard are unchanged and both suites match their baselines. Baseline drifts already present before this work,
 not re-recorded and waiting on the owner: c-sched-9 (Tierra lines), c-gen-9, c-enc-20/21/22, c-retail-loot/gil/trl/dal/uld

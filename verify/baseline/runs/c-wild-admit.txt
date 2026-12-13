@@ -31,6 +31,10 @@ INFO S Malchezaar added TTN_751,OG_338,SCH_428,SCH_162,BT_735 (the control game 
 PASS S5 Prince Malchezaar adds five legendary minions to the run deck at the start  (TTN_751,OG_338,SCH_428,SCH_162,BT_735)
 PASS S6 C'Thun, the Shattered breaks into four pieces in the run deck at the start  (pieces 4 whole False)
 PASS S7 Shenanigans turns the opponent's second draw into a Bananas its owner can play  (cast True drew CS2_203 banana Player2)
+PASS P1 Carrier (SC_756) is played and summons four Interceptors at the end of the turn  (played True ended True interceptors 4)
+PASS P2 Colossus (SC_758) is played and deals 1 damage to all enemies twice  (played True hero lost 2)
+PASS P3 Mothership (SC_762) is played and its Battlecry and Deathrattle each give two random minions  (played True battlecry 2 deathrattle 2)
+PASS P4 Spotlight (ETC_320) is cast on a friendly Divine Shield minion and makes a 5/5 Elemental  (shield True played True board ETC_320t)
 INFO DK Wild starters' runes: wild_deathknight_blood=3B0F0U wild_deathknight_unholy=0B0F3U wild_deathknight_frost=0B2F0U
 INFO R 200 walks, 3503 fights won, 156 rune cards drafted; end-deck runes 0B0F3U=67 0B2F0U=40 0B2F1U=19 0B3F0U=1 1B2F0U=6 3B0F0U=67
 PASS R1 200 seeded Death Knight Wild runs never hold a deck past 3 runes  (illegal 0 faulted 0)
@@ -147,18 +151,20 @@ INFO game 53 pass 2 PALADIN seed 21052 cards NX2_023,REV_951 result turn-cap pla
 PASS G1 game 53 (PALADIN: NX2_023,REV_951): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 54 pass 2 ROGUE seed 21053 cards BAR_890,REV_825 result turn-cap played BAR_890,REV_825
 PASS G1 game 54 (ROGUE: BAR_890,REV_825): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 55 pass 2 SHAMAN seed 21054 cards WW_010 result turn-cap played WW_010
-PASS G1 game 55 (SHAMAN: WW_010): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 55 pass 2 SHAMAN seed 21054 cards WW_010 result player played 
+PASS G1 game 55 (SHAMAN: WW_010): 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game 56 pass 2 WARLOCK seed 21055 cards BAR_916,GDB_128,SCH_517 result turn-cap played GDB_128,SCH_517
 PASS G1 game 56 (WARLOCK: BAR_916,GDB_128,SCH_517): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 57 pass 2 WARRIOR seed 21056 cards CS3_035,GIL_826 result turn-cap played CS3_035,GIL_826
 PASS G1 game 57 (WARRIOR: CS3_035,GIL_826): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
 INFO game 58 pass 3 PALADIN seed 22057 cards JAIL_035,MAW_017 result turn-cap played JAIL_035,MAW_017
 PASS G1 game 58 (PALADIN: JAIL_035,MAW_017): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
-INFO game 59 pass 3 WARLOCK seed 22058 cards BAR_916 result boss played BAR_916
-PASS G1 game 59 (WARLOCK: BAR_916): 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO games 59, cards 216, played 216, drawn 216; not played: none
+INFO game 59 pass 3 SHAMAN seed 22058 cards WW_010 result turn-cap played WW_010
+PASS G1 game 59 (SHAMAN: WW_010): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO game 60 pass 3 WARLOCK seed 22059 cards BAR_916 result turn-cap played BAR_916
+PASS G1 game 60 (WARLOCK: BAR_916): 0 faults and 0 fallbacks  (turn-cap faults 0 fallbacks 0)
+INFO games 60, cards 216, played 216, drawn 216; not played: none
 PASS G2 every admitted Wild row's card is drawn and played by the fair AI
-PASS G3 0 faults, 0 fallbacks  (games 59 faults 0 fallbacks 0)
+PASS G3 0 faults, 0 fallbacks  (games 60 faults 0 fallbacks 0)
 PASS G4 0 swallowed leaf exceptions  (0)
-SUMMARY c-wild-admit: 81 passed, 0 failed
+SUMMARY c-wild-admit: 86 passed, 0 failed

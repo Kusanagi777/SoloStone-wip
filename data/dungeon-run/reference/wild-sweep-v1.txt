@@ -37,13 +37,13 @@ P set=THE_SUNKEN_CITY universe=170 standard=0 legacy=0 exposed=0 sweep=170 playe
 P set=REVENDRETH universe=170 standard=0 legacy=0 exposed=0 sweep=170 played=170 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
 P set=PATH_OF_ARTHAS universe=26 standard=0 legacy=0 exposed=0 sweep=26 played=26 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
 P set=RETURN_OF_THE_LICH_KING universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=183 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
-P set=BATTLE_OF_THE_BANDS universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=181 excluded=2 fault=0 fallback=0 swallowed=0 unplayable=2
+P set=BATTLE_OF_THE_BANDS universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=181 excluded=1 fault=0 fallback=0 swallowed=0 unplayable=1
 P set=TITANS universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=183 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
 P set=WILD_WEST universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=183 excluded=1 fault=1 fallback=0 swallowed=0 unplayable=0
 P set=WHIZBANGS_WORKSHOP universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=181 excluded=2 fault=0 fallback=0 swallowed=0 unplayable=2
 P set=WONDERS universe=147 standard=0 legacy=0 exposed=0 sweep=147 played=147 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
 P set=ISLAND_VACATION universe=183 standard=0 legacy=0 exposed=0 sweep=183 played=183 excluded=2 fault=2 fallback=0 swallowed=0 unplayable=0
-P set=SPACE universe=194 standard=0 legacy=0 exposed=0 sweep=194 played=191 excluded=4 fault=1 fallback=0 swallowed=0 unplayable=3
+P set=SPACE universe=194 standard=0 legacy=0 exposed=0 sweep=194 played=191 excluded=1 fault=1 fallback=0 swallowed=0 unplayable=0
 P set=1946 universe=183 standard=183 legacy=0 exposed=0 sweep=0 played=0 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
 P set=THE_LOST_CITY universe=183 standard=183 legacy=0 exposed=0 sweep=0 played=0 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
 P set=TIME_TRAVEL universe=183 standard=183 legacy=0 exposed=0 sweep=0 played=0 excluded=0 fault=0 fallback=0 swallowed=0 unplayable=0
@@ -3311,10 +3311,6 @@ X SCH_147 fallback SCHOLOMANCE seed=9300018 wildset-SCHOLOMANCE-f0 g18: p2 t14: 
 X SCH_307 fallback SCHOLOMANCE seed=9300018 wildset-SCHOLOMANCE-f0 g18: p2 t14: InvalidOperationException:Sequence contains no matching element (shared by every game with this exception)
 X WC_023 fallback THE_BARRENS seed=9320024 wildcard-THE_BARRENS-s9320000-c0 g24: p2 t16: KeyNotFoundException:The given key was not present in the dictionary.
 X TID_719 fallback THE_SUNKEN_CITY seed=9312008 wildcard-THE_SUNKEN_CITY-s9312000-c0 g8: p1 t15: ArgumentOutOfRangeException:Specified argument was out of the range of valid values. (Parameter 'type')
-X ETC_320 unplayable BATTLE_OF_THE_BANDS: drawn 23 times in 24 decks, never played (runs wildcard-BATTLE_OF_THE_BANDS-s9311000-c0,wildcard-BATTLE_OF_THE_BANDS-s9312000-c0,wildcard-BATTLE_OF_THE_BANDS-s9313000-c0,wildset-BATTLE_OF_THE_BANDS-f0; seed = SEED_BASE + game)
 X ETC_080 unplayable BATTLE_OF_THE_BANDS: no deck could hold it (deck: Missing sideboard selections for ETC_080)
 X TOY_330 unplayable WHIZBANGS_WORKSHOP: no deck could hold it (deck: Missing sideboard selections for TOY_330)
 X TOY_700 unplayable WHIZBANGS_WORKSHOP: drawn 0 times in 20 decks, never played (runs wildcard-WHIZBANGS_WORKSHOP-s9311000-c12,wildcard-WHIZBANGS_WORKSHOP-s9312000-c0,wildcard-WHIZBANGS_WORKSHOP-s9313000-c0; seed = SEED_BASE + game)
-X SC_756 unplayable SPACE: drawn 22 times in 24 decks, never played (runs wildcard-SPACE-s9311000-c12,wildcard-SPACE-s9312000-c0,wildcard-SPACE-s9313000-c0,wildset-SPACE-f90; seed = SEED_BASE + game)
-X SC_758 unplayable SPACE: drawn 23 times in 24 decks, never played (runs wildcard-SPACE-s9311000-c12,wildcard-SPACE-s9312000-c0,wildcard-SPACE-s9313000-c0,wildset-SPACE-f90; seed = SEED_BASE + game)
-X SC_762 unplayable SPACE: drawn 22 times in 24 decks, never played (runs wildcard-SPACE-s9311000-c12,wildcard-SPACE-s9312000-c0,wildcard-SPACE-s9313000-c0,wildset-SPACE-f90; seed = SEED_BASE + game)
