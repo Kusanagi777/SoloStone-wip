@@ -592,22 +592,25 @@ namespace SabberStoneCore.Actions
 				{
 					Playable entity;
 					p.NativeTags.Remove(HealingRules.DamageWound); // a changed-type entity is a fresh one, never mortally wounded
+					// The fresh entity keeps its owner: c is the effect's controller, which differs when an enemy card is changed in
+					// place (YOP_017 Shenanigans turns the opponent's drawn minion into a Bananas spell in the opponent's hand).
+					Controller owner = p.Controller ?? c;
 					switch (newCard.Type)
 					{
                         case CardType.LOCATION:
-                            entity = new BoardObject(c, newCard, p.NativeTags, id);
+                            entity = new BoardObject(owner, newCard, p.NativeTags, id);
                             break;
 						case CardType.MINION:
-							entity = new Minion(c, newCard, p.NativeTags, id);
+							entity = new Minion(owner, newCard, p.NativeTags, id);
 							break;
 						case CardType.SPELL:
-							entity = new Spell(c, newCard, p.NativeTags, id);
+							entity = new Spell(owner, newCard, p.NativeTags, id);
 							break;
 						case CardType.HERO:
-							entity = new Hero(c, newCard, p.NativeTags, id);
+							entity = new Hero(owner, newCard, p.NativeTags, id);
 							break;
 						case CardType.WEAPON:
-							entity = new Weapon(c, newCard, p.NativeTags, id);
+							entity = new Weapon(owner, newCard, p.NativeTags, id);
 							break;
 						default:
 							throw new ArgumentNullException();
