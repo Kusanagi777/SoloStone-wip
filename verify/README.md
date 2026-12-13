@@ -129,6 +129,11 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   run 1 = run 2, and the set's fair-pack groups. Self-check on 2026-12-08, Hall of Fame: `cards=23 unplayed=0 games=16
   faults=0 fallbacks=0 swallowed=0 snapshots=0 snapfail=0 poolsha=-`, identical twice. Per-set results go in
   `docs/superpowers/specs/2026-12-07-wild-sources-w<N>.md`.
+- The combined Wild run's `wild/c-wild-run` (build entry 105, run entry 83; combined Wild run design D1, D2, D4, D7) runs
+  like any suite and is compared with `baseline/runs/c-wild-run.txt`, recorded by its first run (2026-12-13): the ruleset
+  field and its save, the universe's counts per set, class and type, legality and Build Deck candidates per ruleset, class
+  rows' Wild decks, and two real run games (Wild and legacy) through the run setup with the fair AI and first-turn
+  Discovers. `C_WILD_RUN_ONLY=L,W,...` runs only those sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

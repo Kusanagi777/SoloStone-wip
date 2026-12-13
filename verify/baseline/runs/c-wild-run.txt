@@ -1,0 +1,198 @@
+PASS L1 NewRun without a ruleset is Legacy
+PASS L2 a legacy save writes no Ruleset attribute
+PASS L3 a legacy save loads back Legacy
+PASS L4 a legacy plan keeps the frozen pools  (combined False legacy True format Standard)
+PASS L5 NewRun's ruleset Legacy equals the default
+PASS W1 NewRun stamps Wild
+PASS W2 a Wild save writes Ruleset="wild"
+PASS W3 a Wild save loads back Wild
+PASS W4 the reloaded save writes the same bytes
+PASS W5 the archive entry carries Wild
+PASS W6 the archive entry round-trips
+PASS W7 a legacy archive entry writes no Ruleset
+PASS W8 "legacy" parses Legacy
+PASS W9 "wild" parses Wild
+PASS W10 an unknown value is Wild, flagged
+PASS W11 an empty value is Wild, flagged
+PASS W12 the names
+INFO universe key combined-v1:d659025833768e33 exclusions 0 engine 5801 run 5804 legacy pool 1980
+INFO set CORE 133
+INFO set EXPERT1 238
+INFO set HOF 23
+INFO set NAXX 30
+INFO set GVG 113
+INFO set BRM 31
+INFO set TGT 129
+INFO set LOE 42
+INFO set OG 134
+INFO set KARA 45
+INFO set GANGS 132
+INFO set UNGORO 135
+INFO set ICECROWN 135
+INFO set LOOTAPALOOZA 135
+INFO set TROLL 133
+INFO set GILNEAS 129
+INFO set BOOMSDAY 135
+INFO set DALARAN 134
+INFO set ULDUM 87
+INFO set DRAGONS 4
+INFO set YEAR_OF_THE_DRAGON 35
+INFO set BLACK_TEMPLE 135
+INFO set LEGACY 79
+INFO set DEMON_HUNTER_INITIATE 20
+INFO set SCHOLOMANCE 135
+INFO set DARKMOON_FAIRE 170
+INFO set THE_BARRENS 170
+INFO set CORE_MODERN 47
+INFO set STORMWIND 170
+INFO set ALTERAC_VALLEY 170
+INFO set THE_SUNKEN_CITY 170
+INFO set REVENDRETH 170
+INFO set PATH_OF_ARTHAS 26
+INFO set RETURN_OF_THE_LICH_KING 183
+INFO set BATTLE_OF_THE_BANDS 183
+INFO set TITANS 183
+INFO set WILD_WEST 183
+INFO set WHIZBANGS_WORKSHOP 183
+INFO set WONDERS 36
+INFO set ISLAND_VACATION 183
+INFO set SPACE 194
+INFO set 1946 183
+INFO set THE_LOST_CITY 183
+INFO set TIME_TRAVEL 183
+INFO set 1941 21
+INFO set 1980 164
+INFO set 1988 164
+INFO set 1994 1
+INFO class DEATHKNIGHT 214
+INFO class DEMONHUNTER 294
+INFO class DRUID 409
+INFO class HUNTER 407
+INFO class INVALID 40
+INFO class MAGE 408
+INFO class NEUTRAL 1582
+INFO class PALADIN 417
+INFO class PRIEST 424
+INFO class ROGUE 405
+INFO class SHAMAN 394
+INFO class WARLOCK 403
+INFO class WARRIOR 407
+INFO type HERO 30
+INFO type LOCATION 52
+INFO type MINION 3737
+INFO type SPELL 1795
+INFO type WEAPON 190
+PASS U1 the exclusion list is empty
+PASS U2 All holds one card per identity
+PASS U3 All is ordered by dbfId
+PASS U4 every engine card is in the run universe
+INFO run-only (legacy pool) EX1_614,EX1_577,EX1_180
+PASS U5 the run universe adds only legacy pool cards
+PASS U6 every legacy pool card is in the run universe
+PASS U7 the universe is wider than the Wild format
+PASS U8 the key is stable
+PASS U9 every member is a collectible deck card
+PASS A1 a GVG card outside the legacy pool is in  (GVG_013)
+PASS A1 a TGT card outside the legacy pool is in  (AT_106)
+PASS A1 a LOE card outside the legacy pool is in  (LOE_038)
+PASS A2 a Standard card is in  (CS3_007 CORE_MODERN)
+PASS A3 a hidden Core copy is out  (CS3_001)
+PASS A4 a Classic-format copy is out  (VAN_CS1_042)
+PASS A5 a never-Wild card is out
+PASS A6 a legacy pool card the engine rule leaves out stays in the run universe
+PASS A7 an unknown id is missing
+PASS A8 a non-collectible card is out
+PASS A9 every print of an identity answers alike
+PASS V1 a card the legacy checks refuse passes the Wild ones  (YOD_006 YEAR_OF_THE_DRAGON legacy wave-card)
+PASS V1b a GvG, TGT and LoE card outside the legacy pool passes both rulesets (the active meta holds them)  (GVG_013,AT_106,LOE_038)
+PASS V2 a run add (tavern, treasure, shrine) of it: legacy refuses, Wild takes it  (inadmissible:wave-card / ok)
+PASS V3 a Wild run refuses a Classic-format copy
+PASS V4 the Wild checks keep the others (sideboard)
+PASS V5 the shipped data validates (decks-wild-v1.json loaded)
+PASS V6 a wildDecks row of Wild-only starters validates  (10 cards; )
+PASS V7 the Wild picker shows the wildDecks, the legacy picker the decks  (wild_mage_a,wild_mage_b,wild_mage_c,mage_build / mage_rimeward,mage_kindled,mage_survey,mage_build)
+PASS V8 the Wild class row's default deck and counts
+PASS V9 a Wild deck opens on the unlock of the legacy deck at its position
+PASS V10 a Wild run starts on a Wild deck
+PASS V11 a legacy run refuses a Wild deck
+PASS V12 a Wild run of a row with wildDecks refuses its legacy decks
+PASS V13 the legacy pool is unchanged by Wild decks
+PASS V14 a Wild starter with a Classic-format copy fails  (VAN_CS1_042: not in the combined universe: ignored-set (deck wild_mage_a))
+PASS V15 wildDecks without the build deck fails  (class MAGE: has 3 wildDecks, expected 3 fixed decks and its build deck | class MAGE: its wildDecks must end with its build deck mage_build)
+PASS V16 a Wild deck on the wrong unlock fails  (class MAGE: wildDecks deck wild_mage_b needs unlock (none), the unlock of deck 1 of decks | class MAGE: wildDecks deck wild_mage_a needs unlock mage_floor3, the unlock of deck 2 of decks)
+PASS V17 a Wild deck listed in decks fails  (deck mage_survey: listed by 0 classes, expected 1 | deck wild_mage_c: a Wild ruleset starter is listed in decks, not wildDecks)
+PASS V18 a legacy deck in wildDecks fails  (class MAGE: wildDecks deck mage_survey is not a Wild ruleset starter (decks-wild-v1.json) | deck wild_mage_c: listed by 0 classes, expected 1)
+INFO build MAGE legacy 1227 wild 1993
+INFO build MAGE wild-only YEAR_OF_THE_DRAGON 10
+INFO build MAGE wild-only BLACK_TEMPLE 35
+INFO build MAGE wild-only SCHOLOMANCE 43
+INFO build MAGE wild-only DARKMOON_FAIRE 41
+INFO build MAGE wild-only THE_BARRENS 47
+INFO build MAGE wild-only STORMWIND 50
+INFO build MAGE wild-only ALTERAC_VALLEY 49
+INFO build MAGE wild-only THE_SUNKEN_CITY 48
+INFO build MAGE wild-only REVENDRETH 40
+INFO build MAGE wild-only RETURN_OF_THE_LICH_KING 51
+INFO build MAGE wild-only BATTLE_OF_THE_BANDS 53
+INFO build MAGE wild-only TITANS 50
+INFO build MAGE wild-only WILD_WEST 49
+INFO build MAGE wild-only WHIZBANGS_WORKSHOP 45
+INFO build MAGE wild-only WONDERS 36
+INFO build MAGE wild-only LEGACY 16
+INFO build MAGE wild-only ISLAND_VACATION 52
+INFO build MAGE wild-only SPACE 52
+INFO build MAGE legacy-only never-wild EX1_188
+PASS B1 MAGE: the Wild candidates differ from the legacy ones
+PASS B2 MAGE: the Wild candidates hold every legacy one but the never-Wild cards  (EX1_188)
+PASS B3 MAGE: the Wild candidates are universe cards
+PASS B4 the V1 card is a Wild candidate only
+INFO build WARRIOR legacy 1235 wild 2035
+INFO build WARRIOR wild-only YEAR_OF_THE_DRAGON 11
+INFO build WARRIOR wild-only BLACK_TEMPLE 40
+INFO build WARRIOR wild-only SCHOLOMANCE 44
+INFO build WARRIOR wild-only DARKMOON_FAIRE 47
+INFO build WARRIOR wild-only THE_BARRENS 49
+INFO build WARRIOR wild-only STORMWIND 50
+INFO build WARRIOR wild-only ALTERAC_VALLEY 50
+INFO build WARRIOR wild-only THE_SUNKEN_CITY 47
+INFO build WARRIOR wild-only REVENDRETH 45
+INFO build WARRIOR wild-only RETURN_OF_THE_LICH_KING 52
+INFO build WARRIOR wild-only BATTLE_OF_THE_BANDS 53
+INFO build WARRIOR wild-only LEGACY 18
+INFO build WARRIOR wild-only TITANS 50
+INFO build WARRIOR wild-only WILD_WEST 52
+INFO build WARRIOR wild-only WHIZBANGS_WORKSHOP 50
+INFO build WARRIOR wild-only WONDERS 39
+INFO build WARRIOR wild-only ISLAND_VACATION 52
+INFO build WARRIOR wild-only SPACE 52
+INFO build WARRIOR legacy-only never-wild EX1_188
+PASS B1 WARRIOR: the Wild candidates differ from the legacy ones
+PASS B2 WARRIOR: the Wild candidates hold every legacy one but the never-Wild cards  (EX1_188)
+PASS B3 WARRIOR: the Wild candidates are universe cards
+PASS G0 UNG_941 is a universe card the engine plays
+PASS G0 UNG_072 is a universe card the engine plays
+PASS G0 LOE_003 is a universe card the engine plays
+PASS G0 CFM_649 is a universe card the engine plays
+PASS G1a the plan's pools  (combined True runPoolsLegacy False format Combined)
+PASS G1a2 the plan's generation lists are the ruleset's
+INFO G1 Wild UNG_941 offers AT_004/TGT,EX1_294/EXPERT1,SC_760/SPACE
+INFO G1 Wild UNG_072 offers WW_360/WILD_WEST,OG_321/OG,RLK_029/RETURN_OF_THE_LICH_KING
+INFO G1 Wild LOE_003 offers FIR_911/1946,ETC_528/BATTLE_OF_THE_BANDS,BAR_546/THE_BARRENS
+INFO G1 Wild CFM_649 offers LOOT_103/LOOTAPALOOZA,GDB_440/SPACE,NX2_044/RETURN_OF_THE_LICH_KING
+PASS G1c the game ends with 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+PASS G1d a Wild run's Discover offers a card outside the legacy pool  (SC_760,WW_360,RLK_029,FIR_911,ETC_528,BAR_546)
+PASS G1f a Wild run's Discover offers a card of a set the legacy pool never had  (SC_760/SPACE,WW_360/WILD_WEST,RLK_029/RETURN_OF_THE_LICH_KING,ETC_528/BATTLE_OF_THE_BANDS,BAR_546/THE_BARRENS,GDB_440/SPACE)
+PASS G1e every Wild offer is a Combined pool card
+PASS G2a the plan's pools  (combined False runPoolsLegacy True format Standard)
+PASS G2a2 the plan's generation lists are the ruleset's
+INFO G2 Legacy UNG_941 offers DAL_577/DALARAN,CS2_026/CORE,CORE_CS2_032/CORE_MODERN
+INFO G2 Legacy UNG_072 offers CORE_CS2_179/CORE_MODERN,FP1_024/NAXX,UNG_071/UNGORO
+INFO G2 Legacy LOE_003 offers AT_005/TGT,TRL_317/TROLL,KAR_076/KARA
+INFO G2 Legacy CFM_649 offers EX1_277/CORE,UNG_963/UNGORO,OG_118/OG
+PASS G2c the game ends with 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+PASS G2d the legacy run's offers differ from the Wild run's
+PASS G2e the legacy run's offers are from the frozen pools: no set the legacy pool never had
+GAME Wild: boss cellar_matron result player turns 3 decisions 12
+GAME Legacy: boss cellar_matron result player turns 3 decisions 8
+PASS G3 0 swallowed leaf exceptions  (0)
+SUMMARY c-wild-run: 79 passed, 0 failed
