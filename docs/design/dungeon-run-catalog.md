@@ -832,15 +832,15 @@ for, and DK and DH, with few legacy entries, still see them. verify `c-wild-cata
 | catalogV1Entries | 506 |
 | entries | 1127 |
 | largestWildEntry | 60 |
-| refusedRows | 18 |
+| refusedRows | 15 |
 | smallestWildEntry | 3 |
-| universeCards | 5804 |
-| wildDistinctCards | 5787 |
+| universeCards | 5787 |
+| wildDistinctCards | 5773 |
 | wildEntries | 621 |
 | wildEntriesOverSplit | 0 |
-| wildMemberReferences | 15405 |
-| refusedByReason: admission:wild-deck-size | 4 |
-| refusedByReason: admission:wild-deckbuilding | 4 |
+| wildMemberReferences | 15361 |
+| refusedByReason: admission:wild-deck-size | 3 |
+| refusedByReason: admission:wild-deckbuilding | 2 |
 | refusedByReason: admission:wild-hidden-choice | 7 |
 | refusedByReason: admission:wild-run-rule-conflict | 2 |
 | refusedByReason: validator:first-player | 1 |
@@ -855,17 +855,17 @@ entry it is offered, refused (by reason), and the weight of its rule-built entri
 
 | Class | Universe | Admitted | Covered | Refused | Refused by reason | Class entries | Entry weight |
 |---|---|---|---|---|---|---|---|
-| DEATHKNIGHT | 1779 | 1772 | 1772 | 7 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 25 | 1 |
-| DEMONHUNTER | 1868 | 1860 | 1860 | 8 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 2 | 37 | 1 |
-| DRUID | 1982 | 1974 | 1974 | 8 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 3, admission:wild-run-rule-conflict 1 | 53 | 4 |
-| HUNTER | 1980 | 1972 | 1972 | 8 | admission:wild-deck-size 2, admission:wild-deckbuilding 3, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 47 | 6 |
-| MAGE | 1984 | 1976 | 1976 | 8 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 3, admission:wild-run-rule-conflict 1 | 47 | 6 |
-| PALADIN | 1986 | 1978 | 1978 | 8 | admission:wild-deck-size 2, admission:wild-deckbuilding 3, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 51 | 4 |
-| PRIEST | 1992 | 1984 | 1984 | 8 | admission:wild-deck-size 3, admission:wild-deckbuilding 2, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 51 | 4 |
-| ROGUE | 1985 | 1975 | 1975 | 10 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 4, admission:wild-run-rule-conflict 1, validator:first-player 1 | 45 | 6 |
-| SHAMAN | 1975 | 1968 | 1968 | 7 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 60 | 4 |
-| WARLOCK | 1978 | 1969 | 1969 | 9 | admission:wild-deck-size 3, admission:wild-deckbuilding 2, admission:wild-hidden-choice 3, admission:wild-run-rule-conflict 1 | 47 | 5 |
-| WARRIOR | 1984 | 1977 | 1977 | 7 | admission:wild-deck-size 2, admission:wild-deckbuilding 2, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 48 | 6 |
+| DEATHKNIGHT | 1773 | 1769 | 1769 | 4 | admission:wild-deck-size 1, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 25 | 1 |
+| DEMONHUNTER | 1862 | 1857 | 1857 | 5 | admission:wild-deck-size 1, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 2 | 37 | 1 |
+| DRUID | 1975 | 1970 | 1970 | 5 | admission:wild-deck-size 1, admission:wild-hidden-choice 3, admission:wild-run-rule-conflict 1 | 53 | 4 |
+| HUNTER | 1974 | 1969 | 1969 | 5 | admission:wild-deck-size 1, admission:wild-deckbuilding 1, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 47 | 6 |
+| MAGE | 1977 | 1972 | 1972 | 5 | admission:wild-deck-size 1, admission:wild-hidden-choice 3, admission:wild-run-rule-conflict 1 | 47 | 6 |
+| PALADIN | 1978 | 1973 | 1973 | 5 | admission:wild-deck-size 1, admission:wild-deckbuilding 1, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 51 | 4 |
+| PRIEST | 1983 | 1978 | 1978 | 5 | admission:wild-deck-size 2, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 51 | 4 |
+| ROGUE | 1978 | 1971 | 1971 | 7 | admission:wild-deck-size 1, admission:wild-hidden-choice 4, admission:wild-run-rule-conflict 1, validator:first-player 1 | 45 | 6 |
+| SHAMAN | 1969 | 1965 | 1965 | 4 | admission:wild-deck-size 1, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 60 | 4 |
+| WARLOCK | 1968 | 1962 | 1962 | 6 | admission:wild-deck-size 2, admission:wild-hidden-choice 3, admission:wild-run-rule-conflict 1 | 47 | 5 |
+| WARRIOR | 1978 | 1974 | 1974 | 4 | admission:wild-deck-size 1, admission:wild-hidden-choice 2, admission:wild-run-rule-conflict 1 | 48 | 6 |
 
 Neutral entries: 110.
 
@@ -944,7 +944,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.druid.battlecry.cheap` | Battlecry (Cheap) | 32 | 4 | battlecry |
 | `wild.druid.battlecry.mid` | Battlecry (Mid) | 40 | 4 | battlecry |
 | `wild.druid.beast` | Beasts | 55 | 4 | beast |
-| `wild.druid.big-minions` | Big Minions | 54 | 4 | big |
+| `wild.druid.big-minions` | Big Minions | 53 | 4 | big |
 | `wild.druid.big-spells` | Big Spells | 35 | 4 | big, spells |
 | `wild.druid.buffs` | Buffs | 40 | 4 | buff |
 | `wild.druid.card-draw` | Card Draw | 56 | 4 | draw |
@@ -966,7 +966,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.druid.legendary.cheap` | Legends (Cheap) | 14 | 4 | legendary |
 | `wild.druid.legendary.mid` | Legends (Mid) | 26 | 4 | legendary |
 | `wild.druid.locations` | Locations | 7 | 4 | location |
-| `wild.druid.mechanical` | Mechs | 7 | 4 | mechanical |
+| `wild.druid.mechanical` | Mechs | 6 | 4 | mechanical |
 | `wild.druid.mechanics` | Keyword Mix | 21 | 4 | minions |
 | `wild.druid.minion-keywords` | Minion Keywords | 15 | 4 | minions |
 | `wild.druid.nature.big` | Nature Spells (Big) | 12 | 4 | spells |
@@ -984,7 +984,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.druid.taunt.big` | Taunt (Big) | 28 | 4 | taunt |
 | `wild.druid.taunt.cheap` | Taunt (Cheap) | 23 | 4 | taunt |
 | `wild.druid.taunt.mid` | Taunt (Mid) | 38 | 4 | taunt |
-| `wild.druid.tokens.big` | Tokens (Big) | 23 | 4 | swarm |
+| `wild.druid.tokens.big` | Tokens (Big) | 22 | 4 | swarm |
 | `wild.druid.tokens.cheap` | Tokens (Cheap) | 37 | 4 | swarm |
 | `wild.druid.tokens.mid` | Tokens (Mid) | 47 | 4 | swarm |
 | `wild.druid.tribes` | Mixed Tribes | 12 | 4 | minions |
@@ -1037,16 +1037,16 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.hunter.tribes` | Mixed Tribes | 20 | 6 | minions |
 | `wild.hunter.undead` | Undead | 12 | 6 | undead |
 | `wild.hunter.weapons` | Weapons | 24 | 6 | weapons |
-| `wild.mage.aoe` | AoE | 49 | 6 | aoe |
+| `wild.mage.aoe` | AoE | 48 | 6 | aoe |
 | `wild.mage.arcane.big` | Arcane Spells (Big) | 9 | 6 | spells |
 | `wild.mage.arcane.cheap` | Arcane Spells (Cheap) | 44 | 6 | spells |
 | `wild.mage.arcane.mid` | Arcane Spells (Mid) | 21 | 6 | spells |
 | `wild.mage.armor` | Armor | 11 | 6 | armor |
-| `wild.mage.battlecry.big` | Battlecry (Big) | 22 | 6 | battlecry |
+| `wild.mage.battlecry.big` | Battlecry (Big) | 21 | 6 | battlecry |
 | `wild.mage.battlecry.cheap` | Battlecry (Cheap) | 47 | 6 | battlecry |
 | `wild.mage.battlecry.mid` | Battlecry (Mid) | 53 | 6 | battlecry |
 | `wild.mage.beast` | Beasts | 16 | 6 | beast |
-| `wild.mage.big-minions` | Big Minions | 26 | 6 | big |
+| `wild.mage.big-minions` | Big Minions | 25 | 6 | big |
 | `wild.mage.big-spells` | Big Spells | 40 | 6 | big, spells |
 | `wild.mage.card-draw` | Card Draw | 44 | 6 | draw |
 | `wild.mage.cthun` | C'Thun | 11 | 6 | big, battlecry |
@@ -1065,7 +1065,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.mage.legendary.big` | Legends (Big) | 25 | 6 | legendary |
 | `wild.mage.legendary.cheap` | Legends (Cheap) | 15 | 6 | legendary |
 | `wild.mage.legendary.mid` | Legends (Mid) | 30 | 6 | legendary |
-| `wild.mage.mechanical` | Mechs | 14 | 6 | mechanical |
+| `wild.mage.mechanical` | Mechs | 13 | 6 | mechanical |
 | `wild.mage.mechanics` | Keyword Mix | 22 | 6 | minions |
 | `wild.mage.minion-keywords` | Minion Keywords | 12 | 6 | minions |
 | `wild.mage.naga` | Naga | 8 | 6 | naga |
@@ -1077,7 +1077,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.mage.secrets` | Secrets | 48 | 6 | secret |
 | `wild.mage.shadow` | Shadow Spells | 6 | 6 | spells |
 | `wild.mage.spell-damage` | Spell Damage | 29 | 6 | spell-damage, spells |
-| `wild.mage.spell-discounts` | Spell Discounts | 13 | 6 | spells |
+| `wild.mage.spell-discounts` | Spell Discounts | 12 | 6 | spells |
 | `wild.mage.staples` | Staples | 12 | 6 | minions |
 | `wild.mage.tokens.big` | Tokens (Big) | 17 | 6 | swarm |
 | `wild.mage.tokens.cheap` | Tokens (Cheap) | 22 | 6 | swarm |
@@ -1087,7 +1087,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.neutral.amalgam` | Neutral All Tribes | 9 | 1 | amalgam |
 | `wild.neutral.aoe.big` | Neutral AoE (Big) | 23 | 1 | aoe |
 | `wild.neutral.aoe.cheap` | Neutral AoE (Cheap) | 37 | 1 | aoe |
-| `wild.neutral.aoe.mid` | Neutral AoE (Mid) | 44 | 1 | aoe |
+| `wild.neutral.aoe.mid` | Neutral AoE (Mid) | 43 | 1 | aoe |
 | `wild.neutral.armor` | Neutral Armor | 16 | 1 | armor |
 | `wild.neutral.battlecry.big.y14-20` | Battlecry '14-20 (Big) | 47 | 1 | battlecry |
 | `wild.neutral.battlecry.big.y21-26` | Battlecry '21-26 (Big) | 47 | 1 | battlecry |
@@ -1096,14 +1096,14 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.neutral.battlecry.cheap.y19-20` | Battlecry '19-20 (Cheap) | 37 | 1 | battlecry |
 | `wild.neutral.battlecry.cheap.y21-22` | Battlecry '21-22 (Cheap) | 60 | 1 | battlecry |
 | `wild.neutral.battlecry.cheap.y23` | Battlecry '23 (Cheap) | 31 | 1 | battlecry |
-| `wild.neutral.battlecry.cheap.y24` | Battlecry '24 (Cheap) | 32 | 1 | battlecry |
+| `wild.neutral.battlecry.cheap.y24` | Battlecry '24 (Cheap) | 31 | 1 | battlecry |
 | `wild.neutral.battlecry.cheap.y25-26` | Battlecry '25-26 (Cheap) | 35 | 1 | battlecry |
 | `wild.neutral.battlecry.mid.y14` | Battlecry '14 (Mid) | 37 | 1 | battlecry |
 | `wild.neutral.battlecry.mid.y15-16` | Battlecry '15-16 (Mid) | 47 | 1 | battlecry |
 | `wild.neutral.battlecry.mid.y17-18` | Battlecry '17-18 (Mid) | 58 | 1 | battlecry |
 | `wild.neutral.battlecry.mid.y19-21` | Battlecry '19-21 (Mid) | 49 | 1 | battlecry |
 | `wild.neutral.battlecry.mid.y22-23` | Battlecry '22-23 (Mid) | 42 | 1 | battlecry |
-| `wild.neutral.battlecry.mid.y24-26` | Battlecry '24-26 (Mid) | 48 | 1 | battlecry |
+| `wild.neutral.battlecry.mid.y24-26` | Battlecry '24-26 (Mid) | 47 | 1 | battlecry |
 | `wild.neutral.beast.big` | Neutral Beasts (Big) | 31 | 1 | beast |
 | `wild.neutral.beast.cheap.y14-17` | Beasts '14-17 (Cheap) | 38 | 1 | beast |
 | `wild.neutral.beast.cheap.y18-25` | Beasts '18-25 (Cheap) | 46 | 1 | beast |
@@ -1112,33 +1112,33 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.neutral.big-minions.y15-17` | Big Minions '15-17 | 50 | 1 | big |
 | `wild.neutral.big-minions.y18-20` | Big Minions '18-20 | 50 | 1 | big |
 | `wild.neutral.big-minions.y21-23` | Big Minions '21-23 | 47 | 1 | big |
-| `wild.neutral.big-minions.y24-26` | Big Minions '24-26 | 54 | 1 | big |
+| `wild.neutral.big-minions.y24-26` | Big Minions '24-26 | 53 | 1 | big |
 | `wild.neutral.big-spells` | Neutral Big Spells | 10 | 1 | big, spells |
-| `wild.neutral.buffs` | Neutral Buffs | 25 | 1 | buff |
+| `wild.neutral.buffs` | Neutral Buffs | 24 | 1 | buff |
 | `wild.neutral.card-draw.big` | Neutral Card Draw (Big) | 10 | 1 | draw |
 | `wild.neutral.card-draw.cheap` | Neutral Card Draw (Cheap) | 45 | 1 | draw |
 | `wild.neutral.card-draw.mid` | Neutral Card Draw (Mid) | 39 | 1 | draw |
 | `wild.neutral.charge` | Neutral Charge | 22 | 1 | minions |
 | `wild.neutral.corrupt` | Neutral Corrupt | 7 | 1 | corrupt |
 | `wild.neutral.cthun` | Neutral C'Thun | 10 | 1 | big, battlecry |
-| `wild.neutral.deathrattle.big` | Neutral Deathrattle (Big) | 38 | 1 | deathrattle |
+| `wild.neutral.deathrattle.big` | Neutral Deathrattle (Big) | 37 | 1 | deathrattle |
 | `wild.neutral.deathrattle.cheap.y14-21` | Deathrattle '14-21 (Cheap) | 60 | 1 | deathrattle |
 | `wild.neutral.deathrattle.cheap.y22-26` | Deathrattle '22-26 (Cheap) | 53 | 1 | deathrattle |
 | `wild.neutral.deathrattle.mid.y14-19` | Deathrattle '14-19 (Mid) | 49 | 1 | deathrattle |
-| `wild.neutral.deathrattle.mid.y20-26` | Deathrattle '20-26 (Mid) | 50 | 1 | deathrattle |
+| `wild.neutral.deathrattle.mid.y20-26` | Deathrattle '20-26 (Mid) | 49 | 1 | deathrattle |
 | `wild.neutral.demon` | Neutral Demons | 34 | 1 | demon |
 | `wild.neutral.discard` | Neutral Discard | 7 | 1 | discard |
-| `wild.neutral.discover` | Neutral Discover | 59 | 1 | discover |
+| `wild.neutral.discover` | Neutral Discover | 58 | 1 | discover |
 | `wild.neutral.divine-shield` | Neutral Divine Shield | 59 | 1 | divine-shield, minions |
 | `wild.neutral.dormant` | Neutral Dormant | 18 | 1 | minions |
-| `wild.neutral.draenei` | Neutral Draenei | 27 | 1 | draenei |
+| `wild.neutral.draenei` | Neutral Draenei | 26 | 1 | draenei |
 | `wild.neutral.dragon.big` | Neutral Dragons (Big) | 36 | 1 | dragon |
 | `wild.neutral.dragon.cheap` | Neutral Dragons (Cheap) | 18 | 1 | dragon |
 | `wild.neutral.dragon.mid` | Neutral Dragons (Mid) | 36 | 1 | dragon |
 | `wild.neutral.elemental-chain` | Neutral Elemental Chain | 10 | 1 | elemental |
 | `wild.neutral.elemental.big` | Neutral Elementals (Big) | 23 | 1 | elemental |
 | `wild.neutral.elemental.cheap` | Neutral Elementals (Cheap) | 37 | 1 | elemental |
-| `wild.neutral.elemental.mid` | Neutral Elementals (Mid) | 29 | 1 | elemental |
+| `wild.neutral.elemental.mid` | Neutral Elementals (Mid) | 28 | 1 | elemental |
 | `wild.neutral.enrage` | Neutral Enrage | 36 | 1 | buff |
 | `wild.neutral.forge` | Neutral Forge | 7 | 1 | forge |
 | `wild.neutral.freeze` | Neutral Freeze | 13 | 1 | freeze |
@@ -1161,7 +1161,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.neutral.murloc` | Neutral Murlocs | 50 | 1 | murloc |
 | `wild.neutral.murloc-lords` | Neutral Murloc Lords | 7 | 1 | murloc |
 | `wild.neutral.naga` | Neutral Naga | 19 | 1 | naga |
-| `wild.neutral.pirate` | Neutral Pirates | 43 | 1 | pirate |
+| `wild.neutral.pirate` | Neutral Pirates | 42 | 1 | pirate |
 | `wild.neutral.poisonous` | Neutral Poisonous | 21 | 1 | minions |
 | `wild.neutral.quilboar` | Neutral Quilboar | 9 | 1 | quilboar |
 | `wild.neutral.reborn` | Neutral Reborn | 15 | 1 | deathrattle |
@@ -1179,7 +1179,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.neutral.staples.cheap` | Neutral Staples (Cheap) | 45 | 1 | minions |
 | `wild.neutral.staples.mid` | Neutral Staples (Mid) | 34 | 1 | minions |
 | `wild.neutral.stealth` | Neutral Stealth | 35 | 1 | minions |
-| `wild.neutral.taunt.big` | Neutral Taunt (Big) | 42 | 1 | taunt |
+| `wild.neutral.taunt.big` | Neutral Taunt (Big) | 41 | 1 | taunt |
 | `wild.neutral.taunt.cheap` | Neutral Taunt (Cheap) | 57 | 1 | taunt |
 | `wild.neutral.taunt.mid.y14-18` | Taunt '14-18 (Mid) | 48 | 1 | taunt |
 | `wild.neutral.taunt.mid.y19-26` | Taunt '19-26 (Mid) | 52 | 1 | taunt |
@@ -1194,7 +1194,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.neutral.undead.mid` | Neutral Undead (Mid) | 54 | 1 | undead |
 | `wild.neutral.utility` | Neutral Utility | 8 | 1 | minions |
 | `wild.neutral.windfury` | Neutral Windfury | 23 | 1 | minions |
-| `wild.paladin.aoe` | AoE | 34 | 4 | aoe |
+| `wild.paladin.aoe` | AoE | 33 | 4 | aoe |
 | `wild.paladin.battlecry.big` | Battlecry (Big) | 16 | 4 | battlecry |
 | `wild.paladin.battlecry.cheap` | Battlecry (Cheap) | 60 | 4 | battlecry |
 | `wild.paladin.battlecry.mid` | Battlecry (Mid) | 44 | 4 | battlecry |
@@ -1206,7 +1206,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.paladin.deathrattle` | Deathrattle | 45 | 4 | deathrattle |
 | `wild.paladin.discover` | Discover | 21 | 4 | discover |
 | `wild.paladin.divine-shield.big` | Divine Shield (Big) | 14 | 4 | divine-shield, minions |
-| `wild.paladin.divine-shield.cheap` | Divine Shield (Cheap) | 45 | 4 | divine-shield, minions |
+| `wild.paladin.divine-shield.cheap` | Divine Shield (Cheap) | 44 | 4 | divine-shield, minions |
 | `wild.paladin.divine-shield.mid` | Divine Shield (Mid) | 32 | 4 | divine-shield, minions |
 | `wild.paladin.draenei` | Draenei | 18 | 4 | draenei |
 | `wild.paladin.dragon` | Dragons | 17 | 4 | dragon |
@@ -1219,7 +1219,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.paladin.hero-power` | Hero Power | 7 | 4 | hero-power |
 | `wild.paladin.highlander` | Highlander | 10 | 4 | legendary, discover |
 | `wild.paladin.holy.big` | Holy Spells (Big) | 6 | 4 | spells |
-| `wild.paladin.holy.cheap` | Holy Spells (Cheap) | 55 | 4 | spells |
+| `wild.paladin.holy.cheap` | Holy Spells (Cheap) | 54 | 4 | spells |
 | `wild.paladin.holy.mid` | Holy Spells (Mid) | 27 | 4 | spells |
 | `wild.paladin.legendary.big` | Legends (Big) | 23 | 4 | legendary |
 | `wild.paladin.legendary.cheap` | Legends (Cheap) | 20 | 4 | legendary |
@@ -1227,7 +1227,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.paladin.lifesteal` | Lifesteal | 30 | 4 | heal |
 | `wild.paladin.magnetic` | Magnetic | 6 | 4 | mechanical |
 | `wild.paladin.mechanical` | Mechs | 31 | 4 | mechanical |
-| `wild.paladin.mechanics` | Keyword Mix | 28 | 4 | minions |
+| `wild.paladin.mechanics` | Keyword Mix | 27 | 4 | minions |
 | `wild.paladin.murloc` | Murlocs | 15 | 4 | murloc |
 | `wild.paladin.murloc-lords` | Murloc Lords | 11 | 4 | murloc |
 | `wild.paladin.quests` | Quests | 9 | 4 | quest |
@@ -1245,18 +1245,18 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.paladin.undead` | Undead | 16 | 4 | undead |
 | `wild.paladin.utility` | Utility | 19 | 4 | minions |
 | `wild.paladin.weapons` | Weapons | 33 | 4 | weapons |
-| `wild.priest.aoe` | AoE | 55 | 4 | aoe |
-| `wild.priest.battlecry.big` | Battlecry (Big) | 18 | 4 | battlecry |
-| `wild.priest.battlecry.cheap` | Battlecry (Cheap) | 55 | 4 | battlecry |
+| `wild.priest.aoe` | AoE | 54 | 4 | aoe |
+| `wild.priest.battlecry.big` | Battlecry (Big) | 17 | 4 | battlecry |
+| `wild.priest.battlecry.cheap` | Battlecry (Cheap) | 54 | 4 | battlecry |
 | `wild.priest.battlecry.mid` | Battlecry (Mid) | 45 | 4 | battlecry |
 | `wild.priest.beast` | Beasts | 9 | 4 | beast |
-| `wild.priest.big-minions` | Big Minions | 30 | 4 | big |
+| `wild.priest.big-minions` | Big Minions | 29 | 4 | big |
 | `wild.priest.big-spells` | Big Spells | 29 | 4 | big, spells |
 | `wild.priest.buffs` | Buffs | 31 | 4 | buff |
 | `wild.priest.card-draw` | Card Draw | 26 | 4 | draw |
 | `wild.priest.cthun` | C'Thun | 12 | 4 | big, battlecry |
-| `wild.priest.deathrattle` | Deathrattle | 49 | 4 | deathrattle |
-| `wild.priest.discover` | Discover | 31 | 4 | discover |
+| `wild.priest.deathrattle` | Deathrattle | 48 | 4 | deathrattle |
+| `wild.priest.discover` | Discover | 30 | 4 | discover |
 | `wild.priest.divine-shield` | Divine Shield | 7 | 4 | divine-shield, minions |
 | `wild.priest.draenei` | Draenei | 12 | 4 | draenei |
 | `wild.priest.dragon` | Dragons | 17 | 4 | dragon |
@@ -1276,8 +1276,8 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.priest.legendary.mid` | Legends (Mid) | 27 | 4 | legendary |
 | `wild.priest.lifesteal` | Lifesteal | 26 | 4 | heal |
 | `wild.priest.locations` | Locations | 6 | 4 | location |
-| `wild.priest.mechanical` | Mechs | 8 | 4 | mechanical |
-| `wild.priest.mechanics` | Keyword Mix | 26 | 4 | minions |
+| `wild.priest.mechanical` | Mechs | 7 | 4 | mechanical |
+| `wild.priest.mechanics` | Keyword Mix | 25 | 4 | minions |
 | `wild.priest.minion-keywords` | Minion Keywords | 8 | 4 | minions |
 | `wild.priest.naga` | Naga | 6 | 4 | naga |
 | `wild.priest.odd-even` | Odd & Even | 3 | 4 | odd-even, legendary |
@@ -1291,7 +1291,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.priest.silence` | Silence | 16 | 4 | silence |
 | `wild.priest.spells` | Spell Mix | 17 | 4 | spells |
 | `wild.priest.staples` | Staples | 13 | 4 | minions |
-| `wild.priest.taunt` | Taunt | 36 | 4 | taunt |
+| `wild.priest.taunt` | Taunt | 35 | 4 | taunt |
 | `wild.priest.tokens` | Tokens | 60 | 4 | swarm |
 | `wild.priest.tribes` | Mixed Tribes | 6 | 4 | minions |
 | `wild.priest.undead` | Undead | 37 | 4 | undead |
@@ -1327,7 +1327,7 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.rogue.pirate` | Pirates | 28 | 6 | pirate |
 | `wild.rogue.poisonous` | Poisonous | 12 | 6 | minions |
 | `wild.rogue.quests` | Quests | 9 | 6 | quest |
-| `wild.rogue.removal` | Removal | 26 | 6 | removal |
+| `wild.rogue.removal` | Removal | 25 | 6 | removal |
 | `wild.rogue.resurrect` | Resurrect | 12 | 6 | deathrattle, big |
 | `wild.rogue.rush` | Rush | 24 | 6 | rush, minions |
 | `wild.rogue.secret-payoffs` | Secret Payoffs | 23 | 6 | secret |
@@ -1401,21 +1401,21 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.shaman.utility` | Utility | 9 | 4 | minions |
 | `wild.shaman.weapons` | Weapons | 20 | 4 | weapons |
 | `wild.shaman.windfury` | Windfury | 19 | 4 | minions |
-| `wild.warlock.aoe` | AoE | 47 | 5 | aoe |
+| `wild.warlock.aoe` | AoE | 46 | 5 | aoe |
 | `wild.warlock.battlecry.big` | Battlecry (Big) | 16 | 5 | battlecry |
 | `wild.warlock.battlecry.cheap` | Battlecry (Cheap) | 59 | 5 | battlecry |
-| `wild.warlock.battlecry.mid` | Battlecry (Mid) | 60 | 5 | battlecry |
+| `wild.warlock.battlecry.mid` | Battlecry (Mid) | 59 | 5 | battlecry |
 | `wild.warlock.beast` | Beasts | 14 | 5 | beast |
 | `wild.warlock.big-minions` | Big Minions | 33 | 5 | big |
 | `wild.warlock.big-spells` | Big Spells | 22 | 5 | big, spells |
 | `wild.warlock.buffs` | Buffs | 12 | 5 | buff |
 | `wild.warlock.card-draw` | Card Draw | 34 | 5 | draw |
 | `wild.warlock.cthun` | C'Thun | 11 | 5 | big, battlecry |
-| `wild.warlock.deathrattle` | Deathrattle | 56 | 5 | deathrattle |
+| `wild.warlock.deathrattle` | Deathrattle | 55 | 5 | deathrattle |
 | `wild.warlock.demon.big` | Demons (Big) | 15 | 5 | demon |
 | `wild.warlock.demon.cheap` | Demons (Cheap) | 37 | 5 | demon |
-| `wild.warlock.demon.mid` | Demons (Mid) | 30 | 5 | demon |
-| `wild.warlock.discard` | Discard | 51 | 5 | discard |
+| `wild.warlock.demon.mid` | Demons (Mid) | 29 | 5 | demon |
+| `wild.warlock.discard` | Discard | 50 | 5 | discard |
 | `wild.warlock.discover` | Discover | 18 | 5 | discover |
 | `wild.warlock.dragon` | Dragons | 8 | 5 | dragon |
 | `wild.warlock.elemental` | Elementals | 6 | 5 | elemental |
@@ -1423,12 +1423,12 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.warlock.fel` | Fel Spells | 28 | 5 | spells |
 | `wild.warlock.fire` | Fire Spells | 11 | 5 | spells |
 | `wild.warlock.giants` | Giants | 22 | 5 | big |
-| `wild.warlock.heal` | Healing | 38 | 5 | heal |
+| `wild.warlock.heal` | Healing | 36 | 5 | heal |
 | `wild.warlock.hero-power` | Hero Power | 8 | 5 | hero-power |
 | `wild.warlock.highlander` | Highlander | 11 | 5 | legendary, discover |
 | `wild.warlock.legendary.big` | Legends (Big) | 24 | 5 | legendary |
 | `wild.warlock.legendary.cheap` | Legends (Cheap) | 11 | 5 | legendary |
-| `wild.warlock.legendary.mid` | Legends (Mid) | 33 | 5 | legendary |
+| `wild.warlock.legendary.mid` | Legends (Mid) | 32 | 5 | legendary |
 | `wild.warlock.lifesteal` | Lifesteal | 20 | 5 | heal |
 | `wild.warlock.locations` | Locations | 8 | 5 | location |
 | `wild.warlock.mechanics` | Keyword Mix | 27 | 5 | minions |
@@ -1438,12 +1438,12 @@ Checks (coverage, sizes, labels, `DungeonRunValidator.Validate` on both catalogs
 | `wild.warlock.resurrect` | Resurrect | 18 | 5 | deathrattle, big |
 | `wild.warlock.rush` | Rush | 14 | 5 | rush, minions |
 | `wild.warlock.shadow.big` | Shadow Spells (Big) | 8 | 5 | spells |
-| `wild.warlock.shadow.cheap` | Shadow Spells (Cheap) | 60 | 5 | spells |
+| `wild.warlock.shadow.cheap` | Shadow Spells (Cheap) | 59 | 5 | spells |
 | `wild.warlock.shadow.mid` | Shadow Spells (Mid) | 25 | 5 | spells |
 | `wild.warlock.staples` | Staples | 12 | 5 | minions |
 | `wild.warlock.taunt` | Taunt | 47 | 5 | taunt |
 | `wild.warlock.tokens.big` | Tokens (Big) | 9 | 5 | swarm |
-| `wild.warlock.tokens.cheap` | Tokens (Cheap) | 28 | 5 | swarm |
+| `wild.warlock.tokens.cheap` | Tokens (Cheap) | 27 | 5 | swarm |
 | `wild.warlock.tokens.mid` | Tokens (Mid) | 31 | 5 | swarm |
 | `wild.warlock.tribes` | Mixed Tribes | 13 | 5 | minions |
 | `wild.warlock.undead` | Undead | 20 | 5 | undead |

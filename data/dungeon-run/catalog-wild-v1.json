@@ -4737,9 +4737,6 @@
     "DMF_517": {
       "entries": ["wild.rogue.mechanics", "wild.rogue.stealth"]
     },
-    "DMF_518": {
-      "entries": ["wild.rogue.removal"]
-    },
     "DMF_519": {
       "entries": ["wild.rogue.combo.cheap", "wild.rogue.pirate", "wild.rogue.removal"]
     },
@@ -5579,9 +5576,6 @@
     },
     "ETC_318": {
       "entries": ["wild.paladin.holy.cheap", "wild.paladin.tokens.cheap"]
-    },
-    "ETC_320": {
-      "entries": ["wild.paladin.divine-shield.cheap", "wild.paladin.holy.cheap", "wild.paladin.mechanics"]
     },
     "ETC_321": {
       "entries": ["wild.paladin.big-minions", "wild.paladin.deathrattle", "wild.paladin.divine-shield.big", "wild.paladin.mechanical", "wild.paladin.taunt", "wild.paladin.tokens.big"]
@@ -6872,9 +6866,6 @@
     },
     "GDB_130": {
       "entries": ["wild.neutral.battlecry.cheap.y24", "wild.neutral.taunt.cheap"]
-    },
-    "GDB_131": {
-      "entries": ["wild.neutral.big-minions.y24-26", "wild.neutral.deathrattle.big", "wild.neutral.draenei", "wild.neutral.taunt.big"]
     },
     "GDB_132": {
       "entries": ["wild.neutral.battlecry.cheap.y24", "wild.neutral.demon", "wild.neutral.discover", "wild.neutral.removal"]
@@ -11685,9 +11676,6 @@
     "SCH_146": {
       "entries": ["wild.neutral.staples.cheap"]
     },
-    "SCH_147": {
-      "entries": ["wild.warlock.deathrattle", "wild.warlock.discard", "wild.warlock.tokens.cheap"]
-    },
     "SCH_149": {
       "entries": ["wild.paladin.battlecry.cheap", "wild.paladin.draenei", "wild.paladin.heal.cheap"]
     },
@@ -11769,9 +11757,6 @@
     "SCH_248": {
       "entries": ["wild.neutral.battlecry.cheap.y19-20", "wild.neutral.removal", "wild.neutral.spellburst"]
     },
-    "SCH_250": {
-      "entries": ["wild.paladin.aoe", "wild.priest.aoe"]
-    },
     "SCH_252": {
       "entries": ["wild.demonhunter.battlecry.mid", "wild.demonhunter.weapons"]
     },
@@ -11810,9 +11795,6 @@
     },
     "SCH_305": {
       "entries": ["wild.rogue.staples"]
-    },
-    "SCH_307": {
-      "entries": ["wild.warlock.aoe", "wild.warlock.shadow.cheap"]
     },
     "SCH_310": {
       "entries": ["wild.mage.spell-damage"]
@@ -12159,14 +12141,8 @@
     "SC_755": {
       "entries": ["wild.druid.staples"]
     },
-    "SC_756": {
-      "entries": ["wild.druid.big-minions", "wild.druid.mechanical", "wild.druid.tokens.big"]
-    },
     "SC_757": {
       "entries": ["wild.priest.tokens"]
-    },
-    "SC_758": {
-      "entries": ["wild.mage.aoe", "wild.mage.battlecry.big", "wild.mage.big-minions", "wild.mage.mechanical", "wild.mage.spell-discounts"]
     },
     "SC_759": {
       "entries": ["wild.mage.armor", "wild.mage.spell-discounts"]
@@ -12176,9 +12152,6 @@
     },
     "SC_761": {
       "entries": ["wild.rogue.card-draw", "wild.rogue.combo.cheap"]
-    },
-    "SC_762": {
-      "entries": ["wild.priest.battlecry.big", "wild.priest.big-minions", "wild.priest.deathrattle", "wild.priest.mechanical", "wild.priest.taunt"]
     },
     "SC_763": {
       "entries": ["wild.druid.battlecry.big", "wild.druid.big-minions", "wild.druid.mechanical", "wild.druid.minion-keywords", "wild.druid.taunt.big"]
@@ -12686,9 +12659,6 @@
     },
     "TID_718": {
       "entries": ["wild.warlock.fire"]
-    },
-    "TID_719": {
-      "entries": ["wild.warlock.battlecry.mid", "wild.warlock.heal", "wild.warlock.legendary.mid"]
     },
     "TID_744": {
       "entries": ["wild.neutral.battlecry.mid.y22-23", "wild.neutral.beast.mid"]
@@ -16086,9 +16056,6 @@
     "VAC_437": {
       "entries": ["wild.deathknight.battlecry", "wild.deathknight.card-draw", "wild.deathknight.legendary", "wild.deathknight.undead"]
     },
-    "VAC_438": {
-      "entries": ["wild.neutral.battlecry.cheap.y24", "wild.neutral.discover", "wild.neutral.pirate"]
-    },
     "VAC_439": {
       "entries": ["wild.deathknight.giants", "wild.demonhunter.giants", "wild.druid.giants", "wild.hunter.giants", "wild.mage.giants", "wild.neutral.big-minions.y24-26", "wild.neutral.giants", "wild.paladin.giants", "wild.priest.giants", "wild.rogue.giants", "wild.shaman.giants", "wild.warlock.giants", "wild.warrior.giants"]
     },
@@ -16323,9 +16290,6 @@
     "VAC_946": {
       "entries": ["wild.neutral.battlecry.cheap.y24", "wild.neutral.deathrattle.cheap.y22-26", "wild.neutral.tokens.cheap.y20-26", "wild.neutral.undead.cheap"]
     },
-    "VAC_947": {
-      "entries": ["wild.neutral.aoe.mid", "wild.neutral.battlecry.mid.y24-26", "wild.neutral.buffs", "wild.neutral.deathrattle.mid.y20-26", "wild.neutral.elemental.mid"]
-    },
     "VAC_948": {
       "entries": ["wild.druid.big-spells", "wild.druid.resurrect", "wild.druid.taunt.big"]
     },
@@ -16409,9 +16373,6 @@
     },
     "WC_022": {
       "entries": ["wild.warlock.removal", "wild.warlock.shadow.cheap", "wild.warlock.tokens.cheap"]
-    },
-    "WC_023": {
-      "entries": ["wild.warlock.demon.mid", "wild.warlock.heal"]
     },
     "WC_024": {
       "entries": ["wild.warrior.battlecry.cheap"]
@@ -16910,9 +16871,6 @@
     },
     "WW_383": {
       "entries": ["wild.neutral.battlecry.cheap.y23", "wild.neutral.card-draw.cheap", "wild.neutral.naga"]
-    },
-    "WW_384": {
-      "entries": ["wild.priest.battlecry.cheap", "wild.priest.discover", "wild.priest.mechanics"]
     },
     "WW_387": {
       "entries": ["wild.priest.giants", "wild.priest.taunt"]
@@ -37585,7 +37543,7 @@
       "weight": 4
     },
     {
-      "avgCost": 7.8704,
+      "avgCost": 7.7925,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -37640,7 +37598,6 @@
         { "grant": false, "id": "TOY_807", "weight": 1, "wikiId": "TOY_807" },
         { "grant": false, "id": "VAC_950", "weight": 1, "wikiId": "VAC_950" },
         { "grant": false, "id": "GDB_855", "weight": 1, "wikiId": "GDB_855" },
-        { "grant": false, "id": "SC_756", "weight": 1, "wikiId": "SC_756" },
         { "grant": false, "id": "EDR_209", "weight": 1, "wikiId": "EDR_209" },
         { "grant": false, "id": "SC_763", "weight": 1, "wikiId": "SC_763" },
         { "grant": false, "id": "TLC_257", "weight": 1, "wikiId": "TLC_257" },
@@ -38599,7 +38556,7 @@
       "weight": 4
     },
     {
-      "avgCost": 6.5714,
+      "avgCost": 5.6667,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -38613,7 +38570,6 @@
         { "grant": false, "id": "GVG_030", "weight": 1, "wikiId": "GVG_030" },
         { "grant": false, "id": "BOT_523", "weight": 1, "wikiId": "BOT_523" },
         { "grant": false, "id": "BT_133", "weight": 1, "wikiId": "BT_133" },
-        { "grant": false, "id": "SC_756", "weight": 1, "wikiId": "SC_756" },
         { "grant": false, "id": "SC_783", "weight": 1, "wikiId": "SC_783" },
         { "grant": false, "id": "SC_763", "weight": 1, "wikiId": "SC_763" }
       ],
@@ -39310,7 +39266,7 @@
       "weight": 4
     },
     {
-      "avgCost": 7.8696,
+      "avgCost": 7.6818,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -39340,7 +39296,6 @@
         { "grant": false, "id": "WW_822", "weight": 1, "wikiId": "WW_822" },
         { "grant": false, "id": "DEEP_028", "weight": 1, "wikiId": "DEEP_028" },
         { "grant": false, "id": "SC_754", "weight": 1, "wikiId": "SC_754" },
-        { "grant": false, "id": "SC_756", "weight": 1, "wikiId": "SC_756" },
         { "grant": false, "id": "EDR_209", "weight": 1, "wikiId": "EDR_209" },
         { "grant": false, "id": "MEND_042", "weight": 1, "wikiId": "MEND_042" }
       ],
@@ -41667,7 +41622,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.7551,
+      "avgCost": 4.6042,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -41720,7 +41675,6 @@
         { "grant": false, "id": "VAC_520", "weight": 1, "wikiId": "VAC_520" },
         { "grant": false, "id": "VAC_953", "weight": 1, "wikiId": "VAC_953" },
         { "grant": false, "id": "GDB_305", "weight": 1, "wikiId": "GDB_305" },
-        { "grant": false, "id": "SC_758", "weight": 1, "wikiId": "SC_758" },
         { "grant": false, "id": "EDR_430", "weight": 1, "wikiId": "EDR_430" },
         { "grant": false, "id": "DINO_429", "weight": 1, "wikiId": "DINO_429" },
         { "grant": false, "id": "CATA_488", "weight": 1, "wikiId": "CATA_488" },
@@ -41906,7 +41860,7 @@
       "weight": 6
     },
     {
-      "avgCost": 8.0909,
+      "avgCost": 7.9048,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -41935,7 +41889,6 @@
         { "grant": false, "id": "RLK_803", "weight": 1, "wikiId": "RLK_803" },
         { "grant": false, "id": "ETC_395", "weight": 1, "wikiId": "ETC_395" },
         { "grant": false, "id": "SC_754", "weight": 1, "wikiId": "SC_754" },
-        { "grant": false, "id": "SC_758", "weight": 1, "wikiId": "SC_758" },
         { "grant": false, "id": "EDR_430", "weight": 1, "wikiId": "EDR_430" },
         { "grant": false, "id": "TIME_858", "weight": 1, "wikiId": "TIME_858" }
       ],
@@ -42128,7 +42081,7 @@
       "weight": 6
     },
     {
-      "avgCost": 7.8846,
+      "avgCost": 7.72,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -42159,7 +42112,6 @@
         { "grant": false, "id": "REV_514", "weight": 1, "wikiId": "REV_514" },
         { "grant": false, "id": "RLK_803", "weight": 1, "wikiId": "RLK_803" },
         { "grant": false, "id": "ETC_395", "weight": 1, "wikiId": "ETC_395" },
-        { "grant": false, "id": "SC_758", "weight": 1, "wikiId": "SC_758" },
         { "grant": false, "id": "EDR_430", "weight": 1, "wikiId": "EDR_430" },
         { "grant": false, "id": "DINO_409", "weight": 1, "wikiId": "DINO_409" },
         { "grant": false, "id": "TIME_858", "weight": 1, "wikiId": "TIME_858" },
@@ -43033,7 +42985,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.2857,
+      "avgCost": 3.6923,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -43054,7 +43006,6 @@
         { "grant": false, "id": "JAM_000", "weight": 1, "wikiId": "JAM_000" },
         { "grant": false, "id": "TTN_077", "weight": 1, "wikiId": "TTN_077" },
         { "grant": false, "id": "TTN_478", "weight": 1, "wikiId": "TTN_478" },
-        { "grant": false, "id": "SC_758", "weight": 1, "wikiId": "SC_758" },
         { "grant": false, "id": "SC_783", "weight": 1, "wikiId": "SC_783" },
         { "grant": false, "id": "DINO_409", "weight": 1, "wikiId": "DINO_409" }
       ],
@@ -43518,7 +43469,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.9231,
+      "avgCost": 4.3333,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -43538,7 +43489,6 @@
         { "grant": false, "id": "ETC_532", "weight": 1, "wikiId": "ETC_532" },
         { "grant": false, "id": "DEEP_004", "weight": 1, "wikiId": "DEEP_004" },
         { "grant": false, "id": "VAC_443", "weight": 1, "wikiId": "VAC_443" },
-        { "grant": false, "id": "SC_758", "weight": 1, "wikiId": "SC_758" },
         { "grant": false, "id": "SC_759", "weight": 1, "wikiId": "SC_759" },
         { "grant": false, "id": "TIME_852", "weight": 1, "wikiId": "TIME_852" }
       ],
@@ -43905,7 +43855,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.75,
+      "avgCost": 4.7674,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -43949,7 +43899,6 @@
         { "grant": false, "id": "WW_397", "weight": 1, "wikiId": "WW_397" },
         { "grant": false, "id": "TOY_509", "weight": 1, "wikiId": "TOY_509" },
         { "grant": false, "id": "VAC_406", "weight": 1, "wikiId": "VAC_406" },
-        { "grant": false, "id": "VAC_947", "weight": 1, "wikiId": "VAC_947" },
         { "grant": false, "id": "VAC_446", "weight": 1, "wikiId": "VAC_446" },
         { "grant": false, "id": "TOY_100", "weight": 1, "wikiId": "TOY_100" },
         { "grant": false, "id": "FIR_958", "weight": 1, "wikiId": "FIR_958" },
@@ -44492,7 +44441,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.4063,
+      "avgCost": 2.4194,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -44518,7 +44467,6 @@
         { "grant": false, "id": "VAC_937", "weight": 1, "wikiId": "VAC_937" },
         { "grant": false, "id": "VAC_430", "weight": 1, "wikiId": "VAC_430" },
         { "grant": false, "id": "VAC_946", "weight": 1, "wikiId": "VAC_946" },
-        { "grant": false, "id": "VAC_438", "weight": 1, "wikiId": "VAC_438" },
         { "grant": false, "id": "VAC_955", "weight": 1, "wikiId": "VAC_955" },
         { "grant": false, "id": "VAC_444", "weight": 1, "wikiId": "VAC_444" },
         { "grant": false, "id": "GDB_720", "weight": 1, "wikiId": "GDB_720" },
@@ -44939,7 +44887,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.625,
+      "avgCost": 4.6383,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -44961,7 +44909,6 @@
         { "grant": false, "id": "VAC_529", "weight": 1, "wikiId": "VAC_529" },
         { "grant": false, "id": "VAC_924", "weight": 1, "wikiId": "VAC_924" },
         { "grant": false, "id": "VAC_935", "weight": 1, "wikiId": "VAC_935" },
-        { "grant": false, "id": "VAC_947", "weight": 1, "wikiId": "VAC_947" },
         { "grant": false, "id": "VAC_432", "weight": 1, "wikiId": "VAC_432" },
         { "grant": false, "id": "VAC_442", "weight": 1, "wikiId": "VAC_442" },
         { "grant": false, "id": "VAC_959", "weight": 1, "wikiId": "VAC_959" },
@@ -45528,7 +45475,7 @@
       "weight": 1
     },
     {
-      "avgCost": 10.0185,
+      "avgCost": 10.0755,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -45550,7 +45497,6 @@
         { "grant": false, "id": "GDB_120", "weight": 1, "wikiId": "GDB_120" },
         { "grant": false, "id": "WORK_043", "weight": 1, "wikiId": "WORK_043" },
         { "grant": false, "id": "GDB_862", "weight": 1, "wikiId": "GDB_862" },
-        { "grant": false, "id": "GDB_131", "weight": 1, "wikiId": "GDB_131" },
         { "grant": false, "id": "GDB_142", "weight": 1, "wikiId": "GDB_142" },
         { "grant": false, "id": "GDB_320", "weight": 1, "wikiId": "GDB_320" },
         { "grant": false, "id": "GDB_331", "weight": 1, "wikiId": "GDB_331" },
@@ -45634,7 +45580,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.32,
+      "avgCost": 3.2917,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -45664,7 +45610,6 @@
         { "grant": false, "id": "CORE_ULD_191", "weight": 1, "wikiId": "CORE_ULD_191" },
         { "grant": false, "id": "REV_338", "weight": 1, "wikiId": "REV_338" },
         { "grant": false, "id": "VAC_327", "weight": 1, "wikiId": "VAC_327" },
-        { "grant": false, "id": "VAC_947", "weight": 1, "wikiId": "VAC_947" },
         { "grant": false, "id": "TIME_428", "weight": 1, "wikiId": "TIME_428" },
         { "grant": false, "id": "TLC_110", "weight": 1, "wikiId": "TLC_110" },
         { "grant": false, "id": "TIME_100", "weight": 1, "wikiId": "TIME_100" },
@@ -45939,7 +45884,7 @@
       "weight": 1
     },
     {
-      "avgCost": 8.0526,
+      "avgCost": 8.0811,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -45979,7 +45924,6 @@
         { "grant": false, "id": "WW_440", "weight": 1, "wikiId": "WW_440" },
         { "grant": false, "id": "DEEP_036", "weight": 1, "wikiId": "DEEP_036" },
         { "grant": false, "id": "GDB_862", "weight": 1, "wikiId": "GDB_862" },
-        { "grant": false, "id": "GDB_131", "weight": 1, "wikiId": "GDB_131" },
         { "grant": false, "id": "GDB_331", "weight": 1, "wikiId": "GDB_331" },
         { "grant": false, "id": "EDR_978", "weight": 1, "wikiId": "EDR_978" },
         { "grant": false, "id": "TLC_106", "weight": 1, "wikiId": "TLC_106" },
@@ -46223,7 +46167,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.86,
+      "avgCost": 4.8776,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -46266,7 +46210,6 @@
         { "grant": false, "id": "TOY_893", "weight": 1, "wikiId": "TOY_893" },
         { "grant": false, "id": "WON_345", "weight": 1, "wikiId": "WON_345" },
         { "grant": false, "id": "VAC_406", "weight": 1, "wikiId": "VAC_406" },
-        { "grant": false, "id": "VAC_947", "weight": 1, "wikiId": "VAC_947" },
         { "grant": false, "id": "MIS_314", "weight": 1, "wikiId": "MIS_314" },
         { "grant": false, "id": "GDB_100", "weight": 1, "wikiId": "GDB_100" },
         { "grant": false, "id": "EDR_260", "weight": 1, "wikiId": "EDR_260" },
@@ -46377,7 +46320,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.5085,
+      "avgCost": 3.5345,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -46430,7 +46373,6 @@
         { "grant": false, "id": "VAC_304", "weight": 1, "wikiId": "VAC_304" },
         { "grant": false, "id": "VAC_430", "weight": 1, "wikiId": "VAC_430" },
         { "grant": false, "id": "VAC_432", "weight": 1, "wikiId": "VAC_432" },
-        { "grant": false, "id": "VAC_438", "weight": 1, "wikiId": "VAC_438" },
         { "grant": false, "id": "VAC_959", "weight": 1, "wikiId": "VAC_959" },
         { "grant": false, "id": "GDB_132", "weight": 1, "wikiId": "GDB_132" },
         { "grant": false, "id": "GDB_874", "weight": 1, "wikiId": "GDB_874" },
@@ -46576,7 +46518,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.4074,
+      "avgCost": 3.2692,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -46608,7 +46550,6 @@
         { "grant": false, "id": "GDB_861", "weight": 1, "wikiId": "GDB_861" },
         { "grant": false, "id": "GDB_862", "weight": 1, "wikiId": "GDB_862" },
         { "grant": false, "id": "GDB_863", "weight": 1, "wikiId": "GDB_863" },
-        { "grant": false, "id": "GDB_131", "weight": 1, "wikiId": "GDB_131" },
         { "grant": false, "id": "GDB_463", "weight": 1, "wikiId": "GDB_463" },
         { "grant": false, "id": "GDB_874", "weight": 1, "wikiId": "GDB_874" },
         { "grant": false, "id": "FIR_921", "weight": 1, "wikiId": "FIR_921" },
@@ -46910,7 +46851,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8621,
+      "avgCost": 4.8929,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -46940,7 +46881,6 @@
         { "grant": false, "id": "AV_127", "weight": 1, "wikiId": "AV_127" },
         { "grant": false, "id": "WW_397", "weight": 1, "wikiId": "WW_397" },
         { "grant": false, "id": "DEEP_006", "weight": 1, "wikiId": "DEEP_006" },
-        { "grant": false, "id": "VAC_947", "weight": 1, "wikiId": "VAC_947" },
         { "grant": false, "id": "VAC_442", "weight": 1, "wikiId": "VAC_442" },
         { "grant": false, "id": "EDR_942", "weight": 1, "wikiId": "EDR_942" },
         { "grant": false, "id": "TLC_107", "weight": 1, "wikiId": "TLC_107" },
@@ -47924,7 +47864,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.3953,
+      "avgCost": 3.4286,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -47970,7 +47910,6 @@
         { "grant": false, "id": "VAC_938", "weight": 1, "wikiId": "VAC_938" },
         { "grant": false, "id": "VAC_430", "weight": 1, "wikiId": "VAC_430" },
         { "grant": false, "id": "VAC_432", "weight": 1, "wikiId": "VAC_432" },
-        { "grant": false, "id": "VAC_438", "weight": 1, "wikiId": "VAC_438" },
         { "grant": false, "id": "VAC_440", "weight": 1, "wikiId": "VAC_440" },
         { "grant": false, "id": "VAC_447", "weight": 1, "wikiId": "VAC_447" },
         { "grant": false, "id": "VAC_461", "weight": 1, "wikiId": "VAC_461" },
@@ -48770,7 +48709,7 @@
       "weight": 1
     },
     {
-      "avgCost": 7.7619,
+      "avgCost": 7.7805,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -48816,7 +48755,6 @@
         { "grant": false, "id": "DEEP_036", "weight": 1, "wikiId": "DEEP_036" },
         { "grant": false, "id": "VAC_934", "weight": 1, "wikiId": "VAC_934" },
         { "grant": false, "id": "GDB_862", "weight": 1, "wikiId": "GDB_862" },
-        { "grant": false, "id": "GDB_131", "weight": 1, "wikiId": "GDB_131" },
         { "grant": false, "id": "CORE_ULD_178", "weight": 1, "wikiId": "CORE_ULD_178" },
         { "grant": false, "id": "GDB_320", "weight": 1, "wikiId": "GDB_320" },
         { "grant": false, "id": "EDR_978", "weight": 1, "wikiId": "EDR_978" },
@@ -49646,7 +49584,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.3529,
+      "avgCost": 4.4545,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -49669,7 +49607,6 @@
         { "grant": false, "id": "BOT_234", "weight": 1, "wikiId": "BOT_234" },
         { "grant": false, "id": "BOT_910", "weight": 1, "wikiId": "BOT_910" },
         { "grant": false, "id": "BT_011", "weight": 1, "wikiId": "BT_011" },
-        { "grant": false, "id": "SCH_250", "weight": 1, "wikiId": "SCH_250" },
         { "grant": false, "id": "SCH_526", "weight": 1, "wikiId": "SCH_526" },
         { "grant": false, "id": "BAR_881", "weight": 1, "wikiId": "BAR_881" },
         { "grant": false, "id": "SW_046", "weight": 1, "wikiId": "SW_046" },
@@ -50289,7 +50226,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.2444,
+      "avgCost": 2.25,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -50330,7 +50267,6 @@
         { "grant": false, "id": "RLK_921", "weight": 1, "wikiId": "RLK_921" },
         { "grant": false, "id": "RLK_922", "weight": 1, "wikiId": "RLK_922" },
         { "grant": false, "id": "RLK_924", "weight": 1, "wikiId": "RLK_924" },
-        { "grant": false, "id": "ETC_320", "weight": 1, "wikiId": "ETC_320" },
         { "grant": false, "id": "ETC_330", "weight": 1, "wikiId": "ETC_330" },
         { "grant": false, "id": "ETC_337", "weight": 1, "wikiId": "ETC_337" },
         { "grant": false, "id": "WW_344", "weight": 1, "wikiId": "WW_344" },
@@ -50832,7 +50768,7 @@
       "weight": 4
     },
     {
-      "avgCost": 1.9091,
+      "avgCost": 1.9074,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -50878,7 +50814,6 @@
         { "grant": false, "id": "RLK_922", "weight": 1, "wikiId": "RLK_922" },
         { "grant": false, "id": "CS3_029", "weight": 1, "wikiId": "CS3_029" },
         { "grant": false, "id": "ETC_318", "weight": 1, "wikiId": "ETC_318" },
-        { "grant": false, "id": "ETC_320", "weight": 1, "wikiId": "ETC_320" },
         { "grant": false, "id": "ETC_330", "weight": 1, "wikiId": "ETC_330" },
         { "grant": false, "id": "TTN_851", "weight": 1, "wikiId": "TTN_851" },
         { "grant": false, "id": "TTN_854", "weight": 1, "wikiId": "TTN_854" },
@@ -51216,7 +51151,7 @@
       "weight": 4
     },
     {
-      "avgCost": 3.2857,
+      "avgCost": 3.3333,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -51243,7 +51178,6 @@
         { "grant": false, "id": "RLK_917", "weight": 1, "wikiId": "RLK_917" },
         { "grant": false, "id": "RLK_923", "weight": 1, "wikiId": "RLK_923" },
         { "grant": false, "id": "NX2_021", "weight": 1, "wikiId": "NX2_021" },
-        { "grant": false, "id": "ETC_320", "weight": 1, "wikiId": "ETC_320" },
         { "grant": false, "id": "TTN_855t", "weight": 1, "wikiId": "TTN_855t" },
         { "grant": false, "id": "YOG_525", "weight": 1, "wikiId": "YOG_525" },
         { "grant": false, "id": "WW_365", "weight": 1, "wikiId": "WW_365" },
@@ -51986,7 +51920,7 @@
       "weight": 4
     },
     {
-      "avgCost": 3.9273,
+      "avgCost": 3.9815,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -52014,7 +51948,6 @@
         { "grant": false, "id": "TRL_259", "weight": 1, "wikiId": "TRL_259" },
         { "grant": false, "id": "TRL_500", "weight": 1, "wikiId": "TRL_500" },
         { "grant": false, "id": "ULD_718", "weight": 1, "wikiId": "ULD_718" },
-        { "grant": false, "id": "SCH_250", "weight": 1, "wikiId": "SCH_250" },
         { "grant": false, "id": "EX1_197", "weight": 1, "wikiId": "EX1_197" },
         { "grant": false, "id": "BAR_310", "weight": 1, "wikiId": "BAR_310" },
         { "grant": false, "id": "BAR_311", "weight": 1, "wikiId": "BAR_311" },
@@ -52062,7 +51995,7 @@
       "weight": 4
     },
     {
-      "avgCost": 7.8889,
+      "avgCost": 7.6471,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -52084,7 +52017,6 @@
         { "grant": false, "id": "WW_392", "weight": 1, "wikiId": "WW_392" },
         { "grant": false, "id": "WON_066", "weight": 1, "wikiId": "WON_066" },
         { "grant": false, "id": "SC_754", "weight": 1, "wikiId": "SC_754" },
-        { "grant": false, "id": "SC_762", "weight": 1, "wikiId": "SC_762" },
         { "grant": false, "id": "EDR_464", "weight": 1, "wikiId": "EDR_464" },
         { "grant": false, "id": "EDR_895", "weight": 1, "wikiId": "EDR_895" },
         { "grant": false, "id": "TIME_890", "weight": 1, "wikiId": "TIME_890" },
@@ -52101,7 +52033,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.2727,
+      "avgCost": 2.2593,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -52151,7 +52083,6 @@
         { "grant": false, "id": "TTN_484", "weight": 1, "wikiId": "TTN_484" },
         { "grant": false, "id": "WW_381", "weight": 1, "wikiId": "WW_381" },
         { "grant": false, "id": "YOG_300", "weight": 1, "wikiId": "YOG_300" },
-        { "grant": false, "id": "WW_384", "weight": 1, "wikiId": "WW_384" },
         { "grant": false, "id": "WW_394", "weight": 1, "wikiId": "WW_394" },
         { "grant": false, "id": "VAC_957", "weight": 1, "wikiId": "VAC_957" },
         { "grant": false, "id": "WORK_031", "weight": 1, "wikiId": "WORK_031" },
@@ -52273,7 +52204,7 @@
       "weight": 4
     },
     {
-      "avgCost": 7.9333,
+      "avgCost": 7.7931,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -52303,7 +52234,6 @@
         { "grant": false, "id": "TTN_441", "weight": 1, "wikiId": "TTN_441" },
         { "grant": false, "id": "WW_392", "weight": 1, "wikiId": "WW_392" },
         { "grant": false, "id": "WON_066", "weight": 1, "wikiId": "WON_066" },
-        { "grant": false, "id": "SC_762", "weight": 1, "wikiId": "SC_762" },
         { "grant": false, "id": "EDR_464", "weight": 1, "wikiId": "EDR_464" },
         { "grant": false, "id": "EDR_895", "weight": 1, "wikiId": "EDR_895" },
         { "grant": false, "id": "TLC_821", "weight": 1, "wikiId": "TLC_821" },
@@ -52506,7 +52436,7 @@
       "weight": 4
     },
     {
-      "avgCost": 3.9184,
+      "avgCost": 3.75,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -52555,7 +52485,6 @@
         { "grant": false, "id": "TOY_382", "weight": 1, "wikiId": "TOY_382" },
         { "grant": false, "id": "GDB_454", "weight": 1, "wikiId": "GDB_454" },
         { "grant": false, "id": "LEG_CS3_013", "weight": 1, "wikiId": "LEG_CS3_013" },
-        { "grant": false, "id": "SC_762", "weight": 1, "wikiId": "SC_762" },
         { "grant": false, "id": "SC_764", "weight": 1, "wikiId": "SC_764" },
         { "grant": false, "id": "TLC_814", "weight": 1, "wikiId": "TLC_814" },
         { "grant": false, "id": "TLC_820", "weight": 1, "wikiId": "TLC_820" },
@@ -52576,7 +52505,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.6774,
+      "avgCost": 2.6667,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -52608,7 +52537,6 @@
         { "grant": false, "id": "TTN_430", "weight": 1, "wikiId": "TTN_430" },
         { "grant": false, "id": "TTN_484", "weight": 1, "wikiId": "TTN_484" },
         { "grant": false, "id": "TTN_745", "weight": 1, "wikiId": "TTN_745" },
-        { "grant": false, "id": "WW_384", "weight": 1, "wikiId": "WW_384" },
         { "grant": false, "id": "DEEP_026", "weight": 1, "wikiId": "DEEP_026" },
         { "grant": false, "id": "WON_066", "weight": 1, "wikiId": "WON_066" },
         { "grant": false, "id": "GIFT_12", "weight": 1, "wikiId": "GIFT_12" },
@@ -53445,7 +53373,7 @@
       "weight": 4
     },
     {
-      "avgCost": 4,
+      "avgCost": 2.8571,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -53460,7 +53388,6 @@
         { "grant": false, "id": "BOT_509", "weight": 1, "wikiId": "BOT_509" },
         { "grant": false, "id": "DMF_121", "weight": 1, "wikiId": "DMF_121" },
         { "grant": false, "id": "TTN_401", "weight": 1, "wikiId": "TTN_401" },
-        { "grant": false, "id": "SC_762", "weight": 1, "wikiId": "SC_762" },
         { "grant": false, "id": "SC_783", "weight": 1, "wikiId": "SC_783" },
         { "grant": false, "id": "SC_764", "weight": 1, "wikiId": "SC_764" }
       ],
@@ -53474,7 +53401,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.7692,
+      "avgCost": 2.76,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -53501,7 +53428,6 @@
         { "grant": false, "id": "TTN_430", "weight": 1, "wikiId": "TTN_430" },
         { "grant": false, "id": "JAM_022", "weight": 1, "wikiId": "JAM_022" },
         { "grant": false, "id": "JAM_027", "weight": 1, "wikiId": "JAM_027" },
-        { "grant": false, "id": "WW_384", "weight": 1, "wikiId": "WW_384" },
         { "grant": false, "id": "DEEP_024", "weight": 1, "wikiId": "DEEP_024" },
         { "grant": false, "id": "WON_064", "weight": 1, "wikiId": "WON_064" },
         { "grant": false, "id": "MIS_305", "weight": 1, "wikiId": "MIS_305" },
@@ -54021,7 +53947,7 @@
       "weight": 4
     },
     {
-      "avgCost": 5.2778,
+      "avgCost": 5.0857,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -54058,7 +53984,6 @@
         { "grant": false, "id": "VAC_418", "weight": 1, "wikiId": "VAC_418" },
         { "grant": false, "id": "VAC_423", "weight": 1, "wikiId": "VAC_423" },
         { "grant": false, "id": "GDB_452", "weight": 1, "wikiId": "GDB_452" },
-        { "grant": false, "id": "SC_762", "weight": 1, "wikiId": "SC_762" },
         { "grant": false, "id": "FIR_777", "weight": 1, "wikiId": "FIR_777" },
         { "grant": false, "id": "TLC_815", "weight": 1, "wikiId": "TLC_815" },
         { "grant": false, "id": "DINO_431", "weight": 1, "wikiId": "DINO_431" },
@@ -55608,7 +55533,7 @@
       "weight": 6
     },
     {
-      "avgCost": 3.8462,
+      "avgCost": 3.8,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -55628,7 +55553,6 @@
         { "grant": false, "id": "DAL_366", "weight": 1, "wikiId": "DAL_366" },
         { "grant": false, "id": "DAL_716", "weight": 1, "wikiId": "DAL_716" },
         { "grant": false, "id": "SCH_521", "weight": 1, "wikiId": "SCH_521" },
-        { "grant": false, "id": "DMF_518", "weight": 1, "wikiId": "DMF_518" },
         { "grant": false, "id": "DMF_519", "weight": 1, "wikiId": "DMF_519" },
         { "grant": false, "id": "WC_017", "weight": 1, "wikiId": "WC_017" },
         { "grant": false, "id": "SW_417", "weight": 1, "wikiId": "SW_417" },
@@ -58752,7 +58676,7 @@
       "weight": 4
     },
     {
-      "avgCost": 4.6383,
+      "avgCost": 4.6739,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -58782,7 +58706,6 @@
         { "grant": false, "id": "DAL_605", "weight": 1, "wikiId": "DAL_605" },
         { "grant": false, "id": "BT_305", "weight": 1, "wikiId": "BT_305" },
         { "grant": false, "id": "BT_196", "weight": 1, "wikiId": "BT_196" },
-        { "grant": false, "id": "SCH_307", "weight": 1, "wikiId": "SCH_307" },
         { "grant": false, "id": "DMF_110", "weight": 1, "wikiId": "DMF_110" },
         { "grant": false, "id": "DMF_534", "weight": 1, "wikiId": "DMF_534" },
         { "grant": false, "id": "BAR_910", "weight": 1, "wikiId": "BAR_910" },
@@ -58937,7 +58860,7 @@
       "weight": 5
     },
     {
-      "avgCost": 4.85,
+      "avgCost": 4.8475,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -58974,7 +58897,6 @@
         { "grant": false, "id": "AV_286", "weight": 1, "wikiId": "AV_286" },
         { "grant": false, "id": "ONY_035", "weight": 1, "wikiId": "ONY_035" },
         { "grant": false, "id": "TSC_959", "weight": 1, "wikiId": "TSC_959" },
-        { "grant": false, "id": "TID_719", "weight": 1, "wikiId": "TID_719" },
         { "grant": false, "id": "REV_244", "weight": 1, "wikiId": "REV_244" },
         { "grant": false, "id": "REV_835", "weight": 1, "wikiId": "REV_835" },
         { "grant": false, "id": "REV_373", "weight": 1, "wikiId": "REV_373" },
@@ -59270,7 +59192,7 @@
       "weight": 5
     },
     {
-      "avgCost": 3.8393,
+      "avgCost": 3.8727,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -59295,7 +59217,6 @@
         { "grant": false, "id": "YOD_026", "weight": 1, "wikiId": "YOD_026" },
         { "grant": false, "id": "BT_304", "weight": 1, "wikiId": "BT_304" },
         { "grant": false, "id": "BT_309", "weight": 1, "wikiId": "BT_309" },
-        { "grant": false, "id": "SCH_147", "weight": 1, "wikiId": "SCH_147" },
         { "grant": false, "id": "DMF_533", "weight": 1, "wikiId": "DMF_533" },
         { "grant": false, "id": "YOP_004", "weight": 1, "wikiId": "YOP_004" },
         { "grant": false, "id": "BAR_915", "weight": 1, "wikiId": "BAR_915" },
@@ -59441,7 +59362,7 @@
       "weight": 5
     },
     {
-      "avgCost": 4.8333,
+      "avgCost": 4.8621,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -59468,7 +59389,6 @@
         { "grant": false, "id": "DMF_118", "weight": 1, "wikiId": "DMF_118" },
         { "grant": false, "id": "DMF_533", "weight": 1, "wikiId": "DMF_533" },
         { "grant": false, "id": "YOP_004", "weight": 1, "wikiId": "YOP_004" },
-        { "grant": false, "id": "WC_023", "weight": 1, "wikiId": "WC_023" },
         { "grant": false, "id": "SW_092", "weight": 1, "wikiId": "SW_092" },
         { "grant": false, "id": "DED_505", "weight": 1, "wikiId": "DED_505" },
         { "grant": false, "id": "AV_286", "weight": 1, "wikiId": "AV_286" },
@@ -59492,7 +59412,7 @@
       "weight": 5
     },
     {
-      "avgCost": 3.5882,
+      "avgCost": 3.62,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -59525,7 +59445,6 @@
         { "grant": false, "id": "TRL_551", "weight": 1, "wikiId": "TRL_551" },
         { "grant": false, "id": "BT_300", "weight": 1, "wikiId": "BT_300" },
         { "grant": false, "id": "BT_301", "weight": 1, "wikiId": "BT_301" },
-        { "grant": false, "id": "SCH_147", "weight": 1, "wikiId": "SCH_147" },
         { "grant": false, "id": "DMF_119", "weight": 1, "wikiId": "DMF_119" },
         { "grant": false, "id": "ONY_035", "weight": 1, "wikiId": "ONY_035" },
         { "grant": false, "id": "REV_240", "weight": 1, "wikiId": "REV_240" },
@@ -59844,7 +59763,7 @@
       "weight": 5
     },
     {
-      "avgCost": 3.4474,
+      "avgCost": 3.3889,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -59870,11 +59789,9 @@
         { "grant": false, "id": "DAL_185", "weight": 1, "wikiId": "DAL_185" },
         { "grant": false, "id": "SCH_513", "weight": 1, "wikiId": "SCH_513" },
         { "grant": false, "id": "SCH_140", "weight": 1, "wikiId": "SCH_140" },
-        { "grant": false, "id": "WC_023", "weight": 1, "wikiId": "WC_023" },
         { "grant": false, "id": "SW_090", "weight": 1, "wikiId": "SW_090" },
         { "grant": false, "id": "TID_717", "weight": 1, "wikiId": "TID_717" },
         { "grant": false, "id": "TSC_959", "weight": 1, "wikiId": "TSC_959" },
-        { "grant": false, "id": "TID_719", "weight": 1, "wikiId": "TID_719" },
         { "grant": false, "id": "TSC_753", "weight": 1, "wikiId": "TSC_753" },
         { "grant": false, "id": "ETC_068", "weight": 1, "wikiId": "ETC_068" },
         { "grant": false, "id": "ETC_084", "weight": 1, "wikiId": "ETC_084" },
@@ -60041,7 +59958,7 @@
       "weight": 5
     },
     {
-      "avgCost": 5.1818,
+      "avgCost": 5.1875,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -60069,7 +59986,6 @@
         { "grant": false, "id": "AV_316", "weight": 1, "wikiId": "AV_316" },
         { "grant": false, "id": "AV_317", "weight": 1, "wikiId": "AV_317" },
         { "grant": false, "id": "TSC_959", "weight": 1, "wikiId": "TSC_959" },
-        { "grant": false, "id": "TID_719", "weight": 1, "wikiId": "TID_719" },
         { "grant": false, "id": "REV_835", "weight": 1, "wikiId": "REV_835" },
         { "grant": false, "id": "REV_373", "weight": 1, "wikiId": "REV_373" },
         { "grant": false, "id": "ETC_071", "weight": 1, "wikiId": "ETC_071" },
@@ -60456,7 +60372,7 @@
       "weight": 5
     },
     {
-      "avgCost": 1.75,
+      "avgCost": 1.7288,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -60495,7 +60411,6 @@
         { "grant": false, "id": "BOT_913", "weight": 1, "wikiId": "BOT_913" },
         { "grant": false, "id": "EX1_181", "weight": 1, "wikiId": "EX1_181" },
         { "grant": false, "id": "YOD_025", "weight": 1, "wikiId": "YOD_025" },
-        { "grant": false, "id": "SCH_307", "weight": 1, "wikiId": "SCH_307" },
         { "grant": false, "id": "SCH_514", "weight": 1, "wikiId": "SCH_514" },
         { "grant": false, "id": "SCH_158", "weight": 1, "wikiId": "SCH_158" },
         { "grant": false, "id": "SCH_701", "weight": 1, "wikiId": "SCH_701" },
@@ -60714,7 +60629,7 @@
       "weight": 5
     },
     {
-      "avgCost": 2.25,
+      "avgCost": 2.2593,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -60731,7 +60646,6 @@
         { "grant": false, "id": "GIL_191", "weight": 1, "wikiId": "GIL_191" },
         { "grant": false, "id": "GIL_508", "weight": 1, "wikiId": "GIL_508" },
         { "grant": false, "id": "BOT_224", "weight": 1, "wikiId": "BOT_224" },
-        { "grant": false, "id": "SCH_147", "weight": 1, "wikiId": "SCH_147" },
         { "grant": false, "id": "BAR_912", "weight": 1, "wikiId": "BAR_912" },
         { "grant": false, "id": "BAR_914", "weight": 1, "wikiId": "BAR_914" },
         { "grant": false, "id": "WC_022", "weight": 1, "wikiId": "WC_022" },
@@ -63080,11 +62994,8 @@
     { "class": "NEUTRAL", "id": "TSC_032", "reason": "admission:wild-hidden-choice" },
     { "class": "ROGUE", "id": "REV_959", "reason": "admission:wild-hidden-choice" },
     { "class": "NEUTRAL", "id": "REV_018", "reason": "admission:wild-deck-size" },
-    { "class": "NEUTRAL", "id": "ETC_080", "reason": "admission:wild-deckbuilding" },
     { "class": "DRUID", "id": "ETC_387", "reason": "admission:wild-hidden-choice" },
     { "class": "NEUTRAL", "id": "YOG_530", "reason": "admission:wild-run-rule-conflict" },
-    { "class": "NEUTRAL", "id": "TOY_330", "reason": "admission:wild-deckbuilding" },
-    { "class": "NEUTRAL", "id": "TOY_700", "reason": "admission:wild-deck-size" },
     { "class": "NEUTRAL", "id": "EDR_780", "reason": "admission:wild-hidden-choice" },
     { "class": "WARLOCK", "id": "TIME_005", "reason": "admission:wild-deck-size" },
     { "class": "DEMONHUNTER", "id": "TIME_020", "reason": "admission:wild-run-rule-conflict" },
@@ -63101,81 +63012,81 @@
     "catalogV1Entries": 506,
     "coverage": {
       "DEATHKNIGHT": {
-        "admitted": 1772,
-        "covered": 1772,
-        "refused": 7,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1779
+        "admitted": 1769,
+        "covered": 1769,
+        "refused": 4,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1773
       },
       "DEMONHUNTER": {
-        "admitted": 1860,
-        "covered": 1860,
-        "refused": 8,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 2 },
-        "universe": 1868
+        "admitted": 1857,
+        "covered": 1857,
+        "refused": 5,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 2 },
+        "universe": 1862
       },
       "DRUID": {
-        "admitted": 1974,
-        "covered": 1974,
-        "refused": 8,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 3, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1982
-      },
-      "HUNTER": {
-        "admitted": 1972,
-        "covered": 1972,
-        "refused": 8,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 3, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1980
-      },
-      "MAGE": {
-        "admitted": 1976,
-        "covered": 1976,
-        "refused": 8,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 3, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1984
-      },
-      "PALADIN": {
-        "admitted": 1978,
-        "covered": 1978,
-        "refused": 8,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 3, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1986
-      },
-      "PRIEST": {
-        "admitted": 1984,
-        "covered": 1984,
-        "refused": 8,
-        "refusedByReason": { "admission:wild-deck-size": 3, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1992
-      },
-      "ROGUE": {
-        "admitted": 1975,
-        "covered": 1975,
-        "refused": 10,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 4, "admission:wild-run-rule-conflict": 1, "validator:first-player": 1 },
-        "universe": 1985
-      },
-      "SHAMAN": {
-        "admitted": 1968,
-        "covered": 1968,
-        "refused": 7,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
+        "admitted": 1970,
+        "covered": 1970,
+        "refused": 5,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 3, "admission:wild-run-rule-conflict": 1 },
         "universe": 1975
       },
-      "WARLOCK": {
+      "HUNTER": {
         "admitted": 1969,
         "covered": 1969,
-        "refused": 9,
-        "refusedByReason": { "admission:wild-deck-size": 3, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 3, "admission:wild-run-rule-conflict": 1 },
+        "refused": 5,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-deckbuilding": 1, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1974
+      },
+      "MAGE": {
+        "admitted": 1972,
+        "covered": 1972,
+        "refused": 5,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 3, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1977
+      },
+      "PALADIN": {
+        "admitted": 1973,
+        "covered": 1973,
+        "refused": 5,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-deckbuilding": 1, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
         "universe": 1978
       },
-      "WARRIOR": {
-        "admitted": 1977,
-        "covered": 1977,
+      "PRIEST": {
+        "admitted": 1978,
+        "covered": 1978,
+        "refused": 5,
+        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1983
+      },
+      "ROGUE": {
+        "admitted": 1971,
+        "covered": 1971,
         "refused": 7,
-        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
-        "universe": 1984
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 4, "admission:wild-run-rule-conflict": 1, "validator:first-player": 1 },
+        "universe": 1978
+      },
+      "SHAMAN": {
+        "admitted": 1965,
+        "covered": 1965,
+        "refused": 4,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1969
+      },
+      "WARLOCK": {
+        "admitted": 1962,
+        "covered": 1962,
+        "refused": 6,
+        "refusedByReason": { "admission:wild-deck-size": 2, "admission:wild-hidden-choice": 3, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1968
+      },
+      "WARRIOR": {
+        "admitted": 1974,
+        "covered": 1974,
+        "refused": 4,
+        "refusedByReason": { "admission:wild-deck-size": 1, "admission:wild-hidden-choice": 2, "admission:wild-run-rule-conflict": 1 },
+        "universe": 1978
       }
     },
     "entries": 1127,
@@ -63183,31 +63094,31 @@
     "perOwner": {
       "DEATHKNIGHT": { "entries": 25, "members": 419 },
       "DEMONHUNTER": { "entries": 37, "members": 868 },
-      "DRUID": { "entries": 53, "members": 1250 },
+      "DRUID": { "entries": 53, "members": 1247 },
       "HUNTER": { "entries": 47, "members": 1102 },
-      "MAGE": { "entries": 47, "members": 1119 },
-      "NEUTRAL": { "entries": 110, "members": 3563 },
-      "PALADIN": { "entries": 51, "members": 1269 },
-      "PRIEST": { "entries": 51, "members": 1214 },
-      "ROGUE": { "entries": 45, "members": 1034 },
+      "MAGE": { "entries": 47, "members": 1114 },
+      "NEUTRAL": { "entries": 110, "members": 3551 },
+      "PALADIN": { "entries": 51, "members": 1265 },
+      "PRIEST": { "entries": 51, "members": 1205 },
+      "ROGUE": { "entries": 45, "members": 1033 },
       "SHAMAN": { "entries": 60, "members": 1242 },
-      "WARLOCK": { "entries": 47, "members": 1189 },
+      "WARLOCK": { "entries": 47, "members": 1179 },
       "WARRIOR": { "entries": 48, "members": 1136 }
     },
-    "refusedByReason": { "admission:wild-deck-size": 4, "admission:wild-deckbuilding": 4, "admission:wild-hidden-choice": 7, "admission:wild-run-rule-conflict": 2, "validator:first-player": 1 },
-    "refusedRows": 18,
+    "refusedByReason": { "admission:wild-deck-size": 3, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 7, "admission:wild-run-rule-conflict": 2, "validator:first-player": 1 },
+    "refusedRows": 15,
     "smallestWildEntry": 3,
-    "universeCards": 5804,
+    "universeCards": 5787,
     "weights": {
       "class": { "DEATHKNIGHT": 1, "DEMONHUNTER": 1, "DRUID": 4, "HUNTER": 6, "MAGE": 6, "PALADIN": 4, "PRIEST": 4, "ROGUE": 6, "SHAMAN": 4, "WARLOCK": 5, "WARRIOR": 6 },
       "legacy": 3,
       "legacyShare": 0.3,
       "neutral": 1
     },
-    "wildDistinctCards": 5787,
+    "wildDistinctCards": 5773,
     "wildEntries": 621,
     "wildEntriesOverSplit": 0,
-    "wildMemberReferences": 15405
+    "wildMemberReferences": 15361
   },
-  "universeKey": "combined-v1:d659025833768e33"
+  "universeKey": "combined-v1:43ccf34a524335bd"
 }
