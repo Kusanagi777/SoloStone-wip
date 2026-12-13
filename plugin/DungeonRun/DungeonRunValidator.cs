@@ -158,7 +158,8 @@ internal static class DungeonRunValidator
         if (card[(GameTag)997] != 0) yield return ("deck-size", $"changes deck size ({where})");
         if (SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(id)) yield return ("sideboard", $"needs deckbuilding selections ({where})");
         if (id == AyaId) yield return ("first-player", $"can change who goes first; the run player always goes first ({where})");
-        var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Player, null, catalogRun);
+        // A Wild-ruleset run asks the Wild rows first (DungeonRunAdmission.WildRules).
+        var verdict = DungeonRunAdmission.Classify(card, id, AdmitScope.Player, null, catalogRun, wild: universe != null);
         if (!verdict.Admitted) yield return ("admission:" + verdict.Family, DungeonRunAdmission.Message(verdict, where));
         if (classes == null || grant) yield break;
         string required = string.Join("/", classes);
@@ -335,12 +336,14 @@ internal static class DungeonRunValidator
     /// passing the drafted-card checks for the row's classes (<see cref="PoolCardReason"/>, catalog lifts) and carrying no rune
     /// cost; distinct, ordinal order. Empty without a catalog. Here, not in DungeonRun, so the validator (and the catalog tool,
     /// which compiles it without DungeonRun) checks the pool NewRun draws from. <paramref name="universe"/>: the run's ruleset
-    /// (<see cref="PoolCardFailures"/>; null for Legacy).
+    /// (<see cref="PoolCardFailures"/>; null for Legacy); a Wild-ruleset generator reads the Wild catalog. A generated starter stays
+    /// rune-free (a Wild Death Knight run drafts its rune cards later, DungeonRunRuneFit).
     /// </summary>
     internal static List<string> GeneratorPool(DungeonRunData data, DungeonRunClass cls, string cardClass, DungeonRunUniverse universe = null)
     {
         if (data == null || cls == null || data.CatalogVersion == 0) return new List<string>();
-        var ids = data.Bundles.Where(b => b.Offerable && b.ClassSet.Contains(cardClass))
+        // A Wild-ruleset run's generator draws from the Wild catalog (DungeonRunData.BundlesFor), a legacy run's from catalog-v1.json.
+        var ids = data.BundlesFor(universe != null ? DungeonRunRuleset.Wild : DungeonRunRuleset.Legacy).Where(b => b.Offerable && b.ClassSet.Contains(cardClass))
             .SelectMany(b => b.IsPool ? b.Candidates.Where(c => !c.Grant).Select(c => c.Id) : b.Cards)
             .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToList();
         var policy = OfflinePoolPolicy.Load();
@@ -602,7 +605,10 @@ internal static class DungeonRunValidator
                 if (c.Weight < 1) Fail(id, $"candidate {c.Id} has weight {c.Weight}, must be at least 1");
                 // A pool entry is offered to catalog runs only, so its candidates are checked with the catalog lifts.
                 PoolCard(c.Id, id, entry.Classes, c.Grant, catalogRun: true, wild: wild);
-                if (HasRuneCost(c.Id)) Fail(id, $"candidate {c.Id} has a rune cost (a draft could break a Death Knight deck's runes)");
+                // A Wild rune bucket (a Death Knight entry of the Wild catalog) may hold rune-cost cards: a Wild run's draft offers
+                // only the ones that keep the run deck's runes legal (DungeonRunRuneFit). Every other entry carries none.
+                if (HasRuneCost(c.Id) && !(wild && entry.Classes.SequenceEqual(new[] { "DEATHKNIGHT" })))
+                    Fail(id, $"candidate {c.Id} has a rune cost (a draft could break a Death Knight deck's runes)");
             }
             if (entry.Quest != null && !entry.Candidates.Any(c => c.Id == entry.Quest.CardId)) Fail(id, $"quest {entry.Quest.CardId} is not a candidate");
             double average = CandidateAverageCost(entry);

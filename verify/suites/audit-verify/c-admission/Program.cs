@@ -181,7 +181,7 @@ phase7Ids.UnionWith(DungeonRunAdmission.Rules.Where(r => r.Ids != null && new[] 
 // Phase 8 family 24: the rows of the Plague Lord and Tekahn powers and boss cards it scripts (DungeonRunAdmission.F24.cs; each row names its test).
 phase7Ids.UnionWith(DungeonRunAdmission.Rules.Where(r => r.Ids != null && new[] { "boss-plague-power", "boss-plague-passive", "boss-plague-own-deck",
     "boss-plague-card" }.Contains(r.Family)).SelectMany(r => r.Ids));
-// Combined Wild run, spec D9: the Wild ruleset's own content shells (DungeonRunAdmission.Wild.cs; tests: c-wild-content).
+// Combined Wild run, spec D9: the Wild ruleset's own content shells (DungeonRunAdmission.WildContent.cs; tests: c-wild-content).
 phase7Ids.UnionWith(DungeonRunAdmission.Rules.Where(r => r.Ids != null && new[] { "wild-global-rule", "wild-run-content" }.Contains(r.Family)).SelectMany(r => r.Ids));
 Check("the table lists only ledger rows (and the phase 6 F2/F3/F4/F7/F8/F9 run-treasure, run-hero, run-deck-token and treasure-data-gap rows, GILA_903 and ULDA_Brann_HP3)",
     runDeckTokenIds.SequenceEqual(new[] { "DALA_716t" }) && dataGapIds.Count == 0

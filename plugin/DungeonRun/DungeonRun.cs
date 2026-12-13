@@ -1594,12 +1594,16 @@ internal sealed partial class DungeonRun
         var cls = RunClass(state);
         var classes = LootClasses(state);
         var cooling = Cooling(state);
-        bool secretHolds = DungeonRunAdmission.MechanicHolds(Data, classes, "secret");
+        bool secretHolds = DungeonRunAdmission.MechanicHolds(Data, classes, "secret", state.Ruleset);
         Func<string, bool> mechanic = m => m == "secret" && secretHolds;
+        // A Wild run offers only what keeps its deck's runes legal (DungeonRunRuneFit: a Death Knight's 3 runes, none for another
+        // class); null for a legacy run.
+        var runes = DungeonRunRuneFit.For(this, state);
         var candidates = Data.BundlesFor(state.Ruleset)
             .Where(b => b.EligibleFor(classes, mechanic))
             .Where(b => b.IsPool ? state.TakesOf(b.Id) < MaxTakes(b) : !state.TakenBundles.Contains(b.Id))
             .Where(b => !cooling.Contains(b.Id))
+            .Where(b => runes == null || (b.IsPool ? runes.Offers(b.Candidates.Select(c => c.Id).ToList(), 3) : runes.Allows(b.Cards)))
             .OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
         if (candidates.Count == 0) return false;
 
@@ -1648,7 +1652,7 @@ internal sealed partial class DungeonRun
         {
             var entry = offer[slot];
             draft.Offered.Add(entry.Id);
-            var cards = entry.IsPool ? DrawCards(entry, state.Seed, state.Floor, slot) : new List<string>(entry.Cards);
+            var cards = entry.IsPool ? DrawCards(entry, state.Seed, state.Floor, slot, runes) : new List<string>(entry.Cards);
             draft.Offers.Add(new DungeonRunOffer
             {
                 Id = entry.Id, Label = entry.Label ?? entry.PrimaryTheme, Theme = entry.PrimaryTheme,
@@ -1671,18 +1675,23 @@ internal sealed partial class DungeonRun
     /// <summary>
     /// The three cards of a pool entry's offer in slot <paramref name="slot"/>: card k is a weighted draw over the candidates
     /// not drawn yet (StableSeed component slot * 16 + k on BucketStep), so one offer never repeats a card. A bucket repeats
-    /// across steps instead (a later take draws again).
+    /// across steps instead (a later take draws again). With <paramref name="runes"/> (a Wild Death Knight run) card k is drawn
+    /// only from the candidates that keep the deck's runes legal with the cards drawn before it and still let the offer complete
+    /// (<see cref="DungeonRunRuneFit.Fits"/>); without, every candidate is eligible, as before.
     /// </summary>
-    internal static List<string> DrawCards(DungeonRunBundle entry, long seed, int floor, int slot)
+    internal static List<string> DrawCards(DungeonRunBundle entry, long seed, int floor, int slot, DungeonRunRuneFit runes = null)
     {
         var list = new List<DungeonRunCandidate>(entry.Candidates);
         var cards = new List<string>();
         for (int k = 0; k < 3 && list.Count > 0; k++)
         {
-            int total = list.Sum(c => Math.Max(1, c.Weight));
+            var eligible = runes == null ? list
+                : list.Where(c => runes.Fits(cards, c.Id, Math.Min(3, entry.Candidates.Count) - k - 1, list.Select(x => x.Id).ToList())).ToList();
+            if (eligible.Count == 0) break;
+            int total = eligible.Sum(c => Math.Max(1, c.Weight));
             int roll = StableSeed.Index(StableSeed.Derive(seed, DraftStream, floor, BucketStep, slot * 16 + k), total);
-            var picked = list[list.Count - 1];
-            foreach (var c in list)
+            var picked = eligible[eligible.Count - 1];
+            foreach (var c in eligible)
             {
                 roll -= Math.Max(1, c.Weight);
                 if (roll < 0) { picked = c; break; }
@@ -1792,9 +1801,12 @@ internal sealed partial class DungeonRun
             bool grant = offer.Grants.Contains(card) || (candidate?.Grant ?? false);
             string reason = DungeonRunValidator.PoolCardFailures(card, "catalog", entry?.ClassSet, grant, policy, Data.ClientKnows, catalogRun: true,
                 universe: UniverseFor(state)).Select(f => f.Code).FirstOrDefault();
-            if (reason == null && DungeonRunValidator.HasRuneCost(card)) reason = "rune-cost";
+            // A Wild run's offer may hold rune-cost cards (DungeonRunRuneFit): the whole offer is checked against the deck below.
+            if (reason == null && state.Ruleset != DungeonRunRuleset.Wild && DungeonRunValidator.HasRuneCost(card)) reason = "rune-cost";
             if (reason != null) throw new InvalidDataException($"Dungeon Run: the offered card {card} of {bundleId} no longer passes the pool checks ({reason}).");
         }
+        if (DungeonRunRuneFit.For(this, state) is DungeonRunRuneFit runes && !runes.Allows(offer.Cards))
+            throw new InvalidDataException($"Dungeon Run: the offer of {bundleId} would break the deck's Death Knight runes.");
         draft.Picked = bundleId;
         string dominantBefore = DominantTheme(state);
         var cards = kept ?? offer.Cards;

@@ -104,3 +104,32 @@ Each question has the decision taken so the work could go on. Answer any you dis
 - **Q34 Era Swap's pick.** Decision: Bob shows 3 deck cards that have a target, never a treasure card, and the player
   picks one. This is the tavern's usual pick flow, not a pick from the whole deck.
 - **Q35 New hero powers.** Decision: none. Every class row keeps its 3 powers, and the new ghost decks fit them.
+- **Q36 A Wild-only admission table.** Decision: the 232 cards the main admission table left unclassified or refused in
+  Wild runs get Wild rows of their own (`DungeonRunAdmission.Wild.cs`, 16 mechanic families), read only by a Wild-ruleset
+  run and by the Wild catalog tool. Legacy and catalog runs keep the main table's verdicts unchanged (c-admission pins them),
+  so a card such as OG_254 Eater of Secrets is refused in a legacy run and admitted in a Wild run.
+- **Q37 Hidden-choice cards stay refused.** Decision: Okani, Rhythm and Roots, Ancient Augur, Ghastly Gravedigger and the
+  others of `wild-hidden-choice` (7 rows, 6 cards) stay out of Wild runs: their secret choice lives where the boss's fair
+  view would see it. They come in once the fair view redacts those choices.
+- **Q38 Cho'gall and Broxigar refused.** Decision: Cho'gall (YOG_530) would add a random anomaly on top of the run's own
+  global rules, and Broxigar (TIME_020) is Fabled, whose extra cards join only by deckbuilding; both stay refused. The 4
+  deck-size cards (Prince Renathal, Whizbang's Experimental Decks, Timethief Rafaam, Azalina Soulsever) and the 4
+  deckbuilding cards (E.T.C., Zilliax Deluxe, King of the Underbelly, Beatrix) also stay refused: a run deck has no size
+  rule and no sideboard.
+- **Q39 Odd & Even buckets.** Decision: Baku the Mooneater, Genn Greymane and the "only odd/even-cost" payoffs share one
+  "Odd & Even" bucket per class that has a payoff (Druid, Mage, Priest, Shaman: 3 cards each, the rule's own minimum is 3).
+  Baku and Genn are also in the neutral buckets for every class. Start of Game reads the run deck after the mulligan, as in
+  retail. Baku upgrades only a power the upgrade table knows (the basic powers, Death Knight and Demon Hunter): the custom run
+  powers (Rootcall, Rimebite and the others) are not upgraded, as with Justicar's Ring.
+- **Q40 Death Knight rune buckets hold rune cards only.** Decision: in the Wild catalog a rune-cost card is only in a rune
+  bucket (Blood, Frost, Unholy, Blood & Unholy, Rune Mixes), and the draft offers a rune bucket's cards only while the deck
+  keeps 3 runes or fewer (the starter's runes count). A deck that starts on 3 runes of one kind only ever sees its own
+  rune's cards. Death Knight entries keep the low class weight the catalog gives them, so over 200 seeded runs about 0.8
+  rune cards are drafted per run.
+- **Q41 Generated starter decks stay rune-free.** Decision: a generated Wild starter (the Build Deck generator) reads the
+  Wild catalog now, but still takes no rune-cost card, so it never has to pick a rune set before the draft.
+- **Q42 The Wild boss's Secret prior.** Decision: in Wild runs the boss reasons over the open class Secret pool (Standard
+  collectible class Secrets the policy allows), widened to every implemented Secret once the history shows Secret
+  generation. Old-set Secrets a Wild run player drafts are not in the starting prior; the boss still sees them when played.
+- **Q43 Nozdormu the Eternal admitted.** Decision: CS3_035 is admitted in Wild runs; its Start of Game (turns of 15
+  seconds when both decks hold it) does nothing in a run, since boss decks never hold it, and it plays as a 7-mana minion.

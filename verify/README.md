@@ -158,6 +158,14 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   control, and real run games with the fair AI for every ghost (two each) and every treasure and twist (one each): 0 faults,
   0 fallbacks, 0 swallowed. It is compared with `baseline/runs/c-wild-content.txt`, recorded by its first run (2026-12-13).
   `C_WILD_CONTENT_ONLY=D,A,L,O,X,T,V,G,P` runs only those sections.
+- `wild/c-wild-admit` (build entry 110, run entry 88; combined Wild run design, chunk C5) checks the Wild admission rows
+  (`plugin/DungeonRun/DungeonRunAdmission.Wild.cs`, read only by a Wild-ruleset run) and the Wild catalog's refusals, Start of
+  Game and deck conditions on the run deck through the run setup (Baku the Mooneater, Genn Greymane, a Questline in the
+  opening hand, Prince Malchezaar, C'Thun, the Shattered), 200 seeded Death Knight Wild runs whose rune-aware drafts never
+  break the 3-rune limit (and no rune card in legacy offers) with a real game of drafted rune cards, and real run games in
+  which the fair AI draws and plays every admitted Wild row's card (0 faults, 0 fallbacks, 0 swallowed). It is compared with
+  `baseline/runs/c-wild-admit.txt`, recorded by its first run (2026-12-13). `C_WILD_ADMIT_ONLY=A,S,R,G` runs only those
+  sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

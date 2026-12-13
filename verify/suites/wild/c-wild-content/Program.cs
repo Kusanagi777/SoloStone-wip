@@ -11,7 +11,7 @@ using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
 
 // c-wild-content: the combined Wild run's own content, spec D9 (handoff/combined-wild/content-design.md): content-wild-v1.json
-// applied by DungeonRunWildContent, the engine content of DungeonRunWild.cs and the admission rows of DungeonRunAdmission.Wild.cs.
+// applied by DungeonRunWildContent, the engine content of DungeonRunWild.cs and the admission rows of DungeonRunAdmission.WildContent.cs.
 //   D  the data: 11 ghost bosses (one per class, a full 30-card meta deck, act II-III pool band2, Wild only), 8 treasures, 3
 //      tavern options and 2 twists, each Wild only; the data with the file validates
 //   A  admission: every ghost deck card is in the universe, scripted and admitted for the boss; each borrowed shell has its row

@@ -14,7 +14,7 @@ exceptions. Names are SoloStone's own; the text is plain and short.
 | Data: ghosts, ghost decks, treasures, tavern rows, twist rows and pools | `data/dungeon-run/content-wild-v1.json` |
 | Loading it onto the run data (Wild-only flags), deck mechanics, tavern pools | `plugin/DungeonRun/DungeonRunWildContent.cs` |
 | Engine scripts: treasures, twists, tavern shells | `engine/SabberStoneCore/src/CardSets/DungeonRun/DungeonRunWild.cs` |
-| Admission rows (card shells only, flagged Wild only) | `plugin/DungeonRun/DungeonRunAdmission.Wild.cs` |
+| Admission rows (card shells only, flagged Wild only) | `plugin/DungeonRun/DungeonRunAdmission.WildContent.cs` |
 | Tavern ops `wildPack`, `metaShipment`, `eraSwap` | `plugin/DungeonRun/DungeonRunTavern.cs` |
 | Regression | `verify/suites/wild/c-wild-content` (baseline `verify/baseline/runs/c-wild-content.txt`) |
 
