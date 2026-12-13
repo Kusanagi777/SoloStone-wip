@@ -70,6 +70,8 @@ foreach (var content in DungeonRunContent.All.Where(c => c.ShellId != null))
         // Phase 6: a named hero portrait, and a passive treasure keyed by its own real id (its display shell is a SPELL).
         RunContentKind.Hero => card.Type == CardType.HERO && card.Health == content.Health,
         RunContentKind.PassiveTreasure => card.Type == CardType.SPELL && content.ShellId == content.Key,
+        // Combined Wild run, spec D9: a twist's display shell and a tavern option's display shell are borrowed spells.
+        RunContentKind.Rule or RunContentKind.TavernOption => card.Type == CardType.SPELL,
         _ => false
     };
     Check($"shell {content.Key} -> {content.ShellId}", card != null && card.Implemented && typeOk

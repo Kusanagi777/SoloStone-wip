@@ -87,6 +87,12 @@ var added = new Dictionary<string, (string Kind, string Why)>(StringComparer.Ord
     ["boss .ModifierReasons{#}"] = ("tuned", "C7: data only; the validator reads it for rows a stamp-4 schedule reaches"),
     ["boss .ModifierReasons{}"] = ("tuned", "C7: data only"),
     ["boss .IncompatibleTreasures"] = ("fix", "lane R: ULDA_720 Battle Scars x LOOTA_800 and boss-held treasure exclusions (RuleExcludesTreasure), every schedule with rules"),
+    // Combined Wild run, spec D9: set only by content-wild-v1.json (DungeonRunWildContent.Apply), which this data never loads.
+    ["boss .WildOnly"] = ("neutral", "D9: a Wild-only ghost boss; a released row keeps false"),
+    ["treasure .WildOnly"] = ("neutral", "D9: a Wild-only treasure; a released row keeps false"),
+    ["treasure .Needs"] = ("neutral", "D9: a Wild treasure's deck mechanic; a released row keeps none"),
+    ["tavern .WildOnly"] = ("neutral", "D9: a Wild-only tavern option; a released row keeps false"),
+    ["schedule .Acts[].WildTwistPool"] = ("neutral", "D9: an act's Wild twists, read for Wild-ruleset runs only; a released act keeps none"),
 };
 // Lane R's new boss flags (correctness fixes on every schedule with anomaly or twist nodes): a row's Flags line is compared with
 // these taken out; the rest of the line must equal the reference.
@@ -225,7 +231,8 @@ Guard("P", () =>
                 if (a.Kind == "neutral")
                 {
                     string value = line.Substring(line.IndexOf('=') + 1);
-                    string want = kind == "schedule" ? (defaultValue.TryGetValue(f, out var d) ? d : "(no default)") : "false";
+                    // A non-schedule field's default is false, or null for a reference field (D9's treasure .Needs).
+                    string want = kind == "schedule" ? (defaultValue.TryGetValue(f, out var d) ? d : "(no default)") : value == "null" ? "null" : "false";
                     if (value != want) notNeutral.Add(p.Key + line + " (default " + want + ")");
                 }
                 continue;

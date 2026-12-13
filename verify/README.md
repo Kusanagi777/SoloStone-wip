@@ -151,6 +151,13 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   unchanged, the Quest Mage's quest from the opening hand to its reward, and two real run games per deck against the act-1
   boss with the fair AI (0 faults, 0 fallbacks, 0 swallowed). It is compared with `baseline/runs/c-wild-decks.txt`, recorded
   by its first run (2026-12-13). `C_WILD_DECKS_ONLY=D,P,R,T,Q,G` runs only those sections.
+- `wild/c-wild-content` (build entry 109, run entry 87; combined Wild run design D9, `handoff/combined-wild/content-design.md`)
+  checks the Wild ruleset's own content (`data/dungeon-run/content-wild-v1.json`): 11 ghost bosses, 8 treasures, 3 tavern
+  options and 2 twists. It covers the data and its validation, the admission rows, whole Legacy runs saving the same XML
+  with and without the file, the offers in Wild walks, each treasure's, twist's and tavern option's exact effect against a
+  control, and real run games with the fair AI for every ghost (two each) and every treasure and twist (one each): 0 faults,
+  0 fallbacks, 0 swallowed. It is compared with `baseline/runs/c-wild-content.txt`, recorded by its first run (2026-12-13).
+  `C_WILD_CONTENT_ONLY=D,A,L,O,X,T,V,G,P` runs only those sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 
