@@ -77,6 +77,9 @@
 #                        snapfail=0 and run 1 = run 2:
 #                        bp.sh wildset <SET> <k>             every card of the set (wildset-<SET>[-f<FROM>][-n<N>][-s<SEED_BASE>])
 #                        bp.sh wildcard <SET> <id,id> <k>    the named cards in the opening hand, GAMES games each (wildcard-<SET>)
+#                        combined Wild run sweep (design D6): ONLY=<id,id> keeps only those cards of a wildset run (the name
+#                        adds -only); bp.sh wilduniverse prints the combined universe's prints (wilduniverse-1.txt), the input of
+#                        tools/wild_sweep.py
 #                        records (owner answer X4): baseline/bp/bp-wildset-<SET>-a.txt and bp-wildcard-<SET>-s<seed>-a.txt;
 #                        each wildcard round's cards and GAMES: baseline/bp/wild-exposure-rounds.txt
 #   bp.sh same <name>    compare the two logs of a one-run-per-call mode (a vs b, and vs the baseline)
@@ -431,7 +434,8 @@ uld152) # the two boss decks that list ULD_152 against Brann runs with two ULD_1
 # ---- Wild (plan W0.8): the per-set exposure harness
 wildset) [ $# -eq 3 ] || { echo "usage: bp.sh wildset <SET> <k>"; exit 2; }
   need $SUITES/wild/c-wild-exposure
-  LIMIT=${LIMIT:-14400} once wildset-$2${FROM:+-f$FROM}${N:+-n$N}${SEED_BASE:+-s$SEED_BASE} "$3" MODE=wildset SET=$2 ;;
+  LIMIT=${LIMIT:-14400} once wildset-$2${ONLY:+-only}${FROM:+-f$FROM}${N:+-n$N}${SEED_BASE:+-s$SEED_BASE} "$3" MODE=wildset SET=$2 ;;
+wilduniverse) need $SUITES/wild/c-wild-exposure; once wilduniverse 1 MODE=universe ;;
 wildcard) [ $# -eq 4 ] || { echo "usage: bp.sh wildcard <SET> <id,id> <k>"; exit 2; }
   need $SUITES/wild/c-wild-exposure
   LIMIT=${LIMIT:-14400} once wildcard-$2${SEED_BASE:+-s$SEED_BASE} "$4" MODE=wildcard SET=$2 IDS=$3 ;;
