@@ -144,6 +144,13 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   the size rules, coverage per class, a first-draft sample of 3 seeds per class, the v1 share of 2000 Wild first drafts and
   a real Wild run game after two drafts of rule-built entries. Its first record, `baseline/runs/c-wild-catalog.txt`, is from
   its own branch (34 passed, 0 failed). `C_WILD_CATALOG_ONLY=T,L,...` runs only those sections.
+- `wild/c-wild-decks` (build entry 108, run entry 86; combined Wild run design G3, D4) checks the 33 Wild ruleset starter
+  decks (`data/dungeon-run/decks-wild-v1.json`, its rows and the class rows' `wildDecks` map): the deck shape rules, the
+  shipped data's validation, the picker per class row (3 Wild decks and Build Deck, unlocks, display cards), the meta recipe
+  book (`data/dungeon-run/meta-recipes-v1.json`; a broken recipe is set aside with a note), the legacy admission priors
+  unchanged, the Quest Mage's quest from the opening hand to its reward, and two real run games per deck against the act-1
+  boss with the fair AI (0 faults, 0 fallbacks, 0 swallowed). It is compared with `baseline/runs/c-wild-decks.txt`, recorded
+  by its first run (2026-12-13). `C_WILD_DECKS_ONLY=D,P,R,T,Q,G` runs only those sections.
 
 ## 4a. The wave-6 baseline (history; the numbers below were the baseline until the 0.4.0 landing)
 

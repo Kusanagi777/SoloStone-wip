@@ -90,7 +90,7 @@ internal sealed class DungeonRunClass
     /// <summary>Starter deck ids; the first is the default and needs no unlock.</summary>
     internal List<string> Decks = new List<string>();
     /// <summary>
-    /// A class row's starter deck ids in the Wild ruleset (run-v1.json "wildDecks", combined Wild run design D4): DeckOptions
+    /// A class row's starter deck ids in the Wild ruleset (decks-wild-v1.json "wildDecks", combined Wild run design D4): DeckOptions
     /// fixed decks of decks-wild-v1.json, then the row's build deck, last; empty (absent) for a row with none, whose Wild runs
     /// start on <see cref="Decks"/>. Position i keeps the unlock of <see cref="Decks"/>[i] (the class ladder's keys). Only a
     /// class row may list them (the validator).
@@ -197,6 +197,69 @@ internal sealed class DungeonRunStarterDeck
     /// DungeonRunClass.WildDecks only, and checked with the Wild ruleset's card legality.
     /// </summary>
     internal bool Wild;
+}
+
+/// <summary>
+/// One historical meta deck recipe (a row of data/dungeon-run/meta-recipes-v1.json, combined Wild run design G3 and D9): the full
+/// list a class's Wild ruleset starter was cut from, with its era and source, for later Wild content (meta bosses, a tavern
+/// shipment). Design-time data: it never changes a run by itself.
+/// </summary>
+internal sealed class DungeonRunMetaRecipe
+{
+    internal string Id, Class, Archetype, Era, Source, Note;
+    /// <summary>The Wild ruleset starter (decks-wild-v1.json) cut from this recipe; null for a recipe that seeded none.</summary>
+    internal string Deck;
+    internal List<DungeonRunMetaRecipeCard> Cards = new List<DungeonRunMetaRecipeCard>();
+    /// <summary>
+    /// False once DungeonRunValidator.MetaRecipeNotes found the recipe broken (an unknown class or deck, a card its class cannot
+    /// play, a count out of range): content must then leave it out. A card that left the universe does not break it.
+    /// </summary>
+    internal bool Usable = true;
+    /// <summary>The recipe's card count, copies included.</summary>
+    internal int Size => Cards.Sum(c => c.Count);
+}
+
+/// <summary>A card of a meta recipe: its id, copies, and why it is outside the Wild run universe (null when it is in).</summary>
+internal sealed class DungeonRunMetaRecipeCard
+{
+    internal string Id, Outside;
+    internal int Count;
+}
+
+/// <summary>The meta recipe book (data/dungeon-run/meta-recipes-v1.json).</summary>
+internal sealed class DungeonRunMetaRecipes
+{
+    internal const int SchemaVersion = 1;
+    internal List<DungeonRunMetaRecipe> Recipes = new List<DungeonRunMetaRecipe>();
+
+    /// <summary>The usable recipes of a class row, in file order.</summary>
+    internal IEnumerable<DungeonRunMetaRecipe> For(string classId) => Recipes.Where(r => r.Usable && r.Class == classId);
+
+    /// <summary>Reads the book; throws InvalidDataException on a file of another schema or a row missing a required field.</summary>
+    internal static DungeonRunMetaRecipes Parse(string json)
+    {
+        var file = NpcWorldJson.Object(NpcWorldJson.Parse(json));
+        if (NpcWorldJson.Integer(file, "schemaVersion") != SchemaVersion) throw new InvalidDataException("meta-recipes-v1.json: unsupported schemaVersion");
+        var book = new DungeonRunMetaRecipes();
+        foreach (var row in NpcWorldJson.List(file, "recipes").Cast<object>().Select(NpcWorldJson.Object))
+            book.Recipes.Add(new DungeonRunMetaRecipe
+            {
+                Id = NpcWorldJson.Text(row, "id"),
+                Class = NpcWorldJson.Text(row, "class"),
+                Archetype = NpcWorldJson.Text(row, "archetype"),
+                Era = NpcWorldJson.Text(row, "era"),
+                Source = NpcWorldJson.Text(row, "source"),
+                Note = NpcWorldJson.Text(row, "note", false),
+                Deck = NpcWorldJson.Text(row, "deck", false),
+                Cards = NpcWorldJson.List(row, "cards").Cast<object>().Select(NpcWorldJson.Object).Select(card => new DungeonRunMetaRecipeCard
+                {
+                    Id = NpcWorldJson.Text(card, "id"),
+                    Count = NpcWorldJson.Integer(card, "count"),
+                    Outside = NpcWorldJson.Text(card, "outside", false),
+                }).ToList(),
+            });
+        return book;
+    }
 }
 
 /// <summary>Which runs may be offered a treasure: any listed class, starter deck or power. Empty = every run.</summary>
@@ -567,6 +630,11 @@ internal sealed class DungeonRunData
     internal List<string> ShrineUpgrades = new List<string>();
     /// <summary>Bob's tavern table (tavern-v1.json), or null when none was loaded: then a tavern node opens with no offers.</summary>
     internal DungeonRunTavernTable Tavern;
+    /// <summary>
+    /// The meta recipe book (meta-recipes-v1.json, combined Wild run design G3), or null when none was loaded. Its loader checks it
+    /// with DungeonRunValidator.MetaRecipeNotes, which only reports: a bad recipe is set aside, never a reason to disable the mode.
+    /// </summary>
+    internal DungeonRunMetaRecipes MetaRecipes;
     /// <summary>encounters-v1.json "encountersVersion"; 0 when no encounter file was loaded (then <see cref="Bosses"/> holds the custom bosses only).</summary>
     internal int EncountersVersion;
     /// <summary>The imported encounters (phase 8): the rows of <see cref="Bosses"/> with a provenance other than "solostone", in file order.</summary>
@@ -627,8 +695,10 @@ internal sealed class DungeonRunData
 
     /// <summary>
     /// As below, and when <paramref name="wildDecksJson"/> is given (data/dungeon-run/decks-wild-v1.json, combined Wild run design
-    /// D4) appends its starter decks to <see cref="Decks"/>, each marked <see cref="DungeonRunStarterDeck.Wild"/>, for the class
-    /// rows' <see cref="DungeonRunClass.WildDecks"/>. Without it the data is exactly what it was before.
+    /// D4) appends its starter decks to <see cref="Decks"/>, each marked <see cref="DungeonRunStarterDeck.Wild"/>, and sets the
+    /// class rows' <see cref="DungeonRunClass.WildDecks"/> from its "wildDecks" map (row id to deck ids). The map lives there, not
+    /// on the rows of run-v1.json, because run-v1.json is a hashed input of the generated catalog-v1.json and restoration ledger,
+    /// which the Wild ruleset leaves byte-identical. Without it the data is exactly what it was before.
     /// </summary>
     internal static DungeonRunData Parse(string runJson, string poolJson, string npcDecksJson, string catalogJson, string scheduleJson, string tavernJson,
         string encountersJson, string wildDecksJson)
@@ -642,6 +712,13 @@ internal sealed class DungeonRunData
             var deck = DeckRow(row);
             deck.Wild = true;
             data.Decks.Add(deck);
+        }
+        if (file.TryGetValue("wildDecks", out object rows) && rows != null)
+        {
+            var map = Obj(rows);
+            foreach (string rowId in map.Keys)
+                (data.FindClass(rowId) ?? throw new InvalidDataException("decks-wild-v1.json: wildDecks names unknown row " + rowId))
+                    .WildDecks = NpcWorldJson.Strings(map, rowId, required: true);
         }
         return data;
     }
@@ -767,7 +844,6 @@ internal sealed class DungeonRunData
             Powers = NpcWorldJson.Strings(row, "powers", true),
             PowerUnlocks = StringMap(row, "powerUnlocks"),
             Decks = NpcWorldJson.Strings(row, "decks", true),
-            WildDecks = NpcWorldJson.Strings(row, "wildDecks") ?? new List<string>(),
             Classes = NpcWorldJson.Strings(row, "classes") ?? new List<string>(),
             Enabled = NpcWorldJson.Boolean(row, "enabled", true),
             DisabledReason = NpcWorldJson.Text(row, "disabledReason", false),

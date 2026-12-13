@@ -1,0 +1,381 @@
+PASS D1 eleven class rows, each with three Wild starters and its build deck last  (DRUID=4,HUNTER=4,MAGE=4,PALADIN=4,PRIEST=4,ROGUE=4,SHAMAN=4,WARLOCK=4,WARRIOR=4,DEATHKNIGHT=4,DEMONHUNTER=4)
+PASS D2 33 Wild starters, every one a decks-wild-v1.json row of its class named wild_<class>_<slug>
+INFO deck wild_druid_jade "Golem Grove" display CFM_715 tags minions/spells curve0-7+ 02043010 cards CFM_715,CFM_715,CFM_602,CFM_602,CFM_713,CFM_713,CS2_013,CS2_013,OG_044,CFM_902
+PASS D3 wild_druid_jade: 10 cards, the deck rules
+INFO deck wild_druid_token "Swarm of the Wild" display CS2_011 tags minions/spells curve0-7+ 13420000 cards CS2_011,CS2_011,EX1_169,CORE_EX1_160,CORE_EX1_160,UNG_809,KAR_300,EX1_162,CFM_614,ICC_051
+PASS D3 wild_druid_token: 10 cards, the deck rules
+INFO deck wild_druid_malygos "Dragon Aspect Gambit" display EX1_563 tags spells/minions curve0-7+ 31040002 cards EX1_563,AT_045,CS2_008,CS2_008,CS2_012,CS2_012,CS2_013,CS2_013,EX1_169,AT_037
+PASS D3 wild_druid_malygos: 10 cards, the deck rules
+INFO deck wild_hunter_face "Hounds at the Gate" display EX1_536 tags weapons/minions curve0-7+ 02340100 cards EX1_536,EX1_536,EX1_029,EX1_029,NEW1_019,NEW1_019,EX1_539,EX1_539,BRM_013,EX1_116
+PASS D3 wild_hunter_face: 10 cards, the deck rules
+INFO deck wild_hunter_midrange "Highmane's Hunt" display EX1_534 tags minions curve0-7+ 01142020 cards EX1_534,EX1_534,DS1_070,DS1_070,NEW1_031,NEW1_031,EX1_539,EX1_539,EX1_531,FP1_011
+PASS D3 wild_hunter_midrange: 10 cards, the deck rules
+INFO deck wild_hunter_reno "Reno's Menagerie" display LOE_011 tags minions/deathrattle curve0-7+ 00321211 cards LOE_011,ULD_003,SW_458,DED_009,YOP_031,AV_334,TSC_070,DS1_178,TSC_950,FP1_030
+PASS D3 wild_hunter_reno: 10 cards, the deck rules
+INFO deck wild_mage_secret "Hidden Tricks" display EX1_612 tags spells/minions curve0-7+ 00550000 cards EX1_612,EX1_612,FP1_004,FP1_004,EX1_287,EX1_287,KAR_092,KAR_092,UNG_020,EX1_295
+PASS D3 wild_mage_secret: 10 cards, the deck rules
+INFO deck wild_mage_reno "Reno's Hoard" display LOE_011 tags spells/minions curve0-7+ 01332010 cards LOE_011,CFM_621,ULD_003,LOE_077,EX1_295,EX1_287,UNG_020,NEW1_021,CS2_022,SCH_235
+PASS D3 wild_mage_reno: 10 cards, the deck rules
+INFO deck wild_mage_quest "Waygate Exodia" display UNG_028 tags spells curve0-7+ 05220001 cards UNG_028,EX1_608,EX1_608,CS2_023,CS2_023,KAR_009,KAR_009,EX1_277,EX1_277,EX1_559
+PASS D3 wild_mage_quest: 10 cards, the deck rules
+INFO deck wild_paladin_murloc "Murloc Tide" display EX1_507 tags minions curve0-7+ 03241000 cards EX1_507,EX1_507,OG_006,OG_006,EX1_103,EX1_103,CS2_173,CS2_173,EX1_509,EX1_062
+PASS D3 wild_paladin_murloc: 10 cards, the deck rules
+INFO deck wild_paladin_secret "Challenger's Gambit" display AT_079 tags spells/minions curve0-7+ 06210100 cards AT_079,EX1_130,EX1_130,FP1_020,FP1_020,GVG_058,GVG_058,EX1_136,GVG_061,AT_073
+PASS D3 wild_paladin_secret: 10 cards, the deck rules
+INFO deck wild_paladin_control "Equality Engine" display EX1_619 tags spells/minions curve0-7+ 00314101 cards EX1_619,EX1_619,CS2_093,CS2_093,NEW1_020,NEW1_020,EX1_096,UNG_072,EX1_383,FP1_012
+PASS D3 wild_paladin_control: 10 cards, the deck rules
+INFO deck wild_priest_combo "Fire and Brimstone" display CS1_129 tags spells/minions curve0-7+ 05320000 cards CS1_129,CS1_129,CS2_236,CS2_236,CS2_235,CS2_235,UNG_034,FP1_009,EX1_007,CS2_004
+PASS D3 wild_priest_combo: 10 cards, the deck rules
+INFO deck wild_priest_control "Lightbomb Keepers" display EX1_591 tags spells/minions curve0-7+ 23112010 cards EX1_591,EX1_591,EX1_621,EX1_621,CS2_235,CS2_235,FP1_001,NEW1_020,GVG_008,EX1_622
+PASS D3 wild_priest_control: 10 cards, the deck rules
+INFO deck wild_priest_big "Resurrection Rites" display BRM_017 tags minions/spells curve0-7+ 00502102 cards BRM_017,BRM_017,CS2_234,CS2_234,KAR_114,ICC_214,OG_042,OG_100,UNG_029,ICC_213
+PASS D3 wild_priest_big: 10 cards, the deck rules
+INFO deck wild_rogue_pirate "Cutlass Burglars" display CFM_637 tags minions/weapons curve0-7+ 04122100 cards CFM_637,CS2_146,CS2_146,NEW1_027,NEW1_027,NEW1_022,NEW1_022,GVG_075,EX1_116,KAR_069
+PASS D3 wild_rogue_pirate: 10 cards, the deck rules
+INFO deck wild_rogue_miracle "Main Street Miracle" display EX1_095 tags spells/minions curve0-7+ 40121020 cards EX1_095,EX1_095,CS2_072,CS2_072,EX1_145,EX1_145,EX1_124,EX1_613,EX1_044,LOE_012
+PASS D3 wild_rogue_miracle: 10 cards, the deck rules
+INFO deck wild_rogue_deathrattle "Necrium Nest" display BOT_286 tags weapons/deathrattle/minions curve0-7+ 10150210 cards BOT_286,BOT_286,LOE_019,LOE_019,FP1_007,UNG_083,ULD_288,CS2_072,LOOT_412,BOT_066
+PASS D3 wild_rogue_deathrattle: 10 cards, the deck rules
+INFO deck wild_shaman_totem "Totem Tide" display DMF_709 tags minions/spells curve0-7+ 10621000 cards DMF_709,EX1_565,EX1_565,AT_052,AT_052,SCH_537,SCH_537,EX1_575,AT_047,EX1_244
+PASS D3 wild_shaman_totem: 10 cards, the deck rules
+INFO deck wild_shaman_evolve "Evolve Gambit" display OG_027 tags minions/spells curve0-7+ 04211110 cards OG_027,OG_027,UNG_201,UNG_201,NEW1_025,NEW1_025,OG_024,CFM_668,EX1_246,CS2_042
+PASS D3 wild_shaman_evolve: 10 cards, the deck rules
+INFO deck wild_shaman_control "Storm Wardens" display EX1_259 tags spells/minions curve0-7+ 00450100 cards EX1_259,EX1_259,KAR_073,KAR_073,CS2_053,FP1_025,CS2_038,EX1_575,FP1_012,AT_048
+PASS D3 wild_shaman_control: 10 cards, the deck rules
+INFO deck wild_warlock_zoo "Zoo Keepers" display EX1_310 tags minions curve0-7+ 07011100 cards EX1_310,EX1_319,EX1_319,CS2_065,CS2_065,LOOT_014,LOOT_014,EX1_316,OG_113,FP1_022
+PASS D3 wild_warlock_zoo: 10 cards, the deck rules
+INFO deck wild_warlock_cube "Cubes and Cravings" display LOOT_161 tags minions/deathrattle curve0-7+ 03100501 cards LOOT_161,LOOT_161,EX1_310,EX1_310,LOOT_014,LOOT_014,LOOT_306,LOOT_368,LOOT_017,NEW1_021
+PASS D3 wild_warlock_cube: 10 cards, the deck rules
+INFO deck wild_warlock_handlock "Giants' Gala" display EX1_105 tags minions/heropower curve0-7+ 03203002 cards EX1_105,EX1_620,EX1_302,EX1_302,EX1_316,EX1_045,EX1_058,EX1_093,EX1_043,EX1_309
+PASS D3 wild_warlock_handlock: 10 cards, the deck rules
+INFO deck wild_warrior_pirate "Plank Walkers" display CFM_325 tags weapons/minions curve0-7+ 05022100 cards CFM_325,CFM_325,EX1_409,EX1_409,CS2_106,CS2_106,CS2_112,CS2_146,NEW1_022,NEW1_011
+PASS D3 wild_warrior_pirate: 10 cards, the deck rules
+INFO deck wild_warrior_patron "Patron of Rage" display BRM_019 tags minions curve0-7+ 12050200 cards BRM_019,BRM_019,EX1_084,EX1_084,EX1_604,EX1_604,EX1_400,EX1_400,EX1_607,EX1_007
+PASS D3 wild_warrior_patron: 10 cards, the deck rules
+INFO deck wild_warrior_control "Armored Bastion" display EX1_410 tags armor/weapons curve0-7+ 02430100 cards EX1_410,EX1_410,EX1_402,EX1_402,CS2_108,CS2_108,EX1_606,CS2_106,EX1_407,EX1_007
+PASS D3 wild_warrior_control: 10 cards, the deck rules
+INFO deck wild_deathknight_blood "Blood Feast" display RLK_504 tags minions/spells curve0-7+ 05211100 cards RLK_504,RLK_503,RLK_503,LEG_RLK_034,LEG_RLK_034,LEG_RLK_079,RLK_051,RLK_012,RLK_024,RLK_066
+PASS D3 wild_deathknight_blood: 10 cards, the deck rules
+INFO deck wild_deathknight_unholy "Plague Marrow" display RLK_653 tags minions/deathrattle curve0-7+ 05211100 cards RLK_653,RLK_018,RLK_018,RLK_958,RLK_958,RLK_824,RLK_824,RLK_833,RLK_834,RLK_707
+PASS D3 wild_deathknight_unholy: 10 cards, the deck rules
+INFO deck wild_deathknight_frost "Winter Takes All" display RLK_015 tags spells/weapons curve0-7+ 10531000 cards RLK_015,RLK_025,RLK_025,RLK_511,RLK_511,LEG_RLK_710,RLK_709,RLK_042,CORE_RLK_083,RLK_512
+PASS D3 wild_deathknight_frost: 10 cards, the deck rules
+INFO deck wild_demonhunter_aggro "Felfire Rush" display BT_351 tags minions/weapons curve0-7+ 05302000 cards BT_351,BT_351,BT_035,BT_035,SW_451,SW_451,BAR_325,CORE_YOP_001,SW_043,BT_187
+PASS D3 wild_demonhunter_aggro: 10 cards, the deck rules
+INFO deck wild_demonhunter_highlander "Altruis' Reunion" display BT_937 tags minions/weapons curve0-7+ 03122110 cards BT_937,BT_351,BT_480,BT_175,BT_801,BT_352,ULD_003,BT_187,BT_430,LOE_011
+PASS D3 wild_demonhunter_highlander: 10 cards, the deck rules
+INFO deck wild_demonhunter_big "Gul'dan's Pride" display BT_601 tags spells/minions curve0-7+ 01222111 cards BT_601,BT_491,BT_491,BT_801,BT_801,BT_490,BT_814,BT_235,BT_423,BT_493
+PASS D3 wild_demonhunter_big: 10 cards, the deck rules
+PASS D4 the shipped data validates (Wild legality and player admission of every starter card)
+PASS D5 the starters use the repository's treasure tags
+PASS D6 the starters' names and descriptions fit the picker
+INFO starter cards 214 distinct, 48 outside the legacy pool
+PASS D7 the starters reach past the legacy pool
+PASS D8 three copies of a card fail  (lists EX1_612 4 times, at most 2)
+PASS D9 two copies of a Legendary fail  (lists EX1_559 2 times, at most 1)
+PASS D10 three cards costing 6 or more fail  (lists 3 cards costing 6 or more, at most 2)
+PASS D11 a hero card fails  (lists the hero card ICC_833)
+PASS D12 a display card not listed first fails  (its displayCard EX1_287 must be the first card it lists)
+PASS D13 a starter without a display card fails  (a Wild ruleset starter needs a displayCard)
+PASS D14 the shipped starters break none
+PASS D15 a wildDecks map naming no class row is refused
+PASS P0 without decks-wild-v1.json no row lists Wild decks
+PASS P1 DRUID: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_druid_jade,wild_druid_token,wild_druid_malygos,druid_build)
+PASS P2 DRUID: four options in both rulesets (the native feed's pouches)
+PASS P3 DRUID: deck 1 open, deck 2 on druid_floor3, deck 3 on druid_floor5
+PASS P4 DRUID: a new profile opens deck 1 and Build Deck only
+PASS P5 DRUID: each fixed option's first card is its display card (the pouch card)
+PASS P6 DRUID: the Wild class row defaults to deck 1
+PASS P1 HUNTER: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_hunter_face,wild_hunter_midrange,wild_hunter_reno,hunter_build)
+PASS P2 HUNTER: four options in both rulesets (the native feed's pouches)
+PASS P3 HUNTER: deck 1 open, deck 2 on hunter_floor3, deck 3 on hunter_floor5
+PASS P4 HUNTER: a new profile opens deck 1 and Build Deck only
+PASS P5 HUNTER: each fixed option's first card is its display card (the pouch card)
+PASS P6 HUNTER: the Wild class row defaults to deck 1
+PASS P1 MAGE: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_mage_secret,wild_mage_reno,wild_mage_quest,mage_build)
+PASS P2 MAGE: four options in both rulesets (the native feed's pouches)
+PASS P3 MAGE: deck 1 open, deck 2 on mage_floor3, deck 3 on mage_floor5
+PASS P4 MAGE: a new profile opens deck 1 and Build Deck only
+PASS P5 MAGE: each fixed option's first card is its display card (the pouch card)
+PASS P6 MAGE: the Wild class row defaults to deck 1
+PASS P1 PALADIN: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_paladin_murloc,wild_paladin_secret,wild_paladin_control,paladin_build)
+PASS P2 PALADIN: four options in both rulesets (the native feed's pouches)
+PASS P3 PALADIN: deck 1 open, deck 2 on paladin_floor3, deck 3 on paladin_floor5
+PASS P4 PALADIN: a new profile opens deck 1 and Build Deck only
+PASS P5 PALADIN: each fixed option's first card is its display card (the pouch card)
+PASS P6 PALADIN: the Wild class row defaults to deck 1
+PASS P1 PRIEST: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_priest_combo,wild_priest_control,wild_priest_big,priest_build)
+PASS P2 PRIEST: four options in both rulesets (the native feed's pouches)
+PASS P3 PRIEST: deck 1 open, deck 2 on priest_floor3, deck 3 on priest_floor5
+PASS P4 PRIEST: a new profile opens deck 1 and Build Deck only
+PASS P5 PRIEST: each fixed option's first card is its display card (the pouch card)
+PASS P6 PRIEST: the Wild class row defaults to deck 1
+PASS P1 ROGUE: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_rogue_pirate,wild_rogue_miracle,wild_rogue_deathrattle,rogue_build)
+PASS P2 ROGUE: four options in both rulesets (the native feed's pouches)
+PASS P3 ROGUE: deck 1 open, deck 2 on rogue_floor3, deck 3 on rogue_floor5
+PASS P4 ROGUE: a new profile opens deck 1 and Build Deck only
+PASS P5 ROGUE: each fixed option's first card is its display card (the pouch card)
+PASS P6 ROGUE: the Wild class row defaults to deck 1
+PASS P1 SHAMAN: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_shaman_totem,wild_shaman_evolve,wild_shaman_control,shaman_build)
+PASS P2 SHAMAN: four options in both rulesets (the native feed's pouches)
+PASS P3 SHAMAN: deck 1 open, deck 2 on shaman_floor3, deck 3 on shaman_floor5
+PASS P4 SHAMAN: a new profile opens deck 1 and Build Deck only
+PASS P5 SHAMAN: each fixed option's first card is its display card (the pouch card)
+PASS P6 SHAMAN: the Wild class row defaults to deck 1
+PASS P1 WARLOCK: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_warlock_zoo,wild_warlock_cube,wild_warlock_handlock,warlock_build)
+PASS P2 WARLOCK: four options in both rulesets (the native feed's pouches)
+PASS P3 WARLOCK: deck 1 open, deck 2 on warlock_floor3, deck 3 on warlock_floor5
+PASS P4 WARLOCK: a new profile opens deck 1 and Build Deck only
+PASS P5 WARLOCK: each fixed option's first card is its display card (the pouch card)
+PASS P6 WARLOCK: the Wild class row defaults to deck 1
+PASS P1 WARRIOR: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_warrior_pirate,wild_warrior_patron,wild_warrior_control,warrior_build)
+PASS P2 WARRIOR: four options in both rulesets (the native feed's pouches)
+PASS P3 WARRIOR: deck 1 open, deck 2 on warrior_floor3, deck 3 on warrior_floor5
+PASS P4 WARRIOR: a new profile opens deck 1 and Build Deck only
+PASS P5 WARRIOR: each fixed option's first card is its display card (the pouch card)
+PASS P6 WARRIOR: the Wild class row defaults to deck 1
+PASS P1 DEATHKNIGHT: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_deathknight_blood,wild_deathknight_unholy,wild_deathknight_frost,deathknight_build)
+PASS P2 DEATHKNIGHT: four options in both rulesets (the native feed's pouches)
+PASS P3 DEATHKNIGHT: deck 1 open, deck 2 on deathknight_floor3, deck 3 on deathknight_floor5
+PASS P4 DEATHKNIGHT: a new profile opens deck 1 and Build Deck only
+PASS P5 DEATHKNIGHT: each fixed option's first card is its display card (the pouch card)
+PASS P6 DEATHKNIGHT: the Wild class row defaults to deck 1
+PASS P1 DEMONHUNTER: the Wild picker shows its Wild decks and Build Deck, the legacy picker its decks  (wild_demonhunter_aggro,wild_demonhunter_highlander,wild_demonhunter_big,demonhunter_build)
+PASS P2 DEMONHUNTER: four options in both rulesets (the native feed's pouches)
+PASS P3 DEMONHUNTER: deck 1 open, deck 2 on demonhunter_floor3, deck 3 on demonhunter_floor5
+PASS P4 DEMONHUNTER: a new profile opens deck 1 and Build Deck only
+PASS P5 DEMONHUNTER: each fixed option's first card is its display card (the pouch card)
+PASS P6 DEMONHUNTER: the Wild class row defaults to deck 1
+PASS P7 the class ladder's floor-3 key opens Wild deck 2
+PASS R1 the shipped book: 33 recipes, three per class row, every one usable and silent
+INFO recipe meta_druid_jade "Jade Druid" 30 cards deck wild_druid_jade outside 0
+INFO recipe meta_druid_token "Token Druid" 30 cards deck wild_druid_token outside 0
+INFO recipe meta_druid_malygos "Malygos Druid" 30 cards deck wild_druid_malygos outside 0
+INFO recipe meta_hunter_face "Face Hunter" 30 cards deck wild_hunter_face outside 0
+INFO recipe meta_hunter_midrange "Midrange Hunter" 30 cards deck wild_hunter_midrange outside 0
+INFO recipe meta_hunter_reno "Reno Hunter" 30 cards deck wild_hunter_reno outside 1 ULD_156=wave-gate
+INFO recipe meta_mage_secret "Secret Mage" 30 cards deck wild_mage_secret outside 0
+INFO recipe meta_mage_reno "Reno Mage" 30 cards deck wild_mage_reno outside 2 ULD_238=wave-gate,DRG_071=wave-gate
+INFO recipe meta_mage_freeze "Freeze Mage" 30 cards deck none outside 0
+INFO recipe meta_paladin_murloc "Murloc Paladin" 30 cards deck wild_paladin_murloc outside 0
+INFO recipe meta_paladin_secret "Secret Paladin" 30 cards deck wild_paladin_secret outside 0
+INFO recipe meta_paladin_control "Control Paladin" 30 cards deck wild_paladin_control outside 0
+INFO recipe meta_priest_combo "Combo Priest" 30 cards deck wild_priest_combo outside 0
+INFO recipe meta_priest_control "Control Priest" 30 cards deck wild_priest_control outside 0
+INFO recipe meta_priest_big "Big Priest" 30 cards deck wild_priest_big outside 0
+INFO recipe meta_rogue_pirate "Pirate Rogue" 30 cards deck wild_rogue_pirate outside 0
+INFO recipe meta_rogue_miracle "Miracle Rogue" 30 cards deck wild_rogue_miracle outside 0
+INFO recipe meta_rogue_deathrattle "Deathrattle Rogue" 30 cards deck wild_rogue_deathrattle outside 0
+INFO recipe meta_shaman_totem "Totem Shaman" 30 cards deck wild_shaman_totem outside 3 ULD_171=wave-gate,ULD_276=wave-gate,ULD_413=wave-gate
+INFO recipe meta_shaman_evolve "Evolve Shaman" 29 cards deck wild_shaman_evolve outside 0
+INFO recipe meta_shaman_control "Control Shaman" 30 cards deck wild_shaman_control outside 0
+INFO recipe meta_warlock_zoo "Zoo Warlock" 30 cards deck wild_warlock_zoo outside 0
+INFO recipe meta_warlock_cube "Cube Warlock" 30 cards deck wild_warlock_cube outside 0
+INFO recipe meta_warlock_handlock "Handlock" 30 cards deck wild_warlock_handlock outside 0
+INFO recipe meta_warrior_pirate "Pirate Warrior" 30 cards deck wild_warrior_pirate outside 0
+INFO recipe meta_warrior_patron "Patron Warrior" 30 cards deck wild_warrior_patron outside 0
+INFO recipe meta_warrior_control "Control Warrior" 30 cards deck wild_warrior_control outside 0
+INFO recipe meta_deathknight_blood "Blood DK" 40 cards deck wild_deathknight_blood outside 0
+INFO recipe meta_deathknight_unholy "Unholy Plague DK" 30 cards deck wild_deathknight_unholy outside 0
+INFO recipe meta_deathknight_frost "Frost DK" 30 cards deck wild_deathknight_frost outside 0
+INFO recipe meta_demonhunter_aggro "Aggro Demon Hunter" 30 cards deck wild_demonhunter_aggro outside 0
+INFO recipe meta_demonhunter_highlander "Highlander Demon Hunter" 30 cards deck wild_demonhunter_highlander outside 1 DRG_089=wave-gate
+INFO recipe meta_demonhunter_big "Big Demon Hunter" 30 cards deck wild_demonhunter_big outside 1 DRG_071=wave-gate
+PASS R2 every Wild starter but the Quest Mage was cut from one recipe
+PASS R3 a recipe and the deck it seeded are of one class and archetype slug
+INFO swaps wild_druid_jade from meta_druid_jade: none
+INFO swaps wild_druid_token from meta_druid_token: none
+INFO swaps wild_druid_malygos from meta_druid_malygos: EX1_169
+INFO swaps wild_hunter_face from meta_hunter_face: EX1_116
+INFO swaps wild_hunter_midrange from meta_hunter_midrange: none
+INFO swaps wild_hunter_reno from meta_hunter_reno: LOE_011
+INFO swaps wild_mage_secret from meta_mage_secret: none
+INFO swaps wild_mage_reno from meta_mage_reno: none
+INFO swaps wild_mage_quest from the brief's Quest Mage core: UNG_028,EX1_608,CS2_023,KAR_009,EX1_277,EX1_559
+INFO swaps wild_paladin_murloc from meta_paladin_murloc: none
+INFO swaps wild_paladin_secret from meta_paladin_secret: none
+INFO swaps wild_paladin_control from meta_paladin_control: none
+INFO swaps wild_priest_combo from meta_priest_combo: none
+INFO swaps wild_priest_control from meta_priest_control: none
+INFO swaps wild_priest_big from meta_priest_big: none
+INFO swaps wild_rogue_pirate from meta_rogue_pirate: none
+INFO swaps wild_rogue_miracle from meta_rogue_miracle: none
+INFO swaps wild_rogue_deathrattle from meta_rogue_deathrattle: none
+INFO swaps wild_shaman_totem from meta_shaman_totem: none
+INFO swaps wild_shaman_evolve from meta_shaman_evolve: none
+INFO swaps wild_shaman_control from meta_shaman_control: none
+INFO swaps wild_warlock_zoo from meta_warlock_zoo: none
+INFO swaps wild_warlock_cube from meta_warlock_cube: none
+INFO swaps wild_warlock_handlock from meta_warlock_handlock: none
+INFO swaps wild_warrior_pirate from meta_warrior_pirate: none
+INFO swaps wild_warrior_patron from meta_warrior_patron: none
+INFO swaps wild_warrior_control from meta_warrior_control: none
+INFO swaps wild_deathknight_blood from meta_deathknight_blood: none
+INFO swaps wild_deathknight_unholy from meta_deathknight_unholy: none
+INFO swaps wild_deathknight_frost from meta_deathknight_frost: none
+INFO swaps wild_demonhunter_aggro from meta_demonhunter_aggro: none
+INFO swaps wild_demonhunter_highlander from meta_demonhunter_highlander: none
+INFO swaps wild_demonhunter_big from meta_demonhunter_big: none
+PASS R4 a count out of range sets the recipe aside with a note, and the run data still validates  (meta recipe meta_druid_jade: card CFM_602 has count 3, expected 1 to 2; set aside)
+PASS R5 a recipe of a row that is no class row is set aside  (meta recipe meta_druid_jade: class MAGE_ROGUE is no class row; set aside | meta recipe meta_druid_jade: deck wild_druid_jade is no Wild ruleset starter of MAGE_ROGUE; set aside)
+PASS R6 a recipe naming a legacy deck is set aside
+PASS R7 a card its class cannot play sets the recipe aside
+PASS R8 a card that left the universe is a note only: the recipe stays usable  (meta recipe meta_druid_jade: card VAN_EX1_169 left the Wild run universe (ignored-set))
+PASS R9 a card the card data lost is a note only (missing)  (meta recipe meta_druid_jade: card NOT_A_CARD left the Wild run universe (missing))
+PASS R10 a card marked outside but in the universe is a note only  (meta recipe meta_druid_jade: card CFM_602 is marked outside (wave-gate) but is in the Wild run universe)
+PASS R11 a recipe of too few cards is set aside
+PASS R12 a book of another schema is refused
+PASS R13 no book, no notes
+PASS T1 DRUID: the legacy Secret priors are those of the data without Wild decks
+PASS T1 HUNTER: the legacy Secret priors are those of the data without Wild decks
+PASS T1 MAGE: the legacy Secret priors are those of the data without Wild decks
+PASS T1 PALADIN: the legacy Secret priors are those of the data without Wild decks
+PASS T1 PRIEST: the legacy Secret priors are those of the data without Wild decks
+PASS T1 ROGUE: the legacy Secret priors are those of the data without Wild decks
+PASS T1 SHAMAN: the legacy Secret priors are those of the data without Wild decks
+PASS T1 WARLOCK: the legacy Secret priors are those of the data without Wild decks
+PASS T1 WARRIOR: the legacy Secret priors are those of the data without Wild decks
+PASS T1 DEATHKNIGHT: the legacy Secret priors are those of the data without Wild decks
+PASS T1 DEMONHUNTER: the legacy Secret priors are those of the data without Wild decks
+PASS T2 a treasure scoped to a Wild starter counts for its class  (GILA_501)
+PASS T3 the Wild starters' cards stay out of the legacy deck sources
+PASS Q1 Open the Waygate is in the run player's opening hand  (UNG_028,EX1_559,KAR_009)
+PASS Q2 the Quest is cast and stays in play
+INFO Q quest after 6 generated spells: progress 6/6, quest in GRAVEYARD
+PASS Q3 six generated spells complete it: Time Warp in hand
+INFO game wild_druid_jade seed 9800 boss ulda_15_herring result player turns 13
+PASS G1 wild_druid_jade game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_druid_jade seed 9801 boss ulda_26_thudd result player turns 11
+PASS G1 wild_druid_jade game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_druid_token seed 9810 boss gila_21_rottooth result player turns 7
+PASS G1 wild_druid_token game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_druid_token seed 9811 boss loot_09_frostfur result player turns 11
+PASS G1 wild_druid_token game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_druid_malygos seed 9820 boss loot_09_frostfur result boss turns 14
+PASS G1 wild_druid_malygos game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_druid_malygos seed 9821 boss ulda_56_frog result boss turns 16
+PASS G1 wild_druid_malygos game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_hunter_face seed 9830 boss ulda_56_frog result player turns 9
+PASS G1 wild_hunter_face game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_hunter_face seed 9831 boss trl_202_hooktusk result player turns 7
+PASS G1 wild_hunter_face game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_hunter_midrange seed 9840 boss ulda_55_murlocs result player turns 9
+PASS G1 wild_hunter_midrange game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_hunter_midrange seed 9841 boss gila_21_rottooth result player turns 9
+PASS G1 wild_hunter_midrange game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_hunter_reno seed 9850 boss ulda_55_murlocs result player turns 9
+PASS G1 wild_hunter_reno game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_hunter_reno seed 9851 boss ulda_25_zenda result player turns 7
+PASS G1 wild_hunter_reno game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_mage_secret seed 9860 boss dala_19_linzi result player turns 7
+PASS G1 wild_mage_secret game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_mage_secret seed 9861 boss gila_38_cozzlewurt result player turns 11
+PASS G1 wild_mage_secret game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_mage_reno seed 9870 boss ulda_26_thudd result player turns 19
+PASS G1 wild_mage_reno game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_mage_reno seed 9871 boss gila_65_gobbles result player turns 7
+PASS G1 wild_mage_reno game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_mage_quest seed 9880 boss loot_11_mogark result player turns 11
+PASS G1 wild_mage_quest game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_mage_quest seed 9881 boss ulda_15_herring result player turns 5
+PASS G1 wild_mage_quest game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_paladin_murloc seed 9890 boss ulda_15_herring result player turns 11
+PASS G1 wild_paladin_murloc game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_paladin_murloc seed 9891 boss ulda_26_thudd result player turns 15
+PASS G1 wild_paladin_murloc game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_paladin_secret seed 9900 boss dala_16_wendy result player turns 7
+PASS G1 wild_paladin_secret game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_paladin_secret seed 9901 boss loot_44_wee_whelp result player turns 9
+PASS G1 wild_paladin_secret game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_paladin_control seed 9910 boss lantern_thief result player turns 17
+PASS G1 wild_paladin_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_paladin_control seed 9911 boss dala_66_marei result player turns 11
+PASS G1 wild_paladin_control game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_priest_combo seed 9920 boss mire_brute result player turns 9
+PASS G1 wild_priest_combo game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_priest_combo seed 9921 boss loot_45_bink result player turns 11
+PASS G1 wild_priest_combo game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_priest_control seed 9930 boss ulda_68_wasp result player turns 11
+PASS G1 wild_priest_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_priest_control seed 9931 boss ulda_41_alda result boss turns 19
+PASS G1 wild_priest_control game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_priest_big seed 9940 boss ulda_68_wasp result boss turns 12
+PASS G1 wild_priest_big game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_priest_big seed 9941 boss mire_brute result boss turns 19
+PASS G1 wild_priest_big game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_rogue_pirate seed 9950 boss dala_19_linzi result player turns 7
+PASS G1 wild_rogue_pirate game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_rogue_pirate seed 9951 boss dala_32_kizi result player turns 7
+PASS G1 wild_rogue_pirate game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_rogue_miracle seed 9960 boss tunnel_rat result boss turns 16
+PASS G1 wild_rogue_miracle game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_rogue_miracle seed 9961 boss lantern_thief result boss turns 17
+PASS G1 wild_rogue_miracle game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_rogue_deathrattle seed 9970 boss ulda_34_dovo result player turns 9
+PASS G1 wild_rogue_deathrattle game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_rogue_deathrattle seed 9971 boss loot_09_frostfur result player turns 3
+PASS G1 wild_rogue_deathrattle game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_shaman_totem seed 9980 boss gila_38_cozzlewurt result player turns 9
+PASS G1 wild_shaman_totem game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_shaman_totem seed 9981 boss trl_202_hooktusk result boss turns 10
+PASS G1 wild_shaman_totem game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_shaman_evolve seed 9990 boss loot_05_hamm result boss turns 12
+PASS G1 wild_shaman_evolve game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_shaman_evolve seed 9991 boss ulda_68_wasp result player turns 13
+PASS G1 wild_shaman_evolve game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_shaman_control seed 10000 boss gila_38_cozzlewurt result player turns 13
+PASS G1 wild_shaman_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_shaman_control seed 10001 boss gila_21_rottooth result boss turns 21
+PASS G1 wild_shaman_control game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_warlock_zoo seed 10010 boss ulda_77_gorebite result player turns 11
+PASS G1 wild_warlock_zoo game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warlock_zoo seed 10011 boss loot_11_mogark result player turns 7
+PASS G1 wild_warlock_zoo game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warlock_cube seed 10020 boss lantern_thief result player turns 11
+PASS G1 wild_warlock_cube game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warlock_cube seed 10021 boss loot_11_mogark result player turns 9
+PASS G1 wild_warlock_cube game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warlock_handlock seed 10030 boss gila_44_sezavo result boss turns 14
+PASS G1 wild_warlock_handlock game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_warlock_handlock seed 10031 boss trl_201_zentimo result boss turns 14
+PASS G1 wild_warlock_handlock game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_warrior_pirate seed 10040 boss loot_40_seriona result player turns 7
+PASS G1 wild_warrior_pirate game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warrior_pirate seed 10041 boss loot_40_seriona result player turns 5
+PASS G1 wild_warrior_pirate game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warrior_patron seed 10050 boss cellar_matron result boss turns 20
+PASS G1 wild_warrior_patron game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_warrior_patron seed 10051 boss ulda_32_edra result boss turns 19
+PASS G1 wild_warrior_patron game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_warrior_control seed 10060 boss gila_65_gobbles result player turns 9
+PASS G1 wild_warrior_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warrior_control seed 10061 boss ulda_34_dovo result boss turns 17
+PASS G1 wild_warrior_control game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_deathknight_blood seed 10070 boss ulda_56_frog result player turns 7
+PASS G1 wild_deathknight_blood game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_deathknight_blood seed 10071 boss dala_01_chomper result boss turns 16
+PASS G1 wild_deathknight_blood game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 7
+PASS G1 wild_deathknight_unholy game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_deathknight_unholy seed 10081 boss mire_brute result boss turns 22
+PASS G1 wild_deathknight_unholy game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_deathknight_frost seed 10090 boss loot_45_bink result player turns 5
+PASS G1 wild_deathknight_frost game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_deathknight_frost seed 10091 boss ulda_23_skarik result boss turns 14
+PASS G1 wild_deathknight_frost game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_demonhunter_aggro seed 10100 boss mire_brute result player turns 9
+PASS G1 wild_demonhunter_aggro game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_demonhunter_aggro seed 10101 boss ulda_41_alda result boss turns 10
+PASS G1 wild_demonhunter_aggro game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_demonhunter_highlander seed 10110 boss dala_16_wendy result player turns 11
+PASS G1 wild_demonhunter_highlander game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_demonhunter_highlander seed 10111 boss ulda_55_murlocs result player turns 3
+PASS G1 wild_demonhunter_highlander game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_demonhunter_big seed 10120 boss dala_66_marei result player turns 3
+PASS G1 wild_demonhunter_big game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_demonhunter_big seed 10121 boss ulda_31_drasar result boss turns 15
+PASS G1 wild_demonhunter_big game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO games 66 boss=20 player=46
+PASS G2 66 games, 0 faults, 0 fallbacks  (games 66 faults 0 fallbacks 0)
+PASS G3 0 swallowed leaf exceptions  (0)
+SUMMARY c-wild-decks: 212 passed, 0 failed

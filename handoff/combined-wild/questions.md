@@ -74,3 +74,21 @@ Each question has the decision taken so the work could go on. Answer any you dis
   cards read the Wild catalog. Generated starters (`DungeonRunValidator.GeneratorPool`), the admission table's
   design-time deck sources and the Secret-mechanic check (`MechanicHolds`), and the native UI's legacy-bundle fallback
   still read catalog-v1.json. Rule-built entries never require the Secret mechanic.
+- **Q25 Where the Wild deck lists live.** Decision: each class row's Wild decks are a `wildDecks` map in
+  `data/dungeon-run/decks-wild-v1.json`, not a field on the rows of `run-v1.json`: `run-v1.json` is a hashed input of the
+  generated `catalog-v1.json` and the restoration ledger, which stay byte-identical (D3).
+- **Q26 Quest Mage instead of Freeze Mage.** Decision: Mage's third starter is the Quest ("Exodia") Mage, Open the Waygate
+  with spell generators; Freeze Mage stays in the recipe book with no seeded deck. Open the Waygate goes to the opening
+  hand and completes in an engine game; Arcane Missiles would kill a 10-health act-1 boss before the quest finished.
+- **Q27 Deck swaps for legality.** Decision: cards the Wild run cannot offer were swapped for the nearest legal card:
+  Selective Breeder for Ramming Mount, Dinotamer Brann for Hydralodon (Reno Hunter), Totemic Surge for Draenei Totemcarver,
+  Sightless Watcher for Eye Beam, one Innervate for Druid of the Swarm, and Power of the Wild as its Core print. The
+  deck-dependent cards (Selective Breeder, Brann, Sightless Watcher) also have no admission class yet.
+- **Q28 Display card.** Decision: each starter's display card is its signature card, listed first, because the picker
+  pouch shows the deck's cards in list order. Not yet checked on a live client.
+- **Q29 Recipe book prints.** Decision: recipes name the print the Wild run can offer (for example the Core print of
+  Power of the Wild); a recipe card the run cannot offer is marked with its reason. A broken recipe is set aside with a
+  log note and never stops the run data from loading.
+- **Q30 Starter shape rules in the validator.** Decision: a Wild starter with 3 copies, 2 of a Legendary, more than 2
+  cards costing 6 or more, a hero card or no display card now fails run data validation, which turns the mode off like
+  every other data error.
