@@ -137,14 +137,12 @@ internal static class ZentimoPendingCopiesProof
 
     // A snapshot, an exact clone and a reload at the pending decision resume to the same state (PoolPilotProof.Resume with
     // History on; History off has no history list to compare).
-    private static void Resume(Game game, Action<Game> action) => Resume(game, true, action);
-
-    private static void Resume(Game game, bool exactClone, Action<Game> action)
+    private static void Resume(Game game, Action<Game> action)
     {
-        if (game.History && exactClone) { PoolPilotProof.Resume(game, action); return; }
+        if (game.History) { PoolPilotProof.Resume(game, action); return; }
         byte[] before = game.SaveSnapshot();
         var loaded = Game.LoadSnapshotWithPools(before, game.OfflinePools);
-        var others = exactClone ? new[] { game.CloneExact(), loaded } : new[] { loaded };
+        var others = new[] { game.CloneExact(), loaded };
         foreach (var other in others) action(other);
         Check(before.SequenceEqual(game.SaveSnapshot()), "clone/load isolation");
         action(game);
@@ -198,10 +196,10 @@ internal static class ZentimoPendingCopiesProof
         if (listener)
         {
             // The one combination that did not throw before the fix (the listener's trigger created the TakeDamage event's queue).
-            // Snapshot reload only: CloneExact at a suspended decision drops OngoingEnchant stacks that no aura update has
-            // applied yet (Frothing's +1s), with or without Zentimo, on the engine before this fix too; a separate defect.
+            // Frothing's last +1s are still pending here (no aura update has applied them); the exact clone keeps them because
+            // OngoingEnchant.Clone copies the pending count (ongoing-enchant-clone).
             int frothing = p.BoardZone.Single(m => m.Card.Id == "EX1_604").Id;
-            Resume(g, exactClone: false, next => {
+            Resume(g, next => {
                 AnswerFirst(next);
                 Check(((Minion)next.IdEntityDic[frothing]).AttackDamage == 2 + 3, "Frothing Berserker counts the three hits: "
                     + ((Minion)next.IdEntityDic[frothing]).AttackDamage);
