@@ -94,7 +94,7 @@ internal static class ZentimoPendingCopiesProof
     private static string Board(Controller c) => string.Join(" ", c.BoardZone.Select(m => $"{m.Card.Id}:{m.AttackDamage}/{m.Health}"));
 
     // Board: [aura?, extra?, Wisp, Wisp, Wisp] against [Chillwind Yeti 4/5, River Crocolisk 2/3, Oasis Snapjaw 2/7].
-    private static (Game g, Controller p, Minion[] enemies, Minion[] wisps) Setup(bool history, string aura, string extra = null)
+    internal static (Game g, Controller p, Minion[] enemies, Minion[] wisps) Setup(bool history, string aura, string extra = null)
     {
         var g = NewGame(history); var p = g.Player1; var o = g.Player2;
         if (aura != null) Summon(g, p, aura);
@@ -105,7 +105,7 @@ internal static class ZentimoPendingCopiesProof
         return (g, p, enemies, wisps);
     }
 
-    private static IPlayable Cast(Game g, Controller p, string spellId, IPlayable target, string handProgress = null)
+    internal static IPlayable Cast(Game g, Controller p, string spellId, IPlayable target, string handProgress = null)
     {
         var spell = Generic.DrawCard(p, Cards.FromId(spellId));
         if (handProgress != null) Generic.DrawCard(p, Cards.FromId(handProgress));
@@ -116,7 +116,7 @@ internal static class ZentimoPendingCopiesProof
         return spell;
     }
 
-    private static PendingDecision Pending(Game g) =>
+    internal static PendingDecision Pending(Game g) =>
         g.GetPendingDecisions().Where(d => d.Kind != DecisionKind.Options && d.Kind != DecisionKind.Mulligan).ToList() is var l && l.Count == 1 ? l[0] : null;
 
     private static void AnswerEntity(Game g, int entityId)
@@ -128,7 +128,7 @@ internal static class ZentimoPendingCopiesProof
         Check(g.TryAnswer(new DecisionAnswer(d.Id, d.ControllerId, new[] { option.OptionId }), out var error), "answer accepted " + error);
     }
 
-    private static void AnswerFirst(Game g)
+    internal static void AnswerFirst(Game g)
     {
         var d = Pending(g);
         Check(d != null, "one pending decision");
