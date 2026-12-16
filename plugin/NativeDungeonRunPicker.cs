@@ -488,7 +488,7 @@ internal static class NativeDungeonRunPicker
     private static void RunPicked(AdventureDungeonCrawlRewardOption.OptionData __0)
     {
         runPicked = null;
-        if (!runMode || !InAdventure || phase != Phase.InAdventure || leaveRequested || __0 == null) return;
+        if (!runMode || !InAdventure || phase != Phase.InAdventure || leaveRequested) return;
         try
         {
             bool treasure = __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.TREASURE;
