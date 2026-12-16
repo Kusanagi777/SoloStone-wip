@@ -1,4 +1,8 @@
+using System;
 using System.Diagnostics;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
 using BepInEx.Logging;
 using UnityEngine;
 
@@ -31,6 +35,7 @@ internal static class FrameHitch
     {
         oursPrev = ours; ours = 0;
         float ms = Time.unscaledDeltaTime * 1000f;
+        if (Time.frameCount == 500) { try { TimePatched(); } catch (Exception e) { Log?.LogInfo("FRAME_PATCH setup failed: " + e.Message); } }
         if (ms < FrameMs || lines >= MaxLines || Time.frameCount < 600) return;
         lines++;
         string mode = SceneMgr.IsInitialized() ? SceneMgr.Get().GetMode().ToString() : "?";
@@ -38,5 +43,36 @@ internal static class FrameHitch
         Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms frame=" + Time.frameCount + " scene=" + mode + " gc=" + gc + (gc != lastGc ? "(+" + (gc - lastGc) + ")" : "")
             + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576) + " oursMs=" + oursPrev.ToString("F1"));
         lastGc = gc;
+    }
+
+    // Every method the plugin patched gets a timing prefix and postfix (once, a few seconds after the HUB): a call of 50 ms or
+    // more logs FRAME_PATCH with the method, so a stall inside a patched client method shows whose it is.
+    private static bool timed;
+    internal static void TimePatched()
+    {
+        if (timed) return;
+        timed = true;
+        var harmony = new Harmony("solostone.diag.framehitch");
+        var prefix = new HarmonyMethod(typeof(FrameHitch), nameof(Before)) { priority = Priority.First };
+        var postfix = new HarmonyMethod(typeof(FrameHitch), nameof(After)) { priority = Priority.Last };
+        int ok = 0, failed = 0;
+        foreach (var method in Harmony.GetAllPatchedMethods().ToList())
+        {
+            try
+            {
+                if (method.IsGenericMethodDefinition || method.ContainsGenericParameters || method.DeclaringType?.ContainsGenericParameters == true) { failed++; continue; }
+                harmony.Patch(method, prefix: prefix, postfix: postfix); ok++;
+            }
+            catch { failed++; }
+        }
+        Log?.LogInfo("FRAME_PATCH timing on " + ok + " patched methods (" + failed + " skipped)");
+    }
+    private static void Before(out long __state) => __state = Stopwatch.GetTimestamp();
+    private static void After(long __state, MethodBase __originalMethod)
+    {
+        double ms = (Stopwatch.GetTimestamp() - __state) * 1000.0 / Stopwatch.Frequency;
+        if (ms < 50 || lines >= MaxLines) return;
+        lines++;
+        Log?.LogInfo("FRAME_PATCH " + __originalMethod?.DeclaringType?.Name + "." + __originalMethod?.Name + " " + ms.ToString("F1") + "ms frame=" + Time.frameCount);
     }
 }
