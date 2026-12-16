@@ -74,7 +74,8 @@ internal static class NativeAdventureDriver
     private static HashSet<Navigation.NavigateBackHandler> navAtEntry;
     private static string lastTrace = "", lastMatState = "";
     private static MethodInfo saveToCache, setSelectedAdventure, setSelectedMode, setAdventureProperties;
-    private static FieldInfo instanceField, playMatField, historyField, selectedHeroField;
+    private static MethodInfo classTrayPlayGame, guestTrayPlayGame, setPlayButtonEnabled, setHeroButtonsEnabled;
+    private static FieldInfo instanceField, playMatField, historyField, selectedHeroField, heroChosenField;
 
     // ------------------------------------------------------------------ setup
 
@@ -91,6 +92,11 @@ internal static class NativeAdventureDriver
             playMatField = ReqField(typeof(AdventureDungeonCrawlDisplay), "m_playMat");
             historyField = ReqField(typeof(Navigation), "m_history");
             selectedHeroField = ReqField(typeof(AbsDeckPickerTrayDisplay), "m_selectedHeroButton");
+            heroChosenField = ReqField(typeof(DeckPickerTrayDisplay), "m_heroChosen");
+            classTrayPlayGame = Req(typeof(DeckPickerTrayDisplay), "PlayGame", Type.EmptyTypes);
+            guestTrayPlayGame = Req(typeof(GuestHeroPickerTrayDisplay), "PlayGame", Type.EmptyTypes);
+            setPlayButtonEnabled = Req(typeof(AbsDeckPickerTrayDisplay), "SetPlayButtonEnabled", new[] { typeof(bool) });
+            setHeroButtonsEnabled = Req(typeof(AbsDeckPickerTrayDisplay), "SetHeroButtonsEnabled", new[] { typeof(bool) });
 
             Pre(harmony, typeof(AdventureConfig), "ShouldDisplayAdventure", new[] { typeof(AdventureDbId) }, nameof(DisplayOurs));
             Pre(harmony, typeof(AdventureConfig), "IsChapterSelectedBeforeDungeonCrawlScreenForSelectedAdventure", Type.EmptyTypes, nameof(NoChapter));
@@ -98,6 +104,10 @@ internal static class NativeAdventureDriver
             harmony.Patch(Req(typeof(AdventureConfig), "OnAdventureSceneAwake", Type.EmptyTypes), postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(KeepSelection)));
             Pre(harmony, typeof(AdventureDungeonCrawlDisplay), "OnPlayButtonPress", new[] { typeof(UIEvent) }, nameof(PlayPressed));
             Pre(harmony, typeof(DeckPickerTrayDisplay), "PlayGame", Type.EmptyTypes, nameof(ClassChosen));
+            // The trays' Choose handler checks Network.IsLoggedIn before it calls PlayGame (offline: the reconnect dialog, and the
+            // run never starts); inside a session the handler goes straight to PlayGame, as NativeDungeonRunPicker's Choose does.
+            Pre(harmony, typeof(DeckPickerTrayDisplay), "OnPlayGameButtonReleased", new[] { typeof(UIEvent) }, nameof(ClassTrayChoose));
+            Pre(harmony, typeof(AbsDeckPickerTrayDisplay), "OnPlayGameButtonReleased", new[] { typeof(UIEvent) }, nameof(GuestTrayChoose));
             // GIL map §B.5, §F.2: the adventurer picker's Choose and the Final Challenge screen's Play (both reached through a
             // delegate or a virtual call, so Mono cannot inline them into a caller).
             Pre(harmony, typeof(GuestHeroPickerTrayDisplay), "PlayGame", Type.EmptyTypes, nameof(HunterChosen));
@@ -771,6 +781,44 @@ internal static class NativeAdventureDriver
             Fight();
         }
         catch (Exception error) { Abort("Play: " + error.GetType().Name + ": " + error.Message); }
+        return false;
+    }
+
+    // DeckPickerTrayDisplay.OnPlayGameButtonReleased: the class tray's Choose button. Retail checks Network.IsLoggedIn first
+    // (offline: "You are currently offline", and PlayGame never runs); inside a session PlayGame (ClassChosen) runs directly.
+    private static bool ClassTrayChoose(DeckPickerTrayDisplay __instance)
+    {
+        var config = AdventureConfig.Get();
+        if (!InAdventure || !Ours(config) || config.CurrentSubScene != Subscene.MISSION_DECK_PICKER) return true;
+        return TrayChoose(__instance, classTrayPlayGame, "class", () => heroChosenField.SetValue(__instance, true));
+    }
+
+    // AbsDeckPickerTrayDisplay.OnPlayGameButtonReleased: the adventurer picker's Choose button (GuestHeroPickerTrayDisplay does not
+    // override it); the same login check, then GuestHeroPickerTrayDisplay.PlayGame (HunterChosen, or the Heist's own hero pick).
+    private static bool GuestTrayChoose(AbsDeckPickerTrayDisplay __instance)
+    {
+        var config = AdventureConfig.Get();
+        if (!(__instance is GuestHeroPickerTrayDisplay) || !InAdventure || !Ours(config) || config.CurrentSubScene != Subscene.ADVENTURER_PICKER) return true;
+        return TrayChoose(__instance, guestTrayPlayGame, "hero", null);
+    }
+
+    private static bool TrayChoose(AbsDeckPickerTrayDisplay tray, MethodInfo playGame, string what, Action mark)
+    {
+        try
+        {
+            if (phase != Phase.InAdventure || leaveRequested || fightStarted) { Log(what + " Choose while " + phase + ": ignored"); return false; }
+            if (selectedHeroField.GetValue(tray) == null) { Log(what + " Choose with nothing selected: ignored"); return false; }
+            mark?.Invoke();
+            setPlayButtonEnabled.Invoke(tray, new object[] { false });
+            setHeroButtonsEnabled.Invoke(tray, new object[] { false });
+            Log(what + " Choose: past the client's login check to PlayGame");
+            playGame.Invoke(tray, null); // the patched PlayGame: ClassChosen / HunterChosen
+        }
+        catch (Exception error)
+        {
+            var cause = error is TargetInvocationException && error.InnerException != null ? error.InnerException : error;
+            Abort(what + " Choose: " + cause.GetType().Name + ": " + cause.Message);
+        }
         return false;
     }
 
