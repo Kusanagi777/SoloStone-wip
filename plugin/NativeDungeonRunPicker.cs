@@ -896,9 +896,10 @@ internal static class NativeDungeonRunPicker
                 return false;
             }
             if (current != Tray && BackStackCount(__instance) != 0) return true;
-            Log("back from " + current + ": returning to HUB" + (runMode ? " and the run menu" : ""));
-            // Run mode: the run menu keeps what the playmat does not show (treasures, abandon).
-            leaveRequested = true; openMenu = runMode;
+            // Run mode: Back is the HUB, as a retail playmat's (owner 2026-12-16); only a run end still opens the run menu's summary
+            // (its reward and New run). The run's next step stays saved, and Fan-made modes opens the playmat on it again.
+            Log("back from " + current + ": returning to HUB" + (runMode && runEnded ? " and the run summary" : ""));
+            leaveRequested = true; openMenu = runMode && runEnded;
             return false;
         }
         catch (Exception error) { Abort("back: " + error); return false; }
