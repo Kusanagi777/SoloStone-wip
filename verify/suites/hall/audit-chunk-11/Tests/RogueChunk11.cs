@@ -253,16 +253,16 @@ namespace Audit
 
         // ---------------------------------------------------------------- CS2_080 Assassin's Blade
         [AuditTest]
-        static void CS2_080_ThreeFour()
+        static void CS2_080_TwoFive()
         {
             var g = NewGame(); var p = P1(g); var o = P2(g);
             PlayNew(g, p, "CS2_080");
             Eq("equipped", "CS2_080", Weapon(p));
-            Eq("3 attack", 3, p.Hero.Weapon.AttackDamage);
-            Eq("4 durability", 4, p.Hero.Weapon.Durability);
+            Eq("2 attack", 2, p.Hero.Weapon.AttackDamage);
+            Eq("5 durability", 5, p.Hero.Weapon.Durability);
             HeroAttack(g, p, o.Hero);
-            Eq("boss at 27", 27, o.Hero.Health);
-            Eq("durability 3", 3, p.Hero.Weapon.Durability);
+            Eq("boss at 28", 28, o.Hero.Health);
+            Eq("durability 4", 4, p.Hero.Weapon.Durability);
         }
 
         // ---------------------------------------------------------------- FIR_922 / FIR_922e Cindersword
@@ -408,7 +408,7 @@ namespace Audit
             var deck = new List<string> { "CS2_029", "CS2_029", Wisp, "CS2_029", Golem, "CS2_029" };
             var g = NewGame(); var p = P1(g); SetDeck(p, deck);
             var a = PlayMinion(g, p, "LOOT_211");
-            Eq("3 atk", 3, Atk(a)); Eq("2 hp", 2, Hp(a));
+            Eq("3 atk", 3, Atk(a)); Eq("3 hp", 3, Hp(a));
             Eq("no combo: no draw", 0, p.HandZone.Count);
             var b = (Minion)Hand(p, "LOOT_211");
             Check("can play with no target", Play(g, b), Describe(g));
@@ -437,7 +437,7 @@ namespace Audit
             var b = PlayMinion(g, p, "AT_029");
             Eq("2 atk", 2, Atk(b)); Eq("1 hp", 1, Hp(b));
             PlayNew(g, p, "CS2_080");
-            Eq("weapon 4 attack", 4, p.Hero.Weapon.AttackDamage);
+            Eq("weapon 3 attack", 3, p.Hero.Weapon.AttackDamage);
             // enemy equipping does not trigger
             EndTurn(g);
             PlayNew(g, o, "CS2_106"); // Fiery War Axe 3/2
@@ -468,12 +468,12 @@ namespace Audit
             PlayNew(g, p, "CS2_080"); // weapon, also activates combo
             var a = PlayMinion(g, p, "GIL_902");
             Eq("2 atk", 2, Atk(a)); Eq("4 hp", 4, Hp(a));
-            Eq("combo: weapon 4 attack", 4, p.Hero.Weapon.AttackDamage);
+            Eq("combo: weapon 3 attack", 3, p.Hero.Weapon.AttackDamage);
             var g2 = NewGame(); var p2 = P1(g2);
             var w = PlayNew(g2, p2, "CS2_080");
             EndTurn(g2); EndTurn(g2);
             PlayMinion(g2, p2, "GIL_902");
-            Eq("no combo: weapon 3", 3, p2.Hero.Weapon.AttackDamage);
+            Eq("no combo: weapon 2", 2, p2.Hero.Weapon.AttackDamage);
             // combo with no weapon: no throw
             var g3 = NewGame(); var p3 = P1(g3);
             Combo(g3, p3);
@@ -489,7 +489,7 @@ namespace Audit
             PlayNew(g, p, "CS2_080");
             var a = PlayMinion(g, p, "GVG_023");
             Eq("3 atk", 3, Atk(a)); Eq("2 hp", 2, Hp(a));
-            Eq("weapon 4 attack", 4, p.Hero.Weapon.AttackDamage);
+            Eq("weapon 3 attack", 3, p.Hero.Weapon.AttackDamage);
             var g2 = NewGame(); var p2 = P1(g2);
             PlayMinion(g2, p2, "GVG_023");
             Check("no weapon no throw", p2.Hero.Weapon == null);
@@ -518,16 +518,16 @@ namespace Audit
             PlayNew(g, p, "CS2_080");
             var a = PlayMinion(g, p, "OG_267");
             Eq("4 atk", 4, Atk(a)); Eq("4 hp", 4, Hp(a));
-            Eq("weapon still 3 while alive", 3, p.Hero.Weapon.AttackDamage);
+            Eq("weapon still 2 while alive", 2, p.Hero.Weapon.AttackDamage);
             Kill(g, a);
-            Eq("weapon 5 after death", 5, p.Hero.Weapon.AttackDamage);
+            Eq("weapon 4 after death", 4, p.Hero.Weapon.AttackDamage);
             // dies on boss turn: still my weapon
             var g2 = NewGame(); var p2 = P1(g2);
             PlayNew(g2, p2, "CS2_080");
             var b = PlayMinion(g2, p2, "OG_267");
             EndTurn(g2);
             Kill(g2, b);
-            Eq("dies on enemy turn: my weapon 5", 5, p2.Hero.Weapon.AttackDamage);
+            Eq("dies on enemy turn: my weapon 4", 4, p2.Hero.Weapon.AttackDamage);
         }
 
         // ---------------------------------------------------------------- TRL_071 Bloodsail Howler
@@ -647,7 +647,7 @@ namespace Audit
         {
             var g = NewGame(); var p = P1(g); var o = P2(g);
             var m = PlayMinion(g, p, "EX1_522");
-            Eq("1 atk", 1, Atk(m)); Eq("1 hp", 1, Hp(m)); Check("stealth", m.HasStealth); Check("poisonous", m.Poisonous);
+            Eq("1 atk", 1, Atk(m)); Eq("2 hp", 2, Hp(m)); Check("stealth", m.HasStealth); Check("poisonous", m.Poisonous);
             var gm = Board(o, Golem);
             Attack(g, m, gm);
             Check("golem destroyed by poison", gm.Zone != o.BoardZone, Describe(g));

@@ -1,4 +1,4 @@
-// Regression: JAIL_877 Underbelly Network refreshes on its owner's next turn (no extended cooldown).
+// Regression: JAIL_877 Underbelly Network skips its owner's next turn after a non-final use, like every location (upstream #193).
 using System.Linq;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
@@ -14,7 +14,7 @@ namespace Audit
         static string Tags(IPlayable l) => $"EXH {l[GameTag.EXHAUSTED]} CD {l[GameTag.LOCATION_ACTION_COOLDOWN]} DMG {l[GameTag.DAMAGE]}";
 
         [AuditTest]
-        static void JAIL_877_EveryOwnerTurn()
+        static void JAIL_877_SkipsOneOwnerTurn()
         {
             var g = NewGame(); var p = P1(g);
             var loc = PlayNew(g, p, "JAIL_877");
@@ -23,12 +23,14 @@ namespace Audit
             Eq("one rat", 1, Rats(p));
             var rat = p.BoardZone.First(m => m.Card.Id == "JAIL_877t");
             Eq("rat atk", 2, Atk(rat)); Eq("rat hp", 1, Hp(rat));
-            Eq("no cooldown tag set", 0, loc[GameTag.LOCATION_ACTION_COOLDOWN]);
+            Eq("cooldown tag set", 1, loc[GameTag.LOCATION_ACTION_COOLDOWN]);
             Check("not again this turn", !g.Process(new ActivateLocationTask(p, loc)) && Rats(p) == 1, Tags(loc));
             EndTurn(g);
             Check("opponent turn: still exhausted", loc[GameTag.EXHAUSTED] != 0, Tags(loc));
             EndTurn(g);
-            Check("owner turn 3 activate", g.Process(new ActivateLocationTask(p, loc)), Tags(loc));
+            Check("owner turn 3: refused, still one rat", !g.Process(new ActivateLocationTask(p, loc)) && Rats(p) == 1, Tags(loc));
+            Round(g);
+            Check("owner turn 5 activate", g.Process(new ActivateLocationTask(p, loc)), Tags(loc));
             Eq("two rats", 2, Rats(p));
             Check("2 charges spent: location gone", loc.Zone?.Type != Zone.PLAY, $"zone {loc.Zone?.Type} " + Tags(loc));
         }
@@ -40,8 +42,11 @@ namespace Audit
             var loc = PlayNew(g, p, "JAIL_877");
             g.Process(new ActivateLocationTask(p, loc));
             Round(g);
+            var early = Clone(g);
+            Check("clone refuses on owner's next turn", !early.Process(new ActivateLocationTask(At(early, p), (IPlayable)At(early, loc))), Tags(loc));
+            Round(g);
             var c = Clone(g); var cp = At(c, p); var cl = (IPlayable)At(c, loc);
-            Check("clone activates on owner's next turn", c.Process(new ActivateLocationTask(cp, cl)), Tags(cl));
+            Check("clone activates two owner turns later", c.Process(new ActivateLocationTask(cp, cl)), Tags(cl));
             Eq("clone two rats", 2, Rats(cp));
         }
 

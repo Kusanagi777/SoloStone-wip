@@ -152,7 +152,7 @@ namespace Audit
             var lackeys = new HashSet<string> { "DAL_613", "DAL_614", "DAL_615", "DAL_739", "DAL_741", "ULD_616", "DRG_052", "ULD_616" };
             var g = G(); var p = P1(g);
             var m = (Minion)PlayNew(g, p, "DAL_433");
-            Eq("1/1", 1, Atk(m)); Eq("hp1", 1, Hp(m));
+            Eq("2/1", 2, Atk(m)); Eq("hp1", 1, Hp(m));
             var h = HandIds(p);
             Eq("one card added", 1, h.Count);
             Check("it is a Lackey", h.Count == 1 && (lackeys.Contains(h[0]) || Cards.FromId(h[0]).Name.Contains("Lackey")), string.Join(",", h.Select(CardText)));
@@ -397,7 +397,7 @@ namespace Audit
             {
                 var g = NewGame(s => { s.PlayerHero = "HERO_02"; s.Seed = seed; }); var p = P1(g);
                 var m = (Minion)PlayNew(g, p, "BOT_533");
-                if (seed == 1) { Eq("2/2", 2, Atk(m)); Eq("hp2", 2, Hp(m)); }
+                if (seed == 1) { Eq("2/3", 2, Atk(m)); Eq("hp3", 3, Hp(m)); }
                 var h = p.HandZone.ToList();
                 Eq("seed " + seed + " one card", 1, h.Count);
                 if (h.Count == 1) Check("seed " + seed + " Elemental", h[0].Card.IsRace(Race.ELEMENTAL), CardText(h[0].Card.Id));
@@ -459,7 +459,7 @@ namespace Audit
             var e = Hand(p, "CFM_061");
             Check("played on hero", Play(g, e, p.Hero), Describe(g));
             Eq("hero 20 -> 26", 26, p.Hero.Health);
-            Eq("3/6", 3, Atk((Minion)e)); Eq("hp 6", 6, Hp((Minion)e));
+            Eq("4/6", 4, Atk((Minion)e)); Eq("hp 6", 6, Hp((Minion)e));
             Eq("overload 1", 1, p.OverloadOwed);
         }
 

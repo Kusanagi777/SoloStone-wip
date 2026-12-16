@@ -539,27 +539,27 @@ namespace Audit
         [AuditTest]
         static void CFM_756_ArmorEqualToDamageDealt()
         {
-            Stats("CFM_756", 2, 7);
+            Stats("CFM_756", 3, 7);
             var g = NewGame();
             var p = P1(g); var o = P2(g);
             var a = Board(p, "CFM_756");
             Check("Taunt", a.HasTaunt);
             var y = Board(o, Yeti);
             Attack(g, a, y);
-            Eq("attacking: 2 armor", 2, Armor(p));
-            Eq("yeti 3", 3, Hp(y));
+            Eq("attacking: 3 armor", 3, Armor(p));
+            Eq("yeti 2", 2, Hp(y));
             Round(g);
             // attacked by an enemy: also deals damage
             PassTo(g, o);
             Attack(g, y, a);
-            Eq("defending: +2 armor", 4, Armor(p));
+            Eq("defending: +3 armor", 6, Armor(p));
             // buffed attack
             var g2 = NewGame(); var p2 = P1(g2); var o2 = P2(g2);
             var a2 = Board(p2, "CFM_756");
             Damage(g2, a2, 1);
             PlayNew(g2, p2, "CS2_104", a2);
             Attack(g2, a2, o2.Hero);
-            Eq("5 damage dealt -> 5 armor", 5, Armor(p2));
+            Eq("6 damage dealt -> 6 armor", 6, Armor(p2));
         }
 
         [AuditTest]

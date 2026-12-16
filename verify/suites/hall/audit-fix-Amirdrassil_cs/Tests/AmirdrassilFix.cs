@@ -1,4 +1,4 @@
-// Regression tests for FIR_907 Amirdrassil: a location refreshes at the start of your next turn (no extra cooldown).
+// Regression tests for FIR_907 Amirdrassil: like every location, a non-final use skips your next turn (upstream #193).
 using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Actions;
@@ -43,6 +43,9 @@ namespace Audit
                     EndTurn(g);
                     Check($"use {n}: still exhausted on the opponent's turn", !LocationRules.CanActivate(p, loc, null));
                     EndTurn(g);
+                    Check($"use {n}: not usable on your next turn", !LocationRules.CanActivate(p, loc, null),
+                        $"EXHAUSTED {loc[GameTag.EXHAUSTED]} LOCATION_ACTION_COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]}");
+                    Round(g);
                 }
             }
             Check("location gone after 3 uses", Loc(p, "FIR_907") == null, Describe(g));
@@ -57,13 +60,16 @@ namespace Audit
             ActivateLoc(g, p, loc);
             var c = Clone(g); var cp = At(c, p); var cl = Loc(cp, "FIR_907");
             Round(c);
-            Check("clone: usable on your next turn", cl != null && LocationRules.CanActivate(cp, cl, null),
+            Check("clone: not usable on your next turn", cl != null && !LocationRules.CanActivate(cp, cl, null),
+                $"EXHAUSTED {cl?[GameTag.EXHAUSTED]} COOLDOWN {cl?[GameTag.LOCATION_ACTION_COOLDOWN]}");
+            Round(c);
+            Check("clone: usable two turns later", cl != null && LocationRules.CanActivate(cp, cl, null),
                 $"EXHAUSTED {cl?[GameTag.EXHAUSTED]} COOLDOWN {cl?[GameTag.LOCATION_ACTION_COOLDOWN]}");
         }
 
-        // Control: an unaffected location still refreshes normally.
+        // Control: another location follows the same rule.
         [AuditTest]
-        static void JAIL_987_ControlReusableNextTurn()
+        static void JAIL_987_ControlSkipsOneOwnerTurn()
         {
             var g2 = NewGame(s => s.PlayerHero = "HERO_02"); var p2 = P1(g2);
             PlayNew(g2, p2, "JAIL_987");
@@ -71,7 +77,10 @@ namespace Audit
             ActivateLoc(g2, p2, wing);
             Check("not reusable this turn", !LocationRules.CanActivate(p2, wing, null));
             Round(g2);
-            Check("JAIL_987 usable on next turn", LocationRules.CanActivate(p2, wing, null),
+            Check("JAIL_987 not usable on next turn", !LocationRules.CanActivate(p2, wing, null),
+                $"EXHAUSTED {wing[GameTag.EXHAUSTED]} COOLDOWN {wing[GameTag.LOCATION_ACTION_COOLDOWN]}");
+            Round(g2);
+            Check("JAIL_987 usable two turns later", LocationRules.CanActivate(p2, wing, null),
                 $"EXHAUSTED {wing[GameTag.EXHAUSTED]} COOLDOWN {wing[GameTag.LOCATION_ACTION_COOLDOWN]}");
         }
     }

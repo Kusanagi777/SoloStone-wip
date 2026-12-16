@@ -295,7 +295,7 @@ namespace Audit
         [AuditTest]
         static void DS1_175_TimberWolfAura()
         {
-            Stats("DS1_175", 1, 1, 1, Race.BEAST);
+            Stats("DS1_175", 1, 1, 2, Race.BEAST);
             var g = NewGame(); var p = P1(g); var o = P2(g);
             var wolf = Board(p, "DS1_175"); var b = Board(p, "OG_325"); var y = Board(p, Yeti); var eb = Board(o, "OG_325");
             Eq("wolf itself", 1, Atk(wolf)); Eq("beast +1", 3, Atk(b)); Eq("yeti none", 4, Atk(y)); Eq("enemy beast none", 2, Atk(eb));

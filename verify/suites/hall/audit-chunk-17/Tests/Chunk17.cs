@@ -151,6 +151,8 @@ namespace Audit
             Eq("durability 1", 1, loc.Durability);
             Check("cannot reactivate same turn", !Activate(g, p, loc), Describe(g));
             Round(g);
+            Check("cannot reactivate on my next turn", !Activate(g, p, loc), Describe(g));
+            Round(g);
             Check("activated again", Activate(g, p, loc), Describe(g));
             Eq("herald progress 2", 2, p[HeraldProgress]);
             Check("shrine gone after 2 uses", Loc(p, "CATA_492") == null, Describe(g));
@@ -690,9 +692,9 @@ namespace Audit
             Eq("fire spell last turn: only 3", 3, b2 - EnemyTotalHp(o2));
         }
 
-        // Locations refresh at the start of their owner's next turn (1-turn cooldown).
+        // Every non-final use skips the owner's next turn (upstream #193, as in retail): used on turn N, usable again on N+4.
         [AuditTest]
-        static void CATA_584_UsableAgainNextTurn()
+        static void CATA_584_SkipsOneOwnerTurn()
         {
             var g = NewGame(s => s.PlayerHero = "HERO_01");
             var p = P1(g); var o = P2(g);
@@ -701,17 +703,19 @@ namespace Audit
             var loc = Loc(p, "CATA_584");
             Check("activated", Activate(g, p, loc), Describe(g));
             Round(g);
-            Check("can activate on my next turn", LocationRules.CanActivate(p, loc, null),
+            Check("cannot activate on my next turn", !LocationRules.CanActivate(p, loc, null),
                 $"exhausted={loc.IsExhausted} EXHAUSTED={loc[GameTag.EXHAUSTED]} cooldown={loc[GameTag.LOCATION_ACTION_COOLDOWN]} durability={loc.Durability}");
             Round(g);
             Check("can activate two turns later", LocationRules.CanActivate(p, loc, null), "");
-            // control: Shrine of Twilight (same activation framework) is usable on the next turn
+            // control: Shrine of Twilight (same activation framework) skips the next turn too
             var g3 = NewGame(s => s.PlayerHero = "HERO_07");
             var p3 = P1(g3);
             PlayNew(g3, p3, "CATA_492");
             var sh = Loc(p3, "CATA_492");
             Activate(g3, p3, sh); Round(g3);
-            Check("control: Shrine usable next turn", LocationRules.CanActivate(p3, sh, null), "");
+            Check("control: Shrine not usable next turn", !LocationRules.CanActivate(p3, sh, null), "");
+            Round(g3);
+            Check("control: Shrine usable two turns later", LocationRules.CanActivate(p3, sh, null), "");
         }
 
         // ------------------------------------------------------------------ CATA_585 Torch

@@ -359,7 +359,7 @@ namespace Audit
             if (p.HandZone.Any(c => c.Card.Id == "KAR_205")) PlayNew(g, p, "EX1_308", P2(g).Hero);
             Eq("golem on board", "KAR_205", BoardIds(p).FirstOrDefault());
             var m = p.BoardZone.FirstOrDefault();
-            if (m != null) { Eq("3/3", 3, Atk(m)); Eq("hp", 3, Hp(m)); }
+            if (m != null) { Eq("3/4", 3, Atk(m)); Eq("hp", 4, Hp(m)); }
         }
 
         [AuditTest]
@@ -454,7 +454,7 @@ namespace Audit
             var foe = Board(o, Yeti); var foe2 = Board(o, Wisp);
             EndTurn(g);
             Eq("enemy yeti -1", 4, Hp(foe)); Check("enemy wisp died", foe2.Zone != o.BoardZone);
-            Eq("friendly untouched", 5, Hp(mine)); Eq("self untouched", 5, Hp(d));
+            Eq("friendly untouched", 5, Hp(mine)); Eq("self untouched", 6, Hp(d));
             Eq("enemy hero untouched", 30, Hp(o.Hero));
             ClearHand(o);
             EndTurn(g); // boss end: no trigger

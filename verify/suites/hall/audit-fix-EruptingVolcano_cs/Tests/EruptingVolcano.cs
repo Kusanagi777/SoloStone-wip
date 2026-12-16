@@ -15,8 +15,9 @@ namespace Audit
         static int EnemyTotalHp(Controller o) => o.Hero.Health + o.BoardZone.Sum(m => m.Health);
         static string St(BoardObject l) => $"exhausted={l.IsExhausted} EXHAUSTED={l[GameTag.EXHAUSTED]} cooldown={l[GameTag.LOCATION_ACTION_COOLDOWN]} durability={l.Durability}";
 
+        // Every non-final use skips the owner's next turn (upstream #193, as in retail): used on turn N, usable again on N+4.
         [AuditTest]
-        static void CATA_584_UsableAgainNextTurn()
+        static void CATA_584_SkipsOneOwnerTurn()
         {
             var g = NewGame(s => s.PlayerHero = "HERO_01");
             var p = P1(g); var o = P2(g);
@@ -29,11 +30,15 @@ namespace Audit
             EndTurn(g);
             Check("not usable on the opponent's turn", !LocationRules.CanActivate(p, loc, null), St(loc));
             EndTurn(g);
-            Check("can activate on my next turn", LocationRules.CanActivate(p, loc, null), St(loc));
+            Check("cannot activate on my next turn", !LocationRules.CanActivate(p, loc, null), St(loc));
+            Round(g);
+            Check("can activate two turns later", LocationRules.CanActivate(p, loc, null), St(loc));
             Check("activated again", Activate(g, p, loc), St(loc));
             Eq("durability 3 -> 1", 1, loc.Durability);
             Round(g);
-            Check("third activation next turn", Activate(g, p, loc), Describe(g));
+            Check("second use skips a turn too", !LocationRules.CanActivate(p, loc, null), St(loc));
+            Round(g);
+            Check("third activation two turns later", Activate(g, p, loc), Describe(g));
             Check("location gone at 0 durability", Loc(p, "CATA_584") == null, Describe(g));
             // clone keeps the refresh behaviour
             var g2 = NewGame(s => s.PlayerHero = "HERO_01");
@@ -42,14 +47,18 @@ namespace Audit
             Activate(g2, p2, Loc(p2, "CATA_584"));
             var c2 = Clone(g2); var cp = At(c2, p2);
             Round(c2);
-            Check("clone: usable next turn", LocationRules.CanActivate(cp, Loc(cp, "CATA_584"), null), St(Loc(cp, "CATA_584")));
+            Check("clone: not usable next turn", !LocationRules.CanActivate(cp, Loc(cp, "CATA_584"), null), St(Loc(cp, "CATA_584")));
+            Round(c2);
+            Check("clone: usable two turns later", LocationRules.CanActivate(cp, Loc(cp, "CATA_584"), null), St(Loc(cp, "CATA_584")));
             // control: Shrine of Twilight
             var g3 = NewGame(s => s.PlayerHero = "HERO_07");
             var p3 = P1(g3);
             PlayNew(g3, p3, "CATA_492");
             var sh = Loc(p3, "CATA_492");
             Activate(g3, p3, sh); Round(g3);
-            Check("control: Shrine usable next turn", LocationRules.CanActivate(p3, sh, null), "");
+            Check("control: Shrine not usable next turn", !LocationRules.CanActivate(p3, sh, null), St(sh));
+            Round(g3);
+            Check("control: Shrine usable two turns later", LocationRules.CanActivate(p3, sh, null), St(sh));
         }
 
         [AuditTest]

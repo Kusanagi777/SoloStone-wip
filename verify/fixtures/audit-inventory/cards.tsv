@@ -775,7 +775,7 @@ UNG_917t1	Dinomancy	HERO_POWER	HUNTER	2	0	0	True		UNG_917	scriptcard		class-HUNT
 UNG_923	Iron Hide	SPELL	WARRIOR	1	0	0	True	starter:warrior_plated				class-WARRIOR	Gain 5 Armor.
 UNG_938	Hot Spring Guardian	MINION	SHAMAN	3	2	4	True	bundle:bundle_shaman_battlecry;starter:shaman_kindred				class-SHAMAN	<b>Taunt</b>\n<b>Battlecry:</b> Restore #3_Health.
 UNG_950	Vinecleaver	WEAPON	PALADIN	7	4	0	True	bundle:bundle_paladin_weapons				class-PALADIN	[x]After your hero attacks,\nsummon two 1/1 Silver\nHand Recruits.
-UNG_953	Primalfin Champion	MINION	PALADIN	2	1	2	True	bundle:bundle_paladin_deathrattle				class-PALADIN	[x]<b>Deathrattle:</b> Return any\nspells you cast on this\nminion to your hand.
+UNG_953	Primalfin Champion	MINION	PALADIN	2	1	3	True	bundle:bundle_paladin_deathrattle				class-PALADIN	[x]<b>Deathrattle:</b> Return any\nspells you cast on this\nminion to your hand.
 UNG_960	Lost in the Jungle	SPELL	PALADIN	1	0	0	True	starter:paladin_lantern				class-PALADIN	Summon two 1/1 Silver Hand Recruits.
 UNG_999t10	Shrouding Mist	SPELL	NEUTRAL	0	0	0	True		UNG_109	entourage;script		class-DRUID-1	<b>Stealth</b> until your next turn.
 UNG_999t10e	Shrouding Mist	ENCHANTMENT	NEUTRAL	0	0	0	True		UNG_999t10	scriptcard		class-DRUID-1	Stealthed until your next turn.

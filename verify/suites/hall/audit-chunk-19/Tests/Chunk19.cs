@@ -577,16 +577,18 @@ namespace Audit
             Eq("durability 2", 2, loc.Durability);
             Check("cooldown: cannot reuse this turn", !ActivateLoc(g, p, loc));
             Round(g); ClearHand(p);
-            // Locations refresh at the start of your next turn; nothing in the text lengthens Amirdrassil's cooldown.
-            Check("usable again on your next turn", LocationRules.CanActivate(p, loc, null),
+            // Every non-final use skips the owner's next turn (upstream #193, as in retail): used on turn N, usable again on N+4.
+            Check("not usable on your next turn", !LocationRules.CanActivate(p, loc, null),
                 $"turn {g.Turn}: EXHAUSTED {loc[GameTag.EXHAUSTED]} LOCATION_ACTION_COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]}");
-            if (!LocationRules.CanActivate(p, loc, null)) { Note("waiting one more round to check the improved numbers"); Round(g); ClearHand(p); }
+            Round(g); ClearHand(p);
+            Check("usable again two turns later", LocationRules.CanActivate(p, loc, null),
+                $"turn {g.Turn}: EXHAUSTED {loc[GameTag.EXHAUSTED]} LOCATION_ACTION_COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]}");
             Mana(p, 10); p.UsedMana = 10; armor = Armor(p); var before2 = p.BoardZone.Select(m => m.Id).ToList();
             Check("activate 2", ActivateLoc(g, p, loc));
             var m2 = NewMinion(p, before2);
             Check("summoned a 2-cost minion", m2 != null && m2.Card.Cost == 2, m2?.Card.Id + " " + m2?.Card.Cost);
             Eq("armor 2", armor + 2, Armor(p)); Eq("drew 2", 2, p.HandZone.Count); Eq("refresh 2", 2, p.RemainingMana);
-            Round(g); if (!LocationRules.CanActivate(p, loc, null)) Round(g);
+            Round(g); Check("use 2: not usable on your next turn", !LocationRules.CanActivate(p, loc, null)); Round(g);
             ClearHand(p); Mana(p, 10); p.UsedMana = 10; var before3 = p.BoardZone.Select(m => m.Id).ToList(); Note("before 3: dur " + loc.Durability + " " + Describe(g));
             Check("activate 3", ActivateLoc(g, p, loc));
             var m3 = NewMinion(p, before3); Note("after 3: " + Describe(g));
@@ -596,24 +598,31 @@ namespace Audit
         }
 
         [AuditTest]
-        static void TIME_211t2_ReusableNextTurnVsControl()
+        static void TIME_211t2_SkipsOneOwnerTurnLikeControl()
         {
-            // Zin-Azshari/Amirdrassil set LOCATION_ACTION_COOLDOWN on top of EXHAUSTED; RefreshAtTurnStart clears one per turn.
+            // Every non-final use skips the owner's next turn (upstream #193, as in retail): used on turn N, usable again on N+4.
+            // LocationRules.Complete sets LOCATION_ACTION_COOLDOWN on top of EXHAUSTED; RefreshAtTurnStart clears one per turn.
             var g = NewGame(s => s.PlayerHero = "HERO_06"); var p = P1(g);
             var y = Board(p, Yeti);
             PlayNew(g, p, "TIME_211t2");
             var zin = Loc(p, "TIME_211t2");
             ActivateLoc(g, p, zin, y);
             Round(g);
-            Check("TIME_211t2 usable on your next turn", LocationRules.CanActivate(p, zin, y),
+            Check("TIME_211t2 not usable on your next turn", !LocationRules.CanActivate(p, zin, y),
                 $"EXHAUSTED {zin[GameTag.EXHAUSTED]} COOLDOWN {zin[GameTag.LOCATION_ACTION_COOLDOWN]}");
-            // control: a location whose script does not set LOCATION_ACTION_COOLDOWN
+            Round(g);
+            Check("TIME_211t2 usable two turns later", LocationRules.CanActivate(p, zin, y),
+                $"EXHAUSTED {zin[GameTag.EXHAUSTED]} COOLDOWN {zin[GameTag.LOCATION_ACTION_COOLDOWN]}");
+            // control: an unrelated location follows the same rule
             var g2 = NewGame(s => s.PlayerHero = "HERO_02"); var p2 = P1(g2);
             PlayNew(g2, p2, "JAIL_987");
             var wing = Loc(p2, "JAIL_987");
             ActivateLoc(g2, p2, wing);
             Round(g2);
-            Check("control JAIL_987 usable on next turn", LocationRules.CanActivate(p2, wing, null),
+            Check("control JAIL_987 not usable on next turn", !LocationRules.CanActivate(p2, wing, null),
+                $"EXHAUSTED {wing[GameTag.EXHAUSTED]} COOLDOWN {wing[GameTag.LOCATION_ACTION_COOLDOWN]}");
+            Round(g2);
+            Check("control JAIL_987 usable two turns later", LocationRules.CanActivate(p2, wing, null),
                 $"EXHAUSTED {wing[GameTag.EXHAUSTED]} COOLDOWN {wing[GameTag.LOCATION_ACTION_COOLDOWN]}");
         }
 
@@ -675,7 +684,10 @@ namespace Audit
                 int spells = p.NumSpellsPlayedThisGame;
                 int grave = p.GraveyardZone.Count;
                 bool ok = true;
-                try { Play(g, t); } catch (Exception ex) { ok = false; Check($"[{seed}] threw", false, ex.Message); }
+                // The Treant asks for a target when its taught spell takes one and a legal one exists (upstream 0.4.0).
+                var legal = LegalTargets(t); var target = legal.FirstOrDefault(x => x.Controller != p) ?? legal.FirstOrDefault();
+                if (target != null) Note($"[{seed}] target {target.Card.Id}");
+                try { Play(g, t, target); } catch (Exception ex) { ok = false; Check($"[{seed}] threw", false, ex.Message); }
                 Check($"[{seed}] treant on board", BoardIds(p).Contains("MEND_046t"), Describe(g));
                 Note($"[{seed}] {spell.Id} {spell.Name}: spellsPlayed {spells}->{p.NumSpellsPlayedThisGame} grave {grave}->{p.GraveyardZone.Count} {Describe(g)}");
                 Check($"[{seed}] spell cast", p.GraveyardZone.Skip(grave).Any(x => x.Card.Id == spell.Id) || p.NumSpellsPlayedThisGame > spells || p.Choice != null, spell.Id);
@@ -718,14 +730,17 @@ namespace Audit
         }
 
         [AuditTest]
-        static void TIME_211t1_ReusableNextTurn()
+        static void TIME_211t1_SkipsOneOwnerTurn()
         {
             var g = NewGame(s => s.PlayerHero = "HERO_06"); var p = P1(g);
             PlayNew(g, p, "TIME_211t1");
             var loc = Loc(p, "TIME_211t1");
             ActivateLoc(g, p, loc);
             Round(g); ClearHand(p);
-            Check("Well usable again on your next turn", LocationRules.CanActivate(p, loc, null),
+            Check("Well not usable on your next turn", !LocationRules.CanActivate(p, loc, null),
+                $"turn {g.Turn}: EXHAUSTED {loc[GameTag.EXHAUSTED]} COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]}");
+            Round(g); ClearHand(p);
+            Check("Well usable again two turns later", LocationRules.CanActivate(p, loc, null),
                 $"turn {g.Turn}: EXHAUSTED {loc[GameTag.EXHAUSTED]} COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]}");
         }
 

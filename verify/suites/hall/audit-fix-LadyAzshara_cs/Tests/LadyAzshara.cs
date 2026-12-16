@@ -1,4 +1,4 @@
-// Regression tests for TIME_211 Lady Azshara locations: one-turn readiness (no extra cooldown), effects intact.
+// Regression tests for TIME_211 Lady Azshara locations: a non-final use skips your next turn (upstream #193), effects intact.
 using System.Linq;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Enums;
@@ -32,15 +32,17 @@ namespace Audit
             Eq(id + " Temporary spells discarded at end of turn", 0, p.HandZone.Count);
             Check(id + " not usable on enemy turn", !LocationRules.CanActivate(P2(g), loc, null), Tags(g, loc));
             EndTurn(g); ClearHand(p);
-            Check(id + " usable again on your next turn", LocationRules.CanActivate(p, loc, null), Tags(g, loc));
+            Check(id + " not usable on your next turn", !LocationRules.CanActivate(p, loc, null), Tags(g, loc));
+            Round(g); ClearHand(p);
+            Check(id + " usable again two turns later", LocationRules.CanActivate(p, loc, null), Tags(g, loc));
             var clone = Clone(g);
             Check(id + " readiness survives clone", LocationRules.CanActivate(At(clone, p), At(clone, loc) as BoardObject, null));
             Check(id + " second activation", ActivateLoc(g, p, loc), Tags(g, loc));
             Eq(id + " second fill", 10, p.HandZone.Count);
         }
 
-        [AuditTest] static void TIME_211t1_ReusableNextTurn() => WellCase("TIME_211t1");
-        [AuditTest] static void TIME_211t1t_ReusableNextTurn() => WellCase("TIME_211t1t");
+        [AuditTest] static void TIME_211t1_SkipsOneOwnerTurn() => WellCase("TIME_211t1");
+        [AuditTest] static void TIME_211t1t_SkipsOneOwnerTurn() => WellCase("TIME_211t1t");
 
         static void CityCase(string id)
         {
@@ -58,12 +60,14 @@ namespace Audit
             }
             Check(id + " not reusable same turn", !LocationRules.CanActivate(p, loc, y), Tags(g, loc));
             Round(g);
-            Check(id + " usable again on your next turn", LocationRules.CanActivate(p, loc, y), Tags(g, loc));
+            Check(id + " not usable on your next turn", !LocationRules.CanActivate(p, loc, y), Tags(g, loc));
+            Round(g);
+            Check(id + " usable again two turns later", LocationRules.CanActivate(p, loc, y), Tags(g, loc));
             Check(id + " second activation", ActivateLoc(g, p, loc, y), Tags(g, loc));
             Eq(id + " second copy", 3, p.BoardZone.Count(m => m.Card.Id == Yeti));
         }
 
-        [AuditTest] static void TIME_211t2_ReusableNextTurn() => CityCase("TIME_211t2");
-        [AuditTest] static void TIME_211t2t_ReusableNextTurn() => CityCase("TIME_211t2t");
+        [AuditTest] static void TIME_211t2_SkipsOneOwnerTurn() => CityCase("TIME_211t2");
+        [AuditTest] static void TIME_211t2t_SkipsOneOwnerTurn() => CityCase("TIME_211t2t");
     }
 }

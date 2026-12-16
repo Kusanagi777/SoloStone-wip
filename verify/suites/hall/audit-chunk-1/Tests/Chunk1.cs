@@ -38,7 +38,7 @@ namespace Audit
         [AuditTest] static void LOOT_258_Vanilla() => Vanilla("LOOT_258", 1, 1, 3);
         [AuditTest] static void AT_092_Vanilla() => Vanilla("AT_092", 3, 5, 2);
         [AuditTest] static void BOT_309_Vanilla() => Vanilla("BOT_309", 2, 1, 5);
-        [AuditTest] static void CFM_665_Vanilla() => Vanilla("CFM_665", 4, 6, 3);
+        [AuditTest] static void CFM_665_Vanilla() => Vanilla("CFM_665", 4, 6, 5);
         [AuditTest] static void CS2_118_Vanilla() => Vanilla("CS2_118", 3, 5, 1);
         [AuditTest] static void CS2_119_Vanilla() => Vanilla("CS2_119", 4, 2, 7);
         [AuditTest] static void CS2_120_Vanilla() => Vanilla("CS2_120", 2, 2, 3);
@@ -191,7 +191,7 @@ namespace Audit
             var g = NewGame(); var p = P1(g); var o = P2(g);
             var yeti = Hand(p, Yeti); var bolt = Hand(p, "CS2_029"); var oy = Hand(o, Yeti);
             var q = PlayMinion(g, p, "UNG_085");
-            Eq("2/3", "2/3", Atk(q) + "/" + Hp(q));
+            Eq("3/3", "3/3", Atk(q) + "/" + Hp(q));
             Eq("own minion +2", 6, yeti.Cost);
             Eq("own spell unchanged", 4, bolt.Cost);
             Eq("enemy minion unchanged", 4, oy.Cost);
