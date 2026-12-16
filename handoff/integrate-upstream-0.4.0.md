@@ -948,6 +948,10 @@ minimal repro. The diagnoses, reports and reviews are in the fix3 scratchpad (`d
   passed.
 
 **Still to do.**
+- Landed in #13. 2026-12-16 on the default branch: `tests/run.py` all pass (client suites skipped); `final.sh builds
+  runs1 runs2 same`, 0 failed; pairs9 7, enc22-seeds-a, seeds07 19000, shrine07, enc07a, enc07b, enc08 and enc08-seeds
+  0 faults, twice identical. Their `baseline/bp` records, pairs9-7's new record, and the 15 `baseline/runs` logs whose
+  counts moved (randplay included) are re-recorded at the owner's choice. The items below are what is still open.
 - The full verification (`final.sh`, every stage and every bp mode) has not been rerun on the fixed tree.
 - Baselines not re-recorded: pairs9-7 (it has no record), enc22-seeds-a, seeds07-19000 and shrine07 (their wave-6
   records), and c-enc-07 (the record's RESULT 161) and randplay (`regkeys(nonTB)=2677 hash=C5576D0361B55392`,

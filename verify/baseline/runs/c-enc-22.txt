@@ -117,7 +117,7 @@ PASS S7 a family 22 power asked for the run player is refused with its row's rea
 PASS S8 the listed cards replaced are only cards the engine does not script (or Hunter's Pack and Desperate Measures, which generate Secrets), each with its named replacement  (ULD_137>EX1_025:unscripted,ULD_190>CS2_042:unscripted,ULD_198>CS2_179:unscripted,ULD_289>EX1_506:unscripted | GVG_065>CS2_125:unscripted,ULD_229>EX1_134:unscripted | ULD_160>DAL_614:unscripted,ULD_162>BRM_006:unscripted,ULD_189>CS1_069:unscripted,ULD_271>CS2_121:unscripted)
 PASS S9 the decks keep the cards the powers need: Armadillobot's Mechs, the Wasp's Beasts, Vessina's Tunnel Troggs, Rajh's and Isiset's spells  (mechs 15 beasts 18)
 PASS S10 the tier pools: two rows in enc-t1, three in enc-t2, four in enc-t3, nine in enc-t4
-PASS S11 the validator refuses a row whose power is not scripted (the Heroic Ogre-Sized Thief ULDA_BOSS_65px)  (ULDA_BOSS_65px: not scripted (boss ulda_65_thrud))
+PASS S11 the validator refuses a row whose power is not scripted (the Puzzle Lab's BOTA_BOSS_20p4 Death Ray, which no script defines; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)  (BOTA_BOSS_20p4: not scripted (boss ulda_65_thrud))
 PASS S12 the Mirage tag is a private encounter tag (never sent to the client)
 SearchTelemetry swallowed leaf exceptions 0
 RESULT 121 passed, 0 failed

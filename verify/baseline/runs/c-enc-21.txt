@@ -89,14 +89,14 @@ PASS S3 ulda_55_murlocs: a Tombs row of tier 1 (wiki level 2, chapter 2) whose p
 PASS S3 ulda_56_frog: a Tombs row of tier 1 (wiki level 2, chapter 1) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags passive health 30 tier 1 pools enc-t1)
 PASS S3 ulda_57_winged_guardian: a Tombs row of tier 2 (wiki level 4, chapter 1) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags  health 30 tier 2 pools enc-t2)
 PASS S3 ulda_59_dire_bat: a Tombs row of tier 2 (wiki level 4, chapter 3) whose plan is the row's (hero, power, a 30-card extended deck, the act curve's Health, not the printed 10)  (extended flags  health 30 tier 2 pools enc-t2)
-PASS S4 every power and enchantment of the family is scripted by family 21 and keeps the client's text (18 powers, 6 enchantments); Jythiros's power and the dummy are not scripted  ( | )
+PASS S4 every power and enchantment of the family is scripted by family 21 and keeps the client's text (18 powers, 6 enchantments, and the seven Heroic Tombs px powers 41px, 42px, 43px, 49px, 53px, 57px and 59px); Jythiros's power is scripted for the retail Tombs only (owner 2026-12-07 Q14; the combined mode still rejects him, S7), the dummy is not  ( | )
 PASS S5 the five passive powers are the registry's passive ones (never an option), the thirteen others clickable, the two rule-cast ones among them (D-4); each power's Cost is the client's
 PASS S6 each power has its own admission row of its family: a boss's only, never the run player's, never generated
 PASS S7 Jythiros of Questions is rejected: no row uses his hero, his power is admitted for no side with its lift, and the encounters file records the rejection
 PASS S8 the listed cards replaced are only cards the engine does not script (or Secret generators, or Gral, the Shark, whose deck pull no boss row admits), each with its named replacement  (ULD_160>DAL_614:unscripted,ULD_162>BRM_006:unscripted,ULD_163>CS2_065:unscripted | ULD_163>OG_241:unscripted,ULD_184>EX1_029:unscripted,ULD_703>FP1_007:unscripted)
 PASS S9 the decks keep the wiki's signature cards: Wildtooth's four Bearsharks, Baz'hial's two Shadows of Death and Ancient Shades, Kasmut's Reborn minions, the Jar's Desert Obelisks as five Nerubian Eggs  (bearshark 4 shade 2)
 PASS S10 the tier pools: three rows in enc-t1, eight in enc-t2, three in enc-t3, three in enc-t4
-PASS S11 the validator refuses a row whose power is not scripted (the Heroic Food Chain ULDA_BOSS_59px)  (ULDA_BOSS_59px: not scripted (boss ulda_59_dire_bat))
+PASS S11 the validator refuses a row whose power is not scripted (the Puzzle Lab's BOTA_BOSS_20p4 Death Ray, which no script defines; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)  (BOTA_BOSS_20p4: not scripted (boss ulda_59_dire_bat))
 PASS S12 the validator refuses Baz'hial's row without its form (flag forms and the forms go together)  (boss ulda_52_bazhial: flag forms and the forms must go together)
 SearchTelemetry swallowed leaf exceptions 0
 RESULT 100 passed, 0 failed

@@ -37,7 +37,7 @@ PASS RT2.7 every card of every list is implemented and admitted for a boss or li
 PASS RT2.8 the lifts are the 29 teammates, TRLA_148, ICC_851, TRL_409 and BOT_402, boss scope, owner 2026-12-04; none unused (each in a list and refused without it)  (unused )
 PASS RT2.9 E2: AT_067, TRL_532, TRL_345, EX1_154 and EX1_160 are implemented engine cards
 PASS RT2.10 Validate returns no error
-PASS RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's
+PASS RT2.11 encounters-v1.json, buckets.json, loot-v1.json and gil-v1.json are byte-identical to the branch base's (encounters-v1.json: but for Tierra's Dark Iron Bouncer)
 PASS RT3.1 rounds 1-2 (seeds 1-200): 10 and 13 cards (Hooktusk 15), all from the low pool
 PASS RT3.2 rounds 1-2: no non-Legendary over 2 copies, no Legendary over 1
 PASS RT3.3 round 3: 17 cards (Voone, Zul'jin 16) from the med list, no challenge-5-only card, none over its listed count
