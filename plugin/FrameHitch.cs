@@ -66,6 +66,31 @@ internal static class FrameHitch
             catch { failed++; }
         }
         Log?.LogInfo("FRAME_PATCH timing on " + ok + " patched methods (" + failed + " skipped)");
+        // And the client's own per-frame entry points: every MonoBehaviour Update / LateUpdate / FixedUpdate / OnGUI in the game's
+        // assembly, and the network and Battle.net pumps (Update / Process* on Network and BattleNet types).
+        int client = 0;
+        foreach (var asm in new[] { typeof(SceneMgr).Assembly, typeof(Blizzard.GameService.SDK.Client.Integration.BattleNet).Assembly }.Distinct())
+        {
+            Type[] types;
+            try { types = asm.GetTypes(); } catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); }
+            foreach (var type in types)
+            {
+                if (type.ContainsGenericParameters) continue;
+                bool behaviour = typeof(MonoBehaviour).IsAssignableFrom(type);
+                bool pump = type.Name.Contains("Network") || type.Name.Contains("BattleNet") || type.Name.Contains("Bgs") || type.Name.Contains("BGS");
+                if (!behaviour && !pump) continue;
+                MethodInfo[] methods;
+                try { methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly); } catch { continue; }
+                foreach (var m in methods)
+                {
+                    bool frame = behaviour && (m.Name == "Update" || m.Name == "LateUpdate" || m.Name == "FixedUpdate" || m.Name == "OnGUI") && m.GetParameters().Length == 0;
+                    bool net = pump && (m.Name == "Update" || m.Name.StartsWith("Process", StringComparison.Ordinal) || m.Name.StartsWith("Poll", StringComparison.Ordinal)) && m.GetParameters().Length == 0;
+                    if (!(frame || net) || m.IsAbstract || m.ContainsGenericParameters || m.GetMethodBody() == null) continue;
+                    try { harmony.Patch(m, prefix: prefix, postfix: postfix); client++; } catch { }
+                }
+            }
+        }
+        Log?.LogInfo("FRAME_PATCH timing on " + client + " client per-frame methods");
     }
     private static void Before(out long __state) => __state = Stopwatch.GetTimestamp();
     private static void After(long __state, MethodBase __originalMethod)
