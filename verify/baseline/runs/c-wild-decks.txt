@@ -243,45 +243,45 @@ PASS Q1 Open the Waygate is in the run player's opening hand  (UNG_028,EX1_559,K
 PASS Q2 the Quest is cast and stays in play
 INFO Q quest after 6 generated spells: progress 6/6, quest in GRAVEYARD
 PASS Q3 six generated spells complete it: Time Warp in hand
-INFO game wild_druid_jade seed 9800 boss ulda_15_herring result player turns 13
+INFO game wild_druid_jade seed 9800 boss dala_03_akazamzarak result player turns 13
 PASS G1 wild_druid_jade game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_druid_jade seed 9801 boss ulda_26_thudd result player turns 11
 PASS G1 wild_druid_jade game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_druid_token seed 9810 boss gila_21_rottooth result player turns 7
 PASS G1 wild_druid_token game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_druid_token seed 9811 boss loot_09_frostfur result player turns 11
+INFO game wild_druid_token seed 9811 boss ulda_13_scalesnout result player turns 13
 PASS G1 wild_druid_token game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_druid_malygos seed 9820 boss loot_09_frostfur result boss turns 14
+INFO game wild_druid_malygos seed 9820 boss gila_21_rottooth result boss turns 12
 PASS G1 wild_druid_malygos game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_druid_malygos seed 9821 boss ulda_56_frog result boss turns 16
+INFO game wild_druid_malygos seed 9821 boss gila_44_sezavo result boss turns 16
 PASS G1 wild_druid_malygos game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_hunter_face seed 9830 boss ulda_56_frog result player turns 9
+INFO game wild_hunter_face seed 9830 boss tunnel_rat result player turns 7
 PASS G1 wild_hunter_face game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_hunter_face seed 9831 boss trl_202_hooktusk result player turns 7
+INFO game wild_hunter_face seed 9831 boss ulda_23_skarik result player turns 9
 PASS G1 wild_hunter_face game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_hunter_midrange seed 9840 boss ulda_55_murlocs result player turns 9
 PASS G1 wild_hunter_midrange game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_hunter_midrange seed 9841 boss gila_21_rottooth result player turns 9
 PASS G1 wild_hunter_midrange game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_hunter_reno seed 9850 boss ulda_55_murlocs result player turns 9
+INFO game wild_hunter_reno seed 9850 boss dala_03_akazamzarak result player turns 9
 PASS G1 wild_hunter_reno game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_hunter_reno seed 9851 boss ulda_25_zenda result player turns 7
-PASS G1 wild_hunter_reno game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_mage_secret seed 9860 boss dala_19_linzi result player turns 7
+INFO game wild_hunter_reno seed 9851 boss gila_65_gobbles result boss turns 10
+PASS G1 wild_hunter_reno game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_mage_secret seed 9860 boss ulda_32_edra result player turns 13
 PASS G1 wild_mage_secret game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_mage_secret seed 9861 boss gila_38_cozzlewurt result player turns 11
+INFO game wild_mage_secret seed 9861 boss dala_66_marei result player turns 11
 PASS G1 wild_mage_secret game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_mage_reno seed 9870 boss ulda_26_thudd result player turns 19
 PASS G1 wild_mage_reno game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_mage_reno seed 9871 boss gila_65_gobbles result player turns 7
+INFO game wild_mage_reno seed 9871 boss ulda_15_herring result player turns 17
 PASS G1 wild_mage_reno game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_mage_quest seed 9880 boss loot_11_mogark result player turns 15
 PASS G1 wild_mage_quest game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_mage_quest seed 9881 boss ulda_15_herring result player turns 5
+INFO game wild_mage_quest seed 9881 boss gila_44_sezavo result player turns 5
 PASS G1 wild_mage_quest game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_paladin_murloc seed 9890 boss ulda_15_herring result player turns 11
 PASS G1 wild_paladin_murloc game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_paladin_murloc seed 9891 boss ulda_26_thudd result player turns 15
+INFO game wild_paladin_murloc seed 9891 boss loot_35_brandlemar result player turns 13
 PASS G1 wild_paladin_murloc game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_paladin_secret seed 9900 boss dala_16_wendy result player turns 7
 PASS G1 wild_paladin_secret game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
@@ -289,93 +289,93 @@ INFO game wild_paladin_secret seed 9901 boss loot_44_wee_whelp result player tur
 PASS G1 wild_paladin_secret game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_paladin_control seed 9910 boss lantern_thief result player turns 17
 PASS G1 wild_paladin_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_paladin_control seed 9911 boss dala_66_marei result player turns 11
+INFO game wild_paladin_control seed 9911 boss gila_21_rottooth result player turns 13
 PASS G1 wild_paladin_control game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_priest_combo seed 9920 boss mire_brute result player turns 9
 PASS G1 wild_priest_combo game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_priest_combo seed 9921 boss loot_45_bink result player turns 7
+INFO game wild_priest_combo seed 9921 boss dala_03_akazamzarak result player turns 7
 PASS G1 wild_priest_combo game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_priest_control seed 9930 boss ulda_68_wasp result player turns 11
 PASS G1 wild_priest_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_priest_control seed 9931 boss ulda_41_alda result boss turns 19
-PASS G1 wild_priest_control game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_priest_big seed 9940 boss ulda_68_wasp result boss turns 12
+INFO game wild_priest_control seed 9931 boss loot_35_brandlemar result player turns 7
+PASS G1 wild_priest_control game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_priest_big seed 9940 boss dala_16_wendy result boss turns 22
 PASS G1 wild_priest_big game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_priest_big seed 9941 boss mire_brute result boss turns 19
-PASS G1 wild_priest_big game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_rogue_pirate seed 9950 boss dala_19_linzi result player turns 7
+INFO game wild_priest_big seed 9941 boss dala_32_kizi result player turns 19
+PASS G1 wild_priest_big game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_rogue_pirate seed 9950 boss ulda_77_gorebite result player turns 11
 PASS G1 wild_rogue_pirate game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_rogue_pirate seed 9951 boss dala_32_kizi result player turns 7
+INFO game wild_rogue_pirate seed 9951 boss gila_21_rottooth result player turns 7
 PASS G1 wild_rogue_pirate game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_rogue_miracle seed 9960 boss tunnel_rat result boss turns 16
 PASS G1 wild_rogue_miracle game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_rogue_miracle seed 9961 boss lantern_thief result boss turns 17
-PASS G1 wild_rogue_miracle game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_rogue_deathrattle seed 9970 boss ulda_34_dovo result player turns 9
+INFO game wild_rogue_miracle seed 9961 boss dala_19_linzi result player turns 11
+PASS G1 wild_rogue_miracle game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_rogue_deathrattle seed 9970 boss gila_44_sezavo result player turns 13
 PASS G1 wild_rogue_deathrattle game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_rogue_deathrattle seed 9971 boss loot_09_frostfur result player turns 3
-PASS G1 wild_rogue_deathrattle game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_shaman_totem seed 9980 boss gila_38_cozzlewurt result player turns 9
+INFO game wild_rogue_deathrattle seed 9971 boss cellar_matron result boss turns 8
+PASS G1 wild_rogue_deathrattle game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_shaman_totem seed 9980 boss loot_10_graves result player turns 12
 PASS G1 wild_shaman_totem game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_shaman_totem seed 9981 boss trl_202_hooktusk result boss turns 10
-PASS G1 wild_shaman_totem game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_shaman_evolve seed 9990 boss loot_05_hamm result boss turns 12
-PASS G1 wild_shaman_evolve game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_shaman_evolve seed 9991 boss ulda_68_wasp result player turns 13
+INFO game wild_shaman_totem seed 9981 boss loot_09_frostfur result player turns 11
+PASS G1 wild_shaman_totem game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_shaman_evolve seed 9990 boss mire_brute result player turns 9
+PASS G1 wild_shaman_evolve game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_shaman_evolve seed 9991 boss hedge_witch result player turns 9
 PASS G1 wild_shaman_evolve game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_shaman_control seed 10000 boss gila_38_cozzlewurt result player turns 13
-PASS G1 wild_shaman_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_shaman_control seed 10001 boss gila_21_rottooth result boss turns 21
+INFO game wild_shaman_control seed 10000 boss ulda_41_alda result boss turns 16
+PASS G1 wild_shaman_control game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game wild_shaman_control seed 10001 boss loot_09_frostfur result boss turns 19
 PASS G1 wild_shaman_control game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 INFO game wild_warlock_zoo seed 10010 boss ulda_77_gorebite result player turns 11
 PASS G1 wild_warlock_zoo game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warlock_zoo seed 10011 boss loot_11_mogark result player turns 7
+INFO game wild_warlock_zoo seed 10011 boss cellar_matron result player turns 7
 PASS G1 wild_warlock_zoo game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warlock_cube seed 10020 boss lantern_thief result player turns 11
+INFO game wild_warlock_cube seed 10020 boss dala_19_linzi result player turns 9
 PASS G1 wild_warlock_cube game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warlock_cube seed 10021 boss loot_11_mogark result player turns 9
+INFO game wild_warlock_cube seed 10021 boss lantern_thief result player turns 9
 PASS G1 wild_warlock_cube game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warlock_handlock seed 10030 boss gila_44_sezavo result boss turns 14
+INFO game wild_warlock_handlock seed 10030 boss ulda_23_skarik result boss turns 10
 PASS G1 wild_warlock_handlock game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_warlock_handlock seed 10031 boss trl_201_zentimo result boss turns 14
+INFO game wild_warlock_handlock seed 10031 boss ulda_68_wasp result boss turns 14
 PASS G1 wild_warlock_handlock game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_warrior_pirate seed 10040 boss loot_40_seriona result player turns 7
+INFO game wild_warrior_pirate seed 10040 boss ulda_34_dovo result player turns 9
 PASS G1 wild_warrior_pirate game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warrior_pirate seed 10041 boss loot_40_seriona result player turns 5
+INFO game wild_warrior_pirate seed 10041 boss ulda_25_zenda result player turns 5
 PASS G1 wild_warrior_pirate game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warrior_patron seed 10050 boss cellar_matron result boss turns 20
-PASS G1 wild_warrior_patron game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_warrior_patron seed 10051 boss ulda_32_edra result boss turns 19
+INFO game wild_warrior_patron seed 10050 boss gila_38_cozzlewurt result player turns 13
+PASS G1 wild_warrior_patron game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_warrior_patron seed 10051 boss gila_20_mangy_wolf result boss turns 12
 PASS G1 wild_warrior_patron game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_warrior_control seed 10060 boss gila_65_gobbles result player turns 9
+INFO game wild_warrior_control seed 10060 boss dala_01_chomper result player turns 9
 PASS G1 wild_warrior_control game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_warrior_control seed 10061 boss ulda_34_dovo result boss turns 17
+INFO game wild_warrior_control seed 10061 boss dala_32_kizi result boss turns 12
 PASS G1 wild_warrior_control game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_deathknight_blood seed 10070 boss ulda_56_frog result player turns 7
+INFO game wild_deathknight_blood seed 10070 boss loot_45_bink result player turns 12
 PASS G1 wild_deathknight_blood game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_deathknight_blood seed 10071 boss dala_01_chomper result boss turns 16
-PASS G1 wild_deathknight_blood game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_deathknight_unholy seed 10080 boss gila_65_gobbles result player turns 12
+INFO game wild_deathknight_blood seed 10071 boss ulda_26_thudd result player turns 15
+PASS G1 wild_deathknight_blood game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_deathknight_unholy seed 10080 boss loot_12_candlebeard result player turns 11
 PASS G1 wild_deathknight_unholy game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_deathknight_unholy seed 10081 boss mire_brute result player turns 7
 PASS G1 wild_deathknight_unholy game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_deathknight_frost seed 10090 boss loot_45_bink result player turns 5
+INFO game wild_deathknight_frost seed 10090 boss trl_202_hooktusk result player turns 9
 PASS G1 wild_deathknight_frost game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_deathknight_frost seed 10091 boss ulda_23_skarik result boss turns 14
-PASS G1 wild_deathknight_frost game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_demonhunter_aggro seed 10100 boss mire_brute result player turns 9
+INFO game wild_deathknight_frost seed 10091 boss bog_croaker result player turns 9
+PASS G1 wild_deathknight_frost game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_demonhunter_aggro seed 10100 boss dala_32_kizi result player turns 7
 PASS G1 wild_demonhunter_aggro game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game wild_demonhunter_aggro seed 10101 boss ulda_41_alda result boss turns 10
 PASS G1 wild_demonhunter_aggro game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO game wild_demonhunter_highlander seed 10110 boss dala_16_wendy result player turns 11
+INFO game wild_demonhunter_highlander seed 10110 boss loot_44_wee_whelp result player turns 9
 PASS G1 wild_demonhunter_highlander game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_demonhunter_highlander seed 10111 boss ulda_55_murlocs result player turns 3
+INFO game wild_demonhunter_highlander seed 10111 boss loot_35_brandlemar result player turns 11
 PASS G1 wild_demonhunter_highlander game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game wild_demonhunter_big seed 10120 boss dala_66_marei result player turns 3
-PASS G1 wild_demonhunter_big game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
+INFO game wild_demonhunter_big seed 10120 boss ulda_25_zenda result boss turns 15
+PASS G1 wild_demonhunter_big game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 INFO game wild_demonhunter_big seed 10121 boss ulda_31_drasar result boss turns 15
 PASS G1 wild_demonhunter_big game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO games 66 boss=19 player=47
+INFO games 66 boss=15 player=51
 PASS G2 66 games, 0 faults, 0 fallbacks  (games 66 faults 0 fallbacks 0)
 PASS G3 0 swallowed leaf exceptions  (0)
 SUMMARY c-wild-decks: 212 passed, 0 failed

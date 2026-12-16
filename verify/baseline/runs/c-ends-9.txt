@@ -13,7 +13,7 @@ PASS E3 the last node alone refuses it: acts-v4h without its finale ends on floo
 PASS E4 refused at deckMin (10 cards, the card one of them), without the card, and on a released schedule (acts-v3h)
 PASS E5 at deckMin the drawn Hearthstone is playable (36393: no requirement); its cast does nothing: no escape, the card not used up, the game goes on  (in hand True playable True cast True)
 PASS E6 at deckMin + 1 it is playable; its cast ends the game as the run player's win, marked (tag 32638), Hearthstone consumed, the boss alive at its Health  (remaining 10 of 10 turns 1)
-PASS E7 the run records the escape: a Win marked Escaped, no kill credit, no draft, the escape tavern on the same node, the card gone (deck at deckMin)  (treasure used up: ULDA_111 | escaped: floor 1 (loot_45_bink))
+PASS E7 the run records the escape: a Win marked Escaped, no kill credit, no draft, the escape tavern on the same node, the card gone (deck at deckMin)  (treasure used up: ULDA_111 | escaped: floor 1 (lantern_thief))
 PASS E8 leaving the escape tavern moves on to the next node (the run goes on)  (node 1 -> 2 PreMatch)
 PASS E9 an escaped major: no major credit, no draft, the escape tavern
 PASS E10 an escaped Plague Lord (Xatma, banked 260, Gnomebliterator 10, hit to 230): the escape banks 230, spends the run's lord damage, no kill credit  (carried 50 remaining 230 banked 230 attempts 2 lord damage 0)
@@ -57,7 +57,7 @@ PASS S5 Resume names every unknown id at once  (Dungeon Run save: the run names 
 PASS S6 a starter deck whose row is disabled is named as such  (Dungeon Run save: the run names starter deck mage_rimeward (its row is disabled), unknown to the loaded data; the run is not resumed.)
 PASS S7 Resume lets through a finished run (not checked), a run with no starter deck id (version 1) and a known run, which goes back to pre-match  (- | -)
 PASS V1 the relay: the run hero gains +4 Attack this turn (Heroic Strike), dies, a relay hero enters; the dead hero is set aside with its +4 still queued  (struck True, hero ULDA_Elise, old zone SETASIDE, queued True)
-PASS V2 the run player's fair view queues no one-turn effect on an actor it masked  (0 of 0; old hero in view Spell ULD_265)
+PASS V2 the run player's fair view queues no one-turn effect on an actor it masked  (0 of 0; old hero in view Spell ULD_273)
 PASS V3 the run player's fair state ends the turn after the relay (no exception)
 PASS V4 the real game ends the turn and gives the set-aside hero's +4 back (Attack 0, nothing queued)  ( attack 0)
 PASS V5 Xatma gains +4 Attack this turn and crosses a form threshold: the next form enters, the old form is set aside with its +4 queued  (struck True, hero ULDA_BOSS_37h2, old zone SETASIDE, old 6, queued [6 ADD SabberStoneCore.Enchants.ATK 4], enchantments [CS2_105e>6])

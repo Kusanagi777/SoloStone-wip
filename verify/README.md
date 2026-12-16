@@ -115,7 +115,11 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   failed check: Angelic Presence during a pending Discover). `enc22-seeds-a`, `seeds07 19000` and `pairs9 7` (the three
   crashes fixed on `wip/fix3`, landed in #13) are re-recorded on the fixed tree (2026-12-16), with `shrine07`, `enc07a`,
   `enc07b`, `enc08` and `enc08-seeds`, and the 15 `baseline/runs` logs whose counts moved with the later card work
-  (0 failed in each). sweep25-c is recorded with its FAULT line (identical before the merge). `bp.sh` still
+  (0 failed in each). After #18 (step 9's known misses: the v4 draw, act II bundles) the moved entries are re-recorded
+  too: c-enc-25, c-econ-9, c-rules-9, c-ends-9, c-gen-9, c-longrun-9 and the three c-wild suites (0 failed, run 1 = run 2),
+  c-enc-model's `golden-sequences.txt` (only its 220 default lines), and the retail suites' schedule-v1.json hash
+  (RD2.3, RU2.3). Other pairs9 chunks and p9 bosspilot modes on the stamp-4 schedules are expected to move and are not
+  re-run here. sweep25-c is recorded with its FAULT line (identical before the merge). `bp.sh` still
   labels the comparison "vs wave-6 baseline"; it reads `baseline/bp`, which is now the landing's.
 - `baseline/hall.txt`: re-recorded on 2026-12-16 (Windows; two runs identical) after the owner accepted the 37.0 card rows
   and three upstream rules (the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target) and the
