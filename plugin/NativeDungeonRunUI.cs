@@ -879,10 +879,13 @@ internal static class NativeDungeonRunUI
     // A node or draft action on the active run, committed through the runtime (rolled back on failure).
     private static void NodeAction(Action<DungeonRunState> action)
     {
+        // A tavern action that stays in the tavern (a purchase opened or backed out of) keeps the menu: only leaving the node hands off.
+        var phase = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active?.Phase : null;
         Mutate(() => {
             DungeonRunRuntime.Mutate(save => action(save.Active ?? throw new InvalidOperationException("No run in progress.")));
             view = View.Main; page = 0; keepOffer = null;
         });
+        if (phase == DungeonRunPhase.Tavern && DungeonRunRuntime.Save?.Active?.Phase == DungeonRunPhase.Tavern) return;
         ToPlaymatWhenReady();
     }
 

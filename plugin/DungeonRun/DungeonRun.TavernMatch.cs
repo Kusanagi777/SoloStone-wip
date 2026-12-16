@@ -127,8 +127,10 @@ internal sealed partial class DungeonRun
             }
             if (deckEdits.Count > 0)
             {
-                var applied = DungeonRunDeck.ApplyMatchEdits(this, state, deckEdits);
+                var skipped = new List<string>();
+                var applied = DungeonRunDeck.ApplyTavernEdits(this, state, deckEdits, skipped);
                 if (!applied.Ok) notes.Add("tavern edits refused: " + applied);
+                foreach (string skip in skipped) notes.Add("tavern edit skipped: " + skip);
             }
             if (result.HealthBonus != 0) state.HealthBonus += result.HealthBonus;
             if (result.PowerOverride != null)

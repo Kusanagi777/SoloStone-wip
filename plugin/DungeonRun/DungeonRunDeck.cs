@@ -242,12 +242,6 @@ internal static class DungeonRunDeck
     {
         if (!state.IsActRun) return NotActRun();
         if (edits == null || edits.Count == 0) return DeckEditResult.Success();
-        // A tavern match's marks (RunEdit.OpEnchant, OpOpening) apply after the deck changes: their slot is the plan's deck order,
-        // or the deck size plus the index of an add of the same match (DALA_906 Round of Drinks, ULDA_602 Study Break).
-        var marks = edits.Where(e => e != null && (e.Op == "enchant" || e.Op == "opening")).ToList();
-        if (marks.Count > 0) edits = edits.Where(e => !marks.Contains(e)).ToList();
-        int planCount = state.Cards.Count;
-        var planUids = state.Cards.Select(c => c.Uid).ToList();
         var uids = new List<int>();
         foreach (var edit in edits)
         {
@@ -258,7 +252,6 @@ internal static class DungeonRunDeck
         var before = CloneCards(state);
         int beforeUid = state.NextUid;
         var changed = new List<int>();
-        var addUids = new List<int>();
         for (int i = 0; i < edits.Count; i++)
         {
             var result = edits[i].Op == "remove" ? Remove(run, state, uids[i])
@@ -273,22 +266,46 @@ internal static class DungeonRunDeck
                 return result;
             }
             changed.AddRange(result.Uids);
-            if (edits[i].Op == "add") addUids.Add(result.Uids.FirstOrDefault());
         }
-        foreach (var mark in marks)
+        return DeckEditResult.Success(changed);
+    }
+
+    /// <summary>
+    /// The deck changes a tavern match asked for (DungeonRun.RecordTavernMatch), in the order the cards were played, each by the
+    /// menu tavern's own checked change, so its limits hold (deck size, opening flags, enchantment targets). Unlike
+    /// <see cref="ApplyMatchEdits"/> it is not all or none: the visit's gold is spent, so an edit that no longer fits (an add past
+    /// the deck's size, a mark on a card a later card removed) is skipped and named in <paramref name="skipped"/>. Slots: the plan's
+    /// deck order, or the deck size plus the index of an add of the same match (DALA_906 Round of Drinks, ULDA_602 Study Break).
+    /// Adds waive the class check: they come from the visit's own pools (ULDA_603 Friendly Smith's weapon is any class's).
+    /// </summary>
+    internal static DeckEditResult ApplyTavernEdits(DungeonRun run, DungeonRunState state, IReadOnlyList<RunDeckEdit> edits, List<string> skipped)
+    {
+        if (!state.IsActRun) return NotActRun();
+        var planUids = state.Cards.Select(c => c.Uid).ToList();
+        var addUids = new List<int>();
+        var changed = new List<int>();
+        foreach (var edit in edits ?? new List<RunDeckEdit>())
         {
-            int uid = mark.SlotIndex >= 0 && mark.SlotIndex < planCount ? planUids[mark.SlotIndex]
-                : mark.SlotIndex >= planCount && mark.SlotIndex - planCount < addUids.Count ? addUids[mark.SlotIndex - planCount] : 0;
-            var card = uid == 0 ? null : state.Cards.FirstOrDefault(c => c.Uid == uid);
-            if (card == null || mark.Op == "enchant" && string.IsNullOrEmpty(mark.NewId))
+            if (edit == null) continue;
+            int slot = edit.SlotIndex;
+            int uid = slot >= 0 && slot < planUids.Count ? planUids[slot]
+                : slot >= planUids.Count && slot - planUids.Count < addUids.Count ? addUids[slot - planUids.Count] : 0;
+            DeckEditResult result;
+            switch (edit.Op)
             {
-                state.Cards = before;
-                state.NextUid = beforeUid;
-                Sync(state);
-                return Fail(ErrNoCard, "a match " + mark.Op + " names no card left in the deck (slot " + mark.SlotIndex + ")");
+                case "add": result = TryAdd(run, state, edit.NewId, OriginMatch, classWaived: true); break;
+                case "remove": result = uid == 0 ? Fail(ErrNoCard, "no card at slot " + slot) : Remove(run, state, uid); break;
+                case "replace": result = uid == 0 ? Fail(ErrNoCard, "no card at slot " + slot) : Replace(run, state, uid, edit.NewId, OriginMatch, classWaived: true); break;
+                case "opening": result = uid == 0 ? Fail(ErrNoCard, "no card at slot " + slot) : SetOpening(run, state, uid, true); break;
+                case "enchant":
+                    result = uid == 0 ? Fail(ErrNoCard, "no card at slot " + slot)
+                        : AddMod(run, state, uid, edit.NewId, KnownEnchantments.TryGetValue(edit.NewId ?? "", out var e) && e.Target == "cost");
+                    break;
+                default: result = Fail(ErrUnknownOp, "unknown match edit " + edit.Op); break;
             }
-            if (mark.Op == "enchant") card.Mods.Add(mark.NewId); else card.Opening = true;
-            changed.Add(uid);
+            if (edit.Op == "add") addUids.Add(result.Ok ? result.Uids.FirstOrDefault() : 0);
+            if (result.Ok) changed.AddRange(result.Uids);
+            else skipped?.Add(edit.Op + " " + (edit.NewId ?? "slot " + slot) + ": " + result);
         }
         return DeckEditResult.Success(changed);
     }

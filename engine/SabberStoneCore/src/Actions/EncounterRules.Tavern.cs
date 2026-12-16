@@ -379,7 +379,7 @@ namespace SabberStoneCore.Actions
 				List<Card> picks = Sample(g2, typed, old.Length);
 				while (picks.Count < old.Length) picks.Add(typed[g2.Random.Next(typed.Count)]);
 				foreach (Card card in picks)
-					if (!host.BoardZone.IsFull) Generic.SummonBlock.Invoke(g2, (Minion)Entity.FromCard(host, card), -1, host.Hero);
+					if (!host.BoardZone.IsFull) SummonHost(g2, host, card, HeistOf(g2)?.Tavern);
 			});
 		}
 
