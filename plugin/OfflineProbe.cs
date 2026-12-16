@@ -448,6 +448,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
 #endif
         previousUpdateEnd = DeckExperience.TraceStage("status", stage);
         FrameHitch.Mark("status");
+        FrameHitch.End();
     }
 
     private bool startupMilestones = true;
@@ -461,7 +462,14 @@ public sealed class OfflineProbe : BaseUnityPlugin
         }
     }
 
-    private void OnGUI() { LocalLadder.Draw(); NativeBrandLabel.Draw(); NativeFpsCounter.Draw(); }
+    private void OnGUI()
+    {
+        FrameHitch.GuiStart();
+        LocalLadder.Draw(); FrameHitch.Mark("gui-ladder");
+        NativeBrandLabel.Draw(); FrameHitch.Mark("gui-brand");
+        NativeFpsCounter.Draw(); FrameHitch.Mark("gui-fps");
+        FrameHitch.End();
+    }
     private void OnApplicationPause(bool paused)
     {
         NativeSpellWatchdog.ApplicationPause(paused);

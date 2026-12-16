@@ -10,11 +10,15 @@ internal static class FrameHitch
     private static readonly Stopwatch clock = Stopwatch.StartNew();
     private static double last;
     private static int lines, lastGc;
+    private static double ours, oursPrev, began;
     internal static ManualLogSource Log;
     private const double StageMs = 15, FrameMs = 100;
     private const int MaxLines = 400;
 
-    internal static void Start() => last = clock.Elapsed.TotalMilliseconds;
+    internal static void Start() { last = began = clock.Elapsed.TotalMilliseconds; }
+    /// <summary>The end of a block of the plugin's own work (Update, OnGUI): its time counts toward the frame's "ours".</summary>
+    internal static void End() => ours += clock.Elapsed.TotalMilliseconds - began;
+    internal static void GuiStart() { began = last = clock.Elapsed.TotalMilliseconds; }
 
     internal static void Mark(string stage)
     {
@@ -25,13 +29,14 @@ internal static class FrameHitch
 
     internal static void Frame()
     {
+        oursPrev = ours; ours = 0;
         float ms = Time.unscaledDeltaTime * 1000f;
         if (ms < FrameMs || lines >= MaxLines || Time.frameCount < 600) return;
         lines++;
         string mode = SceneMgr.IsInitialized() ? SceneMgr.Get().GetMode().ToString() : "?";
         int gc = System.GC.CollectionCount(0);
         Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms frame=" + Time.frameCount + " scene=" + mode + " gc=" + gc + (gc != lastGc ? "(+" + (gc - lastGc) + ")" : "")
-            + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576));
+            + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576) + " oursMs=" + oursPrev.ToString("F1"));
         lastGc = gc;
     }
 }
