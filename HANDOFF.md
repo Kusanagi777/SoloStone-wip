@@ -216,12 +216,15 @@ engine fix with its own regression):
 - Angelic Presence (ULDA_709) is stale while a Discover is pending (`bp.sh rules06 ULDA_709`; already in BASE).
 - The hall: the owner accepted (2026-12-16) the three upstream rules (location cooldown #193 for every location, as on
   Underbelly Network and as retail plays it; Hideous Husk's steal cap; the Treant's taught-spell target, where the audit
-  test is what changes) and the 37.0 numbers in the 18 audit tests. The audit tests take the new expectations, then the
-  hall is re-recorded.
+  test is what changes) and the 37.0 numbers in the 18 audit tests. Done: the audit tests take the new expectations
+  (location tests now prove "refused on N+2, usable on N+4", 23 checks added) and `verify/baseline/hall.txt` is re-recorded
+  (39 harnesses, 955 tests, 8308 checks, 0 failed; two identical runs on the owner's PC).
 - Step 9 economy (owner, 2026-12-16): no full calibration; fix the known misses, then tune by playing. acts-v4h/v4t now
   draw with alpha 850 and penalty 500 (A10; estimated from the 6000-run c-econ-9 figures, not measured), act II drafts a
   bundle after its treasure floors again (A2), and a stamp-4 schedule caps the boss's start-mana bonus at 4, not 3, so Hot
-  Start reaches act III's last floor (c-rules-9 K1, off the known list). c-rules-9 T2 stays known.
+  Start reaches act III's last floor (c-rules-9 K1, off the known list). c-rules-9 T2 stays known. One PC run after the
+  change: c-rules-9 57/0 (T2 known: DALA_831 11.8%, DALA_833 13.0%), c-econ-9 27/0; A2 median / p95 36 / 49 (was 32 / 47;
+  band 34-42, p95 <= 48), A10 2.69 at 6000 runs (was 4.52; target 2.5), 6 distinct provenances. Baselines not re-recorded.
 - c-dkdh-play: Omen (EDR_421, 10 Mana) is never playable in its three games (explained, left failing).
 
 Closed in wave 4: **`bp.sh rules01 DALA_850`** no longer faults. Unstable Evolution's hand copy (LOOT_504t) lacks the
