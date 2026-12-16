@@ -39,8 +39,8 @@ internal static class FrameHitch
         oursPrev = ours; ours = 0;
         float ms = Time.unscaledDeltaTime * 1000f;
         if (Time.frameCount == 400)
-            Log?.LogInfo("FRAME_GFX vSync=" + QualitySettings.vSyncCount + " targetFps=" + Application.targetFrameRate + " mode=" + Screen.fullScreenMode
-                + " res=" + Screen.width + "x" + Screen.height + " refresh=" + Screen.currentResolution.refreshRateRatio.value.ToString("F0")
+            Log?.LogInfo("FRAME_GFX vSync=" + QualitySettings.vSyncCount + " targetFps=" + Application.targetFrameRate + " fullscreen=" + Screen.fullScreen
+                + " res=" + Screen.width + "x" + Screen.height
                 + " quality=" + QualitySettings.GetQualityLevel() + " device=" + SystemInfo.graphicsDeviceType + " threads=" + SystemInfo.renderingThreadingMode);
         // The experiment (polish 2026-12-16): half-way, turn vertical sync off and the frame cap to 60, to see whether the stalls
         // are the swap chain's wait rather than work.
