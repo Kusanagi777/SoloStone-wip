@@ -212,6 +212,26 @@ internal static class DungeonRunRuntime
         }
     }
 
+    // Polish 2026-12-16: the first open of Fan-made modes paid the save's first load and preparation, and the catalog's first
+    // reads (and their first compile), as a 1-2 s stall on the click. NativeUIProbe.Navigate calls this when a HUB load starts,
+    // behind the loading screen, once per profile.
+    private static string warmedDirectory;
+    internal static void Prewarm()
+    {
+        string directory = LocalLadder.Profile?.DirectoryPath;
+        if (directory == null || directory == warmedDirectory || !Available) return;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            if (Save == null) return;
+            foreach (var cls in Classes)
+                foreach (var hero in HeroesFor(cls.Id)) { DecksFor(hero.Id); PowersFor(hero.Id); }
+            warmedDirectory = directory;
+            Log?.Invoke("Dungeon Run prewarmed in " + clock.ElapsedMilliseconds + " ms");
+        }
+        catch (Exception failure) { warmedDirectory = directory; Log?.Invoke("Dungeon Run prewarm failed: " + failure.GetType().Name + ": " + failure.Message); }
+    }
+
     /// <summary>Writes the active profile's save. Called after every phase change (new run, outcome, pick).</summary>
     internal static void Commit()
     {

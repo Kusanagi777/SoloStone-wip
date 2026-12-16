@@ -1763,6 +1763,7 @@ internal static partial class NativeUIProbe
             }
             target = mode; sceneWaiting = true; sceneBegan = Time.realtimeSinceStartup;
             State("Loading:" + mode);
+            if (mode == SceneMgr.Mode.HUB) DungeonRunRuntime.Prewarm();
             var transition = new JobDefinition("NativeUI.StageScene", StageScene(mode), Array.Empty<IJobDependency>());
             if (SplashScreen.Get() != null)
                 Processor.QueueJob("NativeUI.HideSplash", SplashScreen.Get().Hide(transition), Array.Empty<IJobDependency>());

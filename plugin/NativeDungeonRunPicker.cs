@@ -349,8 +349,11 @@ internal static class NativeDungeonRunPicker
 
     private static bool TryBegin(int page, PageCarry carry)
     {
+        StepStart();
         if (!DungeonRunRuntime.Available) return false;
+        Step("rules");
         var save = DungeonRunRuntime.Save;
+        Step("save");
         if (save == null) return false;
         if (save.Active != null) return TryBeginRun(save.Active);
         // Progress already earned shows as unlocked on the playmat (the next commit writes it).
