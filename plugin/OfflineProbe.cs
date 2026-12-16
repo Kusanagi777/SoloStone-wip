@@ -462,8 +462,16 @@ public sealed class OfflineProbe : BaseUnityPlugin
         }
     }
 
+    private void LateUpdate() => FrameHitch.LateEnd();
+    private System.Collections.IEnumerator FrameEnds()
+    {
+        var wait = new WaitForEndOfFrame();
+        while (true) { yield return wait; FrameHitch.EndOfFrame(); }
+    }
+    private bool frameEndsStarted;
     private void OnGUI()
     {
+        if (!frameEndsStarted) { frameEndsStarted = true; StartCoroutine(FrameEnds()); }
         FrameHitch.GuiStart();
         LocalLadder.Draw(); FrameHitch.Mark("gui-ladder");
         NativeBrandLabel.Draw(); FrameHitch.Mark("gui-brand");

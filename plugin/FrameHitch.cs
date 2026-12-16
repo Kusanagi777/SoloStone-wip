@@ -14,7 +14,10 @@ internal static class FrameHitch
     private static readonly Stopwatch clock = Stopwatch.StartNew();
     private static double last;
     private static int lines, lastGc;
-    private static double ours, oursPrev, began;
+    private static double ours, oursPrev, began, lateEnd, renderMs;
+    /// <summary>LateUpdate's end, from OfflineProbe.LateUpdate: the end-of-frame coroutine measures rendering from it.</summary>
+    internal static void LateEnd() => lateEnd = clock.Elapsed.TotalMilliseconds;
+    internal static void EndOfFrame() => renderMs = clock.Elapsed.TotalMilliseconds - lateEnd;
     internal static ManualLogSource Log;
     private const double StageMs = 15, FrameMs = 100;
     private const int MaxLines = 400;
@@ -35,12 +38,23 @@ internal static class FrameHitch
     {
         oursPrev = ours; ours = 0;
         float ms = Time.unscaledDeltaTime * 1000f;
+        if (Time.frameCount == 400)
+            Log?.LogInfo("FRAME_GFX vSync=" + QualitySettings.vSyncCount + " targetFps=" + Application.targetFrameRate + " mode=" + Screen.fullScreenMode
+                + " res=" + Screen.width + "x" + Screen.height + " refresh=" + Screen.currentResolution.refreshRateRatio.value.ToString("F0")
+                + " quality=" + QualitySettings.GetQualityLevel() + " device=" + SystemInfo.graphicsDeviceType + " threads=" + SystemInfo.renderingThreadingMode);
+        // The experiment (polish 2026-12-16): half-way, turn vertical sync off and the frame cap to 60, to see whether the stalls
+        // are the swap chain's wait rather than work.
+        if (Time.frameCount == 1500)
+        {
+            Log?.LogInfo("FRAME_GFX experiment: vSync " + QualitySettings.vSyncCount + " -> 0, targetFps " + Application.targetFrameRate + " -> 60");
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60;
+        }
         if (Time.frameCount == 500) { try { TimePatched(); } catch (Exception e) { Log?.LogInfo("FRAME_PATCH setup failed: " + e.Message); } }
         if (ms < FrameMs || lines >= MaxLines || Time.frameCount < 600) return;
         lines++;
         string mode = SceneMgr.IsInitialized() ? SceneMgr.Get().GetMode().ToString() : "?";
         int gc = System.GC.CollectionCount(0);
-        Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms frame=" + Time.frameCount + " scene=" + mode + " gc=" + gc + (gc != lastGc ? "(+" + (gc - lastGc) + ")" : "")
+        Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms render=" + renderMs.ToString("F0") + " frame=" + Time.frameCount + " scene=" + mode + " gc=" + gc + (gc != lastGc ? "(+" + (gc - lastGc) + ")" : "")
             + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576) + " oursMs=" + oursPrev.ToString("F1"));
         lastGc = gc;
     }
