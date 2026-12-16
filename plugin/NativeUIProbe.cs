@@ -2226,6 +2226,13 @@ internal static partial class NativeUIProbe
     private static bool Preferences(List<GameSaveKeyId> __0, GameSaveDataManager.OnRequestDataResponseDelegate __1)
     {
         if (!active) return true;
+        // Key 0 (no key) alone: the client asks for it on the way home after a mission whose adventure names no save key (the
+        // combined tavern's DALA_Tavern, 3236). Nothing to load: answer it, not block the UI.
+        if (__0 != null && __0.Count > 0 && __0.All(k => (int)k == 0))
+        {
+            log.LogInfo("NATIVE_UI save-data request for key 0 answered (nothing to load)");
+            callbacks.Enqueue(() => __1?.Invoke(true)); return false;
+        }
         // The Dungeon Run picker's two borrowed adventure keys are answered too, only while it requests them or is on its
         // borrowed screens (empty: a new run).
         bool valid = __0 != null && __0.Count > 0

@@ -252,6 +252,8 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public int HostBoardSize { get; set; } = 4;
 		/// <summary>The most run deck minions placed on the run player's board at the start (<see cref="PlayerSlots"/> in order; VIP: 7).</summary>
 		public int PlayerBoardSize { get; set; } = 4;
+		/// <summary>Silence each host minion as it lands (the combined mode: its Bob draws any minion, auras included); false: as retail.</summary>
+		public bool QuietHost { get; set; }
 		/// <summary>The run deck slots of the starter cards (ULDA_019 Pack Mule: "your 10 starter cards"); empty: none.</summary>
 		public IList<int> StarterSlots { get; set; } = new List<int>();
 		/// <summary>The hero powers ULDA_038 Explorer Retraining offers (reading R10: the explorer's unlocked powers but the current one).</summary>

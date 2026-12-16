@@ -75,6 +75,7 @@ internal sealed partial class DungeonRun
                 PlayerSlots = slots,
                 Hand = t.Offers.Select(id => Cards.FromId(id)).ToList(),
                 Gold = t.Gold,
+                QuietHost = true,
                 HostPool = DungeonRunTavernNode.BobPool(this, state),
                 LegendaryPool = DungeonRunTavernNode.DiscoverPool(this, state, "legendaryMinion"),
                 HostBoardSize = Data.Tavern.BobBoard,

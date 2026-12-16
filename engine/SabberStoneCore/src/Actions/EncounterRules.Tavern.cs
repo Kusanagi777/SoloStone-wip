@@ -87,7 +87,7 @@ namespace SabberStoneCore.Actions
 						if (minion.Zone == p.BoardZone) Generic.AddEnchantmentBlock(g, Cards.FromId(mod), p.Hero, minion);
 				}
 				foreach (Card card in (tavern.HostMinions ?? new List<Card>()).Take(Math.Max(0, tavern.HostBoardSize)))
-					if (card != null && !host.BoardZone.IsFull) Generic.SummonBlock.Invoke(g, (Minion)Entity.FromCard(host, card), -1, host.Hero);
+					if (card != null && !host.BoardZone.IsFull) SummonHost(g, host, card, tavern);
 				foreach (Card card in tavern.Hand ?? new List<Card>())
 					if (card != null && !p.HandZone.IsFull) Generic.AddHandPhase.Invoke(p, Entity.FromCard(p, card));
 			});
@@ -286,7 +286,16 @@ namespace SabberStoneCore.Actions
 			foreach (Minion m in host.BoardZone.ToArray()) LeaveBoard(m);
 			var pool = (HeistOf(g)?.Tavern?.HostPool ?? new List<string>()).Distinct().Select(Cards.FromId).Where(card => card != null).ToList();
 			foreach (Card card in Sample(g, pool, HeistOf(g)?.Tavern?.HostBoardSize ?? 4))
-				if (!host.BoardZone.IsFull) Generic.SummonBlock.Invoke(g, (Minion)Entity.FromCard(host, card), -1, host.Hero);
+				if (!host.BoardZone.IsFull) SummonHost(g, host, card, HeistOf(g)?.Tavern);
+		}
+
+		/// <summary>One host minion onto the host's board; with <see cref="RunTavern.QuietHost"/> it is silenced at once, so its auras
+		/// and triggers (VAC_440 Customs Enforcer's "cost (2) more") never touch the run player's tavern cards.</summary>
+		private static void SummonHost(Game g, Controller host, Card card, RunTavern tavern)
+		{
+			var minion = (Minion)Entity.FromCard(host, card);
+			Generic.SummonBlock.Invoke(g, minion, -1, host.Hero);
+			if (tavern?.QuietHost == true && minion.Zone == host.BoardZone) minion.Silence();
 		}
 
 		// ------------------------------------------------------------------ the retail Tombs of Terror's tavern cards (plan Task 6)
