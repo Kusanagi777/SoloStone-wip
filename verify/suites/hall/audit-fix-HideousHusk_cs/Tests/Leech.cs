@@ -73,14 +73,15 @@ namespace Audit
         [AuditTest]
         static void EDR_810_HuskBonusOnDamagedMinion()
         {
-            // Husk + its two leeches: each leech steals 2. A 4/3 damaged Yeti is lowest: first steal 3->1, second kills it.
+            // Husk + its two leeches: each leech steals 2, but never more than the victim's current Health (upstream 0.4.0).
+            // A 4/3 damaged Yeti is lowest: the first steal takes 2 (3->1), the second takes the last 1 and kills it.
             var g = NewGame(); var p = P1(g); var o = P2(g);
             PlayMinion(g, p, "EDR_810");
             var foe = Board(o, Yeti);
             Damage(g, foe, 2);
             EndTurn(g);
             Check("damaged yeti dies to two 2-steals", foe.IsDead || foe.Zone != o.BoardZone, "hp " + Hp(foe) + " max " + MaxHp(foe));
-            Eq("hero +4", 34, Hp(p.Hero));
+            Eq("hero +3", 33, Hp(p.Hero));
         }
 
         [AuditTest]

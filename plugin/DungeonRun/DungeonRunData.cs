@@ -1594,6 +1594,11 @@ internal sealed class DungeonRunSchedules
     internal const string FinalPool = "final", LeftoverPool = "leftover";
     /// <summary>The start-mana bonus cap of a boss with no "bossManaCap".</summary>
     internal const int DefaultBossManaCap = 3;
+    /// <summary>
+    /// The cap on a schedule of stamp 4 and above (DungeonRun.Tuned): one higher, so that Hot Start's +1 boss Mana still
+    /// reaches act III's last floor, whose curve is already 3 (c-rules-9 K1).
+    /// </summary>
+    internal const int TunedBossManaCap = 4;
     /// <summary>The modifier knobs a row may name: none of them touches a boss's deck, power, passive or hero.</summary>
     internal static readonly string[] ModifierKnobs =
         { "bossHealthDelta", "draftOptionsDelta", "tavernGoldDelta", "bossManaDelta", "playerHealthDelta", "openingHandBonus", "extraTreasureAfterMajor" };

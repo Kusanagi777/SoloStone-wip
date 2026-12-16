@@ -57,3 +57,14 @@ exclusion list, not from measurement.
 
 Not set (left to stage 4, which is the user's): encounter v4 `tier` and `healthOffset` overrides (D4 levers 1-2). The
 mechanism is in place (`DungeonRunBossV4`, read by the v2 draw and `CapKnobs`); no row carries one.
+
+## Changed after the tests (owner, 2026-12-16)
+
+The owner chose to fix the known calibration misses instead of running stage 4, then tune by playing:
+
+| Key | Was | Now | Why |
+|---|---|---|---|
+| drawTuning.alphaPermille | 700 | 850 | A10: TRL rows were met about 4x as often as DALA rows (6000-run c-econ-9). Estimated from that figure, not measured |
+| drawTuning.drawnPenaltyPermille | 1000 | 500 | A10: the penalty favoured the small provenances further |
+| act II bundleAfterTreasure | false | absent (true) | A2: finale deck median 32 against the 34-42 band |
+| boss start-mana cap on stamp 4 | 3 (DefaultBossManaCap) | 4 (TunedBossManaCap) | c-rules-9 K1: Hot Start's +1 boss Mana never reached act III's last floor, whose curve is already 3 |

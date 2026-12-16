@@ -5,8 +5,8 @@ They used to live in a session scratchpad on one Windows PC, with absolute paths
 clone, on Linux or Windows, with only the .NET SDK pinned in `global.json` (10.0.402) and bash.
 
 The current baseline is the upstream 0.4.0 landing (`handoff/integrate-upstream-0.4.0.md`, section 7), recorded on Linux:
-the final tree's suite logs and bosspilot results, except the few that section lists as left out. The hall is still
-wave 3's. Section 4 below gives the landing's numbers first, then the wave-6 numbers it replaced. `MANIFEST.md` maps
+the final tree's suite logs and bosspilot results, except the few that section lists as left out. The hall was
+re-recorded on 2026-12-16. Section 4 below gives the landing's numbers first, then the wave-6 numbers it replaced. `MANIFEST.md` maps
 every file here to where it came from.
 
 ## 1. Quick start
@@ -50,7 +50,7 @@ verify/
   baseline/bp-port/            history: the modes wave 3 did not rerun, recorded by the port on the wave-3 tree
   baseline/bp-w1/ bp-w2/       history: the wave-1 and wave-2 records (section 6); bp.sh reads them only for a mode
                                baseline/bp does not hold
-  baseline/hall.txt            the hall result lines (unchanged since wave 3)
+  baseline/hall.txt            the hall result lines (re-recorded 2026-12-16)
   tools/port_paths.py          the mechanical part of porting a suite
   .out/                        gitignored: engine-out/, tools/, builds/, runs/, bp/, hall/, tmp/, final-*.log
 ```
@@ -117,9 +117,9 @@ comparison with the tree before the merge, with every moved line's cause, is `ha
   `enc07b`, `enc08` and `enc08-seeds`, and the 15 `baseline/runs` logs whose counts moved with the later card work
   (0 failed in each). sweep25-c is recorded with its FAULT line (identical before the merge). `bp.sh` still
   labels the comparison "vs wave-6 baseline"; it reads `baseline/bp`, which is now the landing's.
-- `baseline/hall.txt`: unchanged (wave 3). 16 harnesses differ from it since the merge (the 37.0 card rows and three
-  upstream rules: the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target); it is
-  re-recorded once the owner confirms those rules.
+- `baseline/hall.txt`: re-recorded on 2026-12-16 (Windows; two runs identical) after the owner accepted the 37.0 card rows
+  and three upstream rules (the location cooldown #193, Hideous Husk's steal cap, the Treant's taught-spell target) and the
+  audit tests took the new expectations: 39 harnesses, 955 tests / 8308 checks, 0 bad, 0 failed.
 - The Wild exposure harness `wild/c-wild-exposure` (build entry 104; Wild plan Task W0.8) is built only, like the other
   fair-AI harnesses, and each run is checked against the pass rule. Since 2026-12-08 (owner answer X4) its results also
   have a record: `baseline/bp/bp-wildset-<SET>-a.txt` for the nine W1 sets and HOF, and `bp-wildcard-<SET>-s<seed>-a.txt`
