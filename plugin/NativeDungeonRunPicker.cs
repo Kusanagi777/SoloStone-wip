@@ -203,6 +203,8 @@ internal static class NativeDungeonRunPicker
         Patch(harmony, Required(typeof(AdventureConfig), "ShouldDisplayAdventure", new[] { typeof(AdventureDbId) }), nameof(DisplayBorrowed));
         Patch(harmony, Required(typeof(AdventureConfig), "IsChapterSelectedBeforeDungeonCrawlScreenForSelectedAdventure", Type.EmptyTypes), nameof(SkipChapterSelect));
         Patch(harmony, Required(typeof(AdventureConfig), "SubSceneGoBack", new[] { typeof(bool) }), nameof(BackFromTray));
+        harmony.Patch(Required(typeof(GameMenu), "Awake", Type.EmptyTypes), postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(AddRunMenuRow)));
+        harmony.Patch(Required(typeof(GameMenu), "GetButtons", Type.EmptyTypes), postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(ListRunMenuRow)));
         harmony.Patch(Required(typeof(AdventureConfig), "OnAdventureSceneAwake", Type.EmptyTypes),
             postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(KeepSelection)));
         Patch(harmony, Required(typeof(DeckPickerTrayDisplay), "OnPlayGameButtonReleased", new[] { typeof(UIEvent) }), nameof(ChooseClass));
@@ -274,6 +276,40 @@ internal static class NativeDungeonRunPicker
         harmony.Patch(target, prefix: new HarmonyMethod(typeof(NativeDungeonRunPicker), prefix));
 
     private static void Log(string message) => log?.LogWarning("DUNGEON_RUN_PICKER " + message);
+
+    // The Game Menu's "Run Menu" row on the run playmat (owner 2026-12-16, plan phase 3): the HUB and the run menu, which keeps
+    // what the playmat does not show (abandon, the deck and treasure viewers). As NativeProfileSelector's row.
+    internal const string RunMenuRow = "SoloStoneRunMenu", RunMenuLabel = "Run Menu";
+    private static UIBButton runMenuButton;
+
+    private static void AddRunMenuRow(GameMenu __instance)
+    {
+        try
+        {
+            runMenuButton = __instance.CreateMenuButton(RunMenuRow, RunMenuLabel, _ =>
+            {
+                BnetBar.Get()?.HideGameMenu();
+                if (!RunMenuOffered) return;
+                Log("Run Menu from the Game Menu: HUB then the run menu");
+                openMenu = true; leaveRequested = true;
+            });
+        }
+        catch (Exception error) { runMenuButton = null; Log("Run Menu row unavailable: " + error.Message); }
+    }
+
+    private static bool RunMenuOffered => runMode && InAdventure && phase == Phase.InAdventure && !leaveRequested;
+
+    private static void ListRunMenuRow(GameMenu __instance, ref List<UIBButton> __result)
+    {
+        try
+        {
+            if (runMenuButton == null || __result == null) return;
+            bool show = RunMenuOffered && runMenuButton.transform.IsChildOf(__instance.transform.root);
+            runMenuButton.gameObject.SetActive(show);
+            if (show && !__result.Contains(runMenuButton)) __result.Insert(0, runMenuButton);
+        }
+        catch (Exception error) { Log("Run Menu row: " + error.Message); }
+    }
     private static void Set(Phase next) { if (phase != next) Log("phase " + phase + " -> " + next); phase = next; phaseSince = Time.realtimeSinceStartup; }
     private static float Elapsed => Time.realtimeSinceStartup - phaseSince;
 
