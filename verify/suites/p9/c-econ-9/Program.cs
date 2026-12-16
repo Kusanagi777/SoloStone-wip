@@ -16,8 +16,8 @@ using System.Text.Json;
 //   C  A4: treasure-draft candidates per loadout (stamp 4 against acts-v3h)
 //   G  A8: charm_seedling's floors from pick to full growth (acts-v4h against acts-v3h), on a draft that offers it
 //   K  the mechanisms behind A3, A7 and D9 on constructed states: a bundle draft skipped for room becomes 1 banked gold on
-//      stamp 4 (never past deckMax, nothing on acts-v3h), the banked gold is spent at the next tavern, no bundle after an act II
-//      treasure floor (D5 variant (b)), DALA_904 refused after maxPerRun buys and HealthBonus capped (D4), Damph's reward
+//      stamp 4 (never past deckMax, nothing on acts-v3h), the banked gold is spent at the next tavern, no bundle after an act III
+//      treasure floor (D5 variant (b); act II drafts one again since 2026-12-16, A2), DALA_904 refused after maxPerRun buys and HealthBonus capped (D4), Damph's reward
 //      granted with room and banked without (D9)
 //   D  A10 and A11: 600 new runs on the default roll: meetings per row within each tier pool (max/min), distinct
 //      provenances per run, every encounter row met (and 600 runs on acts-v3h/acts-v3t for the released values)
@@ -444,7 +444,8 @@ Guard("K", () =>
 
     // K3 (D5 variant (b)): which won fights open a bundle draft. acts-v4h: act I keeps a bundle after its treasure floors
     // (floor 3: 3 takes); act II (floors 6-10; floor 6 the passive draft, floor 7 a treasure floor, floor 10 the major) opens
-    // none after floors 6, 7 and 10 and a 2-take one after floor 8. acts-v3h: a bundle after floor 7 as released.
+    // a 2-take one after floors 6, 7, 8 and 10 (bundleAfterTreasure back on for act II, 2026-12-16: finale decks were short of
+    // A2's band); act III opens none after floor 12, its treasure floor. acts-v3h: a bundle after floor 7 as released.
     (bool Bundle, int Takes) After(string schedule, int floor)
     {
         var s = Stop(schedule, Floor(floor));
@@ -453,10 +454,10 @@ Guard("K", () =>
         bool open = s.Phase == DungeonRunPhase.BundleDraft && s.OpenDraft.Floor == floor;
         return (open, open ? (s.OpenDraft.Takes == 0 ? 3 : s.OpenDraft.Takes) : 0);
     }
-    var cases = new[] { ("acts-v4h", 3, true, 3), ("acts-v4h", 6, false, 0), ("acts-v4h", 7, false, 0), ("acts-v4h", 8, true, 2), ("acts-v4h", 10, false, 0),
+    var cases = new[] { ("acts-v4h", 3, true, 3), ("acts-v4h", 6, true, 2), ("acts-v4h", 7, true, 2), ("acts-v4h", 8, true, 2), ("acts-v4h", 10, true, 2),
         ("acts-v4h", 12, false, 0), ("acts-v4h", 13, true, 2), ("acts-v3h", 7, true, 2), ("acts-v3h", 10, true, 2) };
     var got = cases.Select(c => (c, After(c.Item1, c.Item2))).ToList();
-    Check("K3 D5 (b): acts-v4h opens no bundle after an act II or III treasure floor or major (floors 6, 7, 10, 12), keeps act I's (floor 3, 3 takes) and the others (2 takes); acts-v3h as released",
+    Check("K3 D5 (b): acts-v4h opens no bundle after an act III treasure floor (floor 12), keeps act I's (floor 3, 3 takes), act II's (floors 6, 7, 10) and the others (2 takes); acts-v3h as released",
         got.All(x => x.Item2.Bundle == x.c.Item3 && x.Item2.Takes == x.c.Item4), string.Join(" ", got.Select(x => x.c.Item1 + ":" + x.c.Item2 + "=" + (x.Item2.Bundle ? "bundle/" + x.Item2.Takes : "none"))));
 
     // K4 (A7, D4): DALA_904 Good Food after two buys (HealthBonus 10), and the HealthBonus a fight reads.

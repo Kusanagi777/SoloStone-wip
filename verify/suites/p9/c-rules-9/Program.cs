@@ -25,10 +25,11 @@ using SabberStoneCore.CardSets.DungeonRun;
 //   K  C4: every fight knob of every modifier x every major, finale and fixedHealth row a stamp-4 run reaches: the knob moves the
 //      built plan, or the row's v4 block neutralises the modifier with a reason, or no modifier can be active on that floor
 // One argument: the fixture file (default verify/fixtures/p9/schedule-twists9.json, from verify/tools/gen/p9/make_twists9.py).
-// Known failures (owner, 2026-12-05): T2 and K1 are step-9 calibration targets left open until a balance pass
-// (handoff/phase9/tests.md section 6). They still run and print their measured values; a miss prints "KNOWN" instead of
-// "FAIL" and is counted apart (RESULT ... known), so it does not fail the suite. Every other check, and any section that
-// throws, counts as before. A known check that passes prints PASS and a NOTE to take it off the list.
+// Known failures (owner, 2026-12-05): T2 is a step-9 calibration target left open until a balance pass
+// (handoff/phase9/tests.md section 6; K1 was one too, until the stamp-4 boss Mana cap of 2026-12-16). It still runs and
+// prints its measured values; a miss prints "KNOWN" instead of "FAIL" and is counted apart (RESULT ... known), so it does
+// not fail the suite. Every other check, and any section that throws, counts as before. A known check that passes prints
+// PASS and a NOTE to take it off the list.
 static object FromJson(JsonElement e)
 {
     switch (e.ValueKind)
@@ -45,7 +46,7 @@ static object FromJson(JsonElement e)
 NpcWorldJson.Parser = text => { using var doc = JsonDocument.Parse(text); return FromJson(doc.RootElement); };
 
 int failures = 0, passes = 0;
-var knownIds = new[] { "T2", "K1" };
+var knownIds = new[] { "T2" };
 var knownMissed = new List<string>();
 void Check(string name, bool ok, string detail = "")
 {

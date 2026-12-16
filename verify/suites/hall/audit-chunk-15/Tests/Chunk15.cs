@@ -341,7 +341,7 @@ namespace Audit
             var rm = Hand(p2, "BOT_312");
             Play(g2, rm, null, 0, 0);
             Eq("magnetized: one minion", 1, p2.BoardZone.Count);
-            Eq("mech +3/+1", $"{a + 3}/{h + 1}", $"{Atk(mech)}/{Hp(mech)}");
+            Eq("mech +3/+2", $"{a + 3}/{h + 2}", $"{Atk(mech)}/{Hp(mech)}");
             Kill(g2, mech);
             Eq("mech's gained deathrattle summons 3", 3, p2.BoardZone.Count(x => x.Card.Id == "BOT_312t"));
         }

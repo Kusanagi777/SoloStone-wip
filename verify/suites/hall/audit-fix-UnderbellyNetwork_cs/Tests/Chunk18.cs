@@ -151,11 +151,13 @@ namespace Audit
             Note("location health " + ((IPlayable)loc)[GameTag.HEALTH] + " dmg " + ((IPlayable)loc)[GameTag.DAMAGE] + " cooldown " + ((IPlayable)loc)[GameTag.LOCATION_ACTION_COOLDOWN]);
             Check("can't activate again this turn", !g.Process(new ActivateLocationTask(p, loc)) || p.BoardZone.Count(m => m.Card.Id == "JAIL_877t") == 1);
             Round(g);
-            // A location refreshes at the start of its owner's next turn. JAIL_877 has no printed extended cooldown
-            // (facts carry no tag 2353 for it; BE_780 Uldir Quarantine carries [2353,2]).
-            Check("activate again on the owner's next turn", g.Process(new ActivateLocationTask(p, loc)),
+            // Every non-final use skips the owner's next turn (upstream #193, as in retail): used on turn N, usable again on N+4.
+            Check("can't activate on the owner's next turn", !g.Process(new ActivateLocationTask(p, loc)) && p.BoardZone.Count(m => m.Card.Id == "JAIL_877t") == 1,
+                $"EXHAUSTED {loc[GameTag.EXHAUSTED]} LOCATION_ACTION_COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]}");
+            Round(g);
+            Check("activate again two owner turns later", g.Process(new ActivateLocationTask(p, loc)),
                 $"EXHAUSTED {loc[GameTag.EXHAUSTED]} LOCATION_ACTION_COOLDOWN {loc[GameTag.LOCATION_ACTION_COOLDOWN]} :: " + Describe(g));
-            Eq("two rats after next-turn activation", 2, p.BoardZone.Count(m => m.Card.Id == "JAIL_877t"));
+            Eq("two rats after the second activation", 2, p.BoardZone.Count(m => m.Card.Id == "JAIL_877t"));
         }
 
         // JAIL_877t Snoot Hoarder: 2/1. Deathrattle: Draw a card.

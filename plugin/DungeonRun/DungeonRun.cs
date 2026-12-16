@@ -709,7 +709,8 @@ internal sealed partial class DungeonRun
 
     /// <summary>
     /// The boss's start-mana bonus this floor (RunMatchPlan.BossStartManaBonus, phase 5 engine side): the act curve plus the
-    /// modifiers' bossManaDelta, capped by the boss's bossManaCap (default <see cref="DungeonRunSchedules.DefaultBossManaCap"/>).
+    /// modifiers' bossManaDelta, capped by the boss's bossManaCap (default <see cref="DungeonRunSchedules.DefaultBossManaCap"/>, or
+    /// <see cref="DungeonRunSchedules.TunedBossManaCap"/> on a stamp-4 schedule).
     /// 0 on a legacy run.
     /// </summary>
     internal int BossStartManaBonus(DungeonRunState state)
@@ -719,7 +720,7 @@ internal sealed partial class DungeonRun
         // Phase 8: an encounter's own start Mana Crystals ("start.bossMana": Hagatha's 2) replace the act curve and the modifiers.
         var boss = CurrentBoss(state);
         int bonus = boss.Start?.BossMana ?? CurrentAct(state).BossMana[node.FloorInAct - 1] + KnobsFor(state, boss).BossManaDelta;
-        return Math.Max(0, Math.Min(bonus, boss.BossManaCap ?? DungeonRunSchedules.DefaultBossManaCap));
+        return Math.Max(0, Math.Min(bonus, boss.BossManaCap ?? (Tuned(state) ? DungeonRunSchedules.TunedBossManaCap : DungeonRunSchedules.DefaultBossManaCap)));
     }
 
     /// <summary>Extra player hero Health this floor: the run's HealthBonus plus the modifiers' playerHealthDelta (0 on a legacy run).</summary>
