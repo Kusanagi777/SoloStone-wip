@@ -559,8 +559,8 @@ internal static class NativeDungeonRunPicker
             if (phase != Phase.InAdventure || leaveRequested) { Log("Play while " + phase + ": ignored"); return false; }
             var state = DungeonRunRuntime.Save?.Active;
             Log("PLAY on the run playmat: " + (state == null ? "no run" : state.Class + " floor " + state.Floor + " " + state.Phase));
-            if (state == null || state.Phase != DungeonRunPhase.PreMatch) { Log("Play with no fight ready: ignored"); return false; }
-            // The fight is staged from the HUB, as the menu's Fight: staged here, on the borrowed adventure's playmat, the client
+            if (state == null || state.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.TavernShown(state)) { Log("Play with no fight ready: ignored"); return false; }
+            // The fight (or Bob's tavern match) is staged from the HUB, as the menu's Fight: staged here, on the borrowed adventure's playmat, the client
             // takes the GameSetup but never loads GAMEPLAY (LOCAL_STAGE_TIMEOUT, 2026-12-16 live test).
             Log("FIGHT on Play: HUB first, the fight starts there");
             fightWhenHome = true; leaveRequested = true;
@@ -612,7 +612,7 @@ internal static class NativeDungeonRunPicker
         try
         {
             var state = DungeonRunRuntime.Save?.Active;
-            if (state != null && state.Phase == DungeonRunPhase.PreMatch) { WriteRunKeys(); Log("after the pick: the next fight"); return; }
+            if (state != null && (state.Phase == DungeonRunPhase.PreMatch || DungeonRunPlaymatKeys.TavernShown(state))) { WriteRunKeys(); Log("after the pick: the next fight (" + state.Phase + ")"); return; }
             if (state != null && DungeonRunPlaymatKeys.DraftShown(state))
             {
                 var keys = new List<string> { RetailKeys.DeckCardList };

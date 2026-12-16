@@ -116,7 +116,7 @@ internal static class NativeDungeonRunUI
     {
         if (message != null) return;
         var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
-        if (active == null || active.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.DraftShown(active)) return;
+        if (active == null || active.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.DraftShown(active) && !DungeonRunPlaymatKeys.TavernShown(active)) return;
         Close(); pickerPending = true;
     }
     // The native class picker (NativeDungeonRunPicker) hands back here after Play or a fallback: open once the HUB is idle.

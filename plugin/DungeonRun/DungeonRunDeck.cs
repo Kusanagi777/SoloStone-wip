@@ -242,6 +242,12 @@ internal static class DungeonRunDeck
     {
         if (!state.IsActRun) return NotActRun();
         if (edits == null || edits.Count == 0) return DeckEditResult.Success();
+        // A tavern match's marks (RunEdit.OpEnchant, OpOpening) apply after the deck changes: their slot is the plan's deck order,
+        // or the deck size plus the index of an add of the same match (DALA_906 Round of Drinks, ULDA_602 Study Break).
+        var marks = edits.Where(e => e != null && (e.Op == "enchant" || e.Op == "opening")).ToList();
+        if (marks.Count > 0) edits = edits.Where(e => !marks.Contains(e)).ToList();
+        int planCount = state.Cards.Count;
+        var planUids = state.Cards.Select(c => c.Uid).ToList();
         var uids = new List<int>();
         foreach (var edit in edits)
         {
@@ -252,6 +258,7 @@ internal static class DungeonRunDeck
         var before = CloneCards(state);
         int beforeUid = state.NextUid;
         var changed = new List<int>();
+        var addUids = new List<int>();
         for (int i = 0; i < edits.Count; i++)
         {
             var result = edits[i].Op == "remove" ? Remove(run, state, uids[i])
@@ -266,6 +273,22 @@ internal static class DungeonRunDeck
                 return result;
             }
             changed.AddRange(result.Uids);
+            if (edits[i].Op == "add") addUids.Add(result.Uids.FirstOrDefault());
+        }
+        foreach (var mark in marks)
+        {
+            int uid = mark.SlotIndex >= 0 && mark.SlotIndex < planCount ? planUids[mark.SlotIndex]
+                : mark.SlotIndex >= planCount && mark.SlotIndex - planCount < addUids.Count ? addUids[mark.SlotIndex - planCount] : 0;
+            var card = uid == 0 ? null : state.Cards.FirstOrDefault(c => c.Uid == uid);
+            if (card == null || mark.Op == "enchant" && string.IsNullOrEmpty(mark.NewId))
+            {
+                state.Cards = before;
+                state.NextUid = beforeUid;
+                Sync(state);
+                return Fail(ErrNoCard, "a match " + mark.Op + " names no card left in the deck (slot " + mark.SlotIndex + ")");
+            }
+            if (mark.Op == "enchant") card.Mods.Add(mark.NewId); else card.Opening = true;
+            changed.Add(uid);
         }
         return DeckEditResult.Success(changed);
     }

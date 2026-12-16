@@ -185,6 +185,7 @@ internal static class LocalLadder
             var run = DungeonRunRuntime.Rules ?? throw new InvalidOperationException(
                 "Dungeon Run is unavailable: " + string.Join("; ", DungeonRunRuntime.DisabledReasons.Take(3)));
             var state = DungeonRunRuntime.Save?.Active ?? throw new InvalidOperationException("No run in progress.");
+            if (run.TavernMatchReady(state)) return StartTavernVisit(run, state);
             if (state.Phase != DungeonRunPhase.PreMatch) throw new InvalidOperationException("The run is not ready for a fight.");
             NpcWorldRuntime.End();
             opponentLabel = null;
@@ -218,6 +219,31 @@ internal static class LocalLadder
             Debug.LogWarning("DUNGEON_RUN_START_REFUSED " + failure.Message);
             return "The fight could not start: " + failure.Message;
         }
+    }
+
+    // An act run's open tavern as the engine's tavern match (DungeonRun.TavernMatch.cs): Bob is the opponent, the client mission is
+    // the Heist's tavern (DALA_Tavern: no end screen), and the outcome is the visit's (RecordTavernMatch). Throws a refusal.
+    private static string StartTavernVisit(DungeonRun run, DungeonRunState state)
+    {
+        NpcWorldRuntime.End();
+        opponentLabel = null;
+        playtest = null;
+        var plan = run.BuildTavernPlan(state);
+        var host = DungeonRun.TavernHost();
+        var boss = DungeonRunBossPilot.Build(host, plan, run.Data, runClasses: run.MatchClasses(state));
+        int seed = run.MatchSeed(state);
+        var cls = run.RunClass(state);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal) { [cls.HeroCard] = cls.Name, [host.HeroCard] = host.Name };
+        StageRunFight(RetailDriverRules.OwnerCombined, plan, boss, seed, Math.Max(run.DeckMax(state), state.Deck.Count), null, () =>
+        {
+            run.BeginTavernMatch(state);
+            DungeonRunRuntime.BeginMatchNames(names);
+            try { DungeonRunRuntime.Commit(); }
+            catch (Exception failure) { Debug.LogWarning("DUNGEON_RUN_COMMIT_FAILED at tavern start: " + failure.Message); }
+        }, DungeonRun.TavernMission);
+        Debug.Log("DUNGEON_RUN_TAVERN node=" + state.Node + " gold=" + state.Tavern.Gold + " offers=" + string.Join(",", state.Tavern.Offers)
+            + " bob=" + string.Join(",", state.Tavern.Bob) + " seed=" + seed);
+        return null;
     }
 
     /// <summary>

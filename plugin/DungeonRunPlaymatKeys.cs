@@ -13,7 +13,10 @@ internal static class DungeonRunPlaymatKeys
 {
     /// <summary>Whether the playmat shows <paramref name="state"/>: the next fight, the run's end, or a draft it has crates for.</summary>
     internal static bool Shows(DungeonRunState state) =>
-        state != null && (state.Phase == DungeonRunPhase.PreMatch || Ended(state.Phase) || DraftShown(state));
+        state != null && (state.Phase == DungeonRunPhase.PreMatch || Ended(state.Phase) || DraftShown(state) || TavernShown(state));
+
+    /// <summary>An open tavern the engine's tavern match can play: Bob is the next "fight" (DungeonRun.TavernMatch.cs).</summary>
+    internal static bool TavernShown(DungeonRunState state) => DungeonRunRuntime.Rules?.TavernMatchReady(state) == true;
 
     /// <summary>A treasure or bundle draft of one to three offers, picked whole (not a keep-N-cards draft).</summary>
     internal static bool DraftShown(DungeonRunState state)
@@ -49,7 +52,7 @@ internal static class DungeonRunPlaymatKeys
         IEnumerable<long> Ids(IEnumerable<string> ids) => ids.Select(id => string.IsNullOrEmpty(id) ? 0 : dbId(id)).Where(v => v > 0);
         string HeroOf(string bossId) => bossId == null ? null : rules.Data.Bosses.FirstOrDefault(b => b.Id == bossId)?.HeroCard;
 
-        bool ended = Ended(state.Phase), drafting = DraftShown(state);
+        bool ended = Ended(state.Phase), drafting = DraftShown(state), tavern = !drafting && TavernShown(state);
         // A draft follows the won floor's fight (Floor is not advanced until the picks are done).
         int fought = Math.Max(0, Math.Min(drafting ? state.Floor : state.Floor - 1, state.BossSequence.Count));
         if (ended && state.Phase == DungeonRunPhase.Victory) fought = state.BossSequence.Count;
@@ -79,10 +82,13 @@ internal static class DungeonRunPlaymatKeys
             return keys;
         }
         int nextFloor = drafting ? state.Floor + 1 : state.Floor;
-        long next = nextFloor >= 1 && nextFloor <= state.BossSequence.Count ? Ids(new[] { HeroOf(state.BossSequence[nextFloor - 1]) }).FirstOrDefault() : 0;
+        long next = tavern ? Ids(new[] { DungeonRun.TavernHostCard }).FirstOrDefault()
+            : nextFloor >= 1 && nextFloor <= state.BossSequence.Count ? Ids(new[] { HeroOf(state.BossSequence[nextFloor - 1]) }).FirstOrDefault() : 0;
         if (next > 0) W(RetailKeys.NextBossFight, Enumerable.Repeat(next, RetailKeys.NextBossSlots));
-        // The next fight's Health is known only at its pre-match (a draft's pick rewrites the keys once the run gets there).
-        if (!drafting) W(RetailKeys.NextBossHealth, new long[] { rules.BossHealth(state) });
+        // The next fight's Health is known only at its pre-match (a draft's pick rewrites the keys once the run gets there); a
+        // tavern visit shows Bob's.
+        if (tavern) W(RetailKeys.NextBossHealth, new long[] { DungeonRun.TavernHostHealth });
+        else if (!drafting) W(RetailKeys.NextBossHealth, new long[] { rules.BossHealth(state) });
         if (heroHealth > 0) W(RetailKeys.HeroHealth, new long[] { heroHealth });
         // The offers: only the open draft's, every other offer key empty and every pick 0 ("not picked yet", map §E).
         var draft = drafting ? state.OpenDraft : null;

@@ -1034,7 +1034,8 @@ internal sealed partial class DungeonRun
         // KeyNotFoundException at its next fight or pick.
         string unknown = state.Finished ? null : UnknownIdsError(state);
         if (unknown != null) throw new InvalidDataException(unknown);
-        if (state.Phase == DungeonRunPhase.InMatch) state.Phase = DungeonRunPhase.PreMatch;
+        // A tavern match reopens its tavern as it was (the node is saved); any other fight restages its floor.
+        if (state.Phase == DungeonRunPhase.InMatch) state.Phase = state.Tavern != null ? DungeonRunPhase.Tavern : DungeonRunPhase.PreMatch;
     }
 
     /// <summary>
@@ -1066,6 +1067,8 @@ internal sealed partial class DungeonRun
     {
         var notes = new List<string>();
         if (state.Phase != DungeonRunPhase.InMatch) throw new InvalidOperationException("No match in progress.");
+        // Bob's tavern played as a match (DungeonRun.TavernMatch.cs): its own outcome, no floor or boss.
+        if (InTavernMatch(state)) return RecordTavernMatch(state, outcome, result);
         // A fight a script ended with no loss (Treasure Vault's "End the game") counts as won, with no boss kill credit.
         // (Family 09: the engine ends such a fight as the run player's win, so a reported Win with the mark is a no-loss ending too.)
         bool noLoss = end != null && end.NoLoss && outcome != DungeonRunOutcome.Fault;
