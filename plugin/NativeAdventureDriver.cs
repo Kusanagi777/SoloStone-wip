@@ -102,6 +102,10 @@ internal static class NativeAdventureDriver
             // delegate or a virtual call, so Mono cannot inline them into a caller).
             Pre(harmony, typeof(GuestHeroPickerTrayDisplay), "PlayGame", Type.EmptyTypes, nameof(HunterChosen));
             Pre(harmony, typeof(AdventureBonusChallengeDisplay), "OnPlayButton", new[] { typeof(UIEvent) }, nameof(FinalChallengePlay));
+            // The trays' own Choose handlers start with Network.IsLoggedIn and, offline, show the reconnect dialog without ever
+            // reaching PlayGame (the picker's ChooseClass/ChooseHero note the same); so Choose is also taken here, before that check.
+            Pre(harmony, typeof(DeckPickerTrayDisplay), "OnPlayGameButtonReleased", new[] { typeof(UIEvent) }, nameof(ClassChosen));
+            Pre(harmony, typeof(AbsDeckPickerTrayDisplay), "OnPlayGameButtonReleased", new[] { typeof(UIEvent) }, nameof(HunterChosenTray));
             // GIL map §B.3, §F.5: wing ownership, wing events and the Final Challenge scenario, answered inside a session only.
             harmony.Patch(Req(typeof(AdventureProgressMgr), "OwnsWing", new[] { typeof(int) }), postfix: new HarmonyMethod(typeof(NativeAdventureDriver), nameof(WingOwned)));
             Pre(harmony, typeof(AdventureProgressMgr), "GetWingEventTiming", new[] { typeof(int) }, nameof(WingEvent));
@@ -798,6 +802,11 @@ internal static class NativeAdventureDriver
 
     // GuestHeroPickerTrayDisplay.PlayGame (GIL map §B.5): the adventurer picker's Choose starts the hunter's run and its first match;
     // the chosen GUEST_HERO id names the data's class (its guestHero), checked against the button's class. No server game.
+    // AbsDeckPickerTrayDisplay.OnPlayGameButtonReleased: the adventurer picker's Choose (GuestHeroPickerTrayDisplay does not
+    // override it), taken before its Network.IsLoggedIn check; any other tray goes on as before.
+    private static bool HunterChosenTray(AbsDeckPickerTrayDisplay __instance) =>
+        !(__instance is GuestHeroPickerTrayDisplay guest) || HunterChosen(guest);
+
     private static bool HunterChosen(GuestHeroPickerTrayDisplay __instance)
     {
         var config = AdventureConfig.Get();
