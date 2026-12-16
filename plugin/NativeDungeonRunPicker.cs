@@ -257,6 +257,9 @@ internal static class NativeDungeonRunPicker
         Patch(harmony, Required(typeof(AdventureUtils), "GetHeroCardIdFromClassForDungeonCrawl",
             new[] { typeof(Hearthstone.DungeonCrawl.IDungeonCrawlData), typeof(TAG_CLASS) }), nameof(VanillaHeroForClass));
         Patch(harmony, Required(typeof(AdventureDungeonCrawlDisplay), "SetHero", new[] { typeof(string), typeof(TAG_PREMIUM) }), nameof(PlainHeroPortrait));
+        // Blackrock Crash has no scenario, so the playmat's "bosses in the run" is 0 (DAL map §L.6): a run shows its own count.
+        Patch(harmony, Required(typeof(Hearthstone.DungeonCrawl.DungeonCrawlDataAdventureAdapter), "GetAdventureBossesInRun",
+            new[] { typeof(WingDbfRecord) }), nameof(RunBossCount));
         guestHooks = true;
     }
 
@@ -489,12 +492,12 @@ internal static class NativeDungeonRunPicker
             }
         }
         long LootTitle(int i) => i < titles.Count ? CardDbId(titles[i].Key) : 0;
-        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle);
+        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle, DungeonRunRuntime.Save?.Profile);
         var written = new List<string>();
         foreach (var value in keys)
         {
             if (only != null && !only.Contains(value.Subkey)) continue;
-            var subkey = (GameSaveKeySubkeyId)Enum.Parse(typeof(GameSaveKeySubkeyId), value.Subkey);
+            if (!Enum.TryParse(value.Subkey, out GameSaveKeySubkeyId subkey)) { Log("run key skipped, not in this client: " + value.Subkey); continue; }
             var values = value.Values ?? new long[0];
             saveToCache.Invoke(GameSaveDataManager.Get(), new object[] { new GameSaveDataManager.SubkeySaveRequest(ServerKey, subkey, values) });
             written.Add(subkey + "(" + (int)subkey + ")=" + string.Join(",", values.Select(v => v.ToString())));
@@ -1969,6 +1972,15 @@ internal static class NativeDungeonRunPicker
     {
         if (!GuestsHidden(__0)) return true;
         __result = new List<Hearthstone.DungeonCrawl.GuestHero>(); return false;
+    }
+
+    // DungeonCrawlDataAdventureAdapter.GetAdventureBossesInRun on the run playmat: the run's floors (the borrowed wing has no scenario).
+    private static bool RunBossCount(Hearthstone.DungeonCrawl.IDungeonCrawlData __instance, ref int __result)
+    {
+        if (!runMode || !GuestsHidden(__instance)) return true;
+        var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
+        if (active == null || active.BossSequence.Count == 0) return true;
+        __result = active.BossSequence.Count; return false;
     }
 
     // AdventureUtils.GetGuestHeroIdFromHeroCardDbId: "not a guest hero" (0) without its Debug.LogError for an empty list (000F-0051);

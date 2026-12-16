@@ -42,7 +42,7 @@ internal static class DungeonRunPlaymatKeys
     /// less: unknown, left out). Throws when the phase is not one the playmat shows.
     /// </summary>
     internal static IReadOnlyList<RetailKeyValue> Server(DungeonRun rules, DungeonRunState state, long tagClass, string powerCard, int heroHealth,
-        Func<string, long> dbId, Func<int, long> lootTitle = null)
+        Func<string, long> dbId, Func<int, long> lootTitle = null, DungeonRunProfile profile = null)
     {
         if (rules == null) throw new ArgumentNullException(nameof(rules));
         if (state == null) throw new ArgumentNullException(nameof(state));
@@ -73,6 +73,23 @@ internal static class DungeonRunPlaymatKeys
         W(RetailKeys.DeckCardList, Ids(DeckCards(state)));
         W(RetailKeys.BossesDefeated, Ids(beaten));
         W(RetailKeys.BossesFought, Ids(beaten));
+        // The kill counter (DAL map §D: SetUpBossKillCounter reads the class's BOSS_WINS / RUN_WINS, or the all-class totals):
+        // every Fan-made run's bosses beaten and runs won, this run's beaten bosses included, under the playmat's class and the totals.
+        long bossWins = fought + (profile?.Archive ?? new List<DungeonRunArchiveEntry>()).Sum(a => (long)Math.Max(0, a.Won ? a.FloorReached : a.FloorReached - 1));
+        long runWins = (profile?.Heroes ?? new List<DungeonRunHeroStats>()).Sum(h => (long)h.Wins);
+        if (tagClass > 0)
+        {
+            // Only the classes with progress subkeys (DAL map §D); the engine's DEMONHUNTER is the client's DEMON_HUNTER.
+            string cls = ((SabberStoneCore.Enums.CardClass)tagClass).ToString();
+            if (cls == "DEMONHUNTER") cls = "DEMON_HUNTER";
+            if (CounterClasses.Contains(cls))
+            {
+                W(RetailKeys.BossWinsKey(cls), new[] { bossWins });
+                W(RetailKeys.RunWinsKey(cls), new[] { runWins });
+            }
+        }
+        W(RetailKeys.TotalBossWins, new[] { bossWins });
+        W(RetailKeys.TotalRunWins, new[] { runWins });
         if (ended)
         {
             // §C run-end set: the graveyard (or the run-complete screen) shows until the client writes HAS_SEEN_LATEST_DUNGEON_RUN_COMPLETE.
@@ -114,6 +131,9 @@ internal static class DungeonRunPlaymatKeys
         W(RetailKeys.ChosenLoot, new long[] { 0 });
         return keys;
     }
+
+    private static readonly HashSet<string> CounterClasses = new HashSet<string>(StringComparer.Ordinal)
+        { "PALADIN", "WARRIOR", "DRUID", "ROGUE", "SHAMAN", "PRIEST", "WARLOCK", "HUNTER", "MAGE", "DEMON_HUNTER" };
 
     /// <summary>The playmat's deck list: the run deck, then its treasures (each id the client does not know is left out by the caller).</summary>
     internal static IEnumerable<string> DeckCards(DungeonRunState state) =>
