@@ -140,6 +140,11 @@ internal static class NativeDungeonRunPicker
     private static long confirmedDeckId;
     // The client card ids whose names the session overrides (BeginPicker): their cached EntityDef names are reset on both ends.
     private static List<string> overrideIds;
+    // ---- run mode (plan "native in-run screens", phase 1): with a run in progress the session shows the run on the playmat
+    // (DungeonRunPlaymatKeys) instead of the portrait tray: Play starts the fight (LocalLadder.StartRun), Back goes to the HUB
+    // and the run menu, and a run end shows the graveyard or run-complete screen, whose dismissal opens the menu's summary.
+    private static bool runMode, runEnded, fightWhenHome;
+    private static MethodInfo saveToCache;
 
     /// <summary>A session is open: the hooks below act, and only then.</summary>
     internal static bool Active => phase != Phase.Idle;
@@ -192,16 +197,22 @@ internal static class NativeDungeonRunPicker
         // The one overload: (List<CardWithPremiumStatus>, bool useLoadoutOfActiveRun, bool playGlowAnimation, List<long> deckCardIndices,
         // List<long> deckCardEnchantments, RuneType[] runeOrder, Dictionary<string, SideboardDeck> sideboardMap).
         setUpDeckList = Required(typeof(AdventureDungeonCrawlDisplay), "SetUpDeckList", null);
+        // Run mode writes the run's keys into the client's memory cache, as NativeAdventureDriver does.
+        saveToCache = Required(typeof(GameSaveDataManager), "SaveSubkeyToLocalCache", null);
 
         Patch(harmony, Required(typeof(AdventureConfig), "ShouldDisplayAdventure", new[] { typeof(AdventureDbId) }), nameof(DisplayBorrowed));
         Patch(harmony, Required(typeof(AdventureConfig), "IsChapterSelectedBeforeDungeonCrawlScreenForSelectedAdventure", Type.EmptyTypes), nameof(SkipChapterSelect));
         Patch(harmony, Required(typeof(AdventureConfig), "SubSceneGoBack", new[] { typeof(bool) }), nameof(BackFromTray));
+        harmony.Patch(Required(typeof(GameMenu), "Awake", Type.EmptyTypes), postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(AddRunMenuRow)));
+        harmony.Patch(Required(typeof(GameMenu), "GetButtons", Type.EmptyTypes), postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(ListRunMenuRow)));
         harmony.Patch(Required(typeof(AdventureConfig), "OnAdventureSceneAwake", Type.EmptyTypes),
             postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(KeepSelection)));
         Patch(harmony, Required(typeof(DeckPickerTrayDisplay), "OnPlayGameButtonReleased", new[] { typeof(UIEvent) }), nameof(ChooseClass));
         Patch(harmony, Required(typeof(AdventureDungeonCrawlDisplay), "GoToNextLoadoutState", Type.EmptyTypes), nameof(NextLoadout));
         Patch(harmony, loadoutNavigateBack, nameof(PreviousLoadout));
         Patch(harmony, Required(typeof(AdventureDungeonCrawlDisplay), "OnPlayButtonPress", new[] { typeof(UIEvent) }), nameof(PlayPressed));
+        harmony.Patch(Required(typeof(AdventureDungeonCrawlDisplay), "OnRewardOptionSelected", null),
+            prefix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(RunPicked)), postfix: new HarmonyMethod(typeof(NativeDungeonRunPicker), nameof(RunPickedAfter)));
         // Our content on the playmat (ShowDeckOptionsWhenReady 006A and GetHeroPowersForDungeonCrawlHero 002C reach these
         // through the adventure adapter; ShowDecks 012A / ShowHeroPowers 0156 ask the adapter's unlock checks).
         var adapter = typeof(Hearthstone.DungeonCrawl.DungeonCrawlDataAdventureAdapter);
@@ -246,6 +257,9 @@ internal static class NativeDungeonRunPicker
         Patch(harmony, Required(typeof(AdventureUtils), "GetHeroCardIdFromClassForDungeonCrawl",
             new[] { typeof(Hearthstone.DungeonCrawl.IDungeonCrawlData), typeof(TAG_CLASS) }), nameof(VanillaHeroForClass));
         Patch(harmony, Required(typeof(AdventureDungeonCrawlDisplay), "SetHero", new[] { typeof(string), typeof(TAG_PREMIUM) }), nameof(PlainHeroPortrait));
+        // Blackrock Crash has no scenario, so the playmat's "bosses in the run" is 0 (DAL map §L.6): a run shows its own count.
+        Patch(harmony, Required(typeof(Hearthstone.DungeonCrawl.DungeonCrawlDataAdventureAdapter), "GetAdventureBossesInRun",
+            new[] { typeof(WingDbfRecord) }), nameof(RunBossCount));
         guestHooks = true;
     }
 
@@ -265,6 +279,40 @@ internal static class NativeDungeonRunPicker
         harmony.Patch(target, prefix: new HarmonyMethod(typeof(NativeDungeonRunPicker), prefix));
 
     private static void Log(string message) => log?.LogWarning("DUNGEON_RUN_PICKER " + message);
+
+    // The Game Menu's "Run Menu" row on the run playmat (owner 2026-12-16, plan phase 3): the HUB and the run menu, which keeps
+    // what the playmat does not show (abandon, the deck and treasure viewers). As NativeProfileSelector's row.
+    internal const string RunMenuRow = "SoloStoneRunMenu", RunMenuLabel = "Run Menu";
+    private static UIBButton runMenuButton;
+
+    private static void AddRunMenuRow(GameMenu __instance)
+    {
+        try
+        {
+            runMenuButton = __instance.CreateMenuButton(RunMenuRow, RunMenuLabel, _ =>
+            {
+                BnetBar.Get()?.HideGameMenu();
+                if (!RunMenuOffered) return;
+                Log("Run Menu from the Game Menu: HUB then the run menu");
+                openMenu = true; leaveRequested = true;
+            });
+        }
+        catch (Exception error) { runMenuButton = null; Log("Run Menu row unavailable: " + error.Message); }
+    }
+
+    private static bool RunMenuOffered => runMode && InAdventure && phase == Phase.InAdventure && !leaveRequested;
+
+    private static void ListRunMenuRow(GameMenu __instance, ref List<UIBButton> __result)
+    {
+        try
+        {
+            if (runMenuButton == null || __result == null) return;
+            bool show = RunMenuOffered && runMenuButton.transform.IsChildOf(__instance.transform.root);
+            runMenuButton.gameObject.SetActive(show);
+            if (show && !__result.Contains(runMenuButton)) __result.Insert(0, runMenuButton);
+        }
+        catch (Exception error) { Log("Run Menu row: " + error.Message); }
+    }
     private static void Set(Phase next) { if (phase != next) Log("phase " + phase + " -> " + next); phase = next; phaseSince = Time.realtimeSinceStartup; }
     private static float Elapsed => Time.realtimeSinceStartup - phaseSince;
 
@@ -302,7 +350,7 @@ internal static class NativeDungeonRunPicker
         if (!DungeonRunRuntime.Available) return false;
         var save = DungeonRunRuntime.Save;
         if (save == null) return false;
-        if (save.Active != null) { Log("active run (class " + (save.Active.Class ?? save.Active.Hero) + ", floor " + save.Active.Floor + "): opening the run menu"); return false; }
+        if (save.Active != null) return TryBeginRun(save.Active);
         // Progress already earned shows as unlocked on the playmat (the next commit writes it).
         DungeonRunRuntime.RefreshUnlocks();
         DumpBorrowed();
@@ -359,6 +407,231 @@ internal static class NativeDungeonRunPicker
         return true;
     }
 
+    // Run mode: the run in progress on the playmat, when its phase is one the playmat shows (the next fight or the run's end)
+    // and its row is one the tray can draw (its class and portrait); otherwise false, and the run menu opens as before.
+    private static bool TryBeginRun(DungeonRunState state)
+    {
+        string run = "active run (class " + (state.Class ?? state.Hero) + ", floor " + state.Floor + ", " + state.Phase + ")";
+        if (!DungeonRunPlaymatKeys.Shows(state)) { Log(run + ": opening the run menu"); return false; }
+        if (DungeonRunRuntime.Rules == null) { Log(run + ": no run rules: opening the run menu"); return false; }
+        var config = AdventureConfig.Get();
+        if (config == null) { Log("refused: AdventureConfig is not loaded"); return false; }
+        if (AdventureProgressMgr.Get() == null) { Log("refused: AdventureProgressMgr service is missing"); return false; }
+        var record = GameUtils.GetAdventureDataRecord((int)Adventure, (int)Mode);
+        if (record == null) { Log("refused: no AdventureData row for " + Adventure + "/" + Mode); return false; }
+        if (record.GameSaveDataServerKey != (int)ServerKey || record.GameSaveDataClientKey != (int)ClientKey)
+        {
+            Log("refused: AdventureData keys server=" + record.GameSaveDataServerKey + " client=" + record.GameSaveDataClientKey
+                + " are not the allowlisted " + ServerKey + "(" + (int)ServerKey + ")/" + ClientKey + "(" + (int)ClientKey + ")");
+            return false;
+        }
+        int guests = GuestHeroRows();
+        if (guests != 0 && !guestHooks) { Log("refused: " + Adventure + " has " + guests + " AdventureGuestHeroes rows and the guest-hero hooks are not in place"); return false; }
+        trayRows = BuildTrayRows();
+        // The playmat's class and portrait: the run's row as the tray would draw it (VanillaHeroForClass reads chosenRow).
+        chosenRow = trayRows.FirstOrDefault(r => r.Option.Id == state.Class);
+        if (chosenRow == null) { Log(run + ": the tray cannot draw row " + state.Class + ": opening the run menu"); trayRows = null; return false; }
+        runMode = true; runEnded = DungeonRunPlaymatKeys.Ended(state.Phase); fightWhenHome = false;
+        trayPage = 0; trayPerPage = 0; trayShown = null; trayDisplay = null; reopenTray = pagerWaitWarned = trayChosen = false;
+        left = openMenu = leaveRequested = forcedHub = false; recoveries = 0; lastSubscene = ""; menuNotice = null;
+        ClearFeed();
+        ClearBorrowedSaves(false);
+        Set(Phase.Requesting);
+        config.SetSelectedAdventureMode(Adventure, Mode);
+        Log(run + ": the run playmat (row " + chosenRow.Option.Id + ", " + chosenRow.Class + ")");
+        config.RequestGameSaveDataKeysForSelectedAdventure(OnKeysReady);
+        return true;
+    }
+
+    // Run mode: the run's server subkeys (DungeonRunPlaymatKeys) into the client's memory cache, and the run row's hero and
+    // Hero Power names for the playmat (DungeonRunRuntime.BeginPicker, ended by ClearFeed).
+    private static void WriteRunKeys(ICollection<string> only = null)
+    {
+        var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable");
+        var state = DungeonRunRuntime.Save?.Active ?? throw new InvalidOperationException("the run is gone");
+        string powerId = rules.PlayerPower(state);
+        var power = DungeonRunRuntime.PowersFor(state.Class).FirstOrDefault(p => p.Id == powerId);
+        string powerCard = power?.ClientCardId ?? DungeonRunRuntime.ClientCardId(powerId);
+        int heroHealth = 0;
+        try
+        {
+            var plan = rules.BuildPlan(state, DungeonRunRuntime.Save?.Profile);
+            heroHealth = (plan.PlayerHeroHealth ?? 30) + plan.PlayerHealthBonus;
+        }
+        catch (Exception error) { Log("hero Health not known (" + error.GetType().Name + ": " + error.Message + "): left out"); }
+        // A shell-less run treasure (a passive content key, Lucky Coin) has no client card: the crate shows it on a stand-in, a
+        // client passive treasure not on offer, with the run treasure's own name and text over it (the overrides below).
+        var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
+        var standIns = new Dictionary<string, string>(StringComparer.Ordinal);
+        var content = new Dictionary<string, SabberStoneCore.CardSets.DungeonRun.RunContent>(StringComparer.Ordinal);
+        if (draft != null && state.Phase == DungeonRunPhase.TreasureDraft)
+        {
+            var free = StandInTreasures.Where(c => !draft.Offered.Contains(c) && CardDbId(c) > 0).ToList();
+            foreach (string id in draft.Offered)
+            {
+                if (id == null || !SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.TryGet(id, out var entry)) continue;
+                content[id] = entry;
+                if (RunDbId(id) > 0 || free.Count == 0) continue;
+                standIns[id] = free[0]; free.RemoveAt(0);
+            }
+        }
+        long OfferDbId(string id) => id != null && standIns.TryGetValue(id, out string standIn) ? CardDbId(standIn) : RunDbId(id);
+        // A bundle crate's title: a client bundle title card (the Heist's) lent per crate, renamed to the bundle's label below.
+        var titles = new List<KeyValuePair<string, string>>();
+        if (draft != null && state.Phase == DungeonRunPhase.BundleDraft)
+        {
+            var free = StandInTitles.Where(c => CardDbId(c) > 0).ToList();
+            var used = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string id in draft.Offered)
+            {
+                if (free.Count == 0) break;
+                string label = BundleLabel(rules, state, draft, id);
+                used[label] = used.TryGetValue(label, out int seen) ? seen + 1 : 1;
+                if (used[label] > 1) label += " (" + used[label] + ")";
+                titles.Add(new KeyValuePair<string, string>(free[0], label)); free.RemoveAt(0);
+            }
+        }
+        long LootTitle(int i) => i < titles.Count ? CardDbId(titles[i].Key) : 0;
+        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle, DungeonRunRuntime.Save?.Profile);
+        var written = new List<string>();
+        foreach (var value in keys)
+        {
+            if (only != null && !only.Contains(value.Subkey)) continue;
+            if (!Enum.TryParse(value.Subkey, out GameSaveKeySubkeyId subkey)) { Log("run key skipped, not in this client: " + value.Subkey); continue; }
+            var values = value.Values ?? new long[0];
+            saveToCache.Invoke(GameSaveDataManager.Get(), new object[] { new GameSaveDataManager.SubkeySaveRequest(ServerKey, subkey, values) });
+            written.Add(subkey + "(" + (int)subkey + ")=" + string.Join(",", values.Select(v => v.ToString())));
+        }
+        var overrides = new Dictionary<string, DungeonRunRuntime.PickerCard>(StringComparer.Ordinal);
+        if (power != null && !string.IsNullOrEmpty(power.ClientCardId))
+            overrides[power.ClientCardId] = new DungeonRunRuntime.PickerCard { Name = power.Name, Text = power.Text, Cost = power.Cost };
+        foreach (var name in TrayNames()) if (!overrides.ContainsKey(name.Key)) overrides[name.Key] = name.Value;
+        // A run-only treasure (a content key) is offered as its client shell or stand-in: the crate shows its own name and text.
+        foreach (var entry in content)
+        {
+            string shell = standIns.TryGetValue(entry.Key, out string standIn) ? standIn : DungeonRunRuntime.ClientCardId(entry.Key);
+            if (!string.IsNullOrEmpty(shell) && shell != entry.Key && !overrides.ContainsKey(shell))
+                overrides[shell] = new DungeonRunRuntime.PickerCard { Name = entry.Value.Name, Text = entry.Value.Text };
+        }
+        foreach (var title in titles) if (!overrides.ContainsKey(title.Key)) overrides[title.Key] = new DungeonRunRuntime.PickerCard { Name = title.Value, Text = "" };
+        if (titles.Count > 0) Log("bundle titles: " + string.Join(", ", titles.Select(t => t.Key + "=" + t.Value)));
+        if (standIns.Count > 0) Log("treasure stand-ins: " + string.Join(", ", standIns.Select(p => p.Key + "=" + p.Value)));
+        DungeonRunRuntime.BeginPicker(overrides);
+        overrideIds = overrides.Keys.ToList();
+        ResetCachedNames(overrideIds, "begin");
+        Log("run keys written " + ServerKey + ": floor " + state.Floor + " " + state.Phase + " boss=" + (state.Floor >= 1 && state.Floor <= state.BossSequence.Count ? state.BossSequence[state.Floor - 1] : "-")
+            + " power=" + powerId + ":" + powerCard + " health=" + heroHealth + " :: " + string.Join("; ", written));
+    }
+
+    // Client passive treasures (Kobolds and Catacombs) a shell-less run treasure is shown on; those the client lacks are skipped.
+    private static readonly string[] StandInTreasures = Enumerable.Range(0, 48).Select(i => "LOOTA_8" + i.ToString("00")).ToArray();
+
+    // The Heist's bundle title cards, lent to a combined bundle crate; those the client lacks are skipped.
+    private static readonly string[] StandInTitles = Enumerable.Range(1, 12).Select(i => "DALA_Druid_" + i.ToString("00")).ToArray();
+
+    // A bundle's name as the run menu shows it (NativeDungeonRunUI.Draft): a catalog offer's label, else the legacy bundle's theme.
+    private static string BundleLabel(DungeonRun rules, DungeonRunState state, DungeonRunDraft draft, string id)
+    {
+        try
+        {
+            if (draft.Offer(id) is DungeonRunOffer offer)
+                return NativeDungeonRunText.OfferLabel(offer.Label ?? NativeDungeonRunText.ThemeName(offer.Theme), offer.Source);
+            return NativeDungeonRunText.ThemeName(rules.Data.BundlesFor(state.Ruleset).FirstOrDefault(b => b.Id == id)?.Theme);
+        }
+        catch (Exception) { return "Bundle"; }
+    }
+
+    // An engine or client card id as the client's dbId (a shell as the card a run match sends); 0 when unknown.
+    private static long RunDbId(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return 0;
+        string client = null;
+        try { client = DungeonRunRuntime.ClientCardId(id); }
+        catch (Exception) { }
+        int dbId = string.IsNullOrEmpty(client) ? 0 : CardDbId(client);
+        if (dbId <= 0 && client != id) dbId = CardDbId(id);
+        return dbId > 0 ? dbId : 0;
+    }
+
+    // Run mode's Play on the playmat: the run's next fight, staged from here as a retail fight is. A run end (its graveyard or
+    // run-complete screen showing) ignores the press. A refusal goes to the HUB and the run menu with the refusal as its caption.
+    private static bool RunPlay()
+    {
+        try
+        {
+            if (phase != Phase.InAdventure || leaveRequested) { Log("Play while " + phase + ": ignored"); return false; }
+            var state = DungeonRunRuntime.Save?.Active;
+            Log("PLAY on the run playmat: " + (state == null ? "no run" : state.Class + " floor " + state.Floor + " " + state.Phase));
+            if (state == null || state.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.TavernShown(state)) { Log("Play with no fight ready: ignored"); return false; }
+            // The fight (or Bob's tavern match) is staged from the HUB, as the menu's Fight: staged here, on the borrowed adventure's playmat, the client
+            // takes the GameSetup but never loads GAMEPLAY (LOCAL_STAGE_TIMEOUT, 2026-12-16 live test).
+            Log("FIGHT on Play: HUB first, the fight starts there");
+            fightWhenHome = true; leaveRequested = true;
+        }
+        catch (Exception error) { Abort("run Play: " + error); }
+        return false;
+    }
+
+    // Run mode, AdventureDungeonCrawlDisplay.OnRewardOptionSelected (as NativeAdventureDriver.RewardPicked, map §E): the pick
+    // reaches the run before the client saves PLAYER_CHOSEN_* = index + 1 and shows its next state. A bundle the treasure pick
+    // opens is written here already, so the client's next state reads it.
+    private static string runPicked;
+    private static void RunPicked(AdventureDungeonCrawlRewardOption.OptionData __0)
+    {
+        runPicked = null;
+        if (!runMode || !InAdventure || phase != Phase.InAdventure || leaveRequested) return;
+        try
+        {
+            bool treasure = __0.optionType == AdventureDungeonCrawlPlayMat.OptionType.TREASURE;
+            if (!treasure && __0.optionType != AdventureDungeonCrawlPlayMat.OptionType.LOOT) { Log("run pick of type " + __0.optionType + ": left to the client"); return; }
+            var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable");
+            var state = DungeonRunRuntime.Save?.Active ?? throw new InvalidOperationException("the run is gone");
+            var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
+            var expected = treasure ? DungeonRunPhase.TreasureDraft : DungeonRunPhase.BundleDraft;
+            if (draft == null || state.Phase != expected || __0.index < 0 || __0.index >= draft.Offered.Count)
+                throw new InvalidOperationException(__0.optionType + " option " + __0.index + " is not on offer (" + state.Phase + ")");
+            string id = draft.Offered[__0.index];
+            DungeonRunRuntime.Mutate(save =>
+            {
+                var active = save.Active ?? throw new InvalidOperationException("the run is gone");
+                if (treasure) rules.PickTreasure(active, id); else rules.PickBundle(active, id);
+            });
+            runPicked = treasure ? RetailKeys.ChosenTreasure : RetailKeys.ChosenLoot;
+            var after = DungeonRunRuntime.Save?.Active;
+            Log("RUN PICK " + __0.optionType + " " + __0.index + "=" + id + ": run now " + after?.Phase);
+            if (treasure && after != null && after.Phase == DungeonRunPhase.BundleDraft && DungeonRunPlaymatKeys.DraftShown(after))
+                WriteRunKeys(new[] { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.ChosenLoot });
+        }
+        catch (Exception error) { Abort("run pick: " + error.GetType().Name + ": " + error.Message); }
+    }
+
+    // After the client ran its own pick: the next draft's offer with its pick cleared (as the Heist's Bolan reward, DAL map §H),
+    // or at the next fight's pre-match the whole key set; a step the playmat does not show goes to the HUB and the run menu.
+    private static void RunPickedAfter()
+    {
+        string picked = runPicked;
+        runPicked = null;
+        if (picked == null || !runMode || !InAdventure || phase != Phase.InAdventure) return;
+        try
+        {
+            var state = DungeonRunRuntime.Save?.Active;
+            if (state != null && (state.Phase == DungeonRunPhase.PreMatch || DungeonRunPlaymatKeys.TavernShown(state))) { WriteRunKeys(); Log("after the pick: the next fight (" + state.Phase + ")"); return; }
+            if (state != null && DungeonRunPlaymatKeys.DraftShown(state))
+            {
+                var keys = new List<string> { RetailKeys.DeckCardList };
+                keys.AddRange(state.Phase == DungeonRunPhase.TreasureDraft
+                    ? new[] { RetailKeys.TreasureOption, RetailKeys.ChosenTreasure }
+                    : new[] { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.ChosenLoot });
+                WriteRunKeys(keys);
+                Log("after the pick: the next draft (" + state.Phase + ")");
+                return;
+            }
+            Log("after the pick: " + (state == null ? "no run" : state.Phase.ToString()) + " is not on the playmat: HUB then the menu");
+            openMenu = true; leaveRequested = true;
+        }
+        catch (Exception error) { Abort("after run pick: " + error.GetType().Name + ": " + error.Message); }
+    }
+
     // RequestGameSaveDataKeysForSelectedAdventure's answer (NativeUIProbe.Preferences queues it to the next Update).
     private static void OnKeysReady(bool success)
     {
@@ -367,6 +640,18 @@ internal static class NativeDungeonRunPicker
             if (phase != Phase.Requesting) { Log("late save-key answer ignored in " + phase); return; }
             if (!success) { Abort("save keys refused"); return; }
             var config = AdventureConfig.Get();
+            if (runMode)
+            {
+                WriteRunKeys();
+                // The playmat itself, with an empty back stack: Back on it is ours (BackFromTray).
+                config.ResetSubScene(Subscene.DUNGEON_CRAWL);
+                navAtEntry = new HashSet<Navigation.NavigateBackHandler>(NavigationStack()?.ToArray() ?? new Navigation.NavigateBackHandler[0]);
+                Set(Phase.Entering);
+                NativeUIProbe.Navigate(SceneMgr.Mode.ADVENTURE);
+                if (!NativeUIProbe.IsLoading(SceneMgr.Mode.ADVENTURE)) { Abort("navigation to ADVENTURE did not start"); return; }
+                left = true;
+                return;
+            }
             Subscene sub = AdventureConfig.GetSubSceneFromMode(Adventure, Mode);
             Log("save keys ready; first subscene=" + sub + " (expected " + Tray + ")");
             if (sub != Tray) { Abort("borrowed adventure would open " + sub + ", not the portrait tray"); return; }
@@ -419,7 +704,8 @@ internal static class NativeDungeonRunPicker
                     // A page change (FlipPage) opens the picker again on its page; a fallback on the way opened the menu instead.
                     int again = reopenTray && !openMenu && phase == Phase.Leaving ? trayPage : -1;
                     var carry = again < 0 ? null : new PageCarry { Failures = pagerFailures, Disabled = pagerDisabled, Grid = trayGrid };
-                    if (openMenu) NativeDungeonRunUI.OpenWhenHome(menuNotice);
+                    if (fightWhenHome && phase == Phase.Leaving) NativeDungeonRunUI.FightWhenHome();
+                    else if (openMenu) NativeDungeonRunUI.OpenWhenHome(menuNotice);
                     End(phase == Phase.Aborting ? "fallback done" : again >= 0 ? "back at HUB for tray page " + (again + 1) : "back at HUB", carry != null);
                     if (again >= 0) { pageCarry = carry; NativeDungeonRunUI.PickerWhenHome(again); }
                 }
@@ -460,6 +746,7 @@ internal static class NativeDungeonRunPicker
     {
         if (phase != Phase.Idle) Log("session ended: " + why);
         phase = Phase.Idle; leaveRequested = false; openMenu = false; menuNotice = null;
+        runMode = runEnded = fightWhenHome = false;
         Safe("feed cleanup", ClearFeed);
         trayRows = null; chosenRow = null;
         Safe("page controls cleanup", RetirePager);
@@ -587,7 +874,12 @@ internal static class NativeDungeonRunPicker
     internal static bool AllowsKey(GameSaveKeyId key) => (phase == Phase.Requesting || OnPath) && BorrowedKey(key);
 
     internal static bool AllowsSave(GameSaveKeyId key, GameSaveKeySubkeyId subkey) => OnPath
-        && (key == ServerKey && subkey == ServerSave || key == ClientKey && ClientSaveMarks.Any(mark => subkey.ToString().Contains(mark)));
+        && (key == ServerKey && subkey == ServerSave || key == ClientKey && ClientSaveMarks.Any(mark => subkey.ToString().Contains(mark))
+            // Run mode: the run end's dismissal (NoteSave takes it).
+            || runMode && key == ServerKey && RunKeptSaves.Contains(subkey.ToString()));
+    // Run mode's kept client writes: the run end's dismissal (NoteSave takes it) and the treasure and loot picks (RunPicked).
+    private static readonly HashSet<string> RunKeptSaves = new HashSet<string>(StringComparer.Ordinal)
+        { RetailKeys.SeenRunComplete, RetailKeys.ChosenTreasure, RetailKeys.ChosenLoot };
 
     /// <summary>NativeUIProbe.Preferences: true when the request is the picker's own (it names a borrowed key while the keys
     /// are being requested, or it comes from the borrowed screens). Then a refusal is its fallback, not a block.</summary>
@@ -605,6 +897,13 @@ internal static class NativeDungeonRunPicker
         if (!OnPath || request == null) return;
         Log("save-data write " + request.Key + "/" + request.Subkey + "(" + (int)request.Subkey + ")="
             + string.Join(",", (request.Long_Values ?? new long[0]).Select(v => v.ToString())) + (kept ? " kept in memory" : " denied"));
+        // Run mode: the graveyard or run-complete screen was dismissed: the HUB and the run menu's summary (its reward and New run).
+        if (runMode && runEnded && phase == Phase.InAdventure && !leaveRequested && request.Key == ServerKey
+            && request.Subkey.ToString() == RetailKeys.SeenRunComplete && (request.Long_Values ?? new long[0]).Any(v => v != 0))
+        {
+            Log("run end seen: HUB then the run summary");
+            openMenu = true; leaveRequested = true;
+        }
     }
 
     /// <summary>NativeUIProbe.Batch / RequestCache: an unknown or missing NetCache on the picker's path is a fallback, not a block.</summary>
@@ -669,8 +968,10 @@ internal static class NativeDungeonRunPicker
                 return false;
             }
             if (current != Tray && BackStackCount(__instance) != 0) return true;
-            Log("back from " + current + ": returning to HUB");
-            leaveRequested = true; openMenu = false;
+            // Run mode: Back is the HUB, as a retail playmat's (owner 2026-12-16); only a run end still opens the run menu's summary
+            // (its reward and New run). The run's next step stays saved, and Fan-made modes opens the playmat on it again.
+            Log("back from " + current + ": returning to HUB" + (runMode && runEnded ? " and the run summary" : ""));
+            leaveRequested = true; openMenu = runMode && runEnded;
             return false;
         }
         catch (Exception error) { Abort("back: " + error); return false; }
@@ -862,6 +1163,7 @@ internal static class NativeDungeonRunPicker
     private static bool PlayPressed(AdventureDungeonCrawlDisplay __instance)
     {
         if (!InAdventure) return true;
+        if (runMode) return RunPlay();
         if (phase != Phase.InAdventure || leaveRequested) { Log("Play while already leaving: ignored"); return false; }
         try
         {
@@ -956,7 +1258,8 @@ internal static class NativeDungeonRunPicker
     // on a row with none), so the playmat runs the deck and power steps.
     private static bool FedLoadoutExists(ref bool __result)
     {
-        if (!Feeding) return true;
+        // Run mode: the client's own answer (Blackrock Crash: none), so a run in progress never opens the loadout steps.
+        if (!Feeding || runMode) return true;
         __result = true;
         return false;
     }
@@ -1669,6 +1972,15 @@ internal static class NativeDungeonRunPicker
     {
         if (!GuestsHidden(__0)) return true;
         __result = new List<Hearthstone.DungeonCrawl.GuestHero>(); return false;
+    }
+
+    // DungeonCrawlDataAdventureAdapter.GetAdventureBossesInRun on the run playmat: the run's floors (the borrowed wing has no scenario).
+    private static bool RunBossCount(Hearthstone.DungeonCrawl.IDungeonCrawlData __instance, ref int __result)
+    {
+        if (!runMode || !GuestsHidden(__instance)) return true;
+        var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
+        if (active == null || active.BossSequence.Count == 0) return true;
+        __result = active.BossSequence.Count; return false;
     }
 
     // AdventureUtils.GetGuestHeroIdFromHeroCardDbId: "not a guest hero" (0) without its Debug.LogError for an empty list (000F-0051);

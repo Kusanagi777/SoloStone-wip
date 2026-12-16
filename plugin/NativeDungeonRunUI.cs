@@ -98,12 +98,35 @@ internal static class NativeDungeonRunUI
 
     // Raised while the board is being left: remember, and open once the HUB is idle (Update).
     // A fight's reopen never carries a picker refusal that an earlier, lapsed reopen left behind.
-    private static void OnFightClosed() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight closed"); Reopen(); }
-    private static void Reopen() { reopenPending = true; reopenSince = Time.realtimeSinceStartup; }
+    // After a fight the run's next screen: the playmat when it shows the run's phase (the next fight, the run's end), else this menu.
+    private static void OnFightClosed() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight closed"); Reopen(true); }
+    private static void Reopen(bool playmat = false) { reopenPending = true; reopenSince = Time.realtimeSinceStartup; playmatOnReopen = playmat; pendingFight = false; }
+    private static bool playmatOnReopen;
+
+    // A run in progress whose phase the playmat shows (NativeDungeonRunPicker's run mode, plan "native in-run screens" phase 1).
+    private static bool RunOnPlaymat()
+    {
+        var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
+        return DungeonRunPlaymatKeys.Shows(active);
+    }
+
+    // After a pick, the tavern or the act's rule choice: once the run waits for its next fight or a draft the playmat shows, the
+    // menu hands it to the playmat (the picker's run mode opens on the next tick; one that cannot start opens this menu again).
+    private static void ToPlaymatWhenReady()
+    {
+        if (message != null) return;
+        var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
+        if (active == null || active.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.DraftShown(active) && !DungeonRunPlaymatKeys.TavernShown(active)) return;
+        Close(); pickerPending = true;
+    }
     // The native class picker (NativeDungeonRunPicker) hands back here after Play or a fallback: open once the HUB is idle.
     // A refusal from its Play (DungeonRunRuntime.NewRun) is shown as the caption when the screen opens.
     internal static void OpenWhenHome(string notice = null) { pendingNotice = notice; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("the menu was asked for"); Reopen(); }
     private static string pendingNotice;
+    // The playmat's Play (NativeDungeonRunPicker run mode): the fight starts once the HUB is idle, as this menu's Fight; a refusal
+    // opens this menu with it as the caption.
+    internal static void FightWhenHome() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight was asked for"); Reopen(); pendingFight = true; }
+    private static bool pendingFight;
     // The native picker's hand-off for a row with signature treasures (a Tombs explorer): the screen opens on the Signature
     // step with the class, row, deck and power the portrait tray and playmat chose.
     internal static void SignatureWhenHome(string cls, string row, string deck, string power)
@@ -212,12 +235,23 @@ internal static class NativeDungeonRunUI
         // that takes.
         if (pendingBuild == null && pendingBuilt == null && pendingDeck == null && Time.realtimeSinceStartup - reopenSince > ReopenWindow)
         {
-            reopenPending = false; pendingNotice = null; pendingSignature = null;
+            reopenPending = false; pendingNotice = null; pendingSignature = null; pendingFight = false;
             DropPickerPage("the HUB was not idle within " + ReopenWindow + "s");
             return;
         }
         if (!ReopenReady()) return;
-        if (pendingPickerPage < 0) { Open(); return; }
+        if (pendingFight)
+        {
+            reopenPending = false; pendingFight = false;
+            string refusal = LocalLadder.StartRun();
+            if (refusal == null) return;
+            pendingNotice = refusal; Open(); return;
+        }
+        if (pendingPickerPage < 0)
+        {
+            if (playmatOnReopen && RunOnPlaymat()) { reopenPending = false; playmatOnReopen = false; NativeDungeonRunPicker.Open(); return; }
+            Open(); return;
+        }
         int page = pendingPickerPage;
         reopenPending = false; pendingPickerPage = -1;
         NativeDungeonRunPicker.Open(page, true);
@@ -406,15 +440,19 @@ internal static class NativeDungeonRunUI
         view = View.Main; page = 0;
     });
 
-    private static void Pick(string id, bool treasure) => Mutate(() => {
-        var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable.");
-        DungeonRunRuntime.Mutate(save =>
-        {
-            var state = save.Active ?? throw new InvalidOperationException("No run in progress.");
-            if (treasure) rules.PickTreasure(state, id); else rules.PickBundle(state, id);
+    private static void Pick(string id, bool treasure)
+    {
+        Mutate(() => {
+            var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable.");
+            DungeonRunRuntime.Mutate(save =>
+            {
+                var state = save.Active ?? throw new InvalidOperationException("No run in progress.");
+                if (treasure) rules.PickTreasure(state, id); else rules.PickBundle(state, id);
+            });
+            view = View.Main; page = 0;
         });
-        view = View.Main; page = 0;
-    });
+        ToPlaymatWhenReady();
+    }
 
     private static void ClearFinished(bool close)
     {
@@ -839,10 +877,17 @@ internal static class NativeDungeonRunUI
         NativeDungeonRunTavernUI.Compose(result, rules, state, NodeAction, CardName, Close);
 
     // A node or draft action on the active run, committed through the runtime (rolled back on failure).
-    private static void NodeAction(Action<DungeonRunState> action) => Mutate(() => {
-        DungeonRunRuntime.Mutate(save => action(save.Active ?? throw new InvalidOperationException("No run in progress.")));
-        view = View.Main; page = 0; keepOffer = null;
-    });
+    private static void NodeAction(Action<DungeonRunState> action)
+    {
+        // A tavern action that stays in the tavern (a purchase opened or backed out of) keeps the menu: only leaving the node hands off.
+        var phase = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active?.Phase : null;
+        Mutate(() => {
+            DungeonRunRuntime.Mutate(save => action(save.Active ?? throw new InvalidOperationException("No run in progress.")));
+            view = View.Main; page = 0; keepOffer = null;
+        });
+        if (phase == DungeonRunPhase.Tavern && DungeonRunRuntime.Save?.Active?.Phase == DungeonRunPhase.Tavern) return;
+        ToPlaymatWhenReady();
+    }
 
     // The offer whose cards a takes draft is showing (UI only until the first card is kept; then the draft stores it).
     private static string keepOffer;
