@@ -207,6 +207,12 @@ internal static class NativeDungeonRunPicker
         var adapter = typeof(Hearthstone.DungeonCrawl.DungeonCrawlDataAdventureAdapter);
         Patch(harmony, Required(adapter, "GetDecksForClass", new[] { typeof(TAG_CLASS) }), nameof(FeedDecks));
         Patch(harmony, Required(adapter, "GetHeroPowersForClass", new[] { typeof(TAG_CLASS) }), nameof(FeedPowers));
+        // Blackrock Crash has no ADVENTURE_DECK or ADVENTURE_HERO_POWER rows (DAL map §L), so the adapter reports no selectable
+        // decks and powers and the playmat skips the loadout after the tray's Choose (Play then has no deck and power). While
+        // feeding, it reports ours. Taken through the interface map in case the adapter implements it explicitly.
+        var selectableTarget = InterfaceTarget(adapter, typeof(Hearthstone.DungeonCrawl.IDungeonCrawlData), "SelectableHeroPowersAndDecksExist");
+        if (selectableTarget != null) Patch(harmony, selectableTarget, nameof(FedLoadoutExists));
+        else Log("WARNING adapter has no SelectableHeroPowersAndDecksExist: the playmat may skip the loadout");
         Patch(harmony, Required(adapter, "AdventureDeckIsUnlocked", new[] { typeof(GameSaveKeyId), typeof(AdventureDeckDbfRecord),
             typeof(long).MakeByRefType(), typeof(bool).MakeByRefType() }), nameof(FedDeckUnlocked));
         Patch(harmony, Required(adapter, "AdventureHeroPowerIsUnlocked", new[] { typeof(GameSaveKeyId), typeof(AdventureHeroPowerDbfRecord),
@@ -241,6 +247,14 @@ internal static class NativeDungeonRunPicker
             new[] { typeof(Hearthstone.DungeonCrawl.IDungeonCrawlData), typeof(TAG_CLASS) }), nameof(VanillaHeroForClass));
         Patch(harmony, Required(typeof(AdventureDungeonCrawlDisplay), "SetHero", new[] { typeof(string), typeof(TAG_PREMIUM) }), nameof(PlainHeroPortrait));
         guestHooks = true;
+    }
+
+    private static MethodInfo InterfaceTarget(Type type, Type iface, string name)
+    {
+        var map = type.GetInterfaceMap(iface);
+        for (int i = 0; i < map.InterfaceMethods.Length; i++)
+            if (map.InterfaceMethods[i].Name == name && map.InterfaceMethods[i].GetParameters().Length == 0) return map.TargetMethods[i];
+        return null;
     }
 
     private static MethodInfo Required(Type type, string name, Type[] args) =>
@@ -936,6 +950,15 @@ internal static class NativeDungeonRunPicker
             return false;
         }
         catch (Exception error) { Abort("feeding hero powers: " + error); __result = new List<AdventureHeroPowerDbfRecord>(); return false; }
+    }
+
+    // DungeonCrawlDataAdventureAdapter.SelectableHeroPowersAndDecksExist: our decks and powers are always fed (EnsureFeed throws
+    // on a row with none), so the playmat runs the deck and power steps.
+    private static bool FedLoadoutExists(ref bool __result)
+    {
+        if (!Feeding) return true;
+        __result = true;
+        return false;
     }
 
     // DungeonCrawlDataAdventureAdapter.AdventureDeckIsUnlocked: ShowDecks asks it only for UnlockValue > 0 (0109-0116), i.e. our
