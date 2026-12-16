@@ -109,7 +109,7 @@ PASS P4b the fifteen boss heroes need no script (portraits: their text is the en
 PASS P5 each has its own admission row: the sixteen powers a boss's only, the six boss cards a boss's and (taken from a boss) the run player's; none is ever generated
 PASS P6 the six admission families of the family: heist-board-power (7), heist-own-hand-power (1), heist-hidden-deck-power (1), heist-recast-power (1), heist-passive (6), heist-boss-card (6)  (heist-board-power,heist-boss-card,heist-hidden-deck-power,heist-own-hand-power,heist-passive,heist-recast-power)
 PASS P7 the one start block: Dazzik's deck add (one "Scourgelord" Dazzik); no other family 14 row has one
-PASS P8 the listed cards that are replaced or left out are only cards the engine does not script or a boss deck does not admit, each recorded  (EX1_160>CFM_614:unscripted | GVG_016>GVG_020:unscripted,GVG_077>GVG_105:unscripted | KAR_037>-:admission:unclassified | GVG_088>EX1_028:unscripted,GVG_112>CS2_200:unscripted | BRMA01_3>-:unscripted)
+PASS P8 the listed cards that are replaced or left out are only cards the engine does not script or a boss deck does not admit, each recorded  (EX1_160>CFM_614:unscripted | GVG_016>GVG_020:unscripted,GVG_077>GVG_105:unscripted | KAR_037>-:admission:unclassified | GVG_088>EX1_028:unscripted,GVG_112>CS2_200:unscripted | )
 PASS P9 the quantity lists are the wiki's: Oshi and Albin unchanged (Prophet Velen x1, Kingsbane x1), Belnaara's King Krush x1; Mo's deck holds Counterfeit Coins; Noz's Stranglethorn Tigers
 PASS P10 a family 14 power asked for the run player is refused with its row's reason
 PASS P11 the validator checks a form's power: an unknown one is refused  (DALA_BOSS_07x: not in the card data (boss dala_07_belnaara form 1))

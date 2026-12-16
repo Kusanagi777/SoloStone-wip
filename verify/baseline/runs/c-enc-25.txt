@@ -36,15 +36,15 @@ PASS L4 the 8 saves recorded on f62275b (verify/tools/gen/p9/record_replay_v3.sh
 PASS L4 each replay equals the recording line for line, except steps whose state differs only by a moved offer that lifting the step-9 exclusions (those f62275b's exclusions.txt lacks) redraws exactly as recorded; with that offer put back the walk goes on as recorded (281 of 281 lines walked, 0 moved: 0 attributed offers, 0 unattributed)
 PASS L4 a stored offer is never redrawn: the shrine run's act I anomaly offer (anomaly DALA_854,ULDA_706,none), made before the ordering fix, replays as recorded
 PASS L4 every replayed run ends in victory
-NOTE R DALA: 74 rows, 74 met, 2988 meetings; fresh profile 74 met
-NOTE R GIL: 47 rows, 47 met, 1592 meetings; fresh profile 47 met
-NOTE R LOOT: 48 rows, 48 met, 1381 meetings; fresh profile 48 met
-NOTE R TRL: 9 rows, 9 met, 562 meetings; fresh profile 9 met
-NOTE R ULDA: 77 rows, 77 met, 2209 meetings; fresh profile 77 met
-NOTE R solostone: 20 rows, 20 met, 1849 meetings; fresh profile 19 met
+NOTE R DALA: 74 rows, 74 met, 3083 meetings; fresh profile 74 met
+NOTE R GIL: 47 rows, 47 met, 1580 meetings; fresh profile 47 met
+NOTE R LOOT: 48 rows, 48 met, 1443 meetings; fresh profile 48 met
+NOTE R TRL: 9 rows, 9 met, 391 meetings; fresh profile 9 met
+NOTE R ULDA: 77 rows, 77 met, 2266 meetings; fresh profile 77 met
+NOTE R solostone: 20 rows, 20 met, 1818 meetings; fresh profile 19 met
 NOTE R schedules rolled: acts-v4h 327, acts-v4t 273
 PASS R1 600 new runs on the default roll (every run row in turn, every unlock held) follow both defaults  (acts-v4h=327 acts-v4t=273)
-PASS R2 every adventure is met: each provenance's rows meet the run in hundreds of fights  (DALA: 74 rows, 74 met, 2988 meetings; fresh profile 74 met; GIL: 47 rows, 47 met, 1592 meetings; fresh profile 47 met; LOOT: 48 rows, 48 met, 1381 meetings; fresh profile 48 met; TRL: 9 rows, 9 met, 562 meetings; fresh profile 9 met; ULDA: 77 rows, 77 met, 2209 meetings; fresh profile 77 met; solostone: 20 rows, 20 met, 1849 meetings; fresh profile 19 met)
+PASS R2 every adventure is met: each provenance's rows meet the run in hundreds of fights  (DALA: 74 rows, 74 met, 3083 meetings; fresh profile 74 met; GIL: 47 rows, 47 met, 1580 meetings; fresh profile 47 met; LOOT: 48 rows, 48 met, 1443 meetings; fresh profile 48 met; TRL: 9 rows, 9 met, 391 meetings; fresh profile 9 met; ULDA: 77 rows, 77 met, 2266 meetings; fresh profile 77 met; solostone: 20 rows, 20 met, 1818 meetings; fresh profile 19 met)
 PASS R3 every boss row a default schedule can draw is met at least once; every row never met has a structural reason
 PASS R4 every encounter row (the five adventures) is met: no encounter row is left to a tier no pool holds, and every finale row is fixed by a default finale
 PASS R5 with a fresh profile no row behind an unlock is met; each of them is met with every unlock held (reason: unlock)  (1 locked rows: hollow_sovereign)

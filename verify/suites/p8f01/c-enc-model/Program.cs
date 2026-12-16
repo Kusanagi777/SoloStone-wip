@@ -330,6 +330,8 @@ Guard("D", () =>
     // Re-recorded by step 9 (C_ENC_MODEL_RECORD): only the 220 "(default)" lines moved, to acts-v4h / acts-v4t (stamp 4, draw
     // provenance-mix-v2) on the same seeds' picks (66 / 154, as acts-v3h / acts-v3t before); the 800 acts-v3h / acts-v3t lines
     // are the close-out's (D1c).
+    // Re-recorded after #18 (owner 2026-12-16, step 9 A10: acts-v4h/v4t draw alpha 850, penalty 500): only the 220 "(default)"
+    // lines moved again; D1a-D1d unchanged.
     Check("D1 legacy, acts-v1, acts-v2, act1, acts-v3h and acts-v3t boss sequences for 200 seeds x 2 unlock states and 1100 new runs match step 9's recording (3500 lines)",
         differ == 0 && expected.Length == 3500, differ + " lines differ of " + expected.Length);
     string Digest(IEnumerable<string> ls)

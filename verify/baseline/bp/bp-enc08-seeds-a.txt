@@ -19,7 +19,7 @@ loot_38_vex        LOOT t3      floor  8 GILA_400h/mh_shaw_kennel/GILA_400p     
 loot_39_kraxx      LOOT t2      floor  3 GILA_900h/mh_toki_workshop/CS2_034             deck 17 -> boss     turns  20 decisions  34 fallbacks  0 health  34 mana+0 power  3 checks ok
 loot_39_kraxx      LOOT t2      floor  3 DALA_Rakanishu/heist_mage_1/CS2_034            deck 16 -> boss     turns  24 decisions  39 fallbacks  0 health  34 mana+0 power  1 checks ok
 loot_40_seriona    LOOT t1      floor  1 DALA_Barkeye/heist_hunter_1/DS1h_292           deck 10 -> boss     turns  22 decisions  32 fallbacks  0 health  30 mana+0 power  1 checks ok
-loot_40_seriona    LOOT t1      floor  1 DALA_Vessina/heist_shaman_1/CS2_049            deck 10 -> boss     turns  19 decisions  32 fallbacks  0 health  30 mana+0 power  1 checks ok
+loot_40_seriona    LOOT t1      floor  1 DALA_Vessina/heist_shaman_1/CS2_049            deck 10 -> boss     turns  19 decisions  31 fallbacks  0 health  30 mana+0 power  0 checks ok
 loot_41_whompwhisker LOOT t2      floor  3 DALA_Kriziki/heist_priest_1/CS1h_001           deck 17 -> boss     turns  12 decisions  25 fallbacks  0 health  34 mana+0 power  5 checks ok
 loot_41_whompwhisker LOOT t2      floor  3 DALA_Eudora/heist_rogue_1/CS2_083b             deck 17 -> boss     turns  16 decisions  23 fallbacks  0 health  34 mana+0 power  5 checks ok
 loot_42_jari       LOOT t2      floor  3 DALA_Chu/heist_warrior_1/CS2_102               deck 17 -> boss     turns  26 decisions  45 fallbacks  0 health  34 mana+0 power  7 checks ok

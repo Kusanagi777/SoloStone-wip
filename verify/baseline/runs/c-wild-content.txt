@@ -78,10 +78,10 @@ PASS L1 DEMONHUNTER seed 10000: a whole Legacy run saves the same with and witho
 PASS L1 DEMONHUNTER seed 10001: a whole Legacy run saves the same with and without the Wild content
 PASS L2 22 Legacy runs identical  (22/22)
 PASS L3 a Legacy run with the file meets no Wild boss, twist, treasure or tavern option
-INFO wild runs 66: ghost fights 54 (11 ghosts), wild twists 75 (TB_PickYourFate_5,TB_PickYourFate_6), wild treasure offers 46 (7 treasures), tavern options offered TB_012,TB_Presents_001,TB_SC20_001a, runs with wild buys 14
-PASS O1 ghosts are drawn by Wild runs, only in act II and III fights  (54 fights, 0 outside acts II-III)
+INFO wild runs 66: ghost fights 73 (11 ghosts), wild twists 77 (TB_PickYourFate_5,TB_PickYourFate_6), wild treasure offers 43 (7 treasures), tavern options offered TB_012,TB_Presents_001,TB_SC20_001a, runs with wild buys 14
+PASS O1 ghosts are drawn by Wild runs, only in act II and III fights  (73 fights, 0 outside acts II-III)
 PASS O2 both Wild twists are rolled by Wild runs  (TB_PickYourFate_5,TB_PickYourFate_6)
-PASS O3 Wild treasures are offered to Wild runs  (46 offers of 7)
+PASS O3 Wild treasures are offered to Wild runs  (43 offers of 7)
 PASS O4 every Wild tavern option is offered, and bought at most once a run  (3 offered, 14 runs bought, 0 repeats)
 INFO druid jade mechanics jade
 PASS O5 a Jade deck's Wild run holds the jade tag, so Jade Shrine is weighted up
@@ -95,21 +95,20 @@ PASS X5 C'Thun's Altar: C'Thun shuffled into the deck, the ritual at +4/+4 (the 
 PASS X6 Gemini Amulet: the Hero Power upgraded and costs (1) less  (AT_132_MAGE cost 1)
 PASS X7 Grave Shovel: 6 Corpses at the start
 PASS X8 Illidari Blindfold: an Outcast card costs (1) less, another card does not  (BAR_328 3/4 of 4, CS2_182 4)
-PASS X9 Every-Card Grimoire: costs 2, Discovers one of three cards and shuffles itself back  (choices 3 mana 2 hand 5/5)
+PASS X9 Every-Card Grimoire: costs 2, Discovers one of three cards and shuffles itself back  (choices 3 mana 2 hand 8/8)
 PASS T1 Format Chaos: in the plan, and the first player's turn start adds one Legendary of its class or Neutral  (DINO_410)
-PASS T2 Pack Rain: each player starts with 3 extra cards of their class or Neutral  (ICC_705,AT_133,EDR_800 / DAL_077,REV_917,RLK_955)
+PASS T2 Pack Rain: each player starts with 3 extra cards of their class or Neutral  (ICC_705,AT_133,EDR_800 / DAL_089,REV_956,SCH_145)
 PASS T3 the pack odds are the real ones
 INFO Pack Rain DRUID/2: 5 extra boss cards (CFM_021,FIR_929,TOY_646,TRL_507,GAME_005)
-INFO Pack Rain DRUID/2: 4 extra boss cards (CS2_065,ICC_901,DAL_088,DMF_532)
-INFO Pack Rain WARRIOR/2: 4 extra boss cards (EDR_889,YOD_032,BRM_003,GAME_005)
-INFO Pack Rain filter: 44 matches, 136 boss cards, 594 offending cards in the boss's pools read without its filter
+INFO Pack Rain WARRIOR/2: 4 extra boss cards (EX1_319,KAR_095,TSC_928,JAIL_461)
+INFO Pack Rain filter: 44 matches, 135 boss cards, 652 offending cards in the boss's pools read without its filter
 PASS T5 Pack Rain in a catalog run: the boss's cards and pools hold no Secret and no GeneratedRejectsBoss id, either player first
 PASS T4 Pack Rain never shares an act with the hand-size rules
-INFO pack ICC_905,EX1_362,ETC_101,DMF_068,EDR_001
+INFO pack TTN_039,SCH_232,GDB_310,EX1_130,TRL_537
 PASS V1 Wild Pack Stall: five different cards of the run's class or Neutral, in the universe, at least one Rare or better
 PASS V2 Wild Pack Stall keeps one card, once a run
-PASS V3 Meta Shipment adds two cards of the class's meta recipes for its cost  (UNG_011,FP1_012)
-PASS V4 Era Swap turns a picked card into one of the same class and Cost from another set  (BT_019 -> TTN_854)
+PASS V3 Meta Shipment adds two cards of the class's meta recipes for its cost  (FP1_002,ULD_716)
+PASS V4 Era Swap turns a picked card into one of the same class and Cost from another set  (EX1_103 -> ETC_107)
 PASS V5 each Wild option bought once is bought out for the run
 INFO Death Knight runes B3 F0 U0: 118 universe rune cards the deck refuses, 38 rune cards in its packs, 11 in its meta pool
 PASS V7 a Death Knight run's Wild Pack Stall, Meta Shipment and Era Swap offer no card its runes refuse, and the shipment buys
@@ -135,8 +134,8 @@ PASS G1 ghost_paladin_secret game 1: 0 faults and 0 fallbacks  (boss faults 0 fa
 INFO game ghost_paladin_secret vs wild_priest_big seed 9531 result boss turns 12
 PASS G1 ghost_paladin_secret game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 PASS G0 ghost_priest_big: the plan plays its whole 30-card deck, its hero, its power and its act Health  (deck 30 hero HERO_09b power AT_132_PRIEST health 10 armor 0)
-INFO game ghost_priest_big vs wild_rogue_miracle seed 9540 result boss turns 18
-PASS G1 ghost_priest_big game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
+INFO game ghost_priest_big vs wild_rogue_miracle seed 9540 result player turns 11
+PASS G1 ghost_priest_big game 1: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game ghost_priest_big vs wild_rogue_deathrattle seed 9541 result player turns 9
 PASS G1 ghost_priest_big game 2: 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 PASS G0 ghost_rogue_miracle: the plan plays its whole 30-card deck, its hero, its power and its act Health  (deck 30 hero HERO_03b power AT_132_ROGUE health 10 armor 0)
@@ -169,26 +168,26 @@ INFO game ghost_demonhunter_aggro vs wild_druid_token seed 9600 result boss turn
 PASS G1 ghost_demonhunter_aggro game 1: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
 INFO game ghost_demonhunter_aggro vs wild_druid_malygos seed 9601 result boss turns 12
 PASS G1 ghost_demonhunter_aggro game 2: 0 faults and 0 fallbacks  (boss faults 0 fallbacks 0)
-INFO games 22 boss=10 player=12
+INFO games 22 boss=9 player=13
 PASS G2 22 games, 0 faults, 0 fallbacks  (games 22 faults 0 fallbacks 0)
 PASS G3 0 swallowed leaf exceptions  (0)
 INFO game highlander_charter wild_mage_reno seed 9900 result player turns 15
 PASS P1 highlander_charter: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game questing_satchel wild_mage_quest seed 9901 result player turns 11
 PASS P1 questing_satchel: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game jade_shrine wild_druid_jade seed 9902 result player turns 7
+INFO game jade_shrine wild_druid_jade seed 9902 result player turns 9
 PASS P1 jade_shrine: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game cthun_altar wild_priest_big seed 9903 result player turns 15
 PASS P1 cthun_altar: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game gemini_amulet wild_mage_secret seed 9904 result player turns 9
+INFO game gemini_amulet wild_mage_secret seed 9904 result player turns 7
 PASS P1 gemini_amulet: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game grave_shovel wild_deathknight_blood seed 9905 result player turns 13
 PASS P1 grave_shovel: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game illidari_blindfold wild_demonhunter_aggro seed 9906 result player turns 9
+INFO game illidari_blindfold wild_demonhunter_aggro seed 9906 result player turns 15
 PASS P1 illidari_blindfold: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game every_card_grimoire wild_mage_secret seed 9907 result player turns 11
+INFO game every_card_grimoire wild_mage_secret seed 9907 result player turns 14
 PASS P1 every_card_grimoire: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
-INFO game format_chaos wild_warlock_zoo seed 9908 result player turns 9
+INFO game format_chaos wild_warlock_zoo seed 9908 result player turns 13
 PASS P1 format_chaos: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)
 INFO game pack_rain wild_rogue_pirate seed 9909 result player turns 7
 PASS P1 pack_rain: in the plan, 0 faults and 0 fallbacks  (player faults 0 fallbacks 0)

@@ -108,6 +108,6 @@ PASS S7 a family 20 power asked for the run player is refused with its row's rea
 PASS S8 the listed cards replaced are only cards the engine does not script (or Hydrologist, whose Discover offers Secrets), each with its named replacement  (LOE_118>CS2_091:unscripted,ULD_715>EX1_409:unscripted | UNG_011>LOE_029:admission:secret-generated | ULD_198>CS2_179:unscripted)
 PASS S9 the decks keep the wiki's signature cards: Sothis's three Mogu Cultists, Kham's five weapons (Light's Justice for Cursed Blade), Illidara's Discover cards, Ozara's Overload cards, Ol' Toomba's single Legendaries  (kham weapons 5 illidara discover 12 ozara overload 8)
 PASS S10 the tier pools: six rows in enc-t1, three in enc-t2, three in enc-t3, six in enc-t4
-PASS S11 the validator refuses a row whose power is not scripted (the Heroic Madness Incarnate ULDA_BOSS_36px)  (ULDA_BOSS_36px: not scripted (boss ulda_36_kasa))
+PASS S11 the validator refuses a row whose power is not scripted (the Puzzle Lab's BOTA_BOSS_20p4 Death Ray, which no script defines; the Heroic px powers and Jythiros's ULDA_BOSS_58p are scripted since the Tombs retail work)  (BOTA_BOSS_20p4: not scripted (boss ulda_36_kasa))
 SearchTelemetry swallowed leaf exceptions 0
 RESULT 111 passed, 0 failed

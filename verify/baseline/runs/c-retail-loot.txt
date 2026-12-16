@@ -38,7 +38,7 @@ PASS RL2.2 loot_44_wee_whelp: 10 cards, sourced, every card known, implemented, 
 PASS RL2.2 loot_45_bink: 10 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
 PASS RL2.2 loot_54_kay: 30 cards, sourced, every card known, implemented, admitted for a boss, deck-legal
 PASS RL2.3 the round-1 decks are exactly 10 distinct cards (owner Q2); the others 30
-PASS RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base (the combined mode's decks are unchanged)  (5b770bafd935896ec5bd31bc4c133817a11da08257c90e843118ecc29850caf5)
+PASS RL2.4 data/dungeon-run/encounters-v1.json keeps its SHA-256 from the branch base but for Tierra's Dark Iron Bouncer (the combined mode's other decks are unchanged)  (8d1510c16d249dd146c27bdfa38115954d04b1988d47089620b0bd51fbefa1c1)
 PASS RL3.1 NewRun(MAGE, 7): the MAGE starter in order, the data's hero and power, PreMatch at 0 wins
 PASS RL3.2 eight bosses, boss r in round r's pool, all distinct (owner Q5: no repeats)  (loot_45_bink,loot_05_hamm,loot_11_mogark,loot_04_sturmi,loot_39_kraxx,loot_23_bristlesnarl,loot_31_candlebeard,loot_25_vustrasz)
 PASS RL3.3 the same seed gives the same bosses; some seed of 1-20 differs
