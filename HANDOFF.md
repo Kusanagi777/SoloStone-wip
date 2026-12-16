@@ -203,8 +203,9 @@ casts of the stage-B review).
 
 From the upstream 0.4.0 landing (`handoff/integrate-upstream-0.4.0.md` section 5; each needs an owner decision or an
 engine fix with its own regression):
-- Old Dungeon Run saves replay differently on the merged engine (c-enc-25 L1/L4 fail on purpose until the owner chooses:
-  re-record the fixtures, accept, or a compatibility path).
+- Closed (owner, 2026-12-05, confirmed 2026-12-16): old Dungeon Run saves replay differently on the merged engine. The
+  c-enc-25 L1/L4 fixtures were re-recorded on the 0.4.0 tree with the saves kept (section 3.8); no compatibility path. Left:
+  the PC check that a real pre-0.4.0 (V15) save upgrades and its run continues.
 - Engine and pilot bugs the merged trajectories now reach: a NullReferenceException with Zentimo and Tribute Dance
   (`bp.sh pairs9 7`), an unbounded Barricade Basher / Armorsmith recursion in the boss search (`bp.sh enc22-seeds-a`,
   stack overflow), a boss pilot loop on a no-op Evolvomancy under Coldarra Drake (`bp.sh seeds07 19000`). All three are
@@ -213,8 +214,14 @@ engine fix with its own regression):
   the boss pilot's hero power loop guard (`a9e83f4`, `GoldenPilot.RestsHeroPower`); `94f46db`'s gate on Light's Will was
   reverted for retail (`329d67b`).
 - Angelic Presence (ULDA_709) is stale while a Discover is pending (`bp.sh rules06 ULDA_709`; already in BASE).
-- The hall waits for the owner to confirm three upstream rules (location cooldown #193 beyond Underbelly Network, Hideous
-  Husk's steal cap, the Treant's taught-spell target) and the 37.0 numbers in 18 audit tests.
+- The hall: the owner accepted (2026-12-16) the three upstream rules (location cooldown #193 for every location, as on
+  Underbelly Network and as retail plays it; Hideous Husk's steal cap; the Treant's taught-spell target, where the audit
+  test is what changes) and the 37.0 numbers in the 18 audit tests. The audit tests take the new expectations, then the
+  hall is re-recorded.
+- Step 9 economy (owner, 2026-12-16): no full calibration; fix the known misses, then tune by playing. acts-v4h/v4t now
+  draw with alpha 850 and penalty 500 (A10; estimated from the 6000-run c-econ-9 figures, not measured), act II drafts a
+  bundle after its treasure floors again (A2), and a stamp-4 schedule caps the boss's start-mana bonus at 4, not 3, so Hot
+  Start reaches act III's last floor (c-rules-9 K1, off the known list). c-rules-9 T2 stays known.
 - c-dkdh-play: Omen (EDR_421, 10 Mana) is never playable in its three games (explained, left failing).
 
 Closed in wave 4: **`bp.sh rules01 DALA_850`** no longer faults. Unstable Evolution's hand copy (LOOT_504t) lacks the

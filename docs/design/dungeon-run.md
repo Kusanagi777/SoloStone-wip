@@ -1318,7 +1318,7 @@ Tombs tavern offers about 64 : 36; a per-row meeting ratio of at most 2.5 within
 | D2 | v4 keeps v3's node shape; the scaling is in tuning keys and the encounter rows' `v4` blocks, never in shared row fields (which v3 reads live). |
 | D3 | Difficulty is measured with a fair player on both sides in a new run harness, not with the old bosspilot's LocalBot (not built yet: the user's). |
 | D4 | Act-aware scaling through act keys: per-act treasure rarity, per-fight finale curves, `tavern.weightByAct`, DALA_904 Good Food `maxPerRun` 2 (`CapKnobs` caps HealthBonus at what the tavern can give). Player Health stays 30 and identity offsets stay (+10 for the Dungeon Run finals and the nemeses). Levers for an act I major wall, in order: the floor-5 curve value, a v4 tier override, `offsetCap` (last, an identity change). Curation `health-policy`. |
-| D5 | deckMax stays 50. Variant (b): full-size bundles (takes 3/2/2), but no bundle draft after a treasure-draft floor or a major in acts II-III (`bundleAfterTreasure: false`); a bundle skipped for room becomes 1 `BankedGold`, spent at the next tavern. DALA_902 Remove a Card weighs more in act III. |
+| D5 | deckMax stays 50. Variant (b): full-size bundles (takes 3/2/2), but no bundle draft after a treasure-draft floor or a major in act III (`bundleAfterTreasure: false`; act II drafts one again since 2026-12-16); a bundle skipped for room becomes 1 `BankedGold`, spent at the next tavern. DALA_902 Remove a Card weighs more in act III. |
 | D6 | One treasure economy: generic adventure treasures carry `"shared": true` after an audit (126 rows; hero-specific, signature and deck- or power-dependent texts stay scoped, each with a reason in the catalog curation), read only by stamp-4 runs. Draft slots: slot 1 universal, slot 2 the loadout's own origin, slot 3 weighted; per-act rarity weights derived from the audited pool's rare : common counts. |
 | D7 | Modifiers on v4: per-fight neutralisation plus a "none" choice. A row's `v4.incompatibleModifiers` zeroes, for that fight only, the knob it cannot carry (bossHealthDelta on a fixedHealth row, bossManaDelta on a row with its own start Mana); the act's other fights keep the modifier, and its out-of-fight effects (Iron Bosses' extra treasure) always apply. Every entry has a `modifierReasons` text. A v4 row without a block keeps the act-wide ban. Released schedules keep the act-wide ban. |
 | D8 | Twist pools mapped from the original chapters: act I [DALA_829, ULDA_801], act II [DALA_832, ULDA_802], act III [DALA_833, DALA_831, ULDA_803, ULDA_804]; the acts-v4h finale DALA_830. Chance 100 (each chapter's twist was always on), one twist per act, weighted; a hit with no compatible candidate rolls none. Curation `twists-per-act`, `plague-twists-per-act`. |
@@ -1335,11 +1335,13 @@ Tombs tavern offers about 64 : 36; a per-row meeting ratio of at most 2.5 within
 ### Values
 
 Nothing step 9 tunes has been measured. Every value is the plan's stated initial guess or one derived from the data, listed
-with its source in `handoff/phase9/values.md`: the draw (alpha 0.7, k 1, ledger chance 50, 1 TRL per act), the per-act
+with its source in `handoff/phase9/values.md`: the draw (alpha 0.85, k 0.5 since 2026-12-16; ledger chance 50, 1 TRL per act), the per-act
 rarity (rare 26 / 39 / 53 of 100), `upgradeEveryFloors` 4, the act and finale curves (v3's), twist chance 100, the tavern
 weights by act and Good Food's cap, Tekahn's turnCap 150, the restart caps, and 1 banked gold per skipped draft or reward.
 Calibration (plan stage 4: fair-player measurement of the slots above, then encounter `v4` tier and `healthOffset`
-overrides and curve changes, in the D4 order) is still to do; until then R0 is a target, not a property of the defaults.
+overrides and curve changes, in the D4 order) will not run (owner, 2026-12-16): the known misses were fixed instead (the
+draw's alpha and k for A10, act II's bundle after a treasure floor for A2, a start-mana cap of 4 on stamp 4 for c-rules-9
+K1; `handoff/phase9/values.md`), and the rest is tuned by playing. R0 is a target, not a property of the defaults.
 
 **Boss Health and deck size per round (owner, 2026-11-20).** The first boss starts at 10 Health with a 15-card deck, and
 both grow with every fight. acts-v4h/v4t (`sameActsAs`) now set `bossHealth` to 10 14 18 22 26 / 30 34 38 42 46 /
