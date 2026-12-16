@@ -420,7 +420,24 @@ internal static class NativeDungeonRunPicker
             heroHealth = (plan.PlayerHeroHealth ?? 30) + plan.PlayerHealthBonus;
         }
         catch (Exception error) { Log("hero Health not known (" + error.GetType().Name + ": " + error.Message + "): left out"); }
-        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, RunDbId);
+        // A shell-less run treasure (a passive content key, Lucky Coin) has no client card: the crate shows it on a stand-in, a
+        // client passive treasure not on offer, with the run treasure's own name and text over it (the overrides below).
+        var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
+        var standIns = new Dictionary<string, string>(StringComparer.Ordinal);
+        var content = new Dictionary<string, SabberStoneCore.CardSets.DungeonRun.RunContent>(StringComparer.Ordinal);
+        if (draft != null && state.Phase == DungeonRunPhase.TreasureDraft)
+        {
+            var free = StandInTreasures.Where(c => !draft.Offered.Contains(c) && CardDbId(c) > 0).ToList();
+            foreach (string id in draft.Offered)
+            {
+                if (id == null || !SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.TryGet(id, out var entry)) continue;
+                content[id] = entry;
+                if (RunDbId(id) > 0 || free.Count == 0) continue;
+                standIns[id] = free[0]; free.RemoveAt(0);
+            }
+        }
+        long OfferDbId(string id) => id != null && standIns.TryGetValue(id, out string standIn) ? CardDbId(standIn) : RunDbId(id);
+        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId);
         var written = new List<string>();
         foreach (var value in keys)
         {
@@ -434,21 +451,23 @@ internal static class NativeDungeonRunPicker
         if (power != null && !string.IsNullOrEmpty(power.ClientCardId))
             overrides[power.ClientCardId] = new DungeonRunRuntime.PickerCard { Name = power.Name, Text = power.Text, Cost = power.Cost };
         foreach (var name in TrayNames()) if (!overrides.ContainsKey(name.Key)) overrides[name.Key] = name.Value;
-        // A run-only treasure (a content key) is offered as its client shell: the crate shows the treasure's own name and text.
-        var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
-        foreach (string id in draft?.Offered ?? new List<string>())
+        // A run-only treasure (a content key) is offered as its client shell or stand-in: the crate shows its own name and text.
+        foreach (var entry in content)
         {
-            if (id == null || !SabberStoneCore.CardSets.DungeonRun.DungeonRunContent.TryGet(id, out SabberStoneCore.CardSets.DungeonRun.RunContent content)) continue;
-            string shell = DungeonRunRuntime.ClientCardId(id);
-            if (!string.IsNullOrEmpty(shell) && shell != id && !overrides.ContainsKey(shell))
-                overrides[shell] = new DungeonRunRuntime.PickerCard { Name = content.Name, Text = content.Text };
+            string shell = standIns.TryGetValue(entry.Key, out string standIn) ? standIn : DungeonRunRuntime.ClientCardId(entry.Key);
+            if (!string.IsNullOrEmpty(shell) && shell != entry.Key && !overrides.ContainsKey(shell))
+                overrides[shell] = new DungeonRunRuntime.PickerCard { Name = entry.Value.Name, Text = entry.Value.Text };
         }
+        if (standIns.Count > 0) Log("treasure stand-ins: " + string.Join(", ", standIns.Select(p => p.Key + "=" + p.Value)));
         DungeonRunRuntime.BeginPicker(overrides);
         overrideIds = overrides.Keys.ToList();
         ResetCachedNames(overrideIds, "begin");
         Log("run keys written " + ServerKey + ": floor " + state.Floor + " " + state.Phase + " boss=" + (state.Floor >= 1 && state.Floor <= state.BossSequence.Count ? state.BossSequence[state.Floor - 1] : "-")
             + " power=" + powerId + ":" + powerCard + " health=" + heroHealth + " :: " + string.Join("; ", written));
     }
+
+    // Client passive treasures (Kobolds and Catacombs) a shell-less run treasure is shown on; those the client lacks are skipped.
+    private static readonly string[] StandInTreasures = Enumerable.Range(0, 48).Select(i => "LOOTA_8" + i.ToString("00")).ToArray();
 
     // An engine or client card id as the client's dbId (a shell as the card a run match sends); 0 when unknown.
     private static long RunDbId(string id)
