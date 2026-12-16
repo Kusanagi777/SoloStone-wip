@@ -408,7 +408,6 @@ internal static partial class NativeUIProbe
                 Bootstrap();
             }
             if (!ready) return;
-            FrameHitch.Log = log; FrameHitch.Frame(); FrameHitch.Start();
             // First, so a subsystem below that throws every frame (each one recovered by the picker) cannot stop the way back.
             NativeDungeonRunPicker.Update();
             FrameHitch.Mark("NativeDungeonRunPicker");

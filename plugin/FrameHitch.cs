@@ -9,7 +9,7 @@ internal static class FrameHitch
 {
     private static readonly Stopwatch clock = Stopwatch.StartNew();
     private static double last;
-    private static int lines;
+    private static int lines, lastGc;
     internal static ManualLogSource Log;
     private const double StageMs = 15, FrameMs = 100;
     private const int MaxLines = 400;
@@ -29,6 +29,9 @@ internal static class FrameHitch
         if (ms < FrameMs || lines >= MaxLines || Time.frameCount < 600) return;
         lines++;
         string mode = SceneMgr.IsInitialized() ? SceneMgr.Get().GetMode().ToString() : "?";
-        Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms frame=" + Time.frameCount + " scene=" + mode);
+        int gc = System.GC.CollectionCount(0);
+        Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms frame=" + Time.frameCount + " scene=" + mode + " gc=" + gc + (gc != lastGc ? "(+" + (gc - lastGc) + ")" : "")
+            + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576));
+        lastGc = gc;
     }
 }
