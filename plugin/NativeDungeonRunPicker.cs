@@ -473,7 +473,23 @@ internal static class NativeDungeonRunPicker
             }
         }
         long OfferDbId(string id) => id != null && standIns.TryGetValue(id, out string standIn) ? CardDbId(standIn) : RunDbId(id);
-        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId);
+        // A bundle crate's title: a client bundle title card (the Heist's) lent per crate, renamed to the bundle's label below.
+        var titles = new List<KeyValuePair<string, string>>();
+        if (draft != null && state.Phase == DungeonRunPhase.BundleDraft)
+        {
+            var free = StandInTitles.Where(c => CardDbId(c) > 0).ToList();
+            var used = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string id in draft.Offered)
+            {
+                if (free.Count == 0) break;
+                string label = BundleLabel(rules, state, draft, id);
+                used[label] = used.TryGetValue(label, out int seen) ? seen + 1 : 1;
+                if (used[label] > 1) label += " (" + used[label] + ")";
+                titles.Add(new KeyValuePair<string, string>(free[0], label)); free.RemoveAt(0);
+            }
+        }
+        long LootTitle(int i) => i < titles.Count ? CardDbId(titles[i].Key) : 0;
+        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle);
         var written = new List<string>();
         foreach (var value in keys)
         {
@@ -494,6 +510,8 @@ internal static class NativeDungeonRunPicker
             if (!string.IsNullOrEmpty(shell) && shell != entry.Key && !overrides.ContainsKey(shell))
                 overrides[shell] = new DungeonRunRuntime.PickerCard { Name = entry.Value.Name, Text = entry.Value.Text };
         }
+        foreach (var title in titles) if (!overrides.ContainsKey(title.Key)) overrides[title.Key] = new DungeonRunRuntime.PickerCard { Name = title.Value, Text = "" };
+        if (titles.Count > 0) Log("bundle titles: " + string.Join(", ", titles.Select(t => t.Key + "=" + t.Value)));
         if (standIns.Count > 0) Log("treasure stand-ins: " + string.Join(", ", standIns.Select(p => p.Key + "=" + p.Value)));
         DungeonRunRuntime.BeginPicker(overrides);
         overrideIds = overrides.Keys.ToList();
@@ -504,6 +522,21 @@ internal static class NativeDungeonRunPicker
 
     // Client passive treasures (Kobolds and Catacombs) a shell-less run treasure is shown on; those the client lacks are skipped.
     private static readonly string[] StandInTreasures = Enumerable.Range(0, 48).Select(i => "LOOTA_8" + i.ToString("00")).ToArray();
+
+    // The Heist's bundle title cards, lent to a combined bundle crate; those the client lacks are skipped.
+    private static readonly string[] StandInTitles = Enumerable.Range(1, 12).Select(i => "DALA_Druid_" + i.ToString("00")).ToArray();
+
+    // A bundle's name as the run menu shows it (NativeDungeonRunUI.Draft): a catalog offer's label, else the legacy bundle's theme.
+    private static string BundleLabel(DungeonRun rules, DungeonRunState state, DungeonRunDraft draft, string id)
+    {
+        try
+        {
+            if (draft.Offer(id) is DungeonRunOffer offer)
+                return NativeDungeonRunText.OfferLabel(offer.Label ?? NativeDungeonRunText.ThemeName(offer.Theme), offer.Source);
+            return NativeDungeonRunText.ThemeName(rules.Data.BundlesFor(state.Ruleset).FirstOrDefault(b => b.Id == id)?.Theme);
+        }
+        catch (Exception) { return "Bundle"; }
+    }
 
     // An engine or client card id as the client's dbId (a shell as the card a run match sends); 0 when unknown.
     private static long RunDbId(string id)

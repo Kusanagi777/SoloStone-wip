@@ -39,7 +39,7 @@ internal static class DungeonRunPlaymatKeys
     /// less: unknown, left out). Throws when the phase is not one the playmat shows.
     /// </summary>
     internal static IReadOnlyList<RetailKeyValue> Server(DungeonRun rules, DungeonRunState state, long tagClass, string powerCard, int heroHealth,
-        Func<string, long> dbId)
+        Func<string, long> dbId, Func<int, long> lootTitle = null)
     {
         if (rules == null) throw new ArgumentNullException(nameof(rules));
         if (state == null) throw new ArgumentNullException(nameof(state));
@@ -99,9 +99,11 @@ internal static class DungeonRunPlaymatKeys
         W(RetailKeys.ChosenTreasure, new long[] { 0 });
         for (int i = 0; i < LootKeys.Length; i++)
         {
-            // GIL map §E: entry 0 is the crate's title card, 0 for none (a combined bundle has no title card).
+            // GIL map §E: entry 0 is the crate's title card, 0 for none (a combined bundle has none of its own: the caller lends one,
+            // named after the bundle).
             bool offered = loot && i < draft.Offered.Count;
-            W(LootKeys[i], offered ? new long[] { 0 }.Concat(Ids(rules.OfferCards(draft, draft.Offered[i]))) : Enumerable.Empty<long>());
+            long title = offered && lootTitle != null ? Math.Max(0, lootTitle(i)) : 0;
+            W(LootKeys[i], offered ? new long[] { title }.Concat(Ids(rules.OfferCards(draft, draft.Offered[i]))) : Enumerable.Empty<long>());
         }
         W(RetailKeys.ChosenLoot, new long[] { 0 });
         return keys;
