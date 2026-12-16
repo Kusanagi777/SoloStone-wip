@@ -6,13 +6,29 @@ using System.Linq;
 // between fights (plan "native in-run screens", phase 1): the run's class, Hero Power, deck list, the bosses beaten, the next
 // boss and both Healths, or at a run end the graveyard (a loss) or the run-complete screen (a win). The same subkeys as a
 // retail Dungeon Run (RetailKeys.Server, client map docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md §B-§C).
-// No offer subkey is written: drafts, the tavern and the act's rule choice stay on the run menu. Values go to the client's
-// memory cache only (NativeDungeonRunPicker); nothing here reads or writes a save.
+// Phase 2: an open treasure draft (shrine upgrades and teammates too) is the treasure crate, a bundle draft the three loot crates
+// (no title card: a combined bundle has none). A keep-N-cards draft, the tavern and the act's rule choice stay on the run menu.
+// Values go to the client's memory cache only (NativeDungeonRunPicker); nothing here reads or writes a save.
 internal static class DungeonRunPlaymatKeys
 {
-    /// <summary>The run phases the playmat shows: the next fight, or the run's end.</summary>
-    internal static bool Shows(DungeonRunPhase phase) =>
-        phase == DungeonRunPhase.PreMatch || phase == DungeonRunPhase.Victory || phase == DungeonRunPhase.Defeat;
+    /// <summary>Whether the playmat shows <paramref name="state"/>: the next fight, the run's end, or a draft it has crates for.</summary>
+    internal static bool Shows(DungeonRunState state) =>
+        state != null && (state.Phase == DungeonRunPhase.PreMatch || Ended(state.Phase) || DraftShown(state));
+
+    /// <summary>A treasure or bundle draft of one to three offers, picked whole (not a keep-N-cards draft).</summary>
+    internal static bool DraftShown(DungeonRunState state)
+    {
+        if (state == null || state.Phase != DungeonRunPhase.TreasureDraft && state.Phase != DungeonRunPhase.BundleDraft) return false;
+        var draft = state.OpenDraft;
+        if (draft == null || draft.Offered.Count < 1 || draft.Offered.Count > LootKeys.Length) return false;
+        return state.Phase == DungeonRunPhase.TreasureDraft || draft.Takes == 0 && draft.Choosing == null;
+    }
+
+    internal static readonly string[] LootKeys = { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC };
+
+    /// <summary>The offer subkeys (and their picks), which a pick rewrites.</summary>
+    internal static readonly string[] OfferKeys = { RetailKeys.TreasureOption, RetailKeys.ChosenTreasure, RetailKeys.LootOptionA,
+        RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.ChosenLoot };
 
     internal static bool Ended(DungeonRunPhase phase) => phase == DungeonRunPhase.Victory || phase == DungeonRunPhase.Defeat;
 
@@ -27,14 +43,15 @@ internal static class DungeonRunPlaymatKeys
     {
         if (rules == null) throw new ArgumentNullException(nameof(rules));
         if (state == null) throw new ArgumentNullException(nameof(state));
-        if (!Shows(state.Phase)) throw new InvalidOperationException("The playmat does not show a run in phase " + state.Phase + ".");
+        if (!Shows(state)) throw new InvalidOperationException("The playmat does not show a run in phase " + state.Phase + ".");
         var keys = new List<RetailKeyValue>();
         void W(string subkey, IEnumerable<long> values) => keys.Add(new RetailKeyValue { Subkey = subkey, Values = values.ToArray() });
         IEnumerable<long> Ids(IEnumerable<string> ids) => ids.Select(id => string.IsNullOrEmpty(id) ? 0 : dbId(id)).Where(v => v > 0);
         string HeroOf(string bossId) => bossId == null ? null : rules.Data.Bosses.FirstOrDefault(b => b.Id == bossId)?.HeroCard;
 
-        bool ended = Ended(state.Phase);
-        int fought = Math.Max(0, Math.Min(state.Floor - 1, state.BossSequence.Count));
+        bool ended = Ended(state.Phase), drafting = DraftShown(state);
+        // A draft follows the won floor's fight (Floor is not advanced until the picks are done).
+        int fought = Math.Max(0, Math.Min(drafting ? state.Floor : state.Floor - 1, state.BossSequence.Count));
         if (ended && state.Phase == DungeonRunPhase.Victory) fought = state.BossSequence.Count;
         // The playmat lays out RetailKeys.NextBossSlots boss slots (Blackrock Crash's one wing has 8 bosses, a combined run up to
         // 16 floors): only the latest beaten bosses that fit before the next boss's slot are listed (phase 3 revisits the counter).
@@ -61,10 +78,32 @@ internal static class DungeonRunPlaymatKeys
             W(RetailKeys.SeenRunComplete, new long[] { 0 });
             return keys;
         }
-        long next = Ids(new[] { HeroOf(state.BossSequence[state.Floor - 1]) }).FirstOrDefault();
+        int nextFloor = drafting ? state.Floor + 1 : state.Floor;
+        long next = nextFloor >= 1 && nextFloor <= state.BossSequence.Count ? Ids(new[] { HeroOf(state.BossSequence[nextFloor - 1]) }).FirstOrDefault() : 0;
         if (next > 0) W(RetailKeys.NextBossFight, Enumerable.Repeat(next, RetailKeys.NextBossSlots));
-        W(RetailKeys.NextBossHealth, new long[] { rules.BossHealth(state) });
+        // The next fight's Health is known only at its pre-match (a draft's pick rewrites the keys once the run gets there).
+        if (!drafting) W(RetailKeys.NextBossHealth, new long[] { rules.BossHealth(state) });
         if (heroHealth > 0) W(RetailKeys.HeroHealth, new long[] { heroHealth });
+        // The offers: only the open draft's, every other offer key empty and every pick 0 ("not picked yet", map §E).
+        var draft = drafting ? state.OpenDraft : null;
+        bool treasure = draft != null && state.Phase == DungeonRunPhase.TreasureDraft, loot = draft != null && !treasure;
+        var treasureIds = new List<long>();
+        if (treasure)
+        {
+            // The client's pick is an index into this list: every offer must be a card the client knows, or none is shown.
+            treasureIds = draft.Offered.Select(id => string.IsNullOrEmpty(id) ? 0 : dbId(id)).ToList();
+            if (treasureIds.Any(v => v <= 0))
+                throw new InvalidOperationException("an offered treasure has no client card: " + string.Join(",", draft.Offered.Where(id => dbId(id ?? "") <= 0)));
+        }
+        W(RetailKeys.TreasureOption, treasureIds);
+        W(RetailKeys.ChosenTreasure, new long[] { 0 });
+        for (int i = 0; i < LootKeys.Length; i++)
+        {
+            // GIL map §E: entry 0 is the crate's title card, 0 for none (a combined bundle has no title card).
+            bool offered = loot && i < draft.Offered.Count;
+            W(LootKeys[i], offered ? new long[] { 0 }.Concat(Ids(rules.OfferCards(draft, draft.Offered[i]))) : Enumerable.Empty<long>());
+        }
+        W(RetailKeys.ChosenLoot, new long[] { 0 });
         return keys;
     }
 

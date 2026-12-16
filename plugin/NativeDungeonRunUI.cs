@@ -107,16 +107,16 @@ internal static class NativeDungeonRunUI
     private static bool RunOnPlaymat()
     {
         var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
-        return active != null && DungeonRunPlaymatKeys.Shows(active.Phase);
+        return DungeonRunPlaymatKeys.Shows(active);
     }
 
-    // After a pick, the tavern or the act's rule choice: once the run waits for its next fight, the menu hands it to the playmat
-    // (the picker's run mode opens on the next tick; one that cannot start opens this menu again).
+    // After a pick, the tavern or the act's rule choice: once the run waits for its next fight or a draft the playmat shows, the
+    // menu hands it to the playmat (the picker's run mode opens on the next tick; one that cannot start opens this menu again).
     private static void ToPlaymatWhenReady()
     {
         if (message != null) return;
         var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
-        if (active == null || active.Phase != DungeonRunPhase.PreMatch) return;
+        if (active == null || active.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.DraftShown(active)) return;
         Close(); pickerPending = true;
     }
     // The native class picker (NativeDungeonRunPicker) hands back here after Play or a fallback: open once the HUB is idle.
