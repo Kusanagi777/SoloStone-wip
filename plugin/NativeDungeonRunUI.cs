@@ -100,7 +100,7 @@ internal static class NativeDungeonRunUI
     // A fight's reopen never carries a picker refusal that an earlier, lapsed reopen left behind.
     // After a fight the run's next screen: the playmat when it shows the run's phase (the next fight, the run's end), else this menu.
     private static void OnFightClosed() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight closed"); Reopen(true); }
-    private static void Reopen(bool playmat = false) { reopenPending = true; reopenSince = Time.realtimeSinceStartup; playmatOnReopen = playmat; }
+    private static void Reopen(bool playmat = false) { reopenPending = true; reopenSince = Time.realtimeSinceStartup; playmatOnReopen = playmat; pendingFight = false; }
     private static bool playmatOnReopen;
 
     // A run in progress whose phase the playmat shows (NativeDungeonRunPicker's run mode, plan "native in-run screens" phase 1).
@@ -123,6 +123,10 @@ internal static class NativeDungeonRunUI
     // A refusal from its Play (DungeonRunRuntime.NewRun) is shown as the caption when the screen opens.
     internal static void OpenWhenHome(string notice = null) { pendingNotice = notice; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("the menu was asked for"); Reopen(); }
     private static string pendingNotice;
+    // The playmat's Play (NativeDungeonRunPicker run mode): the fight starts once the HUB is idle, as this menu's Fight; a refusal
+    // opens this menu with it as the caption.
+    internal static void FightWhenHome() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight was asked for"); Reopen(); pendingFight = true; }
+    private static bool pendingFight;
     // The native picker's hand-off for a row with signature treasures (a Tombs explorer): the screen opens on the Signature
     // step with the class, row, deck and power the portrait tray and playmat chose.
     internal static void SignatureWhenHome(string cls, string row, string deck, string power)
@@ -231,11 +235,18 @@ internal static class NativeDungeonRunUI
         // that takes.
         if (pendingBuild == null && pendingBuilt == null && pendingDeck == null && Time.realtimeSinceStartup - reopenSince > ReopenWindow)
         {
-            reopenPending = false; pendingNotice = null; pendingSignature = null;
+            reopenPending = false; pendingNotice = null; pendingSignature = null; pendingFight = false;
             DropPickerPage("the HUB was not idle within " + ReopenWindow + "s");
             return;
         }
         if (!ReopenReady()) return;
+        if (pendingFight)
+        {
+            reopenPending = false; pendingFight = false;
+            string refusal = LocalLadder.StartRun();
+            if (refusal == null) return;
+            pendingNotice = refusal; Open(); return;
+        }
         if (pendingPickerPage < 0)
         {
             if (playmatOnReopen && RunOnPlaymat()) { reopenPending = false; playmatOnReopen = false; NativeDungeonRunPicker.Open(); return; }

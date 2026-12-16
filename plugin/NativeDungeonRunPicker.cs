@@ -143,7 +143,7 @@ internal static class NativeDungeonRunPicker
     // ---- run mode (plan "native in-run screens", phase 1): with a run in progress the session shows the run on the playmat
     // (DungeonRunPlaymatKeys) instead of the portrait tray: Play starts the fight (LocalLadder.StartRun), Back goes to the HUB
     // and the run menu, and a run end shows the graveyard or run-complete screen, whose dismissal opens the menu's summary.
-    private static bool runMode, runEnded, runFightStarted;
+    private static bool runMode, runEnded, fightWhenHome;
     private static MethodInfo saveToCache;
 
     /// <summary>A session is open: the hooks below act, and only then.</summary>
@@ -390,7 +390,7 @@ internal static class NativeDungeonRunPicker
         // The playmat's class and portrait: the run's row as the tray would draw it (VanillaHeroForClass reads chosenRow).
         chosenRow = trayRows.FirstOrDefault(r => r.Option.Id == state.Class);
         if (chosenRow == null) { Log(run + ": the tray cannot draw row " + state.Class + ": opening the run menu"); trayRows = null; return false; }
-        runMode = true; runEnded = DungeonRunPlaymatKeys.Ended(state.Phase); runFightStarted = false;
+        runMode = true; runEnded = DungeonRunPlaymatKeys.Ended(state.Phase); fightWhenHome = false;
         trayPage = 0; trayPerPage = 0; trayShown = null; trayDisplay = null; reopenTray = pagerWaitWarned = trayChosen = false;
         left = openMenu = leaveRequested = forcedHub = false; recoveries = 0; lastSubscene = ""; menuNotice = null;
         ClearFeed();
@@ -456,14 +456,14 @@ internal static class NativeDungeonRunPicker
     {
         try
         {
-            if (phase != Phase.InAdventure || leaveRequested || runFightStarted) { Log("Play while " + phase + (runFightStarted ? " (fight staged)" : "") + ": ignored"); return false; }
+            if (phase != Phase.InAdventure || leaveRequested) { Log("Play while " + phase + ": ignored"); return false; }
             var state = DungeonRunRuntime.Save?.Active;
             Log("PLAY on the run playmat: " + (state == null ? "no run" : state.Class + " floor " + state.Floor + " " + state.Phase));
             if (state == null || state.Phase != DungeonRunPhase.PreMatch) { Log("Play with no fight ready: ignored"); return false; }
-            string refusal = LocalLadder.StartRun();
-            if (refusal == null) { runFightStarted = true; Log("FIGHT staged from the playmat; waiting for GAMEPLAY"); return false; }
-            Log("fight refused: " + refusal + "; HUB then the menu");
-            menuNotice = refusal; openMenu = true; leaveRequested = true;
+            // The fight is staged from the HUB, as the menu's Fight: staged here, on the borrowed adventure's playmat, the client
+            // takes the GameSetup but never loads GAMEPLAY (LOCAL_STAGE_TIMEOUT, 2026-12-16 live test).
+            Log("FIGHT on Play: HUB first, the fight starts there");
+            fightWhenHome = true; leaveRequested = true;
         }
         catch (Exception error) { Abort("run Play: " + error); }
         return false;
@@ -529,15 +529,8 @@ internal static class NativeDungeonRunPicker
                 break;
             case Phase.InAdventure:
                 if (busy) { HidePager(); break; }
-                if (mode != SceneMgr.Mode.ADVENTURE) { End(runFightStarted && mode == SceneMgr.Mode.GAMEPLAY ? "the fight began" : "left ADVENTURE for " + mode); break; }
-                // A staged run fight that fell back to the menu screen while still here (its stage failed): the HUB and the run menu.
-                if (runFightStarted && LocalLadder.Screen == "Menu" && DungeonRunRuntime.Save?.Active?.Phase != DungeonRunPhase.InMatch)
-                {
-                    runFightStarted = false;
-                    Log("the fight did not leave the playmat: HUB then the menu");
-                    openMenu = true; leaveRequested = true;
-                }
-                if (leaveRequested && !runFightStarted) { leaveRequested = false; HidePager(); Set(Phase.Leaving); GoHub(); break; }
+                if (mode != SceneMgr.Mode.ADVENTURE) { End("left ADVENTURE for " + mode); break; }
+                if (leaveRequested) { leaveRequested = false; HidePager(); Set(Phase.Leaving); GoHub(); break; }
                 UpdatePager();
                 break;
             case Phase.Leaving:
@@ -548,7 +541,8 @@ internal static class NativeDungeonRunPicker
                     // A page change (FlipPage) opens the picker again on its page; a fallback on the way opened the menu instead.
                     int again = reopenTray && !openMenu && phase == Phase.Leaving ? trayPage : -1;
                     var carry = again < 0 ? null : new PageCarry { Failures = pagerFailures, Disabled = pagerDisabled, Grid = trayGrid };
-                    if (openMenu) NativeDungeonRunUI.OpenWhenHome(menuNotice);
+                    if (fightWhenHome && phase == Phase.Leaving) NativeDungeonRunUI.FightWhenHome();
+                    else if (openMenu) NativeDungeonRunUI.OpenWhenHome(menuNotice);
                     End(phase == Phase.Aborting ? "fallback done" : again >= 0 ? "back at HUB for tray page " + (again + 1) : "back at HUB", carry != null);
                     if (again >= 0) { pageCarry = carry; NativeDungeonRunUI.PickerWhenHome(again); }
                 }
@@ -589,7 +583,7 @@ internal static class NativeDungeonRunPicker
     {
         if (phase != Phase.Idle) Log("session ended: " + why);
         phase = Phase.Idle; leaveRequested = false; openMenu = false; menuNotice = null;
-        runMode = runEnded = runFightStarted = false;
+        runMode = runEnded = fightWhenHome = false;
         Safe("feed cleanup", ClearFeed);
         trayRows = null; chosenRow = null;
         Safe("page controls cleanup", RetirePager);
