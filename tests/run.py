@@ -31,6 +31,7 @@ Exit code: 0 every suite passed (or was a skip that is allowed), 1 at least one 
 skipped, 2 the tool could not start (no SDK, unknown suite, bad --client folder, ...).
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import shutil
@@ -276,6 +277,11 @@ class Runner:
         self.logs = self.artifacts / 'logs'
         self.logs.mkdir(parents=True, exist_ok=True)
         self.engine_built = None  # None not tried, else True or False
+        # Several suites run the same project with other arguments: build each (project, artifacts, props) once per run.
+        self.built = {}
+        # 'build' runs only the build steps; 'run' only the programs (after a build pass, or with --no-build).
+        self.phase = 'run'
+        self.after_build = False
         self.env = dict(os.environ, SOLOSTONE_ROOT=str(ROOT), DOTNET_CLI_TELEMETRY_OPTOUT='1', DOTNET_NOLOGO='1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',
                         PYTHONDONTWRITEBYTECODE='1', SOLOSTONE_PYTHON=sys.executable)
 
@@ -290,6 +296,8 @@ class Runner:
 
     def step(self, log, command, label, env=None):
         """Run one command from the repository root, appending its output to `log`. Returns True on exit 0."""
+        if label == 'run' and self.phase == 'build':
+            return True
         with open(log, 'ab') as handle:
             handle.write(f'$ {" ".join(str(part) for part in command)}\n'.encode())
             handle.flush()
@@ -306,9 +314,15 @@ class Runner:
         return result.returncode == 0
 
     def build_project(self, log, project, artifacts, props=()):
+        key = (project, str(artifacts), tuple(str(prop) for prop in props))
+        if key in self.built:
+            with open(log, 'ab') as handle:
+                handle.write(f'[build {project}: done earlier in this run, {"passed" if self.built[key] else "FAILED"}]\n'.encode())
+            return self.built[key]
         command = [self.dotnet, 'build', project, '-c', 'Release', '--artifacts-path', artifacts, '-p:EngineSource=true',
                    '-p:NuGetAudit=false', f'-p:SoloStonePython={sys.executable}', '--nologo', '-v', 'quiet', '-m:1', *props]
-        return self.step(log, command, 'build')
+        self.built[key] = self.step(log, command, 'build')
+        return self.built[key]
 
     def ensure_hssim(self, log):
         """HsSim builds the engine too; the engine DLL it leaves is the one the Dormant, Kindred and Reborn suites test."""
@@ -318,7 +332,8 @@ class Runner:
 
     def run(self, suite):
         log = self.logs / (suite.name + '.log')
-        log.write_bytes(b'')
+        if not self.after_build:  # a suite's log keeps its build output for the run that follows
+            log.write_bytes(b'')
         started = time.monotonic()
         try:
             ok = getattr(self, 'run_' + suite.kind)(suite, log)
@@ -364,8 +379,14 @@ class Runner:
             note('references/game is set up, but these are missing: ' + ', '.join(absent) + ', so the plugin cannot be built and the pinned '
                  'sub-spell check would skip (docs/BUILDING.md step 1)')
             return False
-        return all(self.step(log, [self.dotnet, 'build', project, '-c', 'Release', '-p:EngineSource=true', '-p:NuGetAudit=false',
-                                   f'-p:SoloStonePython={sys.executable}', '--nologo', '-v', 'quiet', '-m:1'], 'build') for project in suite.prebuild_in_tree_with_client)
+        for project in suite.prebuild_in_tree_with_client:
+            key = (project, 'in-tree', ())
+            if key not in self.built:
+                self.built[key] = self.step(log, [self.dotnet, 'build', project, '-c', 'Release', '-p:EngineSource=true', '-p:NuGetAudit=false',
+                                                  f'-p:SoloStonePython={sys.executable}', '--nologo', '-v', 'quiet', '-m:1'], 'build')
+            if not self.built[key]:
+                return False
+        return True
 
     def run_mono(self, suite, log):
         """A .NET Framework program (the client's runtime): built like a dotnet suite, run under mono (directly on Windows)."""
@@ -413,6 +434,8 @@ def parse(argv):
     parser.add_argument('--client', metavar='DIR', help='your Hearthstone folder (or its Managed folder): copy its libraries into '
                         'references/game so the client-tier suites can run')
     parser.add_argument('--ci', action='store_true', help='what GitHub runs: only the suites that need no client; any skip is a failure')
+    parser.add_argument('-j', '--jobs', type=int, default=min(4, os.cpu_count() or 1), metavar='N',
+                        help='run up to N suite programs at once after the builds (default: CPU count, at most 4; 1 runs them in turn)')
     parser.add_argument('-v', '--verbose', action='store_true', help='show each suite output while it runs')
     return parser.parse_args(argv)
 
@@ -461,19 +484,40 @@ def main(argv=None):
     results = []
     try:
         runner = Runner(dotnet, artifacts, not args.no_build, args.verbose)
-        say(f'run.py: {len(chosen)} suites, artifacts in {artifacts}')
+        jobs = 1 if args.verbose else max(1, args.jobs)
+        say(f'run.py: {len(chosen)} suites, artifacts in {artifacts}' + (f', up to {jobs} at once' if jobs > 1 else ''))
+        # Builds first, one at a time (suites share build output); then the programs, up to `jobs` at once.
+        runnable, built_seconds, outcome = [], {}, {}
         for suite in chosen:
-            say(f'--- {suite.name}')
             reason = suite.skip_reason()
             if reason:
-                results.append((suite.name, None, 0.0, None))
+                outcome[suite.name] = (None, 0.0, None)
                 say(f'SKIP {suite.name}: {reason}')
                 continue
+            if runner.build:
+                runner.phase = 'build'
+                ok, seconds, log = runner.run(suite)
+                built_seconds[suite.name] = seconds
+                if not ok:
+                    outcome[suite.name] = (False, seconds, log)
+                    say(f'FAIL {suite.name} (build, {seconds:.0f}s)')
+                    if not args.verbose:
+                        say(tail(log))
+                    continue
+            runnable.append(suite)
+        runner.phase = 'run'
+        if runner.build:
+            runner.build, runner.after_build = False, True
+
+        def execute(suite):
             ok, seconds, log = runner.run(suite)
-            results.append((suite.name, ok, seconds, log))
-            say(f'{"PASS" if ok else "FAIL"} {suite.name} ({seconds:.0f}s)')
-            if not ok and not args.verbose:
-                say(tail(log))
+            seconds += built_seconds.get(suite.name, 0.0)
+            say(f'{"PASS" if ok else "FAIL"} {suite.name} ({seconds:.0f}s)' + ('' if ok or args.verbose else '\n' + tail(log)))
+            return suite.name, (ok, seconds, log)
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            outcome.update(pool.map(execute, runnable))
+        results = [(suite.name, *outcome[suite.name]) for suite in chosen]
         say()
         width = max(len(name) for name, *_ in results)
         for name, ok, seconds, log in results:

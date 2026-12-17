@@ -35,7 +35,8 @@ python3 tests/run.py
 ```
 
 It builds every suite in Release mode (the engine is built from `engine/`, never from a prebuilt DLL), runs it, and
-prints one PASS or FAIL line per suite. The exit code is 0 only if everything passed. A first run takes about 15 to 20
+prints one PASS or FAIL line per suite. A project that several suites run is built once per run, and the suite programs
+run in parallel after the builds (`--jobs`). The exit code is 0 only if everything passed. A first run takes about 15 to 20
 minutes on a fast Mac (`engine-proof`, 5 to 6 minutes, and `launcher`, about 5 including its package restore, are the longest).
 
 | Option | What it does |
@@ -45,6 +46,7 @@ minutes on a fast Mac (`engine-proof`, 5 to 6 minutes, and `launcher`, about 5 i
 | `--no-build --artifacts DIR` | Runs again without building. `DIR` is the folder of an earlier run with `--artifacts DIR` |
 | `--artifacts DIR` | Keeps the build output and one log per suite in `DIR` (the default is a temporary folder) |
 | `--dotnet PATH` | Uses this `dotnet` program (the default is `DOTNET`, then `PATH`) |
+| `-j N`, `--jobs N` | After the builds (one at a time, each project once), runs up to N suite programs at once. The default is the CPU count, at most 4; `-j 1` runs them in turn. `-v` implies `-j 1` |
 | `-v` | Shows each suite's output while it runs |
 
 GitHub runs the same suites with `python3 tests/run.py --ci` on every push to `main`, on every pull request, and when a
