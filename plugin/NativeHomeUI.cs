@@ -358,21 +358,30 @@ internal static class NativeHomeUI
 
     internal static bool ShowModeTooltip(Box box, PegUIElement button)
     {
-        // The Fan-made modes face opens Dungeon Run: its own tooltip, never the native Battlegrounds one.
-        if (box != null && button != null && button == box.m_BattleGroundsButton && NativeDungeonRunUI.HomeReady)
-        {
-            if (box.IsInStateWithButtons())
-                button.GetComponent<TooltipZone>()?.ShowBoxTooltip(FanModesLabel, NativeDungeonRunText.HomeTooltip);
-            return false;
-        }
+        // The Fan-made modes face keeps the native hover look; FanModeHover (a postfix) then puts up its own tooltip.
+        if (IsFanMode(box, button)) return true;
         if (!IsUnavailableMode(box, button)) return true;
         if (box.IsInStateWithButtons())
             button.GetComponent<TooltipZone>()?.ShowBoxTooltip(((BoxMenuButton)button).GetText(), "Not done yet! In the backlog");
         return false;
     }
 
+    private static bool IsFanMode(Box box, PegUIElement button) =>
+        box != null && button != null && button == box.m_BattleGroundsButton && NativeDungeonRunUI.HomeReady;
+
+    // Runs after the native hover/out so the Fan-made tooltip replaces whatever the native Battlegrounds face shows.
+    internal static void FanModeHover(Box box, PegUIElement button, bool over)
+    {
+        if (!IsFanMode(box, button)) return;
+        var zone = button.GetComponent<TooltipZone>();
+        if (zone == null) return;
+        if (over && box.IsInStateWithButtons()) zone.ShowBoxTooltip(FanModesLabel, NativeDungeonRunText.HomeTooltip);
+        else zone.HideTooltip();
+    }
+
     internal static bool HideModeTooltip(Box box, PegUIElement button)
     {
+        if (IsFanMode(box, button)) { button.GetComponent<TooltipZone>()?.HideTooltip(); return true; }
         if (!IsUnavailableMode(box, button)) return true;
         button.GetComponent<TooltipZone>()?.HideTooltip();
         return false;

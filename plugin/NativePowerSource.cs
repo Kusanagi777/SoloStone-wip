@@ -50,6 +50,28 @@ internal static class NativePowerSource
         catch (Exception error) { log?.LogWarning("FRAME_RATE restore: " + error.Message); }
     }
 
+    // Live 2026-12-17 (Windows laptop): the client keeps lowering Application.targetFrameRate at run time (start-up battery
+    // clamp, its idle/background throttle), and every screen then runs at ~2-3 fps: steady 400 ms frames with no script
+    // time behind them. Forcing 60 made them stop. Keep a floor of 60 (or the player's higher saved rate) on every host.
+    private static int guardFrame;
+    private static bool guardLogged;
+
+    internal static void GuardRate()
+    {
+        if (++guardFrame % 30 != 0) return;
+        try
+        {
+            int saved = Options.Get().HasOption(Option.GFX_TARGET_FRAME_RATE) ? Options.Get().GetInt(Option.GFX_TARGET_FRAME_RATE) : 0;
+            int floor = Math.Max(60, saved), now = Application.targetFrameRate;
+            if (now <= 0 || now >= floor) return;
+            Application.targetFrameRate = floor;
+            if (guardLogged) return;
+            guardLogged = true;
+            log?.LogWarning("FRAME_RATE target lowered to " + now + " (focused=" + Application.isFocused + "); kept at " + floor);
+        }
+        catch (Exception error) { if (!guardLogged) { guardLogged = true; log?.LogWarning("FRAME_RATE guard: " + error.Message); } }
+    }
+
     private static void AlwaysMains(ref PowerSource __result)
     {
         if (__result != PowerSource.BatteryPower) return;

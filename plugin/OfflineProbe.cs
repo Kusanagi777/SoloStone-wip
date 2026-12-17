@@ -398,7 +398,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
         TickSaveHold();
         if (!enabled) return;
 #endif
-        FrameHitch.Log = Logger; FrameHitch.Frame(); FrameHitch.Start();
+        FrameHitch.Log = Logger; FrameHitch.Frame(); FrameHitch.Start(); NativePowerSource.GuardRate();
         NativeReportUI.Update();
         if (startupMilestones) TraceStartupMilestones();
         double stage = DeckExperience.TraceStage("outside-update", previousUpdateEnd);

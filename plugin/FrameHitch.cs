@@ -42,20 +42,13 @@ internal static class FrameHitch
             Log?.LogInfo("FRAME_GFX vSync=" + QualitySettings.vSyncCount + " targetFps=" + Application.targetFrameRate + " fullscreen=" + Screen.fullScreen
                 + " res=" + Screen.width + "x" + Screen.height
                 + " quality=" + QualitySettings.GetQualityLevel() + " device=" + SystemInfo.graphicsDeviceType + " threads=" + SystemInfo.renderingThreadingMode);
-        // The experiment (polish 2026-12-16): half-way, turn vertical sync off and the frame cap to 60, to see whether the stalls
-        // are the swap chain's wait rather than work.
-        if (Time.frameCount == 1500)
-        {
-            Log?.LogInfo("FRAME_GFX experiment: vSync " + QualitySettings.vSyncCount + " -> 0, targetFps " + Application.targetFrameRate + " -> 60");
-            QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60;
-        }
         if (Time.frameCount == 500) { try { TimePatched(); } catch (Exception e) { Log?.LogInfo("FRAME_PATCH setup failed: " + e.Message); } }
         if (ms < FrameMs || lines >= MaxLines || Time.frameCount < 600) return;
         lines++;
         string mode = SceneMgr.IsInitialized() ? SceneMgr.Get().GetMode().ToString() : "?";
         int gc = System.GC.CollectionCount(0);
         Log?.LogInfo("FRAME_HITCH " + ms.ToString("F0") + "ms render=" + renderMs.ToString("F0") + " frame=" + Time.frameCount + " scene=" + mode + " gc=" + gc + (gc != lastGc ? "(+" + (gc - lastGc) + ")" : "")
-            + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576) + " oursMs=" + oursPrev.ToString("F1"));
+            + " heapMB=" + (System.GC.GetTotalMemory(false) / 1048576) + " oursMs=" + oursPrev.ToString("F1") + " targetFps=" + Application.targetFrameRate + " focused=" + Application.isFocused);
         lastGc = gc;
     }
 
