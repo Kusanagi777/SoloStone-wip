@@ -27,6 +27,7 @@ namespace SabberStoneCore.Model
 			_source = card;
 			_card = ReferenceEquals(card, Cards.FromId(card.Id)) ? card : Freeze(card);
 		}
+		private static readonly MethodInfo MemberwiseCloneMethod = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
 		// Match the snapshot graph, retaining only immutable catalogue/callback recipe identities.
 		private static Card Freeze(Card card)
 		{
@@ -40,7 +41,7 @@ namespace SabberStoneCore.Model
 				if (!ReferenceEquals(value, card) && value is Card nested && ReferenceEquals(nested, Cards.FromId(nested.Id)))
 					return value;
 				if (seen.TryGetValue(value, out var existing)) return existing;
-				var clone = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(value, null);
+				var clone = MemberwiseCloneMethod.Invoke(value, null);
 				seen.Add(value, clone);
 				if (value is Array array)
 				{
@@ -267,7 +268,7 @@ namespace SabberStoneCore.Model
 		/// search entries, so a found latest entry is exact; a missing one may be erased and still fails closed.</summary>
 		public HandEnteredFact LatestHandEntry(int entityId)
 		{
-			var latest=entityId==0 ? null : HandEntries().LastOrDefault(f=>f.EntityId==entityId);
+			var latest=entityId==0 ? null : Newest<HandEnteredFact>((f,id)=>f.EntityId==id,entityId);
 			if(latest==null) _store.RequirePrivateIdentity();
 			return latest;
 		}
