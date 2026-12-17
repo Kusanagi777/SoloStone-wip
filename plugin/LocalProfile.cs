@@ -3240,7 +3240,12 @@ internal static class LocalProfileBackups
             Bytes = length, Sha256 = fields["sha256"] };
     }
 
-    internal static IReadOnlyList<Entry> List(string profilePath)
+    internal static IReadOnlyList<Entry> List(string profilePath) => List(profilePath, false);
+
+    // reuseVerified: a pair this process verified, whose two files still have the same size and write time, is not read
+    // and hashed again. Only the automatic backup's dedupe and rotation use it (a match settlement read and hashed every
+    // kept backup twice, the main cost of settling once the save grew); restore and the public list verify every pair.
+    private static IReadOnlyList<Entry> List(string profilePath, bool reuseVerified)
     {
         string directory = DirectoryFor(profilePath);
         RejectLink(directory);
@@ -3248,10 +3253,41 @@ internal static class LocalProfileBackups
         if (!Directory.Exists(directory)) return valid;
         foreach (string manifest in Directory.GetFiles(directory, "*.manifest"))
         {
-            try { valid.Add(ReadEntry(directory, Path.GetFileNameWithoutExtension(manifest))); }
+            try { valid.Add(reuseVerified ? ReadEntryReusing(directory, Path.GetFileNameWithoutExtension(manifest)) : ReadEntry(directory, Path.GetFileNameWithoutExtension(manifest))); }
             catch (Exception) { /* Invalid pairs are never restore candidates. */ }
         }
-        return valid.OrderByDescending(entry => entry.Seq).ThenByDescending(entry => entry.Id, StringComparer.Ordinal).ToArray();
+        return Ordered(valid);
+    }
+
+    private static Entry[] Ordered(IEnumerable<Entry> entries) =>
+        entries.OrderByDescending(entry => entry.Seq).ThenByDescending(entry => entry.Id, StringComparer.Ordinal).ToArray();
+
+    private sealed class VerifiedPair
+    {
+        internal long ManifestLength, DataLength;
+        internal DateTime ManifestWritten, DataWritten;
+        internal Entry Entry;
+    }
+    private static readonly Dictionary<string, VerifiedPair> verified = new Dictionary<string, VerifiedPair>(StringComparer.Ordinal);
+
+    private static Entry ReadEntryReusing(string directory, string id)
+    {
+        ValidateId(id);
+        var manifest = new FileInfo(Path.Combine(directory, id + ".manifest"));
+        var data = new FileInfo(Path.Combine(directory, id + ".xml"));
+        RejectLink(manifest.FullName);
+        RejectLink(data.FullName);
+        if (!manifest.Exists || !data.Exists) throw new InvalidOperationException("Backup data or manifest is missing or invalid.");
+        lock (verified)
+            if (verified.TryGetValue(manifest.FullName, out var known) && known.ManifestLength == manifest.Length && known.DataLength == data.Length
+                && known.ManifestWritten == manifest.LastWriteTimeUtc && known.DataWritten == data.LastWriteTimeUtc)
+                return known.Entry;
+        var entry = ReadEntry(directory, id);
+        manifest.Refresh(); data.Refresh();
+        lock (verified)
+            verified[manifest.FullName] = new VerifiedPair { ManifestLength = manifest.Length, DataLength = data.Length,
+                ManifestWritten = manifest.LastWriteTimeUtc, DataWritten = data.LastWriteTimeUtc, Entry = entry };
+        return entry;
     }
 
     internal static void Automatic(string profilePath, string reason, int version)
@@ -3291,7 +3327,7 @@ internal static class LocalProfileBackups
         catch (Exception error) { LastError = error; Report("Cleanup delete failed: " + path + ": " + error.Message); }
     }
 
-    private static void WriteVerified(string path, byte[] bytes, bool createNew)
+    private static void WriteVerified(string path, byte[] bytes, bool createNew, string hash = null)
     {
         RejectLink(path);
         using (var stream = new FileStream(path, createNew ? FileMode.CreateNew : FileMode.Create, FileAccess.Write, FileShare.None))
@@ -3299,7 +3335,7 @@ internal static class LocalProfileBackups
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush(true);
         }
-        if (Hash(File.ReadAllBytes(path)) != Hash(bytes))
+        if (Hash(File.ReadAllBytes(path)) != (hash ?? Hash(bytes)))
             throw new IOException("Backup/restore temporary file verification failed.");
     }
 
@@ -3312,7 +3348,7 @@ internal static class LocalProfileBackups
         string directory = DirectoryFor(profilePath);
         RejectLink(directory);
         Directory.CreateDirectory(directory);
-        var valid = List(profilePath);
+        var valid = List(profilePath, true);
         Cleanup(directory);
         string hash = Hash(bytes);
         if (reason != "pre-restore" && valid.Count != 0 && valid[0].Sha256 == hash) return valid[0].Id;
@@ -3331,7 +3367,7 @@ internal static class LocalProfileBackups
         }
         seq = checked(seq + 1);
         string file = Path.Combine(directory, id + ".xml"), manifest = Path.Combine(directory, id + ".manifest");
-        WriteVerified(file + ".tmp", bytes, true);
+        WriteVerified(file + ".tmp", bytes, true, hash);
         FaultHook?.Invoke("data-written");
         File.Move(file + ".tmp", file);
         FaultHook?.Invoke("data-renamed");
@@ -3341,7 +3377,9 @@ internal static class LocalProfileBackups
         WriteVerified(manifest + ".tmp", metadata, true);
         FaultHook?.Invoke("manifest-written");
         File.Move(manifest + ".tmp", manifest);
-        Rotate(profilePath, id, protectedIds);
+        // The new pair is the newest: rotate from the list read above plus it, rather than reading every pair again.
+        var written = new Entry { Id = id, Seq = seq, CreatedUtc = now, Reason = reason, ProfileVersion = version, Bytes = bytes.LongLength, Sha256 = hash };
+        Rotate(profilePath, id, protectedIds, Ordered(valid.Concat(new[] { written })));
         return id;
     }
 
@@ -3354,9 +3392,8 @@ internal static class LocalProfileBackups
             if (!manifests.Contains(Path.GetFileNameWithoutExtension(file))) DeleteBestEffort(file);
     }
 
-    private static void Rotate(string profilePath, string written, ISet<string> protectedIds)
+    private static void Rotate(string profilePath, string written, ISet<string> protectedIds, IReadOnlyList<Entry> valid)
     {
-        var valid = List(profilePath);
         var keep = new HashSet<string>(valid.Take(10).Select(entry => entry.Id), StringComparer.Ordinal) { written };
         if (protectedIds != null) keep.UnionWith(protectedIds);
         // Daily retention uses the seven most recent UTC days containing valid backups, without an age cutoff.
@@ -3369,6 +3406,7 @@ internal static class LocalProfileBackups
             // Keep the manifest if data could not be removed, so cleanup cannot mistake it for an orphan.
             if (DeleteBestEffort(Path.Combine(directory, entry.Id + ".xml")))
                 DeleteBestEffort(Path.Combine(directory, entry.Id + ".manifest"));
+            lock (verified) verified.Remove(Path.GetFullPath(Path.Combine(directory, entry.Id + ".manifest")));
         }
         Cleanup(directory);
     }

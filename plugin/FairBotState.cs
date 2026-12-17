@@ -689,13 +689,15 @@ public sealed class FairBotState
                 .Select(card => card.Id)));
 #if ENGINE_SOURCE
         var observations = exact ? null : options?.Observations ?? OwnDeckLedger.Observe(source, chooser, null);
-        var visibleOffboard = new HashSet<int>(copy.HistoryFacts.Query.Events<HistoryCardFact>()
-            .Where(f => f.DefinitionKnown).Select(f => f.EntityId));
+        // One pass over each history list: the code below asked again per discovery, O(discoveries x residences).
+        var publicAppearances = copy.HistoryFacts.Query.Events<HistoryCardFact>().Where(f => f.DefinitionKnown).ToLookup(f => f.EntityId);
+        var visibleOffboard = new HashSet<int>(publicAppearances.Select(g => g.Key));
         foreach (var actor in copy.IdEntityDic.Values.Where(c => c.Controller.PlayerId == owner && observations?.Observed(c.Id) == true))
             visibleOffboard.Add(actor.Id);
+        var latestResidences = source.HistoryFacts.Query.Events<ResidenceChangedFact>().GroupBy(f => f.EntityId).Select(g => g.Last()).ToArray();
+        var latestResidenceSequence = latestResidences.ToDictionary(f => f.EntityId, f => f.Sequence);
         // A known definition does not identify the actor after a hidden deck departure.
-        var publicAppearances = copy.HistoryFacts.Query.Events<HistoryCardFact>().Where(f => f.DefinitionKnown).ToLookup(f => f.EntityId);
-        foreach (var residence in source.HistoryFacts.Query.Events<ResidenceChangedFact>().GroupBy(f => f.EntityId).Select(g => g.Last()))
+        foreach (var residence in latestResidences)
             if (residence.Zone == EngineZone.DECK && !residence.Entered
                 && !publicAppearances[residence.EntityId].Any(f => f.Sequence > residence.Sequence)) visibleOffboard.Remove(residence.EntityId);
         foreach (var actor in copyChooser.HandZone.Concat(copyChooser.BoardZone.Slots)
@@ -707,7 +709,7 @@ public sealed class FairBotState
         foreach (var discovery in source.HistoryFacts.Query.Discoveries().Where(d => d.ControllerId == chooser.Id && d.EntityIdsKnown))
             foreach (int id in discovery.SelectedEntityIds)
                 if (copy.IdEntityDic.TryGetValue(id, out var kept) && kept.Controller.PlayerId == owner && kept.Zone?.Type == EngineZone.SETASIDE
-                    && !source.HistoryFacts.Query.Events<ResidenceChangedFact>().Any(f => f.EntityId == id && f.Sequence > discovery.Sequence))
+                    && !(latestResidenceSequence.TryGetValue(id, out long residenceSequence) && residenceSequence > discovery.Sequence))
                 {
                     visibleOffboard.Add(id);
                     foreach (var branch in kept.ChooseOnePlayables ?? Array.Empty<IPlayable>())
