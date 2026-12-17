@@ -358,8 +358,16 @@ internal static class NativeHomeUI
 
     internal static bool ShowModeTooltip(Box box, PegUIElement button)
     {
-        // The Fan-made modes face keeps the native hover look; FanModeHover (a postfix) then puts up its own tooltip.
-        if (IsFanMode(box, button)) return true;
+        // The Fan-made modes face opens Dungeon Run: its own tooltip, never the native Battlegrounds one. Its
+        // BoxScrollButton.TriggerOver would pop the "Temporarily unavailable" scroll (feature off offline), so the
+        // plain BoxMenuButton hover look is played here instead (live 2026-12-17).
+        if (IsFanMode(box, button))
+        {
+            HoverLook(button, true);
+            if (box.IsInStateWithButtons())
+                button.GetComponent<TooltipZone>()?.ShowBoxTooltip(FanModesLabel, NativeDungeonRunText.HomeTooltip);
+            return false;
+        }
         if (!IsUnavailableMode(box, button)) return true;
         if (box.IsInStateWithButtons())
             button.GetComponent<TooltipZone>()?.ShowBoxTooltip(((BoxMenuButton)button).GetText(), "Not done yet! In the backlog");
@@ -369,19 +377,25 @@ internal static class NativeHomeUI
     private static bool IsFanMode(Box box, PegUIElement button) =>
         box != null && button != null && button == box.m_BattleGroundsButton && NativeDungeonRunUI.HomeReady;
 
-    // Runs after the native hover/out so the Fan-made tooltip replaces whatever the native Battlegrounds face shows.
-    internal static void FanModeHover(Box box, PegUIElement button, bool over)
+    private static readonly System.Reflection.MethodInfo MenuOver = HarmonyLib.AccessTools.Method(typeof(BoxMenuButton), "OnOver");
+    private static readonly System.Reflection.MethodInfo MenuOut = HarmonyLib.AccessTools.Method(typeof(BoxMenuButton), "OnOut");
+
+    // BoxMenuButton.OnOver/OnOut: the highlight and hover spell every other box button plays.
+    private static void HoverLook(PegUIElement button, bool over)
     {
-        if (!IsFanMode(box, button)) return;
-        var zone = button.GetComponent<TooltipZone>();
-        if (zone == null) return;
-        if (over && box.IsInStateWithButtons()) zone.ShowBoxTooltip(FanModesLabel, NativeDungeonRunText.HomeTooltip);
-        else zone.HideTooltip();
+        var method = over ? MenuOver : MenuOut;
+        if (method == null || !(button is BoxMenuButton)) return;
+        try
+        {
+            var arg = method.GetParameters()[0].ParameterType;
+            method.Invoke(button, new[] { Activator.CreateInstance(arg) });
+        }
+        catch (Exception) { }
     }
 
     internal static bool HideModeTooltip(Box box, PegUIElement button)
     {
-        if (IsFanMode(box, button)) { button.GetComponent<TooltipZone>()?.HideTooltip(); return true; }
+        if (IsFanMode(box, button)) { HoverLook(button, false); button.GetComponent<TooltipZone>()?.HideTooltip(); return false; }
         if (!IsUnavailableMode(box, button)) return true;
         button.GetComponent<TooltipZone>()?.HideTooltip();
         return false;

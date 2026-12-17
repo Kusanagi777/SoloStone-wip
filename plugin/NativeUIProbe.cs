@@ -242,11 +242,8 @@ internal static partial class NativeUIProbe
         Hook(harmony, typeof(Box), "OnButtonPressed", nameof(HomeButtonGate), new[] { typeof(UIEvent) });
         Hook(harmony, typeof(Box), "OnButtonMouseOver", nameof(HomeModeHover), new[] { typeof(UIEvent) });
         Hook(harmony, typeof(Box), "OnButtonMouseOut", nameof(HomeModeOut), new[] { typeof(UIEvent) });
-        harmony.Patch(Required(typeof(Box), "OnButtonMouseOver", new[] { typeof(UIEvent) }), postfix: new HarmonyMethod(typeof(NativeUIProbe), nameof(HomeModeHovered)));
         Hook(harmony, typeof(BoxScrollButton), "TriggerOver", nameof(HomeScrollHover));
         Hook(harmony, typeof(BoxScrollButton), "TriggerOut", nameof(HomeScrollOut));
-        harmony.Patch(Required(typeof(BoxScrollButton), "TriggerOver"), postfix: new HarmonyMethod(typeof(NativeUIProbe), nameof(HomeScrollHovered)));
-        harmony.Patch(Required(typeof(BoxScrollButton), "TriggerOut"), postfix: new HarmonyMethod(typeof(NativeUIProbe), nameof(HomeScrollLeft)));
         // The Fan-made modes face is a BoxScrollButton: with its retail feature inactive (always, offline) TriggerRelease
         // returns before PegUIElement, so Box.OnButtonPressed (HomeButtonGate) never sees the click. Dungeon Run is opened here.
         Hook(harmony, typeof(BoxScrollButton), "TriggerRelease", nameof(HomeScrollRelease));
@@ -1617,14 +1614,11 @@ internal static partial class NativeUIProbe
     }
     private static bool AtHome() => active && ready && SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() == SceneMgr.Mode.HUB;
     private static bool HomeModeHover(UIEvent __0) => !AtHome() || !NativeDungeonRunUI.BlocksHome && NativeHomeUI.ShowModeTooltip(Box.Get(), __0.GetElement());
-    private static void HomeModeHovered(UIEvent __0) { if (AtHome() && !NativeDungeonRunUI.BlocksHome) NativeHomeUI.FanModeHover(Box.Get(), __0.GetElement(), true); }
     private static bool HomeModeOut(UIEvent __0) => !AtHome() || NativeHomeUI.HideModeTooltip(Box.Get(), __0.GetElement());
     private static void HomeStoreTooltip(StoreButton __instance) { if (AtHome()) NativeHomeUI.StoreTooltip(__instance); }
     // BoxScrollButton bypasses Box hover events when the retail mode feature is unavailable.
     private static bool HomeScrollHover(BoxScrollButton __instance) => !AtHome() || NativeHomeUI.ShowModeTooltip(Box.Get(), __instance);
     private static bool HomeScrollOut(BoxScrollButton __instance) => !AtHome() || NativeHomeUI.HideModeTooltip(Box.Get(), __instance);
-    private static void HomeScrollHovered(BoxScrollButton __instance) { if (AtHome() && !NativeDungeonRunUI.BlocksHome) NativeHomeUI.FanModeHover(Box.Get(), __instance, true); }
-    private static void HomeScrollLeft(BoxScrollButton __instance) { if (AtHome()) NativeHomeUI.FanModeHover(Box.Get(), __instance, false); }
     // Releases on the Fan-made modes face open Dungeon Run; every other BoxScrollButton keeps its native behaviour.
     private static bool HomeScrollRelease(BoxScrollButton __instance)
     {
