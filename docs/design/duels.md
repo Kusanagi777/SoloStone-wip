@@ -146,4 +146,54 @@ written before Duels keeps its bytes and an older plugin reads a newer file with
 
 ## 11. Content in this wave and what is left out
 
-Filled in by cards wave 11 (stage 2 of the Duels work); see below.
+Cards wave 11 (facts/README.md, fourteenth exception; `AddedCards.Wave11Duels`, `CardSets/DungeonRun/DungeonRunDuels.cs`,
+proof `tests/engine-proof/DuelsCardsProof.cs`, `--duels-cards-only`) adds 142 rows: 111 cards and 31 tokens and enchantments.
+None is collectible.
+
+**Played (111).** Nine heroes, each with at least two powers and three signature treasures (rule 9):
+
+| Hero | Powers | Signature treasures |
+| --- | --- | --- |
+| Mozaki | Wyrm Bolt, Secret Studies, Frost Shards | Wand of Dueling, Elemental Learning, Embercaster |
+| Turalyon | Bring on Recruits, Modest Aspirations | Men at Arms, Drocomurchanicas, Su Leadfoot |
+| Illucia | Shadow Mend, Call of Madness | Fractured Spirits, Shadow Word: Void, Herald of the Scaled Ones |
+| Rattlegore | No Guts, No Glory; Bruising | Collector's Ire, Brewster, Scrapmetal Demolitionist, Spiked Arms, Su Leadfoot |
+| Reno | Amateur Mage\*, "Relicologist"\* | Reno's Lucky Hat\*, Reno's Crafty Lasso, Reno's Magical Torch |
+| Brann | Spread Shot\*, Well Equipped | Ol' Faithful\*, Brann's Saddle\*, Titan-Forged Grapnel\*, Flo Slatebrand\*, Brann's Epic Egg\* |
+| Elise | Elise's Might, Druidic Teaching\* | Starseeker's Tools\*, Elise's Machete\*, Addarah\* |
+| Finley | New "Recruits"\*, Bubble Blower\* | Finley's Pith Helmet\*, Maxwell, Mighty Steed\*, Karl the Lost\* |
+| Darius | Fire!\*, Fire Away!, Fire at Thee! | Safe Harbor\*, Grizzled Reinforcement\*, Tuskarr Raider\*, Seabreaker Goliath\*, Deck Swabbie, Draconic Munition |
+
+\* a reprint row: the Duels card's text is the Tombs of Terror's (or the Monster Hunt's) card's word for word, and it plays as
+that card (`reprintOf`). Elise's Might offers the Tombs power's own two choices. Darius starts with two Cannons, as the Monster
+Hunt's Darius does.
+
+15 passive treasures: pool 1 Small Pouches, Rocket Backpacks, Crystal Gem, Recycling, Fireshaper, Sandy Surprise, The Floor is
+Lava; pool 2 Small Backpacks, Battle Stance, Ring of Refreshment, Bronze Signet, Hagatha's Embrace, Disks of Legend, Starving;
+Ultra Rare Band of Bees. 34 active treasures, all reprint rows of an adventure treasure with the same text (Dungeon Run,
+Monster Hunt, Heist, Tombs of Terror, Kazakusan's, Karazhan's Astral Portal).
+
+SoloStone readings: "Improves during run" values (Herald of the Scaled Ones, Scrapmetal Demolitionist) start at 1 and gain one
+at 4 and at 8 wins (`DungeonRunContent.DuelsImproveAtWins`); Scrapmetal Demolitionist shuffles Boomsday's Bomb (`BOT_511t`, the
+same text) rather than the Duels Magnetic Mine row; Crystal Gem fills one extra Mana Crystal for the turn on its owner's first
+two turns; Reno's Magical Torch starts at the row's own 4 damage.
+
+**Left out (167 cards of season XIV, plus earlier seasons' passives).** Main reasons:
+
+- Heroes (21 hero cards): Willow, Omu, Stelina, Slate, Lilian and Fireheart were not scripted in this wave (their powers and
+  treasures lean on Soul Fragments, Corrupt, Outcast, Dormant, Evolve and similar per-class mechanics); Sai and Scarlet are
+  Death Knights (Corpses and runes in a 15-card run deck); Vanndar and Drek'Thar (and their five variant cards each) are the
+  Alterac loadout heroes; Diablo is a guest hero with a quest-style power.
+- Powers and signature treasures of the nine heroes that need a mechanic this wave does not have (122 across all heroes,
+  most belonging to the heroes left out): for the nine played heroes, Infinite Arcane, Yogg-tastic Tasties, Britz Blazebucket
+  (Mozaki); From Golden Light, Royal Greatsword, Favored Racer, Humble Blessings (Turalyon); Mind Tether, Droplet of
+  Insanity, Scion of the Deep, Joras Thuldoom (Illucia); Magnetic Mines, Auto-Armaments (Rattlegore); Arcane Craftiness,
+  Sr. Tomb Diver, Lei Flamepaw, The Gatling Wand (Reno: their Duels numbers differ from the Tombs cards); Dino Tracking,
+  Sr. Excavator (Brann); Starseeker, Sr. Navigator, Academic Research, Staff of Renewal (Elise); Power Up!, Truesilver Lance,
+  Sr. Scout, Scales of Justice (Finley).
+- Passive treasures: the client holds 105 Duels passive cards across all seasons; the 15 above are played, the rest are not
+  scripted in this wave (Manastorm among them: it would change both players' mana before the mulligan).
+- Active treasures (15): LOCUUUUSTS!!! (its Twinspell copy row is missing from the export), Mage Armor (its Karazhan original
+  is not scripted), Overpowered and Blade of Quel'Delar / Quel'Delar (combine and passive originals), and Tiny Thimble, Sow the
+  Seeds, Bag of Coins, Hunter's Insight, Loyal Sidekick, Detective Murloc Holmes, Amalgamate, Mindpocalypse, Jaws and Supercharge
+  (no adventure original with the same text; not scripted in this wave).

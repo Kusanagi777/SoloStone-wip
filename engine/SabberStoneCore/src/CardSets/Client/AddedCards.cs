@@ -1104,10 +1104,57 @@ namespace SabberStoneCore.CardSets.Client
             // W10PRIOR END
         });
 
+        /// <summary>
+        /// Wave 11 (2026-12-18), ordinal: the Duels heroes, hero powers, signature, passive and active treasures the offline Duels mode
+        /// offers (docs/design/duels.md). Same ids as overrides `waves` entry 11. None is collectible: they are run content, never in a
+        /// collection or a random pool. Reprint rows among them play as their original (Reprints.ApplyAdded).
+        /// </summary>
+        public static IReadOnlyList<string> Wave11Duels { get; } = Array.AsReadOnly(new string[]
+        {
+            // W11 BEGIN
+            "PVPDR_042", "PVPDR_AV_Passive23", "PVPDR_AV_Passive27", "PVPDR_AV_Passive30", "PVPDR_AV_Passive37", "PVPDR_BAR_Passive28",
+            "PVPDR_Brann_HP1", "PVPDR_Brann_HP2", "PVPDR_Brann_T1", "PVPDR_Brann_T2", "PVPDR_Brann_T3", "PVPDR_Brann_T5", "PVPDR_Brann_T6",
+            "PVPDR_DMF_Magep1", "PVPDR_DMF_Paladinp1", "PVPDR_DMF_Paladint1", "PVPDR_DMF_Paladint2", "PVPDR_DMF_Warriorp1",
+            "PVPDR_DMF_Warriort1", "PVPDR_DMF_Warriort2", "PVPDR_Darius_P1", "PVPDR_Darius_P2", "PVPDR_Darius_P3", "PVPDR_Darius_T1",
+            "PVPDR_Darius_T2", "PVPDR_Darius_T3", "PVPDR_Darius_T4", "PVPDR_Darius_T5", "PVPDR_Darius_T6", "PVPDR_Elise_HP1",
+            "PVPDR_Elise_HP2", "PVPDR_Elise_T1", "PVPDR_Elise_T2", "PVPDR_Elise_T3", "PVPDR_Finley_HP1", "PVPDR_Finley_HP2",
+            "PVPDR_Finley_T1", "PVPDR_Finley_T2", "PVPDR_Finley_T5", "PVPDR_Hero_Brann", "PVPDR_Hero_Darius", "PVPDR_Hero_Elise",
+            "PVPDR_Hero_Finley", "PVPDR_Hero_Illucia", "PVPDR_Hero_Mozaki", "PVPDR_Hero_Rattlegore", "PVPDR_Hero_Reno",
+            "PVPDR_Hero_Turalyon", "PVPDR_Reno_HP1", "PVPDR_Reno_HP2", "PVPDR_Reno_T1", "PVPDR_Reno_T2", "PVPDR_Reno_T3",
+            "PVPDR_SCH_Active01", "PVPDR_SCH_Active02", "PVPDR_SCH_Active07", "PVPDR_SCH_Active08", "PVPDR_SCH_Active10",
+            "PVPDR_SCH_Active11", "PVPDR_SCH_Active19", "PVPDR_SCH_Active20", "PVPDR_SCH_Active21", "PVPDR_SCH_Active23",
+            "PVPDR_SCH_Active27", "PVPDR_SCH_Active28", "PVPDR_SCH_Active29", "PVPDR_SCH_Active30", "PVPDR_SCH_Active31",
+            "PVPDR_SCH_Active35", "PVPDR_SCH_Active38", "PVPDR_SCH_Active39", "PVPDR_SCH_Active42", "PVPDR_SCH_Active43",
+            "PVPDR_SCH_Active45", "PVPDR_SCH_Active46", "PVPDR_SCH_Active47", "PVPDR_SCH_Active48", "PVPDR_SCH_Active49",
+            "PVPDR_SCH_Active50", "PVPDR_SCH_Active51", "PVPDR_SCH_Active52", "PVPDR_SCH_Active54",
+            "PVPDR_SCH_Active55", "PVPDR_SCH_Active56", "PVPDR_SCH_Active57", "PVPDR_SCH_Active61", "PVPDR_SCH_Magep3", "PVPDR_SCH_Maget3",
+            "PVPDR_SCH_Passive08", "PVPDR_SCH_Passive11", "PVPDR_SCH_Passive14", "PVPDR_SCH_Passive17", "PVPDR_SCH_Passive23",
+            "PVPDR_SCH_Passive32", "PVPDR_SCH_Passive36", "PVPDR_SCH_Passive39", "PVPDR_SCH_Priestp1", "PVPDR_SCH_Priestt1",
+            "PVPDR_SCH_Warriorp1", "PVPDR_SCH_Warriort2", "PVPDR_SW_Passive21", "PVPDR_SW_Passive_09", "PVPDR_YOP_Active01",
+            "PVPDR_YOP_MageP1", "PVPDR_YOP_MageT3", "PVPDR_YOP_PaladinP1", "PVPDR_YOP_PriestP1",
+            "PVPDR_YOP_PriestT1", "PVPDR_YOP_PriestT2", "PVPDR_YOP_WarPalT1", "PVPDR_YOP_WarriorT1",
+            // W11 END
+        });
+
+        /// <summary>The rows wave 11 added for its cards' tokens and enchantments, ordinal (as <see cref="Wave4Support"/>).</summary>
+        public static IReadOnlyList<string> Wave11Support { get; } = Array.AsReadOnly(new string[]
+        {
+            // W11SUPPORT BEGIN
+            "PVPDR_042e", "PVPDR_AV_Passive23e1", "PVPDR_AV_Passive27e1", "PVPDR_AV_Passive27e2", "PVPDR_AV_Passive30e1",
+            "PVPDR_BAR_Passive28e1", "PVPDR_BAR_Passive28e2", "PVPDR_DMF_Paladint1e", "PVPDR_DMF_Paladint1e2", "PVPDR_DMF_Paladint2e",
+            "PVPDR_Darius_P2e", "PVPDR_SCH_Passive11e1", "PVPDR_SCH_Passive11e2", "PVPDR_SCH_Passive14e1", "PVPDR_SCH_Passive17e",
+            "PVPDR_SCH_Passive23e", "PVPDR_SCH_Passive32e", "PVPDR_SCH_Passive32e2", "PVPDR_SCH_Passive36e", "PVPDR_SCH_Passive39e",
+            "PVPDR_SCH_Passive39e2", "PVPDR_SCH_Warriorp1e", "PVPDR_SCH_Warriort2e1", "PVPDR_SW_Passive21e", "PVPDR_SW_Passive21e2",
+            "PVPDR_SW_Passive_09e1", "PVPDR_YOP_MageP1m1", "PVPDR_YOP_PaladinP1e1", "PVPDR_YOP_PriestP1m1", "PVPDR_YOP_PriestP1m1e",
+            "PVPDR_YOP_PriestT2e1",
+            // W11SUPPORT END
+        });
+
         /// <summary>Every wave card, wave by wave.</summary>
         public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(Wave1.Concat(Wave2).Concat(Wave3).Concat(Wave4).Concat(Wave5).Concat(Wave6).Concat(Wave7).Concat(Wave8).Concat(Wave9).Concat(Wave10).ToArray());
 
-        private static readonly HashSet<string> CardIds = new HashSet<string>(Ids, StringComparer.Ordinal);
+        // The Duels cards (wave 11) are wave cards too, though not collectible (Ids lists the collectible ones).
+        private static readonly HashSet<string> CardIds = new HashSet<string>(Ids.Concat(Wave11Duels), StringComparer.Ordinal);
 
         // Wave of each listed id; 0 marks an id listed twice (Validate refuses it).
         private static readonly Dictionary<string, int> Waves = Wave1.Select(id => (id, wave: 1)).Concat(Wave2.Select(id => (id, wave: 2)))
@@ -1119,7 +1166,8 @@ namespace SabberStoneCore.CardSets.Client
             .Concat(Wave7Support.Select(id => (id, wave: 7))).Concat(Wave8.Select(id => (id, wave: 8)))
             .Concat(Wave8Support.Select(id => (id, wave: 8))).Concat(Wave9.Select(id => (id, wave: 9)))
             .Concat(Wave9Support.Select(id => (id, wave: 9))).Concat(Wave10.Select(id => (id, wave: 10)))
-            .Concat(Wave10Support.Select(id => (id, wave: 10))).GroupBy(p => p.id, StringComparer.Ordinal)
+            .Concat(Wave10Support.Select(id => (id, wave: 10)))
+            .Concat(Wave11Duels.Select(id => (id, wave: 11))).Concat(Wave11Support.Select(id => (id, wave: 11))).GroupBy(p => p.id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.Single().wave : 0, StringComparer.Ordinal);
 
         /// <summary>True for a card some wave added, of any wave (a support row is not a card of the wave).</summary>
@@ -1178,7 +1226,10 @@ namespace SabberStoneCore.CardSets.Client
             foreach (string id in Ids)
                 if (!cards.TryGetValue(id, out Card card) || !card.Collectible || !card.Implemented)
                     throw new InvalidDataException("Added card missing, not collectible or not implemented: " + id);
-            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support).Concat(Wave5Support).Concat(Wave6Support).Concat(Wave7Support).Concat(Wave8Support).Concat(Wave9Support).Concat(Wave10Support))
+            foreach (string id in Wave11Duels)
+                if (!cards.TryGetValue(id, out Card card) || card.Collectible || !card.Implemented)
+                    throw new InvalidDataException("Duels card missing, collectible or not implemented: " + id);
+            foreach (string id in Wave2Support.Concat(Wave3Support).Concat(Wave4Support).Concat(Wave5Support).Concat(Wave6Support).Concat(Wave7Support).Concat(Wave8Support).Concat(Wave9Support).Concat(Wave10Support).Concat(Wave11Support))
                 if (!cards.TryGetValue(id, out Card card) || card.Collectible)
                     throw new InvalidDataException("Added support row missing or collectible: " + id);
             foreach (string id in WaveGate.Ids)
