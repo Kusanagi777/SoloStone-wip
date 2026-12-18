@@ -146,6 +146,9 @@ namespace SabberStoneCore.Model
         public static bool IsLegal(Card card, Point point)
         {
             if (point == null) throw new ArgumentNullException(nameof(point));
+            // A Fabled companion (not collectible) goes with its Fabled card: a deck that may hold the card holds its bundle.
+            string fabled = card == null ? null : SabberStoneCore.Actions.FabledRules.FabledOf(card.Id);
+            if (fabled != null) return IsLegal(Cards.FromId(fabled), point);
             if (!WildFormat.DeckCard(card) || card.Id.StartsWith("VAN_", StringComparison.Ordinal) || (int)card.Set == Vanilla
                 || WildFormat.NeverWild.ContainsKey(card.Id)) return false;
             var data = Data.Value;
@@ -242,7 +245,7 @@ namespace SabberStoneCore.Model
                         }
                 foreach (var card in Cards.All.OrderBy(c => c.AssetId))
                 {
-                    if (chosen.ContainsKey(card.Identity) || !Generatable(card) || !IsLegal(card, point)) continue;
+                    if (chosen.ContainsKey(card.Identity) || !card.Collectible || !Generatable(card) || !IsLegal(card, point)) continue;
                     // Core printings are chosen above; outside them a card counts once, at its lowest dbfId.
                     if (point.Core != "classic" && !point.Sets.Contains((int)card.Set) && !Data.Value.EventHome.ContainsKey(card.Id)) continue;
                     chosen.Add(card.Identity, card);

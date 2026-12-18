@@ -46,6 +46,10 @@ internal static class RewindFormatProof
         C(!Legal("FP1_001", "2016-04-26"), "2016: Zombie Chow (Naxxramas) is not legal");
         C(!Cards.All.Any(c => (int)c.Set == 13 && RewindFormat.IsLegal(c, P("2016-04-26"))), "2016: no GvG card is legal");
         C(Legal("CS2_182", "2016-04-26"), "2016: Chillwind Yeti (Basic) is legal");
+        // A Fabled companion goes with its Fabled card (deck legality), and never joins the point's random pool.
+        C(Legal("TIME_009t1", "2025-11-04") && Legal("TIME_009", "2025-11-04") && !Legal("TIME_009t1", "2025-09-02"),
+            "Fabled companion TIME_009t1 legal with TIME_009 (2025-11-04), not before");
+        C(RewindFormat.LegalCards(P("2025-11-04")).All(c => c.Collectible), "rewind pools hold collectible cards only");
         C(Legal("EX1_016", "2016-04-26") && !Legal("EX1_016", "2017-04-06"), "Sylvanas: Classic in 2016, Hall of Fame from 2017");
         C(!Legal("CS2_182", "2022-04-12") || ByName("Chillwind Yeti").Identity == Cards.FromId("CS2_182").Identity,
             "Basic printing outside the Core only by identity");
