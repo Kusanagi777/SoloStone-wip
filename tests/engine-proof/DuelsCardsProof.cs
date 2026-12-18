@@ -44,6 +44,9 @@ internal static class DuelsCardsProof
 
     private const string Yeti = "CS2_182";
 
+    /// <summary>Rows wave 11 added to the card file (CardFactsProof counts them): all new, none a prior row.</summary>
+    internal static int NewRows => AddedCards.Wave11Duels.Count + AddedCards.Wave11Support.Count;
+
     internal static void Run()
     {
         _ = Cards.Count;
