@@ -1,0 +1,934 @@
+id	set	name	result	verdict	reason
+EX1_084	CORE	Warsong Commander	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+EX1_009	EXPERT1	Angry Chicken	NO_EFFECT	harness	a condition the setup does not meet
+EX1_058	EXPERT1	Sunfury Protector	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+EX1_080	EXPERT1	Secretkeeper	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+EX1_085	EXPERT1	Mind Control Tech	NO_EFFECT	harness	a condition the setup does not meet
+EX1_186	EXPERT1	SI:7 Infiltrator	NO_EFFECT	harness	an effect on a card type the setup lacks
+EX1_190	EXPERT1	High Inquisitor Whitemane	NO_EFFECT	harness	a condition the setup does not meet
+EX1_258	EXPERT1	Unbound Elemental	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+EX1_274	EXPERT1	Ethereal Arcanist	NO_EFFECT	harness	a condition the setup does not meet
+EX1_509	EXPERT1	Murloc Tidecaller	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+EX1_554	EXPERT1	Snake Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+EX1_560	EXPERT1	Nozdormu	NO_EFFECT	harness	a condition the setup does not meet
+EX1_578	EXPERT1	Savagery	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+EX1_295	HOF	Ice Block	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+EX1_349	HOF	Divine Favor	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GIL_530	HOF	Murkspark Eel	NO_EFFECT	harness	a condition the setup does not meet
+GIL_692	HOF	Genn Greymane	NO_EFFECT	harness	a condition the setup does not meet
+GIL_826	HOF	Baku the Mooneater	NO_EFFECT	harness	a condition the setup does not meet
+GIL_838	HOF	Black Cat	NO_EFFECT	harness	a condition the setup does not meet
+FP1_004	NAXX	Mad Scientist	NO_EFFECT	harness	an effect on a card type the setup lacks
+FP1_014	NAXX	Stalagg	NO_EFFECT	harness	a condition the setup does not meet
+FP1_015	NAXX	Feugen	NO_EFFECT	harness	a condition the setup does not meet
+FP1_027	NAXX	Stoneskin Gargoyle	NO_EFFECT	harness	needs a full board, an empty hand or deck, or more turns
+FP1_028	NAXX	Undertaker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+FP1_031	NAXX	Baron Rivendare	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GVG_007	GVG	Flame Leviathan	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_025	GVG	One-eyed Cheat	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_062	GVG	Cobalt Guardian	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_063	GVG	Bolvar Fordragon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_065	GVG	Ogre Brute	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GVG_074	GVG	Kezan Mystic	NO_EFFECT	harness	an effect on a card type the setup lacks
+GVG_075	GVG	Ship's Cannon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_077	GVG	Anima Golem	NO_EFFECT	harness	a condition the setup does not meet
+GVG_087	GVG	Steamwheedle Sniper	NO_EFFECT	harness	an effect on a card type the setup lacks
+GVG_088	GVG	Ogre Ninja	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GVG_089	GVG	Illuminator	NO_EFFECT	harness	a condition the setup does not meet
+GVG_094	GVG	Jeeves	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GVG_104	GVG	Hobgoblin	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_106	GVG	Junkbot	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GVG_111	GVG	Mimiron's Head	NO_EFFECT	harness	a condition the setup does not meet
+GVG_117	GVG	Gazlowe	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BRM_014	BRM	Core Rager	NO_EFFECT	harness	a condition the setup does not meet
+BRM_020	BRM	Dragonkin Sorcerer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BRM_024	BRM	Drakonid Crusher	NO_EFFECT	harness	a condition the setup does not meet
+AT_021	TGT	Tiny Knight of Evil	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AT_058	TGT	King's Elekk	NO_EFFECT	harness	a condition the setup does not meet
+AT_059	TGT	Brave Archer	NO_EFFECT	harness	a condition the setup does not meet
+AT_060	TGT	Bear Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+AT_070	TGT	Skycap'n Kragg	NO_EFFECT	harness	an effect on a card type the setup lacks
+AT_079	TGT	Mysterious Challenger	NO_EFFECT	harness	an effect on a card type the setup lacks
+AT_088	TGT	Mogor's Champion	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+AT_104	TGT	Tuskarr Jouster	NO_EFFECT	harness	a condition the setup does not meet
+AT_108	TGT	Armored Warhorse	NO_EFFECT	harness	a condition the setup does not meet
+AT_112	TGT	Master Jouster	NO_EFFECT	harness	a condition the setup does not meet
+AT_117	TGT	Master of Ceremonies	NO_EFFECT	harness	a condition the setup does not meet
+AT_121	TGT	Crowd Favorite	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AT_122	TGT	Gormok the Impaler	NO_EFFECT	harness	a condition the setup does not meet
+AT_128	TGT	The Skeleton Knight	NO_EFFECT	harness	a condition the setup does not meet
+AT_129	TGT	Fjola Lightbane	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AT_130	TGT	Sea Reaver	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AT_131	TGT	Eydis Darkbane	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+LOE_011	LOE	Reno Jackson	NO_EFFECT	harness	a condition the setup does not meet
+LOE_016	LOE	Rumbling Elemental	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+LOE_018	LOE	Tunnel Trogg	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+LOE_026	LOE	Anyfin Can Happen	NO_EFFECT	harness	a condition the setup does not meet
+LOE_027	LOE	Sacred Trial	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+LOE_051	LOE	Jungle Moonkin	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+LOE_053	LOE	Djinni of Zephyrs	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+LOE_077	LOE	Brann Bronzebeard	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+LOE_116	LOE	Reliquary Seeker	NO_EFFECT	harness	a condition the setup does not meet
+OG_026	OG	Eternal Sentinel	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+OG_044	OG	Fandral Staghelm	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_096	OG	Twilight Darkmender	NO_EFFECT	harness	a condition the setup does not meet
+OG_133	OG	N'Zoth, the Corruptor	NO_EFFECT	harness	a condition the setup does not meet
+OG_134	OG	Yogg-Saron, Hope's End	NO_EFFECT	harness	a condition the setup does not meet
+OG_138	OG	Nerubian Prophet	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+OG_173	OG	Blood of The Ancient One	NO_EFFECT	harness	a condition the setup does not meet
+OG_188	OG	Klaxxi Amber-Weaver	NO_EFFECT	harness	a condition the setup does not meet
+OG_221	OG	Selfless Hero	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+OG_254	OG	Eater of Secrets	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_255	OG	Doomcaller	NO_EFFECT	harness	a condition the setup does not meet
+OG_281	OG	Beckoner of Evil	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_284	OG	Twilight Geomancer	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_286	OG	Twilight Elder	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_290	OG	Ancient Harbinger	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_301	OG	Ancient Shieldbearer	NO_EFFECT	harness	a condition the setup does not meet
+OG_302	OG	Usher of Souls	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+OG_303	OG	Cult Sorcerer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+OG_308	OG	Giant Sand Worm	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+OG_322	OG	Blackwater Pirate	NO_EFFECT	harness	an effect on a card type the setup lacks
+OG_334	OG	Hooded Acolyte	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+OG_339	OG	Skeram Cultist	NO_EFFECT	harness	an effect on a card type the setup lacks
+KAR_006	KARA	Cloaked Huntress	NO_EFFECT	harness	an effect on a card type the setup lacks
+KAR_037	KARA	Avian Watcher	NO_EFFECT	harness	a condition the setup does not meet
+KAR_089	KARA	Malchezaar's Imp	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+KAR_092	KARA	Medivh's Valet	NO_EFFECT	harness	a condition the setup does not meet
+KAR_096	KARA	Prince Malchezaar	NO_EFFECT	harness	a condition the setup does not meet
+KAR_204	KARA	Onyx Bishop	NO_EFFECT	harness	a condition the setup does not meet
+KAR_205	KARA	Silverware Golem	NO_EFFECT	harness	a condition the setup does not meet
+CFM_064	GANGS	Blubber Baron	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CFM_328	GANGS	Fight Promoter	NO_EFFECT	harness	a condition the setup does not meet
+CFM_606	GANGS	Mana Geode	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CFM_617	GANGS	Celestial Dreamer	NO_EFFECT	harness	a condition the setup does not meet
+CFM_621	GANGS	Kazakus	NO_EFFECT	harness	a condition the setup does not meet
+CFM_634	GANGS	Lotus Assassin	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CFM_637	GANGS	Patches the Pirate	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CFM_687	GANGS	Inkmaster Solia	NO_EFFECT	harness	a condition the setup does not meet
+CFM_750	GANGS	Krul the Unshackled	NO_EFFECT	harness	a condition the setup does not meet
+CFM_752	GANGS	Stolen Goods	NO_EFFECT	harness	an effect on a card type the setup lacks
+CFM_755	GANGS	Grimestreet Pawnbroker	NO_EFFECT	harness	an effect on a card type the setup lacks
+CFM_759	GANGS	Meanstreet Marshal	NO_EFFECT	harness	a condition the setup does not meet
+CFM_807	GANGS	Auctionmaster Beardo	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CFM_808	GANGS	Genzo, the Shark	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CFM_809	GANGS	Tanaris Hogchopper	NO_EFFECT	harness	a condition the setup does not meet
+UNG_020	UNGORO	Arcanologist	NO_EFFECT	harness	an effect on a card type the setup lacks
+UNG_021	UNGORO	Steam Surger	NO_EFFECT	harness	a condition the setup does not meet
+UNG_028	UNGORO	Open the Waygate	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_035	UNGORO	Curious Glimmerroot	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+UNG_067	UNGORO	The Caverns Below	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_070	UNGORO	Tol'vir Stoneshaper	NO_EFFECT	harness	a condition the setup does not meet
+UNG_082	UNGORO	Thunder Lizard	NO_EFFECT	harness	a condition the setup does not meet
+UNG_086	UNGORO	Giant Anaconda	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+UNG_099	UNGORO	Charged Devilsaur	NO_EFFECT	harness	a condition the setup does not meet
+UNG_109	UNGORO	Elder Longneck	NO_EFFECT	harness	a condition the setup does not meet
+UNG_116	UNGORO	Jungle Giants	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_208	UNGORO	Stone Sentinel	NO_EFFECT	harness	a condition the setup does not meet
+UNG_211	UNGORO	Kalimos, Primal Lord	NO_EFFECT	harness	a condition the setup does not meet
+UNG_816	UNGORO	Servant of Kalimos	NO_EFFECT	harness	a condition the setup does not meet
+UNG_823	UNGORO	Envenom Weapon	NO_EFFECT	harness	an effect on a card type the setup lacks
+UNG_829	UNGORO	Lakkari Sacrifice	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_830	UNGORO	Cruel Dinomancer	NO_EFFECT	harness	a condition the setup does not meet
+UNG_836	UNGORO	Clutchmother Zavas	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+UNG_843	UNGORO	The Voraxx	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+UNG_847	UNGORO	Blazecaller	NO_EFFECT	harness	a condition the setup does not meet
+UNG_900	UNGORO	Spiritsinger Umbra	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+UNG_920	UNGORO	The Marsh Queen	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_929	UNGORO	Molten Blade	NO_EFFECT	harness	an effect on a card type the setup lacks
+UNG_934	UNGORO	Fire Plume's Heart	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_940	UNGORO	Awaken the Makers	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_942	UNGORO	Unite the Murlocs	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+UNG_953	UNGORO	Primalfin Champion	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+UNG_954	UNGORO	The Last Kaleidosaur	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ICC_019	ICECROWN	Skelemancer	NO_EFFECT	harness	a condition the setup does not meet
+ICC_034	ICECROWN	Arrogant Crusader	NO_EFFECT	harness	a condition the setup does not meet
+ICC_062	ICECROWN	Mountainfire Armor	NO_EFFECT	harness	a condition the setup does not meet
+ICC_067	ICECROWN	Vryghoul	NO_EFFECT	harness	a condition the setup does not meet
+ICC_086	ICECROWN	Glacial Mysteries	NO_EFFECT	harness	an effect on a card type the setup lacks
+ICC_096	ICECROWN	Furnacefire Colossus	NO_EFFECT	harness	an effect on a card type the setup lacks
+ICC_097	ICECROWN	Grave Shambler	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ICC_098	ICECROWN	Tomb Lurker	NO_EFFECT	harness	a condition the setup does not meet
+ICC_200	ICECROWN	Venomstrike Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ICC_204	ICECROWN	Professor Putricide	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ICC_221	ICECROWN	Leeching Poison	NO_EFFECT	harness	a condition the setup does not meet
+ICC_240	ICECROWN	Runeforge Haunter	NO_EFFECT	harness	an effect on a card type the setup lacks
+ICC_245	ICECROWN	Blackguard	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ICC_289	ICECROWN	Moorabi	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ICC_700	ICECROWN	Happy Ghoul	NO_EFFECT	harness	a condition the setup does not meet
+ICC_701	ICECROWN	Skulking Geist	NO_EFFECT	harness	an effect on a card type the setup lacks
+ICC_801	ICECROWN	Howling Commander	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+ICC_810	ICECROWN	Deathaxe Punisher	NO_EFFECT	harness	an effect on a card type the setup lacks
+ICC_812	ICECROWN	Meat Wagon	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+ICC_835	ICECROWN	Hadronox	NO_EFFECT	harness	a condition the setup does not meet
+ICC_851	ICECROWN	Prince Keleseth	NO_EFFECT	harness	a condition the setup does not meet
+ICC_852	ICECROWN	Prince Taldaram	NO_EFFECT	harness	a condition the setup does not meet
+ICC_853	ICECROWN	Prince Valanar	NO_EFFECT	harness	a condition the setup does not meet
+ICC_901	ICECROWN	Drakkari Enchanter	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+ICC_904	ICECROWN	Wicked Skeleton	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_018	LOOTAPALOOZA	Hooked Reaver	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_118	LOOTAPALOOZA	Ebon Dragonsmith	NO_EFFECT	harness	an effect on a card type the setup lacks
+LOOT_124	LOOTAPALOOZA	Lone Champion	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_130	LOOTAPALOOZA	Arcane Tyrant	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_170	LOOTAPALOOZA	Raven Familiar	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_184	LOOTAPALOOZA	Silver Vanguard	NO_EFFECT	harness	an effect on a card type the setup lacks
+LOOT_193	LOOTAPALOOZA	Shimmering Courser	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+LOOT_209	LOOTAPALOOZA	Dragon Soul	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+LOOT_216	LOOTAPALOOZA	Lynessa Sunsorrow	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_351	LOOTAPALOOZA	Greedy Sprite	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+LOOT_382	LOOTAPALOOZA	Kobold Monk	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+LOOT_389	LOOTAPALOOZA	Rummaging Kobold	NO_EFFECT	harness	an effect on a card type the setup lacks
+LOOT_507	LOOTAPALOOZA	Lesser Diamond Spellstone	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+LOOT_518	LOOTAPALOOZA	Windshear Stormcaller	NO_EFFECT	harness	a condition the setup does not meet
+LOOT_535	LOOTAPALOOZA	Dragoncaller Alanna	NO_EFFECT	harness	a condition the setup does not meet
+GIL_142	GILNEAS	Chameleos	NO_LEGAL_PLAY	harness	transforms in hand into an opponent's card, a helper of the setup, so the check cannot find it
+GIL_156	GILNEAS	Quartz Elemental	NO_EFFECT	harness	a condition the setup does not meet
+GIL_200	GILNEAS	Duskhaven Hunter	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GIL_202	GILNEAS	Gilnean Royal Guard	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GIL_508	GILNEAS	Duskbat	NO_EFFECT	harness	a condition the setup does not meet
+GIL_510	GILNEAS	Mistwraith	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GIL_528	GILNEAS	Swift Messenger	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GIL_529	GILNEAS	Spellshifter	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+GIL_534	GILNEAS	Hench-Clan Thug	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GIL_557	GILNEAS	Cursed Castaway	NO_EFFECT	harness	a condition the setup does not meet
+GIL_561	GILNEAS	Blackwald Pixie	NO_EFFECT	harness	an effect on a card type the setup lacks
+GIL_565	GILNEAS	Deathweb Spider	NO_EFFECT	harness	a condition the setup does not meet
+GIL_577	GILNEAS	Rat Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+GIL_580	GILNEAS	Town Crier	NO_EFFECT	harness	an effect on a card type the setup lacks
+GIL_598	GILNEAS	Tess Greymane	NO_EFFECT	harness	a condition the setup does not meet
+GIL_607	GILNEAS	Toxmonger	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GIL_624	GILNEAS	Night Prowler	NO_EFFECT	harness	a condition the setup does not meet
+GIL_634	GILNEAS	Bellringer Sentry	NO_EFFECT	harness	an effect on a card type the setup lacks
+GIL_645	GILNEAS	Bonfire Elemental	NO_EFFECT	harness	a condition the setup does not meet
+GIL_648	GILNEAS	Chief Inspector	NO_EFFECT	harness	an effect on a card type the setup lacks
+GIL_681	GILNEAS	Nightmare Amalgam	NO_EFFECT	harness	an effect on a card type the setup lacks
+GIL_685	GILNEAS	Paragon of Light	NO_EFFECT	harness	a condition the setup does not meet
+GIL_820	GILNEAS	Shudderwock	NO_EFFECT	harness	a condition the setup does not meet
+GIL_903	GILNEAS	Hidden Wisdom	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+GIL_905	GILNEAS	Carrion Drake	NO_EFFECT	harness	a condition the setup does not meet
+BOT_039	BOOMSDAY	Necromechanic	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+BOT_103	BOOMSDAY	Stargazer Luna	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BOT_216	BOOMSDAY	Omega Medic	NO_EFFECT	harness	a condition the setup does not meet
+BOT_226	BOOMSDAY	Nethersoul Buster	NO_EFFECT	harness	a condition the setup does not meet
+BOT_258	BOOMSDAY	Zerek, Master Cloner	NO_EFFECT	harness	a condition the setup does not meet
+BOT_283	BOOMSDAY	Pogo-Hopper	NO_EFFECT	harness	a condition the setup does not meet
+BOT_291	BOOMSDAY	Storm Chaser	NO_EFFECT	harness	an effect on a card type the setup lacks
+BOT_404	BOOMSDAY	Juicy Psychmelon	NO_EFFECT	harness	an effect on a card type the setup lacks
+BOT_407	BOOMSDAY	Thunderhead	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BOT_419	BOOMSDAY	Dendrologist	NO_EFFECT	harness	a condition the setup does not meet
+BOT_424	BOOMSDAY	Mecha'thun	NO_EFFECT	harness	a condition the setup does not meet
+BOT_434	BOOMSDAY	Flobbidinous Floop	NO_EFFECT	harness	a condition the setup does not meet
+BOT_536	BOOMSDAY	Omega Agent	NO_EFFECT	harness	a condition the setup does not meet
+BOT_543	BOOMSDAY	Omega Mind	NO_EFFECT	harness	a condition the setup does not meet
+BOT_550	BOOMSDAY	Electrowright	NO_EFFECT	harness	a condition the setup does not meet
+BOT_552	BOOMSDAY	Star Aligner	NO_EFFECT	harness	a condition the setup does not meet
+BOT_558	BOOMSDAY	Test Subject	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+BOT_559	BOOMSDAY	Augmented Elekk	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BOT_573	BOOMSDAY	Subject 9	NO_EFFECT	harness	an effect on a card type the setup lacks
+BOT_908	BOOMSDAY	Autodefense Matrix	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+BOT_912	BOOMSDAY	Kangor's Endless Army	NO_LEGAL_PLAY	harness	needs three friendly Mechs that died; the primed setup kills no Mech
+BOT_914	BOOMSDAY	Whizbang the Wonderful	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TRL_010	TROLL	Half-Time Scavenger	NO_EFFECT	harness	a condition the setup does not meet
+TRL_015	TROLL	Ticket Scalper	NO_EFFECT	harness	a condition the setup does not meet
+TRL_020	TROLL	Sightless Ranger	NO_EFFECT	harness	a condition the setup does not meet
+TRL_232	TROLL	Ironhide Direhorn	NO_EFFECT	harness	a condition the setup does not meet
+TRL_240	TROLL	Savage Striker	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TRL_241	TROLL	Gonk, the Raptor	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TRL_247	TROLL	Soulwarden	NO_EFFECT	harness	a condition the setup does not meet
+TRL_254	TROLL	Mark of the Loa	NO_EFFECT	real	Mark of the Loa: the Raptor branch summons nothing; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+TRL_311	TROLL	Arcanosaur	NO_EFFECT	harness	a condition the setup does not meet
+TRL_312	TROLL	Spellzerker	NO_EFFECT	harness	a condition the setup does not meet
+TRL_315	TROLL	Pyromaniac	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TRL_316	TROLL	Jan'alai, the Dragonhawk	NO_EFFECT	harness	a condition the setup does not meet
+TRL_318	TROLL	Hex Lord Malacrass	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TRL_329	TROLL	Akali, the Rhino	NO_EFFECT	harness	a condition the setup does not meet
+TRL_341	TROLL	Treespeaker	NO_EFFECT	harness	an effect on a card type the setup lacks
+TRL_345	TROLL	Krag'wa, the Frog	NO_EFFECT	harness	a condition the setup does not meet
+TRL_400	TROLL	Splitting Image	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+TRL_405	TROLL	Untamed Beastmaster	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TRL_506	TROLL	Gurubashi Chicken	NO_EFFECT	harness	a condition the setup does not meet
+TRL_507	TROLL	Sharkfin Fan	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TRL_508	TROLL	Regeneratin' Thug	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TRL_521	TROLL	Arena Patron	NO_EFFECT	harness	a condition the setup does not meet
+TRL_522	TROLL	Wartbringer	NO_EFFECT	harness	a condition the setup does not meet
+TRL_528	TROLL	Linecracker	NO_EFFECT	harness	a condition the setup does not meet
+TRL_530	TROLL	Masked Contender	NO_EFFECT	harness	a condition the setup does not meet
+TRL_532	TROLL	Mosh'Ogg Announcer	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TRL_533	TROLL	Ice Cream Peddler	NO_EFFECT	harness	a condition the setup does not meet
+TRL_537	TROLL	Da Undatakah	NO_EFFECT	harness	a condition the setup does not meet
+TRL_542	TROLL	Oondasta	NO_EFFECT	harness	a condition the setup does not meet
+TRL_545	TROLL	Zandalari Templar	NO_EFFECT	harness	a condition the setup does not meet
+TRL_570	TROLL	Soup Vendor	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_049	DALARAN	Underbelly Angler	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_064	DALARAN	Blastmaster Boom	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DAL_086	DALARAN	Sunreaver Spy	NO_EFFECT	harness	a condition the setup does not meet
+DAL_089	DALARAN	Spellbook Binder	NO_EFFECT	harness	a condition the setup does not meet
+DAL_372	DALARAN	Arcane Fletcher	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_417	DALARAN	Heistbaron Togwaggle	NO_EFFECT	harness	a condition the setup does not meet
+DAL_539	DALARAN	Sunreaver Warmage	NO_EFFECT	harness	a condition the setup does not meet
+DAL_546	DALARAN	Barista Lynchen	NO_EFFECT	harness	an effect on a card type the setup lacks
+DAL_554	DALARAN	Chef Nomi	NO_EFFECT	harness	a condition the setup does not meet
+DAL_573	DALARAN	Commander Rhyssa	NO_EFFECT	harness	an effect on a card type the setup lacks
+DAL_575	DALARAN	Khadgar	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DAL_592	DALARAN	Batterhead	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_603	DALARAN	Mana Cyclone	NO_EFFECT	harness	a condition the setup does not meet
+DAL_719	DALARAN	Tak Nozwhisker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_721	DALARAN	Catrina Muerte	NO_EFFECT	harness	a condition the setup does not meet
+DAL_732	DALARAN	Keeper Stalladris	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_742	DALARAN	Whirlwind Tempest	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DAL_749	DALARAN	Recurring Villain	NO_EFFECT	harness	a condition the setup does not meet
+DAL_770	DALARAN	Omega Devastator	NO_EFFECT	harness	a condition the setup does not meet
+DAL_773	DALARAN	Magic Carpet	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DAL_799	DALARAN	Crystal Stag	NO_EFFECT	harness	a condition the setup does not meet
+DAL_800	DALARAN	Zayle, Shadow Cloak	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+ULD_003	ULDUM	Zephrys the Great	NO_EFFECT	harness	a condition the setup does not meet
+ULD_131	ULDUM	Untapped Potential	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_137	ULDUM	Garden Gnome	NO_EFFECT	harness	a condition the setup does not meet
+ULD_139	ULDUM	Elise the Enlightened	NO_EFFECT	harness	a condition the setup does not meet
+ULD_140	ULDUM	Supreme Archaeology	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_154	ULDUM	Hyena Alpha	NO_EFFECT	harness	a condition the setup does not meet
+ULD_155	ULDUM	Unseal the Vault	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_156	ULDUM	Dinotamer Brann	NO_EFFECT	harness	a condition the setup does not meet
+ULD_157	ULDUM	Questing Explorer	NO_EFFECT	harness	a condition the setup does not meet
+ULD_162	ULDUM	EVIL Recruiter	NO_EFFECT	harness	an effect on a card type the setup lacks
+ULD_170	ULDUM	Weaponized Wasp	NO_EFFECT	harness	a condition the setup does not meet
+ULD_173	ULDUM	Vessina	NO_EFFECT	harness	a condition the setup does not meet
+ULD_180	ULDUM	Sunstruck Henchman	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+ULD_231	ULDUM	Whirlkick Master	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ULD_238	ULDUM	Reno the Relicologist	NO_EFFECT	harness	a condition the setup does not meet
+ULD_240	ULDUM	Arcane Flakmage	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ULD_256	ULDUM	Into the Fray	NO_EFFECT	harness	an effect on a card type the setup lacks
+ULD_268	ULDUM	Psychopomp	NO_EFFECT	harness	a condition the setup does not meet
+ULD_291	ULDUM	Corrupt the Waters	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_293	ULDUM	Cloud Prince	NO_EFFECT	harness	a condition the setup does not meet
+ULD_309	ULDUM	Dwarven Archaeologist	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ULD_326	ULDUM	Bazaar Burglary	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_431	ULDUM	Making Mummies	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_433	ULDUM	Raid the Sky Temple	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_500	ULDUM	Sir Finley of the Sands	NO_EFFECT	harness	a condition the setup does not meet
+ULD_703	ULDUM	Desert Obelisk	NO_EFFECT	harness	a condition the setup does not meet
+ULD_705	ULDUM	Mogu Cultist	NO_EFFECT	harness	a condition the setup does not meet
+ULD_709	ULDUM	Armored Goon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ULD_711	ULDUM	Hack the System	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_724	ULDUM	Activate the Obelisk	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+ULD_726	ULDUM	Ancient Mysteries	NO_EFFECT	harness	an effect on a card type the setup lacks
+ULD_727	ULDUM	Body Wrapper	NO_EFFECT	harness	a condition the setup does not meet
+DRG_008	DRAGONS	Righteous Cause	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+DRG_010	DRAGONS	Diving Gryphon	NO_EFFECT	harness	an effect on a card type the setup lacks
+DRG_019	DRAGONS	Scion of Ruin	NO_EFFECT	harness	a condition the setup does not meet
+DRG_023	DRAGONS	Skybarge	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DRG_027	DRAGONS	Umbral Skulker	NO_EFFECT	harness	a condition the setup does not meet
+DRG_034	DRAGONS	Stowaway	NO_EFFECT	harness	a condition the setup does not meet
+DRG_050	DRAGONS	Devoted Maniac	NO_EFFECT	harness	a condition the setup does not meet
+DRG_051	DRAGONS	Strength in Numbers	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+DRG_055	DRAGONS	Hoard Pillager	NO_EFFECT	harness	an effect on a card type the setup lacks
+DRG_056	DRAGONS	Parachute Brigand	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DRG_068	DRAGONS	Living Dragonbreath	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DRG_069	DRAGONS	Platebreaker	NO_EFFECT	harness	an effect on a card type the setup lacks
+DRG_072	DRAGONS	Skyfin	NO_EFFECT	harness	a condition the setup does not meet
+DRG_088	DRAGONS	Dread Raven	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DRG_089	DRAGONS	Dragonqueen Alexstrasza	NO_EFFECT	harness	a condition the setup does not meet
+DRG_090	DRAGONS	Murozond the Infinite	NO_EFFECT	harness	a condition the setup does not meet
+DRG_099	DRAGONS	Kronx Dragonhoof	NO_EFFECT	harness	a condition the setup does not meet
+DRG_104	DRAGONS	Chenvaala	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DRG_203	DRAGONS	Veiled Worshipper	NO_EFFECT	harness	a condition the setup does not meet
+DRG_216	DRAGONS	Surging Tempest	NO_EFFECT	harness	a condition the setup does not meet
+DRG_218	DRAGONS	Corrupt Elementalist	NO_EFFECT	harness	a condition the setup does not meet
+DRG_223	DRAGONS	Cumulo-Maximus	NO_EFFECT	harness	a condition the setup does not meet
+DRG_231	DRAGONS	Lightforged Crusader	NO_EFFECT	harness	a condition the setup does not meet
+DRG_232	DRAGONS	Lightforged Zealot	NO_EFFECT	harness	a condition the setup does not meet
+DRG_251	DRAGONS	Clear the Way	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+DRG_252	DRAGONS	Phase Stalker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DRG_253	DRAGONS	Dwarven Sharpshooter	NO_EFFECT	harness	an effect on a card type the setup lacks
+DRG_255	DRAGONS	Toxic Reinforcements	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+DRG_300	DRAGONS	Fate Weaver	NO_EFFECT	harness	a condition the setup does not meet
+DRG_303	DRAGONS	Disciple of Galakrond	NO_EFFECT	harness	a condition the setup does not meet
+DRG_317	DRAGONS	Secure the Deck	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+DRG_323	DRAGONS	Learn Draconic	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+DRG_324	DRAGONS	Elemental Allies	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+YOD_004	1403	Chopshop Copter	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+YOD_006	1403	Escaped Manasaber	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+YOD_007	1403	Animated Avalanche	NO_EFFECT	harness	a condition the setup does not meet
+YOD_030	1403	Licensed Adventurer	NO_EFFECT	harness	a condition the setup does not meet
+YOD_035	1403	Grand Lackey Erkh	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+YOD_040	1403	Steel Beetle	NO_EFFECT	harness	a condition the setup does not meet
+BT_022	1414	Apexis Smuggler	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BT_042	1414	Bamboozle	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+BT_114	1414	Shattered Rumbler	NO_EFFECT	harness	a condition the setup does not meet
+BT_115	1414	Marshspawn	NO_EFFECT	harness	a condition the setup does not meet
+BT_188	1414	Shadowjeweler Hanar	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BT_203	1414	Pack Tactics	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+BT_254	1414	Sethekk Veilweaver	NO_EFFECT	real	Sethekk Veilweaver only triggers on spells cast on itself; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+BT_255	1414	Kael'thas Sunstrider	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+BT_307	1414	Darkglare	NO_EFFECT	harness	a condition the setup does not meet
+BT_334	1414	Lady Liadrin	NO_EFFECT	harness	a condition the setup does not meet
+BT_496	1414	Furious Felfin	NO_EFFECT	harness	a condition the setup does not meet
+BT_711	1414	Blackjack Stunner	NO_EFFECT	harness	a condition the setup does not meet
+BT_733	1414	Mo'arg Artificer	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_126	1443	Disciplinarian Gandling	NO_EFFECT	real	Disciplinarian Gandling never triggers; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+SCH_142	1443	Voracious Reader	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_182	1443	Speaker Gidra	NO_EFFECT	harness	a condition the setup does not meet
+SCH_224	1443	Headmaster Kel'Thuzad	NO_EFFECT	harness	a condition the setup does not meet
+SCH_250	1443	Wave of Apathy	EXCEPTION	real	Wave of Apathy throws at the start of the next turn; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+SCH_259	1443	Sphere of Sapience	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_283	1443	Manafeeder Panthara	NO_EFFECT	harness	a condition the setup does not meet
+SCH_317	1443	Playmaker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SCH_355	1443	Shardshatter Mystic	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_422	1443	Double Jump	NO_EFFECT	harness	a condition the setup does not meet
+SCH_513	1443	Brittlebone Destroyer	NO_EFFECT	harness	a condition the setup does not meet
+SCH_517	1443	Shadowlight Scholar	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_530	1443	Sorcerous Substitute	NO_EFFECT	harness	a condition the setup does not meet
+SCH_538	1443	Ace Hunter Kreen	NO_EFFECT	harness	a condition the setup does not meet
+SCH_539	1443	Professor Slate	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_614	1443	Forest Warden Omu	NO_EFFECT	harness	a condition the setup does not meet
+SCH_618	1443	Blood Herald	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SCH_703	1443	Soulciologist Malicia	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SCH_704	1443	Soulshard Lapidary	NO_EFFECT	harness	a condition the setup does not meet
+BT_351	1463	Battlefiend	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BT_354	1463	Blade Dance	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+BT_427	1463	Feast of Souls	NO_EFFECT	harness	a condition the setup does not meet
+BT_487	1463	Hulking Overfiend	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BT_937	1463	Altruis the Outcast	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DMF_002	1466	N'Zoth, God of the Deep	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DMF_004	1466	Yogg-Saron, Master of Fate	NO_EFFECT	harness	a condition the setup does not meet
+DMF_062	1466	Gyreworm	NO_EFFECT	harness	a condition the setup does not meet
+DMF_064	1466	Carousel Gryphon	NO_EFFECT	harness	a condition the setup does not meet
+DMF_068	1466	Optimistic Ogre	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DMF_079	1466	Inconspicuous Rider	NO_EFFECT	harness	an effect on a card type the setup lacks
+DMF_080	1466	Fleethoof Pearltusk	NO_EFFECT	harness	a condition the setup does not meet
+DMF_083	1466	Dancing Cobra	NO_EFFECT	harness	a condition the setup does not meet
+DMF_084	1466	Jewel of N'Zoth	NO_EFFECT	harness	a condition the setup does not meet
+DMF_102	1466	Game Master	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DMF_106	1466	Occult Conjurer	NO_EFFECT	harness	a condition the setup does not meet
+DMF_124	1466	Horrendous Growth	NO_EFFECT	harness	a condition the setup does not meet
+DMF_188	1466	Y'Shaarj, the Defiler	NO_EFFECT	harness	a condition the setup does not meet
+DMF_217	1466	Line Hopper	NO_EFFECT	harness	a condition the setup does not meet
+DMF_222	1466	Redeemed Pariah	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DMF_226	1466	Bladed Lady	NO_EFFECT	harness	a condition the setup does not meet
+DMF_241	1466	High Exarch Yrel	NO_EFFECT	harness	a condition the setup does not meet
+DMF_248	1466	Felsteel Executioner	NO_EFFECT	harness	a condition the setup does not meet
+DMF_517	1466	Sweet Tooth	NO_EFFECT	harness	a condition the setup does not meet
+DMF_520	1466	Parade Leader	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DMF_526	1466	Stage Dive	NO_EFFECT	harness	a condition the setup does not meet
+DMF_529	1466	E.T.C., God of Metal	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DMF_530	1466	Feat of Strength	NO_EFFECT	harness	an effect on a card type the setup lacks
+DMF_707	1466	Magicfin	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+YOP_007	1466	Dark Inquisitor Xanesh	NO_EFFECT	harness	a condition the setup does not meet
+YOP_009	1466	Rally!	NO_EFFECT	harness	an effect on a card type the setup lacks
+YOP_012	1466	Deathwarden	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+YOP_016	1466	Sparkjoy Cheat	NO_EFFECT	harness	a condition the setup does not meet
+YOP_017	1466	Shenanigans	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+YOP_020	1466	Glacier Racer	NO_EFFECT	harness	a condition the setup does not meet
+BAR_038	1525	Tavish Stormpike	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_045	1525	Arid Stormer	NO_EFFECT	harness	a condition the setup does not meet
+BAR_048	1525	Bru'kan	NO_EFFECT	harness	an effect on a card type the setup lacks
+BAR_063	1525	Lushwater Scout	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_077	1525	Kargal Battlescar	NO_EFFECT	harness	a condition the setup does not meet
+BAR_079	1525	Kazakus, Golem Shaper	NO_EFFECT	harness	a condition the setup does not meet
+BAR_317	1525	Field Contact	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_318	1525	Silverleaf Poison	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_430	1525	Horde Operative	NO_EFFECT	harness	an effect on a card type the setup lacks
+BAR_547	1525	Mordresh Fire Eye	NO_EFFECT	harness	a condition the setup does not meet
+BAR_550	1525	Galloping Savior	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+BAR_720	1525	Guff Runetotem	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_735	1525	Xyrella	NO_EFFECT	harness	a condition the setup does not meet
+BAR_812	1525	Oasis Ally	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+BAR_841	1525	Bulk Up	NO_EFFECT	harness	an effect on a card type the setup lacks
+BAR_848	1525	Lilypad Lurker	NO_EFFECT	harness	a condition the setup does not meet
+BAR_860	1525	Firemancer Flurgl	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_873	1525	Knight of Anointment	NO_EFFECT	harness	an effect on a card type the setup lacks
+BAR_876	1525	Northwatch Commander	NO_EFFECT	harness	a condition the setup does not meet
+BAR_879	1525	Cannonmaster Smythe	NO_EFFECT	harness	an effect on a card type the setup lacks
+BAR_888	1525	Rimetongue	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_890	1525	Crossroads Gossiper	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_918	1525	Tamsin Roame	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BAR_919	1525	Neeru Fireblade	NO_EFFECT	harness	a condition the setup does not meet
+WC_006	1525	Lady Anacondra	NO_EFFECT	harness	an effect on a card type the setup lacks
+WC_015	1525	Water Moccasin	NO_EFFECT	harness	a condition the setup does not meet
+WC_036	1525	Deviate Dreadfang	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WC_042	1525	Wailing Vapor	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WC_803	1525	Cleric of An'she	NO_EFFECT	harness	a condition the setup does not meet
+DED_003	1578	Jerry Rig Carpenter	NO_EFFECT	harness	an effect on a card type the setup lacks
+DED_008	1578	Monstrous Parrot	NO_EFFECT	harness	an effect on a card type the setup lacks
+DED_501	1578	Sunwing Squawker	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+DED_503	1578	Shadowblade Slinger	NO_EFFECT	harness	a condition the setup does not meet
+DED_509	1578	Brilliant Macaw	NO_EFFECT	harness	a condition the setup does not meet
+DED_512	1578	Amulet of Undying	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+DED_513	1578	Defias Leper	NO_EFFECT	harness	a condition the setup does not meet
+DED_515	1578	Grey Sage Parrot	NO_EFFECT	harness	an effect on a card type the setup lacks
+DED_519	1578	Defias Cannoneer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+DED_524	1578	Multicaster	NO_EFFECT	harness	a condition the setup does not meet
+SW_001	1578	Celestial Ink Set	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_003	1578	Runed Mithril Rod	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_012	1578	Shadowcloth Needle	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_026	1578	Spirit Alpha	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_028	1578	Raid the Docks	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_031	1578	Command the Elements	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_039	1578	Final Showdown	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_042	1578	Persistent Peddler	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+SW_043	1578	Felgorger	NO_EFFECT	harness	an effect on a card type the setup lacks
+SW_044	1578	Jace Darkweaver	NO_EFFECT	harness	a condition the setup does not meet
+SW_045	1578	Auctioneer Jaxon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_048	1578	Prismatic Jewel Kit	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_050	1578	Maestra of the Masquerade	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SW_052	1578	Find the Imposter	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_060	1578	Florist	NO_EFFECT	harness	an effect on a card type the setup lacks
+SW_071	1578	Lion's Guard	NO_EFFECT	harness	a condition the setup does not meet
+SW_075	1578	Elwynn Boar	NO_EFFECT	harness	a condition the setup does not meet
+SW_091	1578	The Demon Seed	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_092	1578	Anetheron	NO_EFFECT	harness	a condition the setup does not meet
+SW_095	1578	Investment Opportunity	NO_EFFECT	harness	an effect on a card type the setup lacks
+SW_113	1578	Grand Magus Antonidas	NO_EFFECT	harness	a condition the setup does not meet
+SW_114	1578	Overdraft	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+SW_115	1578	Bolner Hammerbeak	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_313	1578	Rise to the Occasion	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_322	1578	Defend the Dwarven District	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_400	1578	Entrapped Sorceress	NO_EFFECT	harness	a condition the setup does not meet
+SW_411	1578	SI:7 Informant	NO_EFFECT	harness	a condition the setup does not meet
+SW_428	1578	Lost in the Park	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_433	1578	Seek Guidance	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_444	1578	Twilight Deceptor	NO_EFFECT	harness	a condition the setup does not meet
+SW_445	1578	Psyfiend	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SW_448	1578	Darkbishop Benedictus	NO_EFFECT	harness	a condition the setup does not meet
+SW_450	1578	Sorcerer's Gambit	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+SW_457	1578	Leatherworking Kit	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AV_100	1626	Drek'Thar	NO_EFFECT	harness	a condition the setup does not meet
+AV_101	1626	Herald of Lokholar	NO_EFFECT	harness	an effect on a card type the setup lacks
+AV_112	1626	Snowblind Harpy	NO_EFFECT	harness	a condition the setup does not meet
+AV_116	1626	Arcane Brilliance	NO_EFFECT	harness	an effect on a card type the setup lacks
+AV_118	1626	Battleworn Vanguard	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AV_122	1626	Corporal	NO_EFFECT	harness	a condition the setup does not meet
+AV_123	1626	Sneaky Scout	NO_EFFECT	harness	a condition the setup does not meet
+AV_124	1626	Direwolf Commander	NO_EFFECT	harness	a condition the setup does not meet
+AV_127	1626	Ice Revenant	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AV_132	1626	Troll Centurion	NO_EFFECT	harness	a condition the setup does not meet
+AV_145	1626	Captain Galvangar	NO_EFFECT	harness	a condition the setup does not meet
+AV_147	1626	Dun Baldar Bunker	NO_EFFECT	harness	an effect on a card type the setup lacks
+AV_210	1626	Pathmaker	NO_EFFECT	harness	an effect on a card type the setup lacks
+AV_215	1626	Frantic Hippogryph	NO_EFFECT	harness	a condition the setup does not meet
+AV_223	1626	Vanndar Stormpike	NO_EFFECT	harness	a condition the setup does not meet
+AV_251	1626	Cheaty Snobold	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AV_257	1626	Bearon Gla'shear	NO_EFFECT	harness	a condition the setup does not meet
+AV_293	1626	Wing Commander Mulverick	NO_EFFECT	harness	a condition the setup does not meet
+AV_308	1626	Grave Defiler	NO_EFFECT	harness	an effect on a card type the setup lacks
+AV_317	1626	Tamsin's Phylactery	NO_EFFECT	harness	a condition the setup does not meet
+AV_321	1626	Glory Chaser	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AV_333	1626	Revive Pet	NO_EFFECT	harness	a condition the setup does not meet
+AV_335	1626	Ram Tamer	NO_EFFECT	harness	a condition the setup does not meet
+AV_344	1626	Dun Baldar Bridge	EXCEPTION	real	Dun Baldar Bridge buffs the Hero Power and throws; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+AV_345	1626	Saidan the Scarlet	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+AV_400	1626	Snowfall Graveyard	NO_EFFECT	harness	needs a full board, an empty hand or deck, or more turns
+AV_405	1626	Contraband Stash	NO_EFFECT	harness	a condition the setup does not meet
+AV_565	1626	Axe Berserker	NO_EFFECT	harness	a condition the setup does not meet
+AV_601	1626	Forsaken Lieutenant	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ONY_005	1626	Kazakusan	NO_EFFECT	harness	a condition the setup does not meet
+ONY_020	1626	Stormwind Avenger	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ONY_026	1626	Lightmaw Netherdrake	NO_EFFECT	harness	a condition the setup does not meet
+ONY_036	1626	Razorglaive Sentinel	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BT_352	LEGACY	Satyr Overseer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+BT_495	LEGACY	Glaivebound Adept	NO_EFFECT	harness	a condition the setup does not meet
+CS3_005	LEGACY	Vanessa VanCleef	NO_EFFECT	harness	a condition the setup does not meet
+LEG_RLK_115	LEGACY	Repulsive Gargantuan	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+LEG_TTN_908	LEGACY	Crusader Aura	EXCEPTION	real	Crusader Aura (Legacy copy) throws when a friendly minion attacks; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now NO_EFFECT (no friendly attack in the script: a harness limitation)
+TOY_103	LEGACY	Warsong Grunt	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAN_EX1_009	VANILLA	Angry Chicken	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+VAN_EX1_058	VANILLA	Sunfury Protector	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+VAN_EX1_080	VANILLA	Secretkeeper	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAN_EX1_085	VANILLA	Mind Control Tech	NO_EFFECT	harness	a condition the setup does not meet
+VAN_EX1_258	VANILLA	Unbound Elemental	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAN_EX1_274	VANILLA	Ethereal Arcanist	NO_EFFECT	harness	a condition the setup does not meet
+VAN_EX1_295	VANILLA	Ice Block	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+VAN_EX1_349	VANILLA	Divine Favor	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+VAN_EX1_509	VANILLA	Murloc Tidecaller	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAN_EX1_554	VANILLA	Snake Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+VAN_EX1_557	VANILLA	Nat Pagle	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+VAN_EX1_560	VANILLA	Nozdormu	NO_EFFECT	harness	a condition the setup does not meet
+VAN_EX1_578	VANILLA	Savagery	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+VAN_NEW1_031	VANILLA	Animal Companion	NO_EFFECT	real	Animal Companion (Classic copy) summons nothing; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+TID_002	1658	Herald of Nature	NO_EFFECT	harness	a condition the setup does not meet
+TID_074	1658	Ancient Krakenbane	NO_EFFECT	harness	a condition the setup does not meet
+TID_085	1658	Herald of Light	NO_EFFECT	harness	a condition the setup does not meet
+TID_098	1658	Myrmidon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TID_704	1658	Fossil Fanatic	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TID_709	1658	Lady Naz'jar	NO_EFFECT	harness	a condition the setup does not meet
+TID_717	1658	Herald of Shadows	NO_EFFECT	harness	a condition the setup does not meet
+TSC_002	1658	Pufferfist	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_017	1658	Baba Naga	NO_EFFECT	harness	a condition the setup does not meet
+TSC_054	1658	Mecha-Shark	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_064	1658	Slithering Deathscale	NO_EFFECT	harness	a condition the setup does not meet
+TSC_071	1658	Twinbow Terrorcoil	NO_EFFECT	harness	a condition the setup does not meet
+TSC_074	1658	Kotori Lightblade	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_085	1658	Cutlass Courier	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_087	1658	Commander Sivara	NO_EFFECT	harness	a condition the setup does not meet
+TSC_212	1658	Handmaiden	NO_EFFECT	harness	a condition the setup does not meet
+TSC_213	1658	Queensguard	NO_EFFECT	harness	a condition the setup does not meet
+TSC_610	1658	Glaiveshark	NO_EFFECT	harness	a condition the setup does not meet
+TSC_620	1658	Spitelash Siren	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_635	1658	Radiance of Azshara	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_638	1658	Piranha Swarmer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_641	1658	Queen Azshara	NO_EFFECT	harness	a condition the setup does not meet
+TSC_643	1658	Spellcoiler	NO_EFFECT	harness	a condition the setup does not meet
+TSC_648	1658	Coral Keeper	NO_EFFECT	harness	a condition the setup does not meet
+TSC_658	1658	Hedra the Heretic	NO_EFFECT	harness	a condition the setup does not meet
+TSC_826	1658	Crushclaw Enforcer	NO_EFFECT	harness	a condition the setup does not meet
+TSC_828	1658	Priestess Valishj	NO_EFFECT	harness	a condition the setup does not meet
+TSC_928	1658	Security Automaton	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TSC_934	1658	Pirate Admiral Hooktusk	NO_EFFECT	harness	a condition the setup does not meet
+MAW_000	1691	Imp-oster	NO_EFFECT	harness	an effect on a card type the setup lacks
+MAW_002	1691	Habeas Corpses	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+MAW_008	1691	Sightless Magistrate	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+MAW_010	1691	Motion Denied	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+MAW_011	1691	Defense Attorney Nathanos	NO_EFFECT	harness	a condition the setup does not meet
+MAW_012	1691	All Fel Breaks Loose	NO_EFFECT	harness	a condition the setup does not meet
+MAW_017	1691	Class Action Lawyer	NO_EFFECT	harness	a condition the setup does not meet
+MAW_029	1691	Weapons Expert	EXCEPTION	real	Weapons Expert throws when you have a weapon; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+MAW_031	1691	Afterlife Attendant	NO_EFFECT	harness	a condition the setup does not meet
+MAW_032	1691	Tight-Lipped Witness	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_011	1691	The Harvester of Envy	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+REV_013	1691	Stoneborn Accuser	NO_EFFECT	harness	a condition the setup does not meet
+REV_016	1691	Crooked Cook	NO_EFFECT	harness	a condition the setup does not meet
+REV_018	1691	Prince Renathal	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+REV_021	1691	Kael'thas Sinstrider	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+REV_022	1691	Murloc Holmes	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+REV_023	1691	Demolition Renovator	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_242	1691	Flustered Librarian	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_246	1691	Mysterious Visitor	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+REV_250	1691	Pelagos	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+REV_318	1691	Widowbloom Seedsman	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_352	1691	Stonebound Gargon	NO_EFFECT	harness	a condition the setup does not meet
+REV_374	1691	Shadowborn	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_513	1691	Chatty Bartender	NO_EFFECT	harness	a condition the setup does not meet
+REV_514	1691	Kel'Thuzad, the Inevitable	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_515	1691	Orion, Mansion Manager	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+REV_826	1691	Private Eye	NO_EFFECT	harness	a condition the setup does not meet
+REV_829	1691	Halkias	NO_EFFECT	harness	an effect on a card type the setup lacks
+REV_835	1691	Imp King Rafaam	NO_EFFECT	harness	a condition the setup does not meet
+REV_843	1691	Sinfueled Golem	NO_EFFECT	harness	a condition the setup does not meet
+REV_925	1691	Baroness Vashj	NO_EFFECT	harness	a condition the setup does not meet
+REV_931	1691	Conqueror's Banner	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+REV_946	1691	Steamcleaner	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+REV_951	1691	The Countess	NO_EFFECT	harness	a condition the setup does not meet
+REV_959	1691	Ghastly Gravedigger	NO_EFFECT	harness	a condition the setup does not meet
+REV_961	1691	Elitist Snob	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+NX2_003	1776	Whirlweaver	NO_EFFECT	harness	a condition the setup does not meet
+NX2_006	1776	Jolly Roger	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+NX2_007	1776	Frostfin Chomper	NO_EFFECT	harness	a condition the setup does not meet
+NX2_014	1776	Trinket Tracker	NO_EFFECT	harness	an effect on a card type the setup lacks
+NX2_026	1776	Felscale Evoker	NO_EFFECT	harness	a condition the setup does not meet
+NX2_028	1776	Hookfist-3000	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+NX2_035	1776	Rimescale Siren	NO_EFFECT	harness	a condition the setup does not meet
+NX2_050	1776	Mistake	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+RLK_113	1776	Brittleskin Zombie	NO_EFFECT	harness	a condition the setup does not meet
+RLK_116	1776	Necrotic Mortician	NO_EFFECT	harness	a condition the setup does not meet
+RLK_123	1776	Bone Flinger	NO_EFFECT	harness	a condition the setup does not meet
+RLK_210	1776	Wretched Exile	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+RLK_531	1776	Infantry Reanimator	NO_EFFECT	harness	an effect on a card type the setup lacks
+RLK_538	1776	Devourer of Souls	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+RLK_541	1776	Vexallus	NO_EFFECT	harness	an effect on a card type the setup lacks
+RLK_543	1776	Magister's Apprentice	NO_EFFECT	harness	an effect on a card type the setup lacks
+RLK_552	1776	Unliving Champion	NO_EFFECT	harness	a condition the setup does not meet
+RLK_567	1776	Shadow of Demise	NO_LEGAL_PLAY	harness	Shadow of Demise is only played after it transforms into a spell you cast
+RLK_652	1776	Unending Swarm	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+RLK_803	1776	Grand Magister Rommath	NO_EFFECT	harness	a condition the setup does not meet
+RLK_812	1776	Animate Dead	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+RLK_814	1776	Crystalsmith Cultist	NO_EFFECT	harness	a condition the setup does not meet
+RLK_824	1776	Arms Dealer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+RLK_826	1776	Silvermoon Farstrider	NO_EFFECT	harness	an effect on a card type the setup lacks
+RLK_827	1776	Keeneye Spotter	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+RLK_832	1776	High Cultist Basaleph	NO_EFFECT	harness	a condition the setup does not meet
+RLK_912	1776	Scourge Troll	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+RLK_956	1776	Nerubian Flyer	NO_EFFECT	harness	a condition the setup does not meet
+ETC_026	1809	Guitar Soloist	NO_EFFECT	harness	a condition the setup does not meet
+ETC_028	1809	Harmonica Soloist	NO_EFFECT	harness	a condition the setup does not meet
+ETC_029	1809	Keyboard Soloist	NO_EFFECT	harness	a condition the setup does not meet
+ETC_034	1809	Opera Soloist	NO_EFFECT	harness	a condition the setup does not meet
+ETC_073	1809	Rhyme Spinner	NO_EFFECT	harness	a condition the setup does not meet
+ETC_074	1809	Mixtape	NO_EFFECT	harness	a condition the setup does not meet
+ETC_080	1809	E.T.C., Band Manager	NO_EFFECT	harness	a condition the setup does not meet
+ETC_087	1809	Audio Amplifier	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+ETC_101	1809	Cowbell Soloist	NO_EFFECT	harness	a condition the setup does not meet
+ETC_200	1809	Rush the Stage	NO_EFFECT	harness	an effect on a card type the setup lacks
+ETC_208	1809	Stranglethorn Heart	NO_EFFECT	harness	an effect on a card type the setup lacks
+ETC_325	1809	Audio Medic	NO_EFFECT	harness	a condition the setup does not meet
+ETC_336	1809	Freebird	NO_EFFECT	harness	a condition the setup does not meet
+ETC_358	1809	Saxophone Soloist	NO_EFFECT	harness	a condition the setup does not meet
+ETC_359	1809	Flowrider	NO_EFFECT	harness	a condition the setup does not meet
+ETC_376	1809	Summer Flowerchild	NO_EFFECT	harness	a condition the setup does not meet
+ETC_398	1809	Eye of Shadow	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+ETC_400	1809	Instrument Smasher	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ETC_408	1809	Power Slider	NO_EFFECT	harness	a condition the setup does not meet
+ETC_409	1809	The One-Amalgam Band	NO_EFFECT	harness	a condition the setup does not meet
+ETC_410	1809	Snakebite	NO_EFFECT	harness	a condition the setup does not meet
+ETC_422	1809	Metrognome	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+ETC_428	1809	Boneshredder	NO_EFFECT	harness	a condition the setup does not meet
+ETC_532	1809	Rewind	NO_EFFECT	harness	a condition the setup does not meet
+ETC_536	1809	Audio Splitter	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+ETC_742	1809	Rolling Stone	NO_EFFECT	harness	a condition the setup does not meet
+ETC_831	1809	Thornmantle Musician	NO_EFFECT	harness	a condition the setup does not meet
+JAM_001	1809	Costumed Singer	NO_EFFECT	harness	an effect on a card type the setup lacks
+JAM_019	1809	Rhythmdancer Risa	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+JAM_026	1809	Popular Pixie	NO_EFFECT	harness	an effect on a card type the setup lacks
+JAM_029	1809	Doomkin	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+JAM_035	1809	Grimtotem Buzzkill	NO_EFFECT	harness	an effect on a card type the setup lacks
+JAM_037	1809	Elite Tauren Champion	NO_EFFECT	harness	a condition the setup does not meet
+CORE_AT_021	1810	Tiny Knight of Evil	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_BOT_103	1810	Stargazer Luna	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_BT_115	1810	Marshspawn	NO_EFFECT	harness	a condition the setup does not meet
+CORE_BT_188	1810	Shadowjeweler Hanar	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_BT_334	1810	Lady Liadrin	NO_EFFECT	harness	a condition the setup does not meet
+CORE_BT_427	1810	Feast of Souls	NO_EFFECT	harness	a condition the setup does not meet
+CORE_CS3_005	1810	Vanessa VanCleef	NO_EFFECT	harness	a condition the setup does not meet
+CORE_DAL_086	1810	Sunreaver Spy	NO_EFFECT	harness	a condition the setup does not meet
+CORE_DAL_721	1810	Catrina Muerte	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_DRG_090	1810	Murozond the Infinite	NO_EFFECT	harness	a condition the setup does not meet
+CORE_EX1_085	1810	Mind Control Tech	NO_EFFECT	harness	a condition the setup does not meet
+CORE_EX1_186	1810	SI:7 Infiltrator	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_EX1_190	1810	High Inquisitor Whitemane	NO_EFFECT	harness	a condition the setup does not meet
+CORE_EX1_258	1810	Unbound Elemental	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_EX1_554	1810	Snake Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+CORE_FP1_031	1810	Baron Rivendare	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_GIL_580	1810	Town Crier	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_GIL_598	1810	Tess Greymane	NO_EFFECT	harness	a condition the setup does not meet
+CORE_GIL_692	1810	Genn Greymane	NO_EFFECT	harness	a condition the setup does not meet
+CORE_GIL_826	1810	Baku the Mooneater	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_019	1810	Skelemancer	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_034	1810	Arrogant Crusader	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_062	1810	Mountainfire Armor	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_067	1810	Vryghoul	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_086	1810	Glacial Mysteries	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_ICC_096	1810	Furnacefire Colossus	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_ICC_097	1810	Grave Shambler	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_ICC_098	1810	Tomb Lurker	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_200	1810	Venomstrike Trap	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+CORE_ICC_204	1810	Professor Putricide	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_ICC_221	1810	Leeching Poison	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_240	1810	Runeforge Haunter	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_ICC_245	1810	Blackguard	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_ICC_289	1810	Moorabi	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_ICC_700	1810	Happy Ghoul	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_701	1810	Skulking Geist	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_ICC_801	1810	Howling Commander	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_ICC_810	1810	Deathaxe Punisher	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_ICC_812	1810	Meat Wagon	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_ICC_835	1810	Hadronox	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_851	1810	Prince Keleseth	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_852	1810	Prince Taldaram	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_853	1810	Prince Valanar	NO_EFFECT	harness	a condition the setup does not meet
+CORE_ICC_904	1810	Wicked Skeleton	NO_EFFECT	harness	a condition the setup does not meet
+CORE_KAR_006	1810	Cloaked Huntress	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_LOE_011	1810	Reno Jackson	NO_EFFECT	harness	a condition the setup does not meet
+CORE_LOE_077	1810	Brann Bronzebeard	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_LOOT_124	1810	Lone Champion	NO_EFFECT	harness	a condition the setup does not meet
+CORE_LOOT_193	1810	Shimmering Courser	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_LOOT_507	1810	Lesser Diamond Spellstone	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_MAW_000	1810	Imp-oster	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_MAW_002	1810	Habeas Corpses	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_MAW_008	1810	Sightless Magistrate	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_MAW_010	1810	Motion Denied	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+CORE_MAW_011	1810	Defense Attorney Nathanos	NO_EFFECT	harness	a condition the setup does not meet
+CORE_MAW_012	1810	All Fel Breaks Loose	NO_EFFECT	harness	a condition the setup does not meet
+CORE_MAW_017	1810	Class Action Lawyer	NO_EFFECT	harness	a condition the setup does not meet
+CORE_MAW_029	1810	Weapons Expert	EXCEPTION	real	Weapons Expert (Core copy) throws when you have a weapon; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+CORE_MAW_031	1810	Afterlife Attendant	NO_EFFECT	harness	a condition the setup does not meet
+CORE_MAW_032	1810	Tight-Lipped Witness	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_OG_254	1810	Eater of Secrets	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_REV_011	1810	The Harvester of Envy	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_REV_013	1810	Stoneborn Accuser	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_016	1810	Crooked Cook	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_018	1810	Prince Renathal	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_REV_021	1810	Kael'thas Sinstrider	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+CORE_REV_022	1810	Murloc Holmes	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_REV_242	1810	Flustered Librarian	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_REV_246	1810	Mysterious Visitor	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+CORE_REV_250	1810	Pelagos	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_REV_318	1810	Widowbloom Seedsman	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_REV_352	1810	Stonebound Gargon	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_374	1810	Shadowborn	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_REV_513	1810	Chatty Bartender	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_514	1810	Kel'Thuzad, the Inevitable	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_REV_515	1810	Orion, Mansion Manager	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_REV_826	1810	Private Eye	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_829	1810	Halkias	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_REV_835	1810	Imp King Rafaam	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_843	1810	Sinfueled Golem	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_951	1810	The Countess	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_959	1810	Ghastly Gravedigger	NO_EFFECT	harness	a condition the setup does not meet
+CORE_REV_961	1810	Elitist Snob	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+CORE_RLK_042	1810	Horn of Winter	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+CORE_SW_114	1810	Overdraft	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+CORE_SW_448	1810	Darkbishop Benedictus	NO_EFFECT	harness	a condition the setup does not meet
+CORE_TOY_103	1810	Warsong Grunt	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_TRL_315	1810	Pyromaniac	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+CORE_UNG_020	1810	Arcanologist	NO_EFFECT	harness	an effect on a card type the setup lacks
+CORE_YOD_006	1810	Escaped Manasaber	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+Core_UNG_211	1810	Kalimos, Primal Lord	NO_EFFECT	harness	a condition the setup does not meet
+RLK_115	1810	Repulsive Gargantuan	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TTN_908	1810	Crusader Aura	EXCEPTION	real	Crusader Aura throws when a friendly minion attacks; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now NO_EFFECT (no friendly attack in the script: a harness limitation)
+TTN_042	1858	Cyclopian Crusher	NO_EFFECT	harness	a condition the setup does not meet
+TTN_075	1858	Norgannon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_087	1858	Absorbent Parasite	NO_EFFECT	harness	an effect on a card type the setup lacks
+TTN_401	1858	Astral Automaton	NO_EFFECT	harness	a condition the setup does not meet
+TTN_415	1858	Khaz'goroth	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_429	1858	Aman'Thul	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_455	1858	Tomb Traitor	NO_EFFECT	harness	an effect on a card type the setup lacks
+TTN_479	1858	Flame Revenant	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_480	1858	Elemental Inspiration	NO_EFFECT	harness	a condition the setup does not meet
+TTN_504	1858	Bait and Switch	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+TTN_712	1858	Sharp-Eyed Seeker	NO_EFFECT	harness	a condition the setup does not meet
+TTN_718	1858	Starlight Whelp	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TTN_721	1858	V-07-TR-0N Prime	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TTN_729	1858	Melted Maker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_731	1858	Careless Mechanist	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_732	1858	Invent-o-matic	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_733	1858	Relentless Worg	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_737	1858	The Primus	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_741	1858	Disguised K'thir	NO_LEGAL_PLAY	harness	transforms in hand into a card of the opponent's deck, a helper of the setup
+TTN_751	1858	Ignis, the Eternal Flame	NO_EFFECT	harness	a condition the setup does not meet
+TTN_801	1858	Champion of Storms	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_833	1858	Disciple of Golganneth	NO_EFFECT	harness	an effect on a card type the setup lacks
+TTN_835	1858	Thorim, Stormlord	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+TTN_855t	1858	Tyr's Tears	NO_EFFECT	harness	a condition the setup does not meet
+TTN_857	1858	Tyr	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TTN_903	1858	Eonar, the Life-Binder	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_906	1858	X-21 Repairbot	NO_EFFECT	harness	an effect on a card type the setup lacks
+TTN_920	1858	Mimiron, the Mastermind	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TTN_923	1858	SP-3Y3-D3R	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TTN_926	1858	Ancient of Growth	NO_EFFECT	harness	an effect on a card type the setup lacks
+TTN_927	1858	Conservator Nymph	NO_EFFECT	harness	an effect on a card type the setup lacks
+TTN_951	1858	Embrace of Nature	NO_EFFECT	harness	a condition the setup does not meet
+YOG_411	1858	Prison Breaker	NO_EFFECT	harness	a condition the setup does not meet
+YOG_516	1858	Yogg-Saron, Unleashed	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+YOG_518	1858	Meddlesome Servant	NO_EFFECT	harness	a condition the setup does not meet
+YOG_519	1858	Tainted Remnant	NO_EFFECT	harness	a condition the setup does not meet
+YOG_520	1858	Soulburner Varia	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+YOG_521	1858	Saronite Shambler	NO_EFFECT	harness	a condition the setup does not meet
+YOG_526	1858	Tentacle Grip	NO_EFFECT	real	Tentacle Grip deals no damage; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
+YOG_528	1858	Contaminated Lasher	NO_EFFECT	harness	a condition the setup does not meet
+RLK_042	1869	Horn of Winter	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+RLK_110	1869	Ymirjar Frostbreaker	NO_EFFECT	harness	an effect on a card type the setup lacks
+RLK_713	1869	Lady Deathwhisper	NO_EFFECT	harness	an effect on a card type the setup lacks
+DEEP_007	1892	Sir Finley, the Intrepid	NO_EFFECT	harness	a condition the setup does not meet
+DEEP_019	1892	Crimson Expanse	NO_EFFECT	harness	a condition the setup does not meet
+DEEP_020	1892	Deepminer Brann	NO_EFFECT	harness	a condition the setup does not meet
+DEEP_029	1892	Trogg Gemtosser	NO_EFFECT	harness	a condition the setup does not meet
+DEEP_034	1892	Shale Spider	NO_EFFECT	harness	a condition the setup does not meet
+DEEP_037	1892	Maruut Stonebinder	NO_EFFECT	harness	a condition the setup does not meet
+WW_003	1892	Bounty Board	NO_EFFECT	harness	a condition the setup does not meet
+WW_010	1892	Doctor Holli'dae	NO_EFFECT	harness	a condition the setup does not meet
+WW_024	1892	Living Prairie	NO_EFFECT	harness	a condition the setup does not meet
+WW_053	1892	Tram Heist	NO_EFFECT	harness	a condition the setup does not meet
+WW_324	1892	Pile of Bones	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WW_329	1892	Detonation Juggernaut	NO_EFFECT	harness	an effect on a card type the setup lacks
+WW_333	1892	Howdyfin	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WW_337	1892	Spirit of the Badlands	NO_EFFECT	harness	a condition the setup does not meet
+WW_359	1892	Sheriff Barrelbrim	NO_EFFECT	harness	a condition the setup does not meet
+WW_363	1892	Bounty Wrangler	NO_EFFECT	harness	a condition the setup does not meet
+WW_364	1892	Velarok Windblade	NO_EFFECT	harness	a condition the setup does not meet
+WW_392	1892	Elise, Badlands Savior	NO_EFFECT	harness	a condition the setup does not meet
+WW_394	1892	Pip the Potent	NO_EFFECT	harness	an effect on a card type the setup lacks
+WW_401	1892	Gunslinger Kurtrus	NO_EFFECT	harness	a condition the setup does not meet
+WW_402	1892	Blindeye Sharpshooter	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WW_407	1892	Parched Desperado	NO_EFFECT	harness	a condition the setup does not meet
+WW_408	1892	Bartend-O-Bot	NO_EFFECT	harness	a condition the setup does not meet
+WW_413	1892	Antique Flinger	NO_EFFECT	harness	a condition the setup does not meet
+WW_415	1892	Wishing Well	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WW_418	1892	Ogre-Gang Outlaw	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+WW_419	1892	Ogre-Gang Rider	NO_EFFECT	harness	a condition the setup does not meet
+WW_421	1892	Kingpin Pud	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+WW_422	1892	Azerite Vein	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
+WW_428	1892	Eroded Sediment	NO_EFFECT	harness	a condition the setup does not meet
+WW_432	1892	Reliquary Researcher	NO_EFFECT	harness	a condition the setup does not meet
+WW_437	1892	Tram Conductor Gerry	NO_EFFECT	harness	a condition the setup does not meet
+WW_809	1892	Bovine Skeleton	NO_EFFECT	harness	a condition the setup does not meet
+WW_815	1892	Theldurin the Lost	NO_EFFECT	harness	a condition the setup does not meet
+WW_824	1892	Rheastrasza	NO_EFFECT	harness	a condition the setup does not meet
+MIS_102	1897	Return Policy	NO_EFFECT	harness	a condition the setup does not meet
+MIS_902	1897	Part Scrapper	NO_EFFECT	harness	an effect on a card type the setup lacks
+MIS_911	1897	Gibbering Reject	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+MIS_914	1897	Product 9	NO_EFFECT	harness	a condition the setup does not meet
+TOY_054	1897	Card Grader	NO_EFFECT	harness	a condition the setup does not meet
+TOY_330	1897	Zilliax Deluxe 3000	NO_EFFECT	harness	a condition the setup does not meet
+TOY_376	1897	Watercolor Artist	NO_EFFECT	harness	an effect on a card type the setup lacks
+TOY_378	1897	The Galactic Projection Orb	NO_EFFECT	harness	a condition the setup does not meet
+TOY_383	1897	Raza the Resealed	NO_EFFECT	harness	a condition the setup does not meet
+TOY_385	1897	Timewinder Zarimi	NO_EFFECT	harness	a condition the setup does not meet
+TOY_390	1897	Clearance Promoter	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+TOY_391	1897	Caricature Artist	NO_EFFECT	harness	an effect on a card type the setup lacks
+TOY_504	1897	Hagatha the Fabled	NO_EFFECT	harness	an effect on a card type the setup lacks
+TOY_505	1897	Toy Boat	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TOY_511	1897	Shoplifter Goldbeard	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TOY_515	1897	Sonya Waterdancer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TOY_518	1897	Treasure Distributor	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TOY_607	1897	Inventor Boom	NO_EFFECT	harness	an effect on a card type the setup lacks
+TOY_700	1897	Splendiferous Whizbang	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TOY_807	1897	Owlonius	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TOY_809	1897	Cardboard Golem	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TOY_821	1897	Rambunctious Stuffy	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TOY_823	1897	Rainbow Seamstress	NO_EFFECT	harness	a condition the setup does not meet
+TOY_882	1897	Trinket Artist	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+TOY_886	1897	Endgame	NO_EFFECT	harness	an effect on a card type the setup lacks
+TOY_916	1897	Sketch Artist	NO_EFFECT	harness	an effect on a card type the setup lacks
+TOY_943	1897	Rumble Enthusiast	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+TOY_960	1897	Joymancer Jepetto	NO_EFFECT	harness	a condition the setup does not meet
+WON_038	1898	Flame Leviathan	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WON_057	1898	Onyx Bishop	NO_EFFECT	harness	a condition the setup does not meet
+WON_066	1898	Murozond, Thief of Time	NO_EFFECT	harness	a condition the setup does not meet
+WON_090	1898	Pebbly Page	NO_EFFECT	harness	a condition the setup does not meet
+WON_098	1898	Silverware Golem	NO_EFFECT	harness	a condition the setup does not meet
+WON_099	1898	Tiny Knight of Evil	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WON_105	1898	Cho'gall	NO_EFFECT	harness	a condition the setup does not meet
+WON_111	1898	Ancient Shieldbearer	NO_EFFECT	harness	a condition the setup does not meet
+WON_124	1898	Twilight Geomancer	NO_EFFECT	harness	an effect on a card type the setup lacks
+WON_322	1898	Usher of Souls	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+WON_324	1898	Krul the Unshackled	NO_EFFECT	harness	a condition the setup does not meet
+WON_334	1898	Mysterious Challenger	NO_EFFECT	harness	an effect on a card type the setup lacks
+VAC_304	1905	Tidepool Pupil	NO_EFFECT	harness	a condition the setup does not meet
+VAC_333	1905	Conniving Conman	NO_EFFECT	harness	a condition the setup does not meet
+VAC_337	1905	Line Cook	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_407	1905	Chatty Macaw	NO_EFFECT	harness	a condition the setup does not meet
+VAC_415	1905	Sasquawk	NO_EFFECT	harness	a condition the setup does not meet
+VAC_429	1905	Snow Shredder	NO_EFFECT	harness	a condition the setup does not meet
+VAC_436	1905	Brittlebone Buccaneer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_444	1905	Overplanner	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+VAC_449	1905	Carress, Cabaret Star	NO_EFFECT	harness	a condition the setup does not meet
+VAC_457	1905	Rest in Peace	NO_EFFECT	harness	a condition the setup does not meet
+VAC_501	1905	Aranna, Thrill Seeker	NO_EFFECT	harness	a condition the setup does not meet
+VAC_503	1905	Summoner Darkmarrow	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_507	1905	Sunsapper Lynessa	NO_EFFECT	harness	a condition the setup does not meet
+VAC_508	1905	Trail Mix	NO_EFFECT	harness	a condition the setup does not meet
+VAC_531	1905	Bayfin Bodybuilder	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_532	1905	Coconut Cannoneer	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_920	1905	Service Ace	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_938	1905	Hozen Roughhouser	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_942	1905	Fearless Flamejuggler	NO_EFFECT	harness	a condition the setup does not meet
+VAC_945	1905	Party Planner Vona	NO_EFFECT	harness	a condition the setup does not meet
+VAC_948	1905	Hydration Station	NO_EFFECT	harness	an effect on a card type the setup lacks
+VAC_956	1905	XB-931 Housekeeper	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+VAC_961	1905	Pet Parrot	NO_EFFECT	harness	a condition the setup does not meet
+WORK_002	1905	Busy-Bot	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+WORK_006	1905	Robocaller	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+WORK_032	1905	Job Shadower	NO_EFFECT	harness	a condition the setup does not meet
+GDB_120	1935	The Exodar	NO_EFFECT	harness	a condition the setup does not meet
+GDB_125	1935	Healthstone	NO_EFFECT	harness	a condition the setup does not meet
+GDB_128	1935	Archimonde	NO_EFFECT	harness	a condition the setup does not meet
+GDB_131	1935	Velen, Leader of the Exiled	NO_EFFECT	harness	a condition the setup does not meet
+GDB_140	1935	Celestial Aura	NO_EFFECT	harness	a condition the setup does not meet
+GDB_235	1935	Exarch Akama	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GDB_304	1935	Saruun	NO_EFFECT	harness	an effect on a card type the setup lacks
+GDB_321	1935	Mutating Lifeform	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GDB_340	1935	Star Vulpera	NO_EFFECT	harness	a condition the setup does not meet
+GDB_440	1935	Mystified To'cha	NO_EFFECT	harness	a condition the setup does not meet
+GDB_448	1935	Murmur	NO_EFFECT	harness	a condition the setup does not meet
+GDB_454	1935	Overzealous Healer	NO_EFFECT	harness	a condition the setup does not meet
+GDB_461	1935	Astral Vigilant	NO_EFFECT	harness	a condition the setup does not meet
+GDB_469	1935	Auchenai Death-Speaker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GDB_470	1935	Exarch Maladaar	NO_EFFECT	harness	a condition the setup does not meet
+GDB_728	1935	Interstellar Researcher	NO_EFFECT	harness	a condition the setup does not meet
+GDB_841	1935	Rangari Scout	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+GDB_856	1935	Exarch Othaar	NO_EFFECT	harness	a condition the setup does not meet
+SC_012	1935	Roach	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
+SC_015	1935	Nydus Worm	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
+SC_401	1935	SCV	NO_EFFECT	harness	a condition the setup does not meet
+SC_408	1935	Ghost	NO_EFFECT	harness	a condition the setup does not meet
+SC_757	1935	Hallucination	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
+SC_761	1935	Blink	NO_EFFECT	harness	a condition the setup does not meet

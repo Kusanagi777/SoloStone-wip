@@ -253,7 +253,8 @@ namespace SabberStoneCore.CardSets.Standard
                     else DrawWhere(game, controller, p => p is Weapon);
                 })
             }));
-            cards.Add("MAW_029e2", PlusPlus(1));
+            cards.Add("MAW_029e2", new CardDef(new Power { Enchant = new Enchant(
+                new Effect(GameTag.ATK, EffectOperator.ADD, 1), new Effect(GameTag.DURABILITY, EffectOperator.ADD, 1)) }));
             // MAW_030 MINION 6/?/8 (Shaman): Battlecry: for each enemy minion, randomly gain Rush (MAW_030e2), Divine Shield (MAW_030e3) or Windfury (MAW_030e4)
             cards.Add("MAW_030", new CardDef(new Power
             {

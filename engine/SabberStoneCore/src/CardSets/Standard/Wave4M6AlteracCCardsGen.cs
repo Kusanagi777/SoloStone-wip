@@ -70,7 +70,7 @@ namespace SabberStoneCore.CardSets.Standard
                     {
                         TriggerSource = TriggerSource.FRIENDLY,
                         Condition = SelfCondition.IsMinion,
-                        SingleTask = new AddEnchantmentTask("AV_344e", EntityType.EVENT_SOURCE)
+                        SingleTask = new AddEnchantmentTask("AV_344e", EntityType.TARGET)
                     };
                 }
             });
