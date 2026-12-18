@@ -414,6 +414,8 @@ internal static class NativeDungeonRunPicker
         string run = "active run (class " + (state.Class ?? state.Hero) + ", floor " + state.Floor + ", " + state.Phase + ")";
         if (!DungeonRunPlaymatKeys.Shows(state)) { Log(run + ": opening the run menu"); return false; }
         if (DungeonRunRuntime.Rules == null) { Log(run + ": no run rules: opening the run menu"); return false; }
+        // A keep-N draft's bundle chosen in an earlier session is not kept: the playmat shows the bundles again (until a card is kept).
+        keepOffer = null;
         var config = AdventureConfig.Get();
         if (config == null) { Log("refused: AdventureConfig is not loaded"); return false; }
         if (AdventureProgressMgr.Get() == null) { Log("refused: AdventureProgressMgr service is missing"); return false; }
@@ -464,6 +466,21 @@ internal static class NativeDungeonRunPicker
         var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
         var standIns = new Dictionary<string, string>(StringComparer.Ordinal);
         var content = new Dictionary<string, SabberStoneCore.CardSets.DungeonRun.RunContent>(StringComparer.Ordinal);
+        // The act's rule choice (phase 4) is the treasure crate: an anomaly on its client card (or a Wild twist's shell), a modifier
+        // and "none" (no card of their own) on a stand-in; each with the run menu's name and text over it.
+        var ruleCards = new Dictionary<string, DungeonRunRuntime.PickerCard>(StringComparer.Ordinal);
+        if (DungeonRunPlaymatKeys.RuleChoiceShown(state))
+        {
+            var offered = state.ModifierOffer.Offered;
+            var free = StandInTreasures.Where(c => !offered.Contains(c) && CardDbId(c) > 0).ToList();
+            foreach (string id in offered)
+            {
+                ruleCards[id] = RuleCard(rules, state.ModifierOffer, id);
+                bool own = id != DungeonRunGlobalRule.None && state.ModifierOffer.Kind == DungeonRunGlobalRule.KindAnomaly && RunDbId(id) > 0;
+                if (own || free.Count == 0) continue;
+                standIns[id] = free[0]; free.RemoveAt(0);
+            }
+        }
         if (draft != null && state.Phase == DungeonRunPhase.TreasureDraft)
         {
             var free = StandInTreasures.Where(c => !draft.Offered.Contains(c) && CardDbId(c) > 0).ToList();
@@ -492,7 +509,7 @@ internal static class NativeDungeonRunPicker
             }
         }
         long LootTitle(int i) => i < titles.Count ? CardDbId(titles[i].Key) : 0;
-        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle, DungeonRunRuntime.Save?.Profile);
+        var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle, DungeonRunRuntime.Save?.Profile, keepOffer);
         var written = new List<string>();
         foreach (var value in keys)
         {
@@ -513,6 +530,13 @@ internal static class NativeDungeonRunPicker
             if (!string.IsNullOrEmpty(shell) && shell != entry.Key && !overrides.ContainsKey(shell))
                 overrides[shell] = new DungeonRunRuntime.PickerCard { Name = entry.Value.Name, Text = entry.Value.Text };
         }
+        foreach (var rule in ruleCards)
+        {
+            string shell = standIns.TryGetValue(rule.Key, out string standIn) ? standIn : DungeonRunRuntime.ClientCardId(rule.Key) ?? rule.Key;
+            if (!string.IsNullOrEmpty(shell) && !overrides.ContainsKey(shell)) overrides[shell] = rule.Value;
+        }
+        string keeping = DungeonRunPlaymatKeys.Keeping(state, keepOffer);
+        if (keeping != null) Log("keeping cards of " + keeping + ": " + string.Join(",", DungeonRunPlaymatKeys.KeepLeft(rules, state.OpenDraft, keeping)));
         foreach (var title in titles) if (!overrides.ContainsKey(title.Key)) overrides[title.Key] = new DungeonRunRuntime.PickerCard { Name = title.Value, Text = "" };
         if (titles.Count > 0) Log("bundle titles: " + string.Join(", ", titles.Select(t => t.Key + "=" + t.Value)));
         if (standIns.Count > 0) Log("treasure stand-ins: " + string.Join(", ", standIns.Select(p => p.Key + "=" + p.Value)));
@@ -521,6 +545,19 @@ internal static class NativeDungeonRunPicker
         ResetCachedNames(overrideIds, "begin");
         Log("run keys written " + ServerKey + ": floor " + state.Floor + " " + state.Phase + " boss=" + (state.Floor >= 1 && state.Floor <= state.BossSequence.Count ? state.BossSequence[state.Floor - 1] : "-")
             + " power=" + powerId + ":" + powerCard + " health=" + heroHealth + " :: " + string.Join("; ", written));
+    }
+
+    // A rule choice option's name and text, as the run menu's rule page (NativeDungeonRunUI.ModifierPage) shows them.
+    private static DungeonRunRuntime.PickerCard RuleCard(DungeonRun rules, DungeonRunModifierOffer offer, string id)
+    {
+        bool anomaly = offer.Kind == DungeonRunGlobalRule.KindAnomaly;
+        if (id == DungeonRunGlobalRule.None)
+            return anomaly ? new DungeonRunRuntime.PickerCard { Name = NativeDungeonRunText.NoAnomalyLabel, Text = NativeDungeonRunText.NoAnomalyText }
+                : new DungeonRunRuntime.PickerCard { Name = NativeDungeonRunText.NoModifierLabel, Text = NativeDungeonRunText.NoModifierText };
+        if (anomaly) return new DungeonRunRuntime.PickerCard { Name = NativeDungeonRunText.RuleName(id), Text = NativeDungeonRunText.RuleText(id) };
+        var m = rules.Data.Schedules.Modifier(id);
+        return new DungeonRunRuntime.PickerCard { Name = m?.Name ?? id, Text = m == null ? "" : NativeDungeonRunText.ModifierEffect(m.BossHealthDelta,
+            m.DraftOptionsDelta, m.TavernGoldDelta, m.BossManaDelta, m.PlayerHealthDelta, m.OpeningHandBonus, m.ExtraTreasureAfterMajor) };
     }
 
     // Client passive treasures (Kobolds and Catacombs) a shell-less run treasure is shown on; those the client lacks are skipped.
@@ -574,8 +611,12 @@ internal static class NativeDungeonRunPicker
 
     // Run mode, AdventureDungeonCrawlDisplay.OnRewardOptionSelected (as NativeAdventureDriver.RewardPicked, map §E): the pick
     // reaches the run before the client saves PLAYER_CHOSEN_* = index + 1 and shows its next state. A bundle the treasure pick
-    // opens is written here already, so the client's next state reads it.
+    // opens is written here already, so the client's next state reads it. Phase 4: the treasure crate also takes a rule choice
+    // (DungeonRun.PickModifier) and a keep-N draft's cards (PickDraftCard); a keep-N draft's loot crate only chooses the bundle
+    // (keepOffer, nothing saved until its first card is kept) and writes that bundle's cards as the treasure crate.
     private static string runPicked;
+    // The keep-N draft's bundle chosen on its loot crate, until a card of it is kept (the draft then stores it) or the session ends.
+    private static string keepOffer;
     private static void RunPicked(AdventureDungeonCrawlRewardOption.OptionData __0)
     {
         runPicked = null;
@@ -586,21 +627,50 @@ internal static class NativeDungeonRunPicker
             if (!treasure && __0.optionType != AdventureDungeonCrawlPlayMat.OptionType.LOOT) { Log("run pick of type " + __0.optionType + ": left to the client"); return; }
             var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable");
             var state = DungeonRunRuntime.Save?.Active ?? throw new InvalidOperationException("the run is gone");
+            if (treasure)
+            {
+                var crate = DungeonRunPlaymatKeys.TreasureCrate(rules, state, keepOffer);
+                if (crate == null || __0.index < 0 || __0.index >= crate.Count)
+                    throw new InvalidOperationException("treasure option " + __0.index + " is not on offer (" + state.Phase + ")");
+                string id = crate[__0.index];
+                var phaseBefore = state.Phase;
+                string bundle = DungeonRunPlaymatKeys.Keeping(state, keepOffer);
+                DungeonRunRuntime.Mutate(save =>
+                {
+                    var active = save.Active ?? throw new InvalidOperationException("the run is gone");
+                    if (phaseBefore == DungeonRunPhase.Modifier) rules.PickModifier(active, id);
+                    else if (phaseBefore == DungeonRunPhase.TreasureDraft) rules.PickTreasure(active, id);
+                    else rules.PickDraftCard(active, bundle, id);
+                });
+                keepOffer = null;
+                runPicked = RetailKeys.ChosenTreasure;
+                var after = DungeonRunRuntime.Save?.Active;
+                Log("RUN PICK " + (phaseBefore == DungeonRunPhase.Modifier ? "RULE" : bundle != null ? "KEEP " + bundle : "TREASURE") + " " + __0.index + "=" + id + ": run now " + after?.Phase);
+                if (phaseBefore == DungeonRunPhase.TreasureDraft && after != null && after.Phase == DungeonRunPhase.BundleDraft && DungeonRunPlaymatKeys.DraftShown(after))
+                    WriteRunKeys(new[] { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.ChosenLoot });
+                return;
+            }
             var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
-            var expected = treasure ? DungeonRunPhase.TreasureDraft : DungeonRunPhase.BundleDraft;
-            if (draft == null || state.Phase != expected || __0.index < 0 || __0.index >= draft.Offered.Count)
+            if (draft == null || state.Phase != DungeonRunPhase.BundleDraft || DungeonRunPlaymatKeys.Keeping(state, keepOffer) != null
+                || __0.index < 0 || __0.index >= draft.Offered.Count)
                 throw new InvalidOperationException(__0.optionType + " option " + __0.index + " is not on offer (" + state.Phase + ")");
-            string id = draft.Offered[__0.index];
+            string picked = draft.Offered[__0.index];
+            runPicked = RetailKeys.ChosenLoot;
+            if (draft.Takes > 0)
+            {
+                // Keep N of its cards: the bundle's cards go to the treasure crate, read by the client's next state.
+                keepOffer = picked;
+                Log("RUN PICK LOOT " + __0.index + "=" + picked + ": keep " + draft.Takes + " of its cards");
+                WriteRunKeys(new[] { RetailKeys.TreasureOption, RetailKeys.ChosenTreasure });
+                return;
+            }
             DungeonRunRuntime.Mutate(save =>
             {
                 var active = save.Active ?? throw new InvalidOperationException("the run is gone");
-                if (treasure) rules.PickTreasure(active, id); else rules.PickBundle(active, id);
+                rules.PickBundle(active, picked);
             });
-            runPicked = treasure ? RetailKeys.ChosenTreasure : RetailKeys.ChosenLoot;
-            var after = DungeonRunRuntime.Save?.Active;
-            Log("RUN PICK " + __0.optionType + " " + __0.index + "=" + id + ": run now " + after?.Phase);
-            if (treasure && after != null && after.Phase == DungeonRunPhase.BundleDraft && DungeonRunPlaymatKeys.DraftShown(after))
-                WriteRunKeys(new[] { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.ChosenLoot });
+            keepOffer = null;
+            Log("RUN PICK LOOT " + __0.index + "=" + picked + ": run now " + DungeonRunRuntime.Save?.Active?.Phase);
         }
         catch (Exception error) { Abort("run pick: " + error.GetType().Name + ": " + error.Message); }
     }
@@ -616,14 +686,15 @@ internal static class NativeDungeonRunPicker
         {
             var state = DungeonRunRuntime.Save?.Active;
             if (state != null && (state.Phase == DungeonRunPhase.PreMatch || DungeonRunPlaymatKeys.TavernShown(state))) { WriteRunKeys(); Log("after the pick: the next fight (" + state.Phase + ")"); return; }
-            if (state != null && DungeonRunPlaymatKeys.DraftShown(state))
+            if (state != null && (DungeonRunPlaymatKeys.DraftShown(state) || DungeonRunPlaymatKeys.RuleChoiceShown(state)))
             {
+                // The treasure crate (a treasure draft, a keep-N bundle's cards, a rule choice) or the loot crates.
                 var keys = new List<string> { RetailKeys.DeckCardList };
-                keys.AddRange(state.Phase == DungeonRunPhase.TreasureDraft
+                keys.AddRange(DungeonRunPlaymatKeys.TreasureCrate(DungeonRunRuntime.Rules, state, keepOffer) != null
                     ? new[] { RetailKeys.TreasureOption, RetailKeys.ChosenTreasure }
                     : new[] { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC, RetailKeys.ChosenLoot });
                 WriteRunKeys(keys);
-                Log("after the pick: the next draft (" + state.Phase + ")");
+                Log("after the pick: the next choice (" + state.Phase + (keepOffer != null || state.OpenDraft?.Choosing != null ? ", keeping cards" : "") + ")");
                 return;
             }
             Log("after the pick: " + (state == null ? "no run" : state.Phase.ToString()) + " is not on the playmat: HUB then the menu");
@@ -1026,18 +1097,7 @@ internal static class NativeDungeonRunPicker
                 if (deck == null) { Abort("selected deck " + data.SelectedDeckId + " is not one the picker fed"); return false; }
                 // OnDeckOptionSelected (0000-0026) already showed its list: a locked deck is previewed, never taken on.
                 if (!deck.Unlocked) { Log("deck " + deck.Name + " is locked (" + deck.Hint + "): staying on the deck step"); return false; }
-                if (deck.Option != null && deck.Option.IsBuild)
-                {
-                    // Build Deck: the run menu builds the list (its Build step, then Power and any Signature), so the playmat
-                    // stops here. The class step id as Play's signature hand-off finds it; without the tray's row the fed row is
-                    // the class row (RowFor), whose class step id is the row id.
-                    var row = chosenRow != null && chosenRow.Option.Id == fedRow ? chosenRow.Option : null;
-                    string cls = row?.ClassId ?? fedRow;
-                    Log("deck step done: " + deck.Name + " (" + deck.Option.Id + "): HUB then the menu's Build step (class=" + cls + " row=" + fedRow + ")");
-                    NativeDungeonRunUI.BuildWhenHome(cls, fedRow, deck.Option.Id);
-                    leaveRequested = true; openMenu = false;
-                    return false;
-                }
+                // Build Deck (phase 4): on to the power step like any deck; Play then hands the build to the editor (PlayPressed).
                 if (mat == null) { Abort("deck step done but the playmat is gone"); return false; }
                 confirmedDeckId = deck.DeckId;
                 // The mirror of retail's power -> deck step (OnHeroPowerOptionSelected 0055 PlayHeroPowerOptionSelected): the deck
@@ -1185,15 +1245,21 @@ internal static class NativeDungeonRunPicker
                 Log("Play with a selection the picker did not feed (row=" + fedRow + " deck=" + fedDeck?.Name + " power=" + fedPower?.Option.Id + "): ignored");
                 return false;
             }
-            // The Build Deck pouch is handed to the run menu at the deck step (NextLoadout): Play never starts a run on it.
-            if (fedDeck.Option == null || fedDeck.Option.IsBuild)
-            {
-                Log("Play on " + fedDeck.Name + " (the deck step hands it to the run menu): ignored");
-                return false;
-            }
+            if (fedDeck.Option == null) { Log("Play on " + fedDeck.Name + " (no run deck): ignored"); return false; }
             string deckId = fedDeck.Option.Id;
             SetPlay(__instance, false);
             var row = chosenRow != null && chosenRow.Option.Id == fedRow ? chosenRow.Option : null;
+            if (fedDeck.Option.IsBuild)
+            {
+                // Build Deck (phase 4): the list is built in the Collection Manager editor (the menu's plank Build step where the
+                // editor is not used), with this power; its Done starts the run, its Back opens this playmat again. The class step
+                // id as the signature hand-off finds it; without the tray's row the fed row is the class row, whose id is the class.
+                string cls = row?.ClassId ?? fedRow;
+                Log("Play on " + fedDeck.Name + " (" + deckId + "): HUB then the build (class=" + cls + " row=" + fedRow + " power=" + fedPower.Option.Id + ")");
+                NativeDungeonRunUI.BuildWhenHome(cls, fedRow, deckId, null, fedPower.Option.Id, trayPage);
+                leaveRequested = true; openMenu = false;
+                return false;
+            }
             if (row != null && row.SignatureCount > 0)
             {
                 // A Tombs explorer starts with a signature treasure: the menu's Signature step takes it, the rest already chosen.
