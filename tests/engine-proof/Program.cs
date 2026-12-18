@@ -40,6 +40,7 @@ if (args.Contains("--attack-trigger-inventory-only")) { AttackTriggerSweepProof.
 if (args.Contains("--core-card-proofs-only")) { Core2026Proof.CardProofs(); return; }
 if (args.Contains("--wrathspike-only")) { StandardSetsProof.Run(selectedProofs: new Action[] { WrathspikeBruteProof.Run }); return; }
 if (args.Contains("--brawl-only")) { BrawlProof.Run(); return; }
+if (args.Contains("--parity-jail-only")) { ParityJAILProof.Run(); return; }
 if (args.Contains("--classic-legacy-fixtures")) { WildSetsProof.RunClassic(); return; }
 if (args.Contains("--wild-sets-only")) { WildSetsProof.Run(); return; }
 if (args.Contains("--wild-greatest-hits")) { WildGreatestHitsProof.Run(); return; }
@@ -744,6 +745,7 @@ CanonicalPolicyChecks.Run();
 ShadowTrialProof.Run();
 AiFrontierProof.Run();
 PinnedReplayEngineProof.Run();
+ParityJAILProof.Run();
 PinnedReplayEngineProof.RenewSelfTest();
 ClientExport.PrintSkips();
 Console.WriteLine("engine-proof: PASS");
