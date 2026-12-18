@@ -27,7 +27,7 @@ JAIL_507	Spiteful Chef	matches	-	script matches the retail text; checked by read
 JAIL_380	Smuggled Shovel	matches	-	script matches the retail text; ran in ParityJAILProof
 JAIL_831	King of the Underbelly	matches	-	deck-builder sideboard of 3 other-class Beasts (DeckbuildingRules.Underbelly); Battlecry Discovers a remaining one at (3) less; checked by reading and its per-card proof
 JAIL_384	Chainbreaker Hogger	matches	-	Start of Game duplicates Legendary cards in deck and opening hand, last among Start of Game effects; unsure whether retail counts the opening hand (wiki silent); checked by reading and its per-card proof
-JAIL_860	Chef Neth'rek	matches	-	Start of Game: all cards cost 3 or less arms a 5-turn timer that sets Mana to 10; checked by reading and its per-card proof
+JAIL_860	Chef Neth'rek	matches	-	Start of Game: every card costs 3 or less arms a 5-turn timer that sets Mana to 10; checked by reading and its per-card proof
 JAIL_861	Noxious Bribe	matches	-	Discover a Choose One card with CHOOSE_BOTH; opponent gets a plain copy; checked by reading and its per-card proof
 JAIL_430	Azalina Soulsever	matches	-	Start of Game deck setup: 40 Health, 20 copies from the enemy deck (PrepareDecks); Battlecry draws to full hand; checked by reading and its per-card proof
 JAIL_703	Gullible Guard	matches	-	Deathrattle enables the Sorry emote action (NativeTailRules.SorryEnabled, plugin NativeMatch); checked by reading and its per-card proof
