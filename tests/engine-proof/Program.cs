@@ -24,6 +24,7 @@ if (args.Contains("--pinned-replays-only")) { PinnedReplayEngineProof.Run(); ret
 if (args.Contains("--canonical-policy-only")) { CanonicalPolicyChecks.Run(); return; }
 if (args.Contains("--shadow-trial-only")) { ShadowTrialProof.Run(); return; }
 if (args.Contains("--card-facts-only")) { CardFactsProof.Run(); return; }
+if (args.Contains("--parity-be-only")) { ParityBEProof.Run(); return; }
 if (args.Contains("--cards-wave1-only")) { CardsWave1Proof.Run(); return; }
 if (args.Contains("--cards-wave2-only")) { CardsWave2Proof.Run(); return; }
 if (args.Contains("--cards-wave3-only")) { CardsWave3Proof.Run(); return; }
@@ -737,6 +738,7 @@ FabledProof.Run();
 PrepareProof.Run();
 OutcastProof.Run();
 StateTaskListDeterminismProof.Run();
+ParityBEProof.Run();
 HistoryFactsProof.Run();
 CanonicalPolicyChecks.Run();
 ShadowTrialProof.Run();
