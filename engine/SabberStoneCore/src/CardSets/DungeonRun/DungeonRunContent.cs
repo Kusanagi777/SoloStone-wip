@@ -89,10 +89,20 @@ namespace SabberStoneCore.CardSets.DungeonRun
 	public static partial class DungeonRunContent
 	{
 		private static readonly List<RunContent> Entries = new List<RunContent>();
+		// The Duels content (cards wave 11, DungeonRunDuels.cs) is not Dungeon Run content: it is kept apart from All, so the
+		// Dungeon Run's validator, admission, ledger and catalog never take it for their own, and found by key and shell as ever.
+		private static readonly List<RunContent> DuelsEntries = new List<RunContent>();
+		private static bool registeringDuels;
 		private static readonly Dictionary<string, RunContent> ByKeyMap;
 
-		/// <summary>Every content entry, in declaration order.</summary>
+		/// <summary>Every Dungeon Run content entry, in declaration order (the Duels entries are in <see cref="DuelsAll"/>).</summary>
 		public static IReadOnlyList<RunContent> All => Entries;
+
+		/// <summary>The Duels content entries (heroes, powers, treasures and their effects), in declaration order.</summary>
+		public static IReadOnlyList<RunContent> DuelsAll => DuelsEntries;
+
+		/// <summary>Every entry whose shell the engine scripts: the Dungeon Run's, then the Duels'.</summary>
+		internal static IEnumerable<RunContent> Scripted => Entries.Concat(DuelsEntries);
 
 		/// <summary>Content by key; throws on an unknown key.</summary>
 		public static RunContent Get(string key) =>
@@ -102,21 +112,21 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			// While the static constructor runs, the map is not built yet: search the list.
 			if (ByKeyMap != null) return ByKeyMap.TryGetValue(key, out content);
-			content = Entries.FirstOrDefault(e => e.Key == key);
+			content = Scripted.FirstOrDefault(e => e.Key == key);
 			return content != null;
 		}
 
 		/// <summary>Content whose shell is this entity id, for the client name and text override.</summary>
-		public static RunContent ForShell(string shellId) => Entries.FirstOrDefault(e => e.ShellId == shellId);
+		public static RunContent ForShell(string shellId) => Scripted.FirstOrDefault(e => e.ShellId == shellId);
 
 		// ---------------------------------------------------------------- builders
 
 		private static RunContent Add(RunContent content)
 		{
-			if (Entries.Any(e => e.Key == content.Key)) throw new InvalidOperationException("Duplicate content key " + content.Key);
-			if (content.ShellId != null && Entries.Any(e => e.ShellId == content.ShellId))
+			if (Scripted.Any(e => e.Key == content.Key)) throw new InvalidOperationException("Duplicate content key " + content.Key);
+			if (content.ShellId != null && Scripted.Any(e => e.ShellId == content.ShellId))
 				throw new InvalidOperationException("Shell used twice: " + content.ShellId);
-			Entries.Add(content);
+			(registeringDuels ? DuelsEntries : Entries).Add(content);
 			return content;
 		}
 
@@ -523,9 +533,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Deferrals();
 			PlagueLordTreasures(); // phase 8 family 24: ULDA_115 (DungeonRunEncounters.F24.cs)
 			WildContent(); // combined Wild run, spec D9 (DungeonRunWild.cs)
-			DuelsContent(); // Duels, cards wave 11 (DungeonRunDuels.cs, docs/design/duels.md)
+			registeringDuels = true;
+			DuelsContent(); // Duels, cards wave 11 (DungeonRunDuels.cs, docs/design/duels.md): DuelsAll, not All
+			registeringDuels = false;
 
-			ByKeyMap = Entries.ToDictionary(e => e.Key);
+			ByKeyMap = Scripted.ToDictionary(e => e.Key);
 		}
 
 		/// <summary>The content keys of Bob's tavern deck enchantments, by enchantment card id (phase 5).</summary>
