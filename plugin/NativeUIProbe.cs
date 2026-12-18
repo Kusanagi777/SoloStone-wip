@@ -1617,6 +1617,9 @@ internal static partial class NativeUIProbe
                 });
                 return;
             }
+            // Upstream's Wild deck or Wild ranked selection, the fork's Wild deck format, or the fork's Ranked Wild format (W0.6);
+            // LocalLadder.StartSelected routes it to one Wild path (LocalLadder.ForkWildPath).
+            bool wildQueue = !local.IsClassic && (local.IsWild || format == LocalProfile.WildDeckFormat || rankedWild);
             if (custom != null && !Profile.CanQueue(custom.Id, wildQueue ? LocalProfile.WildDeckFormat : LocalProfile.StandardFormat, casual)) {
                 DialogManager.Get()?.ShowPopup(new AlertPopup.PopupInfo {
                     m_headerText = NativeStrings.Get("GLUE_INCOMPLETE_DECK_HEADER", "Incomplete deck"), m_text = "Acquire missing cards and complete this deck before playing.",
@@ -1628,9 +1631,6 @@ internal static partial class NativeUIProbe
                 NativeUIProjection.ValidateCustomSelection(native.ID, custom.Hero, custom.Cards.ToArray(),
                     NativeBaseHero(native), native.GetCardsWithCardID().ToArray(), NativeUIProjection.TotalOwned(Profile), custom.Format);
             lastSelectedId = native.ID;
-            // Upstream's Wild deck or Wild ranked selection, the fork's Wild deck format, or the fork's Ranked Wild format (W0.6);
-            // LocalLadder.StartSelected routes it to one Wild path (LocalLadder.ForkWildPath).
-            bool wildQueue = !local.IsClassic && (local.IsWild || format == LocalProfile.WildDeckFormat || rankedWild);
             log.LogInfo((rematch ? "NATIVE_PICKER_REMATCH " : "NATIVE_PICKER_START ") + selected + (casual ? " mode=Casual" : wildQueue ? " mode=Wild" : "")
                 + (wildQueue ? " format=Wild" : ""));
             LocalLadder.StartSelected(LocalDeckRecord.KeyFor(custom != null, native.ID, local.Id), local, custom != null,
