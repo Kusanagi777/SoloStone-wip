@@ -1880,7 +1880,7 @@ internal sealed class DungeonRunTavernTable
     {
         "recruit", "remove", "setcost", "health", "opening", "recruitAll", "discover", "buff", "removeAllFriendly", "copy",
         "removeFromSample", "reroll", "discountFromSample", "replace", "discoverOpening", "discoverBuff", "rerollTribe",
-        "removeBuffNeighbours", "removeWhereCostAtMost", "repickPower",
+        "removeBuffNeighbours", "removeWhereCostAtMost", "repickPower", "packMule",
         // Spec D9: the Wild tavern options (DungeonRunWildContent).
         "wildPack", "metaShipment", "eraSwap",
     };
@@ -1905,6 +1905,8 @@ internal sealed class DungeonRunTavernTable
         new DungeonRunEnchantment { Id = "ULDA_603e", Target = "weapon", Attack = 2, Health = 2 },
         new DungeonRunEnchantment { Id = "ULDA_605e", Target = "cost", CostDelta = -1 },
         new DungeonRunEnchantment { Id = "ULDA_606e", Target = "minion", Attack = 2, Health = 2 },
+        // ULDA_019 Pack Mule's "Unencumbered" (the retail Tombs tavern's card, a Fan-made tavern option since 2026-12-18).
+        new DungeonRunEnchantment { Id = "ULDA_019e", Target = "cost", CostDelta = -1 },
     }.ToDictionary(e => e.Id, StringComparer.Ordinal);
 
     /// <summary>The opening-hand marker enchantment (Right Hand Man): attached to a flagged card at match start, never stored in its Mods.</summary>
