@@ -99,7 +99,7 @@ A bucket offer shows **3 buckets of 3 cards**; the player adds one bucket's thre
   lists them (Demon Hunter Initiate and Path of Arthas included). Later sets (Whizbang's Workshop, Perils in Paradise, The
   Great Dark Beyond, Caverns of Time and the rest) are out. Retail cut the pool down further for buckets in November 2023 (many
   Descent of Dragons, Badlands and Galakrond cards); that list is not in any source, so SoloStone does not apply it.
-- **Deckbuilding ban list** (starting deck and buckets): the 61 cards of the research's complete list, by name, in
+- **Deckbuilding ban list** (starting deck and buckets): the 62 cards of the research's complete list, by name, in
   `duels-v1.json` `bans.deckbuilding`.
 - **Bucket and generation ban list**: the research's (truncated) list, in `bans.buckets`: kept out of buckets and out of every
   random generation in a Duels game (`RunMatchPlan.ExcludedGenerated`). The rest of retail's list is unknown.

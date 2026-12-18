@@ -107,7 +107,7 @@ internal static class DuelsCardsProof
     /// <summary>A Duels run match through the run setup: the run player (player 1) as <paramref name="hero"/> with <paramref name="power"/>
     /// and <paramref name="treasures"/>, a Yeti deck holding <paramref name="deckCards"/>; the opponent another Duels hero.</summary>
     internal static Game Start(string hero, string power, IEnumerable<string> treasures = null, IEnumerable<string> deckCards = null, int seed = 11,
-        string foeHero = "PVPDR_Hero_Turalyon", string foePower = "PVPDR_DMF_Paladinp1")
+        string foeHero = "PVPDR_Hero_Turalyon", string foePower = "PVPDR_DMF_Paladinp1", IEnumerable<string> foeTreasures = null)
     {
         var extra = (deckCards ?? Array.Empty<string>()).ToList();
         var deck = extra.Concat(Enumerable.Repeat(Yeti, Math.Max(0, 15 - extra.Count))).Select(Cards.FromId).ToList();
@@ -116,6 +116,7 @@ internal static class DuelsCardsProof
             PlayerHero = Cards.FromId(hero), PlayerHeroPowerId = power, PlayerDeck = deck, PlayerTreasures = (treasures ?? Array.Empty<string>()).ToList(),
             PlayerHeroHealth = 30, BossHero = Cards.FromId(foeHero), BossHeroPowerId = foePower, BossHealth = 30,
             BossDeck = Enumerable.Repeat(Cards.FromId(Yeti), 15).ToList(), CombinedPools = true,
+            BossTreasures = (foeTreasures ?? Array.Empty<string>()).ToList(),
         };
         var cfg = new GameConfig { RandomSeed = seed, Shuffle = false, SkipMulligan = false, History = true, Logging = false, FormatType = FormatType.FT_WILD };
         DungeonRunSetup.Configure(cfg, plan);
@@ -342,6 +343,15 @@ internal static class DuelsCardsProof
             Use(g, InHand(g.Player1, Yeti));
             var yeti = g.Player1.BoardZone.Last(m => m.Card.Id == Yeti);
             Check(yeti.HasDivineShield && yeti.IsRush, "Su Leadfoot: Divine Shield and Rush");
+        }
+        // The opponent is a run hero too: its Darius has his Cannons, its passives act for it (RunMatchPlan.BossTreasures).
+        {
+            int plain = Start("PVPDR_Hero_Brann", "PVPDR_Brann_HP1", foeHero: "PVPDR_Hero_Darius", foePower: "PVPDR_Darius_P1").Player2.HandZone.Count;
+            var g = Start("PVPDR_Hero_Brann", "PVPDR_Brann_HP1", foeHero: "PVPDR_Hero_Darius", foePower: "PVPDR_Darius_P1",
+                foeTreasures: new[] { "PVPDR_AV_Passive37", "PVPDR_SCH_Passive17" });
+            Check(Cannons.Of(g.Player2).Count == 2, "the opponent's Darius starts with two Cannons");
+            Check(g.Player2.HandZone.Count == plain + 2, "the opponent's Small Backpacks: two more opening cards (" + plain + " -> " + g.Player2.HandZone.Count + ")");
+            Check(g.Player2.AppliedEnchantments?.Any(e => e.Card.Id == "PVPDR_SCH_Passive17e") == true, "the opponent's Recycling is attached to it");
         }
         Console.WriteLine("PASS Duels scenarios");
     }
