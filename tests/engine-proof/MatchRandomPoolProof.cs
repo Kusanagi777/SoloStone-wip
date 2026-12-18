@@ -69,20 +69,22 @@ internal static class MatchRandomPoolProof
             Check(pool.All.All(c => c[(GameTag)4754] == 0), dest + ": no Old God");
             Check(!pool.All.Any(c => c[GameTag.COST_BLOOD] + c[GameTag.COST_FROST] + c[GameTag.COST_UNHOLY] >= 3), dest + ": no three-rune cards");
         }
-        // The current engine card must agree with the pinned member for everything the tasks filter on.
+        // The current engine card must agree with the pinned member for everything the tasks filter on. The member pins the
+        // 37.0 numbers; the engine and the pool filters (OfflineCardPools) read them through RetailBalance.
         var byId = manifest.Standard.ToDictionary(m => m.CardId);
+        int Retail(OfflinePoolPolicy.Member m, GameTag tag, int catalog) => SabberStoneCore.CardSets.Client.RetailBalance.Current(m.CardId, tag, catalog);
         var races = new[] { Race.BEAST, Race.DEMON, Race.DRAGON, Race.ELEMENTAL, Race.MECHANICAL, Race.MURLOC, Race.PIRATE,
             Race.TOTEM, Race.UNDEAD, Race.DRAENEI, Race.QUILBOAR, Race.NAGA, Race.ALL };
         var pool0 = Cards.RandomPool(game, PoolDestination.Hand);
         foreach (var card in pool0.All)
         {
             var m = byId[card.Id];
-            Check(card.Cost == m.Cost, $"{card.Id} Card.Cost {card.Cost} == member {m.Cost}");
+            Check(card.Cost == Retail(m, GameTag.COST, m.Cost), $"{card.Id} Card.Cost {card.Cost} == member {m.Cost} (retail {Retail(m, GameTag.COST, m.Cost)})");
             Check(card.Type.ToString() == m.Type, $"{card.Id} type");
             Check(card.Rarity.ToString() == m.Rarity, $"{card.Id} rarity");
             if (card.Type == CardType.MINION)
             {
-                Check(card.ATK == m.Attack && card.Health == m.Health, $"{card.Id} stats");
+                Check(card.ATK == Retail(m, GameTag.ATK, m.Attack) && card.Health == Retail(m, GameTag.HEALTH, m.Health), $"{card.Id} stats");
                 foreach (var race in races)
                 {
                     bool expected = race == Race.ALL ? m.Races.Contains("ALL") : m.Races.Contains("ALL") || m.Races.Contains(race.ToString());

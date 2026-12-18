@@ -156,7 +156,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Power("PVPDR_YOP_PaladinP1", "PVPDR_YOP_PaladinP1", "Modest Aspirations", "Set a minion's Attack and Health to 3.", 2,
 				AnyMinion, () => new AddEnchantmentTask("PVPDR_YOP_PaladinP1e1", EntityType.TARGET));
 			Effect("fx_PVPDR_DMF_Paladint1e", "PVPDR_DMF_Paladint1e", "To Arms!", null,
-				() => new Power { Aura = new Aura(AuraType.BOARD, "PVPDR_DMF_Paladint1e2") { Condition = new SelfCondition(p => p.Card.Id == DuelsRecruit) } });
+				() => new Power { Aura = new Aura(AuraType.BOARD, "PVPDR_DMF_Paladint1e2") { Condition = new SelfCondition(p => p.Card.IsSameCardAs(Cards.FromId(DuelsRecruit))) } });
 			Buff("fx_PVPDR_DMF_Paladint1e2", "PVPDR_DMF_Paladint1e2", "To Arms!", "+2/+2", Effects.AttackHealth_N(2));
 			Active("PVPDR_DMF_Paladint1", "Men at Arms", "For the rest of the game, your Silver Hand Recruits have +2/+2.", 5,
 				() => Def(new Power { PowerTask = new AddEnchantmentTask("PVPDR_DMF_Paladint1e", EntityType.CONTROLLER) }));

@@ -217,6 +217,16 @@ namespace SabberStoneCore.CardSets.Client
             T("WON_335", Patch37_0_2, "Destroy a minion,\nthen return it to life with full Health.",
                 "[x]Destroy a\nnon-<b>Legendary</b> minion,\nthen return it to life\nwith full Health."),        });
 
+        private static readonly Lazy<Dictionary<(string, GameTag), RetailBalanceEntry>> ByCardAndTag =
+            new Lazy<Dictionary<(string, GameTag), RetailBalanceEntry>>(() => Entries.ToDictionary(e => (e.CardId, e.Tag)));
+
+        /// <summary>The value the engine plays for a number held as the 37.0 value (<paramref name="catalog"/>), such as an
+        /// offline pool member's pinned cost, attack or health: the retail value when a row changes that card and tag from
+        /// exactly that value, otherwise <paramref name="catalog"/> unchanged (a value that is already retail stays as it is).</summary>
+        public static int Current(string cardId, GameTag tag, int catalog) =>
+            cardId != null && ByCardAndTag.Value.TryGetValue((cardId, tag), out var entry) && entry.Before == catalog && entry.After.HasValue
+                ? entry.After.Value : catalog;
+
         internal static void Apply(Dictionary<string, Card> cards)
         {
             foreach (var entry in Entries)

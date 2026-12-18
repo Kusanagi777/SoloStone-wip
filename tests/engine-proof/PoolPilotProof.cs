@@ -84,7 +84,10 @@ internal static class PoolPilotProof
             var printed = c.Card.Id == member.CardId ? Root(c).Card : Cards.FromId(c.Card.Id);
             Core2026Proof.Check(c.Card.Id == member.CardId || member.DependencyIds.Contains(c.Card.Id), "generated audited half dependency");
             Core2026Proof.Check(c.Card.Cost == printed.Cost && c.Card.ATK == printed.ATK && c.Card.Health == printed.Health
-                && Root(c).Card.Cost == member.Cost && Root(c).Card.ATK == member.Attack && Root(c).Card.Health == member.Health,
+                // The member pins the 37.0 numbers; the engine plays them through RetailBalance (37.0.2 and 37.2.2).
+                && Root(c).Card.Cost == SabberStoneCore.CardSets.Client.RetailBalance.Current(member.CardId, GameTag.COST, member.Cost)
+                && Root(c).Card.ATK == SabberStoneCore.CardSets.Client.RetailBalance.Current(member.CardId, GameTag.ATK, member.Attack)
+                && Root(c).Card.Health == SabberStoneCore.CardSets.Client.RetailBalance.Current(member.CardId, GameTag.HEALTH, member.Health),
                 "generated pinned definition stats");
             int cost = (CostRules.HasManaNumbers(c) ? CostRules.ManaNumbers(c) : c.Card.Cost)
                 - (discount ? c[SabberStoneCore.Actions.ShatterRules.AlreadyCombined] == 1 ? 4 : 2 : 0);

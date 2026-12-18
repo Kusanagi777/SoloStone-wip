@@ -15,6 +15,8 @@ using SabberStoneCore.Tasks.PlayerTasks;
 // power or treasure does not play in a real run match, or when one of the scenarios below gives the wrong result.
 internal static class DuelsCardsProof
 {
+    /// <summary>Wave 11's reprint rows (Duels treasures that are reprints of a card): they join the Reprints registry.</summary>
+    internal const int ReprintCount = 57;
     private static readonly List<string> Failures = new List<string>();
 
     private static void Check(bool condition, string message) { if (!condition) Failures.Add(message); }
@@ -101,7 +103,7 @@ internal static class DuelsCardsProof
                 id + " plays as " + original.Id);
             count++;
         }
-        Check(count == 57, count + " wave-11 reprint rows (57 expected)");
+        Check(count == ReprintCount, count + " wave-11 reprint rows (" + ReprintCount + " expected)");
         Console.WriteLine($"PASS Duels reprints: {count} share their originals' behaviour");
     }
 

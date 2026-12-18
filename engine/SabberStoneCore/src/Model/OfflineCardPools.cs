@@ -207,12 +207,15 @@ namespace SabberStoneCore.Model
                 (f.ClassMode == PoolClassMode.ControllerAndNeutral && (m.Classes.Contains(hero) || m.Classes.Contains("NEUTRAL"))) ||
                 (f.ClassMode == PoolClassMode.OtherClass && !m.Classes.Contains(hero) && !m.Classes.Contains("NEUTRAL")) ||
                 (f.ClassMode == PoolClassMode.Exact && m.Classes.Contains(ClassName(f.ExactClass.Value)));
-            bool matches = (!f.ExactAttack.HasValue || m.Attack == f.ExactAttack.Value) &&
-                (!f.AttackParity.HasValue || m.Attack % 2 == f.AttackParity.Value) &&
-                (!f.CostParity.HasValue || m.Cost % 2 == f.CostParity.Value) &&
+            // Cost and Attack as the engine plays them: the catalog pins the 37.0 numbers, RetailBalance changes some since.
+            int attack = CardSets.Client.RetailBalance.Current(m.CardId, GameTag.ATK, m.Attack);
+            int cost = CardSets.Client.RetailBalance.Current(m.CardId, GameTag.COST, m.Cost);
+            bool matches = (!f.ExactAttack.HasValue || attack == f.ExactAttack.Value) &&
+                (!f.AttackParity.HasValue || attack % 2 == f.AttackParity.Value) &&
+                (!f.CostParity.HasValue || cost % 2 == f.CostParity.Value) &&
                 (f.CardIds == null || f.CardIds.Contains(m.CardId)) &&
                 classMatch && (!f.Type.HasValue || m.Type == f.Type.Value.ToString()) &&
-                (!f.MinCost.HasValue || m.Cost >= f.MinCost.Value) && (!f.MaxCost.HasValue || m.Cost <= f.MaxCost.Value) &&
+                (!f.MinCost.HasValue || cost >= f.MinCost.Value) && (!f.MaxCost.HasValue || cost <= f.MaxCost.Value) &&
                 (!f.Race.HasValue || IsRace(m, f.Race.Value)) &&
                 (!f.MultipleMinionTypes || m.Races.Count > 1 || m.Races.Contains("ALL")) &&
                 (!f.SpellSchool.HasValue || School(m.SpellSchool) == f.SpellSchool.Value) &&
