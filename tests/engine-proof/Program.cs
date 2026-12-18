@@ -25,6 +25,7 @@ if (args.Contains("--renew-replay-selftest")) { PinnedReplayEngineProof.RenewSel
 if (args.Contains("--pinned-replays-only")) { PinnedReplayEngineProof.Run(); return; }
 if (args.Contains("--canonical-policy-only")) { CanonicalPolicyChecks.Run(); return; }
 if (args.Contains("--shadow-trial-only")) { ShadowTrialProof.Run(); return; }
+if (args.Contains("--parity-tlc-only")) { ParityTLCProof.Run(); return; }
 if (args.Contains("--card-facts-only")) { CardFactsProof.Run(); return; }
 if (args.Contains("--parity-be-only")) { ParityBEProof.Run(); return; }
 if (args.Contains("--cards-wave1-only")) { CardsWave1Proof.Run(); return; }
@@ -751,5 +752,6 @@ PinnedReplayEngineProof.Run();
 ParityJAILProof.Run();
 ParityCATAProof.Run();
 PinnedReplayEngineProof.RenewSelfTest();
+ParityTLCProof.Run();
 ClientExport.PrintSkips();
 Console.WriteLine("engine-proof: PASS");
