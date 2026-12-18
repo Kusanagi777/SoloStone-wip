@@ -111,7 +111,11 @@ internal static class NativeDuelsUI
     {
         Name = DuelsRuntime.Name, Text = DuelsRuntime.Text, Owned = DuelsRuntime.OwnedNow(), CopyGroup = DuelsRuntime.CopyGroup,
         EditorAvailable = NativeDungeonRunEditor.Available, NewSeed = DungeonRunRuntime.RandomSeed,
+        Close = CloseWord, Back = NativeStrings.Get("GLOBAL_BACK", DuelsHost.BackLabel),
+        Next = NativeStrings.Get("GLOBAL_BUTTON_NEXT", DuelsHost.NextLabel), Done = NativeStrings.Get("GLOBAL_DONE", DuelsHost.DoneLabel),
     };
+
+    private static string CloseWord => NativeStrings.Get("GLOBAL_BUTTON_CLOSE", DuelsHost.CloseLabel);
 
     private static NativeDungeonRunUI.RunPage Compose()
     {
@@ -120,7 +124,7 @@ internal static class NativeDuelsUI
         if (rules == null)
         {
             page.Lines.Add("Duels is unavailable: " + string.Join("; ", DuelsRuntime.DisabledReasons.Take(3)));
-            page.Row("duels.close", "Close", Close);
+            page.Row("duels.close", CloseWord, Close);
             return page;
         }
         DuelsPage duels;
@@ -130,7 +134,7 @@ internal static class NativeDuelsUI
             log?.LogWarning("DUELS_UI page failed: " + failure);
             view.Mode = 0; view.Deck = view.ConfirmRetire = false;
             page.Lines.Add("This page could not be shown: " + failure.Message);
-            page.Row("duels.close", "Close", Close);
+            page.Row("duels.close", CloseWord, Close);
             return page;
         }
         page.Header = duels.Header;

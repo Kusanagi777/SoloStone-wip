@@ -54,6 +54,13 @@ internal sealed class DuelsHost
     internal Func<string, string> CopyGroup;
     internal bool EditorAvailable;
     internal Func<long> NewSeed = () => 1;
+    // The button words. English here (c-duels runs without a client); NativeDuelsUI passes the client's own words through
+    // NativeStrings, with these constants as the English fallback.
+    internal const string CloseLabel = "Close";
+    internal const string BackLabel = "Back";
+    internal const string NextLabel = "Next";
+    internal const string DoneLabel = "Done";
+    internal string Close = CloseLabel, Back = BackLabel, Next = NextLabel, Done = DoneLabel;
 }
 
 internal static class DuelsScreens
@@ -99,7 +106,7 @@ internal static class DuelsScreens
                 page.Lines.Add(ModeName(mode) + ": " + RecordLine(record?.Record, host.Name));
                 page.Row("duels.mode." + mode, StatusLabel(mode, record?.Run), DuelsCommand.Mode, index: mode);
             }
-            page.Row("duels.close", "Close", DuelsCommand.Close);
+            page.Row("duels.close", host.Close, DuelsCommand.Close);
             return page;
         }
         var s = slot(view.Mode)?.Run;
@@ -108,7 +115,7 @@ internal static class DuelsScreens
         if (s == null)
         {
             page.Row("duels.new", "Start a run", DuelsCommand.NewRun);
-            page.Row("duels.back", "Back", DuelsCommand.Back);
+            page.Row("duels.back", host.Back, DuelsCommand.Back);
             return page;
         }
         if (view.ConfirmRetire)
@@ -127,8 +134,8 @@ internal static class DuelsScreens
             page.Lines.Add(string.Join(", ", s.Deck.Select(host.Name).OrderBy(n => n, StringComparer.Ordinal).Skip(at * DeckPageSize).Take(DeckPageSize)));
             if (s.Passives.Count > 0) page.Lines.Add("Passive treasures: " + string.Join(", ", s.Passives.Select(host.Name)) + ".");
             page.Row("duels.deck.prev", "Previous", DuelsCommand.Page, index: -1, enabled: at > 0);
-            page.Row("duels.deck.next", "Next", DuelsCommand.Page, index: 1, enabled: at < pages - 1);
-            page.Row("duels.back", "Back", DuelsCommand.Back);
+            page.Row("duels.deck.next", host.Next, DuelsCommand.Page, index: 1, enabled: at < pages - 1);
+            page.Row("duels.back", host.Back, DuelsCommand.Back);
             return page;
         }
         switch (s.Phase)
@@ -207,12 +214,12 @@ internal static class DuelsScreens
                 page.Lines.Add(host.Name(s.Hero) + " finished " + s.Wins + "-" + s.Losses + (twelve ? ", a 12-win run." : "."));
                 page.Lines.Add(ModeName(view.Mode) + ": " + RecordLine(slot(view.Mode)?.Record, host.Name));
                 page.Row("duels.newrun", "New run", DuelsCommand.NewRun);
-                page.Row("duels.finish", "Done", DuelsCommand.Finish);
+                page.Row("duels.finish", host.Done, DuelsCommand.Finish);
                 return page;
             }
         }
         page.Row("duels.retire", "Retire", DuelsCommand.Retire);
-        page.Row("duels.back", "Back", DuelsCommand.Back);
+        page.Row("duels.back", host.Back, DuelsCommand.Back);
         return page;
     }
 
