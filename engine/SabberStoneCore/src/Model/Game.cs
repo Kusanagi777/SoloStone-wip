@@ -174,6 +174,8 @@ namespace SabberStoneCore.Model
         }
 		/// <summary>The match's random pool policy (see <see cref="GameConfig.PoolFormat"/>).</summary>
 		public GenerationFormat PoolFormat => _gameConfig.EffectivePoolFormat;
+		/// <summary>The match's Standard rewind point id, or null (see <see cref="GameConfig.RewindPoint"/>).</summary>
+		public string RewindPoint => _gameConfig.RewindPoint;
 
 		/// <summary>
 		/// Generated cards never include Secrets in this game, whoever generates (<see cref="GameConfig.ExcludeGeneratedSecrets"/>:
