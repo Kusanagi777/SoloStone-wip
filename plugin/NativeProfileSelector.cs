@@ -54,6 +54,7 @@ internal static class NativeProfileSelector
         if (context.SnapshotId != null || context.LaneId != 0) return;
         NativeOptionsPace.Initialize(logger);
         NativeOptionsDifficulty.Initialize(logger);
+        NativeOptionsRewind.Initialize(logger);
         harmony.Patch(AccessTools.Method(typeof(BnetBar), "HandleEscapeKey") ?? throw new MissingMethodException("BnetBar", "HandleEscapeKey"),
             prefix: new HarmonyMethod(typeof(NativeProfileSelector), nameof(BeforeEscape)));
         harmony.Patch(AccessTools.Method(typeof(GameMenu), "Awake") ?? throw new MissingMethodException("GameMenu", "Awake"),

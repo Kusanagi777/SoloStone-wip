@@ -91,12 +91,13 @@ internal static class B15QuestClosureCardsProof
         foreach (var branch in new[] { g, g.CloneExact(), Game.LoadSnapshot(bytes) })
         {
             var owner = branch.Player1;
-            Play(branch, owner, "CORE_CS2_093");
+            // Six spells per component since 37.0.2 (four in 37.0).
+            for (int i = 0; i < 3; i++) Play(branch, owner, "CORE_CS2_093");
             var life = owner.HandZone.Single(c => c.Card.Id == "TLC_817t3");
             life[GameTag.ATK] = 20; life[GameTag.HEALTH] = 21; life.Cost = 0;
             Generic.AddEnchantmentBlock(branch, Cards.FromId("UNG_999t13e"), life, life);
-            var victim = Summon(owner.Opponent, "CS2_182");
-            for (int i = 0; i < 4; i++) Play(branch, owner, "CORE_EX1_302", victim);
+            var victim = Summon(owner.Opponent, "CS2_200"); // survives the six Shadow spells
+            for (int i = 0; i < 6; i++) Play(branch, owner, "CORE_EX1_302", victim);
             var combined = (Minion)owner.HandZone.Single(c => c.Card.Id == "TLC_817t5");
             Core2026Proof.Check(owner.SecretZone.ModernQuests.Count == 0 && combined.Cost == 5
                 && combined.AttackDamage == 8 && combined.Health == 8 && !combined.Poisonous,
@@ -107,7 +108,7 @@ internal static class B15QuestClosureCardsProof
         Play(full, fp, "TLC_817");
         var fq = fp.SecretZone.ModernQuests.Single(q => q.Card.Id == "TLC_817t2");
         while (!fp.HandZone.IsFull) Add(fp, "CS2_231");
-        QuestRules.Advance(fq, 4);
+        QuestRules.Advance(fq, 6);
         Core2026Proof.Check(fp.HandZone.Contains(half) && !fp.HandZone.Any(c => c.Card.Id == "TLC_817t5"), "pending half cannot merge through full hand");
         fp.SetasideZone.Add(fp.HandZone.Remove(fp.HandZone.First(c => c.Id != half.Id)));
         Core2026Proof.Check(fp.HandZone.Count == 9 && fp.HandZone.Count(c => c.Card.Id == "TLC_817t5") == 1,

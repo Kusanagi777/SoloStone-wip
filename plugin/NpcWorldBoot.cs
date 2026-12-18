@@ -58,6 +58,15 @@ internal static class NpcWorldBoot
                 limited?.Invoke("npc-world Classic catalog unavailable: " + failure.Message);
             }
         }
+        // Meta-deck AI opponents (HANDOFF 3.19): a library that cannot be read only costs the meta decks, never the world.
+        if (installed)
+        {
+            try { NpcWorldJson.Parser = EmbeddedJson.Parse; NpcWorldRuntime.InstallMeta(MetaDeckLibrary.Parse(Read(MetaDeckLibrary.ResourceName)));
+                  log?.Invoke("META_DECKS loaded=" + NpcWorldRuntime.Meta.Decks.Count); }
+            catch (Exception failure) when (!(failure is OutOfMemoryException)) {
+                limited?.Invoke("npc-world meta decks unavailable: " + failure.Message);
+            }
+        }
         if (installed && LocalDecks.WildEnabled)
         {
             try { InstallWild(); }

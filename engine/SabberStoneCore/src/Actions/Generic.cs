@@ -465,7 +465,7 @@ namespace SabberStoneCore.Actions
             Minion dormantCopy = null, bool resetHeldState = false, bool intercept = true)
 			{
                 if (p is Minion runShrine && p.Zone is BoardZone && ShrineRules.InterceptTransform(runShrine)) return p;
-                newCard = Loader.ClassicMatchCatalog.Resolve(c.Game, newCard);
+                newCard = RewindFormat.ForGame(c.Game, Loader.ClassicMatchCatalog.Resolve(c.Game, newCard));
                 if (intercept) TransformRules.Intercept(p as Minion, newCard, out newCard);
                 if (newCard == null) return p;
                 // Aya also replaces Coins made in place; resolve before publishing CHANGE_ENTITY.

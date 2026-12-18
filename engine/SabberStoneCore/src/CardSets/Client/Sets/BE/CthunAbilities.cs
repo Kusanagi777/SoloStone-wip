@@ -8,7 +8,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void ConfigureDomain(Card card)
         {
             Configure(card);
-            card.Power = new Power { Enchant = new Enchant(Effects.Attack_N(2), Effects.Health_N(3)) };
+            // 37.0.2: +2/+3 -> +2/+2.
+            card.Power = new Power { Enchant = new Enchant(Effects.Attack_N(2), Effects.Health_N(2)) };
         }
     }
 }

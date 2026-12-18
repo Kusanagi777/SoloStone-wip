@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Meta-deck generator: decodes the researched deck codes (meta-decks.json) on this tree's engine and writes
+       data/npc/meta-decks-v1.json and meta-decks-v1-report.txt. See README.md. Nothing it compiles is shipped. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>MetaDecks</AssemblyName>
+    <RootNamespace>MetaDecks</RootNamespace>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</RepoRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)\tests\shared\MiniJSON.cs" Link="MiniJSON.cs" />
+    <ProjectReference Include="$(RepoRoot)\engine\SabberStoneCore\SabberStoneCore.csproj" />
+  </ItemGroup>
+</Project>

@@ -117,6 +117,7 @@ internal static class NativeUiTree
         Name(NativeStarterDecks.OptionsButton, NativeStarterText.OptionsId);
         Name(NativeOptionsPace.OptionsButton, NativeOptionsPaceText.Id);
         Name(NativeOptionsDifficulty.OptionsButton, NativeOptionsDifficulty.Id);
+        Name(NativeOptionsRewind.OptionsButton, NativeOptionsRewind.Id);
         Name(NativeTurnTimerOption.Checkbox, NativeTurnTimerOption.Id);
         Name(HandheldUi.Checkbox, OptionsPanelText.HandheldId);
         Name(NativeFpsCounter.Checkbox, NativeFpsCounterText.Id);

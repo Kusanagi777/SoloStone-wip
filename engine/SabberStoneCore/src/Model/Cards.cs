@@ -197,6 +197,9 @@ namespace SabberStoneCore.Model
 		/// </summary>
 		public static IEnumerable<Card> All => Data.Cards.Values;
 
+		/// <summary>True when <paramref name="card"/> is the registry's own definition for its id (not a scoped or generated printing).</summary>
+		internal static bool IsRegistered(Card card) => card != null && Data.Cards.TryGetValue(card.Id, out Card registered) && ReferenceEquals(registered, card);
+
 		/// <summary>
 		/// Returns the count of all known cards.
 		/// </summary>

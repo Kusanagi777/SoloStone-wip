@@ -1812,7 +1812,8 @@ public sealed partial class LocalProfile : IDisposable
     {
         var deck = GetDraft(id);
         if (deck == null || deck.Format == ClassicFormat || deck.Format == WildFormat) return Array.Empty<string>();
-        return LocalCardCatalog.NonStandardIds((deck.Cards ?? new LocalDeckCards()).Concat((deck.Sideboards ?? new List<LocalSideboard>())
+        // Standard rewind: at a chosen past point, the cards not legal then (LocalCardCatalog.NonStandardDeckIds).
+        return LocalCardCatalog.NonStandardDeckIds((deck.Cards ?? new LocalDeckCards()).Concat((deck.Sideboards ?? new List<LocalSideboard>())
             .SelectMany(board => (IEnumerable<string>)board?.Cards ?? Array.Empty<string>())));
     }
 
@@ -1848,8 +1849,10 @@ public sealed partial class LocalProfile : IDisposable
         string queue = casual ? format : queueFormat ?? StandardFormat;
         if (queue == StandardFormat) {
             // Every non-Standard card, also in a Wild deck (upstream's WildCards lists none for a Wild deck).
-            var wild = LocalCardCatalog.NonStandardIds((deck.Cards ?? new LocalDeckCards()).Concat((deck.Sideboards ?? new List<LocalSideboard>())
+            var wild = LocalCardCatalog.NonStandardDeckIds((deck.Cards ?? new LocalDeckCards()).Concat((deck.Sideboards ?? new List<LocalSideboard>())
                 .SelectMany(board => (IEnumerable<string>)board?.Cards ?? Array.Empty<string>())));
+            if (wild.Count != 0 && StandardRewind.CurrentId != null)
+                return "The saved deck holds cards not in Standard at " + StandardRewind.CurrentLabel + " (" + string.Join(", ", wild) + "); replace them to play Standard, or set Standard Rewind to Off.";
             if (wild.Count != 0) return "The saved deck holds Wild cards (" + string.Join(", ", wild) + "); replace them to play Standard.";
             if (format != StandardFormat) return "The saved deck is a " + format + " deck; only Standard decks can be played in Standard.";
         } else if (queue != WildDeckFormat) return "Unknown queue format.";

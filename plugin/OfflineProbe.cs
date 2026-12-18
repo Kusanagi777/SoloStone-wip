@@ -348,6 +348,9 @@ public sealed class OfflineProbe : BaseUnityPlugin
         LocalNativeText.RunningLocale = () => NativeLanguageOption.Running;
         LocalUiText.LocaleProvider = LocalNativeText.ClientLocale;
         MatchOverlay.Initialize(Logger, Config);
+#if ENGINE_SOURCE
+        StandardRewindSettings.Initialize(Logger, Config);
+#endif
         NativeMatchTracker.Initialize(Logger);
         CardArt.Initialize(Logger);
         NativeStatsScreen.Initialize(harmony, Logger);

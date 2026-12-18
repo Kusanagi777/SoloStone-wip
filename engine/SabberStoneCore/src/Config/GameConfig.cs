@@ -417,6 +417,14 @@ namespace SabberStoneCore.Config
 		public GenerationFormat PoolFormat { get; set; } = GenerationFormat.Standard;
 		internal GenerationFormat EffectivePoolFormat => FormatType == FormatType.FT_CLASSIC ? GenerationFormat.Classic : PoolFormat;
 
+		/// <summary>
+		/// Standard rewind (<see cref="Model.RewindFormat"/>): the id of a rewind point, or null (default) for today's cards. With a
+		/// point, a Standard-pool game draws generated cards only from the point's legal cards, and every entity it creates
+		/// (deck, generated, transformed) gets the card's era cost, attack, health and durability. Behaviour is never rewound.
+		/// Ignored by Classic matches; Wild and Combined pools ignore it for generation. Live game state: clones and snapshots keep it.
+		/// </summary>
+		public string RewindPoint { get; set; }
+
 		// Replay hosts set this for records written before the random pool policy was recorded: they keep the
 		// frozen legacy lists, like UnversionedDarkGiftReplay does for gifts. MemberwiseClone preserves it.
 		internal bool UnversionedRandomPoolReplay { get; set; }
