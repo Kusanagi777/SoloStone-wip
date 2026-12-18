@@ -103,7 +103,7 @@
       "entries": ["dh.rogue.trickery", "dr.rogue.bag-of-tricks", "mh.tess-greymane.resourceful", "tot.reno-jackson.shuffle-and-draw", "wild.rogue.tokens"]
     },
     "AT_036": {
-      "entries": ["dh.rogue.deathrattle", "dh.rogue.legends", "mh.tess-greymane.old-bones", "tot.reno-jackson.deathrattle", "tot.reno-jackson.mighty-minions", "wild.rogue.big-minions", "wild.rogue.deathrattle.mid", "wild.rogue.legendary.big", "wild.rogue.tokens"]
+      "entries": ["dh.rogue.deathrattle", "dh.rogue.legends", "mh.tess-greymane.old-bones", "tot.reno-jackson.deathrattle", "tot.reno-jackson.mighty-minions", "wild.rogue.big-minions", "wild.rogue.deathrattle.mid", "wild.rogue.legendary.big", "wild.rogue.tokens", "wild.rogue.undead"]
     },
     "AT_037": {
       "entries": ["bundle_druid_spells", "dh.druid.choices-choices", "dh.druid.natures-wrath", "dh.druid.swarm", "dr.druid.stampede", "dr.druid.wise-decisions", "rr.druid.natures-wrath", "rr.druid.wise-decisions", "tot.elise-starseeker.big-spell-damage", "tot.elise-starseeker.choose-the-outcome", "wild.druid.choose-one.cheap", "wild.druid.nature.cheap", "wild.druid.tokens.cheap"]
@@ -118,7 +118,7 @@
       "entries": ["dh.druid.beasts-and-buffs", "mh.houndmaster-shaw.companions", "wild.druid.battlecry.mid", "wild.druid.heal"]
     },
     "AT_041": {
-      "entries": ["dr.druid.jungle-king", "mh.houndmaster-shaw.companions", "wild.druid.big-minions", "wild.druid.tokens.big"]
+      "entries": ["dr.druid.jungle-king", "mh.houndmaster-shaw.companions", "wild.druid.big-minions", "wild.druid.giants"]
     },
     "AT_042": {
       "entries": ["dh.druid.choices-choices", "dr.druid.jungle-king", "wild.druid.choose-one.cheap", "wild.druid.minion-keywords", "wild.druid.stealth"]
@@ -4852,7 +4852,7 @@
       "entries": ["dh.hunter.spells", "dr.hunter.shots", "rr.hunter.trick-shots", "wild.hunter.staples"]
     },
     "DS1_184": {
-      "entries": ["dh.hunter.spells", "dr.hunter.tracker", "mh.houndmaster-shaw.on-the-hunt", "rr.hunter.beast-training", "rr.hunter.secrets", "rr.hunter.survival-tactics", "tot.brann-bronzebeard.dire-rush", "tot.brann-bronzebeard.draw", "wild.hunter.card-draw"]
+      "entries": ["dh.hunter.spells", "dr.hunter.tracker", "mh.houndmaster-shaw.on-the-hunt", "rr.hunter.beast-training", "rr.hunter.secrets", "rr.hunter.survival-tactics", "tot.brann-bronzebeard.dire-rush", "tot.brann-bronzebeard.draw", "wild.hunter.staples"]
     },
     "DS1_185": {
       "entries": ["dr.hunter.shots", "rr.hunter.trick-shots", "wild.hunter.arcane"]
@@ -5971,7 +5971,7 @@
       "entries": ["wild.warrior.charge"]
     },
     "EX1_085": {
-      "entries": ["mh.toki-time-tinker.erratic-creatures", "wild.neutral.battlecry.cheap.y14-16"]
+      "entries": ["mh.toki-time-tinker.erratic-creatures", "wild.neutral.battlecry.mid.y14"]
     },
     "EX1_089": {
       "entries": ["wild.neutral.battlecry.cheap.y14-16"]
@@ -5980,7 +5980,7 @@
       "entries": ["dh.priest.whats-mind-is-mine", "dr.priest.domination", "tot.elise-starseeker.plaguebringer", "wild.priest.battlecry.mid"]
     },
     "EX1_093": {
-      "entries": ["dh.druid.protectors", "dh.warlock.empowering", "dr.hunter.defense", "dr.warlock.huge-hand", "mh.houndmaster-shaw.pack-mentality", "rr.hunter.survival-tactics", "rr.paladin.reinforce", "rr.warlock.taunt", "wild.neutral.battlecry.mid.y14", "wild.neutral.taunt.mid.y14-18"]
+      "entries": ["dh.druid.protectors", "dh.warlock.empowering", "dr.hunter.defense", "dr.warlock.huge-hand", "mh.houndmaster-shaw.pack-mentality", "rr.hunter.survival-tactics", "rr.paladin.reinforce", "rr.warlock.taunt", "wild.neutral.battlecry.mid.y14", "wild.neutral.draenei", "wild.neutral.taunt.mid.y14-18"]
     },
     "EX1_095": {
       "entries": ["dh.druid.natures-wrath", "dh.priest.miracles", "dh.rogue.spellslinger", "dr.mage.magical-friends", "dr.rogue.adrenaline-rush", "mh.tess-greymane.rapid-fire", "mh.tess-greymane.resourceful", "mh.toki-time-tinker.knowledge", "rr.druid.natures-wrath", "rr.mage.magical-friends", "rr.rogue.aggressive-tactics", "rr.rogue.for-the-money", "rr.rogue.tricks-of-the-trade", "rr.warlock.a-dark-hand", "tot.elise-starseeker.card-draw", "tot.reno-jackson.spell-lovers", "tot.sir-finley-mrrgglton.draw", "wild.neutral.card-draw.mid"]
@@ -6724,7 +6724,7 @@
       "entries": ["dh.hunter.tiny-trouble", "mh.houndmaster-shaw.divide-and-conquer", "rr.hunter.deathrattle", "rr.hunter.fresh-meat", "tot.brann-bronzebeard.wee-minions", "wild.hunter.beast.cheap", "wild.hunter.deathrattle.cheap"]
     },
     "FP1_012": {
-      "entries": ["dh.druid.protectors", "dh.paladin.protectors", "dh.warrior.taunt", "dr.hunter.defense", "dr.mage.defense", "dr.paladin.taunt", "dr.priest.last-rites", "dr.rogue.death-dealer", "dr.warlock.taunt", "dr.warrior.taunt", "mh.darius-crowley.vanguard", "mh.houndmaster-shaw.thick-hide", "mh.houndmaster-shaw.unwavering", "rr.hunter.survival-tactics", "rr.warlock.taunt", "tot.elise-starseeker.lets-taunt", "tot.reno-jackson.deathrattle", "wild.neutral.deathrattle.mid.y14-19", "wild.neutral.taunt.mid.y14-18", "wild.neutral.tokens.mid.y14-18"]
+      "entries": ["dh.druid.protectors", "dh.paladin.protectors", "dh.warrior.taunt", "dr.hunter.defense", "dr.mage.defense", "dr.paladin.taunt", "dr.priest.last-rites", "dr.rogue.death-dealer", "dr.warlock.taunt", "dr.warrior.taunt", "mh.darius-crowley.vanguard", "mh.houndmaster-shaw.thick-hide", "mh.houndmaster-shaw.unwavering", "rr.hunter.survival-tactics", "rr.warlock.taunt", "tot.elise-starseeker.lets-taunt", "tot.reno-jackson.deathrattle", "wild.neutral.deathrattle.mid.y14-19", "wild.neutral.taunt.mid.y14-18", "wild.neutral.tokens.mid.y14-18", "wild.neutral.undead.mid"]
     },
     "FP1_013": {
       "entries": ["dh.druid.legends", "dh.hunter.legends", "dh.priest.from-the-graves", "dh.shaman.legends", "dh.warlock.legend", "dh.warrior.legends", "dr.hunter.legendary", "dr.priest.resurrection", "dr.shaman.farseer", "dr.warrior.legendary", "mh.darius-crowley.legends", "mh.toki-time-tinker.legends", "rr.shaman.farseer", "tot.elise-starseeker.big-minions", "tot.elise-starseeker.legends", "tot.elise-starseeker.resurrection", "wild.neutral.aoe.big", "wild.neutral.big-minions.y14", "wild.neutral.undead.big"]
@@ -7819,7 +7819,7 @@
       "entries": ["rr.warrior.metalhead", "wild.warrior.battlecry.mid", "wild.warrior.mechanical"]
     },
     "GVG_056": {
-      "entries": ["dh.warrior.bombs-away", "dh.warrior.iron-and-steel", "dh.warrior.legends", "mh.darius-crowley.legends", "tot.brann-bronzebeard.legendary", "tot.brann-bronzebeard.rust-buckets", "wild.warrior.battlecry.mid", "wild.warrior.legendary.mid", "wild.warrior.mechanical"]
+      "entries": ["dh.warrior.bombs-away", "dh.warrior.iron-and-steel", "dh.warrior.legends", "mh.darius-crowley.legends", "tot.brann-bronzebeard.legendary", "tot.brann-bronzebeard.rust-buckets", "wild.warrior.battlecry.mid", "wild.warrior.deathrattle", "wild.warrior.legendary.mid", "wild.warrior.mechanical"]
     },
     "GVG_057": {
       "entries": ["tot.sir-finley-mrrgglton.noble-weaponry", "wild.paladin.heal.cheap", "wild.paladin.holy.cheap"]
@@ -7906,7 +7906,7 @@
       "entries": ["dh.warrior.bombs-away", "rr.paladin.self-sacrifice", "wild.neutral.aoe.mid", "wild.neutral.battlecry.mid.y14"]
     },
     "GVG_091": {
-      "entries": ["wild.neutral.hero-power", "wild.neutral.mechanical.mid", "wild.neutral.taunt.mid.y14-18"]
+      "entries": ["wild.neutral.mechanical.mid", "wild.neutral.taunt.mid.y14-18"]
     },
     "GVG_093": {
       "entries": ["wild.neutral.mechanical.cheap", "wild.neutral.taunt.cheap"]
@@ -12757,7 +12757,7 @@
       "entries": ["wild.warlock.battlecry.mid", "wild.warlock.dragon", "wild.warlock.rush", "wild.warlock.tokens.mid"]
     },
     "TIME_030": {
-      "entries": ["wild.warlock.shadow.mid"]
+      "entries": ["wild.warlock.big-spells", "wild.warlock.shadow.big"]
     },
     "TIME_031": {
       "entries": ["wild.warlock.card-draw"]
@@ -15874,7 +15874,7 @@
       "entries": ["dh.mage.fates-hand", "dh.mage.multi-cast", "dr.mage.chaos", "mh.toki-time-tinker.chaos", "rr.mage.chaos", "tot.reno-jackson.discover", "tot.reno-jackson.spell-searching", "wild.mage.arcane.cheap", "wild.mage.discover"]
     },
     "UNG_942": {
-      "entries": ["dh.shaman.fishy", "dr.shaman.murlocs", "rr.shaman.murlocs", "wild.shaman.legendary.cheap", "wild.shaman.quests"]
+      "entries": ["dh.shaman.fishy", "dr.shaman.murlocs", "rr.shaman.murlocs", "wild.shaman.legendary.cheap", "wild.shaman.quests", "wild.shaman.tokens.cheap"]
     },
     "UNG_946": {
       "entries": ["wild.neutral.armor", "wild.neutral.battlecry.cheap.y17-18"]
@@ -17434,7 +17434,7 @@
       "entries": ["dh.mage.trade-secrets", "wild.mage.secrets", "wild.mage.tokens.cheap"]
     }
   },
-  "catalogV1Hash": "bb6d82a90fbd5ce890764a249790770b65d90e3bf530923b6c85b74bf1a2474a",
+  "catalogV1Hash": "6f95266c5f7bc004eaf50ed82d9dc56ed4f5710cbd60f5d611e891e94332bc9c",
   "catalogVersion": 1,
   "entries": [
     {
@@ -18411,7 +18411,7 @@
       "weight": 3
     },
     {
-      "avgCost": 2.6667,
+      "avgCost": 2.6111,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -18563,7 +18563,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7,
+      "avgCost": 6.95,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -18789,7 +18789,7 @@
       "weight": 3
     },
     {
-      "avgCost": 2.8235,
+      "avgCost": 2.7647,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -19028,7 +19028,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.3,
+      "avgCost": 7.25,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -19544,7 +19544,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.85,
+      "avgCost": 6.8,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -19821,7 +19821,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.75,
+      "avgCost": 3.6875,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -20399,7 +20399,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.0952,
+      "avgCost": 6.0476,
       "classes": ["PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -20854,7 +20854,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.8,
+      "avgCost": 4.7333,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -20960,7 +20960,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.5294,
+      "avgCost": 6.4118,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -21380,7 +21380,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.2222,
+      "avgCost": 6.1667,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -21532,7 +21532,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.5,
+      "avgCost": 4.45,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -21847,7 +21847,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6,
+      "avgCost": 5.95,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -21888,7 +21888,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.55,
+      "avgCost": 7.5,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -22410,7 +22410,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.45,
+      "avgCost": 7.4,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -23189,7 +23189,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.625,
+      "avgCost": 3.5,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -23569,7 +23569,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.6667,
+      "avgCost": 6.5556,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -23826,7 +23826,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.625,
+      "avgCost": 3.5,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -23887,7 +23887,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.4545,
+      "avgCost": 6.3636,
       "classes": ["PALADIN"],
       "distinct": false,
       "draw": "pool",
@@ -25016,7 +25016,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.4615,
+      "avgCost": 4.3846,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -25464,7 +25464,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.6,
+      "avgCost": 7.5,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -25938,7 +25938,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.8571,
+      "avgCost": 3.7143,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -26626,7 +26626,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.1818,
+      "avgCost": 3.0909,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -26953,7 +26953,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.8667,
+      "avgCost": 4.8,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -27295,7 +27295,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.7857,
+      "avgCost": 3.9286,
       "classes": ["MAGE"],
       "distinct": false,
       "draw": "pool",
@@ -29686,7 +29686,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.2941,
+      "avgCost": 4.2353,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -29940,7 +29940,7 @@
       "weight": 3
     },
     {
-      "avgCost": 6.6667,
+      "avgCost": 6.5833,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -30810,7 +30810,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3,
+      "avgCost": 3.1429,
       "classes": ["DEATHKNIGHT"],
       "distinct": false,
       "draw": "pool",
@@ -32359,7 +32359,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.0256,
+      "avgCost": 7,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -32505,7 +32505,7 @@
       "weight": 3
     },
     {
-      "avgCost": 2.8333,
+      "avgCost": 2.75,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -32540,7 +32540,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.12,
+      "avgCost": 4.08,
       "classes": ["DRUID", "PRIEST"],
       "distinct": false,
       "draw": "pool",
@@ -32925,7 +32925,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.6957,
+      "avgCost": 4.6522,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -33205,7 +33205,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.7222,
+      "avgCost": 7.6667,
       "classes": ["MAGE", "ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -33770,7 +33770,7 @@
       "weight": 3
     },
     {
-      "avgCost": 3.5,
+      "avgCost": 3.4444,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -34193,7 +34193,7 @@
       "weight": 3
     },
     {
-      "avgCost": 7.8667,
+      "avgCost": 7.8,
       "classes": ["PALADIN", "SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -34596,7 +34596,7 @@
       "weight": 3
     },
     {
-      "avgCost": 4.8333,
+      "avgCost": 5,
       "classes": ["DEATHKNIGHT"],
       "distinct": false,
       "draw": "pool",
@@ -34623,7 +34623,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.3704,
+      "avgCost": 4.4074,
       "classes": ["DEATHKNIGHT"],
       "distinct": false,
       "draw": "pool",
@@ -34730,7 +34730,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.7778,
+      "avgCost": 3.8889,
       "classes": ["DEATHKNIGHT"],
       "distinct": false,
       "draw": "pool",
@@ -37479,7 +37479,7 @@
       "weight": 4
     },
     {
-      "avgCost": 4.6182,
+      "avgCost": 4.6,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -38243,7 +38243,7 @@
       "weight": 4
     },
     {
-      "avgCost": 13.3077,
+      "avgCost": 13.0741,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -38261,6 +38261,7 @@
         { "grant": false, "id": "BRM_009", "weight": 1, "wikiId": "BRM_009" },
         { "grant": false, "id": "AT_120", "weight": 1, "wikiId": "AT_120" },
         { "grant": false, "id": "AT_070", "weight": 1, "wikiId": "AT_070" },
+        { "grant": false, "id": "AT_041", "weight": 1, "wikiId": "AT_041" },
         { "grant": false, "id": "KAR_711", "weight": 1, "wikiId": "KAR_711" },
         { "grant": false, "id": "BOT_523", "weight": 1, "wikiId": "BOT_523" },
         { "grant": false, "id": "TRL_515", "weight": 1, "wikiId": "TRL_515" },
@@ -39280,7 +39281,7 @@
       "weight": 4
     },
     {
-      "avgCost": 7.8696,
+      "avgCost": 7.9091,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -39291,7 +39292,6 @@
       "legacy": false,
       "members": [
         { "grant": false, "id": "EX1_573", "weight": 1, "wikiId": "EX1_573" },
-        { "grant": false, "id": "AT_041", "weight": 1, "wikiId": "AT_041" },
         { "grant": false, "id": "UNG_086", "weight": 1, "wikiId": "UNG_086" },
         { "grant": false, "id": "ICC_085", "weight": 1, "wikiId": "ICC_085" },
         { "grant": false, "id": "ICC_832", "weight": 1, "wikiId": "ICC_832" },
@@ -39324,7 +39324,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.1892,
+      "avgCost": 2.1622,
       "classes": ["DRUID"],
       "distinct": false,
       "draw": "pool",
@@ -40093,7 +40093,7 @@
       "weight": 6
     },
     {
-      "avgCost": 2.5333,
+      "avgCost": 2.5862,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -40104,7 +40104,6 @@
       "legacy": false,
       "members": [
         { "grant": false, "id": "EX1_544", "weight": 1, "wikiId": "EX1_544" },
-        { "grant": false, "id": "DS1_184", "weight": 1, "wikiId": "DS1_184" },
         { "grant": false, "id": "CS2_237", "weight": 1, "wikiId": "CS2_237" },
         { "grant": false, "id": "GVG_017", "weight": 1, "wikiId": "GVG_017" },
         { "grant": false, "id": "BRM_013", "weight": 1, "wikiId": "BRM_013" },
@@ -41236,7 +41235,7 @@
       "weight": 6
     },
     {
-      "avgCost": 3.1111,
+      "avgCost": 3.0541,
       "classes": ["HUNTER"],
       "distinct": false,
       "draw": "pool",
@@ -41249,6 +41248,7 @@
         { "grant": false, "id": "DS1_183", "weight": 1, "wikiId": "DS1_183" },
         { "grant": false, "id": "EX1_539", "weight": 1, "wikiId": "EX1_539" },
         { "grant": false, "id": "EX1_549", "weight": 1, "wikiId": "EX1_549" },
+        { "grant": false, "id": "DS1_184", "weight": 1, "wikiId": "DS1_184" },
         { "grant": false, "id": "AT_061", "weight": 1, "wikiId": "AT_061" },
         { "grant": false, "id": "CFM_334", "weight": 1, "wikiId": "CFM_334" },
         { "grant": false, "id": "UNG_916", "weight": 1, "wikiId": "UNG_916" },
@@ -44044,7 +44044,7 @@
       "weight": 1
     },
     {
-      "avgCost": 9.8723,
+      "avgCost": 9.8936,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -44112,7 +44112,7 @@
       "weight": 1
     },
     {
-      "avgCost": 2.2833,
+      "avgCost": 2.2712,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -44136,7 +44136,6 @@
         { "grant": false, "id": "NEW1_016", "weight": 1, "wikiId": "NEW1_016" },
         { "grant": false, "id": "EX1_083", "weight": 1, "wikiId": "EX1_083" },
         { "grant": false, "id": "EX1_019", "weight": 1, "wikiId": "EX1_019" },
-        { "grant": false, "id": "EX1_085", "weight": 1, "wikiId": "EX1_085" },
         { "grant": false, "id": "EX1_590", "weight": 1, "wikiId": "EX1_590" },
         { "grant": false, "id": "EX1_082", "weight": 1, "wikiId": "EX1_082" },
         { "grant": false, "id": "EX1_059", "weight": 1, "wikiId": "EX1_059" },
@@ -44569,7 +44568,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8919,
+      "avgCost": 4.8947,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -44593,6 +44592,7 @@
         { "grant": false, "id": "EX1_116", "weight": 1, "wikiId": "EX1_116" },
         { "grant": false, "id": "DS1_055", "weight": 1, "wikiId": "DS1_055" },
         { "grant": false, "id": "EX1_593", "weight": 1, "wikiId": "EX1_593" },
+        { "grant": false, "id": "EX1_085", "weight": 1, "wikiId": "EX1_085" },
         { "grant": false, "id": "EX1_048", "weight": 1, "wikiId": "EX1_048" },
         { "grant": false, "id": "EX1_093", "weight": 1, "wikiId": "EX1_093" },
         { "grant": false, "id": "EX1_284", "weight": 1, "wikiId": "EX1_284" },
@@ -45495,7 +45495,7 @@
       "weight": 1
     },
     {
-      "avgCost": 10.0755,
+      "avgCost": 10.0943,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -46538,7 +46538,7 @@
       "weight": 1
     },
     {
-      "avgCost": 3.2692,
+      "avgCost": 3.2963,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -46548,6 +46548,7 @@
       "labelKey": "neutral draenei",
       "legacy": false,
       "members": [
+        { "grant": false, "id": "EX1_093", "weight": 1, "wikiId": "EX1_093" },
         { "grant": false, "id": "AT_094", "weight": 1, "wikiId": "AT_094" },
         { "grant": false, "id": "LOOT_375", "weight": 1, "wikiId": "LOOT_375" },
         { "grant": false, "id": "TRL_524", "weight": 1, "wikiId": "TRL_524" },
@@ -47268,7 +47269,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.0541,
+      "avgCost": 4.0556,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -47280,7 +47281,6 @@
       "members": [
         { "grant": false, "id": "NEW1_023", "weight": 1, "wikiId": "NEW1_023" },
         { "grant": false, "id": "FP1_008", "weight": 1, "wikiId": "FP1_008" },
-        { "grant": false, "id": "GVG_091", "weight": 1, "wikiId": "GVG_091" },
         { "grant": false, "id": "AT_085", "weight": 1, "wikiId": "AT_085" },
         { "grant": false, "id": "AT_120", "weight": 1, "wikiId": "AT_120" },
         { "grant": false, "id": "AT_080", "weight": 1, "wikiId": "AT_080" },
@@ -48618,7 +48618,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.8529,
+      "avgCost": 4.8235,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -49456,7 +49456,7 @@
       "weight": 1
     },
     {
-      "avgCost": 4.7407,
+      "avgCost": 4.7455,
       "classes": ["NEUTRAL"],
       "distinct": false,
       "draw": "pool",
@@ -49466,6 +49466,7 @@
       "labelKey": "neutral undead mid",
       "legacy": false,
       "members": [
+        { "grant": false, "id": "FP1_012", "weight": 1, "wikiId": "FP1_012" },
         { "grant": false, "id": "FP1_014", "weight": 1, "wikiId": "FP1_014" },
         { "grant": false, "id": "FP1_015", "weight": 1, "wikiId": "FP1_015" },
         { "grant": false, "id": "FP1_016", "weight": 1, "wikiId": "FP1_016" },
@@ -54364,7 +54365,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.6939,
+      "avgCost": 4.7143,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -54476,7 +54477,7 @@
       "weight": 6
     },
     {
-      "avgCost": 7.3846,
+      "avgCost": 7.3077,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -54842,7 +54843,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.8438,
+      "avgCost": 4.8125,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -55168,7 +55169,7 @@
       "weight": 6
     },
     {
-      "avgCost": 8.1,
+      "avgCost": 8,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -55243,7 +55244,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.8421,
+      "avgCost": 4.8684,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -55449,7 +55450,7 @@
       "weight": 6
     },
     {
-      "avgCost": 3.5714,
+      "avgCost": 3.6071,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -56038,7 +56039,7 @@
       "weight": 6
     },
     {
-      "avgCost": 5.4286,
+      "avgCost": 5.5714,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -56066,7 +56067,7 @@
       "weight": 6
     },
     {
-      "avgCost": 3.375,
+      "avgCost": 3.5152,
       "classes": ["ROGUE"],
       "distinct": false,
       "draw": "pool",
@@ -56077,6 +56078,7 @@
       "legacy": false,
       "members": [
         { "grant": false, "id": "NEW1_005", "weight": 1, "wikiId": "NEW1_005" },
+        { "grant": false, "id": "AT_036", "weight": 1, "wikiId": "AT_036" },
         { "grant": false, "id": "AT_031", "weight": 1, "wikiId": "AT_031" },
         { "grant": false, "id": "AT_030", "weight": 1, "wikiId": "AT_030" },
         { "grant": false, "id": "LOE_019", "weight": 1, "wikiId": "LOE_019" },
@@ -57179,7 +57181,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.55,
+      "avgCost": 2.5,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -57688,7 +57690,7 @@
       "weight": 4
     },
     {
-      "avgCost": 1.86,
+      "avgCost": 1.84,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -58002,7 +58004,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.8065,
+      "avgCost": 2.7742,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -58347,7 +58349,7 @@
       "weight": 4
     },
     {
-      "avgCost": 2.2424,
+      "avgCost": 2.2059,
       "classes": ["SHAMAN"],
       "distinct": false,
       "draw": "pool",
@@ -58363,6 +58365,7 @@
         { "grant": false, "id": "KAR_073", "weight": 1, "wikiId": "KAR_073" },
         { "grant": false, "id": "CFM_717", "weight": 1, "wikiId": "CFM_717" },
         { "grant": false, "id": "UNG_201", "weight": 1, "wikiId": "UNG_201" },
+        { "grant": false, "id": "UNG_942", "weight": 1, "wikiId": "UNG_942" },
         { "grant": false, "id": "LOOT_344", "weight": 1, "wikiId": "LOOT_344" },
         { "grant": false, "id": "TRL_012", "weight": 1, "wikiId": "TRL_012" },
         { "grant": false, "id": "BOT_451", "weight": 1, "wikiId": "BOT_451" },
@@ -59057,7 +59060,7 @@
       "weight": 5
     },
     {
-      "avgCost": 6.7727,
+      "avgCost": 6.7826,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -59086,6 +59089,7 @@
         { "grant": false, "id": "EDR_571", "weight": 1, "wikiId": "EDR_571" },
         { "grant": false, "id": "TLC_466", "weight": 1, "wikiId": "TLC_466" },
         { "grant": false, "id": "DINO_402", "weight": 1, "wikiId": "DINO_402" },
+        { "grant": false, "id": "TIME_030", "weight": 1, "wikiId": "TIME_030" },
         { "grant": false, "id": "JAIL_510", "weight": 1, "wikiId": "JAIL_510" },
         { "grant": false, "id": "JAIL_514", "weight": 1, "wikiId": "JAIL_514" },
         { "grant": false, "id": "CAP_407", "weight": 1, "wikiId": "CAP_407" }
@@ -60371,7 +60375,7 @@
       "weight": 5
     },
     {
-      "avgCost": 8.75,
+      "avgCost": 8.5556,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -60388,6 +60392,7 @@
         { "grant": false, "id": "TOY_529", "weight": 1, "wikiId": "TOY_529" },
         { "grant": false, "id": "TOY_883", "weight": 1, "wikiId": "TOY_883" },
         { "grant": false, "id": "GDB_126", "weight": 1, "wikiId": "GDB_126" },
+        { "grant": false, "id": "TIME_030", "weight": 1, "wikiId": "TIME_030" },
         { "grant": false, "id": "JAIL_514", "weight": 1, "wikiId": "JAIL_514" }
       ],
       "offerable": true,
@@ -60480,7 +60485,7 @@
       "weight": 5
     },
     {
-      "avgCost": 4.72,
+      "avgCost": 4.7083,
       "classes": ["WARLOCK"],
       "distinct": false,
       "draw": "pool",
@@ -60513,7 +60518,6 @@
         { "grant": false, "id": "ETC_082", "weight": 1, "wikiId": "ETC_082" },
         { "grant": false, "id": "WORK_008", "weight": 1, "wikiId": "WORK_008" },
         { "grant": false, "id": "EDR_490", "weight": 1, "wikiId": "EDR_490" },
-        { "grant": false, "id": "TIME_030", "weight": 1, "wikiId": "TIME_030" },
         { "grant": false, "id": "CATA_491", "weight": 1, "wikiId": "CATA_491" }
       ],
       "offerable": true,
@@ -60870,7 +60874,7 @@
       "weight": 5
     },
     {
-      "avgCost": 3.9583,
+      "avgCost": 3.9375,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -61577,7 +61581,7 @@
       "weight": 6
     },
     {
-      "avgCost": 4.75,
+      "avgCost": 4.7879,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -61588,6 +61592,7 @@
       "legacy": false,
       "members": [
         { "grant": false, "id": "FP1_021", "weight": 1, "wikiId": "FP1_021" },
+        { "grant": false, "id": "GVG_056", "weight": 1, "wikiId": "GVG_056" },
         { "grant": false, "id": "OG_033", "weight": 1, "wikiId": "OG_033" },
         { "grant": false, "id": "UNG_957", "weight": 1, "wikiId": "UNG_957" },
         { "grant": false, "id": "ICC_062", "weight": 1, "wikiId": "ICC_062" },
@@ -61910,7 +61915,7 @@
       "weight": 6
     },
     {
-      "avgCost": 3.25,
+      "avgCost": 3.2,
       "classes": ["WARRIOR"],
       "distinct": false,
       "draw": "pool",
@@ -63035,7 +63040,7 @@
   ],
   "ruleset": "wild",
   "schemaVersion": 1,
-  "sources": { "catalog": "bb6d82a90fbd5ce890764a249790770b65d90e3bf530923b6c85b74bf1a2474a", "wildBuckets": "a9b635e2895318446ba5978a70a0e28f44823544280a4c3a46d36c253c6ddf57" },
+  "sources": { "catalog": "6f95266c5f7bc004eaf50ed82d9dc56ed4f5710cbd60f5d611e891e94332bc9c", "wildBuckets": "a9b635e2895318446ba5978a70a0e28f44823544280a4c3a46d36c253c6ddf57" },
   "summary": {
     "catalogV1Entries": 506,
     "coverage": {
@@ -63125,13 +63130,13 @@
       "DRUID": { "entries": 53, "members": 1250 },
       "HUNTER": { "entries": 47, "members": 1102 },
       "MAGE": { "entries": 47, "members": 1119 },
-      "NEUTRAL": { "entries": 110, "members": 3551 },
+      "NEUTRAL": { "entries": 110, "members": 3552 },
       "PALADIN": { "entries": 51, "members": 1268 },
       "PRIEST": { "entries": 51, "members": 1210 },
-      "ROGUE": { "entries": 45, "members": 1033 },
-      "SHAMAN": { "entries": 60, "members": 1242 },
-      "WARLOCK": { "entries": 47, "members": 1179 },
-      "WARRIOR": { "entries": 48, "members": 1136 }
+      "ROGUE": { "entries": 45, "members": 1034 },
+      "SHAMAN": { "entries": 60, "members": 1243 },
+      "WARLOCK": { "entries": 47, "members": 1180 },
+      "WARRIOR": { "entries": 48, "members": 1137 }
     },
     "refusedByReason": { "admission:wild-deck-size": 3, "admission:wild-deckbuilding": 2, "admission:wild-hidden-choice": 7, "admission:wild-run-rule-conflict": 2, "validator:first-player": 1 },
     "refusedRows": 15,
@@ -63146,7 +63151,7 @@
     "wildDistinctCards": 5777,
     "wildEntries": 621,
     "wildEntriesOverSplit": 0,
-    "wildMemberReferences": 15377
+    "wildMemberReferences": 15382
   },
   "universeKey": "combined-v1:8dea454a6204f69e"
 }

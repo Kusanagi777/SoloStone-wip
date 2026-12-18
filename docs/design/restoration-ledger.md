@@ -11,8 +11,8 @@ One ledger for the unified Dungeon Run (gap review 2026-11-10, implementation st
 | Reference-CSV records (original adventure ids) | 2,050 |
 | Original bucket / starter / finale-deck / loadout cards and labels not in the CSV | 1,769 |
 | Of those, original cards also in SoloStone's current pool | 1,466 |
-| SoloStone-only rows (run catalog entries and current pool cards) | 1,175 |
-| **Total rows** | **4,994** |
+| SoloStone-only rows (run catalog entries and current pool cards) | 1,192 |
+| **Total rows** | **5,011** |
 
 The reference CSV has 2,050 records and every one is a row. 0 bucket labels without a CSV record (Monster Hunt's Darius and Toki labels) were added as `label:` rows. A card that has several provenances is one row whose `adventures`, `roles`, `buckets` and `decks` columns list all of them.
 
@@ -20,12 +20,12 @@ The reference CSV has 2,050 records and every one is a row. 0 bucket labels with
 
 | Classification | Rows | Original (non-SoloStone) rows | SoloStone rows |
 | --- | ---: | ---: | ---: |
-| implemented | 3,914 | 2,832 | 2,859 |
-| partial | 4 | 4 | 0 |
-| missing | 9 | 9 | 0 |
-| duplicate/support | 1,067 | 974 | 229 |
+| implemented | 3,915 | 2,832 | 2,860 |
+| partial | 21 | 8 | 14 |
+| missing | 5 | 5 | 0 |
+| duplicate/support | 1,070 | 974 | 234 |
 | intentionally adapted | 0 | 0 | 0 |
-| **Total** | 4,994 | 3,819 | 3,088 |
+| **Total** | 5,011 | 3,819 | 3,108 |
 
 A row with several adventures counts once in each column it belongs to, so the last two columns can overlap.
 
@@ -36,27 +36,27 @@ A row with several adventures counts once in each column it belongs to, so the l
 | Dungeon Run | 1,059 | 0 | 0 | 133 | 0 | 1,192 |
 | Monster Hunt | 630 | 4 | 0 | 109 | 0 | 743 |
 | Rumble Run | 989 | 0 | 0 | 163 | 0 | 1,152 |
-| The Dalaran Heist | 1,627 | 0 | 6 | 291 | 0 | 1,924 |
-| Tombs of Terror | 1,328 | 0 | 3 | 278 | 0 | 1,609 |
-| SoloStone | 2,859 | 0 | 0 | 229 | 0 | 3,088 |
+| The Dalaran Heist | 1,627 | 2 | 4 | 291 | 0 | 1,924 |
+| Tombs of Terror | 1,328 | 2 | 1 | 278 | 0 | 1,609 |
+| SoloStone | 2,860 | 14 | 0 | 234 | 0 | 3,108 |
 
 ### Classification by role
 
 | Role | implemented | partial | missing | duplicate/support | intentionally adapted | Rows |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| boss deck | 1,778 | 0 | 0 | 0 | 0 | 1,778 |
+| boss deck | 1,779 | 0 | 0 | 0 | 0 | 1,779 |
 | bucket member | 1,713 | 0 | 0 | 0 | 0 | 1,713 |
 | starter | 833 | 0 | 0 | 0 | 0 | 833 |
 | bucket label | 0 | 0 | 0 | 440 | 0 | 440 |
-| enchantment | 0 | 0 | 0 | 396 | 0 | 396 |
-| boss power | 279 | 0 | 2 | 85 | 0 | 366 |
+| enchantment | 0 | 0 | 0 | 399 | 0 | 399 |
+| boss power | 279 | 2 | 0 | 85 | 0 | 366 |
 | boss hero | 257 | 0 | 2 | 32 | 0 | 291 |
 | boss | 275 | 0 | 0 | 0 | 0 | 275 |
 | finale deck | 234 | 0 | 0 | 0 | 0 | 234 |
-| treasure | 197 | 0 | 0 | 20 | 0 | 217 |
+| treasure | 197 | 1 | 0 | 20 | 0 | 218 |
 | bundle member | 156 | 0 | 0 | 0 | 0 | 156 |
+| passive treasure | 76 | 8 | 0 | 0 | 0 | 84 |
 | hero power | 76 | 1 | 0 | 0 | 0 | 77 |
-| passive treasure | 76 | 0 | 1 | 0 | 0 | 77 |
 | boss card | 60 | 3 | 1 | 0 | 0 | 64 |
 | teammate | 54 | 0 | 0 | 0 | 0 | 54 |
 | bundle | 52 | 0 | 0 | 0 | 0 | 52 |
@@ -68,7 +68,7 @@ A row with several adventures counts once in each column it belongs to, so the l
 | card | 31 | 0 | 1 | 0 | 0 | 32 |
 | shrine form | 0 | 0 | 0 | 28 | 0 | 28 |
 | signature treasure | 28 | 0 | 0 | 0 | 0 | 28 |
-| tavern | 23 | 0 | 1 | 0 | 0 | 24 |
+| tavern | 23 | 1 | 0 | 0 | 0 | 24 |
 | support | 0 | 0 | 0 | 23 | 0 | 23 |
 | final boss | 20 | 0 | 0 | 0 | 0 | 20 |
 | portrait | 0 | 0 | 0 | 18 | 0 | 18 |
@@ -99,8 +99,8 @@ A row is counted under every role it has (a card can be a bucket member and a st
 | Monster Hunt | boss power | 47 |  |  |  |  | 47 |
 | Monster Hunt | boss hero | 47 |  |  | 4 |  | 51 |
 | Monster Hunt | treasure | 55 |  |  |  |  | 55 |
-| Monster Hunt | hero power | 3 | 1 |  |  |  | 4 |
 | Monster Hunt | passive treasure | 14 |  |  |  |  | 14 |
+| Monster Hunt | hero power | 3 | 1 |  |  |  | 4 |
 | Monster Hunt | boss card | 22 | 3 |  |  |  | 25 |
 | Monster Hunt | hero | 4 |  |  |  |  | 4 |
 | Monster Hunt | token |  |  |  | 10 |  | 10 |
@@ -127,11 +127,11 @@ A row is counted under every role it has (a card can be a bucket member and a st
 | The Dalaran Heist | starter | 262 |  |  |  |  | 262 |
 | The Dalaran Heist | bucket label |  |  |  | 108 |  | 108 |
 | The Dalaran Heist | enchantment |  |  |  | 115 |  | 115 |
-| The Dalaran Heist | boss power | 75 |  | 1 | 47 |  | 123 |
+| The Dalaran Heist | boss power | 75 | 1 |  | 47 |  | 123 |
 | The Dalaran Heist | boss hero | 75 |  | 1 | 2 |  | 78 |
 | The Dalaran Heist | treasure | 32 |  |  |  |  | 32 |
+| The Dalaran Heist | passive treasure | 15 | 1 |  |  |  | 16 |
 | The Dalaran Heist | hero power | 27 |  |  |  |  | 27 |
-| The Dalaran Heist | passive treasure | 15 |  | 1 |  |  | 16 |
 | The Dalaran Heist | boss card | 19 |  | 1 |  |  | 20 |
 | The Dalaran Heist | hero | 9 |  |  |  |  | 9 |
 | The Dalaran Heist | token |  |  |  | 15 |  | 15 |
@@ -145,33 +145,33 @@ A row is counted under every role it has (a card can be a bucket member and a st
 | Tombs of Terror | starter | 124 |  |  |  |  | 124 |
 | Tombs of Terror | bucket label |  |  |  | 88 |  | 88 |
 | Tombs of Terror | enchantment |  |  |  | 120 |  | 120 |
-| Tombs of Terror | boss power | 88 |  | 1 | 38 |  | 127 |
+| Tombs of Terror | boss power | 88 | 1 |  | 38 |  | 127 |
 | Tombs of Terror | boss hero | 77 |  | 1 | 10 |  | 88 |
 | Tombs of Terror | finale deck | 234 |  |  |  |  | 234 |
 | Tombs of Terror | treasure | 35 |  |  |  |  | 35 |
-| Tombs of Terror | hero power | 13 |  |  |  |  | 13 |
 | Tombs of Terror | passive treasure | 17 |  |  |  |  | 17 |
+| Tombs of Terror | hero power | 13 |  |  |  |  | 13 |
 | Tombs of Terror | boss card | 3 |  |  |  |  | 3 |
 | Tombs of Terror | hero | 4 |  |  |  |  | 4 |
 | Tombs of Terror | token |  |  |  | 5 |  | 5 |
 | Tombs of Terror | anomaly | 17 |  |  |  |  | 17 |
 | Tombs of Terror | card | 12 |  |  |  |  | 12 |
 | Tombs of Terror | signature treasure | 28 |  |  |  |  | 28 |
-| Tombs of Terror | tavern | 9 |  | 1 |  |  | 10 |
+| Tombs of Terror | tavern | 9 | 1 |  |  |  | 10 |
 | Tombs of Terror | support |  |  |  | 17 |  | 17 |
 | Tombs of Terror | final boss | 5 |  |  |  |  | 5 |
 | Tombs of Terror | portrait |  |  |  | 10 |  | 10 |
 | Tombs of Terror | twist | 4 |  |  |  |  | 4 |
-| SoloStone | boss deck | 1,778 |  |  |  |  | 1,778 |
+| SoloStone | boss deck | 1,779 |  |  |  |  | 1,779 |
 | SoloStone | starter | 815 |  |  |  |  | 815 |
-| SoloStone | enchantment |  |  |  | 166 |  | 166 |
+| SoloStone | enchantment |  |  |  | 171 |  | 171 |
 | SoloStone | boss power | 20 |  |  |  |  | 20 |
 | SoloStone | boss hero |  |  |  | 18 |  | 18 |
 | SoloStone | boss | 275 |  |  |  |  | 275 |
-| SoloStone | treasure | 197 |  |  | 20 |  | 217 |
+| SoloStone | treasure | 197 | 1 |  | 20 |  | 218 |
 | SoloStone | bundle member | 156 |  |  |  |  | 156 |
+| SoloStone | passive treasure | 75 | 8 |  |  |  | 83 |
 | SoloStone | hero power | 67 |  |  |  |  | 67 |
-| SoloStone | passive treasure | 75 |  |  |  |  | 75 |
 | SoloStone | bundle | 52 |  |  |  |  | 52 |
 | SoloStone | hero |  |  |  | 11 |  | 11 |
 | SoloStone | class | 37 |  |  |  |  | 37 |
@@ -186,8 +186,9 @@ Empty cells are zero. A row is counted under each adventure-role pair it carries
 
 | gaps | partial rows | of which original (non-SoloStone) |
 | --- | ---: | ---: |
-| reach,ai,validation | 2 | 2 |
-| reach | 2 | 2 |
+| reach | 14 | 4 |
+| reach,ai,validation | 6 | 4 |
+| reach,ai | 1 | 0 |
 
 0 partial rows are collectible cards that only need a place in the draft catalog (engine, AI and admission already pass).
 
@@ -198,13 +199,14 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | Gap | Rows blocked | Only blocker | Collectible rows | What it needs |
 | --- | ---: | ---: | ---: | --- |
 | `ai:unused-card` | 2 | 0 | 0 | Admission family `unused-card`, rejected for good (no phase owns a lift): a client card The Dalaran Heist never used: Phase Spider (DALA_BOSS_61t; the wiki: "an unused card intended for use during Sael'orn encounter", in neither of her decks) and Cheerful Spirit (DALA_501; the wiki: "an unused mage minion"). No encounter, deck, treasure or reward of the adventure can put one into a game (admitted: none; none: unused in the adventure (no encounter, deck, treasure or reward of The Dalaran Heist names it); DALA_BOSS_61t, DALA_501). |
-| `ai:boss-rejected-data` | 1 | 0 | 0 | Admission family `boss-rejected-data`, rejected for good (no phase owns a lift): Commander Bolan's A Quest!, "Give your opponent a Quest!": the five quests it hands out (DALA_BOSS_75e1-75e5) have no text, requirement or reward in the client data and the wiki gives none, nor the minions he summons instead of a deck; the encounter is rejected (reference/encounters/F18.json "rejected") (admitted: none; none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win; DALA_BOSS_75p). |
+| `ai:wild-global-rule` | 2 | 2 | 0 | Admission family `wild-global-rule`, rejected for good (no phase owns a lift): a Wild-ruleset twist both players play under for the whole match, public and resolved by the engine for both sides: Format Chaos (TB_PickYourFate_5) adds a random scripted Legendary of the player's class or Neutral from the match's generation pool (run exclusions honoured) to that player's hand at the start of each of that player's turns, and Pack Rain (TB_PickYourFate_6) gives each player three random scripted cards of their class or Neutral at the real pack rarity odds after both mulligans; every pick uses the game RNG and no hidden zone of the other side is read or written (c-wild-content T checks) (admitted: ; none: a global rule card; never a deck card, a boss card or a generation result; TB_PickYourFate_5, TB_PickYourFate_6). |
+| `ai:boss-rejected-data` | 1 | 0 | 0 | Admission family `boss-rejected-data`, rejected for good (no phase owns a lift): Commander Bolan's A Quest!, "Give your opponent a Quest!": the five quests it hands out (DALA_BOSS_75e1-75e5) have no text, requirement or reward in the client data and the wiki gives none, nor the minions he summons instead of a deck; the combined mode rejects the encounter (reference/encounters/F18.json "rejected"). The retail Dalaran Heist scripts A Quest! and the quests for its own Bolan fight by the owner's 2026-12-06 reading (June-2019 working design) (admitted: none; none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win (the combined mode; the retail Dalaran Heist scripts them for its own Bolan fight by the owner's 2026-12-06 reading); DALA_BOSS_75p). |
 | `ai:boss-tombs-c-rejected` | 1 | 0 | 0 | Admission family `boss-tombs-c-rejected`: Jythiros of Questions' Riddle of the Sphinx, "Guess which card the Boss will play to banish it": the run player guesses on the boss's turn among the boss's hand and its draw, and a right guess counters the boss's card of any type. The engine's decision loop, NativeMatch and the harnesses answer only the current player's decisions, and the engine counters spells only; the encounter is left out (reference/encounters/F21.json "rejected") (admitted: none; lifted by client (a Windows lane, not step 9: step 9 adds no decision of the non-current player): a decision of the non-current player in the engine's decision loop, NativeMatch (the client prompt) and the harnesses, and a Counter for minion, weapon, hero and location plays in PlayCard; ULDA_BOSS_58p). |
 | `ai:global-rule-rejected` | 1 | 0 | 0 | Admission family `global-rule-rejected`: Glittering ("After a player plays a card that costs (8) or more, that player adds a Treasure to their hand"): the wiki states the pool is the Dalaran Heist treasures, which are run rewards the table admits for the run player's run deck only (no boss and no generation pool may hold one: RunTreasureLift), and several of them write run state (DALA_718, DALA_719, DALA_721). A rule for both players needs each treasure admitted for a boss and as a generation result; until then the rule is rejected in schedule-v1.json and not scripted (admitted: none; lifted by a boss-side treasure model (not planned; step 9 rechecked it and shares treasures player-side only): the Dalaran Heist active treasures admitted for a boss and as a generation result, each one's run-state writes (DALA_718, DALA_719, DALA_721) given a boss meaning; DALA_857). |
 | `ai:nemesis-rejected-restart` | 1 | 0 | 0 | Admission family `nemesis-rejected-restart`: Infinite Toki's Alternate Timeline, "Start a new game, but your opponent's Health stays the same": a game restart inside a fight, scripted in step 9 as a run-owned restart (the floor restaged under a new match seed, the run player's damage carried); left out of her deck until the step-9 gate shows the boss AI plays it soundly (data/dungeon-run/reference/encounters/F23.json "rejected") (admitted: none; lifted by step 9 stage-3 gate (real games): Alternate Timeline is scripted as a run-owned game restart (Actions.EncounterRules.RestartGame; DungeonRun.Outcomes.cs restages the floor under a new match seed with the run player's damage carried); it is admitted and re-added to Infinite Toki's deck (make_f23.py) once 40 fair games show 0 faults, at most 1 restart per floor and cumulative turns of at most twice the fight's turn cap, and is otherwise rejected for good (the AI cannot value a game restart); GILA_BOSS_48t). |
-| `ai:treasure-data-gap` | 1 | 0 | 0 | Admission family `treasure-data-gap`, rejected for good (no phase owns a lift): rejected (data-gap: hidden random effects (DALA_740ts-ts5, DALA_740e2, DALA_740e3) whose triggers and chances the client data does not state; a no-op passive would waste a draft and misstate the card) (c-treasures-F8 T19) (admitted: none; none: a data gap no phase owns; the client data does not state the hidden effects' triggers or chances; DALA_740). |
 | `ai:turn-rewind` | 1 | 0 | 0 | Admission family `turn-rewind`, rejected for good (no phase owns a lift): restarts the turn, which rebuilds the controllers mid-game; bot state and plan cache must restart (admitted: none; none: a final rejection (step 9, a SoloStone adaptation): restarting a turn needs a rewind or a full re-sync of the client's history stream and a rebuilt bot state, and NativeMatch has no client history re-sync; Toki keeps the Mage basic power (CS2_034) as a stand-in (a later Windows lane may reopen it with Game.CloneExact and a NativeMatch re-sync); GILA_900p). |
-| `engine:unscripted` | 7 | 0 | 0 | No engine script for the card id (CardDefs has no implemented entry). |
+| `ai:unclassified` | 1 | 1 | 0 | A Secret or deck-dependent card with no admission rule: add a rule to `plugin/DungeonRun/DungeonRunAdmission.cs`. |
+| `engine:unscripted` | 3 | 0 | 0 | No engine script for the card id (CardDefs has no implemented entry). |
 | `validation:encounter-rejected` | 3 | 0 | 0 | Current DungeonRunValidator admission rule `encounter-rejected` rejects the card. |
 | `validation:rule-rejected` | 1 | 0 | 0 | Current DungeonRunValidator admission rule `rule-rejected` rejects the card. |
 | `run:encounter-roster` | 6 | 0 | 0 | Original encounters: boss heroes, powers, special cards and setups in the encounter pool. |
@@ -213,19 +215,18 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | `run:global-rules` | 1 | 0 | 0 | Anomalies and chapter twists as validated global rules on the match plan. |
 | `run:hunt-reward` | 1 | 1 | 0 | A Monster Hunt boss's own hunt reward (the treasure the adventure gave for beating that boss): SoloStone's rewards are the run's treasure drafts, so a per-boss reward belongs to the reward economy (phase 9). Step 9 (D9) grants it on a schedule of stamp 4 (the encounter row's v4 "reward"); the card's boss-card role stays unreached, because no original boss deck held it. |
 | `run:tavern` | 1 | 0 | 0 | Bob's tavern services between fights (deck edits, recruits). |
-| `run:treasure-content` | 1 | 0 | 0 | Original passive and active treasures as run content entries (DungeonRunContent + run-v1.json). |
 | `data:original-boss-decks-absent` | 2 | 0 | 0 | Original boss decks are server-side: the client database has none, so an encounter needs a reconstructed deck. |
 | `data:bombastic-decks-absent` | 1 | 0 | 0 | House Special replaces the run deck with one of Bob's Bombastic Decks, which were server-side: no client table or other source lists them, so the option is rejected for good (step 9: tavern-v1.json deferred): authoring a Bombastic deck for each of the 15 class sets would be new content with no source, not a one-line effect like VIP Membership's. |
 | `data:unused-in-adventure` | 1 | 1 | 0 | The client data holds the card but the adventure never used it (the wiki marks it unused): scripted and admitted for completeness, listed by no encounter, deck or reward. |
 
-13 rows carry at least one gap.
+15 rows carry at least one gap.
 
 ### AI support
 
 | ai_support | Rows |
 | --- | ---: |
-| ok | 2,997 |
-| not applicable | 1,067 |
+| ok | 3,005 |
+| not applicable | 1,070 |
 | ok:run-treasure | 110 |
 | ok:secret-card | 42 |
 | ok:teammate | 41 |
@@ -306,7 +307,9 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | ok:run-treasure-run-state | 3 |
 | ok:secret-generated | 3 |
 | ok:start-of-game | 3 |
+| ok:wild-run-content (player only; boss after none: a Wild-ruleset run's own treasure, effect or tavern display shell; no boss deck or generation pool offers it) | 3 |
 | blocked:unused-card (none: unused in the adventure (no encounter, deck, treasure or reward of The Dalaran Heist names it)) | 2 |
+| blocked:wild-global-rule (none: a global rule card; never a deck card, a boss card or a generation result) | 2 |
 | ok:boss-control | 2 |
 | ok:boss-hidden-shuffle | 2 |
 | ok:boss-hunt-minion | 2 |
@@ -340,12 +343,12 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | ok:run-treasure-paid-cost | 2 |
 | ok:run-treasure-rule | 2 |
 | ok:run-treasure-run-log | 2 |
-| blocked:boss-rejected-data (none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win) | 1 |
+| blocked:boss-rejected-data (none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win (the combined mode; the retail Dalaran Heist scripts them for its own Bolan fight by the owner's 2026-12-06 reading)) | 1 |
 | blocked:boss-tombs-c-rejected (client (a Windows lane, not step 9: step 9 adds no decision of the non-current player): a decision of the non-current player in the engine's decision loop, NativeMatch (the client prompt) and the harnesses, and a Counter for minion, weapon, hero and location plays in PlayCard) | 1 |
 | blocked:global-rule-rejected (a boss-side treasure model (not planned; step 9 rechecked it and shares treasures player-side only): the Dalaran Heist active treasures admitted for a boss and as a generation result, each one's run-state writes (DALA_718, DALA_719, DALA_721) given a boss meaning) | 1 |
 | blocked:nemesis-rejected-restart (step 9 stage-3 gate (real games): Alternate Timeline is scripted as a run-owned game restart (Actions.EncounterRules.RestartGame; DungeonRun.Outcomes.cs restages the floor under a new match seed with the run player's damage carried); it is admitted and re-added to Infinite Toki's deck (make_f23.py) once 40 fair games show 0 faults, at most 1 restart per floor and cumulative turns of at most twice the fight's turn cap, and is otherwise rejected for good (the AI cannot value a game restart)) | 1 |
-| blocked:treasure-data-gap (none: a data gap no phase owns; the client data does not state the hidden effects' triggers or chances) | 1 |
 | blocked:turn-rewind (none: a final rejection (step 9, a SoloStone adaptation): restarting a turn needs a rewind or a full re-sync of the client's history stream and a rebuilt bot state, and NativeMatch has no client history re-sync; Toki keeps the Mage basic power (CS2_034) as a stand-in (a later Windows lane may reopen it with Game.CloneExact and a NativeMatch re-sync)) | 1 |
+| blocked:unclassified (add a rule to DungeonRunAdmission) | 1 |
 | ok:boss-both-draw | 1 |
 | ok:boss-control-all | 1 |
 | ok:boss-craft | 1 |
@@ -403,13 +406,14 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | ok:run-treasure-random-cost | 1 |
 | ok:run-treasure-run-flag | 1 |
 | ok:run-treasure-side-shuffle | 1 |
+| ok:run-treasure-wisdomball | 1 |
 | ok:secret-destroy | 1 |
 | ok:secret-named | 1 |
 | ok:spell-recast | 1 |
 | ok:text-only | 1 |
 | ok:tombs-b-collectible | 1 |
+| ok:wild-run-content | 1 |
 | ok:wrong-target | 1 |
-| unknown:unscripted | 1 |
 
 ### Admission families
 
@@ -494,7 +498,7 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | `run-treasure-start-of-game` | player | treasure: only the player can hold it; a Start of Game effect declared through StartOfGameRules on its player enchantment, resolved after both mulligans before the first decision: a random scripted weapon equipped with +1/+1, ten Scrolls of Wonder shuffled (a public shuffle; each casts a random spell when drawn), three Boom Bots, two Cursed! given to the boss (public cards it plays like any other) (c-treasures-F8 T9, T11, T13, T15, T21) | none: a run treasure; no boss deck or generation pool offers it |  | 4 of 4 |
 | `run-treasure-random-cost` | player | treasure: only the player can hold it; at its owner's turn end each card of the owner's hand gets a random Cost (0 to 10, game RNG); the boss never knew those hidden cards' Costs, so its beliefs lose nothing (c-treasures-F8 T12) | none: a run treasure; no boss deck or generation pool offers it |  | 1 of 1 |
 | `run-treasure-power-swap` | player | treasure: only the player can hold it; before the mulligan the run hero's power becomes a random scripted Death Knight power (DungeonRunContent.PrincesRingPowers, each checked as a run player power), a public hero power (c-treasures-F8 T10) | none: a run treasure; no boss deck or generation pool offers it |  | 1 of 1 |
-| `treasure-data-gap` | none | rejected (data-gap: hidden random effects (DALA_740ts-ts5, DALA_740e2, DALA_740e3) whose triggers and chances the client data does not state; a no-op passive would waste a draft and misstate the card) (c-treasures-F8 T19) | none: a data gap no phase owns; the client data does not state the hidden effects' triggers or chances |  | 1 of 1 |
+| `run-treasure-wisdomball` | player | treasure: only the player can hold it; a SoloStone rule (owner 2026-12-06, not retail): the wiki's 21 trigger -> effect pairs, each event rolling 2% x the run round on the game RNG, at most one effect a turn; its board effects are public, and its hand and deck effects touch only the owner's hidden cards, whose identities and Costs the boss never knew, so its beliefs lose nothing (engine-proof heist-wisdomball) | none: a run treasure; no boss deck or generation pool offers it |  | 1 of 1 |
 | `run-treasure` | player | treasure: only the player can hold it; a public player aura or trigger the engine resolves (Reborn for a played Deathrattle minion, a minion recruited from the owner's own deck after a spell, a copy of a played Legendary minion, Poisonous for the owner's minions costing (2) or less, -1 Attack for the boss's minions, +1 Health and Taunt for the owner's minions, a random friendly minion transformed into one costing (1) more at the owner's turn end, a drawn spell at (0) for the turn), so the boss's legal moves and search see the result (c-treasures-F13 T4, T5, T7, T9, T10, T14, T17, T18) | none: a run treasure; no boss deck or generation pool offers it |  | 8 of 8 |
 | `run-treasure-paid-cost` | player | treasure: only the player can hold it; a trigger after the owner plays a card, read from the Cost the card was paid at (the engine's TAG_LAST_KNOWN_COST_IN_HAND): an even Cost refreshes the hero power at (0) for the turn, an odd Cost makes the owner's hand cost (1) less; both are public results the boss's legal moves and search see (c-treasures-F13 T8, T12) | none: a run treasure; no boss deck or generation pool offers it |  | 2 of 2 |
 | `run-treasure-match-start` | player | treasure: only the player can hold it; a change before the mulligan: every minion of the owner's deck and hand gets Attack equal to its Health (the owner's own hidden cards; the boss never knew them, so its beliefs lose nothing), or the owner starts with Spell Damage +10 that falls by 1 at each of its turn ends (a public player tag) (c-treasures-F13 T6, T15) | none: a run treasure; no boss deck or generation pool offers it |  | 2 of 2 |
@@ -629,7 +633,7 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | `boss-hidden-shuffle` | boss | Marei Loom's Next..., "Swap the left-most card in each player's hand with one in their deck" (0): for each player with a card in hand and in deck, a random deck card (the game RNG) takes the left-most hand slot and that hand card is shuffled into the deck (EncounterRules.SwapLeftmostWithDeck). Each side sees only its own new card; what the opponent believed about either player's hand and deck is reset (RunHelpers.BeliefReset), so the boss's fair view keeps the run player's hand masked and never learns the card that came to it. The wiki marks it Auto-cast (the card carries AI_MUST_PLAY; its worth lies in hidden decks the boss's AI cannot evaluate): it is cast by rule at the start of the boss's turn, after the draw, never an option of the boss's AI (family 09's rule-cast powers), while a player has a card in hand and in deck, by zone counts only (c-enc-18 section F; the enc18 bosspilot mode) | none: a boss hero power |  | 1 of 1 |
 | `boss-card` | player, boss | Kirin Tor Elemental, "Your spells cast an additional time." (DALA_504, Archmage Khadgar's Summon Elemental): after its controller casts a spell a copy is cast again on the same target (RecastRules.Recast, Pirate's Mark's rule; a copy never casts again, a Secret or a Quest is not cast twice). Public board resolution, the same in either player's hands (c-enc-18 section Q; the enc18-finale bosspilot mode) | none: boss decks only; no player role offers it |  | 1 of 1 |
 | `global-rule-run` |  | Twist - The Finale, "This run has four additional powerful bosses" (DALA_830): a twist the run layer carries (schedule-v1.json effect "run": no match script, never in a match plan's rule list). It is the rule of the schedule's finale block (acts-v3h: four fixed fights, Norroa, Vargoth, Kalec and Khadgar, after act III's major), rolled at NewRun with chance 100 for the finale act and shown as that act's rule (c-enc-18 section R; the enc18-finale bosspilot mode on the fixture schedule) | none: a global rule card; never a deck card, a boss card or a generation result |  | 1 of 1 |
-| `boss-rejected-data` | none | Commander Bolan's A Quest!, "Give your opponent a Quest!": the five quests it hands out (DALA_BOSS_75e1-75e5) have no text, requirement or reward in the client data and the wiki gives none, nor the minions he summons instead of a deck; the encounter is rejected (reference/encounters/F18.json "rejected") | none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win |  | 1 of 1 |
+| `boss-rejected-data` | none | Commander Bolan's A Quest!, "Give your opponent a Quest!": the five quests it hands out (DALA_BOSS_75e1-75e5) have no text, requirement or reward in the client data and the wiki gives none, nor the minions he summons instead of a deck; the combined mode rejects the encounter (reference/encounters/F18.json "rejected"). The retail Dalaran Heist scripts A Quest! and the quests for its own Bolan fight by the owner's 2026-12-06 reading (June-2019 working design) | none: a data gap no phase owns; it needs a source for Commander Bolan's five quests (their requirements) and his summon list; then a script of the quests as run-player enchantments that end the fight with a no-loss win (the combined mode; the retail Dalaran Heist scripts them for its own Bolan fight by the owner's 2026-12-06 reading) |  | 1 of 1 |
 | `unused-card` | none | a client card The Dalaran Heist never used: Phase Spider (DALA_BOSS_61t; the wiki: "an unused card intended for use during Sael'orn encounter", in neither of her decks) and Cheerful Spirit (DALA_501; the wiki: "an unused mage minion"). No encounter, deck, treasure or reward of the adventure can put one into a game | none: unused in the adventure (no encounter, deck, treasure or reward of The Dalaran Heist names it) |  | 2 of 2 |
 | `boss-tombs-board-power` | boss | a clickable Tombs of Terror boss hero power whose whole effect is public board and hero state the engine resolves: Boom Bullets summons a Goblin Bomb and gives every other Goblin Bomb +1 Attack (ULDA_BOSS_01p), Venomous Stinger marks a minion that is destroyed when it next takes damage (ULDA_BOSS_05p; a run shrine goes dormant as from any destroy), Druid of the Rat gives the boss's minions +1/+1 (ULDA_BOSS_07p), Armor Repairs gives the boss 4 Armor below 10 Armor, else 2 (ULDA_BOSS_09p), Snakeshot summons a Poisonous 1/1 Snake (ULDA_BOSS_13p), Puffertrooper gives the boss's Murlocs Rush (ULDA_BOSS_15p), Spreading the Curse summons a Leper Gnome with Rush (ULDA_BOSS_17p) and Plagued Horde gives a minion "Deathrattle: Deal 2 damage to the enemy hero" (ULDA_BOSS_18p). Each is legal exactly as retail's play requirements have it (HearthstoneJSON 36393: Boom Bullets with no slot requirement, buffing the other Bombs on a full board too; Venomous Stinger on a stung minion too), also where it would do nothing; the boss's AI does not press or aim it then (DungeonRunEncounters.BossWouldUse), by a condition that reads only the public boards; no hidden zone is read (c-enc-19 sections A, E, G, I, M, O, Q, R; the enc19 bosspilot modes) | none: a boss hero power |  | 8 of 8 |
 | `boss-tombs-graveyard-power` | boss | a clickable Tombs of Terror boss hero power that summons for the boss a new copy of a minion that died this game, read from the graveyards, which are public zones: Mummy Ritual a random dead minion of the boss's with Reborn on its card, at 1 Health (ULDA_BOSS_02p), Belch a random dead minion of either player (ULDA_BOSS_04p). A dead run shrine is a corpse and never comes back (ShrineRules.IsCorpse). Mummy Ritual is offered only while such a minion exists and the board has room (its gate kept: it equals retail's requirements but for the shrine corpse, which the data does not settle); Belch is legal as retail has it (36393: a minion of either player died this game, no slot requirement), and the boss's AI presses it only while its board has room and a corpse it can raise exists, both public facts (c-enc-19 sections B, D; the enc19 bosspilot modes) | none: a boss hero power |  | 2 of 2 |
@@ -671,6 +675,8 @@ Each non-implemented, non-support row lists in `blocked_by` every gap that stand
 | `boss-plague-own-deck` | boss | Vesh's Mur-nado (ULDA_BOSS_39p3, "Shuffle all minions into your deck. After a Murloc dies, reduce this Cost by (1)"): every public board minion of both sides moves into the boss's own deck (MoveToDeck: a public shuffle, so the boss knows each card it gained and the run player sees them go; a run shrine goes dormant instead), and the Murlocs that died while the power was active are counted on the power (one private tag, EncounterRules.PlagueCount, that clones and the fair view carry) and lower its Cost at every aura update (c-enc-24 V checks; the plague24 bosspilot mode) | none: a boss hero power |  | 1 of 1 |
 | `boss-plague-card` | player, boss | a Plague Lord or Tekahn boss card or token whose effect is public board and hero resolution, the same in either player's hands: Untimely Demise deals 3 damage to every enemy (ULDA_BOSS_37t), Scaly Golem gives every Murloc of both boards +1/+1 when it dies (ULDA_BOSS_39m), Sanctum Golem cannot attack (ULDA_031), Enflamed Golem deals 3 damage to all minions and summons a Sanctum Golem when it dies (ULDA_032), Rakanishu makes its owner's Lackeys 4/4 for the rest of the game (ULDA_033: Dark Pharaoh Tekahn's player enchantment ULD_168e, a hand-and-board aura) and The Final Plague?! summons C'Thun, N'Zoth, Y'Shaarj and Yogg-Saron without their Battlecries (ULDA_BOSS_67t); Vesh's special cards: Mrgl Mrgl Nyah Nyah summons 3 (LOEA10_5) or 5 (LOEA10_5H) random Murlocs that died this game (Anyfin Can Happen's rule over the graveyards), Demonic Presence draws 3 and gains 10 Armor (KARA_13_12H) and Giantfin draws 2 at the end of its owner's turn (LOEA16_24H). No hidden zone of the other side is read or written (c-enc-24 X, V and T checks; the enc24 bosspilot modes) | none: boss decks only; no player role offers it |  | 10 of 10 |
 | `run-treasure-plague-lord` | player | treasure: only the player can hold it; offered on act runs of an encounter schedule only (run-v1.json "runs": "encounters"), where a Plague Lord can be met. Its spell deals 10 damage (Spell Damage applies), and as much again: to the Plague Lord at once in a Plague Lord fight, otherwise banked on the caster's controller (EncounterRules.PlagueCount; a cast by either player counts), reported by the match harvest (RunMatchEnd.GnomebliteratorDamage) and carried by the run into its next Plague Lord fight (DungeonRunState.PlagueLordDamage, spent by that fight). Nothing hidden is read (c-enc-24 G checks) | none: a run treasure; no boss deck or generation pool offers it |  | 1 of 1 |
+| `wild-global-rule` |  | a Wild-ruleset twist both players play under for the whole match, public and resolved by the engine for both sides: Format Chaos (TB_PickYourFate_5) adds a random scripted Legendary of the player's class or Neutral from the match's generation pool (run exclusions honoured) to that player's hand at the start of each of that player's turns, and Pack Rain (TB_PickYourFate_6) gives each player three random scripted cards of their class or Neutral at the real pack rarity odds after both mulligans; every pick uses the game RNG and no hidden zone of the other side is read or written (c-wild-content T checks) | none: a global rule card; never a deck card, a boss card or a generation result |  | 2 of 2 |
+| `wild-run-content` | player | the run player's Wild content shells: the Gemini Amulet, Illidari Blindfold and Format Chaos player enchantments (TB_PickYourFate_1_Ench, TB_PickYourFate_3_Ench, TB_PickYourFate_5_Ench: a Hero Power cost aura, an Outcast cost aura and a turn-start Legendary), the Every-Card Grimoire treasure spell (TB_014: Discover a card of any set, then shuffle itself back), and the tavern display cards of the Wild Pack Stall, Meta Shipment and Era Swap (TB_Presents_001, TB_SC20_001a, TB_012: never played, the run layer makes the deck change); each acts on public state or the owner's own cards (c-wild-content X and V checks) | none: a Wild-ruleset run's own treasure, effect or tavern display shell; no boss deck or generation pool offers it |  | 7 of 7 |
 
 ### Validation (current DungeonRunValidator admission)
 
@@ -678,11 +684,12 @@ Client entity checks ran against the CARD table in `data/dungeon-run/reference/c
 
 | Validation | Rows |
 | --- | ---: |
-| passes (all forms) | 4,010 |
-| rejected (one rule or more) | 14 |
-| not applicable | 970 |
+| passes (all forms) | 4,023 |
+| rejected (one rule or more) | 16 |
+| not applicable | 972 |
 | rejected: `encounter-rejected` | 9 |
-| rejected: `not-scripted` | 3 |
+| rejected: `admission:wild-global-rule` | 2 |
+| rejected: `not-scripted` | 1 |
 | rejected: `admission:unused-card` | 1 |
 | rejected: `rule-rejected` | 1 |
 | rejected: `admission:boss-rejected-data` | 1 |
@@ -757,18 +764,18 @@ It builds the engine (`engine/SabberStoneCore`, net10.0) and compiles `plugin/Du
 
 | Input | SHA-256 (first 16) |
 | --- | --- |
-| `data/dungeon-run/catalog-v1.json` | `bb6d82a90fbd5ce8` |
-| `data/dungeon-run/encounters-v1.json` | `5b770bafd935896e` |
+| `data/dungeon-run/catalog-v1.json` | `6f95266c5f7bc004` |
+| `data/dungeon-run/encounters-v1.json` | `8d1510c16d249dd1` |
 | `data/dungeon-run/pool-v1.json` | `a7c7a59a6b39b834` |
 | `data/dungeon-run/reference/adventure-reference.csv` | `4a608dfa596733e7` |
 | `data/dungeon-run/reference/adventures.json` | `ffb19db176d63f1c` |
 | `data/dungeon-run/reference/buckets.json` | `b3015218a0ea9193` |
 | `data/dungeon-run/reference/client-tables.json` | `c7b51c98f568706a` |
 | `data/dungeon-run/run-v1.json` | `06aff301eb5cc865` |
-| `data/dungeon-run/schedule-v1.json` | `834914a6503247fc` |
-| `data/dungeon-run/tavern-v1.json` | `82e90c87679c8e30` |
+| `data/dungeon-run/schedule-v1.json` | `14f12e5026316ed7` |
+| `data/dungeon-run/tavern-v1.json` | `f9bf6a1ac78cdc3b` |
 | `data/npc/decks-v1.json` | `6c94aa100d51468f` |
-| `plugin/NativeMatch.cs TransportCardId map` | `18 ids` |
-| `tools/restoration-ledger/curation.json` | `4156f173caed22ca` |
+| `plugin/NativeMatch.cs TransportCardId map` | `19 ids` |
+| `tools/restoration-ledger/curation.json` | `d8104bf630b29107` |
 
 Plus the engine card data and DungeonRunContent compiled from the working tree.
