@@ -1,0 +1,184 @@
+id	name	status	fixed	note
+TIME_000	Semi-Stable Portal	matches	-	ran ParityTIME scenario "Semi-Stable Portal discounts by 3"; per-card proof RewindCardsProof.cs
+TIME_810	Past Silvermoon	matches	-	ran ParityTIME scenario "Past Silvermoon deals 5 to a random enemy minion"; per-card proof B14K5LocationsProof.cs
+TIME_001	Chrono Daggers	matches	-	ran ParityTIME scenario "Chrono Daggers throws three knives"; per-card proof RewindCardsProof.cs
+TIME_002	Aeon Wizard	matches	-	script read against retail text; per-card proof AeonWizardProof.cs
+TIME_003	Portal Vanguard	matches	-	ran ParityTIME scenario "Portal Vanguard draws and buffs a minion"; per-card proof TimeMachineProof.cs
+TIME_004	Conflux Crasher	matches	-	script read against retail text; per-card proof TimeMachineProof.cs
+TIME_005	Timethief Rafaam	matches	-	script read against retail text; per-card proof B16FabledCardsProof.cs
+TIME_850	Lo'Gosh, Blood Fighter	matches	-	script read against retail text; per-card proof B14K4Proof.cs
+TIME_852	Azure Queen Sindragosa	matches	-	ran ParityTIME scenario "Azure Queen Sindragosa needs another Dragon"; per-card proof B16FabledCardsProof.cs
+TIME_855	Arcane Barrage	matches	-	ran ParityTIME scenario "Arcane Barrage hits the target and two others"; per-card proof ArcaneBarrageProof.cs
+TIME_006	Mirror Dimension	matches	-	ran ParityTIME scenario "Mirror Dimension and TIME_062 Chronicle Keeper read a held Dragon"; per-card proof MirrorDimensionProof.cs
+TIME_008	Bygone Doomspeaker	matches	-	ran ParityTIME scenario "Bygone Doomspeaker discards from both hands"; per-card proof RewindCardsProof.cs
+TIME_856	Algeth'ar Instructor	matches	-	ran ParityTIME scenario "Time-Twisted Seer and TIME_856 Algeth'ar Instructor Spell Damage"; per-card proof AeonRendProof.cs
+TIME_857	Alter Time	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+TIME_209	Muradin, High King	matches	-	script read against retail text; per-card proof B16FabledCardsProof.cs
+TIME_858	Temporal Construct	matches	-	ran ParityTIME scenario "Temporal Construct draws the excess"; per-card proof TemporalConstructProof.cs
+TIME_013	Farseer Wo	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+TIME_014	Instant Multiverse	matches	-	ran ParityTIME scenario "Instant Multiverse summons 12 Mana worth"; per-card proof RewindCardsProof.cs
+TIME_859	Anomalize	matches	-	script read against retail text; per-card proof B14K3MageProof.cs
+TIME_600	Precise Shot	matches	-	ran ParityTIME scenario "Precise Shot in the center"; per-card proof B14F1HistoryExtProof.cs
+TIME_603	Ticking Timebomb	matches	-	ran ParityTIME scenario "Ticking Timebomb destroys an enemy minion"; per-card proof TickingTimebombProof.cs
+TIME_605	Epoch Stalker	matches	-	ran ParityTIME scenario "Epoch Stalker and TIME_059 Living Paradox"; per-card proof EpochStalkerProof.cs
+TIME_606	Quel'dorei Fletcher	matches	-	script read against retail text; per-card proof QueldoreiFletcherProof.cs
+TIME_609	Ranger General Sylvanas	matches	-	script read against retail text; per-card proof RangerCaptainAlleriaProof.cs
+TIME_860	Faceless Enigma	matches	-	script read against retail text; per-card proof FacelessEnigmaProof.cs
+TIME_861	Timelooper Toki	matches	-	script read against retail text; per-card proof B16DiscoverExtCardsProof.cs
+TIME_870	Gladiatorial Combat	matches	-	ran ParityTIME scenario "Gladiatorial Combat"; per-card proof GladiatorialCombatProof.cs
+TIME_871	Heir of Hereafter	matches	-	ran ParityTIME scenario "Heir of Hereafter counts damaged minions on both sides"; per-card proof HeirofHereafterProof.cs
+TIME_872	Undefeated Champion	matches	-	ran ParityTIME scenario "Undefeated Champion fills the enemy board"; per-card proof TimeTravelPoolProof.cs
+TIME_873	Unleash the Crocolisks	matches	-	ran ParityTIME scenario "Unleash the Crocolisks"; per-card proof UnleashtheCrocolisksProof.cs
+TIME_875	Garona Halforcen	matches	-	ran ParityTIME scenario "Garona rounds the subtraction up"; per-card proof B16FabledCardsProof.cs
+TIME_876	Shapeshifter	matches	-	script read against retail text; per-card proof HeldFormProof.cs
+TIME_009	Gelbin of Tomorrow	matches	-	script read against retail text; per-card proof B14F2PaladinAurasProof.cs
+TIME_211	Lady Azshara	matches	-	script read against retail text; per-card proof B16FabledCardsProof.cs
+TIME_015	Hardlight Protector	matches	-	ran ParityTIME scenario "Hardlight Protector shields the hero"; per-card proof HardlightProtectorProof.cs
+TIME_016	Neon Innovation	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+TIME_017	Tankgineer	matches	-	script read against retail text; per-card proof B14F2PaladinAurasProof.cs
+TIME_018	Mend the Timeline	matches	-	ran ParityTIME scenario "Mend the Timeline heals by the Costs"; per-card proof RewindCardsProof.cs
+TIME_019	Manifested Timeways	matches	-	ran ParityTIME scenario "Manifested Timeways needs an Aura"; per-card proof B14F2PaladinAurasProof.cs
+TIME_890	Medivh the Hallowed	matches	-	ran ParityTIME scenario "Medivh silences then destroys all other minions"; per-card proof B14F4TimeTravelProof.cs
+TIME_020	Broxigar	matches	-	script read against retail text; per-card proof B16FabledCardsProof.cs
+TIME_212	Lightning Rod	matches	-	script read against retail text; per-card proof LightningRodProof.cs
+TIME_214	Flux Revenant	matches	-	ran ParityTIME scenario "Flux Revenant grows from a friendly Nature spell"; per-card proof FluxRevenantProof.cs
+TIME_215	Thunderquake	matches	-	script read against retail text; per-card proof ThunderquakeProof.cs
+TIME_217	Stormrook	matches	-	ran ParityTIME scenario "Stormrook summons instead of taking Nature damage"; per-card proof B14K5TimeTravelProof.cs
+TIME_021	Doomsday Prepper	matches	-	ran ParityTIME scenario "Doomsday Prepper Outcast"; per-card proof B14H1StatsCardsProof.cs
+TIME_022	Perennial Serpent	matches	-	ran ParityTIME scenario "Prescient Slitherdrake and TIME_022 Perennial Serpent discounts"; per-card proof Batch14K7Proof.cs
+TIME_619	Talanji of the Graves	matches	-	script read against retail text; per-card proof B16FabledCardsProof.cs
+TIME_023	Contingency	matches	-	ran ParityTIME scenario "Contingency draws the bottom two"; per-card proof ContingencyProof.cs
+TIME_616	Memoriam Manifest	matches	-	ran ParityTIME scenario "Memoriam Manifest resummons the highest Cost Undead"; per-card proof MemoriamManifestProof.cs
+TIME_024	Murozond, Unbounded	matches	-	script read against retail text; per-card proof B17InfinityCardsProof.cs
+TIME_611	Timestop	matches	-	ran ParityTIME scenario "Timestop damages and freezes two enemies"; per-card proof TimestopProof.cs
+TIME_213	Primordial Overseer	matches	-	ran ParityTIME scenario "Primordial Overseer after a held Nature spell"; per-card proof PrimordialOverseerProof.cs
+TIME_216	Nascent Bolt	matches	-	ran ParityTIME scenario "Nascent Bolt draws two if it survives"; per-card proof NascentBoltProof.cs
+TIME_427	Cleansing Lightspawn	matches	-	ran ParityTIME scenario "Cleansing Lightspawn deals its Health with Lifesteal"; per-card proof CleansingLightspawnProof.cs
+TIME_428	Yesterloc	matches	-	script read against retail text; per-card proof YesterlocProof.cs
+TIME_429	Divine Augur	matches	-	ran ParityTIME scenario "Divine Augur sets hand minions to the higher stat"; per-card proof DivineAugurProof.cs
+TIME_431	Amber Priestess	matches	-	ran ParityTIME scenario "Amber Priestess heals by its Health"; per-card proof AmberPriestessProof.cs
+TIME_432	Intertwined Fate	matches	-	script read against retail text; per-card proof B18TMiscCardsProof.cs
+TIME_613	Cryofrozen Champion	matches	-	ran ParityTIME scenario "Cryofrozen Champion gets a cheaper Legendary"; per-card proof CryofrozenChampionProof.cs
+TIME_025	Twilight Timehopper	matches	-	ran ParityTIME scenario "Twilight Timehopper and Shred of Time cast when drawn"; per-card proof TwilightTimehopperProof.cs
+TIME_026	Entropic Continuity	matches	-	script read against retail text; per-card proof EntropicContinuityProof.cs
+TIME_027	Tachyon Barrage	matches	-	ran ParityTIME scenario "Tachyon Barrage splits 6 among enemies"; per-card proof TachyonBarrageProof.cs
+TIME_028	Fatebreaker	matches	-	ran ParityTIME scenario "Fatebreaker and TIME_029 Ruinous Velocidrake cast a Shred"; per-card proof FatebreakerProof.cs
+TIME_029	Ruinous Velocidrake	matches	-	ran ParityTIME scenario "Fatebreaker and TIME_029 Ruinous Velocidrake cast a Shred"; per-card proof RuinousVelocidrakeProof.cs
+TIME_030	Divergence	delta	-	retail_delta=1: reviewed by another session
+TIME_031	RAFAAM LADDER!!	matches	-	ran ParityTIME scenario "RAFAAM LADDER!! draws three different Costs"; per-card proof RafaamLadderProof.cs
+TIME_032	Chronogor	matches	-	ran ParityTIME scenario "Chronogor splits your deck's extremes"; per-card proof B15DrawReplacementTimeProof.cs
+TIME_433	Cease to Exist	matches	-	ran ParityTIME scenario "Cease to Exist silences and destroys"; per-card proof RewindCardsProof.cs
+TIME_033	Druid of Regrowth	matches	-	script read against retail text; per-card proof RewindCardsProof.cs
+TIME_602	Wormhole	matches	-	script read against retail text; per-card proof WormholeProof.cs
+TIME_034	Stadium Announcer	matches	-	ran ParityTIME scenario "Stadium Announcer arms both heroes"; per-card proof RewindCardsProof.cs
+TIME_035	Time Machine	matches	-	script read against retail text; per-card proof MorchieProof.cs
+TIME_434	Temporal Traveler	matches	-	ran ParityTIME scenario "Temporal Traveler's Shadow attacks"; per-card proof TemporalTravelerProof.cs
+TIME_610	Shadows of Yesterday	matches	-	script read against retail text; per-card proof ShadowsOfYesterdayProof.cs
+TIME_036	Royal Informant	matches	-	script read against retail text; per-card proof B14H2CostcastProof.cs
+TIME_435	Eternus	matches	-	ran ParityTIME scenario "Eternus targets only low-Health enemies"; per-card proof B17TargetingConditionsProof.cs
+TIME_436	Past Conflux	matches	-	script read against retail text; per-card proof B16AutoplayConfluxProof.cs
+TIME_037	Disciple of the Dove	matches	-	ran ParityTIME scenario "Power Word: Barrier and TIME_037 Disciple of the Dove"; per-card proof DiscipleoftheDoveProof.cs
+TIME_700	Chronological Aura	matches	-	ran ParityTIME scenario "Chronological Aura summons a 3/5 Taunt Dragon"; per-card proof B14F2PaladinAurasProof.cs
+TIME_038	Mister Clocksworth	matches	-	script read against retail text; per-card proof RewindCardsProof.cs
+TIME_039	Deja Vu	matches	-	script read against retail text; per-card proof B14H2CostcastProof.cs
+TIME_701	Waveshaping	matches	-	script read against retail text; per-card proof WaveshapingProof.cs
+TIME_702	Ebb and Flow	matches	-	ran ParityTIME scenario "Ebb and Flow after a minion played"; per-card proof EbbandFlowProof.cs
+TIME_703	Endangered Dodo	matches	-	ran ParityTIME scenario "Endangered Dodo at 10 Health"; per-card proof DivineAugurProof.cs
+TIME_704	Highborne Mentor	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+TIME_705	Krona, Keeper of Eons	matches	-	ran ParityTIME scenario "Krona sets the bottom five to (1)"; per-card proof KronaKeeperOfEonsProof.cs
+TIME_706	The Fins Beyond Time	matches	-	script read against retail text; per-card proof B16TimersBoundaryProof.cs
+TIME_040	Fading Memory	matches	-	script read against retail text; per-card proof FadingMemoryProof.cs
+TIME_041	Futuristic Forefather	matches	-	script read against retail text; per-card proof FuturisticForefatherProof.cs
+TIME_601	Arrow Retriever	matches	-	script read against retail text; per-card proof ArrowRetrieverProof.cs
+TIME_710	Troubled Double	matches	-	ran ParityTIME scenario "Troubled Double Combo copies"; per-card proof TroubledDoubleProof.cs
+TIME_711	Flashback	matches	-	ran ParityTIME scenario "Flashback Combo gives +1 Attack"; per-card proof B14F3PastPoolsProof.cs
+TIME_042	King Maluk	matches	-	ran ParityTIME scenario "King Maluk discards the hand"; per-card proof B17LifecycleTimeProof.cs
+TIME_712	Dethrone	matches	-	ran ParityTIME scenario "Dethrone Combo summons an 8-Cost"; per-card proof DethroneProof.cs
+TIME_713	Time Adm'ral Hooktail	delta	-	retail_delta=1: reviewed by another session
+TIME_714	Chrono-Lord Epoch	matches	-	ran ParityTIME scenario "Chrono-Lord Epoch destroys last turn's plays"; per-card proof ChronoLordEpochProof.cs
+TIME_043	PMM Infinitizer	matches	-	ran ParityTIME scenario "PMM Infinitizer sets 8/8"; per-card proof PMMInfinitizerProof.cs
+TIME_044	Past Gnomeregan	matches	-	script read against retail text; per-card proof SplinteredRealityProof.cs
+TIME_715	For Glory!	matches	-	ran ParityTIME scenario "For Glory! costs less per enemy minion"; per-card proof ForGloryProof.cs
+TIME_716	Slow Motion	matches	-	ran ParityTIME scenario "Slow Motion taxes only the next enemy turn"; per-card proof SlowMotionProof.cs
+TIME_720	Soldier of the Bronze	delta	-	retail_delta=1: reviewed by another session
+TIME_045	Whelp of the Infinite	matches	-	script read against retail text; per-card proof Batch14K2NeutralBProof.cs
+TIME_046	Cyborg Patriarch	matches	-	ran ParityTIME scenario "Cyborg Patriarch is Dormant for 3 turns"; per-card proof B14K1TimeTravelProof.cs
+TIME_047	Devious Coyote	matches	-	ran ParityTIME scenario "Devious Coyote counts enemy hero damage"; per-card proof DeviousCoyoteProof.cs
+TIME_048	Clockwork Rager	matches	-	ran ParityTIME scenario "Clockwork Rager counts your turns"; per-card proof ClockworkRagerProof.cs
+TIME_441	Aeon Rend	matches	-	ran ParityTIME scenario "Aeon Rend hits two different enemies"; per-card proof AeonRendProof.cs
+TIME_049	Dangerous Variant	matches	-	ran ParityTIME scenario "Dangerous Variant transforms at your turn start"; per-card proof B14H3TimeProof.cs
+TIME_050	Sentient Hourglass	matches	-	ran ParityTIME scenario "Sentient Hourglass swaps after surviving"; per-card proof SentientHourglassProof.cs
+TIME_051	Soldier of the Infinite	matches	-	ran ParityTIME scenario "Soldier of the Infinite doubles its Attack"; per-card proof SoldieroftheInfiniteProof.cs
+TIME_052	Amber Warden	matches	-	script read against retail text; per-card proof AmberWardenProof.cs
+TIME_053	Sandmaw	matches	-	script read against retail text; per-card proof SandmawProof.cs
+TIME_054	Time Skipper	matches	-	ran ParityTIME scenario "Time Skipper gives each player a Coin at their turn end"; per-card proof TimeSkipperProof.cs
+TIME_055	Unknown Voyager	matches	-	ran ParityTIME scenario "Unknown Voyager transforms after surviving damage"; per-card proof B14H3TimeProof.cs
+TIME_056	Whelp of the Bronze	matches	-	script read against retail text; per-card proof ArcaneBarrageProof.cs
+TIME_057	Wizened Truthseeker	matches	-	script read against retail text; per-card proof WizenedTruthseekerProof.cs
+TIME_058	Paltry Flutterwing	matches	-	ran ParityTIME scenario "Paltry Flutterwing summons a Dormant 2-Cost"; per-card proof PaltryFlutterwingProof.cs
+TIME_059	Living Paradox	matches	-	ran ParityTIME scenario "Epoch Stalker and TIME_059 Living Paradox"; per-card proof DivineAugurProof.cs
+TIME_750	Precursory Strike	matches	-	ran ParityTIME scenario "Precursory Strike draws a minion"; per-card proof PrecursoryStrikeProof.cs
+TIME_060	Quantum Destabilizer	matches	-	ran ParityTIME scenario "Quantum Destabilizer takes double damage"; per-card proof B14H1StatsCardsProof.cs
+TIME_061	Timeless Causality	matches	-	ran ParityTIME scenario "Timeless Causality reverses the deck"; per-card proof TimelessCausalityProof.cs
+TIME_062	Chronicle Keeper	matches	-	ran ParityTIME scenario "Mirror Dimension and TIME_062 Chronicle Keeper read a held Dragon"; per-card proof ChronicleKeeperProof.cs
+TIME_063	Timelord Nozdormu	matches	-	script read against retail text; per-card proof TimelordNozdormuProof.cs
+TIME_064	Chrono-Lord Deios	matches	-	ran ParityTIME scenario "Chrono-Lord Deios doubles end of turn effects"; per-card proof B17B13TimeTravelProof.cs
+TIME_442	Timeway Warden	matches	-	script read against retail text; per-card proof TimewayWardenProof.cs
+TIME_443	Hounds of Fury	matches	-	ran ParityTIME scenario "Hounds of Fury attack the lowest Health enemy"; per-card proof HoundsOfFuryProof.cs
+TIME_444	Time-Lost Glaive	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+TIME_446	The Eternal Hold	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+TIME_618	Husk, Eternal Reaper	matches	-	script read against retail text; per-card proof B17LifecycleTimeProof.cs
+TIME_447	Power Word: Barrier	matches	-	ran ParityTIME scenario "Power Word: Barrier and TIME_037 Disciple of the Dove"; per-card proof PowerWordBarrierProof.cs
+TIME_612	Blood Draw	matches	-	ran ParityTIME scenario "Blood Draw costs Health and Discovers a spell"; per-card proof BloodDrawProof.cs
+TIME_615	Forgotten Millennium	matches	-	ran ParityTIME scenario "Forgotten Millennium fills the hand with Health-cost Undead"; per-card proof ForgottenMillenniumProof.cs
+TIME_614	Liferender	matches	-	ran ParityTIME scenario "Liferender needs a Health change"; per-card proof LiferenderProof.cs
+TIME_617	Chronochiller	matches	-	ran ParityTIME scenario "Chronochiller stops the turn draw"; per-card proof B15DrawReplacementTimeProof.cs
+TIME_218	Static Shock	matches	-	script read against retail text; per-card proof StaticShockProof.cs
+TIME_448	Solitude	matches	-	script read against retail text; per-card proof SolitudeProof.cs
+TIME_449	Lasting Legacy	matches	-	ran ParityTIME scenario "Lasting Legacy"; per-card proof LastingLegacyProof.cs
+TIME_100	Hourglass Attendant	matches	-	ran ParityTIME scenario "Hourglass Attendant buffs hand minions"; per-card proof HourglassAttendantProof.cs
+END_002	Wicked Blightspawn	matches	-	ran ParityTIME scenario "Wicked Blightspawn equips, then buffs"; per-card proof WickedBlightspawnProof.cs
+END_004	Remnant of Rage	matches	-	ran ParityTIME scenario "Remnant of Rage costs less per death this turn"; per-card proof RemnantofRageProof.cs
+END_005	Bygone Echoes	matches	-	script read against retail text; per-card proof B14H4IdentityProof.cs
+END_006	Chronikar	matches	-	ran ParityTIME scenario "Chronikar gives Attack for three turns"; per-card proof B14H3TimeProof.cs
+END_007	Press the Advantage	matches	-	script read against retail text; per-card proof PresstheAdvantageProof.cs
+END_008	Enduring Roach	matches	-	ran ParityTIME scenario "Enduring Roach refreshes 2 Mana"; per-card proof EnduringRoachProof.cs
+END_009	Splintered Reality	matches	-	ran ParityTIME scenario "Splintered Reality counts dead Treants"; per-card proof SplinteredRealityProof.cs
+TIME_770	Fast Forward	matches	-	script read against retail text; per-card proof FastForwardProof.cs
+END_010	Twilight Timereaver	matches	-	ran ParityTIME scenario "Twilight Timereaver sets Attack of others to 1"; per-card proof TwilightTimereaverProof.cs
+END_011	Acceleration Aura	matches	-	ran ParityTIME scenario "Acceleration Aura gives a temporary crystal"; per-card proof B14F2PaladinAurasProof.cs
+END_012	Hand of Infinity	matches	-	script read against retail text; per-card proof B17InfinityCardsProof.cs
+END_013	Brutish Endmaw	matches	-	script read against retail text; per-card proof BrutishEndmawProof.cs
+END_014	Synchronized Spark	matches	-	ran ParityTIME scenario "Synchronized Spark buffs on a kill"; per-card proof SynchronizedSparkProof.cs
+END_015	Triennium Rex	matches	-	script read against retail text; per-card proof TrienniumRexProof.cs
+END_016	Chronoclaws	matches	-	ran ParityTIME scenario "Chronoclaws discards the highest Cost"; per-card proof ChronoclawsProof.cs
+END_017	Battle at the End Time	matches	-	script read against retail text; per-card proof TickAndTockProof.cs
+END_018	Acolyte of Infinity	matches	-	script read against retail text; per-card proof B18TMiscCardsProof.cs
+END_019	Endtime Survivor	matches	-	ran ParityTIME scenario "Endtime Survivor after hero damage"; per-card proof EndtimeSurvivorProof.cs
+END_020	Eternal Toil	matches	-	ran ParityTIME scenario "Eternal Toil draws or summons"; per-card proof EternalToilProof.cs
+END_021	Dimensional Weaponsmith	matches	-	ran ParityTIME scenario "Dimensional Weaponsmith buffs hand minions and weapons"; per-card proof DimensionalWeaponsmithProof.cs
+END_022	Time-Twisted Seer	matches	-	ran ParityTIME scenario "Time-Twisted Seer and TIME_856 Algeth'ar Instructor Spell Damage"; per-card proof B14H1StatsCardsProof.cs
+END_023	Bitter End	matches	-	ran ParityTIME scenario "Bitter End freezes three, destroys the damaged"; per-card proof BitterEndProof.cs
+END_024	Flames of Infinity	matches	-	ran ParityTIME scenario "Flames of Infinity kills the highest Health minion"; per-card proof B14H1StatsCardsProof.cs
+END_025	Eternal Firebolt	matches	-	ran ParityTIME scenario "Eternal Firebolt returns after a kill"; per-card proof EternalFireboltProof.cs
+END_026	Fragment of Nothing	matches	-	ran ParityTIME scenario "Fragment of Nothing draws after a spell on a minion"; per-card proof FragmentofNothingProof.cs
+END_027	Wings of Eternity	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs
+END_028	For All Time	matches	-	ran ParityTIME scenario "For All Time and END_030 Haywire Hornswog"; per-card proof ForAllTimeProof.cs
+END_029	Voodoo Totem	matches	-	script read against retail text; per-card proof VoodooTotemProof.cs
+END_030	Haywire Hornswog	matches	-	ran ParityTIME scenario "For All Time and END_030 Haywire Hornswog"; per-card proof HaywireHornswogProof.cs
+END_031	Shade of the End Time	matches	-	script read against retail text; per-card proof ShadeoftheEndTimeProof.cs
+END_032	Winged Aberration	matches	-	ran ParityTIME scenario "Winged Aberration Combo"; per-card proof WingedAberrationProof.cs
+END_033	Prescient Slitherdrake	matches	-	ran ParityTIME scenario "Prescient Slitherdrake and TIME_022 Perennial Serpent discounts"; per-card proof PrescientSlitherdrakeProof.cs
+END_034	Crumblecrusher	matches	-	ran ParityTIME scenario "Crumblecrusher destroys a minion and the weapon"; per-card proof B14K1TimeTravelProof.cs
+END_035	Omen of the End	matches	-	ran ParityTIME scenario "Omen of the End destroys five enemy deck cards"; per-card proof OmenoftheEndProof.cs
+END_036	Morchie	matches	-	script read against retail text; per-card proof MorchieProof.cs
+END_037	Endtime Murozond	matches	-	ran ParityTIME scenario "Endtime Murozond fills, heals and skips your next turn"; per-card proof Unpinned_EndtimeMurozondProof.cs
+TIME_620	Untimely Death	matches	-	ran ParityTIME scenario "Untimely Death resummons"; per-card proof B17LifecycleTimeProof.cs
+END_000	Eventuality	matches	-	script read against retail text; per-card proof EventualityProof.cs
+END_003	Finality	matches	-	script read against retail text; per-card proof FinalityProof.cs
+END_001	Jagged Edge of Time	matches	-	script read against retail text; per-card proof JaggedEdgeOfTimeProof.cs
+TIME_730	Kaldorei Cultivator	matches	-	script read against retail text; per-card proof B15TIMETRAVELProof.cs
+TIME_101	Misplaced Pyromancer	matches	-	script read against retail text; per-card proof MisplacedPyromancerProof.cs
+TIME_102	Circadiamancer	matches	-	ran ParityTIME scenario "Circadiamancer discounts at the start of your turns"; per-card proof CircadiamancerProof.cs
+TIME_103	Chromie	matches	-	script read against retail text; per-card proof B14H3TimeProof.cs
+TIME_707	Alternate Reality	matches	-	script read against retail text; per-card proof B14F3PastPoolsProof.cs

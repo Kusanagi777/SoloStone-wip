@@ -1,0 +1,290 @@
+id	name	status	fixed	note
+CS3_007	Novice Zapper	matches	no	matches retail text; proven by NoviceZapperProof
+CS3_020	Illidari Inquisitor	matches	no	matches retail text; proven by ParityCOREProof + IllidariInquisitorProof
+CS3_022	Fogsail Freebooter	matches	no	matches retail text; proven by ParityCOREProof + B17TargetingConditionsProof
+CS3_024	Taelan Fordring	matches	no	matches retail text; proven by ParityCOREProof + TaelanFordringProof
+CS3_025	Overlord Runthak	matches	no	matches retail text; proven by ParityCOREProof + OverlordRunthakProof
+CS3_035	Nozdormu the Eternal	matches	no	matches: Start of Game sets the 15-second turn (Game TIMEOUT 15, plugin turn timer) when both decks hold it; proven by B18ONativeCardsProof
+CORE_CS2_023	Arcane Intellect	matches	no	matches retail text; proven by B14H4IdentityProof
+CORE_CS2_029	Fireball	matches	no	matches retail text; proven by FireballProof
+CORE_CS2_032	Flamestrike	matches	no	matches retail text; proven by FlamestrikeProof
+CORE_BT_921	Aldrachi Warblades	matches	no	matches retail text; proven by AldrachiWarbladesProof
+CORE_CS1_112	Holy Nova	matches	no	Core rebalance of CS1_112 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + HolyNovaProof
+CORE_CS1_130	Holy Smite	matches	no	Core rebalance of CS1_130 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + HolySmiteProof
+CORE_CS2_009	Mark of the Wild	matches	no	Core rebalance of CS2_009 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CoreMarkOfTheWildProof
+CORE_CS2_042	Fire Elemental	matches	no	Core rebalance of CS2_042 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + FireElementalProof
+CORE_CS2_062	Hellfire	matches	no	Core rebalance of CS2_062 (RebalancedCore2026) plays the Core text and numbers; proven by CoreHellfireProof
+CORE_CS2_072	Backstab	matches	no	Core reprint of CS2_072, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreBackstabProof
+CORE_CS2_074	Deadly Poison	matches	no	Core reprint of CS2_074, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreDeadlyPoisonProof
+CORE_CS2_076	Assassinate	matches	no	Core rebalance of CS2_076 (RebalancedCore2026) plays the Core text and numbers; proven by CoreAssassinateProof
+CORE_CS2_093	Consecration	matches	no	Core rebalance of CS2_093 (RebalancedCore2026) plays the Core text and numbers; proven by ConsecrationProof
+CORE_CS2_108	Execute	matches	no	matches retail text; proven by ParityCOREProof + ExecuteProof
+CORE_CS2_122	Raid Leader	matches	no	Core rebalance of CS2_122 (RebalancedCore2026) plays the Core text and numbers; proven by RaidLeaderProof
+CORE_CS2_179	Sen'jin Shieldmasta	matches	no	matches retail text; proven by SenjinShieldmastaProof
+CORE_CS2_222	Stormwind Champion	matches	no	matches retail text; proven by StormwindChampionProof
+CORE_DS1_184	Tracking	matches	no	Core rebalance of DS1_184 (RebalancedCore2026) plays the Core text and numbers; proven by CoreTrackingProof
+CORE_DS1_185	Arcane Shot	matches	no	Core reprint of DS1_185, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreArcaneShotProof
+CORE_EX1_011	Voodoo Doctor	matches	no	matches retail text; proven by VoodooDoctorProof
+CORE_EX1_169	Innervate	matches	no	Core reprint of EX1_169, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + InnervateProof
+CORE_EX1_246	Hex	matches	no	Core rebalance of EX1_246 (RebalancedCore2026) plays the Core text and numbers; proven by HexProof
+CORE_EX1_302	Mortal Coil	matches	no	Core rebalance of EX1_302 (RebalancedCore2026) plays the Core text and numbers; proven by CoreMortalCoilProof
+CORE_EX1_506	Murloc Tidehunter	matches	no	Core reprint of EX1_506, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + MurlocTidehunterProof
+CORE_BT_035	Chaos Strike	matches	no	matches retail text; proven by B14F5CoreIdentityProof
+CORE_CS2_189	Elven Archer	matches	no	matches retail text; proven by ElvenArcherProof
+CORE_EX1_193	Psychic Conjurer	matches	no	matches retail text; proven by ParityCOREProof + PsychicConjurerProof
+CORE_BT_351	Battlefiend	matches	no	matches retail text; proven by ParityCOREProof + BattlefiendProof
+CORE_BT_416	Raging Felscreamer	matches	no	matches retail text; proven by ParityCOREProof + RagingFelscreamerProof
+CORE_EX1_160	Power of the Wild	matches	no	matches retail text; proven by B14F5CoreIdentityProof
+CORE_EX1_610	Explosive Trap	matches	no	Core reprint of EX1_610, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + ExplosiveTrapAttackOrderProof
+CORE_EX1_611	Freezing Trap	matches	no	Core reprint of EX1_611, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreFreezingTrapProof
+CORE_EX1_287	Counterspell	matches	no	Core reprint of EX1_287, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CounterspellProof
+CORE_EX1_289	Ice Barrier	matches	no	Core reprint of EX1_289, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + IceBarrierProof
+CORE_EX1_362	Argent Protector	matches	no	Core rebalance of EX1_362 (RebalancedCore2026) plays the Core text and numbers; proven by ArgentProtectorProof
+CORE_EX1_383	Tirion Fordring	matches	no	Core rebalance of EX1_383 (RebalancedCore2026) plays the Core text and numbers; proven by TirionFordringProof
+CORE_EX1_619	Equality	matches	no	Core rebalance of EX1_619 (RebalancedCore2026) plays the Core text and numbers; proven by EqualityProof
+CORE_EX1_197	Shadow Word: Ruin	matches	no	matches retail text; proven by ParityCOREProof + ShadowWordRuinProof
+CORE_EX1_198	Natalie Seline	matches	no	matches retail text; proven by ParityCOREProof + NatalieSelineProof
+CORE_EX1_134	SI:7 Agent	matches	no	Core rebalance of EX1_134 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CoreSI7AgentProof
+CORE_EX1_145	Preparation	matches	no	Core reprint of EX1_145, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CorePreparationProof
+CORE_EX1_238	Lightning Bolt	matches	no	Core reprint of EX1_238, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + LightningBoltProof
+CORE_EX1_250	Earth Elemental	matches	no	matches retail text; proven by EarthElementalProof
+CORE_EX1_259	Lightning Storm	matches	no	Core rebalance of EX1_259 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + LightningStormProof
+CORE_EX1_309	Siphon Soul	matches	no	Core rebalance of EX1_309 (RebalancedCore2026) plays the Core text and numbers; proven by CoreSiphonSoulProof
+CORE_EX1_312	Twisting Nether	matches	no	matches retail text; proven by ParityCOREProof
+CORE_EX1_319	Flame Imp	matches	no	Core rebalance of EX1_319 (RebalancedCore2026) plays the Core text and numbers; proven by CoreFlameImpProof
+CORE_EX1_323	Lord Jaraxxus	matches	no	Core rebalance of EX1_323 (RebalancedCore2026) plays the Core text and numbers; proven by CoreLordJaraxxusProof
+CORE_EX1_391	Slam	matches	no	matches retail text; proven by ParityCOREProof + SlamProof
+CORE_EX1_414	Grommash Hellscream	matches	no	Core reprint of EX1_414, same text; plays its behaviour via Reprints; proven by CoreReprintsProof
+CORE_EX1_604	Frothing Berserker	matches	no	matches retail text; proven by ParityCOREProof + FrothingBerserkerProof
+CORE_CS2_188	Abusive Sergeant	matches	no	Core reprint of CS2_188, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + AbusiveSergeantProof
+CORE_EX1_005	Big Game Hunter	matches	no	Core rebalance of EX1_005 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + BigGameHunterProof
+CORE_EX1_010	Worgen Infiltrator	matches	no	Core reprint of EX1_010, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + WorgenInfiltratorProof
+CORE_EX1_012	Bloodmage Thalnos	matches	no	Core reprint of EX1_012, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + BloodmageThalnosProof
+CORE_EX1_014	King Mukla	matches	no	Core rebalance of EX1_014 (RebalancedCore2026) plays the Core text and numbers; proven by KingMuklaProof
+CORE_EX1_028	Stranglethorn Tiger	matches	no	Core reprint of EX1_028, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + StranglethornTigerProof
+CORE_EX1_059	Crazed Alchemist	matches	no	Core reprint of EX1_059, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CrazedAlchemistProof
+CORE_EX1_082	Mad Bomber	matches	no	Core reprint of EX1_082, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + MadBomberProof
+CORE_EX1_096	Loot Hoarder	matches	no	matches retail text; proven by LootHoarderProof
+CORE_EX1_103	Coldlight Seer	matches	no	Core reprint of EX1_103, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + ColdlightSeerProof
+CORE_EX1_110	Cairne Bloodhoof	matches	no	Core rebalance of EX1_110 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CairneBloodhoofProof
+CORE_EX1_162	Dire Wolf Alpha	matches	no	Core reprint of EX1_162, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + DireWolfAlphaProof
+CORE_EX1_189	Brightwing	matches	no	Core rebalance of EX1_189 (RebalancedCore2026) plays the Core text and numbers; proven by BrightwingProof
+CORE_EX1_509	Murloc Tidecaller	matches	no	Core reprint of EX1_509, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + MurlocTidecallerProof
+CORE_NEW1_018	Bloodsail Raider	matches	no	Core reprint of NEW1_018, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + BloodsailRaiderProof
+CORE_NEW1_027	Southsea Captain	matches	no	Core reprint of NEW1_027, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + SouthseaCaptainProof
+CORE_BT_480	Crimson Sigil Runner	matches	no	matches retail text; proven by ParityCOREProof + CrimsonSigilRunnerProof
+CORE_BT_491	Spectral Sight	matches	no	matches retail text; proven by ParityCOREProof + SpectralSightProof
+CORE_OG_047	Feral Rage	matches	no	matches retail text; proven by B14F5CoreIdentityProof
+CORE_BRM_013	Quick Shot	matches	no	Core reprint of BRM_013, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreQuickShotProof
+CORE_TRL_111	Headhunter's Hatchet	matches	no	Core rebalance of TRL_111 (RebalancedCore2026) plays the Core text and numbers; proven by CoreHeadhuntersHatchetProof
+CORE_ICC_038	Righteous Protector	matches	no	Core reprint of ICC_038, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + RighteousProtectorProof
+CORE_AT_055	Flash Heal	matches	no	Core reprint of AT_055, same text; plays its behaviour via Reprints; proven by ParityCOREProof + CoreReprintsProof + FlashHealProof
+CORE_GVG_085	Annoy-o-Tron	matches	no	matches retail text; proven by AnnoyOTronProof
+CORE_LOOT_137	Sleepy Dragon	matches	no	Core rebalance of LOOT_137 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + SleepyDragonProof
+CORE_ICC_055	Drain Soul	matches	no	Core rebalance of ICC_055 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CoreDrainSoulProof
+CORE_BT_801	Eye Beam	matches	no	matches retail text; proven by ParityCOREProof + EyeBeamProof
+CORE_KAR_069	Swashburglar	matches	no	Core rebalance of KAR_069 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CoreSwashburglarProof
+CS3_038	Redgill Razorjaw	matches	no	matches retail text; proven by RedgillRazorjawProof
+CORE_EX1_507	Murloc Warleader	matches	no	Core reprint of EX1_507, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + MurlocWarleaderProof
+CORE_CS2_028	Blizzard	matches	no	matches retail text; proven by BlizzardProof
+CORE_OG_044	Fandral Staghelm	matches	no	Core rebalance of OG_044 (RebalancedCore2026) plays the Core text and numbers; proven by FandralStaghelmProof
+CORE_EX1_154	Wrath	matches	no	matches retail text; proven by ParityCOREProof + B14F5CoreIdentityProof
+CORE_AT_037	Living Roots	matches	no	matches retail text; proven by B14F5CoreIdentityProof
+CORE_CS2_053	Far Sight	matches	no	Core reprint of CS2_053, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + FarSightProof
+CORE_NEW1_031	Animal Companion	matches	no	Core reprint of NEW1_031, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreAnimalCompanionProof
+CORE_EX1_606	Shield Block	matches	no	matches retail text; proven by ShieldBlockProof
+CORE_OG_218	Bloodhoof Brave	matches	no	Core reprint of OG_218, same text; plays its behaviour via Reprints; proven by CoreReprintsProof
+CORE_AT_064	Bash	matches	no	matches retail text; proven by BashProof
+CORE_TRL_307	Flash of Light	matches	no	Core reprint of TRL_307, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + FlashofLightProof
+CORE_EX1_007	Acolyte of Pain	matches	no	matches retail text; proven by ParityCOREProof + AcolyteOfPainProof
+CORE_NEW1_021	Doomsayer	matches	no	Core rebalance of NEW1_021 (RebalancedCore2026) plays the Core text and numbers; proven by DoomsayerProof
+CORE_ULD_191	Beaming Sidekick	matches	no	matches retail text; proven by BeamingSidekickProof
+CORE_UNG_928	Tar Creeper	matches	no	Core reprint of UNG_928, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + TarCreeperProof
+CORE_GIL_622	Lifedrinker	matches	no	Core reprint of GIL_622, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + LifedrinkerProof
+CORE_NEW1_020	Wild Pyromancer	matches	no	Core rebalance of NEW1_020 (RebalancedCore2026) plays the Core text and numbers; proven by RunedOrbProof
+CORE_LOOT_413	Plated Beetle	matches	no	matches retail text; proven by PlatedBeetleProof
+CORE_EX1_043	Twilight Drake	matches	no	Core reprint of EX1_043, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + TwilightDrakeProof
+CORE_UNG_848	Primordial Drake	matches	no	Core rebalance of UNG_848 (RebalancedCore2026) plays the Core text and numbers; proven by PrimordialDrakeProof
+CORE_NEW1_023	Faerie Dragon	matches	no	matches retail text; proven by FaerieDragonProof
+RLK_024	Death Strike	matches	no	matches retail text; proven by DeathStrikeProof
+RLK_025	Frost Strike	matches	no	matches retail text; proven by ParityCOREProof + FrostStrikeProof
+RLK_048	Anti-Magic Shell	matches	no	matches retail text; proven by ParityCOREProof + B14F5CoreIdentityProof
+RLK_060	Army of the Dead	matches	no	matches retail text; proven by ParityCOREProof + ArmyOfTheDeadProof
+RLK_061	Battlefield Necromancer	matches	no	matches retail text; proven by ParityCOREProof + BattlefieldNecromancerProof
+RLK_067	Corrupted Ashbringer	matches	no	matches retail text; proven by CorruptedAshbringerProof
+RLK_707	Grave Strength	matches	no	matches retail text; proven by ParityCOREProof + GraveStrengthProof
+RLK_708	Chillfallen Baron	matches	no	matches retail text; proven by ChillfallenBaronProof
+RLK_709	Remorseless Winter	matches	no	matches retail text; proven by RemorselessWinterProof
+RLK_503	Body Bagger	matches	no	matches retail text; proven by ParityCOREProof + BodyBaggerProof
+RLK_720	Gnome Muncher	matches	no	matches retail text; proven by ParityCOREProof + GnomeMuncherProof
+RLK_511	Harbinger of Winter	matches	no	matches retail text; proven by ParityCOREProof + HarbingerOfWinterProof
+RLK_958	Skeletal Sidekick	matches	no	matches retail text; proven by ParityCOREProof + SkeletalSidekickProof
+CORE_LOOT_101	Explosive Runes	matches	no	Core reprint of LOOT_101, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + ExplosiveRunesProof
+CORE_LOE_039	Gorillabot A-3	matches	no	Core rebalance of LOE_039 (RebalancedCore2026) plays the Core text and numbers; proven by GorillabotA3Proof
+CORE_ULD_271	Injured Tol'vir	matches	no	matches retail text; proven by ParityCOREProof + InjuredTolvirProof
+RLK_223	Thassarian	matches	no	matches retail text; proven by ParityCOREProof + ThassarianProof
+CORE_TRL_345	Krag'wa, the Frog	matches	no	matches retail text; proven by ParityCOREProof + KragwatheFrogProof
+CORE_ICC_407	Gnomeferatu	matches	no	Core rebalance of ICC_407 (RebalancedCore2026) plays the Core text and numbers; proven by CoreGnomeferatuProof
+CORE_ICC_214	Obsidian Statue	matches	no	Core rebalance of ICC_214 (RebalancedCore2026) plays the Core text and numbers; proven by ObsidianStatueProof
+CORE_ICC_210	Shadow Ascendant	matches	no	Core rebalance of ICC_210 (RebalancedCore2026) plays the Core text and numbers; proven by ShadowAscendantProof
+CORE_GVG_061	Muster for Battle	matches	no	Core rebalance of GVG_061 (RebalancedCore2026) plays the Core text and numbers; proven by MusterforBattleProof
+CORE_GIL_534	Hench-Clan Thug	matches	no	Core reprint of GIL_534, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + HenchClanThugProof
+CORE_UNG_912	Jeweled Macaw	matches	no	Core rebalance of UNG_912 (RebalancedCore2026) plays the Core text and numbers; proven by CoreJeweledMacawProof
+CORE_YOP_001	Illidari Studies	matches	no	matches retail text; proven by ParityCOREProof + IllidariStudiesProof
+TTN_851	Resistance Aura	matches	no	matches retail text; proven by ParityCOREProof + B14F2CoreAuraProof
+CORE_BT_187	Kayn Sunfury	matches	no	matches retail text; proven by ParityCOREProof + B14F4CoreProof
+CORE_DRG_256	Dragonbane	matches	no	matches retail text; proven by ParityCOREProof + DragonbaneProof
+CORE_CFM_753	Grimestreet Outfitter	matches	no	Core rebalance of CFM_753 (RebalancedCore2026) plays the Core text and numbers; proven by GrimestreetOutfitterProof
+CORE_BT_292	Hand of A'dal	matches	no	matches retail text; proven by ParityCOREProof + HandOfAdalProof
+CORE_BOT_222	Spirit Bomb	matches	no	Core reprint of BOT_222, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + SpiritBombProof
+CORE_EX1_002	The Black Knight	matches	no	Core rebalance of EX1_002 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + TheBlackKnightProof
+CORE_SW_072	Rustrot Viper	matches	no	matches retail text; proven by ParityCOREProof + RustrotViperProof
+CORE_SW_066	Royal Librarian	matches	no	matches retail text; proven by ParityCOREProof + CoreShakuTheCollectorProof
+CORE_SCH_713	Cult Neophyte	matches	no	matches retail text; proven by ParityCOREProof + CultNeophyteProof
+CORE_CFM_790	Dirty Rat	matches	no	Core rebalance of CFM_790 (RebalancedCore2026) plays the Core text and numbers; proven by DirtyRatProof
+CORE_UNG_205	Glacial Shard	matches	no	Core reprint of UNG_205, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + GlacialShardProof
+CORE_ULD_723	Murmy	matches	no	Core reprint of ULD_723, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + MurmyProof
+CORE_NEW1_022	Dread Corsair	matches	no	Core reprint of NEW1_022, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + DreadCorsairProof
+CORE_EX1_129	Fan of Knives	matches	no	Core rebalance of EX1_129 (RebalancedCore2026) plays the Core text and numbers; proven by CoreFanOfKnivesProof
+CORE_CS2_094	Hammer of Wrath	matches	no	Core rebalance of CS2_094 (RebalancedCore2026) plays the Core text and numbers; proven by HammerofWrathProof
+CORE_BOT_451	Voltaic Burst	matches	no	Core reprint of BOT_451, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + VoltaicBurstProof
+CORE_SW_429	Best in Shell	matches	no	matches retail text; proven by BestInShellProof
+CORE_RLK_086	Frostmourne	matches	no	matches retail text; proven by ParityCOREProof + B15CombatContextCardsProof
+CORE_RLK_087	Asphyxiate	matches	no	matches retail text; proven by ParityCOREProof + AsphyxiateProof
+CORE_RLK_121	Acolyte of Death	delta	-	retail 37.2.2 delta row: handled by the delta session
+CORE_RLK_062	Nerubian Swarmguard	matches	no	matches retail text; proven by ParityCOREProof + NerubianSwarmguardProof
+CORE_RLK_066	Hematurge	matches	no	matches retail text; proven by HematurgeProof
+CORE_RLK_712	Blood Tap	matches	no	matches retail text; proven by ParityCOREProof + BloodTapProof
+CORE_RLK_505	Marrow Manipulator	matches	no	matches retail text; proven by ParityCOREProof + MarrowManipulatorProof
+CORE_RLK_063	Frostwyrm's Fury	matches	no	matches retail text; proven by ParityCOREProof + FrostwyrmsFuryProof
+CORE_RLK_116	Necrotic Mortician	matches	no	matches retail text; proven by ParityCOREProof + B14F1HistoryExtProof
+CORE_LOOT_309	Oaken Summons	matches	no	Core rebalance of LOOT_309 (RebalancedCore2026) plays the Core text and numbers; proven by CoreOakenSummonsProof
+CORE_GIL_577	Rat Trap	matches	no	Core reprint of GIL_577, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreRatTrapProof
+CORE_AT_062	Ball of Spiders	matches	no	Core rebalance of AT_062 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CoreBallOfSpidersProof
+CORE_CS2_024	Frostbolt	matches	no	matches retail text; proven by FrostboltProof
+CORE_KAR_077	Silvermoon Portal	matches	no	Core rebalance of KAR_077 (RebalancedCore2026) plays the Core text and numbers; proven by SilvermoonPortalProof
+CORE_UNG_952	Spikeridged Steed	matches	no	Core rebalance of UNG_952 (RebalancedCore2026) plays the Core text and numbers; proven by SpikeridgedSteedProof
+CORE_SW_442	Void Shard	matches	no	matches retail text; proven by VoidShardProof
+CORE_EX1_310	Doomguard	matches	no	Core rebalance of EX1_310 (RebalancedCore2026) plays the Core text and numbers; proven by CoreDoomguardProof
+CORE_REV_990	Sanguine Depths	matches	no	matches retail text; proven by ParityCOREProof + GlaciateProof
+CORE_ULD_178	Siamat	matches	no	matches retail text; proven by ParityCOREProof + SiamatProof
+CORE_UNG_809	Fire Fly	matches	no	Core reprint of UNG_809, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + FireFlyProof
+Core_UNG_072	Stonehill Defender	matches	no	matches retail text; proven by B14F5CoreIdentityProof
+Core_CS2_200	Boulderfist Ogre	matches	no	matches retail text; proven by BoulderfistOgreProof
+CORE_DRG_079	Evasive Wyrm	matches	no	matches retail text; proven by EvasiveWyrmProof
+Core_LOE_115	Raven Idol	matches	no	matches retail text; proven by B14F5CoreIdentityProof
+CORE_REV_023	Demolition Renovator	matches	no	matches retail text; proven by ParityCOREProof
+CORE_TSC_076	Immortalized in Stone	matches	no	matches retail text; proven by ImmortalizedInStoneProof
+CORE_BT_781	Bulwark of Azzinoth	matches	no	matches retail text; proven by ParityCOREProof + B14F4CoreProof
+CORE_RLK_083	Deathchiller	matches	no	matches retail text; proven by ParityCOREProof + DeathchillerProof
+CORE_RLK_118	Tomb Guardians	matches	no	matches retail text; proven by ParityCOREProof + TombGuardiansProof
+CORE_WC_701	Felrattler	matches	no	matches retail text; proven by FelrattlerProof
+CORE_TSC_650	Flipper Friends	matches	no	matches retail text; proven by ParityCOREProof + B14F5CoreIdentityProof
+CORE_AV_337	Mountain Bear	matches	no	matches retail text; proven by MountainBearProof
+CORE_BAR_801	Wound Prey	matches	no	matches retail text; proven by WoundPreyProof
+CORE_LOOT_013	Vulgar Homunculus	matches	no	Core rebalance of LOOT_013 (RebalancedCore2026) plays the Core text and numbers; proven by CoreVulgarHomunculusProof
+CORE_YOD_026	Fiendish Servant	matches	no	matches retail text; proven by ParityCOREProof + B15CombatContextCardsProof
+CORE_SW_088	Demonic Assault	matches	no	matches retail text; proven by ParityCOREProof + DemonicAssaultProof
+CORE_EDR_001	Babbling Bookcase	matches	no	matches retail text; proven by BabblingBookcaseProof
+CORE_EDR_002	Poison Breath	matches	no	matches retail text; proven by ParityCOREProof + PoisonBreathProof
+CORE_ETC_523	Death Metal Knight	matches	no	matches retail text; proven by ParityCOREProof + B14F1HistoryExtProof
+CORE_REV_308	Maze Guide	matches	no	matches retail text; proven by MazeGuideProof
+CORE_REV_946	Steamcleaner	matches	no	matches retail text; proven by ParityCOREProof + B15COREProof
+CORE_EDR_003	Falric	matches	no	matches retail text; proven by ParityCOREProof
+CORE_KAR_062	Netherspite Historian	matches	no	Core rebalance of KAR_062 (RebalancedCore2026) plays the Core text and numbers; proven by NetherspiteHistorianProof
+CORE_KAR_061	The Curator	matches	no	Core rebalance of KAR_061 (RebalancedCore2026) plays the Core text and numbers; proven by TheCuratorProof
+CORE_WON_141	Menagerie Mug	matches	no	matches retail text; proven by ParityCOREProof + MenagerieMugProof
+CORE_BAR_812	Oasis Ally	matches	no	matches retail text; proven by ParityCOREProof + OasisAllyProof
+CORE_SW_439	Vibrant Squirrel	matches	no	matches retail text; proven by ParityCOREProof + VibrantSquirrelProof
+CORE_EX1_559	Archmage Antonidas	matches	no	Core rebalance of EX1_559 (RebalancedCore2026) plays the Core text and numbers; proven by ArchmageAntonidasProof
+CORE_CFM_344	Finja, the Flying Star	matches	no	Core rebalance of CFM_344 (RebalancedCore2026) plays the Core text and numbers; proven by FinjaTheFlyingStarProof
+CORE_DMF_067	Prize Vendor	matches	no	matches retail text; proven by ParityCOREProof + PrizeVendorProof
+CORE_DRG_403	Blowtorch Saboteur	matches	no	matches retail text; proven by ParityCOREProof + BlowtorchSaboteurProof
+CORE_CFM_604	Greater Healing Potion	matches	no	Core rebalance of CFM_604 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + GreaterHealingPotionProof
+CORE_DMF_511	Foxy Fraud	matches	no	matches retail text; proven by ParityCOREProof + FoxyFraudProof
+CORE_DAL_720	Waggle Pick	matches	no	Core rebalance of DAL_720 (RebalancedCore2026) plays the Core text and numbers; proven by CoreWagglePickProof
+CORE_CFM_781	Shaku, the Collector	matches	no	Core rebalance of CFM_781 (RebalancedCore2026) plays the Core text and numbers; proven by CoreShakuTheCollectorProof
+CORE_WON_096	Dark Peddler	matches	no	matches retail text; proven by DarkPeddlerProof
+CORE_WON_350	I Know a Guy	matches	no	matches retail text; proven by ParityCOREProof + IKnowAGuyProof
+CORE_UNG_084	Fire Plume Phoenix	matches	no	Core rebalance of UNG_084 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + FirePlumePhoenixProof
+CORE_AT_123	Chillmaw	matches	no	Core reprint of AT_123, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + ChillmawProof
+CORE_EX1_131	Defias Ringleader	matches	no	Core rebalance of EX1_131 (RebalancedCore2026) plays the Core text and numbers; proven by CoreDefiasRingleaderProof
+CORE_GIL_836	Blazing Invocation	matches	no	Core rebalance of GIL_836 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + BlazingInvocationProof
+CORE_OG_149	Ravaging Ghoul	matches	no	Core reprint of OG_149, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + RavagingGhoulProof
+CORE_NX2_028	Hookfist-3000	matches	no	matches retail text; proven by ParityCOREProof + Hookfist3000Proof
+CORE_GVG_114	Sneed's Old Shredder	matches	no	Core rebalance of GVG_114 (RebalancedCore2026) plays the Core text and numbers; proven by SneedsOldShredderProof
+CORE_SW_068	Mo'arg Forgefiend	matches	no	matches retail text; proven by MoargForgefiendProof
+CORE_EX1_058	Sunfury Protector	matches	no	Core reprint of EX1_058, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + SunfuryProtectorProof
+CORE_CS2_004	Power Word: Shield	matches	no	Core reprint of CS2_004, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + PowerWordShieldProof
+CORE_BAR_310	Lightshower Elemental	matches	no	matches retail text; proven by LightshowerElementalProof
+CORE_RLK_745	Malignant Horror	matches	no	matches retail text; proven by ParityCOREProof + MalignantHorrorProof
+CORE_BT_493	Priestess of Fury	matches	no	matches retail text; proven by ParityCOREProof + PriestessOfFuryProof
+CORE_WC_042	Wailing Vapor	matches	no	matches retail text; proven by WailingVaporProof
+CORE_EX1_100	Lorewalker Cho	matches	no	Core reprint of EX1_100, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + LorewalkerChoProof
+CORE_DRG_107	Violet Spellwing	matches	no	matches retail text; proven by ParityCOREProof + VioletSpellwingProof
+CORE_YOP_034	Runaway Blackwing	matches	no	matches retail text; proven by ParityCOREProof + RunawayBlackwingProof
+CORE_RLK_567	Shadow of Demise	matches	no	matches retail text; proven by ParityCOREProof + B15HeldFormCardsProof
+CORE_SW_108	First Flame	matches	no	matches retail text; proven by ParityCOREProof + FirstFlameProof
+CORE_CATA_001	Tichondrius	matches	no	matches retail text; proven by ParityCOREProof + TichondriusProof
+CORE_CATA_002	Calia Menethil	matches	no	matches retail text; proven by ParityCOREProof + CaliaMenethilProof
+CORE_TRL_240	Savage Striker	matches	no	Core reprint of TRL_240, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + SavageStrikerProof
+CORE_ULD_152	Pressure Plate	matches	no	matches retail text; proven by ParityCOREProof + PressurePlateProof
+CORE_TRL_900	Halazzi, the Lynx	matches	no	Core rebalance of TRL_900 (RebalancedCore2026) plays the Core text and numbers; proven by ParityCOREProof + CoreHalazziTheLynxProof
+CORE_OG_031	Hammer of Twilight	matches	no	Core rebalance of OG_031 (RebalancedCore2026) plays the Core text and numbers; proven by HammerOfTwilightProof
+CORE_LOOT_368	Voidlord	matches	no	Core rebalance of LOOT_368 (RebalancedCore2026) plays the Core text and numbers; proven by VoidlordProof
+CORE_EX1_278	Shiv	matches	no	Core reprint of EX1_278, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreShivProof
+CORE_DAL_575	Khadgar	matches	no	Core reprint of DAL_575, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + B17EitherSidePlayProof
+CORE_BT_072	Deep Freeze	matches	no	matches retail text; proven by ParityCOREProof + DeepFreezeProof
+CORE_BAR_541	Runed Orb	matches	no	matches retail text; proven by RunedOrbProof
+CORE_DRG_024	Sky Raider	matches	no	matches retail text; proven by SkyRaiderProof
+CORE_WON_351	Small-Time Buccaneer	matches	no	matches retail text; proven by ParityCOREProof + SmallTimeBuccaneerProof
+CORE_CATA_004	Rehgar Earthfury	matches	no	matches retail text; proven by ParityCOREProof + B15CombatContextCardsProof
+CORE_CATA_006	Ulfar	matches	no	matches retail text; proven by ParityCOREProof + UlfarProof
+CORE_CATA_007	Consumption	matches	no	matches retail text; proven by ParityCOREProof + B14K4WarriorDkProof
+CORE_CATA_009	Death's Advance	matches	no	matches retail text; proven by DeathsAdvanceProof
+CORE_WW_329	Detonation Juggernaut	matches	no	matches retail text; proven by ParityCOREProof + DetonationJuggernautProof
+CORE_TID_931	Jackpot!	matches	no	matches retail text; proven by ParityCOREProof + JackpotProof
+CORE_LOOT_373	Healing Rain	matches	no	Core reprint of LOOT_373, same text; plays its behaviour via Reprints; proven by CoreReprintsProof
+CORE_AV_107	Glaciate	matches	no	matches retail text; proven by ParityCOREProof + GlaciateProof
+CORE_BT_120	Warmaul Challenger	matches	no	matches retail text; proven by ParityCOREProof + WarmaulChallengerProof
+CORE_WW_374	Corpse Farm	matches	no	matches retail text; proven by ParityCOREProof + B15PoolFiltersCardsProof
+CORE_RLK_706	Alexandros Mograine	matches	no	matches retail text; proven by ParityCOREProof + AlexandrosMograineProof
+CORE_TTN_843	Eredar Deceptor	matches	no	matches retail text; proven by ParityCOREProof + EredarDeceptorProof
+CORE_WON_337	Ironforge Portal	matches	no	matches retail text; proven by IronforgePortalProof
+CORE_BT_156	Imprisoned Vilefiend	matches	no	matches retail text; proven by ParityCOREProof + B14F5CoreIdentityProof
+CORE_WON_145	Avatar of Hearthstone	matches	no	matches retail text; proven by B18ONativeCardsProof
+CORE_RLK_506	Boneguard Commander	matches	no	matches retail text; proven by ParityCOREProof + BoneguardCommanderProof
+CORE_ONY_022	Battle Vicar	matches	no	matches retail text; proven by BattleVicarProof
+CORE_SCH_717	Keymaster Alabaster	matches	no	matches retail text; proven by ParityCOREProof + B15DrawReplacementCoreProof
+CORE_RLK_814	Crystalsmith Cultist	matches	no	matches retail text; proven by ParityCOREProof + CrystalsmithCultistProof
+CORE_BT_321	Netherwalker	matches	no	matches retail text; proven by NetherwalkerProof
+CORE_BT_510	Wrathspike Brute	matches	no	matches retail text; proven by ParityCOREProof + WrathspikeBruteProof
+CORE_TTN_866	Mythical Terror	matches	no	matches retail text; proven by ParityCOREProof + MythicalTerrorProof
+CORE_ULD_133	Crystal Merchant	matches	no	matches retail text; proven by ParityCOREProof + CrystalMerchantProof
+CORE_RLK_657	Underking	matches	no	matches retail text; proven by ParityCOREProof + UnderkingProof
+CORE_BAR_313	Priest of An'she	matches	no	matches retail text; proven by ParityCOREProof + B14F1HistoryExtProof
+CORE_GIL_558	Swamp Leech	matches	no	Core reprint of GIL_558, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + SwampLeechProof
+CORE_SCH_605	Lake Thresher	matches	no	matches retail text; proven by ParityCOREProof + B14F4CoreProof
+CORE_ONY_018	Boomkin	matches	no	matches retail text; proven by ParityCOREProof + B14F5CoreIdentityProof
+CORE_ULD_165	Riftcleaver	matches	no	matches retail text; proven by ParityCOREProof + RiftcleaverProof
+CORE_LOOT_044	Bladed Gauntlet	matches	no	Core rebalance of LOOT_044 (RebalancedCore2026) plays the Core text and numbers; proven by BladedGauntletProof
+CORE_ULD_280	Sahket Sapper	matches	no	matches retail text; proven by ParityCOREProof + SahketSapperProof
+CORE_BT_701	Spymistress	matches	no	matches retail text; proven by SpymistressProof
+CORE_BOT_256	Astromancer	matches	no	Core rebalance of BOT_256 (RebalancedCore2026) plays the Core text and numbers; proven by B14H4IdentityProof
+CORE_SW_047	Highlord Fordragon	delta	-	retail 37.2.2 delta row: handled by the delta session
+CORE_SCH_512	Initiation	matches	no	matches retail text; proven by ParityCOREProof + InitiationProof
+CORE_AT_052	Totem Golem	matches	no	matches retail text; proven by TotemGolemProof
+CORE_SCH_181	Archwitch Willow	matches	no	matches retail text; proven by ParityCOREProof + ArchwitchWillowProof
+CORE_BT_201	Augmented Porcupine	matches	no	matches retail text; proven by ParityCOREProof + AugmentedPorcupineProof
+CORE_CFM_670	Mayor Noggenfogger	matches	no	Core reprint of CFM_670, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + B15COREProof
+CORE_BOT_576	Crazed Chemist	matches	no	Core reprint of BOT_576, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + CoreCrazedChemistProof
+CORE_BAR_878	Veteran Warmedic	matches	no	matches retail text; proven by ParityCOREProof + VeteranWarmedicProof
+CORE_BAR_311	Devouring Plague	matches	no	matches retail text; proven by DevouringPlagueProof
+CORE_OG_211	Call of the Wild	matches	no	Core rebalance of OG_211 (RebalancedCore2026) plays the Core text and numbers; proven by CoreCallOfTheWildProof
+CORE_GIL_531	Witch's Apprentice	matches	no	Core rebalance of GIL_531 (RebalancedCore2026) plays the Core text and numbers; proven by WitchsApprenticeProof
+CORE_GIL_623	Witchwood Grizzly	matches	no	Core reprint of GIL_623, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + WitchwoodGrizzlyProof
+CORE_GVG_059	Coghammer	matches	no	Core rebalance of GVG_059 (RebalancedCore2026) plays the Core text and numbers; proven by CoghammerProof
+CORE_KAR_057	Ivory Knight	matches	no	Core rebalance of KAR_057 (RebalancedCore2026) plays the Core text and numbers; proven by IvoryKnightProof
+CORE_ETC_111	Merch Seller	matches	no	matches retail text; proven by ParityCOREProof + B15COREProof
+CORE_GVG_103	Micro Machine	matches	no	Core reprint of GVG_103, same text; plays its behaviour via Reprints; proven by CoreReprintsProof + MicroMachineProof
+CORE_EDR_004_2026	Raptor Herald	matches	no	matches retail text; proven by RaptorHeraldProof

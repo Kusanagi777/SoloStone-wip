@@ -17,13 +17,18 @@ if (args.Length >= 1 && args[0] == "--monster-hunt-boss-ai")
     return;
 }
 if (args.Contains("--ai-frontier-only")) { AiFrontierProof.Run(); return; }
+if (args.Contains("--parity-cata-only")) { ParityCATAProof.Run(); return; }
+if (args.Contains("--parity-time-only")) { ParityTIMEProof.Run(); return; }
 if (args.Contains("--renew-replay")) { Environment.Exit(PinnedReplayEngineProof.Renew(args)); return; }
 if (args.Contains("--rerecord-replay")) { Environment.Exit(PinnedReplayEngineProof.Rerecord(args)); return; }
 if (args.Contains("--renew-replay-selftest")) { PinnedReplayEngineProof.RenewSelfTest(); return; }
 if (args.Contains("--pinned-replays-only")) { PinnedReplayEngineProof.Run(); return; }
 if (args.Contains("--canonical-policy-only")) { CanonicalPolicyChecks.Run(); return; }
 if (args.Contains("--shadow-trial-only")) { ShadowTrialProof.Run(); return; }
+if (args.Contains("--parity-tlc-only")) { ParityTLCProof.Run(); return; }
 if (args.Contains("--card-facts-only")) { CardFactsProof.Run(); return; }
+if (args.Contains("--parity-be-only")) { ParityBEProof.Run(); return; }
+if (args.Contains("--parity-core-only")) { ParityCOREProof.Run(); return; }
 if (args.Contains("--cards-wave1-only")) { CardsWave1Proof.Run(); return; }
 if (args.Contains("--cards-wave2-only")) { CardsWave2Proof.Run(); return; }
 if (args.Contains("--cards-wave3-only")) { CardsWave3Proof.Run(); return; }
@@ -39,6 +44,8 @@ if (args.Contains("--attack-trigger-inventory-only")) { AttackTriggerSweepProof.
 if (args.Contains("--core-card-proofs-only")) { Core2026Proof.CardProofs(); return; }
 if (args.Contains("--wrathspike-only")) { StandardSetsProof.Run(selectedProofs: new Action[] { WrathspikeBruteProof.Run }); return; }
 if (args.Contains("--brawl-only")) { BrawlProof.Run(); return; }
+if (args.Contains("--parity-jail-only")) { ParityJAILProof.Run(); return; }
+if (args.Contains("--parity-edr-only")) { ParityEDRProof.Run(); return; }
 if (args.Contains("--classic-legacy-fixtures")) { WildSetsProof.RunClassic(); return; }
 if (args.Contains("--wild-sets-only")) { WildSetsProof.Run(); return; }
 if (args.Contains("--wild-greatest-hits")) { WildGreatestHitsProof.Run(); return; }
@@ -661,6 +668,7 @@ for (int i = 0; i < parallel.Length; i++)
 Console.WriteLine("PASS parallel seeded game isolation");
 DeathAuraTimingProof.Run();
 BrawlProof.Run();
+ParityEDRProof.Run();
 PoisonousDamageProof.Run();
 TargetingRulesProof.Run();
 UntouchableBoardProof.Run();
@@ -737,11 +745,17 @@ FabledProof.Run();
 PrepareProof.Run();
 OutcastProof.Run();
 StateTaskListDeterminismProof.Run();
+ParityBEProof.Run();
 HistoryFactsProof.Run();
 CanonicalPolicyChecks.Run();
 ShadowTrialProof.Run();
 AiFrontierProof.Run();
+ParityTIMEProof.Run();
 PinnedReplayEngineProof.Run();
+ParityJAILProof.Run();
+ParityCATAProof.Run();
+ParityCOREProof.Run();
 PinnedReplayEngineProof.RenewSelfTest();
+ParityTLCProof.Run();
 ClientExport.PrintSkips();
 Console.WriteLine("engine-proof: PASS");

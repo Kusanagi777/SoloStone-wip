@@ -1,0 +1,165 @@
+id	name	status	fixed	note
+CATA_820	Supply Run	matches	no	matches retail text; proven by DiscoverRealProof + ShatterRulesProof
+CATA_432	Chromatus	matches	no	matches retail text; proven by ParityCATAProof + ColossalProof
+CATA_452	Spellweaver's Brilliance	matches	no	matches retail text; proven by ParityCATAProof + GenerationBansProof
+CATA_111	Darkscale Broodmother	matches	no	matches retail text; proven by ParityCATAProof
+CATA_458	Archmage Kalec	matches	no	matches retail text; proven by ParityCATAProof
+CATA_720	Warmaster Blackhorn	matches	no	matches retail text; proven by ParityCATAProof + CostReviewProof
+CATA_721	Sheltered Survivor	matches	no	matches retail text; proven by ParityCATAProof
+CATA_722	Envoy of the End	matches	no	matches retail text; proven by B18Autoplay2Proof + EvHooksRegressionProof
+CATA_723	Drakeadon Mongrel	matches	no	matches retail text; proven by LocationCardSetProof
+CATA_724	Stormbinder	matches	no	matches retail text; proven by ParityCATAProof
+CATA_725	Shadowsworn Disciple	matches	no	matches retail text; proven by ParityCATAProof
+CATA_490	Ocular Occultist	matches	no	matches retail text; proven by ParityCATAProof
+CATA_491	Eldritch Tentacles	matches	no	matches retail text; proven by ParityCATAProof
+CATA_492	Shrine of Twilight	matches	no	matches; activation needs a free board slot; proven by B14H2CostcastProof + LocationCooldownProof
+CATA_493	Duke of Below	matches	no	matches retail text; proven by ParityCATAProof
+CATA_494	Maloriak	matches	no	matches retail text; proven by ParityCATAProof
+CATA_496	Cursed Chains	matches	no	matches retail text; proven by ParityCATAProof + B16TimersBoundaryProof + ImbueProof
+CATA_300	The Black Blood	matches	no	matches retail text; proven by ParityCATAProof
+CATA_301	Ruby Sanctum	matches	no	matches retail text; proven by ParityCATAProof + ConvertedHealingFatigueProof + SpellHealingProof
+CATA_464	Blackwing Experiment	matches	no	matches retail text; proven by B15CombatContextCardScenarios + B15CombatContextEdges
+CATA_465	Chow Down	matches	no	matches retail text; proven by AchievementEvaluatorProof + SubSpellRecipes372Proof
+CATA_525	Armored Bloodletter	matches	no	matches retail text; proven by ParityCATAProof + HeraldProof
+CATA_467	Command Claw	matches	no	matches retail text; proven by ParityCATAProof + SubSpellRecipes372Proof
+CATA_526	Broxigar's Last Stand	matches	no	matches retail text; proven by ParityCATAProof
+CATA_469	Chromatic Broodmother	matches	no	matches retail text; proven by ParityCATAProof
+CATA_527	Nespirah, Enthralled	matches	no	matches retail text; proven by LocationSummonPositionProof
+CATA_528	Sigil of the Seas	matches	no	matches retail text; proven by CostCompositionProof
+CATA_303	Purifying Breath	matches	no	matches retail text; proven by ParityCATAProof
+CATA_529	Ravenous Felfisher	matches	no	matches retail text; proven by ParityCATAProof + CostCompositionProof
+CATA_470	Victor Nefarius	matches	no	matches retail text; proven by ParityCATAProof
+CATA_302	Mend	matches	no	matches retail text; proven by ParityCATAProof
+CATA_498	Rafaams' Last Stand	matches	no	matches retail text; proven by ParityCATAProof
+CATA_499	Disposable Acolytes	matches	no	matches retail text; proven by ParityCATAProof
+CATA_497	Ultraxion	matches	no	matches retail text; proven by B17B13ExtensionsProof + HeraldProof
+CATA_530	Fel Infusion	matches	no	matches retail text; proven by ParityCATAProof + CrossClassPlayabilityProof + GenerationBansProof
+CATA_550	Magmaw	matches	no	matches retail text; proven by B16SwapDeferredProof
+CATA_551	Stonetalon Striker	matches	no	matches retail text; proven by ParityCATAProof
+CATA_552	Ebonscale Scout	matches	no	matches retail text; proven by BatchCardGameplayProof
+CATA_553	Ebyssian	matches	no	matches retail text; proven by ParityCATAProof
+CATA_306	Schism	matches	no	matches retail text; proven by ReturnToHandResetProof + ShatterRulesProof
+CATA_305	Incensed Matriarch	matches	no	matches retail text; proven by ParityCATAProof
+CATA_471	Talanji's Last Stand	matches	no	matches retail text; proven by SubSpellRecipes372Proof
+CATA_304	Injured Attendant	matches	no	matches retail text; proven by ParityCATAProof
+CATA_554	Earthen Roar	matches	no	matches retail text; proven by ParityCATAProof + DecisionSpellProof + ZentimoPendingCopiesProof
+CATA_557	Sylvanas's Triumph	matches	no	matches retail text; proven by ParityCATAProof + CastTwiceProof + HistoryCompositionProof
+CATA_556	Carrier Whelp	matches	no	matches retail text; proven by ParityCATAProof
+CATA_558	Reinforcement Rallier	matches	no	matches; Elusive comes from the tag; checked by reading
+CATA_560	Confront the Tol'vir	matches	no	matches retail text; proven by ParityCATAProof
+CATA_561	Ritual of Power	matches	no	matches retail text; proven by CrossClassPlayabilityProof + HeraldProof
+CATA_563	Crackling Cloudstrider	matches	no	matches retail text; proven by CardPowerWiringProof
+CATA_564	Air Support	matches	no	matches retail text; proven by ParityCATAProof
+CATA_565	Skywall Sentinel	matches	no	matches retail text; proven by ParityCATAProof
+CATA_566	Tol'vir Carver	matches	no	matches retail text; proven by ParityCATAProof
+CATA_567	Ascendance	matches	no	matches retail text; proven by HeraldProof
+CATA_130	Crystalspine Cub	matches	no	matches retail text; proven by ParityCATAProof
+CATA_131	Felwood Treant	matches	no	matches retail text; proven by ParityCATAProof
+CATA_132	Broodwatcher	matches	no	matches retail text; proven by ParityCATAProof
+CATA_133	Iridescent Flitterwing	matches	no	matches retail text; proven by ParityCATAProof + B18TMiscProof.Lifecycle + B18TMiscProof.Rewind
+CATA_134	Wildwood Circle	matches	no	matches retail text; proven by ShatterRulesProof
+CATA_136	Azshara's Triumph	matches	no	matches retail text; proven by ParityCATAProof
+CATA_139	Wickerfang	matches	no	matches retail text; proven by GenerationBansProof
+CATA_140	Merithra of the Dream	matches	no	matches retail text; proven by ParityCATAProof
+CATA_138	Forest's Gift	matches	no	matches retail text; proven by ParityCATAProof + TaughtSpellTargetProof
+CATA_533	Flash Flood	matches	no	matches; a lone enemy minion takes both edge hits (no ruling found); proven by ParityCATAProof
+CATA_568	Muradin's Last Stand	matches	no	matches retail text; proven by ParityCATAProof + B16TimersBoundaryProof
+CATA_569	Ceremonial Clash	matches	no	matches retail text; proven by ParityCATAProof
+CATA_570	Morchok	matches	no	matches retail text; proven by ParityCATAProof
+CATA_135	Mossbinding	matches	no	matches retail text; proven by ParityCATAProof + HistoryResolutionReviewProof + LocationCardSetProof
+CATA_580	Cataclysmic War Axe	matches	no	matches retail text; proven by ParityCATAProof
+CATA_581	Decimation	delta	-	retail delta, handled by the delta session
+CATA_200	Agent of the Old Ones	matches	no	matches retail text; proven by AgentCoinChoiceProof + AyaTransformedCoinProof
+CATA_201	Twilight Mistress	matches	no	matches retail text; proven by ParityCATAProof + ReturnToHandResetProof
+CATA_202	Stolen Power	matches	no	matches retail text; proven by ParityCATAProof
+CATA_203	Garona's Last Stand	matches	no	matches retail text; proven by ParityCATAProof + AgentCoinChoiceProof + LegendaryEliteProof
+CATA_472	Inspiring Maul	matches	no	matches retail text; proven by ParityCATAProof + B17TargetingConditionsProof
+CATA_473	Nozdormu, Bronze Aspect	matches	no	matches retail text; proven by ParityCATAProof
+CATA_474	Spearheart Sentry	matches	no	matches retail text; proven by ParityCATAProof
+CATA_475	Scalebreaker Bulwark	matches	no	matches retail text; proven by ParityCATAProof
+CATA_476	Bronze Keeper	matches	no	matches retail text; proven by ParityCATAProof + AssembleProof
+CATA_477	Chamber of Aspects	matches	no	matches retail text; proven by ParityCATAProof
+CATA_206	Twisted Monstrosity	matches	no	matches retail text; proven by BonusEffectsProof
+CATA_208	Selfless Protector	matches	no	matches retail text; proven by ParityCATAProof
+CATA_478	Bronze Redeemer	matches	no	matches retail text; proven by ParityCATAProof
+CATA_209	Battlefield Blaster	matches	no	matches retail text; proven by ParityCATAProof
+CATA_210	Twilight Egg	matches	no	matches retail text; proven by B16CopyExtRegressionProof
+CATA_479	Flight Maneuvers	matches	no	matches retail text; proven by ShatterRulesProof
+CATA_307	Alexstrasza, Guardian of Life	matches	no	matches retail text; proven by ParityCATAProof + B17LifecycleEdgesProof
+CATA_213	Vyranoth	matches	no	matches; 50 Attack and 50 Health spread evenly over deck minions, remainder random (exact retail split undocumented); proven by ParityCATAProof
+CATA_582	Searing Fissure	matches	no	matches retail text; proven by ParityCATAProof
+CATA_584	Erupting Volcano	matches	no	matches retail text; proven by ParityCATAProof
+CATA_585	Torch	matches	no	matches retail text; proven by ParityCATAProof + RepeatLostTargetProof
+CATA_586	Destructive Blaze	matches	no	matches retail text; proven by ParityCATAProof
+CATA_215	Daze	matches	no	matches retail text; proven by ParityCATAProof
+CATA_591	Commander Geddon	matches	no	matches retail text; proven by B15DrawReplacementProof + DiscoverRealProof
+CATA_481	Iso'rath	matches	no	matches retail text; proven by PayloadTransformCopyProof
+CATA_483	Unstable Spellcaster	matches	no	matches retail text; proven by ParityCATAProof
+CATA_610	Lo'Gosh's Last Stand	matches	no	matches retail text; proven by ParityCATAProof
+CATA_612	Frostbitten Imp	matches	no	matches retail text; proven by ParityCATAProof + AchievementHistoryProof
+CATA_613	Survivalist	matches	no	matches retail text; proven by ParityCATAProof + B14H1StatsProof + UntouchableBoardProof
+CATA_614	Shadowed Informant	matches	no	matches retail text; proven by B15SnapshotVersionProof + B16TimersBoundaryProof
+CATA_615	Genn, Cursed King	matches	no	matches; with Genn alone in hand it transforms (empty rest counted as uniform, no ruling found); proven by B15HeroPowersProof
+CATA_484	Winterspring Whelp	matches	no	matches retail text; proven by DecisionSpellProof
+CATA_621	Gelbin's Triumph	matches	no	matches; pool is the six Standard Paladin Auras, each lasts one extra turn; proven by B15PoolFiltersProof
+CATA_485	Sleet Storm	matches	no	matches retail text; proven by ParityCATAProof + HistoryFactsProof
+CATA_487	Raincaller	matches	no	matches retail text; proven by ParityCATAProof + B14H1StatsProof + B16OldGodProof
+CATA_216	Cleansing Cleric	matches	no	matches retail text; proven by ParityCATAProof + SpellHealingProof
+CATA_616	Gronn Giant	matches	no	matches retail text; proven by ParityCATAProof + PoolPilotProof
+MEND_040	Ash Worm	matches	no	matches retail text; proven by ParityCATAProof + B17TargetingConditionsProof + DormantUnifiedRuleProof
+MEND_041	Wizened Wildspeaker	matches	no	matches retail text; proven by ParityCATAProof
+MEND_043	Heartroot Stones	matches	no	matches retail text; proven by ParityCATAProof
+MEND_045	Seeding Dragon	matches	no	matches retail text; proven by ParityCATAProof
+MEND_044	Tranquil Clearing	matches	no	matches retail text; proven by ParityCATAProof + LocationCooldownProof
+MEND_042	Lifebloom	matches	no	matches retail text; proven by ParityCATAProof
+MEND_300	Tame Pet	matches	no	matches retail text; proven by CompanionProof
+MEND_301	Spiritspeaker	matches	no	matches retail text; proven by CompanionProof
+MEND_302	Wasteland Vanguard	matches	no	matches retail text; proven by ParityCATAProof
+MEND_303	Migrating Elekk	matches	no	matches retail text; proven by CompanionProof
+MEND_304	Talya Earthstrider	matches	no	matches retail text; proven by B17B13ExtensionsProof
+MEND_046	Bashana Runetotem	matches	no	matches retail text; proven by ParityCATAProof
+MEND_500	Bursting Leyline	matches	no	matches retail text; proven by ParityCATAProof + RewindCardStateProof
+MEND_501	Ley Walker	matches	no	matches retail text; proven by ParityCATAProof
+MEND_502	Crystallized Leyline	matches	no	matches retail text; proven by ParityCATAProof
+MEND_503	Surge Needle	matches	no	matches retail text; proven by ParityCATAProof
+MEND_504	Leyline Nexus	matches	no	matches retail text; proven by ParityCATAProof
+MEND_305	Nurturing Nature	matches	no	matches retail text; proven by ParityCATAProof
+MEND_307	Roam Free	matches	no	matches retail text; proven by B16AutoplayProof + B18Autoplay2Proof
+MEND_505	The Arcanomicon	matches	no	matches retail text; proven by ParityCATAProof
+MEND_506	Mystic Runesaber	matches	no	matches retail text; proven by ParityCATAProof
+CATA_699	Dread Leviathan	matches	no	matches; three separate choices of 3 Health each (wiki ruling); proven by ParityCATAProof + LowerHealthProof
+CATA_156	Experimental Animation	matches	no	matches retail text; proven by CrossClassPlayabilityProof + HeraldProof
+CATA_161	Gruesome Nightmare	matches	no	matches retail text; proven by ParityCATAProof + B17TargetingConditionsProof
+CATA_158	Maniacal Follower	matches	no	matches retail text; proven by ParityCATAProof
+CATA_160	Scorching Ravager	matches	no	matches retail text; proven by ParityCATAProof
+CATA_308	Medivh's Triumph	matches	no	matches retail text; proven by AnnouncementHookProof + LegendaryEliteProof
+CATA_780	Obsessive Technician	matches	no	matches retail text; proven by ParityCATAProof + SubSpellRecipes372Proof
+CATA_697	Malevolent Mutant	matches	no	matches retail text; proven by ParityCATAProof + DecisionProof + PlayerDecisionProof
+CATA_785	Rite of Twilight	matches	no	matches retail text; proven by CrossClassPlayabilityProof + HeraldProof
+CATA_786	Chaos Supplicant	matches	no	matches retail text; proven by ParityCATAProof
+MEND_800	Brash Battlemaster	matches	no	matches retail text; proven by ParityCATAProof
+MEND_801	Resilient Savior	delta	-	retail delta, handled by the delta session
+MEND_802	Convalescence	matches	no	matches retail text; proven by ParityCATAProof
+MEND_803	Emboldening Blade	matches	no	matches retail text; proven by ParityCATAProof
+MEND_804	Arator the Redeemer	matches	no	matches retail text; proven by ParityCATAProof
+MEND_805	Charity	matches	no	matches retail text; proven by StateTaskListDeterminismProof
+CATA_898	Scaled Lancer	matches	no	matches retail text; proven by ParityCATAProof + AuraPrototypeImmutabilityProof + B17TargetingConditionsProof
+CATA_897	Gemstone Hoarder	matches	no	matches retail text; proven by ParityCATAProof + CardPowerWiringProof
+CATA_488	Vulcanos	matches	no	matches retail text; proven by ParityCATAProof + GenerationBansProof
+CATA_180	War'loc	matches	no	matches retail text; proven by ParityCATAProof
+CATA_480	Sandfury Aura	matches	no	matches retail text; proven by ParityCATAProof
+CATA_489	Arcane Flow	matches	no	matches retail text; proven by ParityCATAProof + B18TYoggProof + CardStateRound3Proof
+CATA_185	Faceless Replicator	matches	no	matches retail text; proven by B15CombatContextCardScenarios + B15CombatContextEdges
+CATA_186	Stickybomb Saboteur	matches	no	matches retail text; proven by ParityCATAProof
+CATA_978	Sindragosa's Triumph	matches	no	matches retail text; proven by ParityCATAProof
+CATA_979	Conjuration Specialist	matches	no	matches retail text; proven by ParityCATAProof
+MEND_100	Cultivating Sprite	matches	no	matches retail text; proven by ParityCATAProof
+CATA_150	Ragnaros, the Great Fire	matches	no	matches retail text; proven by ParityCATAProof + GenerationBansProof
+CATA_151	Azshara, Ocean Lord	matches	no	matches; hero Windfury aura plus Tentacle hero Attack; proven by ParityCATAProof
+CATA_155	Arisen Onyxia	matches	no	matches retail text; proven by ParityCATAProof + B15HealthCorpseReplacementProof + MatchSoftlockProof
+CATA_726	Cho'gall, Mastermind	matches	no	matches retail text; proven by B17B13ExtensionsProof
+CATA_153	Al'Akir, Lord of Storms	matches	no	matches retail text; proven by ParityCATAProof
+CATA_154	Sinestra	matches	no	matches retail text; proven by ParityCATAProof
+CATA_190h	Deathwing, Worldbreaker	matches	no	matches retail text; proven by B14H3LifecycleProof + B17B13ExtensionsProof
+MEND_900	Teamwork	matches	no	matches retail text; proven by ParityCATAProof
+CATA_999	Earthen Drake	matches	no	matches retail text; proven by ParityCATAProof + B18TMiscProof.Lifecycle + B18TMiscProof.Rewind

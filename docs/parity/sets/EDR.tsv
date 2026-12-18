@@ -1,0 +1,184 @@
+id	name	status	fixed	note
+EDR_060	Ward of Earth	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_000	Ysera, Emerald Aspect	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_001	Hopeful Dryad	matches	-	matches the 37.2.2 text; no per-card file under Sets/EMERALD_DREAM (identity in B14F5CoreIdentityProof); ParityEDRProof scenario runs the printed effect
+EDR_014	Verdant Dreamsaber	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_031	Ohn'ahra	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_416	Shepherd's Crook	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_209	Forest Lord Cenarius	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_421	Omen	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_430	Aessina	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_102	Treacherous Tormentor	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_105	Creature of Madness	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_800	Flutterwing Guardian	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_804	Divination	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_226	Exotic Houndmaster	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_227	Umbraclaw	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_860	Resplendent Dreamweaver	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_449	Lunarwing Messenger	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_451	Goldpetal Drake	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_453	Briarspawn Drake	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_454	Clutch of Corruption	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_455	Succumb to Madness	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_456	Darkrider	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_457	Brood Keeper	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_459	Afflicted Devastator	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_480	Goldrinn	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_230	Beanstalk Brute	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_234	Emerald Bounty	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_238	Merithra	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_517	Q'onzu	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_518	Living Garden	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_519	Wisprider	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_520	Forbidden Shrine	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_481	Mythical Runebear	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_460	Wish of the New Moon	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_461	Ritual of the New Moon	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_810	Hideous Husk	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_811	Rite of Atrocity	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_812	Grotesque Runeblade	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_814	Infested Breath	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_815	Corpse Flower	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_818	Nythendra	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_462	Selenic Drake	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_463	Twilight Influence	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_464	Tyrande	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_882	Jumpscare!	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_465	Ysondre	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_469	Slumbering Sprite	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_470	Barkshield Sentinel	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_471	Tortolla	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_232	Typhoon	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_231	Aspect's Embrace	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_233	Spirits of the Forest	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_472	Weaver of the Cycle	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_890	Nightmare Dragonkin	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_891	Ravenous Felhunter	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_892	Ferocious Felbat	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_521	Tricky Satyr	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_522	Mimicry	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_523	Web of Deception	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_251	Dragonscale Armaments	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_524	Shadowcloaked Assailant	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_525	Barbed Thorn	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_526	Renferal, the Malignant	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_527	Ashamane	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_254	Animated Moonwell	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_255	Renewing Flames	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_258	Toreth the Unbreaking	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_476	Moonwell	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_252	Mark of Ursol	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_253	Ursine Maul	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_840	Grim Harvest	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_841	Dreadsoul Corrupter	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_842	Defiled Spear	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_843	Reforestation	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_844	Naralex, Herald of the Flights	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_853	Broll Bearmantle	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_845	Hamuul Runetotem	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_259	Ursol	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_260	Illusory Greenwing	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_847	Dreambound Disciple	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_848	Photosynthesis	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_477	Glowroot Lure	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_849	Dreambound Raptor	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_852	Bitterbloom Knight	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_817	Sanguine Infestation	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_813	Morbid Swarm	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_482	Rotten Apple	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_495	Twisted Treant	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_483	Fractured Power	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_484	Scavenging Flytrap	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_485	Rotheart Dryad	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_486	Scorching Observer	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_487	Wallow, the Wretched	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_261	Amphibian's Spirit	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_262	Spirit Bond	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_263	Grace of the Greatwolf	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_270	Horn of Plenty	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_488	Avant-Gardening	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_528	Nightmare Fuel	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_846	Shaladrassil	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_856	Nightmare Lord Xavius	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_780	Bloodthistle Illusionist	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_781	Harbinger of the Blighted	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_888	Malorne the Waywatcher	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_889	Petal Peddler	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_820	Wyvern's Slumber	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_489	Agamaggan	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_490	Sleep Paralysis	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_895	Aviana, Elune's Chosen	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_529	Plucky Podling	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_491	Archdruid of Thorns	matches	-	matches the 37.2.2 text; no per-card file under Sets/EMERALD_DREAM (B16CopyExtProof covers it); ParityEDRProof scenario runs the printed effect
+EDR_530	Daydreaming Pixie	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_492	Mother Duck	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_970	Kaldorei Priestess	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_540	Twisted Webweaver	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_900	Cremate	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_901	Frostburn Matriarch	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_902	Sigil of Cinder	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_904	Felfire Blaze	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_906	Overheat	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_907	Amirdrassil	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_908	Charred Chameleon	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_909	Bursting Shot	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_910	Scorching Winds	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_911	Smoldering Grove	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_913	Inferno Herald	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_914	Smoldering Strength	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_916	Smoldering Ascent	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_918	Light of the New Moon	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_919	Everburning Phoenix	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_920	Smoke Bomb	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_921	Petal Picker	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_922	Cindersword	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_923	Flames of the Firelord	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_924	Shadowflame Stalker	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_110	Sporegnasher	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_928	Keeper of Flame	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_940	Zaqali Flamemancer	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_929	Living Flame	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_927	Emberscarred Whelp	matches	-	matches the 37.2.2 text; no per-card file under Sets/EMERALD_DREAM (B16TimersMiscProof covers it); ParityEDRProof scenario runs the printed effect
+FIR_939	Shadowflame Suffusion	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_951	Volcoross	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_952	Scorchreaver	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_953	Magma Hound	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_954	Conflagrate	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_955	Emberroot Destroyer	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_956	Dragon Turtle	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_959	Fyrakk the Blazing	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_958	Tindral Sageswift	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_941	Searing Reflection	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_940	Merry Moonkin	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_271	Grove Shaper	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_941	Starsurge	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_942	Curious Cumulus	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_272	Evergreen Stag	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_273	Symbiosis	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_493	Alara'shi	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_971	Critter Caretaker	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+FIR_960	Tending Dragonkin	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_961	Ashleaf Pixie	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_819	Ursoc	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_999	Gnawing Greenfin	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_861	Tranquil Treant	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_468	Eggbasher	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_816	Monstrous Mosquito	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_871	Spirit Gatherer	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_873	Envoy of the Glade	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_570	Ominous Nightmares	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_257	Lightmender	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_571	Fae Trickster	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_572	Tormented Dreadwing	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_256	Dreamwarden	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_264	Aegis of Light	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_531	Siphoning Growth	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_872	Spark of Life	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_874	Stellar Balance	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_777	Spirit of the Kaldorei	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+FIR_778	Avatar of Destruction	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_979	Ancient of Yore	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_598	Dream Rager	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_494	Hungering Ancient	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
+EDR_978	Meadowstrider	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes; ParityEDRProof scenario runs the printed effect
+EDR_654	Overgrown Horror	matches	-	matches the 37.2.2 text; per-card proof under tests/engine-proof/Sets/EMERALD_DREAM passes
