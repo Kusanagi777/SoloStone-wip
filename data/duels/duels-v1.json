@@ -1,0 +1,648 @@
+{
+ "schemaVersion": 1,
+ "_comment": "Duels (offline), docs/design/duels.md. Heroes, powers and signature treasures are the cards wave 11 plays (AddedCards.Wave11Duels); the ban lists are the research's (docs/design/duels.md section 6).",
+ "season": {
+  "adventureId": 911,
+  "name": "Showdown in the Badlands"
+ },
+ "run": {
+  "maxWins": 12,
+  "maxLosses": 3,
+  "heroOffer": 3,
+  "deckSize": 15,
+  "copyLimit": 1,
+  "healthBase": 20,
+  "healthPerGame": 5,
+  "healthMax": 30,
+  "turnCap": 100,
+  "maxPassives": 2,
+  "maxActives": 5,
+  "bucketCount": 3,
+  "bucketSize": 3,
+  "ultraRareChance": 0.01
+ },
+ "schedule": [
+  "passive1",
+  "passive2",
+  "active1",
+  "bucket",
+  "bucket",
+  "bucket",
+  "active2",
+  "bucket",
+  "active1",
+  "bucket",
+  "active2",
+  "bucket",
+  "active1",
+  "bucket"
+ ],
+ "heroes": [
+  {
+   "id": "PVPDR_Hero_Mozaki",
+   "classes": [
+    "MAGE"
+   ],
+   "powers": [
+    "PVPDR_SCH_Magep3",
+    "PVPDR_DMF_Magep1",
+    "PVPDR_YOP_MageP1"
+   ],
+   "signatures": [
+    "PVPDR_SCH_Maget3",
+    "PVPDR_042",
+    "PVPDR_YOP_MageT3"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Turalyon",
+   "classes": [
+    "PALADIN"
+   ],
+   "powers": [
+    "PVPDR_DMF_Paladinp1",
+    "PVPDR_YOP_PaladinP1"
+   ],
+   "signatures": [
+    "PVPDR_DMF_Paladint1",
+    "PVPDR_DMF_Paladint2",
+    "PVPDR_YOP_WarPalT1"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Illucia",
+   "classes": [
+    "PRIEST"
+   ],
+   "powers": [
+    "PVPDR_SCH_Priestp1",
+    "PVPDR_YOP_PriestP1"
+   ],
+   "signatures": [
+    "PVPDR_SCH_Priestt1",
+    "PVPDR_YOP_PriestT1",
+    "PVPDR_YOP_PriestT2"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Rattlegore",
+   "classes": [
+    "WARRIOR"
+   ],
+   "powers": [
+    "PVPDR_SCH_Warriorp1",
+    "PVPDR_DMF_Warriorp1"
+   ],
+   "signatures": [
+    "PVPDR_DMF_Warriort1",
+    "PVPDR_DMF_Warriort2",
+    "PVPDR_YOP_WarriorT1",
+    "PVPDR_SCH_Warriort2",
+    "PVPDR_YOP_WarPalT1"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Reno",
+   "classes": [
+    "MAGE",
+    "ROGUE"
+   ],
+   "powers": [
+    "PVPDR_Reno_HP1",
+    "PVPDR_Reno_HP2"
+   ],
+   "signatures": [
+    "PVPDR_Reno_T1",
+    "PVPDR_Reno_T2",
+    "PVPDR_Reno_T3"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Brann",
+   "classes": [
+    "HUNTER",
+    "WARRIOR"
+   ],
+   "powers": [
+    "PVPDR_Brann_HP1",
+    "PVPDR_Brann_HP2"
+   ],
+   "signatures": [
+    "PVPDR_Brann_T1",
+    "PVPDR_Brann_T2",
+    "PVPDR_Brann_T3",
+    "PVPDR_Brann_T5",
+    "PVPDR_Brann_T6"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Elise",
+   "classes": [
+    "DRUID",
+    "PRIEST"
+   ],
+   "powers": [
+    "PVPDR_Elise_HP1",
+    "PVPDR_Elise_HP2"
+   ],
+   "signatures": [
+    "PVPDR_Elise_T1",
+    "PVPDR_Elise_T2",
+    "PVPDR_Elise_T3"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Finley",
+   "classes": [
+    "PALADIN",
+    "SHAMAN"
+   ],
+   "powers": [
+    "PVPDR_Finley_HP1",
+    "PVPDR_Finley_HP2"
+   ],
+   "signatures": [
+    "PVPDR_Finley_T1",
+    "PVPDR_Finley_T2",
+    "PVPDR_Finley_T5"
+   ]
+  },
+  {
+   "id": "PVPDR_Hero_Darius",
+   "classes": [
+    "WARRIOR"
+   ],
+   "powers": [
+    "PVPDR_Darius_P1",
+    "PVPDR_Darius_P2",
+    "PVPDR_Darius_P3"
+   ],
+   "signatures": [
+    "PVPDR_Darius_T1",
+    "PVPDR_Darius_T2",
+    "PVPDR_Darius_T3",
+    "PVPDR_Darius_T4",
+    "PVPDR_Darius_T5",
+    "PVPDR_Darius_T6"
+   ]
+  }
+ ],
+ "passives": {
+  "pool1": [
+   "PVPDR_SCH_Passive08",
+   "PVPDR_SCH_Passive11",
+   "PVPDR_SCH_Passive14",
+   "PVPDR_SCH_Passive17",
+   "PVPDR_SCH_Passive23",
+   "PVPDR_SCH_Passive32",
+   "PVPDR_SCH_Passive39"
+  ],
+  "pool2": [
+   "PVPDR_AV_Passive37",
+   "PVPDR_AV_Passive27",
+   "PVPDR_AV_Passive30",
+   "PVPDR_AV_Passive23",
+   "PVPDR_SW_Passive21",
+   "PVPDR_SW_Passive_09",
+   "PVPDR_SCH_Passive36"
+  ],
+  "ultra": [
+   "PVPDR_BAR_Passive28"
+  ]
+ },
+ "actives": {
+  "pool1": [
+   "PVPDR_SCH_Active01",
+   "PVPDR_SCH_Active02",
+   "PVPDR_SCH_Active08",
+   "PVPDR_SCH_Active10",
+   "PVPDR_SCH_Active28",
+   "PVPDR_SCH_Active30",
+   "PVPDR_SCH_Active31",
+   "PVPDR_SCH_Active35",
+   "PVPDR_SCH_Active38",
+   "PVPDR_SCH_Active39",
+   "PVPDR_SCH_Active42",
+   "PVPDR_SCH_Active48",
+   "PVPDR_SCH_Active50",
+   "PVPDR_SCH_Active51",
+   "PVPDR_SCH_Active57"
+  ],
+  "pool2": [
+   "PVPDR_SCH_Active07",
+   "PVPDR_SCH_Active11",
+   "PVPDR_SCH_Active19",
+   "PVPDR_SCH_Active20",
+   "PVPDR_SCH_Active21",
+   "PVPDR_SCH_Active23",
+   "PVPDR_SCH_Active27",
+   "PVPDR_SCH_Active29",
+   "PVPDR_SCH_Active43",
+   "PVPDR_SCH_Active45",
+   "PVPDR_SCH_Active46",
+   "PVPDR_SCH_Active47",
+   "PVPDR_SCH_Active52",
+   "PVPDR_SCH_Active54",
+   "PVPDR_SCH_Active61",
+   "PVPDR_YOP_Active01"
+  ],
+  "ultra": [
+   "PVPDR_SCH_Active49",
+   "PVPDR_SCH_Active55",
+   "PVPDR_SCH_Active56"
+  ]
+ },
+ "themes": [
+  {
+   "name": "Beasts",
+   "kind": "race",
+   "value": "BEAST"
+  },
+  {
+   "name": "Elementals",
+   "kind": "race",
+   "value": "ELEMENTAL"
+  },
+  {
+   "name": "Murlocs",
+   "kind": "race",
+   "value": "MURLOC"
+  },
+  {
+   "name": "Mechs",
+   "kind": "race",
+   "value": "MECHANICAL"
+  },
+  {
+   "name": "Pirates",
+   "kind": "race",
+   "value": "PIRATE"
+  },
+  {
+   "name": "Dragons",
+   "kind": "race",
+   "value": "DRAGON"
+  },
+  {
+   "name": "Totems",
+   "kind": "race",
+   "value": "TOTEM"
+  },
+  {
+   "name": "Demons",
+   "kind": "race",
+   "value": "DEMON"
+  },
+  {
+   "name": "Secrets",
+   "kind": "secret",
+   "value": ""
+  },
+  {
+   "name": "Weapons",
+   "kind": "type",
+   "value": "WEAPON"
+  },
+  {
+   "name": "Spells",
+   "kind": "type",
+   "value": "SPELL"
+  },
+  {
+   "name": "Fire",
+   "kind": "school",
+   "value": "FIRE"
+  },
+  {
+   "name": "Frost",
+   "kind": "school",
+   "value": "FROST"
+  },
+  {
+   "name": "Arcane",
+   "kind": "school",
+   "value": "ARCANE"
+  },
+  {
+   "name": "Holy",
+   "kind": "school",
+   "value": "HOLY"
+  },
+  {
+   "name": "Shadow",
+   "kind": "school",
+   "value": "SHADOW"
+  },
+  {
+   "name": "Nature",
+   "kind": "school",
+   "value": "NATURE"
+  },
+  {
+   "name": "Spell Damage",
+   "kind": "tag",
+   "value": "SPELLPOWER"
+  },
+  {
+   "name": "Divine Shield",
+   "kind": "tag",
+   "value": "DIVINE_SHIELD"
+  },
+  {
+   "name": "Deathrattle",
+   "kind": "tag",
+   "value": "DEATHRATTLE"
+  },
+  {
+   "name": "Taunt",
+   "kind": "tag",
+   "value": "TAUNT"
+  },
+  {
+   "name": "Rush",
+   "kind": "tag",
+   "value": "RUSH"
+  },
+  {
+   "name": "Combo",
+   "kind": "tag",
+   "value": "COMBO"
+  },
+  {
+   "name": "Stealth",
+   "kind": "tag",
+   "value": "STEALTH"
+  },
+  {
+   "name": "Choose One",
+   "kind": "tag",
+   "value": "CHOOSE_ONE"
+  },
+  {
+   "name": "Overload",
+   "kind": "tag",
+   "value": "OVERLOAD"
+  },
+  {
+   "name": "Battlecry",
+   "kind": "tag",
+   "value": "BATTLECRY"
+  },
+  {
+   "name": "Low Cost",
+   "kind": "cost",
+   "value": "1-2"
+  },
+  {
+   "name": "Big Minions",
+   "kind": "cost",
+   "value": "7-99"
+  }
+ ],
+ "classThemes": {
+  "MAGE": [
+   "Elementals",
+   "Secrets",
+   "Fire",
+   "Frost",
+   "Arcane",
+   "Spell Damage"
+  ],
+  "PALADIN": [
+   "Divine Shield",
+   "Murlocs",
+   "Secrets",
+   "Holy",
+   "Mechs",
+   "Weapons"
+  ],
+  "PRIEST": [
+   "Dragons",
+   "Holy",
+   "Shadow",
+   "Deathrattle",
+   "Taunt"
+  ],
+  "WARRIOR": [
+   "Pirates",
+   "Mechs",
+   "Dragons",
+   "Weapons",
+   "Rush",
+   "Taunt"
+  ],
+  "ROGUE": [
+   "Pirates",
+   "Combo",
+   "Weapons",
+   "Deathrattle",
+   "Stealth"
+  ],
+  "HUNTER": [
+   "Beasts",
+   "Secrets",
+   "Deathrattle",
+   "Weapons",
+   "Rush"
+  ],
+  "DRUID": [
+   "Beasts",
+   "Taunt",
+   "Nature",
+   "Choose One"
+  ],
+  "SHAMAN": [
+   "Elementals",
+   "Murlocs",
+   "Overload",
+   "Totems",
+   "Nature"
+  ],
+  "NEUTRAL": [
+   "Low Cost",
+   "Big Minions",
+   "Battlecry",
+   "Spells"
+  ]
+ },
+ "powerThemes": {
+  "PVPDR_SCH_Magep3": [
+   "Spell Damage"
+  ],
+  "PVPDR_DMF_Magep1": [
+   "Secrets"
+  ],
+  "PVPDR_YOP_MageP1": [
+   "Frost"
+  ],
+  "PVPDR_DMF_Paladinp1": [
+   "Low Cost",
+   "Divine Shield"
+  ],
+  "PVPDR_YOP_PaladinP1": [
+   "Low Cost"
+  ],
+  "PVPDR_SCH_Priestp1": [
+   "Taunt"
+  ],
+  "PVPDR_YOP_PriestP1": [
+   "Shadow"
+  ],
+  "PVPDR_SCH_Warriorp1": [
+   "Rush"
+  ],
+  "PVPDR_DMF_Warriorp1": [
+   "Taunt"
+  ],
+  "PVPDR_Reno_HP1": [
+   "Combo"
+  ],
+  "PVPDR_Reno_HP2": [
+   "Spell Damage"
+  ],
+  "PVPDR_Brann_HP1": [
+   "Beasts"
+  ],
+  "PVPDR_Brann_HP2": [
+   "Weapons"
+  ],
+  "PVPDR_Elise_HP1": [
+   "Taunt"
+  ],
+  "PVPDR_Elise_HP2": [
+   "Deathrattle"
+  ],
+  "PVPDR_Finley_HP1": [
+   "Murlocs"
+  ],
+  "PVPDR_Finley_HP2": [
+   "Battlecry"
+  ],
+  "PVPDR_Darius_P1": [
+   "Rush"
+  ],
+  "PVPDR_Darius_P2": [
+   "Low Cost"
+  ],
+  "PVPDR_Darius_P3": [
+   "Taunt"
+  ]
+ },
+ "sets": [
+  2,
+  3,
+  4,
+  1635,
+  12,
+  13,
+  14,
+  15,
+  20,
+  21,
+  23,
+  25,
+  27,
+  1001,
+  1004,
+  1125,
+  1127,
+  1129,
+  1130,
+  1158,
+  1347,
+  1403,
+  1463,
+  1414,
+  1443,
+  1466,
+  1525,
+  1578,
+  1626,
+  1658,
+  1691,
+  1869,
+  1776,
+  1809,
+  1858,
+  1892
+ ],
+ "bans": {
+  "deckbuilding": [
+   "Daring Fire-Eater",
+   "Elwynn Boar",
+   "Ice Lance",
+   "Idol's Adoration",
+   "Kingsbane",
+   "Open the Waygate",
+   "Pen Flinger",
+   "Seek Guidance",
+   "The Caverns Below",
+   "Tour Guide",
+   "Wildfire",
+   "Amplified Snowflurry",
+   "Dead Man's Hand",
+   "Divine Spirit",
+   "Embrace the Shadow",
+   "Felfire Deadeye",
+   "Groovy Cat",
+   "Ignite",
+   "Maestra of the Masquerade",
+   "Mind Blast",
+   "Mo'arg Artificer",
+   "Popular Pixie",
+   "Sir Finley of the Sands",
+   "Sneaky Scout",
+   "Voidtouched Attendant",
+   "Waterboy",
+   "Arcane Amplifier",
+   "Blackwald Pixie",
+   "Divine Favor",
+   "Edwin VanCleef",
+   "Ice Block",
+   "Prince Renathal",
+   "Seafloor Gateway",
+   "Helya",
+   "Korrak the Bloodrager",
+   "Mechwarper",
+   "Old Murk-Eye",
+   "Reckless Apprentice",
+   "Shockspitter",
+   "Tamsin's Phylactery",
+   "Twig of the World Tree",
+   "Doomguard",
+   "Elise the Enlightened",
+   "Symphony of Sins",
+   "Tundra Rhino",
+   "Kael'thas Sunstrider",
+   "Mister Mukla",
+   "Reno Jackson",
+   "Reno the Relicologist",
+   "Sister Svalna",
+   "Snowfall Guardian",
+   "Sylvanas Windrunner",
+   "Tome Tampering",
+   "Dinotamer Brann",
+   "Linecracker",
+   "Mr. Smite",
+   "Anub'Rekhan",
+   "Odyn, Prime Designate",
+   "Malygos",
+   "Zul'jin",
+   "Fanottem",
+   "Lord of the Opera"
+  ],
+  "buckets": [
+   "Embiggen",
+   "Activate the Obelisk",
+   "Awaken the Makers",
+   "Bazaar Burglary",
+   "Command the Elements",
+   "Arcane Amplifier",
+   "The Caverns Below",
+   "Tundra Rhino",
+   "Anub'Rekhan",
+   "Seafloor Gateway",
+   "Mister Mukla"
+  ]
+ }
+}

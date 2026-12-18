@@ -1439,6 +1439,83 @@ Owner's PC checks:
    number shows it (for example at 2022-08-02 AV_118 has 1 Health, today 2).
 6. Back at Off: matches log `rewind=off` and play as before.
 
+### 3.18 Duels (stage 4, the in-game screens; 2026-12-18; the owner's PC checks are open)
+
+Duels (`docs/design/duels.md`) is playable from the client: the Modes screen lists **Duels** beside Solo Adventures. Stages 1-3
+(the rules doc, cards wave 11, `data/duels/duels-v1.json`, the run layer `plugin/DungeonRun/DuelsRun.cs` and its save in
+`retail-adventures.xml`) were done before; stage 4 adds the screens by reusing the Dungeon Run's own pieces:
+- **Entry** (`plugin/NativeDuelsUI.cs`, `NativeModesMenu.cs`): a Modes entry with button state `DUELS`; where the 37.0 client
+  has no GAME_MODE row for it, the entry borrows `PVPDR`, `TAVERN_BRAWL` or `ARENA` (the first with a row no other entry
+  shows; log `MODES Duels borrows button state ...`). Play goes to the HUB and opens the Duels menu there.
+- **Screens**: the Dungeon Run menu board (`NativeDungeonRunMenu`, the run menu that is the playmat's fallback in 3.15) draws
+  Duels' pages (`plugin/DungeonRun/DuelsScreens.cs`, pure): Heroic or Casual (each with its record), three heroes, the hero's
+  powers, its signatures, the deck step, the next game (record, Health, deck, passives, the next opponent and its archetype),
+  the offer after each game (three treasures with their text, or three buckets by title with their cards), the deck list
+  (12 cards a page), Retire (with a confirmation), and the run's end (record, New run, Done). Back steps through the setup
+  (power to hero, signature to power, deck to signature); Escape is Back, or Close on the mode choice.
+- **Deck**: "Build the deck" opens the Build Deck editor of 3.6 (`NativeDungeonRunEditor.BeginDuels`) on a 15-card temporary
+  deck of the hero's classes (a dual-class hero as a Tombs row), limited to the owned Duels pool cards at one copy each
+  (`DuelsEditorRules`; refusals "one copy of each card in a Duels deck" and "not a card of this hero's Duels pool that you
+  own"). Done keeps the list (`DuelsRun.SetStartingDeck`, re-checked against the collection) and opens the next game; Back
+  and a failure open the deck step again. "Use a suggested deck" (`DuelsRun.SuggestDeck`, owned pool cards by rarity weight)
+  is the fallback where the editor cannot open (it replaces the plank for Duels).
+- **Games**: `LocalLadder.StartDuelsRun` stages the game on the retail fight's path (owner `duels`,
+  `RetailDriverRules.OwnerDuels`): `DuelsRun.BuildPlan`, the opponent as `DungeonRunBossPilot` over `DuelsRun.OpponentBoss`
+  (as c-duels' fair games), `DuelsRuntime.RecordFightOutcome` records it before the Pending is dropped, and the finished game
+  routes to the HUB, where the menu opens on the offer (or the end page). A fault replays the game; a restart mid-game
+  replays it too (Duels has no in-match phase).
+- **Data and save**: `plugin/DuelsRuntime.cs` loads the embedded `duels-v1.json` (`SoloStone.Duels.duels-v1.json`), checks
+  it (`DuelsData.Validate` and every hero, power and treasure a client card) and logs `DUELS ready` or `DUELS disabled: ...`;
+  the runs and records are written through `RetailAdventureRuntime.Mutate` (`RetailAdventureRuntime.DuelsRecord` reads them),
+  so the file keeps one writer. Retire before the first game drops the run uncounted; after one it counts.
+
+Plugin files touched: `NativeDuelsUI.cs` (new), `DuelsRuntime.cs` (new), `NativeModesMenu.cs` (fallback button states),
+`NativeDungeonRunUI.cs` (the board's composer and blocker hooks, Escape, `ReopenReady` internal, `BlocksHome`),
+`NativeDungeonRunEditor.cs` (`BeginDuels`, the Duels rules and hand-offs), `NativeDungeonRunText.cs` (two refusal words),
+`NativeUIProbe.cs` (install, update, the finished-game route), `LocalLadder.cs` (`StartDuelsRun`, the outcome and route),
+`RetailAdventureRuntime.cs` (`DuelsRecord`), `DungeonRun/Retail/RetailKeys.cs` (the owner and route), `DungeonRun/DuelsRun.cs`
+(`StepBack`, `Retire`, `EditorCandidates`, `SuggestDeck`), `DungeonRun/DuelsScreens.cs` (new), `OfflineProbe.csproj` (the
+resource). No client member is used that the Dungeon Run screens, the editor or the Modes screen did not use already.
+
+Tested here: `verify/suites/adv/c-duels` (DUELS failed=0), now also walking a whole run through the pages (mode, picks, Back,
+the editor's rules, the suggested deck, the deck list, the offers, the third loss, the end page, Done, Retire before and after
+a game, Escape) on an in-memory save. Not compiled here: the plugin (no client references in the cloud).
+
+Left out:
+- The run playmat (3.15's crates and the class tray): it is keyed to the Dungeon Run adventure's save keys and boss slots
+  (`DungeonRunPlaymatKeys` over `DungeonRunState`); Duels uses the run menu that is the playmat's fallback. A playmat for Duels
+  (buckets as loot crates, treasures on the treasure crate) is the next step if the menu is not enough.
+- 11 of the season's 20 heroes are not playable, so they are not offered: Willow, Omu, Stelina, Slate, Lilian and Fireheart
+  (their powers and treasures need Soul Fragments, Corrupt, Outcast, Dormant, Evolve and similar mechanics not scripted in
+  wave 11), Sai and Scarlet (Death Knights: Corpses and runes in a 15-card run deck), Vanndar and Drek'Thar (the Alterac
+  loadout heroes) and Diablo (a guest hero with a quest-style power); `docs/design/duels.md` section 11 lists their cards.
+- A retail Duels screen of its own (the client's PVPDR scenes), rewards and an entry fee (none by design).
+
+The owner's PC checks (rebuild the plugin first; send back every `DUELS`, `DUELS_UI`, `MODES` and `DUNGEON_RUN_EDITOR` line):
+1. **Build**: `dotnet build plugin/OfflineProbe.csproj -c Debug -p:EngineSource=true -p:Installer=true -p:NuGetAudit=false`
+   (0 errors; the warning count as before). The log shows `DUELS ready: 9 heroes` (else `DUELS disabled: ...` names each
+   unknown card: send it).
+2. **Open Duels**: the Modes screen lists Duels with its own art (or note which state it borrowed); Play opens the menu at the
+   HUB on Heroic and Casual with "No finished runs yet."; Close and Escape close it; the home buttons stay inert while it shows.
+3. **Picks**: Heroic shows three heroes; a hero shows its powers with their text, then its signatures; Back steps back each
+   time; Back on the heroes returns to the mode choice and the run is kept.
+4. **Deck editor**: "Build the deck" opens the Collection Manager on a deck of the hero's classes (try Reno: Mage and Rogue
+   tabs); a second copy, a card of a later set and a 16th card are refused with the Duels words; Done at 14 cards is refused;
+   Done at 15 returns to the HUB and the menu opens on game 1 with a 16-card deck. Back returns to the deck step; the band
+   deck is removed (3.6 check 18). Also try "Use a suggested deck".
+5. **A game**: Play game 1 starts a match against the named opponent at 20 Health each, the player first, the opponent with
+   The Coin; after it the HUB opens the menu on the offer (record 1-0 or 0-1).
+6. **A passive pick**: after game 1 three passive treasures with their text; take one; the next game's page lists it and it
+   acts in the game.
+7. **A bucket pick**: after game 4 three buckets by title with their three cards; take one; the deck grows by three
+   (View deck).
+8. **A loss**: lose (or concede) a game: the record counts it, Health grows by 5 for the next game.
+9. **End of run**: at the third loss (or the 12th win) the end page shows the record; Done returns to the mode choice, which
+   shows Runs 1 and the result.
+10. **Retire**: start a Casual run, play one game, Retire, confirm: the end page shows it, the Casual record counts it; a run
+    retired before its first game is not counted.
+11. **Reopen after restart**: quit mid-run (on an offer and on the next game) and restart: Duels opens on the same offer or
+    opponent; the record is kept; Dungeon Run and the retail adventures still read `retail-adventures.xml` normally.
 ### 3.19 Meta-deck AI opponents (`claude/project-thread-ikm0vr-meta-ai`, on the Standard rewind branch, 2026-12-18; the owner's PC checks are open)
 
 Standard and Wild matches vs the AI (ladder and Casual; never Classic, Arena, runs, adventures, playtest knobs) now play

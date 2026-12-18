@@ -523,6 +523,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			Deferrals();
 			PlagueLordTreasures(); // phase 8 family 24: ULDA_115 (DungeonRunEncounters.F24.cs)
 			WildContent(); // combined Wild run, spec D9 (DungeonRunWild.cs)
+			DuelsContent(); // Duels, cards wave 11 (DungeonRunDuels.cs, docs/design/duels.md)
 
 			ByKeyMap = Entries.ToDictionary(e => e.Key);
 		}

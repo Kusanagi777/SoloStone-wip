@@ -267,6 +267,8 @@ internal static partial class NativeUIProbe
         Hook(harmony, typeof(GameSaveDataManager), "SaveSubkeys", nameof(SavePreferences));
         NativeModesMenu.Install(harmony, log);
         NativeRunModes.Install(harmony, log);
+        // Duels (HANDOFF 3.18): its Modes screen entry; the menu board, editor and game are the Dungeon Run's.
+        NativeDuelsUI.Install(log);
         Hook(harmony, typeof(CollectionManager), "SendCreateDeck", nameof(CreateLocalDraft));
         InitializeCosmeticTrayBinding(harmony);
         Hook(harmony, typeof(CollectionManager), "OnDeckDeletedWhileOffline", nameof(DeleteLocalDraft));
@@ -447,6 +449,7 @@ internal static partial class NativeUIProbe
             NativeFormatLock.Update();
             NativeHelpUI.Update(AtHome());
             NativeDungeonRunUI.Update();
+            NativeDuelsUI.Update();
             RoutePendingRewardHome();
             RouteFinishedMatchToPicker();
             NativeRunModes.Update();
@@ -510,8 +513,10 @@ internal static partial class NativeUIProbe
         {
             // A finished Dungeon Run fight returns to the hub, where the run screen reopens (a retail adventure fight: where the
             // adventure driver re-enters its playmat); ladder matches go to the picker. Both one-shots are taken.
-            bool combined = DungeonRunRuntime.TakeReturnToRunHub(), retail = RetailAdventureRuntime.TakeReturnToAdventure();
-            Navigate(combined || retail ? SceneMgr.Mode.HUB : SceneMgr.Mode.TOURNAMENT);
+            // A Duels game returns to the hub too, where its menu reopens.
+            bool combined = DungeonRunRuntime.TakeReturnToRunHub(), retail = RetailAdventureRuntime.TakeReturnToAdventure(),
+                duels = DuelsRuntime.TakeReturnToMenu();
+            Navigate(combined || retail || duels ? SceneMgr.Mode.HUB : SceneMgr.Mode.TOURNAMENT);
         }
     }
 

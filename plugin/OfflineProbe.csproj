@@ -141,6 +141,7 @@
     <EmbeddedResource Include="../data/retail-adventures/dal-v1.json" LogicalName="SoloStone.Retail.dal-v1.json" />
     <EmbeddedResource Include="../data/retail-adventures/uld-v1.json" LogicalName="SoloStone.Retail.uld-v1.json" />
     <EmbeddedResource Include="../data/dungeon-run/reference/buckets.json" LogicalName="SoloStone.Retail.buckets.json" />
+    <EmbeddedResource Include="../data/duels/duels-v1.json" LogicalName="SoloStone.Duels.duels-v1.json" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../data/progression/card-mastery.json" LogicalName="SoloStone.Progression.card-mastery.json" />

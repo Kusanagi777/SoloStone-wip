@@ -18,13 +18,20 @@ internal static class NativeModesMenu
         private readonly Func<string> name, description;
         internal readonly Func<bool> Available;
         internal readonly Action Open;
+        // Button states to borrow, in order, when the client has no row for ButtonState (Duels: the 37.0 client may have dropped
+        // the retired mode's row). The state shown is the first with a row that no other entry shows.
+        internal readonly string[] Fallbacks;
         internal string Name => name();
         internal string Description => description();
-        internal Entry(string buttonState, string name, string description, Func<bool> available, Action open)
-            : this(buttonState, () => name, () => description, available, open) { }
-        internal Entry(string buttonState, Func<string> name, Func<string> description, Func<bool> available, Action open)
-        { ButtonState = buttonState; this.name = name; this.description = description; Available = available; Open = open; }
+        internal Entry(string buttonState, string name, string description, Func<bool> available, Action open, params string[] fallbacks)
+            : this(buttonState, () => name, () => description, available, open, fallbacks) { }
+        internal Entry(string buttonState, Func<string> name, Func<string> description, Func<bool> available, Action open, params string[] fallbacks)
+        { ButtonState = buttonState; this.name = name; this.description = description; Available = available; Open = open; Fallbacks = fallbacks ?? new string[0]; }
     }
+
+    // The button state each entry shows on the screen now (its own or a borrowed one), set when the screen lists its entries.
+    private static readonly Dictionary<Entry, string> shownStates = new Dictionary<Entry, string>();
+    private static string ShownState(Entry entry) => shownStates.TryGetValue(entry, out string state) ? state : entry.ButtonState;
 
     private static ManualLogSource log;
     private static readonly List<Entry> entries = new List<Entry>();
@@ -91,14 +98,27 @@ internal static class NativeModesMenu
             GameModeSceneDataModel scene = __instance.GetGameModeSceneDataModel();
             if (records == null || scene == null) return;
             records.Clear();
+            shownStates.Clear();
             var buttons = new DataModelList<GameModeButtonDataModel>();
-            foreach (Entry entry in Shown)
+            var shown = Shown;
+            var taken = new HashSet<string>(shown.Select(entry => entry.ButtonState));
+            foreach (Entry entry in shown)
             {
-                GameModeDbfRecord record = GameDbf.GameMode?.GetRecords()?.FirstOrDefault(row => row.GameModeButtonState == entry.ButtonState);
+                GameModeDbfRecord RowOf(string state) => GameDbf.GameMode?.GetRecords()?.FirstOrDefault(row => row.GameModeButtonState == state);
+                string state = entry.ButtonState;
+                GameModeDbfRecord record = RowOf(state);
+                foreach (string fallback in entry.Fallbacks)
+                {
+                    if (record != null) break;
+                    if (taken.Contains(fallback)) continue;
+                    record = RowOf(fallback);
+                    if (record != null) { state = fallback; taken.Add(fallback); log?.LogInfo("MODES " + entry.Name + " borrows button state " + fallback); }
+                }
                 if (record == null) { log?.LogWarning("MODES no client row for button state " + entry.ButtonState + ": " + entry.Name + " not shown"); continue; }
+                shownStates[entry] = state;
                 records.Add(record);
                 buttons.Add(new GameModeButtonDataModel {
-                    GameModeRecordId = record.ID, Name = entry.Name, Description = entry.Description, ButtonState = entry.ButtonState,
+                    GameModeRecordId = record.ID, Name = entry.Name, Description = entry.Description, ButtonState = state,
                     IsNew = false, IsEarlyAccess = false, IsBeta = false, IsDownloadRequired = false, IsDownloading = false, ModuleTag = "",
                 });
             }
@@ -123,7 +143,7 @@ internal static class NativeModesMenu
     {
         var selected = AccessTools.Field(typeof(GameModeDisplay), "m_selectedGameModeButtonDataModel").GetValue(display) as GameModeButtonDataModel;
         if (selected == null) return null;
-        return Shown.FirstOrDefault(entry => entry.ButtonState == selected.ButtonState);
+        return Shown.FirstOrDefault(entry => ShownState(entry) == selected.ButtonState);
     }
 
     // The client's lock checks (server feature flags, Tavern Brawl season, downloads) do not apply to SoloStone's entries.
