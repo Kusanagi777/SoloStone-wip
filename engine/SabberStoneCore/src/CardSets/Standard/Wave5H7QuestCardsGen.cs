@@ -83,10 +83,13 @@ namespace SabberStoneCore.CardSets.Standard
             for (int i = 0; i < n; i++) DrawWhere(q.Game, q.Controller, p => p is Spell);
         }
 
+        /// <summary>Memory3..Memory8: the most cards a draw stage counts. 5 in 37.0; Gain Momentum counts 6 since 37.0.2 (RetailBalance).</summary>
+        private const int DrawSlots = 6;
+
         /// <summary>The cards the stage saw drawn this turn (Memory3.. hold their entity ids), still in the hand.</summary>
         private static IEnumerable<IPlayable> DrawnThisTurn(Spell q)
         {
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < DrawSlots; i++)
             {
                 int id = q[(GameTag)((int)Memory3 + i)];
                 if (id != 0 && q.Game.IdEntityDic.TryGetValue(id, out var e) && e is IPlayable p && p.Zone == q.Controller.HandZone) yield return p;
@@ -100,10 +103,10 @@ namespace SabberStoneCore.CardSets.Standard
                 if (q[Memory1] != q.Game.Turn)
                 {
                     q[Memory1] = q.Game.Turn; q[Memory2] = 0; q.QuestProgress = 0;
-                    for (int i = 0; i < 5; i++) q[(GameTag)((int)Memory3 + i)] = 0;
+                    for (int i = 0; i < DrawSlots; i++) q[(GameTag)((int)Memory3 + i)] = 0;
                 }
                 int slot = q[Memory2];
-                if (slot < 5) q[(GameTag)((int)Memory3 + slot)] = ev.Id;
+                if (slot < DrawSlots) q[(GameTag)((int)Memory3 + slot)] = ev.Id;
                 q[Memory2] = slot + 1;
                 QuestRules.Advance(q);
             }),
@@ -251,7 +254,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("SW_031t7e", Plain());
 
             // SW_039 Final Showdown (Demon Hunter): draw 4 cards in one turn -> reduce the Cost of the cards drawn by (1); Gain Momentum: draw 5 ->
-            // by (2); Close the Portal: draw 5 -> Demonslayer Kurtrus
+            // by (2); Close the Portal: draw 5 -> Demonslayer Kurtrus. Since 37.0.2: draw 5, 6 and 6 (QUEST_PROGRESS_TOTAL, RetailBalance).
             cards.Add("SW_039", DrawStage("SW_039te", "SW_039t", null));
             cards.Add("SW_039t", DrawStage("SW_039t2e", "SW_039t3", null));
             cards.Add("SW_039t3", DrawStage(null, null, "SW_039t3_t"));

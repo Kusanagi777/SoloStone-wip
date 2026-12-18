@@ -50,8 +50,9 @@ internal static class B16ObjectivesTrialProof
             var sleeping=(Minion)branch.IdEntityDic[sleeper.Id];
             Core2026Proof.Check(sleeping.IsDormant && sleeping.AttackDamage==8 && sleeping.Health==8,
                 "Unpinned_ShivDormantExclusions skips sleeping board minion");
-            Core2026Proof.Check(((Minion)branch.IdEntityDic[active.Id]).AttackDamage==7
-                && ((Minion)branch.IdEntityDic[held.Id]).AttackDamage==11
+            // Spurious Shiv gives +2/+2 since 37.0.2 (+3/+3 in 37.0).
+            Core2026Proof.Check(((Minion)branch.IdEntityDic[active.Id]).AttackDamage==6
+                && ((Minion)branch.IdEntityDic[held.Id]).AttackDamage==10
                 && ((Minion)branch.IdEntityDic[deck.Id]).AttackDamage==1
                 && ((Minion)branch.IdEntityDic[enemy.Id]).AttackDamage==4,
                 "Shiv retains friendly active/hand buffs, excludes deck and opponent");
@@ -67,15 +68,15 @@ internal static class B16ObjectivesTrialProof
         var immediate=Trial(p,"CAP_405tb1","CAP_405t4","CAP_405t7");PlayEntity(g,p,immediate);
         Core2026Proof.Check(p.HandZone.Count==4 && minion.Cost==2 && p.HandZone.Where(x=>x!=minion).All(x=>x.Cost==0),"draw-three before hand reduction");
         var delayed=Trial(p,"CAP_405tb2","CAP_405t5","CAP_405t8");PlayEntity(g,p,delayed);B16ObjectivesProof.Cycle(g);
-        Core2026Proof.Check(((Minion)minion).AttackDamage==7 && p.Hero.Damage==8,"Grueling next-start hand buff then heal");
+        Core2026Proof.Check(((Minion)minion).AttackDamage==6 && p.Hero.Damage==8,"Grueling next-start hand buff (+2/+2 since 37.0.2) then heal");
         foreach(var held in p.Opponent.HandZone.ToArray())p.Opponent.SetasideZone.Add(p.Opponent.HandZone.Remove(held));
         var enemy=Summon(p.Opponent,"CS2_200");var stolen=Add(p.Opponent,"CS2_029");stolen.Cost=1;
         PlayEntity(g,p,Trial(p,"CAP_405tb1","CAP_405t2","CAP_405t3"));
         Core2026Proof.Check(enemy.Controller==p && stolen.Controller==p && stolen.Cost==1,"control minion and physical hand theft preserves Cost");
         StandardSetsProof.ParkBoard(p);
         PlayEntity(g,p,Trial(p,"CAP_405tb1","CAP_405t9","CAP_405t6"));
-        var pool=OfflineCardPools.Candidates(g,p.HeroClass,OfflinePoolFilter.Random(type:CardType.MINION,minCost:3,maxCost:3),127067);
-        Console.WriteLine("Trial 3-Cost bucket="+pool.Count);
+        var pool=OfflineCardPools.Candidates(g,p.HeroClass,OfflinePoolFilter.Random(type:CardType.MINION,minCost:2,maxCost:2),127067);
+        Console.WriteLine("Trial 2-Cost bucket="+pool.Count);
         Core2026Proof.Check(p.BoardZone.Any(m=>m.Card.Id=="CORE_LOOT_368") && p.BoardZone.Count==4,"Voidlord and three exact-cost summons");
         var voidlord=p.BoardZone.Single(m=>m.Card.Id=="CORE_LOOT_368");Kill(g,voidlord);
         Core2026Proof.Check(p.BoardZone.Count(m=>m.Card.Id=="CS2_065")==3,"Voidlord full deathrattle closure");

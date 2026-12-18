@@ -40,7 +40,7 @@ internal static class GraftedKnightProof
         g = NewGame(g); p = g.Player1;
         p.Hero.Damage = 10;
         var knight = (Minion)Play(g, p, id);
-        Core2026Proof.Check(knight.HasLifeSteal && knight.AttackDamage == 3 && knight.Health == 3, "printed Lifesteal body");
+        Core2026Proof.Check(knight.HasLifeSteal && knight.AttackDamage == 3 && knight.Health == 4, "printed Lifesteal body (3/4 since 37.0.2; 3/3 in 37.0)");
         Resume(g, next => Attack(next, (Minion)next.IdEntityDic[knight.Id], next.Player2.Hero));
         Core2026Proof.Check(p.Hero.Damage == 7 && p.Opponent.Hero.Damage == 3, "combat heals own hero for damage dealt");
         knight = Summon(p, id); p.Hero.Damage = 10; p.Opponent.Hero.Armor = 5;

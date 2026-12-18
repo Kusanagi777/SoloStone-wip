@@ -12,7 +12,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         [StandardCard("BE_013t2e2",132341)]
         internal static void Domain(Card card) {
             card.Implemented = true; card.ExcludeFromLegacyRandomPools = true;
-            card.Power = new Power { Enchant = new Enchant(Effects.Attack_N(6),Effects.Health_N(9)) };
+            // 37.0.2: +6/+9 (tripled +2/+3) -> +8/+8 (quadrupled +2/+2).
+            card.Power = new Power { Enchant = new Enchant(Effects.Attack_N(8),Effects.Health_N(8)) };
         }
     }
 }

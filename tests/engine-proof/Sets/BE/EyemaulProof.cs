@@ -17,7 +17,7 @@ internal static class EyemaulProof
         p.Hero.IsExhausted = false;
         Core2026Proof.Check(g.Process(HeroAttackTask.Any(p, p.Opponent.Hero)), "hero attack accepted");
         var tokens = p.BoardZone.Where(m => m.Card.Id == "BE_349t").ToArray();
-        Core2026Proof.Check(tokens.Length == 2 && tokens.All(m => m.AttackDamage == 2 && m.Health == 2 && m.IsRush && m.IsRace(Race.ELEMENTAL) && m.Card.Implemented) && p.BoardZone[0] == left && tokens[0].Id < tokens[1].Id, "two printed Rush Elementals appended in creation order");
+        Core2026Proof.Check(tokens.Length == 2 && tokens.All(m => m.AttackDamage == 2 && m.Health == 1 && m.IsRush && m.IsRace(Race.ELEMENTAL) && m.Card.Implemented) && p.BoardZone[0] == left && tokens[0].Id < tokens[1].Id, "two printed Rush Elementals appended in creation order");
         var clone = g.Clone(); End(clone); End(clone); var cp = clone.Player1; cp.Hero.IsExhausted = false;
         Core2026Proof.Check(clone.Process(HeroAttackTask.Any(cp, cp.Opponent.Hero)) && cp.BoardZone.Count == 5 && p.BoardZone.Count == 3 && weapon.Durability == 1, "weapon trigger clone isolated");
         End(g); var enemyAttacker = Summon(p.Opponent, "CS2_182"); Attack(g, enemyAttacker, p.Hero);

@@ -19,7 +19,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 RepeatRules.GrantPayload(c,(IPlayable)s,"BE_222e");
             }) };
         }
-        internal static readonly ISimpleTask Payload = new SummonTask("BE_222t");
+        // 37.0.2: one 5/5 Voidwing -> two 3/4 Voidwings (the token's stats are RetailBalance entries).
+        internal static readonly ISimpleTask Payload = new SummonTask("BE_222t", 2);
         internal static void ConfigurePayload(Card card) { card.Implemented=true; card.Power=new Power { PowerTask=Payload }; }
     }
 }

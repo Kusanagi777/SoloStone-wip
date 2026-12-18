@@ -20,7 +20,7 @@ internal static class AqirGoliathProof
         for (int i = 0; i < 5; i++) Play(g, p, "EX1_124", p.Opponent.Hero);
         Core2026Proof.Check(source.Cost == 0, "cost floors at zero");
         int deck = p.DeckZone.Count; PlayEntity(g, p, source);
-        Core2026Proof.Check(source is Minion m && m.AttackDamage == 4 && m.Health == 5 && p.DeckZone.Count == deck - 1, "zero-cost Goliath draws one");
+        Core2026Proof.Check(source is Minion m && m.AttackDamage == 4 && m.Health == 5 && p.DeckZone.Count == deck - 2, "zero-cost Goliath draws two (37.0.2; one in 37.0)");
         Play(g, p, "BE_228", (Minion)source); Core2026Proof.Check(source.ActivatedTrigger == null && source.OngoingEffect == null, "silence no ongoing cost effect on board");
     });
 }
