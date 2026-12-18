@@ -1,0 +1,23 @@
+id	name	status	fixed	note
+TLC_EVENT_400	Storm the Gates	matches	no	matches retail text; proven by EvHooksCardsProof
+TLC_EVENT_402	Staff of the Endbringer	matches	no	matches retail text; proven by ParityCOREProof + EvCardsProof
+TIME_EVENT_999	Sands of Time	matches	no	matches retail text; proven by EvTimeCardsProof
+TIME_EVENT_998	Runi, Temporal Guardian	matches	no	matches retail text; proven by EvTimeCardsProof
+EDR_950	Sharp-Eyed Lookout	matches	no	matches retail text; proven by EvCardsProof
+CATA_EVENT_110	Dragon Soul, Shattered	matches	no	matches retail text; proven by EvHooksCardsProof
+TIME_EVENT_997	Welcome Home!	matches	no	matches retail text; proven by EvHooksCardsProof
+CATA_EVENT_401	Tunneling Geomancer	matches	no	matches retail text; proven by EvCardsProof
+CATA_EVENT_402	Deadly Bribe	matches	no	matches retail text; proven by ParityCOREProof + EvCardsProof
+TIME_EVENT_301	Disciple of Demise	matches	no	matches retail text; proven by ParityCOREProof + EvCardsProof
+CATA_EVENT_000	Primordial Lord	matches	no	matches retail text; proven by EvCardsProof
+CATA_EVENT_001	Destructive Phoenix	matches	no	matches retail text; proven by EvTimeCardsProof
+CATA_EVENT_002	Baleful Blazer	matches	no	matches retail text; proven by ParityCOREProof + EvCardsProof
+BE_EVENT_103	Treasure Fiend	matches	no	matches retail text; proven by ParityCOREProof
+TIME_EVENT_300	Dark Iron Harbinger	matches	no	matches retail text; proven by ParityCOREProof + EvCardsProof
+JAIL_EVENT_100	Watfin	matches	no	matches retail text; proven by EvHooksCardsProof
+CATA_EVENT_400	Commissary Crook	matches	no	matches retail text; proven by EvCardsProof
+JAIL_EVENT_101	Soul Immolation	matches	no	matches retail text; proven by EvHooksCardsProof
+JAIL_EVENT_102	Desperate Bribe	matches	no	matches retail text; proven by EvCardsProof
+BE_EVENT_100	Arrival of the Old Gods	matches	no	matches retail text; proven by Unpinned_ArrivalOfTheOldGodsProof
+BE_EVENT_101	Arrival of the Titans	matches	no	matches retail text; proven by Unpinned_ArrivalOfTheTitansProof
+BE_EVENT_102	Dark Terraforming	matches	no	matches retail text; proven by Unpinned_DarkTerraformingProof
