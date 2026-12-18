@@ -30,6 +30,12 @@ public static class NpcWorldRuntime
     private static Func<IReadOnlyList<PopulationDeck>> classicPopulation;
     private static Func<string, LocalDeck> wildResolver;
     private static Func<string, LocalDeck> deckResolver;
+    private static Func<string, LocalDeck> metaResolver;
+    // Meta-deck AI opponents (MetaDeckLibrary, HANDOFF 3.19): null when data/npc/meta-decks-v1.json is not loaded (matches then
+    // keep the matchmaker's deck). A separate library: never in World.Catalogs.Decks, so world generation and pools are unchanged.
+    public static MetaDeckLibrary Meta { get; private set; }
+    // Host log for the META_DECK line a swap writes (the live plugin sets it at boot; null in the harness).
+    public static Action<string> MetaLog { get; set; }
     private static bool clientSeams;
 
     // Client seam (set by InstallClientSeams): NPC id of the saved, unsettled match that plays this deck id, else null.
@@ -136,6 +142,42 @@ public static class NpcWorldRuntime
         classicResolver = library.LocalDeckResolver(NameForDeck, true, IsReferencedDeck);
     }
 
+    // Meta decks resolve (LocalDecks.Get, plans) only while an encounter references them, like Casual decks (admission "meta").
+    public static void InstallMeta(MetaDeckLibrary meta)
+    {
+        if (World == null) throw new InvalidOperationException("NpcWorldRuntime.Install must run first.");
+        Meta = meta ?? throw new ArgumentNullException(nameof(meta));
+        metaResolver = meta.Library.LocalDeckResolver(NameForDeck, true, IsReferencedDeck);
+        lock (planGate) plans.Clear();
+    }
+
+    internal static NpcDeckEntry MetaDeck(string deckId) => Meta?.Find(deckId);
+
+    // Match start (LocalLadder: Standard and Wild ladder and Casual vs the AI; never Classic, Arena, runs, adventures, a rematch or
+    // a playtest knob): the matchmaker's encounter with a meta deck legal in the selected card list (the Standard rewind point, today's
+    // Standard when Off, or Wild), the NPC's class when one fits. The encounter itself when no meta deck is legal, the deck is a
+    // Core-step deck of NPC difficulty, or anything fails (logged): the existing behaviour.
+    public static NpcEncounter WithMetaDeck(NpcEncounter encounter, bool wild)
+    {
+        var meta = Meta;
+        if (meta == null || encounter?.Deck == null || encounter.Deck.IsClassic || NpcDifficultyShaper.IsCoreDeck(encounter.Deck)) return encounter;
+        try
+        {
+            string point = wild ? null : StandardRewind.CurrentId;
+            var deck = meta.Pick(new MetaDeckRequest(point, wild, encounter.Deck.Class, encounter.MatchSeed, d => MetaDeckLibrary.LegalNow(d, wild)));
+            if (deck == null) return encounter;
+            var era = meta.Era(deck.Id);
+            Say(MetaLog, "META_DECK deck=" + deck.Id + " plan=" + era.Plan + " era=" + era.SnapshotDate + " format=" + (wild ? "wild" : "standard")
+                + " rewind=" + (point ?? "off") + " replaces=" + encounter.Deck.Id + " npc=" + encounter.Npc?.Id);
+            return MetaDeckLibrary.WithDeck(encounter, deck);
+        }
+        catch (Exception failure) when (!(failure is OutOfMemoryException))
+        {
+            Say(MetaLog, "META_DECK unavailable; the matchmaker's deck plays: " + failure.GetType().Name + ": " + failure.Message);
+            return encounter;
+        }
+    }
+
     public static void InstallWild(NpcDeckLibrary library)
     {
         if (World == null || library.ActiveMeta != "wild") throw new InvalidOperationException("Wild world requires a Wild library.");
@@ -189,6 +231,7 @@ public static class NpcWorldRuntime
         }
         PendingNpcForDeck = null; DecorationLog = null; DifficultyLog = null; difficultyLogged = null;
         World = null; Matchmaker = null; Legend = null; Active = null; Casual = null; Arena = null; ClassicArena = null; deckResolver = null;
+        Meta = null; metaResolver = null; MetaLog = null;
         lock (planGate) plans.Clear();
     }
 
@@ -217,6 +260,7 @@ public static class NpcWorldRuntime
             InstallClientSeams(pendingNpcForDeck);
             DecorationLog = RateLimited(log);
             DifficultyLog = log;   // one line per match, never rate limited: the log must show every match's level
+            MetaLog = log;         // one META_DECK line per swapped match
             // Prefer a library-only deck: golden decks also live in LocalDecks.NpcDecks and would not exercise the seam.
             var admitted = world.Catalogs.Decks.Admitted.ToList();
             var sample = admitted.FirstOrDefault(d => !LocalDecks.NpcDecks.Any(deck => deck.Id == d.Id)) ?? admitted.FirstOrDefault()
@@ -368,7 +412,7 @@ public static class NpcWorldRuntime
             if (auto) {
                 var id = planId.Substring(AutoDeckPlan.Prefix.Length);
                 deck = world.Catalogs.Decks.Find(id) ?? ClassicRanked?.World.Catalogs.Decks.Find(id)
-                    ?? WildRanked?.World.Catalogs.Decks.Find(id) ?? ClassicArena?.Catalog.Library.Find(id);
+                    ?? WildRanked?.World.Catalogs.Decks.Find(id) ?? ClassicArena?.Catalog.Library.Find(id) ?? Meta?.Find(id);
             }
             else deck = world.Catalogs.Decks.Decks.FirstOrDefault(d => d.PlanId == planId);
             if (deck == null) return null;
@@ -445,7 +489,8 @@ public static class NpcWorldRuntime
     public static LocalDeck DeckForId(string deckId)
     {
         var resolver = deckResolver;
-        return deckId == null ? null : resolver?.Invoke(deckId) ?? classicResolver?.Invoke(deckId) ?? wildResolver?.Invoke(deckId);
+        return deckId == null ? null : resolver?.Invoke(deckId) ?? classicResolver?.Invoke(deckId) ?? wildResolver?.Invoke(deckId)
+            ?? metaResolver?.Invoke(deckId);
     }
 
     private static bool IsReferencedDeck(string deckId)

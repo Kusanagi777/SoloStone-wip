@@ -594,6 +594,8 @@ internal static class LocalLadder
                 : wild && NpcWorldRuntime.WildRanked != null ? NpcWorldRuntime.WildRanked.World : NpcWorldRuntime.World;
             var request = LocalRematch.Request(profile, matches, world.Catalogs.Decks, depth, NpcWorldRuntime.Legend, classic: classic, wild: wild, format: format);
             NpcEncounter encounter = matchmaker.Next(request);
+            // Meta-deck AI opponents: a meta deck legal in the selected card list stands in for the matchmaker's deck (Standard, Wild).
+            if (!classic) encounter = NpcWorldRuntime.WithMetaDeck(encounter, wild || format == LocalProfile.WildDeckFormat);
             deck = ResolveWorldDeck(encounter);
             return encounter;
         }
@@ -768,6 +770,7 @@ internal static class LocalLadder
                 casual.Skip(Math.Max(0, casual.Count - matchmaker.Rules.HistoryDepth)).Select(match => LocalRematch.Past(match, decks)),
                 NpcDifficulties.Find(profile.NpcDifficulty), profile.LadderFor(queue).StarIndex);
             NpcEncounter encounter = matchmaker.Next(request);
+            if (!classic) encounter = NpcWorldRuntime.WithMetaDeck(encounter, wild || format == LocalProfile.WildDeckFormat);
             string deckId = encounter.Deck.Id;
             if (string.IsNullOrWhiteSpace(deckId) || deckId.Length > 64 || deckId.Any(char.IsControl))
                 throw new InvalidOperationException("Casual deck id is not storable: " + deckId);
