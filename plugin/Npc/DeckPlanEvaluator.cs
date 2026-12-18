@@ -9,6 +9,7 @@ using SabberStoneCore.Model;
 public sealed partial class DeckPlanEvaluator : IStateEvaluator
 {
     public DeckPlan Plan { get; }
+    private readonly bool hasClassicOverlay;
     // AI-leap research knobs (BrainOptions); null and the identity scales reproduce the shipping evaluator exactly.
     public BrainOptions Brain { get; }
     private readonly BrainScales k;
@@ -18,6 +19,8 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     public DeckPlanEvaluator(DeckPlan plan, BrainOptions brain = null)
     {
         Plan = plan ?? throw new ArgumentNullException(nameof(plan)); Brain = brain;
+        hasClassicOverlay = plan.DeckId == DeckPlans.Miracle || plan.DeckId == DeckPlans.Savage
+            || plan.DeckId == DeckPlans.Freeze || plan.DeckId == DeckPlans.Handlock;
         k = brain == null ? BrainScales.Identity : new BrainScales(brain, plan.DeckId);
         ownLifeBreaks = LifeBreaks(plan.AggressionCurve.Select(p => p.OwnLifeAtMost));
         enemyLifeBreaks = LifeBreaks(plan.AggressionCurve.Select(p => p.OpponentLifeAtMost));
@@ -82,6 +85,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
             + QuestAssets(own, hand, true) - QuestAssets(enemy, enemy.Hand, false)
             + (w.ActiveAura * k.Aura) * (own.Auras.Sum(c => (long)AuraTicks(c)) - enemy.Auras.Sum(c => (long)AuraTicks(c)))
             + (3 * k.Location) * (own.Locations.Sum(c => (long)c.Durability) - enemy.Locations.Sum(c => (long)c.Durability));
+        if (hasClassicOverlay) value += DeckPlans.ClassicPosition(Plan.DeckId, own, enemy, hand, secrets);
         if (RecurringValue) value += RecurringTerm(own, enemy, turn, life, otherLife);
         if (TriggerValue) value += TriggerTerm(own, enemy);
         if (OwnDeckValue) value += DeckTerm(own, true, turn, life, otherLife) - DeckTerm(enemy, false, turn, life, otherLife);
@@ -360,8 +364,8 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     {
         var enemy = f.Opponent;
         bool active = enemy.PlayerId == f.CurrentPlayerId;
-        // An active side's remaining mana can be negative (Overload locked past its crystals); the knapsack below needs >= 0.
-        int mana = active ? Math.Max(0, enemy.Mana) : Math.Max(0, Math.Min(10, enemy.BaseMana + 1) - enemy.OverloadOwed);
+        // Projected turns can transiently expose more spent mana than available crystals.
+        int mana = Math.Max(0, active ? enemy.Mana : Math.Min(10, enemy.BaseMana + 1) - enemy.OverloadOwed);
         int unknown = Math.Min(10, enemy.Hand.Count(c => c.Unknown) + (!active && enemy.DeckCount > 0 && enemy.Hand.Count < 10 ? 1 : 0));
         int spellPower = enemy.Board.Sum(c => Math.Max(0, Tag(c, GameTag.SPELLPOWER)));
         bool heroPower = !active || !enemy.HeroPower.Exhausted, boardSlot = enemy.Board.Count < 7;

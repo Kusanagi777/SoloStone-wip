@@ -23,7 +23,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     var ctx = new EffectContext(g, c.Id, s.Id);
                     // The offer not taken is cast for the opponent, so both sides' run generation filters apply (Game.GenerateFor).
                     System.Collections.Generic.IReadOnlyList<Card> pool;
-                    using (g.GenerateFor(c.Opponent)) pool = OfflineCardPools.Candidates(g, c.HeroClass, TimeTravelPools.Secrets(), DbfId, PoolDestination.Other);
+                    using (g.GenerateFor(c.Opponent)) pool = OfflineCardPools.Candidates(g, c.HeroClass, TimeTravelPools.Secrets(), DbfId, PoolDestination.Other, controller: c);
                     var offers = ctx.SampleDistinct(pool, 2).ToArray();
                     stack.Number1 = offers.Length > 0 ? offers[0].AssetId : 0;
                     stack.Number2 = offers.Length > 1 ? offers[1].AssetId : 0;

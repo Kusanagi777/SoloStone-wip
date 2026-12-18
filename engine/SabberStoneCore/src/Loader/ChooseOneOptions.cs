@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Enums;
@@ -7,6 +10,7 @@ namespace SabberStoneCore.Loader
 {
     internal static class ChooseOneOptions
     {
+        internal static readonly Dictionary<string, string[]> Overrides = new Dictionary<string, string[]>(StringComparer.Ordinal);
         internal static EntityData OptionData(Controller controller, int parentId, Card parent)
         {
             var data = new EntityData { [GameTag.CREATOR] = parentId, [GameTag.PARENT_CARD] = parentId };
@@ -27,12 +31,26 @@ namespace SabberStoneCore.Loader
             return data;
         }
 
+        internal static IPlayable[] Create(Controller controller, IPlayable parent, bool linkParent, bool legacySharedTags = false)
+        {
+            var definitions = Resolve(parent.Card);
+            var branches = new IPlayable[definitions.Length];
+            var sharedTags = linkParent && legacySharedTags ? OptionData(controller, parent.Id, parent.Card) : null;
+            for (int i = 0; i < definitions.Length; i++)
+                branches[i] = Entity.FromCard(controller, definitions[i],
+                    linkParent ? sharedTags ?? OptionData(controller, parent.Id, parent.Card) : null, controller.SetasideZone);
+            return branches;
+        }
+
         internal static Card[] Resolve(Card parent)
         {
             if (parent.Id == "JAIL_EVENT_100t" && parent[GameTag.MODULAR_ENTITY_PART_1] != 0)
                 parent = Cards.FromAssetId(parent[GameTag.MODULAR_ENTITY_PART_1]);
+            if (Overrides.TryGetValue(parent.Id, out var custom))
+                return custom.Select(Cards.FromId).ToArray();
             switch (parent.Id)
             {
+                case "TRL_343": return new[] { Cards.FromId("TRL_343at1"), Cards.FromId("TRL_343ct1"), Cards.FromId("TRL_343dt1"), Cards.FromId("TRL_343bt1") };
                 case "CORE_AT_037": return new[] { Cards.FromId("AT_037a"), Cards.FromId("AT_037b") };
                 case "CORE_EX1_154": return new[] { Cards.FromId("EX1_154a"), Cards.FromId("EX1_154b") };
                 case "CORE_EX1_160": case "VAN_EX1_160": return new[] { Cards.FromId("EX1_160a"), Cards.FromId("EX1_160b") };

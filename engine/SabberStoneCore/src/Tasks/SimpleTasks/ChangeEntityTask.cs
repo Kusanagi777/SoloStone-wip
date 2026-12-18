@@ -30,7 +30,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		private readonly EntityType _protoType;
 		private readonly bool _useRandomCard;
 		private readonly bool _removeEnchantments;
-		private CardClass _cardClass;
+		private readonly CardClass _cardClass;
 
 		/// <summary>
 		/// Creates a task that transforms the given type of entities
@@ -55,10 +55,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		/// Creates a task that transforms the given type of entities
 		/// into the given card.
 		/// </summary>
-		public ChangeEntityTask(string cardId, EntityType type = EntityType.SOURCE)
+		public ChangeEntityTask(string cardId, EntityType type = EntityType.SOURCE, bool removeEnchantments = false)
 		{
 			_card = Cards.FromId(cardId);
 			_type = type;
+			_removeEnchantments = removeEnchantments;
 		}
 
 		/// <summary>
@@ -75,15 +76,13 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in IPlayable target,
 			in TaskStack stack = null)
 		{
-			if (_opClass)
-				_cardClass = controller.Opponent.HeroClass;
-
 			if (_useRandomCard)
 			{
+				CardClass cardClass = _opClass ? controller.Opponent.HeroClass : _cardClass;
 				IReadOnlyList<Card> randCards =
-					RandomCardTask.GetCardList(source, _cardType, _cardClass, race: _race, rarity: _rarity);
+					RandomCardTask.GetCardList(source, _cardType, cardClass, race: _race, rarity: _rarity);
 				if (randCards.Count == 0 && (!game.LegacyRandomPools
-					|| _cardClass == CardClass.DEMONHUNTER || _cardClass == CardClass.DEATHKNIGHT || game.FiltersGenerated))
+					|| cardClass == CardClass.DEMONHUNTER || cardClass == CardClass.DEATHKNIGHT || game.FiltersGenerated))
 					return TaskState.STOP;
 				foreach (IPlayable p in IncludeTask.GetEntities(_type, in controller, source, target, stack?.Playables))
 				{

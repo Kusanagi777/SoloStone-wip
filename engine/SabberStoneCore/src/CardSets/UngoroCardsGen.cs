@@ -12,6 +12,7 @@
 // GNU Affero General Public License for more details.
 #endregion
 using System.Collections.Generic;
+using System.Linq;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
@@ -29,6 +30,12 @@ namespace SabberStoneCore.CardSets
 {
 	public class UngoroCardsGen
 	{
+		private static ISimpleTask ReturnPyros(string nextForm) => ComplexTask.Create(
+			// Cheat Death may already have returned the original with its own discount.
+			new ConditionTask(EntityType.SOURCE, new SelfCondition(p => p.Zone?.Type is Zone.GRAVEYARD or Zone.PLAY)),
+			new FlagTask(true, new MoveToSetaside(EntityType.SOURCE)),
+			new AddCardTo(nextForm, EntityType.HAND));
+
 		private static void HeroPowers(IDictionary<string, CardDef> cards)
 		{
 			// ------------------------------------ HERO_POWER - HUNTER
@@ -672,9 +679,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_027", new CardDef(new Power
 			{
-				DeathrattleTask = ComplexTask.Create(
-					new MoveToSetaside(EntityType.SOURCE),
-					new AddCardTo("UNG_027t2", EntityType.HAND))
+				DeathrattleTask = ReturnPyros("UNG_027t2")
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -723,11 +728,9 @@ namespace SabberStoneCore.CardSets
 			{
 				Trigger = new Trigger(TriggerType.CAST_SPELL)
 				{
-					SingleTask = ComplexTask.Create(
-						new ConditionTask(EntityType.SOURCE, SelfCondition.IsHandFull),
-						new FlagTask(false, ComplexTask.Secret(
+					SingleTask = ComplexTask.SecretWithHandSpace(
 						new CopyTask(EntityType.TARGET, Zone.HAND, addToStack: true),
-						new AddAuraEffect(Effects.SetCost(0), EntityType.STACK))))
+						new AddAuraEffect(Effects.SetCost(0), EntityType.STACK))
 				}
 			}) { Configure = card => {
                 card.Text = "<b>Secret:</b> When your opponent casts a spell, add a copy to your hand that costs (0).";
@@ -738,7 +741,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_028] Open the Waygate - COST:1
 			// - Set: ungoro, Rarity: legendary
 			// --------------------------------------------------------
-			// Text: [x]<b>Quest:</b> Cast 6 spells that
+			// Text: [x]<b>Quest:</b> Cast 8 spells that
 			//       didn't start in your deck.
 			//       <b>Reward:</b> Time Warp.
 			// --------------------------------------------------------
@@ -793,7 +796,7 @@ namespace SabberStoneCore.CardSets
 			// [UNG_955] Meteor - COST:6
 			// - Set: ungoro, Rarity: epic
 			// --------------------------------------------------------
-			// Text: Deal $15 damage to a minion and $3 damage to adjacent ones. @spelldmg
+			// Text: Deal $15 damage to a minion and $4 damage to adjacent ones. @spelldmg
 			// --------------------------------------------------------
 			// PlayReq:
 			// - REQ_TARGET_TO_PLAY = 0
@@ -804,7 +807,7 @@ namespace SabberStoneCore.CardSets
 				PowerTask = ComplexTask.Create(
 					new DamageTask(15, EntityType.TARGET, true),
 					new IncludeAdjacentTask(EntityType.TARGET),
-					new DamageTask(3, EntityType.STACK, true))
+					new DamageTask(4, EntityType.STACK, true))
 			}));
 
 		}
@@ -847,9 +850,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_027t2", new CardDef(new Power
 			{
-				DeathrattleTask = ComplexTask.Create(
-					new MoveToSetaside(EntityType.SOURCE),
-					new AddCardTo("UNG_027t4", EntityType.HAND))
+				DeathrattleTask = ReturnPyros("UNG_027t4")
 			}));
 
 			// ------------------------------------------ MINION - MAGE
@@ -1557,20 +1558,11 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("UNG_061", new CardDef(new Power
 			{
-				// Each card played from another class (Neutral cards are of no class).
-				Aura = new AdaptiveCostEffect(p =>
-				{
-					List<PlayHistoryEntry> history = p.Controller.PlayHistory;
-					CardClass heroClass = p.Controller.HeroClass;
-					int count = 0;
-					for (int i = 0; i < history.Count; i++)
-						if (CardClassRules.FromAnotherClass(history[i].SourceCard, heroClass))
-							count++;
-					return count;
-				})
-				//{
-				//	UpdateTrigger = (TriggerType.AFTER_PLAY_CARD, TriggerSource.FRIENDLY, null)
-				//}
+				// 37.0 (WildCardRebalances): "each non-Rogue class card you've added to your hand"; a historical replay keeps the
+				// printed "card you've played from another class".
+				Aura = new AdaptiveCostEffect(p => !p.Game.HistoricalCardReplay
+					? CardClassRules.CountNonRogueHandEntries(p.Controller)
+					: p.Controller.PlayHistory.Count(play => CardClassRules.IsFromAnotherClass(play.SourceCard, p.Controller.HeroClass)))
 			}));
 
 		}
@@ -1774,7 +1766,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("UNG_025", new CardDef(new Power
 			{
 				// TODO: Velen
-				PowerTask = SplitHits.Inline(15, ComplexTask.DamageRandomTargets(1, EntityType.ALL, 1), deathProcessing: false, spellDmg: true)
+				PowerTask = SplitHits.Inline(15, ComplexTask.DamageRandomTargets(1, EntityType.ALLMINIONS, 1), deathProcessing: false, spellDmg: true)
 			}));
 
 			// ----------------------------------------- SPELL - SHAMAN
@@ -1815,6 +1807,7 @@ namespace SabberStoneCore.CardSets
 			{
 				Trigger = new Trigger(TriggerType.AFTER_SUMMON)
 				{
+					TriggerSource = TriggerSource.FRIENDLY,
 					Condition = SelfCondition.IsRace(Race.MURLOC),
 					SingleTask = new QuestProgressTask("UNG_942t")
 				}

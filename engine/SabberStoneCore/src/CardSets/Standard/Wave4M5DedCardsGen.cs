@@ -322,7 +322,7 @@ namespace SabberStoneCore.CardSets.Standard
                 PowerTask = Cust((game, controller, source, target) =>
                 {
                     int count = Math.Max(1, source[GameTag.TAG_SCRIPT_DATA_NUM_1]);
-                    ComplexTask.SummonRandomMinionThatDied(SelfCondition.IsDeathrattleCard, count).Process(game, controller, source, target, new TaskStack { Playables = new List<IPlayable>() });
+                    ComplexTask.SummonRandomMinionThatDied(amount: count, deadCard: card => card.Deathrattle).Process(game, controller, source, target, new TaskStack { Playables = new List<IPlayable>() });
                 })
             }));
             // DED_513 MINION 3/2/3 (Priest, Pirate): with a Shadow spell in your hand, 2 damage

@@ -67,7 +67,7 @@ internal static class CardsWave2B4Proof
     private const string MagmaRager = "CS2_118"; // 5/1 Elemental, cost 3
     private const string ManaReservoir = "DAL_748"; // 0/6 Spell Damage +1, cost 2
     private const string SteelRager = "BOT_603"; // 5/1 Rush, cost 4
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon, Spell Damage +1, cost 5
+    private const string AzureDrake = "EX1_284"; // 4/5 Dragon (37.0 rebalance; was 4/4), Spell Damage +1, cost 5
     private const string HarvestGolem = "EX1_556"; // 2/3 Deathrattle, cost 3
     private const string WarAxe = "CS2_106"; // 3/2 weapon
     private const string Fireball = "CS2_029"; // a 4-Cost spell

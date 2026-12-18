@@ -51,7 +51,7 @@ internal static class CardsWave4Proof
         {
             var card = Cards.FromId(id);
             Check(card != null && card.Collectible && card.Implemented && ReferenceEquals(Cards.FromAssetId(card.AssetId), card)
-                && Cards.IsFormatLegal(card, FormatType.FT_WILD) && (!AddedCards.IsNewRow(id) || !Cards.IsFormatLegal(card, FormatType.FT_STANDARD)),
+                && CardsWave2Proof.WaveFormatLegal(card) && (!AddedCards.IsNewRow(id) || !Cards.IsFormatLegal(card, FormatType.FT_STANDARD)),
                 id + " is a collectible, implemented, Wild-legal card and the first card of its dbf (a prior row keeps the engine's set legality)");
         }
         foreach (string id in support)
@@ -100,7 +100,7 @@ internal static class CardsWave4Proof
     {
         var active = new HashSet<string>(LocalCardCatalog.ActivePoolIds(), StringComparer.Ordinal);
         Check(!all.Any(active.Contains), "no wave-4 card in the active pool (collection, packs, Arena draft)");
-        Check(!all.Any(LocalClassRewards.IsAvailable), "no wave-4 card in the premium collection");
+        Check(!all.Any(CardsWave2Proof.PremiumOutsideClassic), "no wave-4 card in the premium collection (Classic printings aside)");
         foreach (string owner in new[] { "JAIL_397", "JAIL_831" })
             Check(!all.Any(id => LocalDecks.SideboardEligible(owner, id)), "no wave-4 card in a sideboard of " + owner);
         Console.WriteLine("PASS cards wave 4 client lists: active pool, premium collection, sideboards");

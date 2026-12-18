@@ -30,6 +30,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 {
                     if (minion.Zone != c.BoardZone || minion.IsDead) continue;
                     var original = minion.Card;
+                    int originalFactor = HeraldRules.SoldierFactor(minion);
                     int cost = minion.Cost;
                     // Retail's evolve rule (CostTransformRules): Cost + 1 capped at 10, 11 or more keeps its Cost, and an empty
                     // Cost rerolls at the nearest Cost that has a minion; with none at any Cost the minion stays.
@@ -48,6 +49,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     Generic.AddEnchantmentBlock(g, Cards.FromId("CATA_567e"), (IPlayable)s, result, original.AssetId, entityId: stored.Id);
                     var ascended = result.AppliedEnchantments.Last(e => e.Card.Id == "CATA_567e");
                     ascended.CapturedCard = original;
+                    HeraldRules.CaptureFactor(ascended, originalFactor);
                     PayloadRules.Bind(ascended, 1, stored, PayloadPolicy.Copy | PayloadPolicy.Silence | PayloadPolicy.ShowAll);
                 }
             }) };

@@ -62,17 +62,17 @@ namespace SabberStoneCore.CardSets.Client
         private static PoolRequirement Requirement(string id,string name) => OfflinePoolDeclarations.Cards.Single(d=>d.CardId==id).Pools.Single(p=>p.Name==name);
         internal static OfflinePoolFilter Filter(string id,string name) => Requirement(id,name).Filter;
         internal static Card[] Offers(Game g,Controller c,IEntity source,string id,string name,CardClass? hero=null) =>
-            OfflineCardPools.SampleDistinct(g,Filter(id,name),hero??c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination,OfflineCardPools.PrintedClassMask(source.Card));
+            OfflineCardPools.SampleDistinct(g,Filter(id,name),hero??c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination,OfflineCardPools.PrintedClassMask(source.Card), c);
         internal static Card Pick(Game g,Controller c,IEntity source,string id,string name) =>
-            OfflineCardPools.Pick(g,Filter(id,name),c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination);
+            OfflineCardPools.Pick(g,Filter(id,name),c.HeroClass,source.Card.AssetId,Requirement(id,name).Destination, c);
         internal static Card[] EternalHoldOffers(Game g,Controller c,IEntity source)
         {
             // The match's pool policy decides, not FormatType (live matches run as FT_WILD with the Standard policy). A Dungeon
             // Run match keeps its pre-policy rule, the FormatType (GameConfig.RunPoolsLegacy; run matches are FT_WILD); a Wild-ruleset
-            // run match plays the Combined pool, a Wild one.
-            if(g.RunPoolsLegacy ? g.FormatType!=FormatType.FT_WILD : g.PoolFormat==Config.GenerationFormat.Standard) return Offers(g,c,source,"TIME_446","demon");
-            var candidates=OfflineCardPools.Candidates(g,c.HeroClass,Filter("TIME_446","demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card))
-                .Concat(OfflineCardPools.Candidates(g,c.HeroClass,Filter("TIME_446","wild-demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card)))
+            // run match plays the Combined pool, a Wild one. A Classic match is not Wild.
+            if(g.RunPoolsLegacy ? g.FormatType!=FormatType.FT_WILD : g.PoolFormat==Config.GenerationFormat.Standard || g.PoolFormat==Config.GenerationFormat.Classic) return Offers(g,c,source,"TIME_446","demon");
+            var candidates=OfflineCardPools.Candidates(g,c.HeroClass,Filter("TIME_446","demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c)
+                .Concat(OfflineCardPools.Candidates(g,c.HeroClass,Filter("TIME_446","wild-demon"),source.Card.AssetId,sourceClassMask:OfflineCardPools.PrintedClassMask(source.Card), controller: c))
                 .OrderBy(card=>card.AssetId).ToArray();
             return new EffectContext(g,c.Id,source.Id).SampleDistinct(candidates,Math.Min(3,candidates.Length));
         }

@@ -14,7 +14,7 @@ internal static class NativeShopLedgerTests
         var offeredIds = NativeShopPurchase.Products.Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
         var expectedIds = LocalShop.Default.Products.Where(p => !p.verify && !LocalShop.Default.Withheld(p) && !unresolvedWildPack(p)).Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
         check(offeredIds.SequenceEqual(expectedIds) && !NativeShopPurchase.Products.Any(p => p.verify)
-            && NativeShopPurchase.Products.Count(p => p.Kind == "Pack") == 6
+            && NativeShopPurchase.Products.Count(p => p.Kind == "Pack") == FairPackRules.PackTypes.Count
             && LocalShop.Default.Products.Where(p => (p.Kind is "Pack" or "Recipe" or "Deck") && !LocalShop.Default.Withheld(p) && !unresolvedWildPack(p)).All(p => !p.verify && offeredIds.Contains(p.Id)),
             "native shop offers exactly the non-pending products (verified packs/recipes/decks plus admitted cosmetics)");
         foreach (var pending in LocalShop.Default.Products.Where(p => p.verify))
@@ -35,7 +35,7 @@ internal static class NativeShopLedgerTests
         check(products.Select(NativeShopPurchase.PmtId).Distinct().Count() == products.Count, "all PMT ids unique");
         foreach (var product in products) {
             long expected = product.Kind switch {
-                "Pack" => product.PackType == "STANDARD" ? 1900000001 : 1900000000L + FairPackRules.NativeBoosterId(product.PackType),
+                "Pack" => product.PackType == "STANDARD" ? 1900000001 : product.PackType == "CLASSIC" ? 1900000713 : 1900000000L + FairPackRules.NativeBoosterId(product.PackType),
                 "CardBack" => 1910000000L + product.CardBack.Value,
                 "Coin" => 1980000000L + product.Coin.Value,
                 "HeroSkin" => 1920000000L + GameUtils.TranslateCardIdToDbId(product.HeroSkin),
@@ -61,11 +61,11 @@ internal static class NativeShopLedgerTests
         NativeShopPurchase.Seed(null, excluded.Add);
         NativeShopPurchase.Seed(p => p.Kind != "Pack", excluded.Add);
         var noPacks = NativeBundleHarness.BuildSections();
-        check(noPacks[0].InternalName == "decks_1" && !noPacks.Any(s => s.InternalName == "cards" || s.InternalName == "packs"), "omitted packs omit Cards category");
-        foreach (string category in new[] { "decks_1", "decks_2" }) {
+        check(noPacks[0].InternalName == "standard" && !noPacks.Any(s => s.InternalName.EndsWith("_packs", StringComparison.Ordinal)), "omitted packs omit pack subtabs");
+        foreach (string category in new[] { "standard", "wild", "classic" }) {
             var subs = noPacks.SkipWhile(s => s.InternalName != category).Skip(1).TakeWhile(s => !s.Attributes.ContainsKey("tab_id"))
                 .Where(s => s.Attributes.ContainsKey("subtab_id")).ToArray();
-            check(subs.Select(s => int.Parse(s.Attributes["tab_order"])).SequenceEqual(Enumerable.Range(0, subs.Length)), "omitted packs leave contiguous class subtab order");
+            check(subs.Select(s => int.Parse(s.Attributes["tab_order"])).SequenceEqual(Enumerable.Range(0, subs.Length)), "omitted packs leave contiguous format subtab order");
         }
         NativeShopPurchase.Seed(null, excluded.Add);
         var skins = NativeShopPurchase.Products.Where(p => p.Kind == "HeroSkin").ToArray();
@@ -195,7 +195,7 @@ internal static class NativeShopLedgerTests
             var template = rows.Single(r => r.Table == "DeckTemplate");
             check((int)template.Values["CLASS_ID"] == (int)LocalDecks.HeroClass(recipe.Hero)
                 && (int)template.Values["HERO_CARD_ID"] == GameUtils.TranslateCardIdToDbId(recipe.Hero)
-                && (int)template.Values["FORMAT_TYPE"] == 2, "template class/hero/Standard");
+                && (int)template.Values["FORMAT_TYPE"] == (recipe.IsClassic ? 3 : recipe.IsWild ? 1 : 2), "template class/hero/format");
             check(rows.Count(r => r.Table == "SideboardCard") == recipe.Sideboards.Sum(b => b.Cards.Sum(c => c.Count)), "sideboard copies preserved");
             // Page headers identify the offer kind and the researched recipe label.
             var deckRow = rows.Single(r => r.Table == "Deck");

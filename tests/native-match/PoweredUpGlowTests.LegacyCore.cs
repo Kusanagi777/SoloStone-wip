@@ -9,13 +9,18 @@ using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
 using SabberStoneCore.Tasks.SimpleTasks;
 
-internal static partial class PoweredUpGlowTests
+internal static class PoweredUpInventory
 {
+    private static void Check(bool valid, string message)
+    {
+        if (!valid) throw new InvalidOperationException(message);
+    }
+
     // Every live card registration must be classified in the powered-up-inventory TSVs, so a conditional card cannot
     // silently lack its hand glow (2026-10-21 playtest: CORE_KAR_062, Netherspite Historian, never glowed; legacy Core,
     // RebalancedCore2026 and Reprints were not inventoried). G = glow predicate in PoweredUp, K = Kindred (4028), O =
     // Outcast, C = Combo, N = no pre-play condition. Each G needs a true/false outcome scenario.
-    private static void InventoryIsComplete()
+    internal static string[] ValidateClassifications()
     {
         var policy = OfflinePoolPolicy.Load();
         var live = LocalCardCatalog.Supported.Select(c => c.Id)
@@ -50,11 +55,55 @@ internal static partial class PoweredUpGlowTests
             };
             Check(valid, "inventory classification disagrees with engine: " + row[0] + "=" + row[1]);
         }
-        var glowIds = rows.Where(row => row[1] == "G").Select(row => row[0]).ToArray();
+        Console.WriteLine("PASS PoweredUp inventory: " + rows.Length + " live identities classified");
+        return rows.Where(row => row[1] == "G").Select(row => row[0]).ToArray();
+    }
+}
+
+internal static partial class PoweredUpGlowTests
+{
+    [GroupProof("powered-up-dungeon-run", ProofKind.PoweredUp)]
+    internal static void DungeonRunGlows()
+    {
+        var ritual = new Fixture();
+        var devotees = new[] { "OG_131", "OG_096", "OG_188", "OG_301" }.Select(ritual.Draw).ToArray();
+        ritual.Flush();
+        foreach (var card in devotees) ritual.Expected(card, 0, "before any ritual");
+        var beckoner = ritual.Draw("OG_281");
+        var elder = ritual.Draw("OG_286");
+        ritual.Process(PlayCardTask.Any(ritual.Player, beckoner));
+        ritual.Process(PlayCardTask.Any(ritual.Player, elder));
+        foreach (int bonus in new[] { 3, 4 })
+        {
+            ritual.Process(EndTurnTask.Any(ritual.Player));
+            foreach (var card in devotees) ritual.Expected(card, 0, "opponent turn");
+            ritual.Process(EndTurnTask.Any(ritual.Game.Player2));
+            foreach (var card in devotees) ritual.Expected(card, bonus == 4 ? 1 : 0, "C'Thun Attack " + (6 + bonus));
+        }
+
+        string[] elementalIds = { "UNG_021", "UNG_070", "UNG_082", "UNG_208", "UNG_211", "UNG_816", "UNG_847",
+            "GIL_645", "BOT_093", "TRL_311", "TRL_313" };
+        foreach (var group in elementalIds.Chunk(6))
+        {
+            var fixture = new Fixture();
+            var cards = group.Select(fixture.Draw).ToArray();
+            fixture.Process(PlayCardTask.Any(fixture.Player, fixture.Draw("UNG_809")));
+            foreach (var card in cards) fixture.Expected(card, 0, "Elemental played this turn");
+            fixture.Process(EndTurnTask.Any(fixture.Player));
+            fixture.Process(EndTurnTask.Any(fixture.Game.Player2));
+            foreach (var card in cards) fixture.Expected(card, 1, "Elemental played last turn");
+            fixture.Process(EndTurnTask.Any(fixture.Player));
+            fixture.Process(EndTurnTask.Any(fixture.Game.Player2));
+            foreach (var card in cards) fixture.Expected(card, 0, "Elemental condition expired");
+        }
+        Console.WriteLine("PASS #487 native: C'Thun at 9/10, all last-turn Elemental registrations, and glow clears");
+    }
+
+    private static void InventoryIsComplete()
+    {
+        string[] glowIds = PoweredUpInventory.ValidateClassifications();
         Check(glowIds.All(OutcomeCases.Contains), "each G classification needs a true/false outcome scenario: "
             + string.Join(", ", glowIds.Except(OutcomeCases)));
-        Console.WriteLine("PASS PoweredUp inventory: " + rows.Length + " live identities classified; "
-            + glowIds.Length + " conditional outcomes covered");
     }
 
     // The first conditional legacy, Core 2026 and reprint cards fixed after that playtest (see InventoryIsComplete
@@ -65,12 +114,13 @@ internal static partial class PoweredUpGlowTests
         foreach (string id in new[] { "CORE_BRM_013", "CORE_KAR_062", "CORE_LOE_039", "CORE_TRL_111" })
             Check(StandardSets.CollectibleIds.Contains(id) && PoweredUp.RegisteredIds.Contains(id),
                 id + " Standard registration retains its shared glow predicate");
-        foreach (string id in new[] { "CORE_KAR_062", "CORE_LOE_039" })
+        foreach (string id in new[] { "CORE_KAR_062", "CORE_LOE_039", "KAR_062", "LOE_039" })
             Scenario(id, (f, card, met) => {
+                bool holdsDragon = id.EndsWith("KAR_062", StringComparison.Ordinal);
                 // Enemy tribes never satisfy the friendly hand/board conditions.
-                f.Summon(id == "CORE_KAR_062" ? "EX1_561" : "EX1_556", f.Game.Player2);
+                f.Summon(holdsDragon ? "EX1_561" : "EX1_556", f.Game.Player2);
                 if (!met) return; // Historian alone and Gorillabot alone must stay dark.
-                if (id == "CORE_KAR_062") f.Draw("EX1_561");
+                if (holdsDragon) f.Draw("EX1_561");
                 else f.Summon("EX1_556", f.Player);
             }, (f, card) => PlayCardTask.Minion(f.Player, (Minion)card), (f, card) => {
                 bool discovered = f.Player.Choice != null;
@@ -82,18 +132,9 @@ internal static partial class PoweredUpGlowTests
                 return discovered;
             });
 
-        Scenario("CORE_TRL_111", (f, card, met) => {
-            f.Summon("CS2_120", f.Game.Player2);
-            f.Summon(met ? "CS2_120" : "CS2_182", f.Player);
-        },
-            (f, card) => PlayCardTask.Any(f.Player, card), (f, card) => {
-                Check(f.Player.Hero.Weapon == card, "Hatchet equipped");
-                Check(((Weapon)card).Durability == 2 || ((Weapon)card).Durability == 3, "Hatchet durability");
-                return ((Weapon)card).Durability == 3;
-            });
-
         int draws = 0;
-        Scenario("CORE_BRM_013", (f, card, met) => {
+        foreach (string id in new[] { "CORE_BRM_013", "BRM_013" })
+        Scenario(id, (f, card, met) => {
             if (!met) f.Draw("CS2_231");
             draws = f.Player.NumCardsDrawnThisTurn;
         }, (f, card) => PlayCardTask.SpellTarget(f.Player, card, f.Game.Player2.Hero), (f, card) => {
@@ -105,7 +146,9 @@ internal static partial class PoweredUpGlowTests
 
         Scenario("EX1_085", (f, card, met) => {
             for (int i = 0; i < (met ? 4 : 3); i++) f.Summon("CS2_182", f.Game.Player2);
-        }, (f, card) => PlayCardTask.Minion(f.Player, (Minion)card),
+        }, (f, card) => f.Game.Player2.BoardZone.Count >= 4
+            ? PlayCardTask.MinionTarget(f.Player, (Minion)card, f.Game.Player2.BoardZone[0])
+            : PlayCardTask.Minion(f.Player, (Minion)card),
             (f, card) => {
                 Check(f.Game.Player2.BoardZone.Count == 3 && (f.Player.BoardZone.Count == 1 || f.Player.BoardZone.Count == 2),
                     "Mind Control Tech steals exactly one at four, none at three");

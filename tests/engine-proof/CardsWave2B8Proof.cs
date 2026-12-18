@@ -71,7 +71,7 @@ internal static class CardsWave2B8Proof
     private const string Golem = "CS2_186"; // 7/7, cost 7
     private const string Wisp = "CS2_231"; // 1/1, cost 0
     private const string Crocolisk = "CS2_120"; // 2/3 Beast, cost 2
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon, Spell Damage +1, cost 5
+    private const string AzureDrake = "EX1_284"; // 4/5 (37.0 rebalance; was 4/4) Dragon, Spell Damage +1, cost 5
     private const string WarAxe = "CS2_106"; // 3/2 weapon
     private const string Fireball = "CS2_029"; // 6 damage, a Mage spell, cost 4
     private const string Moonfire = "CS2_008"; // 1 damage, cost 0

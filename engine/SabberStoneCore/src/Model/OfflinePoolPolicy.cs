@@ -57,30 +57,43 @@ namespace SabberStoneCore.Model
         internal bool AllowsCard(Card card, IReadOnlyList<string> sets)
         {
             if (card == null) return false;
-            var meta = Metas.SingleOrDefault(m => m.Sets.SequenceEqual(sets));
-            if (meta != null && (meta.SetIds.Values.Contains((int)card.Set) || meta.ExtraCards.Contains(card.Id)))
+            // Pool building asks once per card: the per-meta lookups are hash sets built once, not list scans.
+            var meta = ReferenceEquals(sets, Sets) ? StandardMeta : Metas.SingleOrDefault(m => m.Sets.SequenceEqual(sets));
+            int set = (int)card.Set;
+            if (meta != null && (meta.SetIdValues.Contains(set) || meta.ExtraCardIds.Contains(card.Id)))
                 return true;
-            if (Metas.Any(m => m.ExtraCards.Contains(card.Id) || m.ExtraCardSetIds.Values.Contains((int)card.Set)))
-                return meta != null && meta.ExtraCards.Contains(card.Id);
-            return !Metas.SelectMany(m => m.SetIds).Any(pair => pair.Value == (int)card.Set && !sets.Contains(pair.Key));
+            if (Metas.Any(m => m.ExtraCardIds.Contains(card.Id) || m.ExtraCardSetIdValues.Contains(set)))
+                return meta != null && meta.ExtraCardIds.Contains(card.Id);
+            return !(SetNamesById.TryGetValue(set, out var names) && names.Any(name => !sets.Contains(name)));
         }
+
+        // The meta whose sets are this catalog's Sets (null when none). SingleOrDefault still throws on an ambiguous
+        // catalog, at every ask, as before: only a found answer is kept.
+        // One-element box, published in one write, so a reader on another thread sees either nothing or the answer.
+        [NonSerialized] private Meta[] standardMeta;
+        private Meta StandardMeta => (standardMeta ?? (standardMeta = new[] { Metas.SingleOrDefault(m => m.Sets.SequenceEqual(Sets)) }))[0];
+        // Every meta's set names per set id (a set id can be listed under more than one meta).
+        [NonSerialized] private Dictionary<int, string[]> setNamesById;
+        private Dictionary<int, string[]> SetNamesById => setNamesById ?? (setNamesById = Metas.SelectMany(m => m.SetIds)
+            .GroupBy(pair => pair.Value).ToDictionary(g => g.Key, g => g.Select(pair => pair.Key).ToArray()));
+        [NonSerialized] private ILookup<string, Member> membersByCardId;
+        private ILookup<string, Member> MembersByCardId => membersByCardId ?? (membersByCardId = Members.ToLookup(m => m.CardId, StringComparer.Ordinal));
 
         // Standard format (#87): the active meta's own sets and its listed extra cards, nothing else. Unlike AllowsCard,
         // a set that no meta lists (Basic, Classic, Hall of Fame, Vanilla, older expansions) is Wild, as on retail.
         // Deck legality only: game pools keep using AllowsCard.
         public bool IsStandard(Card card)
         {
-            var meta = Metas.SingleOrDefault(m => m.Sets.SequenceEqual(Sets));
-            return card != null && meta != null && (meta.SetIds.Values.Contains((int)card.Set) || meta.ExtraCards.Contains(card.Id));
+            var meta = StandardMeta;
+            return card != null && meta != null && (meta.SetIdValues.Contains((int)card.Set) || meta.ExtraCardIds.Contains(card.Id));
         }
-        public bool IsStandardSet(int setId) =>
-            Metas.SingleOrDefault(m => m.Sets.SequenceEqual(Sets))?.SetIds.Values.Contains(setId) == true;
+        public bool IsStandardSet(int setId) => StandardMeta?.SetIdValues.Contains(setId) == true;
         // A set some meta lists but the active one does not yet (a future expansion such as BE): not Wild, just unreleased.
         public bool IsUnreleasedMetaSet(int setId) => inactiveSetIds.Contains(setId);
 
-        public bool IsPackEligible(Card card) => card != null && !Metas.Any(m => m.ExtraCards.Contains(card.Id))
+        public bool IsPackEligible(Card card) => card != null && !Metas.Any(m => m.ExtraCardIds.Contains(card.Id))
             && (Metas.SingleOrDefault(m => m.Id == ActiveMetaId)?.SetIds.Any(p => p.Key != "CORE" && p.Value == (int)card.Set)
-                ?? Members.Any(m => m.CardId == card.Id && PackEligibleSets.Contains(m.Set)));
+                ?? MembersByCardId[card.Id].Any(m => m.Set != "CORE" && Sets.Contains(m.Set)));
 
         public sealed class Meta
         {
@@ -91,6 +104,10 @@ namespace SabberStoneCore.Model
             public IReadOnlyList<string> ExtraCards { get; }
             internal IReadOnlyDictionary<string, int> ExtraCardSetIds { get; }
             internal IReadOnlyDictionary<string, int> SetIds { get; }
+            // Hash-set views of SetIds' values, ExtraCards and ExtraCardSetIds' values, for per-card asks.
+            internal HashSet<int> SetIdValues { get; }
+            internal HashSet<string> ExtraCardIds { get; }
+            internal HashSet<int> ExtraCardSetIdValues { get; }
             internal Meta(XElement row)
             {
                 Id = Required(row, "id"); Label = Required(row, "label");
@@ -106,6 +123,9 @@ namespace SabberStoneCore.Model
                 var ids = row.Elements("Set").ToDictionary(e => Required(e, "name"), e => Number(e, "id", 1));
                 if (ids.Values.Distinct().Count() != ids.Count) throw new InvalidDataException("Duplicate meta set identity");
                 SetIds = new ReadOnlyDictionary<string, int>(ids);
+                SetIdValues = new HashSet<int>(ids.Values);
+                ExtraCardIds = new HashSet<string>(ExtraCards, StringComparer.Ordinal);
+                ExtraCardSetIdValues = new HashSet<int>(ExtraCardSetIds.Values);
             }
         }
 
@@ -169,6 +189,37 @@ namespace SabberStoneCore.Model
             public IReadOnlyList<string> Races { get; }
             public IReadOnlyList<string> DependencyIds { get; }
             public IReadOnlyDictionary<int, int> Tags { get; }
+            internal Member(Card card, string scope = "Classic")
+            {
+                CardId = card.Id; DbfId = card.AssetId; Scope = scope;
+                Set = scope == "Classic" ? "VANILLA" : card.Set.ToString();
+                Type = card.Type.ToString(); Cost = card.Cost; Attack = card.ATK; Health = card.Health;
+                Rarity = card.Rarity.ToString();
+                SpellSchool = scope == "Classic" ? "NONE" : SpellSchoolName(card[GameTag.SPELL_SCHOOL]);
+                if (scope == "Classic")
+                    Classes = Array.AsReadOnly(new[] { card.Class.ToString() });
+                else if (card.Class == CardClass.NEUTRAL && card[GameTag.MULTIPLE_CLASSES] == 0 && card.MultiClassGroup == 0)
+                    Classes = Array.AsReadOnly(new[] { "NEUTRAL" });
+                else
+                {
+                    var classes = PoolRequirement.PlayableClasses.Select(PoolRequirement.HeroClass)
+                        .Where(c => Actions.CardClassRules.IsAllowedInDeck(card, c))
+                        .Select(OfflineCardPools.ClassName).Distinct(StringComparer.Ordinal).ToArray();
+                    Classes = Array.AsReadOnly(classes.Length != 0 ? classes : new[] { OfflineCardPools.ClassName(card.Class) });
+                }
+                Races = Array.AsReadOnly(card.Races.Select(r => r.ToString()).ToArray());
+                Tags = new ReadOnlyDictionary<int, int>(card.Tags.ToDictionary(pair => (int)pair.Key, pair => pair.Value));
+                DependencyIds = Array.Empty<string>();
+            }
+            private static string SpellSchoolName(int school)
+            {
+                switch (school)
+                {
+                    case 1: return "ARCANE"; case 2: return "FIRE"; case 3: return "FROST"; case 4: return "NATURE";
+                    case 5: return "HOLY"; case 6: return "SHADOW"; case 7: return "FEL";
+                    default: return "NONE";
+                }
+            }
             internal Member(XElement row)
             {
                 DbfId = Number(row, "dbfId", 1); CardId = Required(row, "cardId");
@@ -190,7 +241,8 @@ namespace SabberStoneCore.Model
                 Tags = new ReadOnlyDictionary<int, int>(tags);
             }
 
-            private Member(Card card, string setName)
+            // The fork's Wild member (FromCard); the marker parameter keeps it apart from upstream's Member(Card, string scope).
+            private Member(Card card, string setName, bool wildFormat)
             {
                 DbfId = card.AssetId; CardId = card.Id; Scope = "Wild"; Set = setName;
                 ProofKey = "wild-format"; RegistrationKind = "wild";
@@ -220,7 +272,7 @@ namespace SabberStoneCore.Model
             {
                 if (card == null) throw new ArgumentNullException(nameof(card));
                 if (string.IsNullOrWhiteSpace(setName)) throw new ArgumentException("Missing set name", nameof(setName));
-                return new Member(card, setName);
+                return new Member(card, setName, wildFormat: true);
             }
         }
 

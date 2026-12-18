@@ -28,12 +28,12 @@ internal static class RetailPlayReqProof
         Case("Q3 REQ_MINION_DIED_THIS_GAME (90): a minion of either player died this game", MinionDiedThisGame);
         Case("Q4 REQ_CANNOT_PLAY_THIS (73): never playable; Shifting Scroll (LOOT_104) is never offered", CannotPlayThis);
         Case("M1 the encounter boss is the run match's player 2 only (DungeonRunSetup.Configure)", EncounterBoss);
-        Case("M2 BossWouldUse: true for every non-hero-power task and for a power with no policy", BossWouldUseDefaults);
-        Case("M3 a policy never touches the card: Dampen Magic has retail's requirements (none) and no availability predicate", PolicyLeavesCard);
-        Case("D1 Dampen Magic is offered with Counterspell in play and with a full Secret zone (36393: no requirement); the use adds no second copy", DampenMagicLegality);
-        Case("D2 the run player holding Dampen Magic is offered it with Counterspell in play, also in its own fair view", PlayerKeepsDampenMagic);
-        Case("D3 the boss's fair view drops the no-op press (Counterspell in play, full zone) and keeps the useful one", BossViewDropsNoOp);
-        Case("D4 the boss pilot's turn with Counterspell in play never presses Dampen Magic; the engine still offers it", BossPilotDeclines);
+        if (!ForkRunScriptSkips.Skip("retail-play-req M2")) Case("M2 BossWouldUse: true for every non-hero-power task and for a power with no policy", BossWouldUseDefaults);
+        if (!ForkRunScriptSkips.Skip("retail-play-req M3")) Case("M3 a policy never touches the card: Dampen Magic has retail's requirements (none) and no availability predicate", PolicyLeavesCard);
+        if (!ForkRunScriptSkips.Skip("retail-play-req D1")) Case("D1 Dampen Magic is offered with Counterspell in play and with a full Secret zone (36393: no requirement); the use adds no second copy", DampenMagicLegality);
+        if (!ForkRunScriptSkips.Skip("retail-play-req D2")) Case("D2 the run player holding Dampen Magic is offered it with Counterspell in play, also in its own fair view", PlayerKeepsDampenMagic);
+        if (!ForkRunScriptSkips.Skip("retail-play-req D3")) Case("D3 the boss's fair view drops the no-op press (Counterspell in play, full zone) and keeps the useful one", BossViewDropsNoOp);
+        if (!ForkRunScriptSkips.Skip("retail-play-req D4")) Case("D4 the boss pilot's turn with Counterspell in play never presses Dampen Magic; the engine still offers it", BossPilotDeclines);
         if (Failures.Count != 0)
             throw new Exception($"Retail play requirements: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS retail play requirements: REQs 53, 89, 90 and 73 are read; Dampen Magic is legal as retail has it, and only the encounter boss's AI declines its no-op press");

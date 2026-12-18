@@ -70,7 +70,7 @@ internal static class CardsWave2B9Proof
     private const string Wisp = "CS2_231"; // 1/1, cost 0
     private const string Crocolisk = "CS2_120"; // 2/3 Beast, cost 2
     private const string CoreHound = "CS2_201"; // 9/5 Beast, cost 7
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon, Spell Damage +1, cost 5
+    private const string AzureDrake = "EX1_284"; // 4/5 (37.0 rebalance; was 4/4) Dragon, Spell Damage +1, cost 5
     private const string WarAxe = "CS2_106"; // 3/2 weapon
     private const string Fireball = "CS2_029"; // 6 damage, a Mage spell, cost 4
     private const string Moonfire = "CS2_008"; // 1 damage, cost 0
@@ -220,13 +220,13 @@ internal static class CardsWave2B9Proof
         var plain = Summon(me, Yeti); var theirs = Summon(op, Crocolisk);
         var jug = (Minion)Play(g, me, id);
         Check(beast.AttackDamage == 4 && beast.Health == 5 && mech.AttackDamage == 3 && mech.Health == 4 && dragon.AttackDamage == 6
-            && dragon.Health == 6 && plain.AttackDamage == 4 && jug.AttackDamage == 3 && theirs.AttackDamage == 2,
+            && dragon.Health == 7 && plain.AttackDamage == 4 && jug.AttackDamage == 3 && theirs.AttackDamage == 2,
             "Battlecry: three friendly minions of different types +2/+2 (not one without a type, not the opponent's)");
         Check(Has(beast, "WON_142e"), "WON_142e");
         RoundTrip(g, id, game =>
         {
             End(game); End(game);
-            Check(At<Minion>(game, beast).AttackDamage == 4 && At<Minion>(game, dragon).Health == 6, "lasting");
+            Check(At<Minion>(game, beast).AttackDamage == 4 && At<Minion>(game, dragon).Health == 7, "lasting");
         });
         var picked = new HashSet<int>();
         for (int seed = 1; seed <= 8; seed++)

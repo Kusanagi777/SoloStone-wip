@@ -5,6 +5,17 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Tasks.PlayerTasks;
 
+if (args.Length >= 1 && args[0] == "--boss-ai")
+{
+    var bosses = DungeonRunBossAiProof.Sweep(args.Length > 1 ? int.Parse(args[1]) : 3, args.Length > 2 ? args[2].Split(',') : null, Console.WriteLine);
+    if (bosses.Count == 0 || bosses.Values.Any(tally => tally.Failures.Count > 0 || tally.Fallbacks > 0)) Environment.ExitCode = 1;
+    return;
+}
+if (args.Length >= 1 && args[0] == "--monster-hunt-boss-ai")
+{
+    MonsterHuntBossAiProof.Run(args.Skip(1).ToArray());
+    return;
+}
 if (args.Contains("--ai-frontier-only")) { AiFrontierProof.Run(); return; }
 if (args.Contains("--renew-replay")) { Environment.Exit(PinnedReplayEngineProof.Renew(args)); return; }
 if (args.Contains("--rerecord-replay")) { Environment.Exit(PinnedReplayEngineProof.Rerecord(args)); return; }
@@ -27,7 +38,22 @@ if (args.Contains("--attack-trigger-cards-only")) { AttackTriggerSweepProof.Posi
 if (args.Contains("--attack-trigger-inventory-only")) { AttackTriggerSweepProof.Inventory(); return; }
 if (args.Contains("--core-card-proofs-only")) { Core2026Proof.CardProofs(); return; }
 if (args.Contains("--wrathspike-only")) { StandardSetsProof.Run(selectedProofs: new Action[] { WrathspikeBruteProof.Run }); return; }
-if (GroupProofs.TryRun(args, proof => StandardSetsProof.Run(selectedProofs: new[] { proof }), allowUnmatched: true)) return;
+if (args.Contains("--brawl-only")) { BrawlProof.Run(); return; }
+if (args.Contains("--classic-legacy-fixtures")) { WildSetsProof.RunClassic(); return; }
+if (args.Contains("--wild-sets-only")) { WildSetsProof.Run(); return; }
+if (args.Contains("--wild-greatest-hits")) { WildGreatestHitsProof.Run(); return; }
+if (args.Contains("--track3"))
+{
+    foreach (var proof in new Action[] {
+        UntouchableBoardProof.Run, UntouchableBoardSourceCheck.Run, CoreCouplingSourceCheck.Run,
+        SnapshotSchemaExtensionProof.Run, ChooseOneElusiveProof.Run, HeroPowerSpellpowerProof.Run,
+        WindfuryAttackLimitProof.Run, DormantUnifiedRuleProof.Run, DormantRulesProof.Run, GodfreyReturnTaxProof.Run,
+        SecretPlayedMinionProof.Run, BreathOfDreamsProof.Run, TwigReplaceProof.Run })
+        proof();
+    return;
+}
+if (GroupProofs.TryRun(args, proof => StandardSetsProof.Run(selectedProofs: new[] { proof }), allowUnmatched: true,
+    runWildCards: proof => WildSetsProof.Run(proof))) return;
 if (args.Length == 2 && args[0] == "--colossal-regression") { ColossalDestinationRegressionProof.Run(args[1]); return; }
 if (args.Contains("--yogg-only")) { B18TYoggProof.Run(); return; }
 if (args.Contains("--facilities-only")) { GroupProofs.Run(ProofKind.Facility); return; }
@@ -192,8 +218,6 @@ if (args.Contains("--legacy-pools-cold-child"))
 }
 
 HistoryHandDisplayProof.Register();
-AutomaticCastProof.Run();
-AutomaticCastRepeatProof.Run();
 
 if (args.Length == 2 && args[0] == "--card-state-round3") { CardStateRound3Proof.Run(args[1]); return; }
 
@@ -363,6 +387,7 @@ if (args.Contains("--silence-keywords-only"))
 {
     SilenceValueProof.Run();
     SilenceKeywordsProof.Run();
+    SilenceCantAttackProof.Run();
     return;
 }
 
@@ -458,6 +483,8 @@ return;
 #endif
 if (!args.Contains("--after-admission-only"))
 {
+    AutomaticCastProof.Run();
+    AutomaticCastRepeatProof.Run();
     CompanionProof.Run();
     BasicHeroPowerProof.Run();
     RewindProof.Run();
@@ -489,6 +516,7 @@ OfflinePoolLegacyCompatibilityProof.Run();
 PoolCacheIsolationProof.Run();
 MatchRandomPoolProof.Run();
 WildFormatProof.Run();
+GenerationBansProof.Run();
 MatchRandomRegressionProof.Run();
 MatchRandomSamplerProof.Run(quick: true);
 PoolInitOrderProof.Run();
@@ -632,6 +660,7 @@ for (int i = 0; i < parallel.Length; i++)
 }
 Console.WriteLine("PASS parallel seeded game isolation");
 DeathAuraTimingProof.Run();
+BrawlProof.Run();
 PoisonousDamageProof.Run();
 TargetingRulesProof.Run();
 UntouchableBoardProof.Run();
@@ -665,14 +694,18 @@ ForcedAttackBudgetProof.Run();
 BonusEffectsProof.Run();
 EnemyBoardCopyProof.Run();
 StandardSetsProof.Run();
+WildSetsProof.Run();
+WildGreatestHitsProof.Run();
 QuestLifecycleProof.Run();
 QuestOpeningProof.Run();
 QuestSnapshotProof.Run();
 CopyInitializationProof.Run();
+DungeonRunPresentationProof.Run();
 PayloadRulesProof.Run();
 ImbueProof.Run();
 SilenceValueProof.Run();
 SilenceKeywordsProof.Run();
+SilenceCantAttackProof.Run();
 FloopTauntProof.Run();
 CloneProof.Run();
 EventTraceProof.Run();

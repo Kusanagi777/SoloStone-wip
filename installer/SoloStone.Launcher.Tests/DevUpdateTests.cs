@@ -62,8 +62,9 @@ static partial class Program
         f.Host.Busy="Hearthstone is running. Quit it first.";
         Check(refusal(good)=="Hearthstone is running. Quit it first.","refused while the game or Battle.net runs");
         f.Host.Busy=null;
-        File.WriteAllText(Path.Combine(f.Saves,"profile.xml"),ProfileXml(15,pending:"<Match/>")); original=f.Code; saves=TreeHash(f.Saves);
-        Check(refusal(good).Contains("pending"),"refused with a match pending");
+        // Upstream #149 (merged from 0.7.0): a stored pending match no longer blocks (the game settles it on start); waiting rewards do.
+        File.WriteAllText(Path.Combine(f.Saves,"profile.xml"),ProfileXml(15,reward:"r1")); original=f.Code; saves=TreeHash(f.Saves);
+        Check(refusal(good).Contains("rewards"),"refused with match rewards waiting");
         File.WriteAllText(Path.Combine(f.Saves,"profile.xml"),ProfileXml(15)); original=f.Code; saves=TreeHash(f.Saves);
         string program=Source("Program.cs"), branch=Body(program,"if(o.Command==DevUpdateRules.Command) {","#endif");
         Check(program.IndexOf("using(var lease=OpenLease(o.Root))",StringComparison.Ordinal)<program.IndexOf(branch,StringComparison.Ordinal) && program.IndexOf("engine.Resume()",StringComparison.Ordinal)<program.IndexOf(branch,StringComparison.Ordinal)

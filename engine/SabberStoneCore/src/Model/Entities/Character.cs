@@ -63,7 +63,7 @@ namespace SabberStoneCore.Model.Entities
 		/// </summary>
 		/// <param name="source"></param>
 		/// <param name="damage"></param>
-		/// <returns></returns>
+		/// <returns>Resolved Health damage, plus Armor lost for direct combat hits.</returns>
 		int TakeDamage(IPlayable source, int damage, bool combat = false, bool outgoingApplied = false);
 
 		/// <summary>
@@ -193,7 +193,11 @@ namespace SabberStoneCore.Model.Entities
                     case GameTag.ARMOR:
                         int armorBefore=Armor;
                         base[t]=value;
-                        if(!(this is Hero) || ReferenceEquals(Controller.Hero,this)) Game.Facts.ArmorGained(this,Armor-armorBefore);
+                        if (!(this is Hero) || ReferenceEquals(Controller.Hero, this))
+                        {
+                            Game.Facts.ArmorGained(this, Armor - armorBefore);
+                            if (this is Hero activeHero) activeHero.Weapon?.PublishArmorAttackChange(Math.Max(0, armorBefore));
+                        }
                         return;
 					case GameTag.STEALTH:
 						HasStealth = value > 0;
@@ -340,7 +344,7 @@ namespace SabberStoneCore.Model.Entities
 		/// <param name="damage"></param>
 		/// <param name="combat">Only the two direct hits resolved by Attack.</param>
 		/// <param name="outgoingApplied">Redirected damage already passed the source modifiers.</param>
-		/// <returns></returns>
+		/// <returns>Resolved Health damage, plus Armor lost for direct combat hits.</returns>
 		public int TakeDamage(IPlayable source, int damage, bool combat = false, bool outgoingApplied = false)
 		{
 			Game game = Game;
@@ -414,6 +418,7 @@ namespace SabberStoneCore.Model.Entities
 
 			if (!IsImmune && Actions.CombatRules.ReplaceDamage(hero, damage)) return 0;
 
+            damage = Actions.CombatRules.CapHeroDamage(hero, damage);
 			int armor = hero?.Armor ?? 0;
 
 			int amount = hero == null ? damage : armor < damage ? damage - armor : 0;
@@ -503,6 +508,8 @@ namespace SabberStoneCore.Model.Entities
             // Hero health facts describe the capped tag delta; observers below still receive full resolved damage.
             long historyDamageSequence=game.Facts.DamageResolved(source,this,healthBefore,armor-(hero?.Armor??0),hero == null ? amount : Damage-damageBefore,combat);
             visual?.Dispose();
+            if (hero != null && healthBefore > 10 && hero.Health > 0 && hero.Health <= 10)
+                CardSets.Client.Adventures.MonsterHunt.MonsterHuntHagatha.ReportWounded(hero);
 
 			// Damage dealt = armor lost + health lost, fixed before damage triggers can change either.
 			int dealt = Actions.DamageArithmetic.Add(Math.Max(0, amount), Math.Max(0, armor - (hero?.Armor ?? 0)));
@@ -574,7 +581,7 @@ namespace SabberStoneCore.Model.Entities
 			if (source.Card.Type == CardType.HERO_POWER)
 				source.Controller.NumHeroPowerDamageThisGame = Actions.DamageArithmetic.Add(source.Controller.NumHeroPowerDamageThisGame, amount);
 
-			return amount;
+			return combat ? dealt : amount;
 		}
 
         private static IPlayable PoisonousDamageSource(IPlayable source, bool combat)
@@ -873,6 +880,14 @@ namespace SabberStoneCore.Model.Entities
 		}
 
         // Poisonous owns the lethal flag for its hit so the destroy tag stays inside the keyword block.
+		// Damage an entity is created with (its DAMAGE tag already in its FULL_ENTITY): no history, no health fact.
+		internal void InitDamage(int value)
+		{
+			_damage = value;
+			if (value != 0) _data[GameTag.DAMAGE] = value;
+			else _data.Remove(GameTag.DAMAGE);
+		}
+
 		private void SetDamage(int value, bool destroyOnLethal = true)
 		{
                 int historyHealthBefore = this is Hero && ReferenceEquals(Controller.Hero,this) ? Health : 0;

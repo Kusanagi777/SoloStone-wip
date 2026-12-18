@@ -13,6 +13,7 @@ internal sealed class LocalResultsReceipt
     public bool Casual;
     // Arena (#6): no rank, no season line and no per-match gold, dust or pack; the rank line reads the run's record after this match.
     public bool Arena;
+    public ArenaMode ArenaMode;
     public int ArenaWins, ArenaLosses;
     public int Turns, Gold, Dust;
     public int SeasonGamesBefore, SeasonGamesAfter, SeasonWinsBefore, SeasonWinsAfter;
@@ -47,6 +48,7 @@ internal sealed class LocalResultsReceipt
     // A zero-gain pet (cap, concede, short match) has nothing to present.
     public bool HasPetXp => Pet != null && PetXpBefore.HasValue && PetXpAfter.HasValue && PetXpAfter.Value > PetXpBefore.Value;
     public bool HasXpBar => LocalCoreProgression.Heroes.Contains(HeroClass) && ClassXpBefore.HasValue && ClassXpAfter.HasValue && ClassXpAfter > ClassXpBefore;
+    public bool Classic, Wild;
     // Direction of the last star move before this match; picks the native 0/3-vs-3/3 form (LadderRules.Medal).
     public bool ArrivedByWinBefore;
     public bool ArrivedByWinAfter => Ladder != null && (Ladder.StarsGained > 0 || (Ladder.StarsGained == 0 && ArrivedByWinBefore));
@@ -142,15 +144,16 @@ internal sealed class LocalResultsReceipt
         match = history[index];
         bool casual = CasualRules.IsCasual(match.Mode), arena = ArenaRules.IsArena(match.Mode);
         // Season counts are ranked games only: Casual and Arena neither count nor show a season line.
-        // Wild (W0.7): each format's ladder has its own season counts and last move.
-        var ranked = history.Take(index).Where(m => ArenaRules.IsRanked(m.Mode) && m.Format == match.Format).ToList();
+        // Each format's ladder has its own season counts and last move (Wild: the fork's Format "Wild" or upstream's WildRanked mode).
+        string format = LocalProfile.MatchFormat(match);
+        var ranked = history.Take(index).Where(m => LocalProfile.IsRankedIn(m, format)).ToList();
         int wins = ranked.Count(m => m.Result == "Won");
-        bool arrivedByWin = history.Take(index).Where(m => m.Format == match.Format).Select(m => m.Ladder)
+        bool arrivedByWin = ranked.Select(m => m.Ladder)
             .LastOrDefault(r => r != null && r.LadderRuleVersion >= LadderRules.RuleVersion && r.StarsGained != 0)?.StarsGained > 0;
         LocalClassRewardGrant CopyGrant(LocalClassRewardGrant row) => new LocalClassRewardGrant { Hero = row.Hero, Level = row.Level,
             CardId = row.CardId, Premium = row.Premium, Copies = row.Copies, ScheduleVersion = row.ScheduleVersion,
             ScheduledCardId = row.ScheduledCardId, Dust = row.Dust, GrantedUtc = row.GrantedUtc };
-        return new LocalResultsReceipt { MatchId = match.Id, Format = match.Format, Result = match.Result, Conceded = match.Conceded, Casual = casual, Arena = arena, ArenaWins = match.ArenaWins, ArenaLosses = match.ArenaLosses,
+        return new LocalResultsReceipt { MatchId = match.Id, Format = match.Format, Result = match.Result, Conceded = match.Conceded, Classic = format == LocalProfile.ClassicFormat, Wild = format == LocalProfile.WildFormat, Casual = casual, Arena = arena, ArenaMode = match.ArenaMode, ArenaWins = match.ArenaWins, ArenaLosses = match.ArenaLosses,
             Pace = GrindTiers.Find(match.GrindTier),
             Turns = match.Turns, Gold = checked(match.Gold + match.RivalGold), PackReward = match.PackReward, Dust = match.DustReward,
             // Rule version 1 = shop-era one-star folds: shown like legacy (no rank scoop).

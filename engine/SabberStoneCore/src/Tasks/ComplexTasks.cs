@@ -15,6 +15,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SabberStoneCore.Actions;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Conditions;
 using SabberStoneCore.Model;
@@ -26,6 +27,9 @@ namespace SabberStoneCore.Tasks
 {
 	internal static class ComplexTask
 	{
+		// Maximum total waves, including the first, for Defile-style damage that repeats on a kill.
+		internal const int DeathTriggeredDamageWaveLimit = 14;
+
 		public static ISimpleTask Repeat(ISimpleTask task, int times)
 		{
 			ISimpleTask[] list = new ISimpleTask[times];
@@ -37,6 +41,17 @@ namespace SabberStoneCore.Tasks
 		public static ISimpleTask Create(params ISimpleTask[] list)
 		{
 			return StateTaskList.Chain(list);
+		}
+
+		internal static ISimpleTask DrawAfter(ISimpleTask effect)
+		{
+			var draw = new DrawTask();
+			return new CustomTask((game, controller, source, target, stack) =>
+			{
+				effect.Process(game, controller, source, target, stack);
+				// The replacement draw is independent of whether the drawn card could perform its effect.
+				draw.Process(game, controller, source, target, stack);
+			});
 		}
 
 		internal static ISimpleTask GetRandomEntourageCardToHand(bool opponent = false)
@@ -220,14 +235,111 @@ namespace SabberStoneCore.Tasks
 				new FlagTask(true, new SummonOpTask()));
 		}
 
-		public static ISimpleTask SummonRandomMinionThatDied(SelfCondition selfCondition = null, int amount = 1)
+		public static ISimpleTask SummonRandomMinionThatDied(Race? race = null, int amount = 1, Func<Card, bool> deadCard = null)
 		{
-			return Create(
-				new IncludeTask(EntityType.GRAVEYARD),
-				new FilterStackTask(SelfCondition.IsDead, selfCondition),
-				new RandomTask(amount, EntityType.STACK),
-				new CopyTask(EntityType.STACK, Zone.PLAY));
+			return new CustomTask((game, controller, source, target, stack) =>
+			{
+				var deaths = game.HistoryFacts.Query.FriendlyDeaths(controller.Id, race: race)
+					// The fork's card filters (a Deathrattle minion for DED_512) read the recorded definition.
+					.Where(death => deadCard == null || deadCard(death.Definition.ReadDefinition())).ToArray();
+				if (deaths.Length > amount)
+				{
+					deaths = amount == 1 ? new[] { deaths[game.Random.Next(deaths.Length)] }
+						: deaths.ChooseNElements(amount, game.Random);
+					game.OnRandomHappened(true);
+				}
+
+				var bodies = deaths.Select(death => game.IdEntityDic.TryGetValue(death.EntityId, out var body)
+					&& body.Zone == controller.GraveyardZone && death.Definition.Matches(body.Card) ? body : null).ToArray();
+				if (game.History) game.PowerHistory.SelectTargets(bodies.Where(body => body != null));
+				using var historyShuffle = game.Facts.Shuffle(controller.Id);
+				for (int i = 0; i < deaths.Length && !controller.BoardZone.IsFull; i++)
+				{
+					var death = deaths[i];
+					if (death.HeraldFactor > 0)
+						SummonRecordedDeath(controller, source, death);
+					else if (bodies[i] is IPlayable body)
+						Generic.Copy(controller, source, body, Zone.PLAY);
+					else
+					{
+						var minion = (Minion)Entity.FromCard(controller, death.Definition.ReadDefinition(),
+							new EntityData { [GameTag.DISPLAYED_CREATOR] = source.Id });
+						PayloadRules.MarkCopy(controller, minion);
+						Generic.SummonBlock(game, minion, -1, source);
+					}
+				}
+			});
 		}
+
+        internal static Minion RecordedDeathBody(Controller owner, MinionDiedFact death)
+        {
+            var game = owner.Game;
+            return game.IdEntityDic.TryGetValue(death.EntityId, out IPlayable entity)
+                && entity is Minion body && body.Zone == owner.GraveyardZone && death.Definition.Matches(body.Card)
+                && !game.HistoryFacts.Query.Deaths(new HistoryWindow(death.Sequence + 1, long.MaxValue))
+                    .Any(later => later.EntityId == death.EntityId) ? body : null;
+        }
+
+        internal static Minion SummonRecordedDeath(Controller owner, IEntity source, MinionDiedFact death, int position = -1)
+        {
+            var body = RecordedDeathBody(owner, death);
+            var minion = (Minion)Entity.FromCard(owner, death.Definition.ReadDefinition(),
+                new EntityData { [GameTag.DISPLAYED_CREATOR] = source.Id });
+            PayloadRules.MarkCopy(owner, minion);
+            if (body != null)
+                PayloadRules.CopyState(body, minion, resummon: true);
+            HeraldRules.PreserveTier(death, minion);
+            Generic.SummonBlock(owner.Game, minion, position, source);
+            return minion;
+        }
+
+        internal static MinionDiedFact[] PickDeathrattles(Controller owner, int count, Func<MinionDiedFact, bool> eligible = null)
+        {
+            var game = owner.Game;
+            var pool = game.HistoryFacts.Query.FriendlyDeathrattles(owner.Id);
+            var deaths = (eligible == null ? pool : pool.Where(eligible)).ToArray();
+            if (deaths.Length > count)
+            {
+                deaths = count == 1 ? new[] { deaths[game.Random.Next(deaths.Length)] }
+                    : deaths.ChooseNElements(count, game.Random);
+                game.OnRandomHappened(true);
+            }
+            if (game.History && deaths.Length != 0)
+                game.PowerHistory.SelectTargets(deaths.Select(death => RecordedDeathBody(owner, death)).OfType<Minion>());
+            return deaths;
+        }
+
+        internal static ISimpleTask SummonFriendlyDeathrattles(bool twilight = false) => new CustomTask((g, c, s, t, stack) =>
+        {
+            MinionDiedFact[] deaths;
+            if (twilight)
+                deaths = PickDeathrattles(c, 2);
+            else
+            {
+                if (c.BoardZone.IsFull) return;
+                deaths = g.HistoryFacts.Query.FriendlyDeathrattles(c.Id).ToArray();
+                if (deaths.Length == 0) return;
+                deaths.Shuffle(g.Random);
+                g.OnRandomHappened(true);
+            }
+
+            var summoned = new List<IPlayable>();
+            foreach (var death in deaths)
+            {
+                if (c.BoardZone.IsFull) break;
+                summoned.Add(SummonRecordedDeath(c, s, death));
+            }
+            if (twilight)
+                new AddEnchantmentTask("LOOT_187e", EntityType.STACK).Process(g, c, s, t,
+                    new TaskStack { Playables = summoned });
+        });
+
+		// Keep the original callback paths for archived Witching Hour and Abominable Bowman definitions.
+		internal static ISimpleTask LegacySummonRandomDeadMinionChain() => Create(
+			new IncludeTask(EntityType.GRAVEYARD),
+			new FilterStackTask(SelfCondition.IsDead, SelfCondition.IsRace(Race.BEAST)),
+			new RandomTask(1, EntityType.STACK),
+			new CopyTask(EntityType.STACK, Zone.PLAY));
 
 		public static ISimpleTask SummonRandomMinion(GameTag tag, int value)
 		{
@@ -243,6 +355,47 @@ namespace SabberStoneCore.Tasks
 				new FilterStackTask(list),
 				new RandomTask(amount, EntityType.STACK),
 				new DrawStackTask());
+		}
+
+		// A multi-keyword card can fill only one slot. Keep the choices that leave the most later slots fillable.
+		public static ISimpleTask DrawOneFromEachCategory(params SelfCondition[] categories)
+		{
+			return new CustomTask((game, controller, source, target, stack) =>
+			{
+				for (int slot = 0; slot < categories.Length; slot++)
+				{
+					var candidates = controller.DeckZone.Where(card => categories[slot].Eval(card)).ToArray();
+					if (candidates.Length == 0) continue;
+
+					if (candidates.Length > 1 && slot + 1 < categories.Length)
+					{
+						var later = categories.Skip(slot + 1)
+							.Select(condition => controller.DeckZone.Where(card => condition.Eval(card)).ToArray()).ToArray();
+						var ranked = candidates.Select(card => (Card: card, Slots: FillableSlots(later, 0, new HashSet<IPlayable> { card }))).ToArray();
+						int best = ranked.Max(pick => pick.Slots);
+						candidates = ranked.Where(pick => pick.Slots == best).Select(pick => pick.Card).ToArray();
+					}
+
+					var chosen = candidates.Length == 1 ? candidates[0] : candidates[game.Random.Next(candidates.Length)];
+					if (game.History) game.PowerHistory.SelectTargets(new[] { chosen });
+					if (candidates.Length > 1) game.OnRandomHappened(true);
+					Generic.Draw(controller, chosen);
+				}
+			});
+		}
+
+		private static int FillableSlots(IPlayable[][] categories, int slot, HashSet<IPlayable> reserved)
+		{
+			if (slot == categories.Length) return 0;
+			int best = FillableSlots(categories, slot + 1, reserved);
+			foreach (var card in categories[slot])
+			{
+				if (!reserved.Add(card)) continue;
+				best = Math.Max(best, 1 + FillableSlots(categories, slot + 1, reserved));
+				reserved.Remove(card);
+				if (best == categories.Length - slot) break;
+			}
+			return best;
 		}
 
 		public static ISimpleTask PutSecretFromDeck =>
@@ -266,17 +419,26 @@ namespace SabberStoneCore.Tasks
 								continue;
 							}
 
-							c.DeckZone.Remove(pick);
-							pick.Power.Trigger?.Activate(pick);
-							c.SecretZone.Add((Spell) pick);
-							if (c == c.Game.CurrentPlayer)
-								pick.IsExhausted = true;
+							PlaceSecretFromDeck((Spell)pick);
 							break;
 
 						} while (stack.Count > 0);
 
 						return null;
 					}))));
+
+		internal static void PlaceSecretFromDeck(Spell secret) => PlaceSecret(secret);
+
+		internal static void PlaceSecret(Spell secret)
+		{
+			Controller owner = secret.Controller;
+			if (owner.SecretZone.IsFull) return;
+			if (secret.Zone == owner.DeckZone) owner.DeckZone.Remove(secret);
+			secret.Power.Trigger?.Activate(secret);
+			owner.SecretZone.Add(secret);
+			if (owner == owner.Game.CurrentPlayer)
+				secret.IsExhausted = true;
+		}
 
 		public static ISimpleTask AddRandomOpClassCardToHand =>
 			Create(
@@ -317,6 +479,10 @@ namespace SabberStoneCore.Tasks
 				}),
 				new SummonTask(side));
 		}
+
+		public static ISimpleTask SecretWithHandSpace(params ISimpleTask[] tasks) =>
+			Create(new ConditionTask(EntityType.SOURCE, SelfCondition.IsHandFull),
+				new FlagTask(false, Secret(tasks)));
 
 		public static ISimpleTask Secret(params ISimpleTask[] list)
 		{
@@ -391,33 +557,30 @@ namespace SabberStoneCore.Tasks
 				}),
 				new DiscardTask(EntityType.STACK));
 
-		public static ISimpleTask SummonAllFriendlyDiedThisTurn(SelfCondition condition = null)
+		/// <summary>Summons this turn's recorded friendly deaths in death order.</summary>
+		public static ISimpleTask SummonAllFriendlyDiedThisTurn(Race? race = null)
 		{
 			return new CustomTask((g, c, s, t, stack) =>
 			{
 				BoardZone board = c.BoardZone;
 				if (board.IsFull) return;
 
-				int num = c.NumFriendlyMinionsThatDiedThisTurn;
-				ReadOnlySpan<IPlayable> graveyard = c.GraveyardZone.GetSpan();
-				Span<int> buffer = stackalloc int[num]; int k = 0;
-
-				for (int i = graveyard.Length - 1, j = 0; j < num; --i)
+				var history = g.HistoryFacts.Query;
+				var deaths = history.FriendlyDeaths(c.Id, history.ThisTurn, race).ToArray();
+				foreach (var death in deaths)
 				{
-					if (!graveyard[i].ToBeDestroyed) continue;
-					if (graveyard[i].Card.Type != CardType.MINION) continue;
-					j++;
 					// A dead run shrine counts as a death but is never resummoned (phase 7).
-					if (Actions.ShrineRules.IsCorpse(graveyard[i])) continue;
-					if ((!condition?.Eval(graveyard[i]) ?? false)) continue;
-					buffer[k++] = i;
-				}
-
-				for (--k; k >= 0; --k)
-				{
-					Entity.FromCard(in c, graveyard[buffer[k]].Card,
-						zone: board, creator: in s);
+					if (g.IdEntityDic.TryGetValue(death.EntityId, out var dead) && Actions.ShrineRules.IsCorpse(dead)) continue;
 					if (board.IsFull) return;
+					var card = death.Definition.ReadDefinition();
+					if (HeraldRules.IsSoldier(card))
+					{
+						var minion = (Minion)Entity.FromCard(c, card);
+						HeraldRules.PreserveTier(death, minion);
+						Generic.SummonBlock(g, minion, -1, s);
+					}
+					else
+						Entity.FromCard(c, card, zone: board, creator: s);
 				}
 			});
 		}

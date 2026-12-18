@@ -158,6 +158,23 @@ internal static class DeckCodeChecks
         }
 
         // The native fill after an import is skipped silently, once, only for that deck; any other edit paste speaks.
+        Check(NativeDeckCodeImport.AllowClassicClipboardGate(true, true, true, "Classic invalid", "Classic invalid", true, false),
+            "supported Classic clipboard paste bypasses the retail Classic-invalid gate in Collection");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(false, true, true, "Classic invalid", "Classic invalid", true, false),
+            "unsupported Classic clipboard paste stays rejected");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(true, false, true, "Classic invalid", "Classic invalid", true, false),
+            "Classic clipboard paste stays rejected outside Collection");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(true, true, false, "Classic invalid", "Classic invalid", true, false),
+            "non-Classic deck format never bypasses the Classic clipboard gate");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(true, true, true, "Other alert", "Classic invalid", true, false),
+            "other clipboard rejection reasons are preserved");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(true, true, true, "", "Classic invalid", true, false),
+            "silent pre-Classic rejections (crafting/hidden button) are preserved");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(true, true, true, "Classic invalid", "Classic invalid", false, false),
+            "locked hero stays rejected at the clipboard gate");
+        Check(!NativeDeckCodeImport.AllowClassicClipboardGate(true, true, true, "Classic invalid", "Classic invalid", true, true),
+            "duplicate edited deck stays rejected at the clipboard gate");
+
         var skip = new NativeDeckCodeImport.NativeFillSkip();
         skip.Arm(7);
         Check(!skip.TryConsume(true, 8) && skip.TryConsume(true, 7) && !skip.TryConsume(true, 7), "the native fill is skipped only for the imported deck, once; a real edit paste is not");
@@ -212,6 +229,14 @@ internal static class DeckCodeChecks
         // code imports as a Wild deck (checked above).
         var wild = Plan(Mage, Main((neutral[0], 2), (notInPool, 2)));
         Check(wild.Cards.Count == 2 && wild.Unusable == 2, "a Standard code keeps its Standard cards and drops the ones outside Standard");
+
+        const string druid = "HERO_06", treant = "MEND_046t";
+        Check(!Cards.FromId(treant).Collectible && LocalDecks.IsLegalWildCard(treant)
+            && LocalDecks.IsAllowedInDeck(Cards.FromId(treant), LocalDecks.HeroClass(druid)),
+            "fixture: the Treant passes Wild format and class checks but is uncollectible");
+        var wildToken = NativeDeckCodeImport.Plan(druid, "Wild Treant", null, Main((neutral[0], 2), (treant, 1)), null, wild: true);
+        Check(wildToken.IsWild && wildToken.Unusable == 1 && wildToken.Cards.SequenceEqual(new[] { neutral[0], neutral[0] }),
+            "a Wild code counts an uncollectible Standard token as unusable and keeps the playable cards");
 
         // Garbage never reaches the profile.
         Refuses(() => NativeDeckCodeImport.Plan(Mage, new string('z', 5000), "New deck", Main(("!!", 1), ("", 1)), null), DeckCodeRefusalReason.NoUsableCards, "garbage card ids are refused");
@@ -277,6 +302,19 @@ internal static class DeckCodeChecks
             Check(withBoard.Sideboards.Count == 1 && withBoard.Sideboards[0].Cards.SequenceEqual(new[] { pickId }), "an imported sideboard is saved with its deck");
             Rejects(() => profile.CreateDraftFromCode("Bad board", "HERO_04", new[] { "JAIL_397" }.Concat(ids.Take(10)).ToList(),
                 new List<LocalSideboard> { new LocalSideboard { Source = "JAIL_831", Cards = new List<string> { pickId } } }), "a sideboard whose owner is absent is refused by the profile");
+
+            const string beatrix = "JAIL_397", ooze = "EX1_066";
+            Check(LocalDecks.SideboardEligible(beatrix, ooze) && !LocalDecks.IsLegalWildCard(ooze),
+                "fixture: Acidic Swamp Ooze fits Beatrix's sideboard rules but is unadmitted in Wild");
+            var wildBoard = NativeDeckCodeImport.Plan("HERO_04", "Wild Board", null,
+                Main((beatrix, 1), (neutral[0], 2)), new[] { (beatrix, ooze, 1) }, wild: true);
+            Check(wildBoard.IsWild && wildBoard.SideboardCardsDropped == 1 && wildBoard.Sideboards.Count == 0
+                && wildBoard.Cards.SequenceEqual(new[] { beatrix, neutral[0], neutral[0] }),
+                "a Wild code drops the unadmitted sideboard pick and keeps the main deck");
+            var savedWild = profile.CreateDraftFromCode(wildBoard.Name, wildBoard.Hero, wildBoard.Cards, wildBoard.Sideboards, LocalProfile.WildFormat);
+            Check(savedWild.Format == LocalProfile.WildFormat && savedWild.Cards.SequenceEqual(wildBoard.Cards) && savedWild.Sideboards.Count == 0,
+                "the Wild import saves after dropping the unadmitted sideboard pick");
+
             // Over the copy limit across printings: refused whole.
             Rejects(() => profile.CreateDraftFromCode("Too many", Mage, new[] { legendary, legendary }, null), "a Legendary twice is refused by the profile");
             // Cap: the last slot below the cap accepts, the next is refused with the cap message and no empty draft.

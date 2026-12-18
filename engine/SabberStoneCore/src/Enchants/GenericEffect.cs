@@ -326,6 +326,8 @@ namespace SabberStoneCore.Enchants
 
             Actions.InfinityRules.RecordCost(entity, @operator, value);
             Actions.CostRules.RememberScalarModifier(entity, @operator, value);
+            if (entity._explicitCost is int assignedCost)
+                entity._explicitCost = Model.Costs.EntityCostState.ApplyOperation(@operator, assignedCost, value);
             // A later aura/retained transform must still see effects applied before any cost manager existed.
 			Actions.CostRules.Manager(entity).AddCostEnchantment(@operator, value);
             if (entity.Card.Shatter != null) entity._costManager?.QueueUpdate();
@@ -333,6 +335,8 @@ namespace SabberStoneCore.Enchants
 
 		public override void ApplyAura(Playable entity, EffectOperator @operator, int value)
 		{
+			if (@operator == EffectOperator.SUB_TO_ONE && entity.Game.HistoricalCardReplay)
+				@operator = EffectOperator.SUB;
 			Playable.CostManager costManager = entity._costManager;
 			if (costManager == null)
 			{
@@ -354,6 +358,8 @@ namespace SabberStoneCore.Enchants
 
 		public override void RemoveAura(Playable entity, EffectOperator @operator, int value)
 		{
+			if (@operator == EffectOperator.SUB_TO_ONE && entity.Game.HistoricalCardReplay)
+				@operator = EffectOperator.SUB;
 			entity._costManager?.RemoveCostAura(@operator, value);
 		}
 	}

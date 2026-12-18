@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using SoloStone;
 
 namespace HarmonyLib { static class FakePatcher { internal static void Patch() => throw new NullReferenceException("a patch target was null"); } }
@@ -110,22 +112,29 @@ static partial class Program
         var model=new LauncherModel(); new LauncherRunner(model,ops,Inline).Start(System.Threading.CancellationToken.None);
         Check(model.CanUninstall && model.Notice.Contains(InstallRecord.StartOver),"the way out is on screen, with its button");
         // A launcher started mid-swap finds every library at every step, without its config.
+        var sharedMove=BuildSharedRelease(temp,"moves","2.0.0");
         int moves=0;
-        for(int point=0;;point++) {
+        {
+            var probe=NewFixture(temp);
+            var probeEngine=probe.Engine(label=>{ if(label.StartsWith("start:",StringComparison.Ordinal)) moves++; });
+            probeEngine.Stage(sharedMove.Zip,sharedMove.Release);
+            probeEngine.Apply(sharedMove.Release,false);
+            FsOps.DeleteTree(probe.Base);
+        }
+        Check(moves>20,"the walk covered the move list: "+moves);
+        Parallel.For(0,moves,point=>{
             var m=NewFixture(temp);
             string before=File.ReadAllText(Path.Combine(m.App,"OldOnly.dll")), bouncy=File.ReadAllText(Path.Combine(m.App,"BouncyCastle.Cryptography.dll"));
-            var release=BuildRelease(m,"2.0.0"); bool reached=false;
-            var engine=m.Engine(label=>{ if(label=="start:"+point) { reached=true; throw new SimulatedCrash(); } }); engine.Stage(ZipOf(m,"2.0.0"),release);
-            try { engine.Apply(release,false); } catch(SimulatedCrash) { }
-            if(!reached) { FsOps.DeleteTree(m.Base); break; }
-            moves++;
+            bool reached=false;
+            var engine=m.Engine(label=>{ if(label=="start:"+point) { reached=true; throw new SimulatedCrash(); } }); engine.Stage(sharedMove.Zip,sharedMove.Release);
+            try { engine.Apply(sharedMove.Release,false); } catch(SimulatedCrash) { }
+            Check(reached,"move walk reached point "+point);
             string old=MovedLibraries.Find(m.App,"OldOnly"), library=MovedLibraries.Find(m.App,"BouncyCastle.Cryptography");
             Check(old!=null && File.ReadAllText(old)==before,"the old library is found at move "+point);
             Check(library!=null && File.ReadAllText(library)==bouncy,"a library in both releases is found at move "+point);
             Check(MovedLibraries.Find(m.App,"NoSuchLibrary")==null && MovedLibraries.Find(m.App,"OldOnly.resources")==null && MovedLibraries.Find(m.App,"..\\OldOnly")==null,"nothing else is");
             FsOps.DeleteTree(m.Base);
-        }
-        Check(moves>20,"the walk covered the move list: "+moves);
+        });
         var g=NewFixture(temp); string gOld=Path.Combine(g.App,"OldOnly.dll"); var rel=BuildRelease(g,"2.0.0");
         var stop=g.Engine(label=>{ if(label.StartsWith("start:",StringComparison.Ordinal) && !File.Exists(gOld)) throw new SimulatedCrash(); }); stop.Stage(ZipOf(g,"2.0.0"),rel);
         Throws<SimulatedCrash>(()=>stop.Apply(rel,false),"stopped with the old library moved");
@@ -155,7 +164,7 @@ static partial class Program
         // The launch uses it, and nothing is left of the settings guard.
         string host=Source("WindowsHost.cs");
         Check(host.Contains("-uid \"+ClientIdentity.GameUid") && !host.Contains("HSNativeUIPrototype") && ClientIdentity.GameUid=="SoloStone","the installed launcher owns its uid");
-        Check(!host.Contains("Guard(") && !host.Contains("Watched") && !host.Contains("watch") && !File.Exists(Path.Combine(AppContext.BaseDirectory,"launcher-source","RegistryGuard.cs")),"the launch no longer saves, polls or restores a registry key");
+        Check(!host.Contains("Guard(") && !host.Contains("Watched") && !host.Replace("Stopwatch","").Contains("watch") && !File.Exists(Path.Combine(AppContext.BaseDirectory,"launcher-source","RegistryGuard.cs")),"the launch no longer saves, polls or restores a registry key (its Stopwatch is the launch wait's monotonic clock, #197)");
         Check(!host.Contains("D:\\\\"),"no read of the player's install folder");
         var off=new FakeLauncherOps { Resumed=ResumeOutcome.HandedOff }; new LauncherRunner(new LauncherModel(),off,Inline).Start(System.Threading.CancellationToken.None);
         Check(off.Calls.Contains("Resume") && !off.Calls.Contains("Status"),"a launcher that hands off to a helper reads no status and offers nothing");
@@ -231,28 +240,30 @@ static partial class Program
     }
     // Lab finding: a killed swap recovered, and then updates stopped. Kill at every move, recover from the shortcut, then the next start must install it and all of it.
     static void KillThenRetry(string temp) {
-        var clean=NewFixture(temp); Check(Update(clean,"2.0.0").Outcome==UpdateOutcome.Swapped,"a clean swap, for comparison");
-        string cleanApp=AppHash(clean), cleanParts=Parts(clean);
+        var shared=BuildSharedRelease(temp,"killretry","2.0.0");
         int points=0;
-        for(int point=0;;point++) {
+        var clean=NewFixture(temp); Check(Update(clean,shared.Zip,shared.Release,clean.Engine(label=>{ if(label.StartsWith("start:",StringComparison.Ordinal)) points++; })).Outcome==UpdateOutcome.Swapped,"a clean swap, for comparison");
+        string cleanApp=AppHash(clean), cleanParts=Parts(clean);
+        FsOps.DeleteTree(clean.Base);
+        Check(points>20,"the walk covered the move list: "+points);
+        Parallel.For(0,points,point=>{
             var f=NewFixture(temp); string good=f.Code;
-            var release=BuildRelease(f,"2.0.0"); bool reached=false;
-            var engine=f.Engine(label=>{ if(label=="start:"+point) { reached=true; throw new SimulatedCrash(); } }); engine.Stage(ZipOf(f,"2.0.0"),release);
-            try { engine.Apply(release,false); } catch(SimulatedCrash) { }
-            if(!reached) { FsOps.DeleteTree(f.Base); break; }
-            points++; f.Host.Fault=null;
+            bool reached=false;
+            var engine=f.Engine(label=>{ if(label=="start:"+point) { reached=true; throw new SimulatedCrash(); } }); engine.Stage(shared.Zip,shared.Release);
+            try { engine.Apply(shared.Release,false); } catch(SimulatedCrash) { }
+            Check(reached,"kill-then-retry reached move "+point);
+            f.Host.Fault=null;
             f.Engine().Resume();
             Check(f.Code==good && !f.Engine().JournalActive,"the shortcut recovers to the old version, move "+point);
             // A helper running from the staged folder can't delete all of it, so a part stays behind.
             string staged=f.Engine().StagedApp("2.0.0"); WriteRel(staged,"BouncyCastle.Cryptography.dll","left by the restore");
-            var again=Update(f,"2.0.0");
+            var again=Update(f,shared.Zip,shared.Release);
             Check(again.Outcome==UpdateOutcome.Swapped,"the next start installs it, move "+point+": "+again.Message);
             Check(InstallRecord.Load(f.Root).ReleaseVersion=="2.0.0" && File.ReadAllText(Path.Combine(f.App,"SoloStone.exe"))=="launcher 2.0.0" && AppHash(f)==cleanApp && Parts(f)==cleanParts,"all of the new version is there, move "+point);
             f.Engine().ReportHealth(HealthOutcome.Confirmed,null);
             Check(f.Engine().Rollback().Outcome==RollbackOutcome.Done && f.Code==good,"and the old one is whole behind it, move "+point);
             FsOps.DeleteTree(f.Base);
-        }
-        Check(points>20,"the walk covered the move list: "+points);
+        });
     }
     // Something else reads journal.json for a moment (the driver's poll, antivirus, an indexer). Windows then refuses the rename over it, and that must not end a swap.
     static void BusyFiles(string temp) {
@@ -452,10 +463,16 @@ static partial class Program
         Check(cBackups.SavesUnchanged(manifest,c.Saves),"and all of that came back");
         var gone=NewFixture(temp); var goneBackups=new Backups(gone.Root); var goneManifest=goneBackups.Verified(goneBackups.Create(gone.Saves,Path.Combine(gone.Client,"BepInEx","config"),"1.0.0"));
         FsOps.DeleteTree(gone.Saves); Check(!goneBackups.SavesUnchanged(goneManifest,gone.Saves),"a save folder that is gone is a change");
-        // A pending match still refuses before any of this.
-        var p=NewFixture(temp); var pOffer=Offer(p,"2.0.0"); PlayerStart(p,pOffer,"start:3"); int pHandOffs=p.Host.HandOffs;
+        // A stored pending match no longer refuses (#149: the game settles it on its next start); a
+        // running game's save lock still does, before any of this, with no backup spent.
+        var p=NewFixture(temp); var pOffer=Offer(p,"2.0.0"); PlayerStart(p,pOffer,"start:3");
         File.WriteAllText(Path.Combine(p.Saves,"profile.xml"),ProfileXml(15,"<Match>open</Match>"));
-        Check(PlayerStart(p,pOffer).Outcome==UpdateOutcome.Refused && p.Host.HandOffs==pHandOffs && new Backups(p.Root).List().Length==1,"a pending match still refuses, with no backup spent");
+        Check(PlayerStart(p,pOffer).Outcome==UpdateOutcome.Swapped,"a stored pending match updates without a refusal (#149)");
+        var q=NewFixture(temp); var qOffer=Offer(q,"2.0.0"); PlayerStart(q,qOffer,"start:3"); int qHandOffs=q.Host.HandOffs;
+        using(var held=new FileStream(Path.Combine(q.Saves,"profile.xml.lock"),FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+            Check(PlayerStart(q,qOffer).Outcome==UpdateOutcome.Refused && q.Host.HandOffs==qHandOffs && new Backups(q.Root).List().Length==1,"a running game's save lock still refuses, with no backup spent");
+        }
+        File.Delete(Path.Combine(q.Saves,"profile.xml.lock"));
     }
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint="geteuid")] static extern uint GetEffectiveUserId();
     static bool RunsAsRoot() => !OperatingSystem.IsWindows() && GetEffectiveUserId()==0;

@@ -58,6 +58,11 @@ internal static class GameplayRankBindingTests
             "friendly Player.GetRank receives displayable durable Legend #9 translator");
         Check(ReferenceEquals(LadderRules.LastPace, GrindTiers.Find("grinder").Ladder) && !ReferenceEquals(LadderRules.LastPace, profile.GrindTier.Ladder),
             "in-match medal uses the pending match's stamped pace, not a later change");
+        profile.Pending.Mode = CasualRules.ClassicRanked;
+        var classicFriendly = Rank(new Player(Player.Side.FRIENDLY), native);
+        Check(classicFriendly.Packet.Rating == 1130 && classicFriendly.Packet.Games == 0,
+            "Classic gameplay reads its independent rank and season history");
+        profile.Pending.Mode = null;
         var opponent = Rank(new Player(Player.Side.OPPOSING), native);
         Check(!ReferenceEquals(opponent, native) && opponent.IsDisplayable()
             && opponent.GetCurrentMedal(FormatType.FT_STANDARD).legendIndex == 13
@@ -130,7 +135,7 @@ internal static class GameplayRankBindingTests
             "a Wild ranked match shows the Wild ladder and history as the FT_WILD medal");
         profile.Pending.Format = null;
         Rank(new Player(Player.Side.FRIENDLY), native);
-        Check(MedalInfoTranslator.LastFormat == FormatType.FT_STANDARD && NativeUIProbe.LastLeagueFormat == null,
+        Check(MedalInfoTranslator.LastFormat == FormatType.FT_STANDARD && (NativeUIProbe.LastLeagueFormat ?? "Standard") == "Standard",
             "a Standard ranked match keeps the Standard medal");
         var arenaPending = profile.Pending;
         profile.Pending = null;
@@ -189,13 +194,22 @@ internal static class LocalLadder
 internal static class ClientBridge { internal static string DiagnosticMatchId; }
 internal sealed class LocalProfile
 {
+    internal const string ClassicFormat = "Classic", WildFormat = "Wild", StandardFormat = "Standard";
+    // As plugin/LocalProfileLadder.cs: upstream's mode or the fork's Format "Wild" marks a Wild match.
+    internal static string MatchFormat(LocalMatchRecord match) => match.Mode == CasualRules.ClassicRanked ? ClassicFormat
+        : match.Format == WildFormat || match.Mode == CasualRules.WildRanked ? WildFormat : StandardFormat;
     internal LocalMatchRecord Pending;
     internal LadderPosition Ladder;
     internal List<MatchRow> History = new();
     internal List<MatchRow> RankedHistory => History;
     internal bool LadderArrivedByWin;
-    internal LadderPosition WildLadder;
-    internal List<MatchRow> WildHistory = new();
+    internal bool ArrivedByWin(bool classic) => !classic && LadderArrivedByWin;
+    internal bool ArrivedByWin(string format) => format == StandardFormat && LadderArrivedByWin;
+    internal LadderPosition ClassicLadder = new() { Rating = 1130, StarIndex = 54 };
+    internal List<MatchRow> ClassicRankedHistory = new();
+    internal LadderPosition WildLadder = new() { Rating = 1140, StarIndex = 56 };
+    internal List<MatchRow> WildRankedHistory = new();
+    internal List<MatchRow> WildHistory { get => WildRankedHistory; set => WildRankedHistory = value; }
     internal LadderPosition LadderFor(string format) => format == "Wild" ? WildLadder : Ladder;
     internal List<MatchRow> RankedHistoryFor(string format) => format == "Wild" ? WildHistory : History;
     internal bool LadderArrivedByWinFor(string format) => format == "Wild" ? false : LadderArrivedByWin;
@@ -217,7 +231,7 @@ internal static class GrindTiers
     private static readonly Dictionary<string, GrindTier> Rows = new();
     internal static GrindTier Find(string id) { id ??= "standard"; if (!Rows.TryGetValue(id, out var tier)) Rows[id] = tier = new GrindTier(); return tier; }
 }
-internal static class CasualRules { internal static bool IsCasual(string mode) => mode == "Casual"; }
+internal static class CasualRules { internal const string ClassicRanked = "ClassicRanked"; internal const string WildRanked = "WildRanked"; internal static bool IsCasual(string mode) => mode == "Casual"; }
 internal static class ArenaRules { internal static bool IsArena(string mode) => mode == "Arena"; }
 internal sealed class MatchRow { internal string Result; }
 internal sealed class LadderPosition { internal int StarIndex, BestStarIndex; internal double Rating; internal bool LegendReached; }
@@ -236,7 +250,7 @@ internal static class LadderRules
 }
 internal sealed class LeagueDbfRecord { internal int ID; internal List<LeagueRankDbfRecord> Ranks = new(); }
 internal sealed class LeagueRankDbfRecord { internal int StarLevel, Stars; }
-internal enum FormatType { FT_STANDARD, FT_WILD }
+internal enum FormatType { FT_STANDARD, FT_WILD, FT_CLASSIC }
 internal sealed class MedalPacket
 {
     internal bool HasLegendRank;
@@ -258,7 +272,9 @@ internal static class NativeUIProbe
         int index = LadderRules.IndexForRating(rating);
         return new LadderPosition { StarIndex = index, BestStarIndex = index, Rating = rating, LegendReached = index == LadderRules.LegendIndex };
     }
-    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected, string format = null)
+    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected, bool classic = false) =>
+        ResolveMedalLeague(ladder, out projected, classic ? LocalProfile.ClassicFormat : LocalProfile.StandardFormat);
+    internal static LeagueDbfRecord ResolveMedalLeague(LadderPosition ladder, out LadderMedal projected, string format)
     {
         projected = null;
         LastLeagueFormat = format;
@@ -266,7 +282,7 @@ internal static class NativeUIProbe
             new() { StarLevel = 1, Stars = 3 }, new() { StarLevel = 51, Stars = 0 }
         } };
     }
-    internal static MedalPacket ProjectMedal(LadderMedal medal, double? rating, int games, int wins, double? playerLegendRating = null) => new() {
+    internal static MedalPacket ProjectMedal(LadderMedal medal, double? rating, int games, int wins, double? playerLegendRating = null, bool classic = false, FormatType? format = null) => new() {
         HasLegendRank = !medal.IsLegend || WorldAvailable,
         LegendRank = medal.IsLegend && WorldAvailable ? rating == 1825 ? 13 : 9 : 0,
         LeagueId = medal.LeagueId, StarLevel = medal.StarLevel, Rating = rating ?? 0, Games = games, Wins = wins,

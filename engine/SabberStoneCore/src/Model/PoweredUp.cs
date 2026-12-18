@@ -24,12 +24,22 @@ namespace SabberStoneCore.Model
             Conditions.Add(card.Id, condition);
         }
 
+        /// <summary>Drops a card's condition, for a module that re-scripts the card (EffectModules.RegisterReplacing).</summary>
+        internal static void Forget(Card card) => Conditions.Remove(card.Id);
+
         /// <summary>A reprint a wave added glows when its original does (CardSets.Client.Reprints.ApplyAdded).</summary>
         internal static void Inherit(Card reprint, Card original)
         {
             if (Conditions.TryGetValue(original.Id, out var condition)) Register(reprint, condition);
         }
 
+        /// <summary>A Classic copy (Loader.ClassicMatchCatalog.Bind) glows when its original does. Bind runs after the wave
+        /// reprints (Reprints.ApplyAdded), so a card that already inherited the condition keeps it.</summary>
+        internal static void CopyFrom(Card original, Card copy)
+        {
+            if (Conditions.TryGetValue(original.Id, out var condition) && !Conditions.ContainsKey(copy.Id))
+                Register(copy, condition);
+        }
         public static bool HasCondition(Card card) => Conditions.ContainsKey(card.Id)
             || card[GameTag.OUTCAST] == 1 || card[KindredTag] == 1
             || card.Id == "CATA_470t1" && GeneratedDefinitionRules.Parts(card).Any(HasCondition);

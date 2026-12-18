@@ -47,12 +47,20 @@ internal static class TriggerMeasures
         }
     }
     private static readonly Lazy<Row[]> rows = new Lazy<Row[]>(() =>
-        TriggerValueData.Rows.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(Row.Parse).ToArray());
+    {
+        var own = TriggerValueData.Rows.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(Row.Parse);
+        if (!ClassicAiValues.Available) return own.ToArray();
+        var classic = ClassicAiValues.Triggers.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(Row.Parse).ToArray();
+        // A Classic VAN_ id may be in both tables (the generated table measures the fork's VAN_ rows): the generated rows win.
+        var ownRows = own.ToArray();
+        var ownIds = new HashSet<string>(ownRows.Select(r => r.Id), StringComparer.Ordinal);
+        return ownRows.Concat(classic.Where(r => !ownIds.Contains(r.Id))).ToArray();
+    });
     private static readonly Lazy<Dictionary<string, FairTriggerMeasure[]>> priced = new Lazy<Dictionary<string, FairTriggerMeasure[]>>(() =>
         rows.Value.Where(r => r.Status == Status.Priced).GroupBy(r => r.Id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(r => new FairTriggerMeasure(r.Kind, r.Fire, r.Share)).ToArray(), StringComparer.Ordinal));
     private static readonly Lazy<HashSet<string>> armed = new Lazy<HashSet<string>>(() =>
-        new HashSet<string>(TriggerValueData.HeroPowerAttack.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal));
+        new HashSet<string>((TriggerValueData.HeroPowerAttack + (ClassicAiValues.Available ? ClassicAiValues.Powers : "")).Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal));
     internal static IReadOnlyList<Row> Rows => rows.Value;
     // Null when the card has no priced trigger: most minions, so this stays one failed lookup per board minion.
     internal static FairTriggerMeasure[] For(string cardId)

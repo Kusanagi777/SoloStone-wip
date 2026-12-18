@@ -40,7 +40,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			// to the unconditional pool.
 			// The match's pool (legacy replays keep the frozen list).
 			Game self = game; // run games never cast a generated Secret for a side that excludes them (Game.BlocksGenerated)
-			var pool = Cards.RandomPool(game, PoolDestination.Other, source);
+			var pool = Cards.RandomPool(game, PoolDestination.Other, source, controller);
 			Card[] cards = (Card[])pool.WithoutSource(pool.All
 				.Where(card => card.Type == CardType.SPELL && (_condition != null ? _condition(card) : !card.IsUngeneratedQuest)
 					&& !self.BlocksGenerated(card))

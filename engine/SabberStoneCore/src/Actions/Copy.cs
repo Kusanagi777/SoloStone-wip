@@ -10,7 +10,7 @@ namespace SabberStoneCore.Actions
 {
 	public partial class Generic
 	{
-		public static IPlayable Copy(in Controller controller, in IEntity creator, in IPlayable source, Zone targetZone, bool deathrattle = false, Action<IPlayable> initialize = null, int zonePosition = -1, bool preserveBoardMinionState = false, bool preserveCapturedState = false, bool deferSummonAfter = false)
+		public static IPlayable Copy(in Controller controller, in IEntity creator, in IPlayable source, Zone targetZone, bool deathrattle = false, Action<IPlayable> initialize = null, int zonePosition = -1, bool preserveBoardMinionState = false, bool preserveCapturedState = false, bool deferSummonAfter = false, Card copyDefinition = null, int resummonHeraldFactor = 0)
 		{
             if (preserveBoardMinionState && !(source is Minion && source.Game == controller.Game && source.Zone == source.Controller.BoardZone && targetZone == Zone.PLAY))
                 throw new ArgumentException("Board minion state requires a same-game board-to-board minion copy.");
@@ -26,7 +26,7 @@ namespace SabberStoneCore.Actions
 
 			Zone sourceZone = source.Zone?.Type ?? Zone.PLAY;
 
-			if (sourceZone == Zone.GRAVEYARD)
+			if (sourceZone == Zone.GRAVEYARD || resummonHeraldFactor > 0)
 				copyEnchantments = false;
 			else if (sourceZone == targetZone)
 				copyEnchantments = true;
@@ -42,6 +42,8 @@ namespace SabberStoneCore.Actions
 				copyEnchantments = false;
 
 			IPlayable copiedEntity;
+			// Whether an explicit scalar Cost was copied for this copy (the Herald fallback below must not duplicate or clobber it).
+			bool scalarCostCopied = false;
 
 			if (preserveCapturedState) copyEnchantments = true;
 
@@ -68,15 +70,19 @@ namespace SabberStoneCore.Actions
                     tags.Remove((GameTag)955);
                 }
 
-				copiedEntity = Entity.FromCard(in controller, source.Card, tags);
+				copiedEntity = Entity.FromCard(in controller, copyDefinition ?? source.Card, tags);
                 if (source[HandProgressRules.PrivateAttachmentTarget] != 0)
                     copiedEntity[HandProgressRules.PrivateAttachmentTarget] = copiedEntity.Id;
 
-				int? modifiedCost = CostRules.CopyableScalar((Playable)source);
-                CostRules.ClearScalarAuraMemory((Playable)copiedEntity);
-
-				if (modifiedCost.HasValue && !CostRules.HasManaNumbers(source))
-					copiedEntity.Cost = modifiedCost.Value;
+                var costSource = (Playable)source;
+                var costCopy = (Playable)copiedEntity;
+                CostRules.ClearScalarAuraMemory(costCopy);
+                if (!CostRules.HasManaNumbers(source) && CostRules.CopyableScalar(costSource) is int cost)
+                {
+                    costCopy.SetCostValue(cost, persistent: false);
+                    scalarCostCopied = true;
+                }
+                costCopy._explicitCost = costSource._explicitCost;
 
                 // Suppress printed powers first; realized buffs and copied attachments follow below.
                 if (!preserveBoardMinionState && source is Minion silencedSource && silencedSource.IsSilenced)
@@ -105,7 +111,7 @@ namespace SabberStoneCore.Actions
 					{
                         // External aura actors belong to their destination, not to copied state.
                         if (preserveBoardMinionState && AuraAttachment(e.Creator?.OngoingEffect, e.Card)) continue;
-                        if (e.Card.Id == "EDR_469e" || DormantRules.IsHelper(e) || e.Card.Id == "GBL_999e" || ShrineRules.IsUpgradeGrant(e)) continue;
+                        if (DormantRules.IsHelper(e) || e.Card.Id == "GBL_999e" || ShrineRules.IsUpgradeGrant(e)) continue;
                         // Destination adjacency owns presentation; never inherit another slot's actor.
                         if (e.Creator?.OngoingEffect is HandAdjacencyCostAura adjacency && adjacency.OwnsPresentation(e)) continue;
 						Enchantment instance = Enchantment.CopyAttachment(in controller, e.Creator, copiedEntity, e);
@@ -175,7 +181,7 @@ namespace SabberStoneCore.Actions
 			}
 			else
 			{
-				copiedEntity = Entity.FromCard(in controller, source.Card);
+				copiedEntity = Entity.FromCard(in controller, copyDefinition ?? source.Card);
                 if (source[HandProgressRules.PrivateAttachmentTarget] != 0)
                     copiedEntity[HandProgressRules.PrivateAttachmentTarget] = copiedEntity.Id;
 				copiedEntity.NativeTags.Add(GameTag.DISPLAYED_CREATOR, creator.Id);
@@ -186,7 +192,7 @@ namespace SabberStoneCore.Actions
             if (sourceZone == Zone.PLAY && targetZone == Zone.PLAY) OldGodRules.CopyState(source,copiedEntity);
             ObjectiveRules.CopyComposition(source, copiedEntity);
             if (copyEnchantments) PayloadRules.CopyState(source, copiedEntity, targetZone == Zone.HAND);
-            else if (sourceZone == Zone.GRAVEYARD && targetZone == Zone.PLAY)
+            else if ((sourceZone == Zone.GRAVEYARD || resummonHeraldFactor > 0) && targetZone == Zone.PLAY)
                 PayloadRules.CopyState(source,copiedEntity,resummon: true);
             LookoutPreviewRules.HandExit(copiedEntity);
             if (sourceZone == Zone.PLAY && targetZone == Zone.PLAY) DeathContextRules.CopyShield(source, copiedEntity);
@@ -194,23 +200,31 @@ namespace SabberStoneCore.Actions
             if (source.Card.Shatter != null) ShatterRules.CopyState(source, copiedEntity);
             if (source.Card.HandProgress != null) HandProgressRules.CopyState(source, copiedEntity);
 
-            // Board copies retain awakened state and an independent remaining timer.
-            if (sourceZone == Zone.PLAY && targetZone == Zone.PLAY && source is Minion original && !DormantRules.HasState(original) &&
-                (source.Card.Id == "CORE_BT_156" || source.Card.Id == "BT_156" || source.Card.Id == "EDR_469"))
+			if (HeraldRules.IsSoldier(source.Card))
             {
-                ((Minion)copiedEntity).CopiedDormantState = original[GameTag.DORMANT];
-                copiedEntity[GameTag.TAG_SCRIPT_DATA_NUM_1] = original[GameTag.TAG_SCRIPT_DATA_NUM_1];
-            }
-
-			if (copyEnchantments && HeraldRules.IsSoldier(source.Card))
-            {
-                if (source is Minion soldier && soldier.IsSilenced)
+                if (copyEnchantments)
                 {
-                    ((Minion)copiedEntity).IsSilenced = true;
-                    copiedEntity.HasDeathrattle = source.HasDeathrattle;
+                    if (source is Minion soldier && soldier.IsSilenced)
+                    {
+                        ((Minion)copiedEntity).IsSilenced = true;
+                        copiedEntity.HasDeathrattle = source.HasDeathrattle;
+                    }
+                    copiedEntity[HeraldRules.RealizedFactor] = source[HeraldRules.RealizedFactor];
+                    copiedEntity[GameTag.TAG_SCRIPT_DATA_NUM_1] = source[GameTag.TAG_SCRIPT_DATA_NUM_1];
+                    // Only fall back to the printed scaled Cost when no scalar was already copied above: the scalar copy
+                    // carries the scaled base (and any further explicit modification), and a second SetCostValue would emit
+                    // a duplicate COST tag change or clobber that explicit scalar.
+                    if (source[HeraldRules.RealizedFactor] > 1 && !scalarCostCopied && copiedEntity is Playable scaledCopy)
+                        scaledCopy.SetCostValue(source.Card.Cost * source[HeraldRules.RealizedFactor], persistent: false);
                 }
-                copiedEntity[HeraldRules.RealizedFactor] = source[HeraldRules.RealizedFactor];
-                copiedEntity[GameTag.TAG_SCRIPT_DATA_NUM_1] = source[GameTag.TAG_SCRIPT_DATA_NUM_1];
+                else if (targetZone == Zone.PLAY)
+                {
+                    // #192 (retail build 258741): resummoning a dead Soldier restores its original Herald tier.
+                    if (resummonHeraldFactor > 0)
+                        HeraldRules.ConfigureSummon(copiedEntity, HeraldRules.FactorToTier(resummonHeraldFactor));
+                    else if (sourceZone == Zone.GRAVEYARD)
+                        HeraldRules.PreserveTier(source, copiedEntity);
+                }
             }
 
             ColossalRules.CopyRefill(source, copiedEntity, copyEnchantments && sourceZone == Zone.PLAY && targetZone == Zone.PLAY);

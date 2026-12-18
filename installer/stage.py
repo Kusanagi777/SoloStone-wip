@@ -46,6 +46,7 @@ HOOK_MARKERS = [b'SOLOSTONE_TEST_CONTROL', b'SOLOSTONE_TEST_DISCOVERY', b'SOLOST
                 b'TestControl', b'TestElevation', b'TestDiscovery', b'BFFM', b'Battle' b'Net\\Hearthstone', b'HSOffline' b'Probe']
 PLUGIN_MARKERS = [b'enable-test-control', b'TcpListener', b'HS test control', b'Battle' b'Net\\Hearthstone', b'HSOffline' b'Probe', b'enable-playtest',
                   b'benchmark-ranks', b'playtest-opponent', b'guide-cards-fail.txt', b'test-loaner-group', b'screenshot-request', b'restore-request',
+                  b'sandbox-stage', b'SandboxStage',
                   b'hs-native-ui-' b'prototype', b'HSNative' b'UIProbe', b'HearthstoneOffline', b'local.hs.native.ui.probe', b'local.hs.offline.probe']
 # The launcher's developer update command (-p:DevUpdate=true). A release launcher never has it; tools/release_scan.py checks for it too.
 DEV_UPDATE_MARKERS = [b'dev-' b'update']

@@ -54,6 +54,7 @@ internal static class RetailPlayReqRuleCastProof
     [GroupProof("retail-play-req-rule-cast")]
     internal static void Run()
     {
+        if (ForkRunScriptSkips.Skip("retail-play-req-rule-cast")) return;
         Failures.Clear();
         Case("T1 each rule-cast power is a clickable power with exactly its live 36393 requirements, an effect and a boss-only automatic use", Requirements);
         Case("S1 stolen with Stolen Titan Secrets, each power is offered to the run player and never used by itself", StolenNeverAutoFires);

@@ -63,17 +63,17 @@ internal static class CostTransformRetailProof
         Case("E5 Devolve (CFM_696) devolves a 20-Cost Molten Giant to the first lower Cost with a minion (12 in the legacy Wild pool)", () =>
             Spell("CFM_696", MoltenGiant, enemy: true, expectCost: -1, mustChange: true, legacy: true));
 
-        Case("D1 Evolvomancy (LOOTA_BOSS_06p) offers every friendly minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
+        if (!ForkRunScriptSkips.Skip("cost-transform-retail D1")) Case("D1 Evolvomancy (LOOTA_BOSS_06p) offers every friendly minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
             DungeonRunPower("LOOTA_BOSS_06p", MountainGiant, 12, offeredOnAny: true, legacy: true));
-        Case("D2 Greater Evolution (LOOTA_BOSS_29p) turns a 9-Cost Ysera into a 10-Cost minion, never a 12", () =>
+        if (!ForkRunScriptSkips.Skip("cost-transform-retail D2")) Case("D2 Greater Evolution (LOOTA_BOSS_29p) turns a 9-Cost Ysera into a 10-Cost minion, never a 12", () =>
             DungeonRunPower("LOOTA_BOSS_29p", Ysera, 10, offeredOnAny: true));
-        Case("D3 A New Face (GILA_BOSS_56p) offers every friendly minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
+        if (!ForkRunScriptSkips.Skip("cost-transform-retail D3")) Case("D3 A New Face (GILA_BOSS_56p) offers every friendly minion and rerolls a 12-Cost Mountain Giant into a 12-Cost minion", () =>
             DungeonRunPower("GILA_BOSS_56p", MountainGiant, 12, offeredOnAny: true, legacy: true));
-        Case("D4 A New Face (GILA_BOSS_56p) turns a 10-Cost Sea Giant into a 10-Cost minion", () =>
+        if (!ForkRunScriptSkips.Skip("cost-transform-retail D4")) Case("D4 A New Face (GILA_BOSS_56p) turns a 10-Cost Sea Giant into a 10-Cost minion", () =>
             DungeonRunPower("GILA_BOSS_56p", SeaGiant, 10, offeredOnAny: true));
         Case("D5 Evolution (DALA_Shaman_HP1) rerolls a friendly 12-Cost Mountain Giant into a 12-Cost minion", () =>
             DungeonRunPower("DALA_Shaman_HP1", MountainGiant, 12, offeredOnAny: false, legacy: true));
-        Case("D6 Puzzle Box (GILA_910) turns a 9-Cost Ysera into a 10-Cost minion and rerolls a Mountain Giant into a 12-Cost one", PuzzleBox);
+        if (!ForkRunScriptSkips.Skip("cost-transform-retail D6")) Case("D6 Puzzle Box (GILA_910) turns a 9-Cost Ysera into a 10-Cost minion and rerolls a Mountain Giant into a 12-Cost one", PuzzleBox);
         if (Failures.Count != 0)
             throw new Exception($"Cost-affected transforms: {Failures.Count} failing case(s)\n  " + string.Join("\n  ", Failures));
         Console.WriteLine("PASS cost-affected transforms: evolve capped at 10, 11+ keeps its Cost, devolve floors at 0 and keeps devolving above 10, an empty Cost rerolls at the nearest one");

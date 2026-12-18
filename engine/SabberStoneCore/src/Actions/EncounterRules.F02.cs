@@ -81,6 +81,8 @@ namespace SabberStoneCore.Actions
 			ICharacter pick = others[g.Random.Next(others.Count)];
 			g.ProposedDefender = pick.Id;
 			g.CurrentEventData.EventTarget = pick;
+			// Attack.cs (upstream) follows a redirect, and re-checks Secrets for the new defender, only when this is set.
+			g.CurrentEventData.ForgetfulRedirected = true;
 			return true;
 		}
 

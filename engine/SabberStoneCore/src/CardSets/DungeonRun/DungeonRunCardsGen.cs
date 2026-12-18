@@ -27,6 +27,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			foreach (RunContent content in DungeonRunContent.All)
 			{
 				if (content.ShellId == null || content.Script == null) continue;
+				if (Client.EffectModules.UpstreamAdventureIds.Value.Contains(content.ShellId)) continue;
 				CardDef def = content.Script();
 				var shape = content.Shape;
 				def.Configure = card =>

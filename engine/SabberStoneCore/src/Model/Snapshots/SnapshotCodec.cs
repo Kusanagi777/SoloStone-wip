@@ -24,8 +24,10 @@ namespace SabberStoneCore.Model.Snapshots
         private readonly List<object> _read = new List<object>();
         private readonly ContinuationRegistry _continuations = ContinuationRegistry.Instance.Value;
         // 0: historical; 1: batch-13; 2: Health cost; 3: displays; 4: held forms/pools; 5: targeting; 6: listener trigger predicates; 7: Discover fallback;
-        // 8: cards wave 5 (Power's Honorable Kill and Frenzy tasks, SelectorSpec's filter); 9: cards wave 6 (Card's Wave6Rules flags and hooks).
-        private byte _definitionVersion = 9;
+        // 8: cards wave 5 (Power's Honorable Kill and Frenzy tasks, SelectorSpec's filter); 9: cards wave 6 (Card's Wave6Rules flags and hooks);
+        // 10: final-charge location slot clearing (upstream's version 8, renumbered after the fork's 8 and 9 in the merge).
+        private byte _definitionVersion = 10;
+        private bool _definitionNeedsLocationUpgrade;
         private bool _definitionNeedsWave6Upgrade;
         private bool _definitionNeedsUpgrade;
         private bool _definitionNeedsTargetingUpgrade;
@@ -69,6 +71,7 @@ namespace SabberStoneCore.Model.Snapshots
                 if (codec._definitionVersion > 1) { codec._writer.Write((byte)255); codec._writer.Write(codec._definitionVersion); }
                 codec.Write(card, 0);
                 // Detect extensions throughout nested recipes; retain old bytes when all new fields are default.
+                if (codec._definitionNeedsLocationUpgrade) return EncodeDefinition(card, (byte)10);
                 if (codec._definitionNeedsWave6Upgrade) return EncodeDefinition(card, (byte)9);
                 if (codec._definitionNeedsWave5Upgrade) return EncodeDefinition(card, (byte)8);
                 if (codec._definitionNeedsDiscoverUpgrade) return EncodeDefinition(card, (byte)7);
@@ -92,7 +95,7 @@ namespace SabberStoneCore.Model.Snapshots
                     if (bytes.Length > 1 && bytes[1] == 255)
                     {
                         codec._reader.ReadByte();
-                        if (bytes.Length < 3 || (codec._definitionVersion = codec._reader.ReadByte()) < 2 || codec._definitionVersion > 9)
+                        if (bytes.Length < 3 || (codec._definitionVersion = codec._reader.ReadByte()) < 2 || codec._definitionVersion > 10)
                             throw new SerializationException("Unsupported history definition version.");
                     }
                 }
@@ -102,7 +105,7 @@ namespace SabberStoneCore.Model.Snapshots
             }
         }
 
-        internal byte[] Save(Game game)
+        internal byte[] Save(Game game, bool includeTurnStart = true)
         {
             using (var stream = new MemoryStream())
             using (_writer = new BinaryWriter(stream, Encoding.UTF8, true))
@@ -110,15 +113,29 @@ namespace SabberStoneCore.Model.Snapshots
                 _writer.Write("SabberStone/decision-snapshot");
                 var reveals = game.PowerHistory?.SnapshotHandReveals();
                 bool hasReveals = reveals != null && reveals.Count != 0;
-                _writer.Write(hasReveals ? 4 : game.EnableCorpses ? 3 : 2);
+                var turnStart = includeTurnStart ? Rewind.TimeResetRules.SnapshotOf(game) : null;
+                var additions = Actions.RunDeckRules.SnapshotAdditions(game);
+                var removals = Actions.RunDeckRules.SnapshotRemovals(game);
+                var setup = game.SnapshotRunSetup;
+                bool hasRunSetup = setup.HasRunSetup;
+                bool hasRunState = hasRunSetup || turnStart != null || additions != null || removals != null;
+                _writer.Write(hasRunSetup ? 6 : hasRunState ? 5 : hasReveals ? 4 : game.EnableCorpses ? 3 : 2);
                 _writer.Write(SnapshotSchema.Fingerprint);
                 _writer.Write(typeof(Game).Module.ModuleVersionId.ToString("N"));
-                if (hasReveals || game.EnableCorpses) _writer.Write(game.EnableCorpses);
+                if (hasRunState || hasReveals || game.EnableCorpses) _writer.Write(game.EnableCorpses);
                 var manifest = game.OfflinePools ?? throw new SerializationException("Missing snapshot offline pool manifest.");
                 _writer.Write(manifest.PolicyVersion);
                 _writer.Write(manifest.Hash);
                 Write(game, 0);
-                if (hasReveals) Write(reveals, 0);
+                if (hasRunState)
+                {
+                    Write(hasReveals ? reveals : null, 0);
+                    Write(turnStart?.Snapshot, 0);
+                    Write(additions, 0);
+                    Write(removals, 0);
+                }
+                else if (hasReveals) Write(reveals, 0);
+                if (hasRunSetup) WriteRunSetup(setup);
                 if (stream.Length > MaxBytes) throw new NotSupportedException("Snapshot exceeds size limit.");
                 return stream.ToArray();
             }
@@ -137,7 +154,7 @@ namespace SabberStoneCore.Model.Snapshots
                     if (_reader.ReadString() != "SabberStone/decision-snapshot")
                         throw new SerializationException("Unsupported snapshot format.");
                     int version = _reader.ReadInt32();
-                    if ((version != 2 && version != 3 && version != 4) || _reader.ReadString() != SnapshotSchema.Fingerprint ||
+                    if ((version < 2 || version > 6) || _reader.ReadString() != SnapshotSchema.Fingerprint ||
                         _reader.ReadString() != typeof(Game).Module.ModuleVersionId.ToString("N"))
                         throw new SerializationException("Unsupported snapshot format or engine schema.");
                     byte corpseFlag = version >= 3 ? _reader.ReadByte() : (byte)0;
@@ -153,9 +170,31 @@ namespace SabberStoneCore.Model.Snapshots
                             ?? throw new SerializationException("Missing public hand observations.");
                         if (_runtimeServices == null) game.PowerHistory.RestoreHandReveals(reveals);
                     }
+                    Rewind.TimeResetRules.TurnStartState turnStart = null;
+                    Dictionary<int, List<string>> additions = null, removals = null;
+                    if (version >= 5)
+                    {
+                        var reveals = (Dictionary<int, PowerHistoryEntity>)Read(0);
+                        var checkpoint = (byte[])Read(0);
+                        if (checkpoint != null)
+                        {
+                            if (checkpoint.Length == 0 || game.CurrentPlayer == null || game.RewindDisabled)
+                                throw new SerializationException("Invalid Temporal Loop checkpoint.");
+                            turnStart = new Rewind.TimeResetRules.TurnStartState {
+                                Turn = game.Turn, ControllerId = game.CurrentPlayer.Id, Snapshot = checkpoint
+                            };
+                        }
+                        additions = (Dictionary<int, List<string>>)Read(0);
+                        removals = (Dictionary<int, List<string>>)Read(0);
+                        if (reveals != null && _runtimeServices == null) game.PowerHistory.RestoreHandReveals(reveals);
+                    }
+                    if (version == 6) ReadRunSetup(game.SnapshotRunSetup);
                     if (stream.Position != stream.Length) throw new SerializationException("Trailing snapshot data.");
                     game.RestoreSnapshotCorpses(corpseFlag == 1);
                     game.RestoreOfflinePools(manifest);
+                    Rewind.TimeResetRules.RestoreTurnStart(game, turnStart);
+                    Actions.RunDeckRules.RestoreAdditions(game, additions);
+                    Actions.RunDeckRules.RestoreRemovals(game, removals);
                     return game;
                 }
             }
@@ -163,6 +202,42 @@ namespace SabberStoneCore.Model.Snapshots
             {
                 throw new SerializationException("Invalid snapshot data.", e);
             }
+        }
+
+        private void WriteRunSetup(GameConfig setup)
+        {
+            _writer.Write(setup.Player1StartingHealth);
+            _writer.Write(setup.Player2StartingHealth);
+            _writer.Write(setup.Player1StartingMana);
+            _writer.Write(setup.Player2StartingMana);
+            _writer.Write(setup.SkipCoin);
+            _writer.Write(setup.Player1RunBossesDefeated);
+            Write(setup.Player1Loadout?.ToArray(), 0);
+            Write(setup.Player2Loadout?.ToArray(), 0);
+            Write(setup.Player1StartingBoard?.ToArray(), 0);
+            Write(setup.Player2StartingBoard?.ToArray(), 0);
+            Write(setup.Player1StartingHand?.ToArray(), 0);
+            Write(setup.Player2StartingHand?.ToArray(), 0);
+            Write(setup.Player1StartingWeapon, 0);
+            Write(setup.Player2StartingWeapon, 0);
+        }
+
+        private void ReadRunSetup(GameConfig setup)
+        {
+            setup.Player1StartingHealth = _reader.ReadInt32();
+            setup.Player2StartingHealth = _reader.ReadInt32();
+            setup.Player1StartingMana = _reader.ReadInt32();
+            setup.Player2StartingMana = _reader.ReadInt32();
+            setup.SkipCoin = _reader.ReadBoolean();
+            setup.Player1RunBossesDefeated = _reader.ReadInt32();
+            setup.Player1Loadout = (string[])Read(0);
+            setup.Player2Loadout = (string[])Read(0);
+            setup.Player1StartingBoard = (string[])Read(0);
+            setup.Player2StartingBoard = (string[])Read(0);
+            setup.Player1StartingHand = (string[])Read(0);
+            setup.Player2StartingHand = (string[])Read(0);
+            setup.Player1StartingWeapon = (string)Read(0);
+            setup.Player2StartingWeapon = (string)Read(0);
         }
 
         private void WriteType(Type type)
@@ -258,6 +333,8 @@ namespace SabberStoneCore.Model.Snapshots
             }
             else
             {
+                if (_definitionVersion < 10 && value is Enchants.LocationActivation { ClearsSlotBeforeFinalEffect: true })
+                    _definitionNeedsLocationUpgrade = true;
                 if (_definitionVersion < 9 && SnapshotSchema.Fields(type).Where(Wave6DefinitionField)
                     .Any(field => { object v = field.GetValue(value); return v != null && !Equals(v, false); })) _definitionNeedsWave6Upgrade = true;
                 if (_definitionVersion < 8 && SnapshotSchema.Fields(type).Where(Wave5DefinitionField)
@@ -314,6 +391,8 @@ namespace SabberStoneCore.Model.Snapshots
             field.DeclaringType == typeof(OfflinePoolFilter) && field.Name == "<DiscoverFallback>k__BackingField";
 
         private IEnumerable<FieldInfo> Fields(Type type) => SnapshotSchema.Fields(type).Where(field =>
+            !(_definitionVersion < 10 && field.DeclaringType == typeof(Enchants.LocationActivation)
+                && field.Name == nameof(Enchants.LocationActivation.ClearsSlotBeforeFinalEffect)) &&
             !(_definitionVersion < 9 && Wave6DefinitionField(field)) &&
             !(_definitionVersion < 8 && Wave5DefinitionField(field)) &&
             !(_definitionVersion < 7 && DiscoverDefinitionField(field)) &&

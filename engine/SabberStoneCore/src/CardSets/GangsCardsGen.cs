@@ -351,6 +351,8 @@ namespace SabberStoneCore.CardSets
 			{
 				Trigger = new Trigger(TriggerType.AFTER_PLAY_MINION)
 				{
+					TriggerSource = TriggerSource.ENEMY,
+					OwnerCondition = SelfCondition.HasMinionInHand,
 					SingleTask = ComplexTask.Secret(
 						ComplexTask.BuffRandomMinion(EntityType.HAND, "CFM_026e"))
 				}
@@ -572,7 +574,7 @@ namespace SabberStoneCore.CardSets
 				Trigger = new Trigger(TriggerType.AFTER_PLAY_MINION)
 				{
 					SingleTask = ComplexTask.Create(
-						new ConditionTask(EntityType.EVENT_SOURCE, SelfCondition.IsInZone(Zone.PLAY), SelfCondition.IsNotDead, SelfCondition.IsNotUntouchable),
+						new ConditionTask(EntityType.EVENT_SOURCE, SelfCondition.IsStillInPlay),
 						new FlagTask(true, ComplexTask.Secret(
 						new TransformTask("CFM_621_m5", EntityType.EVENT_SOURCE))))
 				}
@@ -1137,8 +1139,8 @@ namespace SabberStoneCore.CardSets
 			// [CFM_690] Jade Shuriken - COST:2
 			// - Set: gangs, Rarity: common
 			// --------------------------------------------------------
-			// Text: Deal $2 damage.
-			//       <b>Combo:</b> Summon a{1} {0} <b>Jade Golem</b>.@Deal $2 damage.
+			// Text: Deal $3 damage.
+			//       <b>Combo:</b> Summon a{1} {0} <b>Jade Golem</b>.@Deal $3 damage.
 			//       <b>Combo:</b> Summon a <b>Jade Golem</b>. @spelldmg
 			// --------------------------------------------------------
 			// GameTag:
@@ -1153,9 +1155,9 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_690", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0}}, new Power
 			{
-				PowerTask = new DamageTask(2, EntityType.TARGET, true),
+				PowerTask = new DamageTask(3, EntityType.TARGET, true),
 				ComboTask = ComplexTask.Create(
-					new DamageTask(2, EntityType.TARGET, true),
+					new DamageTask(3, EntityType.TARGET, true),
 					ComplexTask.SummonJadeGolem(SummonSide.SPELL))
 			}));
 
@@ -1912,7 +1914,7 @@ namespace SabberStoneCore.CardSets
 			{
 				DeathrattleTask = ComplexTask.Create(
 					new GetGameTagTask(GameTag.ATK, EntityType.SOURCE),
-					new DamageNumberTask(EntityType.ENEMIES))
+					new DamageNumberTask(EntityType.OP_MINIONS))
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -2121,7 +2123,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("CFM_652", new CardDef(new Power
 			{
-				Aura = new AdaptiveCostEffect(p => p.Controller.Opponent.BoardZone.Count > 2 ? 2 : 0)
+				Aura = new AdaptiveCostEffect(p => p.Controller.Opponent.BoardZone.CountExceptUntouchables > 2 ? 2 : 0)
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -3744,7 +3746,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("CFM_621t37", new CardDef(new Power
 			{
 				PowerTask = ComplexTask.SummonRandomMinionThatDied()
-			}));
+			}) { Configure = card => card.ConsumesHistory = true });
 
 			// ---------------------------------------- SPELL - NEUTRAL
 			// [CFM_621t38] Ichor of Undeath (*) - COST:5
@@ -3758,7 +3760,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("CFM_621t38", new CardDef(new Power
 			{
 				PowerTask = ComplexTask.SummonRandomMinionThatDied(amount: 2)
-			}));
+			}) { Configure = card => card.ConsumesHistory = true });
 
 			// ---------------------------------------- SPELL - NEUTRAL
 			// [CFM_621t39] Ichor of Undeath (*) - COST:10
@@ -3772,7 +3774,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("CFM_621t39", new CardDef(new Power
 			{
 				PowerTask = ComplexTask.SummonRandomMinionThatDied(amount: 3)
-			}));
+			}) { Configure = card => card.ConsumesHistory = true });
 
 			// ---------------------------------------- SPELL - NEUTRAL
 			// [CFM_621t4] Felbloom (*) - COST:1

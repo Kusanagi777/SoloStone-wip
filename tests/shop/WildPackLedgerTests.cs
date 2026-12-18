@@ -30,7 +30,10 @@ internal static class WildPackLedgerTests
         string path = Path.Combine(root, "wild-packs.xml");
         using (var p = new LocalProfile(path)) p.SelectCardBack(0);
         var fresh = Read(path);
-        Check(fresh.PackCounters.Select(row => row.PackType).SequenceEqual(new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes)),
+        // Upstream 0.7.0's fresh save may carry its own optional counter rows (Classic, WILD); none is a fork per-set Wild type.
+        Check(fresh.PackCounters.All(row => row.PackType == FairPackRules.Legacy || FairPackRules.PackTypes.Contains(row.PackType))
+            && fresh.PackCounters.Any(row => row.PackType == FairPackRules.Legacy)
+            && !fresh.PackCounters.Any(row => FairPackRules.IsWildType(row.PackType)),
             "A fresh save has no Wild counters row");
         fresh.GoldBalance = 10000;
         fresh.DustBalance = 1000;
@@ -71,7 +74,9 @@ internal static class WildPackLedgerTests
 
         // Opened again, with a resolved booster: all three open (the last as a pending native reveal) and reload there.
         Child("open", path);
-        ReclosedSetKeepsCards(path);
+        // A re-closed set is the fork's Wild path only; upstream's Wild (the default since the 0.7.0 merge) admits its cards.
+        if (LocalDecks.ForkWildPath) ReclosedSetKeepsCards(path);
+        else Console.WriteLine("  ReclosedSetKeepsCards: skipped, upstream's Wild path is on");
 
         // Owner ruling W1-1b, on a save of its own: OG's first-pack gift (a child with OG opened and its booster), then the
         // save loads here whether or not the data file has OG opened, with the gift and its receipt kept.

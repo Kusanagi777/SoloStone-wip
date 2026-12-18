@@ -19,11 +19,22 @@ namespace SabberStoneCore.Actions
         /// <summary>Cards wave 4 (RLK_541 Vexallus): "Your Arcane spells cast twice" while the source is on the board.</summary>
         public const GameTag ArcaneSpells = (GameTag)32119;
         public const GameTag PlayedCost = (GameTag)32107;
-        public static bool IsInternalTag(GameTag tag) => (int)tag >= 32100 && (int)tag <= 32121;
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 32100 && (int)tag <= 32121 || (int)tag == 32125 || (int)tag == 32126;
 
         private const GameTag PowerSource = (GameTag)32112, PowerRemaining = (GameTag)32113,
             PowerTarget = (GameTag)32114, PowerTargetDefinition = (GameTag)32115, PowerChoice = (GameTag)32116,
             PowerChooseBoth = (GameTag)32117, PowerTargetWitness = (GameTag)32118;
+
+        // Counts the Hero Power effects being resolved for a player; present only while one resolves (never left in the state).
+        private const GameTag HeroPowerResolving = (GameTag)32125;
+        internal static void BeginHeroPowerEffect(Controller owner) => owner[HeroPowerResolving] = owner[HeroPowerResolving] + 1;
+        internal static void EndHeroPowerEffect(Controller owner)
+        {
+            if (owner[HeroPowerResolving] > 1) owner[HeroPowerResolving] = owner[HeroPowerResolving] - 1;
+            else owner.NativeTags.Remove(HeroPowerResolving);
+        }
+        /// <summary>True while a Hero Power of <paramref name="owner"/> resolves its effect (not its Inspire): cards drawn now are "drawn from your Hero Power".</summary>
+        public static bool IsResolvingHeroPower(Controller owner) => owner[HeroPowerResolving] > 0;
 
         public static bool DoublesHeroPower(Controller owner) => owner.BoardZone.Any(m => (m.Card.Id == "TIME_064" || m.Card.Id == "TOY_528")
             && !m.IsSilenced && !m.IsDormant && !m.ToBeDestroyed);
@@ -59,16 +70,23 @@ namespace SabberStoneCore.Actions
                     && (character == character.Controller.Hero || character.Zone == character.Controller.BoardZone)
                     && power.IsValidPlayTarget(character)) target = character;
                 game.TaskQueue.StartEvent();
-                if (power.ChooseOne && owner[PowerChooseBoth] != 0)
-                    foreach (var option in power.ChooseOnePlayables) option.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
-                else if (power.ChooseOne && owner[PowerChoice] > 0)
-                    power.ChooseOnePlayables[owner[PowerChoice]-1].ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
-                else if (!(target is Minion shotTarget && Wave6Rules.ShootAt(power, shotTarget)))
-                    power.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice]);
-                game.ProcessTasks();
-                // The same wave 6 hook as the single-cast path, once per activation.
-                if (Wave6Rules.AfterHeroPowerEffect(owner, power, target))
+                BeginHeroPowerEffect(owner);
+                try
+                {
+                    var blade = BasicHeroPowerRules.EquippedPoisonedBlade(owner);
+                    if (power.ChooseOne && owner[PowerChooseBoth] != 0)
+                        foreach (var option in power.ChooseOnePlayables) option.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
+                    else if (power.ChooseOne && owner[PowerChoice] > 0)
+                        power.ChooseOnePlayables[owner[PowerChoice]-1].ActivateTask(PowerActivation.POWER, target, owner[PowerChoice], power);
+                    else if (!(target is Minion shotTarget && Wave6Rules.ShootAt(power, shotTarget)))
+                        power.ActivateTask(PowerActivation.POWER, target, owner[PowerChoice]);
                     game.ProcessTasks();
+                    // The same wave 6 hook as the single-cast path, once per activation.
+                    if (Wave6Rules.AfterHeroPowerEffect(owner, power, target))
+                        game.ProcessTasks();
+                    BasicHeroPowerRules.ApplyPoisonedBlade(game, owner, power, blade);
+                }
+                finally { EndHeroPowerEffect(owner); }
                 game.TaskQueue.EndEvent();
                 game.DeathProcessingAndAuraUpdate();
                 if (Generic.SpellBodyPending(game)) return;
@@ -86,6 +104,7 @@ namespace SabberStoneCore.Actions
             game.DeathProcessingAndAuraUpdate();
             Wave6Rules.AfterHeroPowerUsed(owner, power);
             BasicHeroPowerRules.AfterUse(power);
+            BasicHeroPowerRules.FinishRefresh(power);
             game.CurrentEventData = null;
         }
 
@@ -187,7 +206,9 @@ namespace SabberStoneCore.Actions
             if (id == 0 || !spell.Game.IdEntityDic.TryGetValue(id, out var entity) || !(entity is ICharacter target) ||
                 entity.Card.AssetId != spell[TargetDefinition] || entity[TargetWitness] != spell.Id ||
                 !(target == target.Controller.Hero || target.Zone == target.Controller.BoardZone)) return null;
-            var branch = chooseOne > 0 ? spell.ChooseOnePlayables[chooseOne - 1] : spell;
+            if (spell.ChooseOne && spell[ChooseBoth] != 0)
+                return spell.GetChooseBothPlayTargets().Contains(target) ? target : null;
+            var branch = spell.ChooseOne && chooseOne > 0 ? spell.ChooseOnePlayables[chooseOne - 1] : spell;
             return branch.IsValidPlayTarget(target) ? target : null;
         }
 
