@@ -167,6 +167,7 @@ if (args.Contains("--untouchable-only"))
 if (args.Contains("--history-display-only")) { HistoryDisplayFairViewProof.Run(); return; }
 if (args.Contains("--reprint-identity-only")) { ReprintIdentityProof.Run(); ReprintIdentitySourceCheck.Run(); return; }
 if (args.Contains("--floop-taunt-only")) { FloopTauntProof.Run(); return; }
+if (args.Contains("--parity-fixes-only")) { ParityFixesProof.Run(); return; }
 if (args.Contains("--weapon-keywords-only")) { WeaponKeywordProof.Run(); return; }
 if (args.Contains("--weapon-damage-only")) { DamageWeaponTaskProof.Run(); return; }
 
@@ -736,6 +737,7 @@ ColossalProof.Run();
 FabledProof.Run();
 PrepareProof.Run();
 OutcastProof.Run();
+ParityFixesProof.Run();
 StateTaskListDeterminismProof.Run();
 HistoryFactsProof.Run();
 CanonicalPolicyChecks.Run();

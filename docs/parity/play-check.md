@@ -74,12 +74,14 @@ per card id) and takes about two minutes. It is not a `tests/run.py` suite: its 
 ## Counts by set and result
 
 Run on 7538 cards in 00:01:28 (one thread; the cards run in a child process, and a new one resumes after a crash or a timeout).
+The rows of the 11 cards fixed since (wild-flagged.tsv) were rerun with `--only` and updated by hand: 9 are now OK, and the two
+Crusader Aura copies are NO_EFFECT because no friendly minion attacks in the script while the objective is up.
 
 | set | number | cards | OK | NO_EFFECT | NO_LEGAL_PLAY | EXCEPTION | TIMEOUT | CRASH |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **All** | | 7538 | 6437 | 1089 | 6 | 6 | 0 | 0 |
+| **All** | | 7538 | 6446 | 1086 | 6 | 0 | 0 | 0 |
 | **Standard** | | 1323 | 1155 | 166 | 2 | 0 | 0 | 0 |
-| **Wild only** | | 6215 | 5282 | 923 | 4 | 6 | 0 | 0 |
+| **Wild only** | | 6215 | 5291 | 920 | 4 | 0 | 0 | 0 |
 | CORE | 2 | 133 | 132 | 1 | 0 | 0 | 0 | 0 |
 | EXPERT1 | 3 | 245 | 233 | 12 | 0 | 0 | 0 | 0 |
 | HOF | 4 | 24 | 18 | 6 | 0 | 0 | 0 | 0 |
@@ -96,27 +98,27 @@ Run on 7538 cards in 00:01:28 (one thread; the cards run in a child process, and
 | LOOTAPALOOZA | 1004 | 135 | 120 | 15 | 0 | 0 | 0 | 0 |
 | GILNEAS | 1125 | 129 | 104 | 24 | 1 | 0 | 0 | 0 |
 | BOOMSDAY | 1127 | 136 | 114 | 21 | 1 | 0 | 0 | 0 |
-| TROLL | 1129 | 135 | 104 | 31 | 0 | 0 | 0 | 0 |
+| TROLL | 1129 | 135 | 105 | 30 | 0 | 0 | 0 | 0 |
 | DALARAN | 1130 | 136 | 114 | 22 | 0 | 0 | 0 | 0 |
 | ULDUM | 1158 | 135 | 103 | 32 | 0 | 0 | 0 | 0 |
 | DRAGONS | 1347 | 140 | 107 | 33 | 0 | 0 | 0 | 0 |
 | 1403 | 1403 | 35 | 29 | 6 | 0 | 0 | 0 | 0 |
-| 1414 | 1414 | 135 | 122 | 13 | 0 | 0 | 0 | 0 |
-| 1443 | 1443 | 135 | 116 | 18 | 0 | 1 | 0 | 0 |
+| 1414 | 1414 | 135 | 123 | 12 | 0 | 0 | 0 | 0 |
+| 1443 | 1443 | 135 | 118 | 17 | 0 | 0 | 0 | 0 |
 | 1463 | 1463 | 20 | 15 | 5 | 0 | 0 | 0 | 0 |
 | 1466 | 1466 | 170 | 140 | 30 | 0 | 0 | 0 | 0 |
 | 1525 | 1525 | 170 | 141 | 29 | 0 | 0 | 0 | 0 |
 | 1578 | 1578 | 170 | 126 | 44 | 0 | 0 | 0 | 0 |
-| 1626 | 1626 | 170 | 137 | 32 | 0 | 1 | 0 | 0 |
-| LEGACY | 1635 | 79 | 73 | 5 | 0 | 1 | 0 | 0 |
+| 1626 | 1626 | 170 | 138 | 32 | 0 | 0 | 0 | 0 |
+| LEGACY | 1635 | 79 | 73 | 6 | 0 | 0 | 0 | 0 |
 | CORE_MODERN (Standard) | 1637 | 289 | 267 | 21 | 1 | 0 | 0 | 0 |
-| VANILLA | 1646 | 382 | 368 | 14 | 0 | 0 | 0 | 0 |
+| VANILLA | 1646 | 382 | 369 | 13 | 0 | 0 | 0 | 0 |
 | 1658 | 1658 | 170 | 141 | 29 | 0 | 0 | 0 | 0 |
-| 1691 | 1691 | 170 | 134 | 35 | 0 | 1 | 0 | 0 |
+| 1691 | 1691 | 170 | 135 | 35 | 0 | 0 | 0 | 0 |
 | 1776 | 1776 | 183 | 155 | 27 | 1 | 0 | 0 | 0 |
 | 1809 | 1809 | 183 | 150 | 33 | 0 | 0 | 0 | 0 |
-| 1810 | 1810 | 654 | 561 | 91 | 0 | 2 | 0 | 0 |
-| 1858 | 1858 | 183 | 143 | 39 | 1 | 0 | 0 | 0 |
+| 1810 | 1810 | 654 | 562 | 92 | 0 | 0 | 0 | 0 |
+| 1858 | 1858 | 183 | 144 | 38 | 1 | 0 | 0 | 0 |
 | 1869 | 1869 | 26 | 23 | 3 | 0 | 0 | 0 | 0 |
 | 1892 | 1892 | 183 | 148 | 35 | 0 | 0 | 0 | 0 |
 | 1897 | 1897 | 183 | 155 | 28 | 0 | 0 | 0 | 0 |
@@ -138,6 +140,7 @@ Run on 7538 cards in 00:01:28 (one thread; the cards run in a child process, and
 Of 6215 Wild cards (every set but the seven Standard sets and EVENT), 933 were not OK. Each is sorted in [wild-triage.tsv](wild-triage.tsv): a harness limitation (the setup or the digest cannot show what the text does) or a real card problem. The NO_EFFECT cards are sorted by rules on their text (`tests/card-play-check/triage.py`). The texts were then read by hand (all of them, except the triggers on a named card type, which were skimmed), and every card that looked wrong was checked with `--debug` and in the engine source. A rule only says why the setup could miss the effect; it does not prove the card right, so the card-by-card review still owns them.
 
 After triage: 11 real problems ([wild-flagged.tsv](wild-flagged.tsv)), 922 harness limitations, 5282 OK.
+All 11 are fixed since, each with a regression scenario in `tests/engine-proof/ParityFixesProof.cs` (`--parity-fixes-only`); their rows say so. This section is as triage.py wrote it before the fixes.
 
 | verdict | reason | cards |
 |---|---|---:|

@@ -2007,6 +2007,7 @@ namespace SabberStoneCore.Model
 			TaskQueue.StartEvent();
 			do
 			{
+				CardSets.Client.Sets.SeekerofPrey.ResolvePending(this);
 				// Each Death Phase with deaths to resolve spends one cycle.
 				if ((DeadMinions.Count != 0 || DeadBoardObjects.Count != 0) && !SpendCleanupCycle()) break;
 				var playAuras = DeadMinions.Count != 0 || DeadBoardObjects.Count != 0 || ClearWeapons != null
@@ -2036,7 +2037,7 @@ namespace SabberStoneCore.Model
 					if (TriggerManager.HasOnSummonTrigger) AuraUpdate();
 					SummonResolutionStep();
 				}
-			} while (DeadMinions.Count != 0 || DeadBoardObjects.Count != 0);
+			} while (DeadMinions.Count != 0 || DeadBoardObjects.Count != 0 || CardSets.Client.Sets.SeekerofPrey.HasPending(this));
 			TaskQueue.EndEvent();
             // Deathrattle and Reborn summons already resolved inside the loop (SummonResolutionStep after each Death Phase,
             // which drains SummonedMinions or clears it when the budget runs out), so no post-loop SUMMON pass is needed: the

@@ -235,7 +235,7 @@ TRL_232	TROLL	Ironhide Direhorn	NO_EFFECT	harness	a condition the setup does not
 TRL_240	TROLL	Savage Striker	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
 TRL_241	TROLL	Gonk, the Raptor	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 TRL_247	TROLL	Soulwarden	NO_EFFECT	harness	a condition the setup does not meet
-TRL_254	TROLL	Mark of the Loa	NO_EFFECT	real	Mark of the Loa: the Raptor branch summons nothing
+TRL_254	TROLL	Mark of the Loa	NO_EFFECT	real	Mark of the Loa: the Raptor branch summons nothing; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 TRL_311	TROLL	Arcanosaur	NO_EFFECT	harness	a condition the setup does not meet
 TRL_312	TROLL	Spellzerker	NO_EFFECT	harness	a condition the setup does not meet
 TRL_315	TROLL	Pyromaniac	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
@@ -358,18 +358,18 @@ BT_114	1414	Shattered Rumbler	NO_EFFECT	harness	a condition the setup does not m
 BT_115	1414	Marshspawn	NO_EFFECT	harness	a condition the setup does not meet
 BT_188	1414	Shadowjeweler Hanar	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 BT_203	1414	Pack Tactics	NO_EFFECT	harness	a Secret or Quest that needs an opponent action or progress
-BT_254	1414	Sethekk Veilweaver	NO_EFFECT	real	Sethekk Veilweaver only triggers on spells cast on itself
+BT_254	1414	Sethekk Veilweaver	NO_EFFECT	real	Sethekk Veilweaver only triggers on spells cast on itself; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 BT_255	1414	Kael'thas Sunstrider	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
 BT_307	1414	Darkglare	NO_EFFECT	harness	a condition the setup does not meet
 BT_334	1414	Lady Liadrin	NO_EFFECT	harness	a condition the setup does not meet
 BT_496	1414	Furious Felfin	NO_EFFECT	harness	a condition the setup does not meet
 BT_711	1414	Blackjack Stunner	NO_EFFECT	harness	a condition the setup does not meet
 BT_733	1414	Mo'arg Artificer	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
-SCH_126	1443	Disciplinarian Gandling	NO_EFFECT	real	Disciplinarian Gandling never triggers
+SCH_126	1443	Disciplinarian Gandling	NO_EFFECT	real	Disciplinarian Gandling never triggers; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 SCH_142	1443	Voracious Reader	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
 SCH_182	1443	Speaker Gidra	NO_EFFECT	harness	a condition the setup does not meet
 SCH_224	1443	Headmaster Kel'Thuzad	NO_EFFECT	harness	a condition the setup does not meet
-SCH_250	1443	Wave of Apathy	EXCEPTION	real	Wave of Apathy throws at the start of the next turn
+SCH_250	1443	Wave of Apathy	EXCEPTION	real	Wave of Apathy throws at the start of the next turn; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 SCH_259	1443	Sphere of Sapience	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
 SCH_283	1443	Manafeeder Panthara	NO_EFFECT	harness	a condition the setup does not meet
 SCH_317	1443	Playmaker	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
@@ -515,7 +515,7 @@ AV_317	1626	Tamsin's Phylactery	NO_EFFECT	harness	a condition the setup does not
 AV_321	1626	Glory Chaser	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 AV_333	1626	Revive Pet	NO_EFFECT	harness	a condition the setup does not meet
 AV_335	1626	Ram Tamer	NO_EFFECT	harness	a condition the setup does not meet
-AV_344	1626	Dun Baldar Bridge	EXCEPTION	real	Dun Baldar Bridge buffs the Hero Power and throws
+AV_344	1626	Dun Baldar Bridge	EXCEPTION	real	Dun Baldar Bridge buffs the Hero Power and throws; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 AV_345	1626	Saidan the Scarlet	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 AV_400	1626	Snowfall Graveyard	NO_EFFECT	harness	needs a full board, an empty hand or deck, or more turns
 AV_405	1626	Contraband Stash	NO_EFFECT	harness	a condition the setup does not meet
@@ -529,7 +529,7 @@ BT_352	LEGACY	Satyr Overseer	NO_EFFECT	harness	a trigger on an event the scripte
 BT_495	LEGACY	Glaivebound Adept	NO_EFFECT	harness	a condition the setup does not meet
 CS3_005	LEGACY	Vanessa VanCleef	NO_EFFECT	harness	a condition the setup does not meet
 LEG_RLK_115	LEGACY	Repulsive Gargantuan	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
-LEG_TTN_908	LEGACY	Crusader Aura	EXCEPTION	real	Crusader Aura (Legacy copy) throws when a friendly minion attacks
+LEG_TTN_908	LEGACY	Crusader Aura	EXCEPTION	real	Crusader Aura (Legacy copy) throws when a friendly minion attacks; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now NO_EFFECT (no friendly attack in the script: a harness limitation)
 TOY_103	LEGACY	Warsong Grunt	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 VAN_EX1_009	VANILLA	Angry Chicken	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
 VAN_EX1_058	VANILLA	Sunfury Protector	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
@@ -544,7 +544,7 @@ VAN_EX1_554	VANILLA	Snake Trap	NO_EFFECT	harness	a Secret or Quest that needs an
 VAN_EX1_557	VANILLA	Nat Pagle	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
 VAN_EX1_560	VANILLA	Nozdormu	NO_EFFECT	harness	a condition the setup does not meet
 VAN_EX1_578	VANILLA	Savagery	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
-VAN_NEW1_031	VANILLA	Animal Companion	NO_EFFECT	real	Animal Companion (Classic copy) summons nothing
+VAN_NEW1_031	VANILLA	Animal Companion	NO_EFFECT	real	Animal Companion (Classic copy) summons nothing; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 TID_002	1658	Herald of Nature	NO_EFFECT	harness	a condition the setup does not meet
 TID_074	1658	Ancient Krakenbane	NO_EFFECT	harness	a condition the setup does not meet
 TID_085	1658	Herald of Light	NO_EFFECT	harness	a condition the setup does not meet
@@ -581,7 +581,7 @@ MAW_010	1691	Motion Denied	NO_EFFECT	harness	a Secret or Quest that needs an opp
 MAW_011	1691	Defense Attorney Nathanos	NO_EFFECT	harness	a condition the setup does not meet
 MAW_012	1691	All Fel Breaks Loose	NO_EFFECT	harness	a condition the setup does not meet
 MAW_017	1691	Class Action Lawyer	NO_EFFECT	harness	a condition the setup does not meet
-MAW_029	1691	Weapons Expert	EXCEPTION	real	Weapons Expert throws when you have a weapon
+MAW_029	1691	Weapons Expert	EXCEPTION	real	Weapons Expert throws when you have a weapon; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 MAW_031	1691	Afterlife Attendant	NO_EFFECT	harness	a condition the setup does not meet
 MAW_032	1691	Tight-Lipped Witness	NO_EFFECT	harness	an effect on a card type the setup lacks
 REV_011	1691	The Harvester of Envy	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
@@ -728,7 +728,7 @@ CORE_MAW_010	1810	Motion Denied	NO_EFFECT	harness	a Secret or Quest that needs a
 CORE_MAW_011	1810	Defense Attorney Nathanos	NO_EFFECT	harness	a condition the setup does not meet
 CORE_MAW_012	1810	All Fel Breaks Loose	NO_EFFECT	harness	a condition the setup does not meet
 CORE_MAW_017	1810	Class Action Lawyer	NO_EFFECT	harness	a condition the setup does not meet
-CORE_MAW_029	1810	Weapons Expert	EXCEPTION	real	Weapons Expert (Core copy) throws when you have a weapon
+CORE_MAW_029	1810	Weapons Expert	EXCEPTION	real	Weapons Expert (Core copy) throws when you have a weapon; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 CORE_MAW_031	1810	Afterlife Attendant	NO_EFFECT	harness	a condition the setup does not meet
 CORE_MAW_032	1810	Tight-Lipped Witness	NO_EFFECT	harness	an effect on a card type the setup lacks
 CORE_OG_254	1810	Eater of Secrets	NO_EFFECT	harness	an effect on a card type the setup lacks
@@ -763,7 +763,7 @@ CORE_UNG_020	1810	Arcanologist	NO_EFFECT	harness	an effect on a card type the se
 CORE_YOD_006	1810	Escaped Manasaber	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 Core_UNG_211	1810	Kalimos, Primal Lord	NO_EFFECT	harness	a condition the setup does not meet
 RLK_115	1810	Repulsive Gargantuan	NO_EFFECT	harness	reviewed by hand: needs what the setup lacks (a random roll, a tag effect, a rule the digest does not see)
-TTN_908	1810	Crusader Aura	EXCEPTION	real	Crusader Aura throws when a friendly minion attacks
+TTN_908	1810	Crusader Aura	EXCEPTION	real	Crusader Aura throws when a friendly minion attacks; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now NO_EFFECT (no friendly attack in the script: a harness limitation)
 TTN_042	1858	Cyclopian Crusher	NO_EFFECT	harness	a condition the setup does not meet
 TTN_075	1858	Norgannon	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 TTN_087	1858	Absorbent Parasite	NO_EFFECT	harness	an effect on a card type the setup lacks
@@ -802,7 +802,7 @@ YOG_518	1858	Meddlesome Servant	NO_EFFECT	harness	a condition the setup does not
 YOG_519	1858	Tainted Remnant	NO_EFFECT	harness	a condition the setup does not meet
 YOG_520	1858	Soulburner Varia	NO_EFFECT	harness	a trigger on an event the scripted turns do not make
 YOG_521	1858	Saronite Shambler	NO_EFFECT	harness	a condition the setup does not meet
-YOG_526	1858	Tentacle Grip	NO_EFFECT	real	Tentacle Grip deals no damage
+YOG_526	1858	Tentacle Grip	NO_EFFECT	real	Tentacle Grip deals no damage; fixed in "fix(engine): parity fixes for the cards the play check flagged" (ParityFixesProof); play check now OK
 YOG_528	1858	Contaminated Lasher	NO_EFFECT	harness	a condition the setup does not meet
 RLK_042	1869	Horn of Winter	NO_EFFECT	harness	a cost, mana or deck effect the digest does not see
 RLK_110	1869	Ymirjar Frostbreaker	NO_EFFECT	harness	an effect on a card type the setup lacks

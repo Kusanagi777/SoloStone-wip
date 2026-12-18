@@ -428,7 +428,7 @@ namespace SabberStoneCore.CardSets.Standard
 			// --------------------------------------------------------
 			cards.Add("TRL_254b", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_MINION_TARGET,0},{PlayReq.REQ_NUM_MINION_SLOTS,1}}, new Power
 			{
-				PowerTask = new SummonTask("TRL_254b", 2)
+				PowerTask = new SummonTask("TRL_254t", 2)
 			}));
 
 		}
