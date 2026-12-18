@@ -143,7 +143,7 @@ public static class QuestValueTests
         Check(View(g).Facts.Own.Quests.Count == 2, "parallel Priest components exposed");
         var first = g.Player1.SecretZone.First(q => q.Card.Id == "TLC_817t");
         var second = g.Player1.SecretZone.First(q => q.Card.Id == "TLC_817t2");
-        QuestRules.Advance(first, 4); double half = View(g).Evaluate(Evaluator()); QuestRules.Advance(second, 4);
+        QuestRules.Advance(first, first[GameTag.QUEST_PROGRESS_TOTAL]); double half = View(g).Evaluate(Evaluator()); QuestRules.Advance(second, second[GameTag.QUEST_PROGRESS_TOTAL]);
         Check(g.Player1.HandZone.Single().Card.Id == "TLC_817t5", "halves combine through engine");
         Check(View(g).Evaluate(Evaluator()) > half, "second half/combined reward gains value");
         var repeat = Fixture(); var quest = Install(repeat, "TLC_426"); quest.QuestProgress = 5;
@@ -193,7 +193,7 @@ public static class QuestValueTests
     public static void TestOpponentPriestCombinationAndRewardLeavesHand()
     {
         var g = Fixture(); Install(g, "TLC_817", false);
-        foreach (var quest in g.Player2.SecretZone.Where(q => q.Card.IsQuest).ToArray()) QuestRules.Advance(quest, 4);
+        foreach (var quest in g.Player2.SecretZone.Where(q => q.Card.IsQuest).ToArray()) QuestRules.Advance(quest, quest[GameTag.QUEST_PROGRESS_TOTAL]);
         var state = View(g);
         Check(state.Facts.Opponent.Hand.Single().CardId == "TLC_817t5", "combined reward inferred from two public promises");
         var reward = g.Player2.HandZone.Single();
