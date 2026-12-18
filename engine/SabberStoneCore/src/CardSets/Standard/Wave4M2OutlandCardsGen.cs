@@ -560,7 +560,7 @@ namespace SabberStoneCore.CardSets.Standard
             // BT_309t MINION 8/7/7 (Demon): three friendly Demons that died this game (ComplexTask.SummonRandomMinionThatDied)
             cards.Add("BT_309t", new CardDef(new Power
             {
-                PowerTask = ComplexTask.SummonRandomMinionThatDied(SelfCondition.IsRace(Race.DEMON), 3)
+                PowerTask = ComplexTask.SummonRandomMinionThatDied(Race.DEMON, 3)
             }));
             // BT_486 MINION 9/7/7 (Demon): Taunt; at the end of your turn, summon a Demon from your deck
             cards.Add("BT_486", new CardDef(new Power

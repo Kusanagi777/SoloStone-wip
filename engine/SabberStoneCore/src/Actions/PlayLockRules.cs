@@ -19,7 +19,7 @@ namespace SabberStoneCore.Actions
             && (Has(target, GameTag.CANT_PLAY) || CardSets.Client.Sets.ArrivalRules.BlocksPlay(target)
                 || CardSets.DungeonRun.RunPlayerRules.BlocksPlay(target) || EncounterRules.PlaysNoCards(target.Controller)
                 || EncounterRules.TavernBlocksPlay(target)
-                || Wave6Rules.BlocksInnerHandCard(target));
+                || Wave6Rules.BlocksInnerHandCard(target) || BossRules.HoldsCards(target));
         public static bool IsSleeping(IEntity target) => target.Zone == target.Controller.BoardZone && Has(target, GameTag.CANT_ATTACK);
 
         public static Enchantment LockHand(IPlayable target, IPlayable source, string enchantmentId, int ownerEnds = 1)

@@ -73,7 +73,7 @@ namespace SabberStoneCore.CardSets.Standard
             cards.Add("CORE_DAL_721", new CardDef(new Power
             {
                 Trigger = TriggerBuilder.Type(TriggerType.TURN_END)
-                    .SetTask(ComplexTask.SummonRandomMinionThatDied(SelfCondition.IsRace(Race.UNDEAD)))
+                    .SetTask(ComplexTask.SummonRandomMinionThatDied(Race.UNDEAD))
                     .GetTrigger()
             }));
             // CORE_EX1_084 MINION 3/2/3: a summoned minion with 3 or less Attack gets Charge

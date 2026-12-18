@@ -62,7 +62,7 @@ internal static class CardsWave2B6Proof
     private const string Crocolisk = "CS2_120"; // 2/3 Beast, cost 2
     private const string MurlocRaider = "CS2_168"; // 2/1 Murloc
     private const string Amalgam = "GIL_681"; // 1/2 of every type
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon, Spell Damage +1, cost 5
+    private const string AzureDrake = "EX1_284"; // 4/5 (37.0 rebalance; was 4/4) Dragon, Spell Damage +1, cost 5
     private const string WarAxe = "CS2_106"; // 3/2 weapon
     private const string Fireball = "CS2_029"; // a Mage spell, cost 4
     private const string ArcaneIntellect = "CS2_023"; // a Mage spell that deals no damage

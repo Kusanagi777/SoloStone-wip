@@ -64,7 +64,7 @@ internal static class NativeDungeonRunUI
     // The home Fan-made modes face opens Dungeon Run once the client is loaded (owner, 2026-11-09). Its label and look stay
     // as before; an unavailable mode (data failed validation) opens the disabled page with the reasons, which are also
     // logged by DungeonRunRuntime ("Dungeon Run disabled: ..."). The Game Modes slot keeps its decorative plate.
-    internal static bool HomeReady { get { try { return ClientBridge.Ready; } catch (Exception) { return false; } } }
+    internal static bool HomeReady { get { try { return LocalDecks.ForkModes && ClientBridge.Ready; } catch (Exception) { return false; } } }
     private const int ShownReasons = 3;
 
     internal static void Initialize(Harmony harmony, ManualLogSource logger)

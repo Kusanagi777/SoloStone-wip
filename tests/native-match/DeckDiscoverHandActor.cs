@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Xml.Linq;
 using PegasusGame;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Decisions;
+using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
 using EngineEntity = SabberStoneCore.Model.Entities.Entity;
 using EngineZone = SabberStoneCore.Enums.Zone;
@@ -21,8 +23,9 @@ internal static partial class Program
     // original, which is drawn normally. Opponent view: only nameless proxy ids may appear, never deck ids.
     private static void DeckDiscoverHandActor()
     {
+        LegacyTrackingOffers();
         var failures = new List<string>();
-        foreach (string cardId in new[] { "EDR_856", "CORE_DS1_184", "JAIL_734", "TLC_515", "TIME_701" })
+        foreach (string cardId in new[] { "EDR_856", "CORE_DS1_184", "DS1_184", "JAIL_734", "TLC_515", "TIME_701" })
         foreach (bool opponent in new[] { false, true })
         foreach (bool fullHand in cardId == "EDR_856" ? new[] { false, true } : new[] { false })
         {
@@ -189,13 +192,201 @@ internal static partial class Program
         return result;
     }
 
+    private static void LegacyTrackingOffers()
+    {
+        var capture = new Capture();
+        var encounter = new EncounterSpec {
+            PlayerHero = "HERO_05", PlayerStartingHealth = 25,
+            PlayerDeck = new[] { "NEW1_022", "EX1_536", "CS2_119", "DS1_185", "DS1_178",
+                "EX1_531", "EX1_538", "EX1_539", "NEW1_031", "LOE_105", "EX1_544", "LOE_029" },
+            PlayerHand = new[] { "DS1_184" },
+            NpcHero = "LOOTA_BOSS_11h", NpcDeck = Enumerable.Repeat("EX1_392", 30).ToArray(),
+            NpcStartingHealth = 20, MissionId = 2663, FirstPlayer = 1,
+        };
+        var match = new NativeMatch(capture.Send, "mage", "warrior", 4242) { Encounter = encounter };
+        match.Start();
+        match.SendChoices(capture.Last<EntityChoices>(17).Id, new List<int>());
+        var owner = match.Game.Player1;
+        Check(ReferenceEquals(match.ActiveEncounter, encounter), "legacy Tracking uses the Dungeon Run encounter");
+        var tracking = owner.HandZone.Single(card => card.Card.Id == "DS1_184");
+        int deckBefore = owner.DeckZone.Count;
+        var options = capture.Last<AllOptions>(14);
+        int play = options.Options.FindIndex(option => option.MainOption?.Id == tracking.Id);
+        Check(play >= 0, "Tracking is playable in Dungeon Run");
+        match.SendOption(options.Id, play, 0, -1, 0);
+        var choice = capture.Last<EntityChoices>(17);
+        Check(choice.ChoiceType == 2 && choice.CountMin == 1 && choice.CountMax == 1 && choice.Entities.Count == 3,
+            "modern Tracking in Dungeon Run offers three Discover choices from the deck");
+        match.SendChoices(choice.Id, new List<int> { choice.Entities[1] });
+        Check(owner.Choice == null && owner.DeckZone.Count == deckBefore - 1,
+            "modern Tracking in Dungeon Run draws the chosen card and keeps the other deck cards");
+        Console.WriteLine("PASS modern Tracking in Dungeon Run offers three Discover choices and keeps unchosen cards");
+
+        // Hand-delivered SETASIDE choice wire contract: Master's Call and Classic Tracking (VAN_DS1_184, including
+        // short decks and full hand inside its isolated synthetic Classic process).
+        HandDeliveredSetasideScenario("Master's Call non-all-Beast", "TRL_339",
+            new[] { "CS2_182", "CS2_182", "CS2_200" }, fullHand: false);
+        VanTrackingChildRun();
+        Console.WriteLine("PASS hand-delivered SETASIDE choices: Master's Call and Classic VAN_DS1_184 (normal, short decks, full hand)");
+    }
+
+    // A GENERAL choice answered into HAND whose offers are deck cards the source itself moved to SETASIDE (legacy
+    // Tracking and its Classic printing, Master's Call): the offers were only ever anonymous actors on the wire, so
+    // each needs a named SETASIDE display proxy, the chosen original is delivered by its own entity, and the proxies
+    // retire without ever entering HAND.
+    private static void HandDeliveredSetasideScenario(string label, string sourceCard, string[] deck, bool fullHand)
+    {
+        var capture = new Capture();
+        var match = new NativeMatch(capture.Send, Cards.HeroCard(CardClass.HUNTER),
+            Enumerable.Repeat(Cards.FromId("CS2_182"), 30), 1337);
+        match.Start();
+        match.SendChoices(capture.Last<EntityChoices>(17).Id, new List<int>());
+        var game = match.Game; var owner = game.Player1;
+        Check(owner == game.CurrentPlayer, label + ": human starts");
+        owner.BaseMana = 10; owner.UsedMana = 0;
+        foreach (var old in owner.HandZone.Concat(owner.DeckZone).ToArray())
+            owner.SetasideZone.Add(old.Zone.Remove(old));
+        foreach (string id in deck) EngineEntity.FromCard(owner, Cards.FromId(id), zone: owner.DeckZone);
+        var source = EngineEntity.FromCard(owner, Cards.FromId(sourceCard), zone: owner.HandZone);
+        FlushFieldHistory(match);
+        typeof(NativeMatch).GetMethod("SendHumanOptions", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(match, null);
+        var options = capture.Last<AllOptions>(14);
+        int play = options.Options.FindIndex(option => option.MainOption?.Id == source.Id);
+        Check(play >= 0, label + ": native play option");
+        int playStart = capture.Packets.Count;
+        match.SendOption(options.Id, play, 0, -1, 0);
+        HandDeliveredChoiceWire(capture, match, owner, label,
+            owner.Choice.Choices.Select(id => game.IdEntityDic[id]).ToArray(), pick: 0, fullHand, playStart);
+    }
+
+    // The wire contract shared by every hand-delivered SETASIDE choice. Mirrors DeckDiscoverHandActor's own
+    // assertions: named proxies before the packet, LINKED_ENTITY/CREATOR links, the chosen original's own HAND (or
+    // burn) transition, unchosen proxies that never enter HAND, and the chosen proxy retiring after the delivery.
+    // playStart is the packet cursor from before the source was played.
+    private static void HandDeliveredChoiceWire(Capture capture, NativeMatch match, Controller owner, string label,
+        IPlayable[] offers, int pick, bool fullHand, int playStart)
+    {
+        var game = match.Game;
+        var choice = capture.Last<EntityChoices>(17);
+        Check(choice.ChoiceType == 2 && choice.CountMin == 1 && choice.CountMax == 1
+            && choice.Entities.Count == offers.Length
+            && owner.Choice.Choices.SequenceEqual(offers.Select(card => card.Id)),
+            label + ": requires one of its " + offers.Length + " moved cards");
+        var all = DeckDiscoverWireHistory(capture, 0);
+        var before = DeckDiscoverWireState(all);
+        Check(choice.Entities.All(id => before.TryGetValue(id, out var state)
+            && state.Zone == (int)EngineZone.SETASIDE
+            && offers.Any(card => card.Card.Id == before[id].Card)),
+            label + ": names every client offer in SETASIDE before the choice packet");
+        Check(choice.Entities.All(id => offers.All(card => card.Id != id))
+            && offers.All(card => before[card.Id].Card == ""),
+            label + ": only display actors carry card identities");
+        var chosen = offers[pick];
+        int chosenProxy = choice.Entities[pick];
+        var destination = fullHand ? EngineZone.GRAVEYARD : EngineZone.HAND;
+        if (fullHand)
+        {
+            while (owner.HandZone.Count < 10) Generic.DrawCard(owner, Cards.FromId("CS2_182"));
+            FlushFieldHistory(match);
+        }
+        int answerStart = capture.Packets.Count;
+        match.SendChoices(choice.Id, new List<int> { chosenProxy });
+        var answer = DeckDiscoverWireHistory(capture, answerStart);
+        var after = DeckDiscoverWireState(DeckDiscoverWireHistory(capture, 0));
+        int hand = answer.FindIndex(e => IsZone(e, chosen.Id, destination)
+            || fullHand && e.HasShowEntity && e.ShowEntity.Entity == chosen.Id && SnapshotTag(e, GameTag.ZONE) == (int)destination);
+        Check(hand >= 0, label + ": native " + destination + " transition of the chosen original");
+        Check(answer.Take(hand + 1).Any(e => (e.HasFullEntity || e.HasShowEntity) && SnapshotEntity(e) == chosen.Id
+            && SnapshotName(e) == chosen.Card.Id),
+            label + ": chosen original is named before/as it enters " + destination);
+        Check((fullHand ? chosen.Zone == owner.GraveyardZone && owner.HandZone.Count == 10
+                : owner.HandZone.Contains(chosen))
+            && after[chosen.Id] == (chosen.Card.Id, (int)destination),
+            label + ": delivers the original to " + destination);
+        Check(choice.Entities.Where(id => id != chosenProxy).All(id => after[id].Zone == (int)EngineZone.SETASIDE
+            && !owner.HandZone.Any(card => card.Id == id)),
+            label + ": unchosen proxies stay in SETASIDE and never enter HAND");
+        Check(offers.Where(card => card != chosen).All(card => card.Zone == owner.SetasideZone && after[card.Id].Card == ""),
+            label + ": rejected originals stay out of the deck and remain hidden");
+        Check(answer.Count(e => IsZone(e, chosenProxy, EngineZone.REMOVEDFROMGAME)) == 1
+            && answer.FindIndex(e => IsZone(e, chosenProxy, EngineZone.REMOVEDFROMGAME)) > hand,
+            label + ": chosen proxy retires once, after the original's " + destination + " transition");
+        Check(capture.Last<EntitiesChosen>(13).ChooseEntities.Entities.Single() == chosenProxy,
+            label + ": native answer acknowledges the proxy ID");
+        var offeredHistory = DeckDiscoverWireHistory(capture, playStart)
+            .TakeWhile(e => !IsZone(e, chosen.Id, destination)
+                && !(fullHand && e.HasShowEntity && e.ShowEntity.Entity == chosen.Id && SnapshotTag(e, GameTag.ZONE) == (int)destination)).ToList();
+        for (int i = 0; i < offers.Length; i++)
+            Check(offeredHistory.Any(e => e.HasFullEntity && SnapshotEntity(e) == choice.Entities[i]
+                && SnapshotTag(e, GameTag.LINKED_ENTITY) == offers[i].Id
+                && SnapshotTag(e, GameTag.CREATOR) == choice.Source),
+                label + ": proxy " + i + " carries LINKED_ENTITY and CREATOR");
+        Console.WriteLine("CHECK " + label + ": named proxies, own-entity delivery, proxy retirement on the wire");
+    }
+
+    // The Classic printing VAN_DS1_184 runs the same legacy Tracking power. Its definitions need the installed
+    // Classic catalog, so the scenario runs in a child process with a synthetic schema-2 catalog (the engine's card
+    // registry is process-global and cannot be uninstalled).
+    private static void VanTrackingChildRun()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath)
+        { RedirectStandardOutput = true, RedirectStandardError = true };
+        if (Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet")
+            start.ArgumentList.Add(Assembly.GetExecutingAssembly().Location);
+        start.ArgumentList.Add("--van-tracking-only");
+        using var child = System.Diagnostics.Process.Start(start);
+        string output = child.StandardOutput.ReadToEnd(), error = child.StandardError.ReadToEnd();
+        Check(child.WaitForExit(120000) && child.ExitCode == 0, "classic VAN Tracking child run:\n" + output + error);
+    }
+
+    private static void VanTrackingOffers()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            var root = new XElement("ClassicCatalog", new XAttribute("schema", "2"));
+            for (int i = 0; i < 503; i++)
+            {
+                bool tracking = i == 0;
+                string id = tracking ? "VAN_DS1_184" : i == 502 ? "VAN_EX1_tk9" : $"VAN_fixture_{i}";
+                root.Add(new XElement("Entity", new XAttribute("CardID", id), new XAttribute("ID", 990000 + i),
+                    CatalogTag(GameTag.CARD_SET, 1646),
+                    CatalogTag(GameTag.CARDTYPE, tracking ? (int)CardType.SPELL : (int)CardType.MINION),
+                    CatalogTag(GameTag.CLASS, tracking ? (int)CardClass.HUNTER : (int)CardClass.NEUTRAL),
+                    tracking ? CatalogTag(GameTag.COST, 1) : CatalogTag(GameTag.ATK, 1),
+                    tracking ? CatalogTag(GameTag.HEALTH, 0) : CatalogTag(GameTag.HEALTH, 3),
+                    CatalogTag(GameTag.COLLECTIBLE, i < 382 ? 1 : 0)));
+            }
+            root.Save(path);
+            SabberStoneCore.Loader.InstalledClassicDefinitions.InstallCache(path, (_, _) => true);
+            ClassicCompatibility.Disable("synthetic catalog: classic profile features are not under test here");
+            var printing = Cards.FromId("VAN_DS1_184");
+            Check(printing.Implemented, "synthetic catalog binds VAN_DS1_184 to the base Tracking power");
+            string[] pool = { "CS2_182", "CS2_200", "CS2_118" };
+            HandDeliveredSetasideScenario("classic VAN Tracking", "VAN_DS1_184", pool, fullHand: false);
+            HandDeliveredSetasideScenario("classic VAN Tracking one-card deck", "VAN_DS1_184", pool.Take(1).ToArray(), fullHand: false);
+            HandDeliveredSetasideScenario("classic VAN Tracking two-card deck", "VAN_DS1_184", pool.Take(2).ToArray(), fullHand: false);
+            HandDeliveredSetasideScenario("classic VAN Tracking full hand", "VAN_DS1_184", pool, fullHand: true);
+            Console.WriteLine("PASS classic VAN_DS1_184 Tracking presents named choices through proxies (3, 2, 1 cards and full hand)");
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static XElement CatalogTag(GameTag tag, int value) =>
+        new XElement("Tag", new XAttribute("enumID", (int)tag), new XAttribute("value", value));
+
     private static Dictionary<int, (string Card, int Zone)> DeckDiscoverWireState(IEnumerable<PowerHistoryData> rows)
     {
         var state = new Dictionary<int, (string Card, int Zone)>();
         foreach (var row in rows)
         {
             int id = SnapshotEntity(row);
-            if (id != 0) state[id] = (SnapshotName(row), SnapshotTag(row, GameTag.ZONE));
+            if (id != 0)
+            {
+                var snapshot = row.HasFullEntity ? row.FullEntity : row.HasShowEntity ? row.ShowEntity : row.ChangeEntity;
+                var zone = snapshot.Tags.LastOrDefault(t => t.Name == (int)GameTag.ZONE);
+                state[id] = (snapshot.Name, zone?.Value ?? state.GetValueOrDefault(id).Zone);
+            }
             if (row.HasHideEntity) state[row.HideEntity.Entity] = ("", row.HideEntity.Zone);
             if (row.HasTagChange && row.TagChange.Tag == (int)GameTag.ZONE)
                 state[row.TagChange.Entity] = (state.GetValueOrDefault(row.TagChange.Entity).Card ?? "", row.TagChange.Value);

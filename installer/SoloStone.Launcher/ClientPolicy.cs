@@ -15,6 +15,8 @@ namespace SoloStone
     public static class ClientVersion
     {
         public const string AssemblyPath="Hearthstone_Data/Managed/Assembly-CSharp.dll";
+        public const string MacAssemblyPath="Hearthstone.app/Contents/Resources/Data/Managed/Assembly-CSharp.dll";
+        public static string CurrentAssemblyPath => Payload.IsMacOS?MacAssemblyPath:AssemblyPath;
         static readonly Regex Two=new Regex(@"^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$",RegexOptions.CultureInvariant);
         static readonly Regex Three=new Regex(@"^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,5})$",RegexOptions.CultureInvariant);
         public static bool IsVersion(string value) => value!=null && Three.IsMatch(value);
@@ -22,7 +24,7 @@ namespace SoloStone
         // Null means Unknown, and Unknown blocks.
         public static string Read(string clientFolder) {
             try {
-                string dll=Safety.Child(clientFolder,AssemblyPath);
+                string dll=Safety.Child(clientFolder,CurrentAssemblyPath);
                 if(!File.Exists(dll) || new FileInfo(dll).Length>1024L*1024*1024) return null;
                 using(var stream=new FileStream(dll,FileMode.Open,FileAccess.Read,FileShare.Read))
                 using(var pe=new PEReader(stream)) return Read(pe);
@@ -56,7 +58,7 @@ namespace SoloStone
         }
         public static string ReadProgramVersion(string clientFolder) {
             try {
-                string dll=Safety.Child(clientFolder,AssemblyPath);
+                string dll=Safety.Child(clientFolder,CurrentAssemblyPath);
                 if(!File.Exists(dll) || new FileInfo(dll).Length>1024L*1024*1024) return null;
                 using(var stream=new FileStream(dll,FileMode.Open,FileAccess.Read,FileShare.Read))
                 using(var pe=new PEReader(stream)) {
@@ -101,7 +103,9 @@ namespace SoloStone
     }
     public sealed class ClientFacts
     {
-        public static readonly string[] PinnedFiles={"Hearthstone.exe","UnityPlayer.dll",ClientVersion.AssemblyPath,"Hearthstone_Data/Managed/blizzard.bgsclient.dll"};
+        public static readonly string[] WindowsPinnedFiles={"Hearthstone.exe","UnityPlayer.dll",ClientVersion.AssemblyPath,"Hearthstone_Data/Managed/blizzard.bgsclient.dll"};
+        public static readonly string[] MacPinnedFiles={"Hearthstone.app/Contents/MacOS/Hearthstone","Hearthstone.app/Contents/Frameworks/UnityPlayer.dylib",ClientVersion.MacAssemblyPath,"Hearthstone.app/Contents/Resources/Data/Managed/blizzard.bgsclient.dll"};
+        public static string[] PinnedFiles => Payload.IsMacOS?MacPinnedFiles:WindowsPinnedFiles;
         public string Folder, Version, Build;
         public Dictionary<string,string> Files=new Dictionary<string,string>();
         public List<string> Missing=new List<string>();
@@ -125,13 +129,15 @@ namespace SoloStone
         [DataMember(Name="version")] public string Version;
         [DataMember(Name="build")] public string Build;
         [DataMember(Name="files")] public Dictionary<string,string> Files;
+        [DataMember(Name="alsoTested",EmitDefaultValue=false)] public TestedClient[] AlsoTested;
         // Embedded so a release's own tested client cannot be edited beside the exe.
         public static TestedClient Compiled() {
             using(var stream=typeof(TestedClient).Assembly.GetManifestResourceStream("tested-client.json")) {
                 if(stream==null) throw new InvalidOperationException("This SoloStone build is missing its tested-client list. "+InstallRecord.StartOver);
                 var memory=new MemoryStream(); stream.CopyTo(memory);
                 var spec=JsonBytes.Parse<TestedClient>(memory.ToArray());
-                if(spec.Schema!=1 || !ClientVersion.IsVersion(spec.Version) || !ClientPolicy.ValidFiles(spec.Files)) throw new InvalidOperationException("This SoloStone build has an invalid tested-client list. "+InstallRecord.StartOver);
+                if(spec.Schema!=1 || !ClientVersion.IsVersion(spec.Version) || !ClientPolicy.ValidFiles(spec.Files)
+                    || (spec.AlsoTested??Array.Empty<TestedClient>()).Any(other=>other==null || other.Schema!=1 || !ClientVersion.IsVersion(other.Version) || ClientVersion.Major(other.Version)!=ClientVersion.Major(spec.Version) || !ClientPolicy.ValidFiles(other.Files))) throw new InvalidOperationException("This SoloStone build has an invalid tested-client list. "+InstallRecord.StartOver);
                 return spec;
             }
         }
@@ -140,7 +146,7 @@ namespace SoloStone
     {
         [DataMember(Name="files")] public Dictionary<string,string> Files;
     }
-    public enum BindingState { Passed, Failed, NotAvailable }
+    public enum BindingState { Passed, Failed, NotAvailable, Unreadable }
     public sealed class BindingResult
     {
         public BindingState State; public string Reason;
@@ -149,7 +155,7 @@ namespace SoloStone
         public static BindingResult Failed(string reason) => new BindingResult { State=BindingState.Failed, Reason=reason };
     }
     public interface IBindingCheck { BindingResult Check(string clientFolder); }
-    // The only implementation until task V1 ships client-bindings.json.
+    // Used to represent a legacy build with no offline binding check.
     public sealed class NoBindingManifest : IBindingCheck { public BindingResult Check(string clientFolder) => BindingResult.NotAvailable; }
     public enum VerdictKind { Allow, Warning, Block }
     [DataContract] public sealed class Verdict
@@ -160,6 +166,7 @@ namespace SoloStone
         [DataMember(Name="testedBuild")] public string TestedBuild;
         [DataMember(Name="foundBuild")] public string FoundBuild;
         [DataMember(Name="retryRunning")] public bool RetryRunning;
+        [DataMember(Name="clientMismatch",EmitDefaultValue=false)] public bool ClientMismatch;
         [DataMember(Name="reasons")] public string[] Reasons;
         [DataMember(Name="provisional")] public bool Provisional;
         // Exactly a tested client: version and hashes. Anything else gets one backup before play, warned or not.
@@ -194,7 +201,7 @@ namespace SoloStone
         // Pure. Signed data can move a client from Warning to Allow or block an exact hash set. It can never lift a Block.
         public static Verdict Decide(ClientFacts facts,TestedClient compiled,IEnumerable<TestedClient> signedTested,IEnumerable<KnownBadClient> signedKnownBad,BindingResult binding,IEnumerable<string> safetyFailures)
         {
-            var tested=(signedTested??new TestedClient[0]).Where(t=>t!=null && ClientVersion.IsVersion(t.Version)).ToArray();
+            var tested=(compiled.AlsoTested??Array.Empty<TestedClient>()).Concat(signedTested??Array.Empty<TestedClient>()).Where(t=>t!=null && ClientVersion.IsVersion(t.Version)).ToArray();
             string testedVersion=NewestSameMajor(compiled,tested);
             var safety=(safetyFailures??new string[0]).Where(s=>!string.IsNullOrEmpty(s)).ToArray();
             string found=ClientVersion.IsVersion(facts.Version)?facts.Version:null;
@@ -206,14 +213,16 @@ namespace SoloStone
                 return blocked;
             }
             if(found==null) return block(new[]{"SoloStone could not read it from the client files."});
-            if(ClientVersion.Major(facts.Version)!=ClientVersion.Major(compiled.Version))
-                return block(new[]{"This SoloStone release runs on Hearthstone "+ClientVersion.Major(compiled.Version)+" only, and your client is Hearthstone "+ClientVersion.Major(facts.Version)+"."});
             if(facts.Missing.Count!=0) return block(new[]{"Your client folder is incomplete: "+facts.Missing[0]+" is missing."});
+            Verdict mismatch(string reason) { var verdict=block(new[]{reason}); verdict.ClientMismatch=true; return verdict; }
             bool isCompiled=facts.Version==compiled.Version && SameHashes(facts.Files,compiled.Files);
             // Plan 2a: an exact hash set only, and never the release's own compiled tested client.
             if(!isCompiled && (signedKnownBad??new KnownBadClient[0]).Any(bad=>bad!=null && SameHashes(facts.Files,bad.Files)))
                 return block(new[]{"This exact client is on SoloStone's known-bad list."});
-            if(binding.State==BindingState.Failed) return block(new[]{"This client's code no longer matches SoloStone: "+binding.Reason});
+            if(binding.State==BindingState.Unreadable) return block(new[]{binding.Reason});
+            if(ClientVersion.Major(facts.Version)!=ClientVersion.Major(compiled.Version))
+                return mismatch("This SoloStone release runs on Hearthstone "+ClientVersion.Major(compiled.Version)+" only, and your client is Hearthstone "+ClientVersion.Major(facts.Version)+".");
+            if(binding.State==BindingState.Failed) return mismatch("This client's code no longer matches SoloStone: "+binding.Reason);
             bool provisional=binding.State==BindingState.NotAvailable;
             bool exact=isCompiled || tested.Any(t=>t.Version==facts.Version && SameHashes(facts.Files,t.Files));
             if(exact || SameMinor(facts.Version,compiled.Version) || tested.Any(t=>SameMinor(facts.Version,t.Version))) {
@@ -228,8 +237,28 @@ namespace SoloStone
         public const string AgentRunning="Battle.net is still closing. This usually takes a minute, then SoloStone continues by itself.";
         public const string GameRunning="Hearthstone is running. Quit Hearthstone before using SoloStone.";
         public const string CopyRunning="SoloStone's game is running. Quit it before using SoloStone.";
+        // #492: a process NAME alone is not evidence — EaseUS Partition Manager and other tools ship their own
+        // Agent.exe. The executable path tells them apart: Blizzard's updater runs from a Battle.net\Agent folder
+        // (it updates itself into versioned subfolders there), the client from the Battle.net folder itself.
+        // Pure string rules, so the tests cover them on any system.
+        public static bool IsBattleNetAgentPath(string path) => path!=null
+            && path.EndsWith("\\Agent.exe",StringComparison.OrdinalIgnoreCase)
+            && path.IndexOf("\\Battle.net\\Agent\\",StringComparison.OrdinalIgnoreCase)>=0;
+        public static bool IsBattleNetClientPath(string path) => path!=null
+            && path.EndsWith("\\Battle.net\\Battle.net.exe",StringComparison.OrdinalIgnoreCase);
+        // Name the exact process that blocks, so the window text says what is actually being waited for.
+        public static string BattleRunningFor(string evidence) => BattleRunning+" ("+evidence+")";
+        public static string AgentRunningFor(string evidence) => AgentRunning+" ("+evidence+")";
+        const string Unidentified = "Cannot identify ";
+        public static string UnidentifiedProcess(string name,int pid) => Unidentified+name+".exe (PID "+pid+
+            "). Check its location in Task Manager. Only close it if you confirm it belongs to Battle.net.";
         public static string RunningGameFailure(string path,string copy) => path!=null && copy!=null && Safety.Same(path,copy) ? CopyRunning : GameRunning;
-        public static bool IsRunningFailure(string reason) => reason==BattleRunning || reason==AgentRunning || reason==GameRunning || reason==CopyRunning;
+        public static bool IsRunningFailure(string reason) => reason==GameRunning || reason==CopyRunning || IsBattleNetRunningFailure(reason)
+            || (reason!=null && (reason.StartsWith(Unidentified+"Agent.exe (PID ",StringComparison.Ordinal)
+                || reason.StartsWith(Unidentified+"Battle.net.exe (PID ",StringComparison.Ordinal)));
+        // The two Battle.net sentences may carry the blocking process (#492); the retrying windows still recognize them.
+        public static bool IsBattleNetRunningFailure(string reason) => reason==BattleRunning || reason==AgentRunning
+            || reason!=null && (reason.StartsWith(BattleRunning,StringComparison.Ordinal) || reason.StartsWith(AgentRunning,StringComparison.Ordinal));
         static string TestedBuild(TestedClient compiled,TestedClient[] tested,string version) => version==compiled.Version ? compiled.Build : tested.FirstOrDefault(t=>t.Version==version)?.Build;
         static Verdict WithBuild(Verdict v,TestedClient compiled,TestedClient[] tested,ClientFacts facts) { v.TestedBuild=TestedBuild(compiled,tested,v.TestedVersion); v.FoundBuild=facts.Build ?? (facts.Version==compiled.Version && SameHashes(facts.Files,compiled.Files) ? compiled.Build : tested.FirstOrDefault(t=>t.Version==facts.Version && SameHashes(facts.Files,t.Files))?.Build); v.Message=v.Message.Replace(Sentence(v.TestedVersion,v.FoundVersion), Sentence(DisplayVersion(v.TestedVersion,v.TestedBuild),DisplayVersion(v.FoundVersion,v.FoundBuild))); return v; }
         static string DisplayVersion(string version,string build) => string.IsNullOrEmpty(version) || string.IsNullOrEmpty(build) ? version : (build.IndexOf('.')>=0 ? build : version+"."+build);

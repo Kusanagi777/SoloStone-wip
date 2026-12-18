@@ -20,6 +20,15 @@ using SabberStoneCore.src.Loader;
 // batch's cards are played in their own group proof (CardsWave2B*Proof).
 internal static class CardsWave2Proof
 {
+    // A wave card is Wild-legal; a Classic printing (VAN_, set VANILLA) is Classic-legal instead since the upstream 0.7.0 merge.
+    // A wave card in the premium collection, a Classic printing (VAN_, upstream 0.7.0's Classic collection) aside.
+    // On upstream's Wild path an admitted Wild card is in the premium collection too.
+    internal static bool PremiumOutsideClassic(string id) => !id.StartsWith("VAN_", StringComparison.Ordinal)
+        && (LocalDecks.ForkWildPath || !LocalDecks.IsAdmittedWildCard(id)) && LocalClassRewards.IsAvailable(id);
+    internal static bool WaveFormatLegal(Card card) => card.Set == CardSet.VANILLA
+        ? Cards.IsFormatLegal(card, FormatType.FT_CLASSIC) && !Cards.IsFormatLegal(card, FormatType.FT_WILD)
+        : Cards.IsFormatLegal(card, FormatType.FT_WILD);
+
     private static void Check(bool condition, string message) => EventTraceProof.Check(condition, message);
 
     /// <summary>
@@ -66,8 +75,10 @@ internal static class CardsWave2Proof
         {
             var card = Cards.FromId(id);
             Check(card != null && card.Collectible && card.Implemented && ReferenceEquals(Cards.FromAssetId(card.AssetId), card)
-                && Cards.IsFormatLegal(card, FormatType.FT_WILD) && !Cards.IsFormatLegal(card, FormatType.FT_STANDARD),
-                id + " is a collectible, implemented Wild card and the first card of its dbf");
+                // Since the upstream 0.7.0 merge a Classic printing (VAN_, set VANILLA) is legal in Classic only, as upstream rules.
+                && (card.Set == CardSet.VANILLA ? Cards.IsFormatLegal(card, FormatType.FT_CLASSIC) && !Cards.IsFormatLegal(card, FormatType.FT_WILD)
+                    : Cards.IsFormatLegal(card, FormatType.FT_WILD)) && !Cards.IsFormatLegal(card, FormatType.FT_STANDARD),
+                id + " is a collectible, implemented card of its format (Wild, or Classic for a VAN_ printing) and the first card of its dbf");
         }
         foreach (string id in support)
         {
@@ -134,7 +145,9 @@ internal static class CardsWave2Proof
     {
         var active = new HashSet<string>(LocalCardCatalog.ActivePoolIds(), StringComparer.Ordinal);
         Check(!all.Any(active.Contains), "no wave-2 card in the active pool (collection, packs, Arena draft)");
-        Check(!all.Any(LocalClassRewards.IsAvailable), "no wave-2 card in the premium collection");
+        // A Classic printing (VAN_) is upstream 0.7.0's Classic collection, premium copies included.
+        // On upstream's Wild path its admitted Wild cards are in the premium collection too (PremiumOutsideClassic).
+        Check(!all.Any(PremiumOutsideClassic), "no wave-2 card in the premium collection (Classic printings and admitted Wild cards aside)");
         foreach (string owner in new[] { "JAIL_397", "JAIL_831" })
             Check(!all.Any(id => LocalDecks.SideboardEligible(owner, id)), "no wave-2 card in a sideboard of " + owner);
         var admitted = AddedCards.Wave2.Where(id => SabberStoneCore.Actions.DeckbuildingRules.Eligible("JAIL_397", Cards.FromId(id), FormatType.FT_WILD)).ToArray();
@@ -170,6 +183,7 @@ internal static class CardsWave2Proof
 
     // A Classic-format copy whose definition is its original's (Wave2*CardsGen Legacy): the same power object as the original's
     // legacy definition, read before any module ran, and its play requirements; never the Core 2026 card's.
+    private static readonly HashSet<string> ClassicRuleCopies = new HashSet<string> { "VAN_CS2_032", "VAN_DS1_184", "VAN_EX1_085", "VAN_EX1_608", "VAN_EX1_609" };
     private static void LegacyCopies(IReadOnlyList<string> wave)
     {
         var defs = CardDefs.Instance.Get;
@@ -181,6 +195,8 @@ internal static class CardsWave2Proof
             Check(original != null && original.Name == card.Name && original.Type == card.Type && original.Class == card.Class
                 && CardIdentity.Comparer.Equals(card, original), id + " is one card with its original " + original?.Id);
             if (!defs.TryGetValue(original.Id, out var legacy) || legacy.Power == null || !ReferenceEquals(defs[id].Power, legacy.Power)) continue;
+            // 37.0 rewrote these originals for Wild, so their copies take the Classic printing's rules (WildCardRebalances).
+            if (ClassicRuleCopies.Contains(id)) continue;
             copies++;
             Check(ReferenceEquals(card.Power, legacy.Power), id + " plays the legacy definition of " + original.Id);
             Check((legacy.PlayReqs ?? new Dictionary<PlayReq, int>()).OrderBy(p => p.Key).SequenceEqual(card.PlayRequirements.OrderBy(p => p.Key)),
@@ -236,7 +252,7 @@ internal static class CardsWave2Proof
         var keys = ((IDictionary)registry.GetField("_definitions", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(instance)).Keys.Cast<string>().ToArray();
         var defs = CardDefs.Instance.Get;
         string Owner(string key) => key.StartsWith("card/", StringComparison.Ordinal) ? key.Substring(5, key.IndexOf('/', 5) - 5) : null;
-        var shared = all.Where(id => id.StartsWith("VAN_", StringComparison.Ordinal) && defs[id].Power != null
+        var shared = all.Where(id => id.StartsWith("VAN_", StringComparison.Ordinal) && !ClassicRuleCopies.Contains(id) && defs[id].Power != null
             && Cards.FromAssetId(Cards.FromId(id)[(GameTag)858]) is Card o && defs.TryGetValue(o.Id, out var d) && ReferenceEquals(d.Power, defs[id].Power)).ToHashSet();
         // A legacy copy's own keys can only be its card's targeting predicates, which the loader builds for each card from its
         // play requirements; nothing of its power.

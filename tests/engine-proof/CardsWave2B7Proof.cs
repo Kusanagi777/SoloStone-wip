@@ -67,7 +67,7 @@ internal static class CardsWave2B7Proof
     private const string Crocolisk = "CS2_120"; // 2/3 Beast, cost 2
     private const string MurlocRaider = "CS2_168"; // 2/1 Murloc
     private const string Amalgam = "GIL_681"; // 1/2 of every type
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon, Spell Damage +1, cost 5
+    private const string AzureDrake = "EX1_284"; // 4/5 (37.0 rebalance; was 4/4) Dragon, Spell Damage +1, cost 5
     private const string WarAxe = "CS2_106"; // 3/2 weapon
     private const string Fireball = "CS2_029"; // a Mage spell, cost 4
     private const string ArcaneIntellect = "CS2_023"; // a Mage spell, cost 3
@@ -597,8 +597,11 @@ internal static class CardsWave2B7Proof
             }
             PlayerDecisionProof.Answer(g, picked);
             var card = me.HandZone.Single();
-            Check(card.Id == picked && Has(card, "RLK_547e") && card.Cost == Math.Max(0, card.Card.Cost - 1) && g.Player2.HandZone.Count == 0,
-                "only the picked spell, at (1) less");
+            // A Shatter pick (upstream 0.7.0) splits and recombines in hand, and the engine's recombine adds both halves' discounts.
+            bool discounted = card.Card.Shatter != null ? card.Cost < card.Card.Cost : card.Cost == Math.Max(0, card.Card.Cost - 1);
+            Check(card.Card.Shatter == null ? card.Id == picked : card.Card.Id == card.Card.Shatter.ParentId, "the picked spell is held: " + card.Card.Id);
+            Check(Has(card, "RLK_547e") && discounted && g.Player2.HandZone.Count == 0,
+                "only the picked spell, at (1) less: " + card.Card.Id + " " + card.Cost + "/" + card.Card.Cost + " opp hand " + g.Player2.HandZone.Count + " ench " + Has(card, "RLK_547e"));
         }
         Check(classes.Count > 2 && classes.Any(c => c != CardClass.SHAMAN), "a spell from any class");
     }

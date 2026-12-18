@@ -76,10 +76,12 @@ namespace SabberStoneCore.Loader
 			}
 			CardSets.Client.Reprints.Apply(Cards);
             CardSets.Client.RebalancedCore2026.Apply(Cards);
-            LegacyPoweredUpRules.Apply(Cards);
+            CardSets.LegacyPoweredUpCards.Apply(Cards);
             // Cards a wave added (AddedCards): their originals are complete only now.
             CardSets.Client.Reprints.ApplyAdded(Cards);
             CardSets.Client.AddedCards.Validate(Cards);
+            // Classic printings (upstream's Classic mode) bind last, so their classic rules win over a wave's reprint copy.
+            ClassicMatchCatalog.Bind(Cards);
             CardIdentity.Build(Cards.Values, Cards);
 		}
 

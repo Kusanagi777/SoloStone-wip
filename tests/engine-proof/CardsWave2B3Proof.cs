@@ -64,7 +64,7 @@ internal static class CardsWave2B3Proof
     private const string Wisp = "CS2_231"; // 1/1
     private const string Crocolisk = "CS2_120"; // 2/3 Beast
     private const string Raider = "CS2_168"; // 2/1 Murloc
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon
+    private const string AzureDrake = "EX1_284"; // 4/5 Dragon (37.0 rebalance; was 4/4)
     private const string HarvestGolem = "EX1_556"; // 2/3, Deathrattle: a 2/1 skele21
     private const string WarAxe = "CS2_106"; // 3/2 weapon
     private const string Fireball = "CS2_029"; // a 4-Cost spell
@@ -541,7 +541,7 @@ internal static class CardsWave2B3Proof
         Check(brawler.AttackDamage == 6, "two damage events: Bonechewer Brawler gains +2 Attack twice");
         var boosted = New(CardClass.DEMONHUNTER); var drake = Summon(boosted.Player1, AzureDrake); var golem = Summon(boosted.Player2, Golem);
         Play(boosted, boosted.Player1, id);
-        Check(golem.Health == 3 && Dead(boosted.Player1, drake), "spell damage: Azure Drake's +1 makes each hit 2");
+        Check(golem.Health == 3 && drake.Health == 1, "spell damage: Azure Drake's +1 makes each hit 2");
     }
 
     private static void FrozenShadoweaver()
@@ -645,9 +645,9 @@ internal static class CardsWave2B3Proof
         var g = New(); var me = g.Player1; var op = g.Player2;
         var drake = Summon(op, AzureDrake); var otherDrake = Summon(me, AzureDrake); var yeti = Summon(op, Yeti); var mine = Summon(me, Yeti);
         Play(g, me, "BT_729", drake);
-        Check(drake.Health == 1 && otherDrake.Health == 1 && yeti.Health == 5 && mine.Health == 5,
+        Check(drake.Health == 2 && otherDrake.Health == 2 && yeti.Health == 5 && mine.Health == 5,
             "3 to the Dragon and every other Dragon, of both sides; not the others");
-        Check(me.CurrentSpellPower == 1 && drake.Health == 1, "not spell damage (Azure Drake's Spell Damage +1 adds nothing)");
+        Check(me.CurrentSpellPower == 1 && drake.Health == 2, "not spell damage (Azure Drake's Spell Damage +1 adds nothing)");
         var g2 = New(); var plain = Summon(g2.Player2, Yeti); var plain2 = Summon(g2.Player2, Golem);
         Play(g2, g2.Player1, "BT_729", plain);
         Check(plain.Health == 2 && plain2.Health == 7, "a minion without a type: that minion only");

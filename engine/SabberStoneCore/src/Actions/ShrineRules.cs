@@ -257,6 +257,7 @@ namespace SabberStoneCore.Actions
 			"CATA_496",	// Cursed Chains: TemporaryRules.Borrow
 			"ICC_849",	// Embrace Darkness: ICC_849e takes control at the owner's next turn start
 			"CORE_ICC_849",	// its Core copy (cards wave 3)
+			"EX1_085",	// Mind Control Tech's 37.0 targeted printing (a CustomTask; merge with upstream 0.7.0)
 		};
 
 		/// <summary>

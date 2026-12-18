@@ -64,6 +64,15 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			stack.Playables = new List<IPlayable> { Pick(g, bouncers) };
 		});
 
+		/// <summary>Brawl's survivor with BRMA01_3 Dark Iron Bouncer on a board: a Bouncer always wins (the random pick is kept when it
+		/// is one, or when there is none).</summary>
+		internal static Minion BrawlWinner(Game g, IReadOnlyList<Minion> minions, Minion picked)
+		{
+			var bouncers = minions.Where(m => m.Card.Id == DarkIronBouncer).ToList();
+			if (bouncers.Count == 0 || bouncers.Contains(picked)) return picked;
+			return Pick(g, bouncers);
+		}
+
 		/// <summary>DALA_BOSS_10p Street Smarts: the card is a Coin.</summary>
 		public static bool IsCoin(Card card) => card != null && Coins.Contains(card.Id);
 
@@ -435,7 +444,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 				Trigger = new Trigger(TriggerType.ATTACK) { TriggerSource = TriggerSource.SELF_AS_TARGET, FastExecution = true, SingleTask = EncounterRules.WrongTargetTask },
 			}));
 			// Dark Iron Bouncer (6, 4/8; the Blackrock Mountain card her retail Normal pool holds, plan Task 3, research E3): "Always
-			// wins Brawls." No script of its own: Brawl's survivor rule (BrawlSurvivor) picks it.
+			// wins Brawls." No script of its own: Brawl's survivor rule (BrawlWinner) picks it.
 			BossCard(DarkIronBouncer, () => new CardDef());
 
 			// ---------------- Moon Priestess Nici (DALA_BOSS_15h)

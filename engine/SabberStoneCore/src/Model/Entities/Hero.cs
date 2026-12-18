@@ -34,12 +34,18 @@ namespace SabberStoneCore.Model.Entities
         public HeroPower HeroPower
         {
             get => _heroPower;
-            set { if (_heroPower != value) Actions.BasicHeroPowerRules.DetachPassive(_heroPower); _heroPower = value; if (value != null) Actions.CostRules.RefreshHandAuras(Game); }
+            set { if (_heroPower != value) Actions.BasicHeroPowerRules.DetachPower(_heroPower); _heroPower = value; if (value != null) Actions.CostRules.RefreshHandAuras(Game); }
         }
 
 		/// <summary>Gets or sets the weapon entity equipped on the Hero.</summary>
 		/// <value><see cref="Entities.Weapon"/></value>
 		public Weapon Weapon { get; set; }
+
+        internal void InheritWeapon(Hero previousHero)
+        {
+            Weapon = previousHero?.Weapon;
+            Weapon?.PublishArmorAttackChange(System.Math.Max(0, previousHero.Armor));
+        }
 
         internal void ResolveFullHealthGrants()
         {
@@ -62,6 +68,9 @@ namespace SabberStoneCore.Model.Entities
 			: base(in controller, in card, in tags, in id)
 		{
 			Auras = new List<Aura>();
+			// A hero created hurt (George and Karl's partner coming back): his FULL_ENTITY, built from the cached Damage,
+			// carries it, and no later DAMAGE change shows as a hit.
+			if (tags != null && tags.TryGetValue(GameTag.DAMAGE, out int damage) && damage != 0) InitDamage(damage);
 			Game.Log(LogLevel.VERBOSE, BlockType.PLAY, "Hero", !Game.Logging? "":$"{card.Name} ({card.Class}) was created.");
 		}
 
@@ -118,7 +127,8 @@ namespace SabberStoneCore.Model.Entities
 		/// <summary>The equipped weapon has Mega-Windfury (LOOTA_821 Vorpal Dagger): the hero attacks four times a turn.</summary>
 		internal bool WeaponHasMegaWindfury => Weapon != null && Weapon[GameTag.SILENCED] == 0 && Weapon[GameTag.MEGA_WINDFURY] > 0;
 
-		internal int AttackLimit => HasUnlimitedWeaponAttacks ? int.MaxValue : this[GameTag.MEGA_WINDFURY] > 0 || WeaponHasMegaWindfury ? 4 : (HasWindfury ? 2 : 1) + (Actions.Wave6Rules.MultiStrike(this) ? 1 : 0);
+		// CombatRules.AttackLimit: Mega-Windfury (the hero's or its weapon's), Windfury and the wave 6 Multi-Strike.
+		public int AttackLimit => HasUnlimitedWeaponAttacks ? int.MaxValue : Actions.CombatRules.AttackLimit(this);
 
 		internal void UpdateAttackReadinessAfterAttackLimitChange(int previousLimit)
 		{
@@ -149,10 +159,12 @@ namespace SabberStoneCore.Model.Entities
 				// weapon just replaced; dropped, so the pass cannot take the weapon equipped now (phase 8 wave 5; found by family 19).
 				if (Game.ClearWeapons != null && Game.ClearWeapons.RemoveAll(id => id == Id) > 0 && Game.ClearWeapons.Count == 0) Game.ClearWeapons = null;
 				weapon.OrderOfPlay = Game.NextOop;
+				int previousWeaponAttack = weapon.AttackDamage;
 				Weapon = weapon;
 				Weapon[GameTag.ZONE] = (int)Enums.Zone.PLAY;
 				Weapon[GameTag.ZONE_POSITION] = 0;
 				EquippedWeapon = weapon.Id;
+				weapon.PublishArmorAttackChange(previousWeaponAttack);
 			}
 			finally
 			{
@@ -179,6 +191,7 @@ namespace SabberStoneCore.Model.Entities
 			Game.TriggerManager.OnDeathTrigger(Weapon);
 
 			Game.Log(LogLevel.INFO, BlockType.PLAY, "Hero", !Game.Logging? "":$"Butcher's knife incoming to graveyard, say 'gugus' to {Weapon}");
+			Weapon.MarkDestroyed();
 			Controller.GraveyardZone.Add(Weapon);
 
 			ClearWeapon();
@@ -196,8 +209,11 @@ namespace SabberStoneCore.Model.Entities
 			if (Weapon.AppliedEnchantments != null && Weapon[GameTag.KEEP_ENCHANTMENTS] != 1)
 				for (int i = Weapon.AppliedEnchantments.Count - 1; i >= 0; i--)
 					Weapon.AppliedEnchantments[i].Remove();
+			var removedWeapon = Weapon;
+			int previousWeaponAttack = removedWeapon.AttackDamage;
 			Weapon = null;
 			EquippedWeapon = 0;
+			removedWeapon.PublishArmorAttackChange(previousWeaponAttack);
 			UpdateAttackReadinessAfterAttackLimitChange(previousLimit);
 		}
 

@@ -55,6 +55,7 @@ internal static class RetailPlayReqF01F12Proof
     [GroupProof("retail-play-req-f01-f12")]
     internal static void Run()
     {
+        if (ForkRunScriptSkips.Skip("retail-play-req-f01-f12")) return;
         Failures.Clear();
         Case("T1 each card carries exactly its live 36393 requirements and no other gate (no shape, no target predicate)", Requirements);
         Case("F01 Tricks and Traps is offered with a full Secret zone; the boss's AI declines it there", Family01);

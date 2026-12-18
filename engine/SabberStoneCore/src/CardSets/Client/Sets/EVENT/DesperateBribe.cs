@@ -34,8 +34,9 @@ namespace SabberStoneCore.CardSets.Client.Sets
                 {
                     if (minion.Zone != c.BoardZone || minion.ToBeDestroyed) continue;
                     // Retail's evolve rule (CostTransformRules): Cost + 1 capped at 10, 11 or more keeps its Cost, and an empty Cost
-                    // rerolls at the nearest Cost that has a minion; with none at any Cost the minion stays.
-                    int cost = CostTransformRules.ResolveCost(minion.Card.Cost, 1,
+                    // rerolls at the nearest Cost that has a minion; with none at any Cost the minion stays. TierCost: printed Cost,
+                    // scaled 1/2/4 for a Herald Soldier (#192).
+                    int cost = CostTransformRules.ResolveCost(HeraldRules.TierCost(minion), 1,
                         n => EventCardPools.MinionCandidates(g, c, s, n, PoolDestination.Transform).Length > 0);
                     var chosen = cost < 0 ? null : EventCardPools.PickMinion(g, c, s, cost, PoolDestination.Transform);
                     if (chosen != null) Generic.TransformBlock(c, chosen, minion);

@@ -44,6 +44,9 @@ namespace SabberStoneCore.Actions
 
         public static Func<Controller, IPlayable, IPlayable> DrawBlock => (controller, selected) =>
         {
+            // A boss that draws nothing (Tad, Treasure Vault) draws nothing from any effect either (Coldlight Oracle), and so
+            // takes no fatigue from it.
+            if (BossRules.DrawsNothing(controller)) return null;
             if (selected != null && selected.Zone != controller.DeckZone)
                 return DrawFrom(controller, selected.Controller, selected);
             // Phase 8 family 09: a special-room boss that holds no cards (Tad, the Treasure Vault) never draws and never fatigues.

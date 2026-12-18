@@ -566,7 +566,11 @@ namespace SabberStoneCore.CardSets.Standard
                 Trigger = new Trigger(TriggerType.PLAY_CARD)
                 {
                     TriggerSource = TriggerSource.ENEMY,
-                    SingleTask = ComplexTask.Repeat(new RemoveFromDeck(EntityType.TOPCARDFROMDECK, false), 3)
+                    // Upstream 0.7.0's script: the removed cards go to the graveyard (its Dungeon Run proof checks it).
+                    SingleTask = ComplexTask.Create(
+                        new MoveToGraveYard(EntityType.TOPCARDFROMDECK),
+                        new MoveToGraveYard(EntityType.TOPCARDFROMDECK),
+                        new MoveToGraveYard(EntityType.TOPCARDFROMDECK))
                 }
             }));
             // GVG_077 MINION 6/9/9: at the end of each turn, destroy this if it is your only minion

@@ -89,6 +89,7 @@ internal static class B16OldGodProof
             var offered = p.Options().OfType<ActivateOldGodTask>().First(t => t.Source.Id == god.Id);
             Core2026Proof.Check(offered.ToString() == $"[ACTIVATE_OLD_GOD] {god}[P{p.PlayerId}]","Old God activation prints in the action history");
             Core2026Proof.Check(!god.CanAttack && !p.Options().OfType<MinionAttackTask>().Any(),"unused abilities block ordinary attack");
+            Core2026Proof.Check(AttackCounter.NextTurn(p) == 0, "unused Old God abilities block projected attack");
             var first = id == "BE_013" ? "BE_013t2" : id == "BE_017" ? "BE_017t5" : "BE_784t3";
             var second = id == "BE_013" ? "BE_013t4" : id == "BE_017" ? "BE_017t3" : "BE_784t4";
             Use(g,god,first);

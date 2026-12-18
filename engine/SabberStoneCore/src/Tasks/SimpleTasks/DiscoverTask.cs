@@ -162,7 +162,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		{
 			Card[][] cardsToDiscover;
 			ChoiceAction choiceAction;
-			var pool = Cards.RandomPool(game, PoolDestination.Hand, source);
+			var pool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
 
 			// Sets of cards to discover.
 			if (_discoverType != DiscoverType.INVALID)
@@ -279,6 +279,17 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			while (semanticChoice.NextChoice != null) semanticChoice = semanticChoice.NextChoice;
 			if (_discoverType == DiscoverType.OP_DECK || _discoverType == DiscoverType.OP_DECK_MINION)
 				foreach (int offer in semanticChoice.Choices) PayloadRules.MarkCopy(controller.Opponent, game.IdEntityDic[offer]);
+			if (_discoverType == DiscoverType.DIED_THIS_GAME)
+			{
+				var deaths = game.HistoryFacts.Query.FriendlyDeaths(controller.Id);
+				foreach (int offer in semanticChoice.Choices)
+				{
+					var offered = game.IdEntityDic[offer];
+					if (!HeraldRules.IsSoldier(offered.Card)) continue;
+					var death = deaths.First(f => f.Definition.ReadDefinition().IsSameCardAs(offered.Card));
+					HeraldRules.PreserveTier(death, offered);
+				}
+			}
 			if (IsDiscover) game.Facts.MarkDiscover(semanticChoice);
 			semanticChoice.HistoryOptionResolution = _discoverType == DiscoverType.BRANCHING_PATHS
 				|| _discoverType == DiscoverType.ELEMENTAL_INVOCATION;
@@ -365,10 +376,24 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 				case DiscoverType.BASIC_HEROPOWERS:
 				{
 					choiceAction = ChoiceAction.HEROPOWER;
+					if (pool.Legacy)
+						return new[]
+						{
+							Cards.HeroCards().Where(hero => !hero.ExcludeFromLegacyRandomPools && hero != controller.Hero.Card)
+								.Select(hero => Cards.FromAssetId(hero[GameTag.HERO_POWER])).ToArray()
+						};
+
+					// One basic Hero Power per class, taken from the class's base hero (never a skin's variant), and not
+					// the class of the Hero Power I hold now.
+					CardClass heldClass = controller.Hero.HeroPower?.Card.Class ?? controller.Hero.Card.Class;
 					Card[][] cardSets =
 					{
-						Cards.HeroCards().Where(p => !p.ExcludeFromLegacyRandomPools && p != controller.Hero.Card)
-							.Select(p => Cards.FromAssetId(p[GameTag.HERO_POWER])).ToArray()
+						// Retail also offers the Demon Hunter (Demon Claws) and Death Knight (Ghoul Charge) basic powers
+						// (hearthstone.wiki.gg, Sir Finley Mrrgglton: patches 17.0 and 25.0 made them Discoverable); appended after the nine.
+						Cards.HeroCards().Where(p => !p.ExcludeFromLegacyRandomPools && p.Class != CardClass.NEUTRAL && p.Class != CardClass.INVALID)
+							.GroupBy(p => p.Class).Select(group => group.OrderBy(p => p.Id, StringComparer.Ordinal).First())
+							.Concat(new[] { Cards.FromId("HERO_10"), Cards.FromId("HERO_11") }.Where(h => h != null))
+							.Select(p => Cards.FromAssetId(p[GameTag.HERO_POWER])).Where(power => power.Class != heldClass).ToArray()
 					};
 					return cardSets;
 				}
@@ -590,8 +615,10 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 					choiceAction = ChoiceAction.SUMMON;
 					Card[][] cardSets =
 					{
-						controller.GraveyardZone.Where(p => p.ToBeDestroyed && p.Card.Type == CardType.MINION && !Actions.ShrineRules.IsCorpse(p))
-							.Select(p => p.Card).ToArray()
+						// The recorded deaths (upstream); a dead run shrine counts as a death but is never offered (phase 7).
+						controller.Game.HistoryFacts.Query.FriendlyDeaths(controller.Id)
+							.Where(death => !(controller.Game.IdEntityDic.TryGetValue(death.EntityId, out var dead) && Actions.ShrineRules.IsCorpse(dead)))
+							.Select(death => death.Definition.ReadDefinition()).ToArray()
 					};
 					return cardSets;
 				}

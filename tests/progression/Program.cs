@@ -8,6 +8,12 @@ if (args.Length == 2 && args[0] == "--deck-premium-owner-save")
     return;
 }
 
+if (args.Length == 4 && args[0] == "--arena-sample")
+{
+    ArenaSample.Write(args[1], int.Parse(args[2]), args[3]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--gen-arena-decks")
 {
     ArenaDeckGenerator.Write(args[1]);
@@ -83,7 +89,7 @@ if (args.Length == 0)
 {
     var arenaRoot = Path.Combine(Path.GetTempPath(), "hs-arena-" + Guid.NewGuid());
     Directory.CreateDirectory(arenaRoot);
-    try { ArenaChecks.Run(arenaRoot); NativeArenaBoundary.NativeArena.RunRealServiceTests(arenaRoot); } finally { Directory.Delete(arenaRoot, true); }
+    try { UndergroundArenaChecks.Run(arenaRoot); ArenaChecks.Run(arenaRoot); ClassicArenaChecks.RunAll(arenaRoot); NativeArenaBoundary.NativeArena.RunRealServiceTests(arenaRoot); } finally { Directory.Delete(arenaRoot, true); }
     var premiumRoot = Path.Combine(Path.GetTempPath(), "hs-deck-premiums-" + Guid.NewGuid());
     Directory.CreateDirectory(premiumRoot);
     try { DeckPremiumChecks.Run(premiumRoot); } finally { Directory.Delete(premiumRoot, true); }
@@ -98,12 +104,13 @@ if (args.Length == 0)
     DeckInferenceOptionChecks.Run();
     PlainCardsOptionChecks.Run();
     OpponentPetsOptionChecks.Run();
+    TouchUiOptionChecks.Run();
     MasteryChecks.Run();
     CurrentV14ProgressionChecks.Run();
     // The gate runs only this no-argument path; keep the save-catalog/cheat checks in it.
     var gateCatalogRoot = Path.Combine(Path.GetTempPath(), "hs-profile-catalog-" + Guid.NewGuid());
     Directory.CreateDirectory(gateCatalogRoot);
-    try { RewardV5Checks.Run(gateCatalogRoot); MatchTimingChecks.Run(gateCatalogRoot); GrindTierChecks.Run(gateCatalogRoot); NpcDifficultyChecks.Run(gateCatalogRoot); ProfileCatalogChecks.Run(gateCatalogRoot); StartupSaveChecks.Run(gateCatalogRoot); SaveHoldChecks.Run(gateCatalogRoot); HiddenLoanerChecks.Run(gateCatalogRoot); TestLoanerGateChecks.Run(gateCatalogRoot); MassPackChecks.Run(gateCatalogRoot); DeathKnightTipChecks.Run(gateCatalogRoot); PremiumPackChecks.Run(gateCatalogRoot); DeckRecordChecks.Run(gateCatalogRoot); AdventureRewardChecks.Run(gateCatalogRoot); }
+    try { RewardV5Checks.Run(gateCatalogRoot); MatchTimingChecks.Run(gateCatalogRoot); GrindTierChecks.Run(gateCatalogRoot); NpcDifficultyChecks.Run(gateCatalogRoot); ProfileCatalogChecks.Run(gateCatalogRoot); StartupSaveChecks.Run(gateCatalogRoot); SaveHoldChecks.Run(gateCatalogRoot); HiddenLoanerChecks.Run(gateCatalogRoot); TestLoanerGateChecks.Run(gateCatalogRoot); MassPackChecks.Run(gateCatalogRoot); DeathKnightTipChecks.Run(gateCatalogRoot); PremiumPackChecks.Run(gateCatalogRoot); DeckRecordChecks.Run(gateCatalogRoot); RunProfileChecks.Run(gateCatalogRoot); AdventureRewardChecks.Run(gateCatalogRoot); }
     finally { Directory.Delete(gateCatalogRoot, true); }
     return;
 }
@@ -317,6 +324,9 @@ if (args.SequenceEqual(new[] { "--extended" }))
             && !NativeUIProjection.ForcesCorePlayability(true, null)
             && LocalCoreProgression.Unlocks.Where(card => available.All(x => x.Id != card.Id))
                 .All(card => !NativeUIProjection.ForcesCorePlayability(true, card.Id)), "Core playability bypass must cover exactly supported Core unlocks");
+        Check(new[] { "REV_018", "BT_175", "RLK_051", "GIL_826" }.All(id => NativeUIProjection.ForcesWildPlayability(true, id) && !NativeUIProjection.ForcesWildPlayability(false, id))
+            && !NativeUIProjection.ForcesWildPlayability(true, "DRG_226")
+            && !NativeUIProjection.ForcesWildPlayability(true, null), "Wild playability bypass must cover admitted Wild cards only");
         path = Path.Combine(root, "ownership.xml");
         using (var profile = new LocalProfile(path))
         {

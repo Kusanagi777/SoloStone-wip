@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SabberStoneCore.Enums;
 using SabberStoneCore.EffectSystem;
+using SabberStoneCore.Enchants;
 using SabberStoneCore.Kettle;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
@@ -192,20 +193,15 @@ namespace SabberStoneCore.Actions
         public static bool CanInstall(Controller controller, Card card)
         {
             var zone = controller.SecretZone;
-            if (card[(GameTag)1192] != 0) return zone.OccupiedSecretSlots + (zone.HasLegacyQuest && !zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0)
-                    ? (zone.Quest != null ? 1 : 0) + zone.ExtraQuests.Count : 0) < 5
-                && !zone.ModernQuests.Any(q => q.Card.IsSameCardAs(card)) && !(zone.Quest != null && zone.Quest.Card.IsSameCardAs(card))
-                && !zone.ExtraQuests.Any(q => q.Card.IsSameCardAs(card));
+            if (zone.IsFull) return false;
+            if (card[(GameTag)1192] != 0) return !zone.HasSameCard(card);
             // Cards wave 10: the legacy Quests begun beside the slot's (Quest Accepted!) count for the one-Quest rule too.
             if (zone.HasLegacyQuest) return false;
-            if (zone.ModernQuests.Any(q => q.Card[(GameTag)1192] != 0) && zone.IsFull) return false;
             if (zone.ModernQuests.Any(q => q.Card[(GameTag)1192] == 0))
-                return ComponentGroups.TryGetValue(card.AssetId, out int group) && !zone.IsFull
+                return ComponentGroups.TryGetValue(card.AssetId, out int group)
                     && zone.ModernQuests.Where(q => q.Card[(GameTag)1192] == 0).All(q => !q.Card.IsSameCardAs(card)
                         && ComponentGroups.TryGetValue(q.Card.AssetId, out int other) && other == group);
-            if (Groups.TryGetValue(card.AssetId, out var components)) return zone.FreeSpace >= components.Length;
-            // Legacy-only games retain their independent quest slot.
-            return !QuestDefinition.TryGet(card.AssetId, out _) || !zone.IsFull;
+            return !Groups.TryGetValue(card.AssetId, out var components) || zone.FreeSpace >= components.Length;
         }
 
         /// <param name="force">Cards wave 10: an effect that begins a quest ignoring the one-Quest rule (Quest Accepted!, and the next stage of

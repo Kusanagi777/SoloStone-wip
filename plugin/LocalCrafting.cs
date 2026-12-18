@@ -45,7 +45,10 @@ public static class LocalCrafting
         LocalShop.WildCollectionCards.Select(card => card.Id), StringComparer.Ordinal);
     private static readonly HashSet<string> CraftableIds = new HashSet<string>(
         // Fabled primaries and sideboard owners are ordinary legendaries here (owner 2026-10-30).
-        LocalShop.StandardCollectionCards.Select(card => card.Id).Concat(WildIds), StringComparer.Ordinal);
+        // Merge: upstream's admitted Wild catalog crafts only on upstream's Wild path; the fork's Wild path crafts its opened sets (WildIds).
+        LocalShop.StandardCollectionCards.Concat(LocalDecks.ClassicCards.Value)
+            .Concat(LocalDecks.ForkWildPath ? Enumerable.Empty<EngineCard>() : LocalDecks.WildCards.Value).Select(card => card.Id)
+            .Concat(WildIds), StringComparer.Ordinal);
 
     // The welcome gift's cards and the Wild set gifts' cards (owner ruling W1-1b: their Normal copies are not craftable;
     // Golden copies are refused too until a sourced rule says otherwise).
@@ -67,14 +70,25 @@ public static class LocalCrafting
         if (LocalCardCatalog.IsCore(cardId)) return CraftIneligibility.CoreCard;
         if (!Definitions.TryGetValue(cardId, out var card)) return CraftIneligibility.UnknownCard;
         if (card[GameTag.PREMIUM] != 0) return CraftIneligibility.Premium;
-        if (card.Type != CardType.MINION && card.Type != CardType.SPELL && card.Type != CardType.WEAPON
-            && card.Type != (CardType)39 // Location, absent from the legacy engine enum.
-            && !(card.Type == CardType.HERO && WildIds.Contains(cardId))) return CraftIneligibility.HeroOrNonCard;
+        if (!PricedType(card)) return CraftIneligibility.HeroOrNonCard;
         if (!card.Collectible) return CraftIneligibility.NotCollectible;
-        if (card.Rarity == Rarity.FREE || LocalEconomy.StarterCollection.ContainsKey(cardId)) return CraftIneligibility.FreeCard;
-        if (!CraftableIds.Contains(cardId)) return CraftIneligibility.NotInCraftableSets;
+        if (card.Rarity == Rarity.FREE) return CraftIneligibility.FreeCard;
+        // The starter list is historical (#87): no fresh save owns its Classic/Basic cards, and the admitted Wild pack cards
+        // on it (CS2_181, EX1_091, EX1_402, EX1_556) are sold in Wild packs, so the ledger crafts and disenchants them too.
+        if (LocalEconomy.StarterCollection.ContainsKey(cardId) && !LocalDecks.IsAdmittedWildCard(cardId)) return CraftIneligibility.FreeCard;
+        if (LocalDecks.HiddenClassicCard(cardId) || !CraftableIds.Contains(cardId)) return CraftIneligibility.NotInCraftableSets;
         return CraftIneligibility.None;
     }
+
+    // #490: collectible playable Hero cards (Deathwing, Worldbreaker CATA_190h; the admitted Frozen Throne hero cards
+    // ICC_828 and so on) are ordinary craftable legendaries. Only base hero portraits and HERO_SKINS stay out.
+    private static bool IsPlayableHeroCard(EngineCard card) =>
+        card.Type == CardType.HERO && card.Set != CardSet.HERO_SKINS && !LocalCoreProgression.Heroes.Contains(card.Id);
+
+    // The card types the ledger prices, at Normal and at every premium quality alike. Location is absent from the legacy engine enum.
+    private static bool PricedType(EngineCard card) =>
+        card.Type == CardType.MINION || card.Type == CardType.SPELL || card.Type == CardType.WEAPON
+        || card.Type == (CardType)39 || IsPlayableHeroCard(card);
 
     public static bool TryGetPrice(string cardId, out int craftCost, out int disenchantValue)
     {
@@ -301,12 +315,10 @@ public static class LocalCrafting
         if (premium == 0) return TryGetPrice(cardId, out craftCost, out disenchantValue);
         craftCost = disenchantValue = 0;
         if (GetIneligibility(cardId) == CraftIneligibility.GrantOnly) return false;
-        // Premium copies are rewards (including Core cards), so the Normal craftable-set filter does not apply.
+        // Premium copies are rewards (including Core cards), so the Normal craftable-set filter does not apply. The card types
+        // are the Normal ones (PricedType): a playable Hero card upgrades to Golden and its Golden copy disenchants.
         return premium >= 1 && premium <= 3 && !string.IsNullOrEmpty(cardId) && Definitions.TryGetValue(cardId, out var card)
-            && card[GameTag.PREMIUM] == 0 && card.Collectible
-            && (card.Type == CardType.MINION || card.Type == CardType.SPELL || card.Type == CardType.WEAPON || card.Type == (CardType)39
-                // An opened Wild set's hero cards are craftable (owner answer W1-3), so their premium copies are too.
-                || card.Type == CardType.HERO && WildIds.Contains(cardId))
+            && card[GameTag.PREMIUM] == 0 && card.Collectible && PricedType(card)
             && PremiumDust.TryGetValue(card.Rarity, out disenchantValue);
     }
 

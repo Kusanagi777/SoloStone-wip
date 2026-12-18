@@ -245,9 +245,10 @@ partial class NativeBundleHarness
         else if (name == "Description") ((ProductInfo)obj).Description = (string)value;
         else if (name != "m_hasUpdatedProductStatusOnce") throw new Exception(name);
     }
-    private static object Call(Service service, string method, Network.Bundle bundle) {
-        if (method != "SetProduct") throw new Exception(method);
-        service.SetProduct(bundle); return true;
+    private static class NativeClientApi {
+        internal static bool UpdateShopProduct(Service service, Network.Bundle bundle) {
+            service.SetProduct(bundle); return true;
+        }
     }
     private static ProductInfo FindInfo(long pmt) => products.Infos[pmt];
     private static string Prerequisite() => null;
@@ -256,6 +257,7 @@ partial class NativeBundleHarness
     private static void Fail(string step, Exception error) => errors.Add(step);
     private static readonly List<string> refusals = new();
     private static void Refuse(string reason) => refusals.Add(reason);
+    private static void NotShown(string line) => refusals.Add(line);
     private static void Trace(string reason) { }
     private static void RecoverStep(string name, Action action) { try { action(); } catch (Exception e) { Fail(name, e); } }
     private static void RecoverUI() {
@@ -263,7 +265,7 @@ partial class NativeBundleHarness
         var store = StoreManager.Get(); store.Active = null; store.Pending = null; store.Blocked = false;
     }
     private static void RefreshWallet() { }
-    private static bool ready = true, committed, successSent, resultShown;
+    private static bool ready = true, seeded = true, committed, successSent, resultShown;
     private static long sequence, purchasePrice;
     private static int purchaseQuantity = 1;
     // Production RefreshPackStepperAfterPurchase asks the open page's native stepper again; the double counts the asks.
@@ -337,10 +339,16 @@ partial class NativeBundleHarness
         _ => null
     };
     private sealed class DbfTable {
-        internal readonly HashSet<int> Missing = new(), NoStoreArt = new();
-        internal DbfRecord GetRecord(int id) => id > 0 && !Missing.Contains(id) ? new DbfRecord { StorePrefab = NoStoreArt.Contains(id) ? "" : "store" } : null;
+        internal readonly HashSet<int> Missing = new();
+        internal readonly HashSet<int> MissingStorePrefab = new(), NoStoreArt = new();
+        internal DbfRecord GetRecord(int id) => id > 0 && !Missing.Contains(id)
+            ? new DbfRecord { StorePrefab = (MissingStorePrefab.Contains(id) || NoStoreArt.Contains(id)) ? "" : "shop asset" } : null;
     }
-    private sealed class DbfRecord { internal DbfRecord CardRecord => this; internal string NoteMiniGuid => "DMF_COIN1"; internal string StorePrefab; }
+    private sealed class DbfRecord {
+        internal DbfRecord CardRecord => this;
+        internal string NoteMiniGuid => "DMF_COIN1";
+        internal string StorePrefab;
+    }
     private static class GameDbf {
         internal static readonly DbfTable Card = new(), CardBack = new(), CosmeticCoin = new(), SellableDeck = new(), Booster = new(), Board = new();
     }
@@ -384,10 +392,44 @@ partial class NativeBundleHarness
         GameDbf.CosmeticCoin.Missing.Add(2);
         check(!NativeEntryValid(coin), "unknown native coin excluded");
         GameDbf.CosmeticCoin.Missing.Clear();
+        var classicPack = new LocalShopProduct { Kind = "Pack", PackType = FairPackRules.Classic };
+        var standardPack = LocalShop.Default.Product("pack-standard");
+        if (FairPackRules.IsKnown(FairPackRules.Classic)) {
+            GameDbf.Booster.MissingStorePrefab.Add(FairPackRules.NativeBoosterId(FairPackRules.Classic));
+            // The fork's NativeEntryValid throws a pack's missing store art as its reason (Seed reports it); either way it is out.
+            bool entryValid(LocalShopProduct p) { try { return NativeEntryValid(p); } catch (InvalidOperationException) { return false; } }
+            check(!entryValid(classicPack) && entryValid(standardPack),
+                "a missing Classic store asset does not exclude Standard");
+            // Cold-start regression (#10): missing Classic StorePrefab excludes Classic before EvaluatePrerequisite checks packs.
+            bool prevSeeded = seeded;
+            int refusalsBefore = refusals.Count;
+            seeded = false;
+            NativeShopPurchase.Seed(null, null);
+            PrepareColdStartOffers();
+            string coldReason = EvaluatePackPrerequisite();
+            check(coldReason == null
+                && !NativeShopPurchase.Products.Any(p => p.PackType == FairPackRules.Classic)
+                && NativeShopPurchase.Products.Any(p => p.Id == standardPack.Id)
+                && refusals.Count > refusalsBefore,
+                "cold-start shop excludes Classic pack with missing StorePrefab instead of timing out the whole shop");
+            // The fork's unresolved Wild packs have no native booster id (they are never offered natively).
+            foreach (var p in LocalShop.Default.Products.Where(p => p.Kind == "Pack"))
+                if (FairPackRules.TryNativeBoosterId(p.PackType, out int booster)) GameDbf.Booster.MissingStorePrefab.Add(booster);
+            NativeShopPurchase.Seed(null, null);
+            PrepareColdStartOffers();
+            check(EvaluatePackPrerequisite() != null,
+                "cold-start shop still fails closed when no usable pack offers remain");
+            GameDbf.Booster.MissingStorePrefab.Clear();
+            PrepareColdStartOffers();
+            check(EvaluatePackPrerequisite() == null && NativeShopPurchase.Products.Any(p => p.Id == standardPack.Id),
+                "cold-start shop recovers pack offers from full catalogue once boosters become usable");
+            seeded = prevSeeded;
+            NativeShopPurchase.Seed(NativeEntryValid, null);
+        }
         var sections = BuildSections();
         check(sections.Any(section => section.InternalName == "coin_list")
             && sections.Any(section => section.InternalName == "local-coins" && section.ProductOrder.Any(row => row.Item1 == pmt)), "coin subtab and section beside backs");
-        check(NativeShopPurchase.Owned(profile, coin, 300) && NativeShopTabs.OpenTab(new[] { "Coin" }) == NativeShopTabs.Skins, "coin native ownership and skin category");
+        check(NativeShopPurchase.Owned(profile, coin, 300) && NativeShopTabs.OpenTab(new[] { coin }) == NativeShopTabs.Cosmetics, "coin native ownership and cosmetics category");
         Profile = null;
     }
     internal static void CheckGrantOnly(Action<bool, string> check, LocalProfile profile, LocalShopProduct product)
@@ -408,7 +450,10 @@ partial class NativeBundleHarness
         Profile = profile; products = new Service();
         foreach (var p in NativeShopPurchase.Products) products.SetProduct(BuildBundle(p, profile.PurchasePrice(p.Id)));
         var catalog = new ProductCatalog(); UpdateAvailability(catalog);
-        check(catalog.Products.All(p => ValidProduct(p) && p.Availability == (NativeShopPurchase.Product(p.PmtId).Price == 0
+        // Merge: an upstream Wild deck kit that holds a fork Wild gift card (W1-1b, not for sale) shows LOCKED with that reason.
+        bool lockedKit(LocalShopProduct o) => (o.Kind == "Deck" || o.Kind == "Recipe") && NativeShopPurchase.Blocker(profile, o) != null;
+        check(catalog.Products.All(p => ValidProduct(p) && p.Availability == (lockedKit(NativeShopPurchase.Product(p.PmtId)) ? ProductAvailability.LOCKED
+            : NativeShopPurchase.Product(p.PmtId).Price == 0
             && NativeShopPurchase.IsSelectable(NativeShopPurchase.Product(p.PmtId)) ? ProductAvailability.ALREADY_OWNED : ProductAvailability.CAN_PURCHASE)),
             "initial availability for every kind; free themes and boards are owned");
         // Identity checks run per UI element and per tile; they must never reach ledger pricing or ownership.
@@ -440,12 +485,13 @@ partial class NativeBundleHarness
         check(!LocalModel(broken), "wrong native item loses identity");
         var tabs = new List<ShopTabController.TabData> {
             new() { ParentTabData = new Tab { Id = "runestones" } },
-            new() { ParentTabData = new Tab { Id = "cards" } },
-            new() { ParentTabData = new Tab { Id = "decks_1" } }, new() { ParentTabData = new Tab { Id = "decks_2" } },
-            new() { ParentTabData = new Tab { Id = "featured" } }, new() { ParentTabData = new Tab { Id = "skins" } },
-            new() { ParentTabData = new Tab { Id = "themes" } }, new() { ParentTabData = new Tab { Id = "solostone" } } };
-        Isolated = false; LocalTabs(ref tabs); check(tabs.Count == 8, "retail tabs untouched outside isolation");
-        Isolated = true; LocalTabs(ref tabs); check(tabs.Select(t => t.ParentTabData.Id).SequenceEqual(new[] { "cards", "decks_1", "decks_2", "skins", "themes" }), "five local categories survive filtering; foreign tabs hidden");
+            new() { ParentTabData = new Tab { Id = "standard" } },
+            new() { ParentTabData = new Tab { Id = "wild" } },
+            new() { ParentTabData = new Tab { Id = "classic" } },
+            new() { ParentTabData = new Tab { Id = "featured" } }, new() { ParentTabData = new Tab { Id = "cosmetics" } },
+            new() { ParentTabData = new Tab { Id = "solostone" } } };
+        Isolated = false; LocalTabs(ref tabs); check(tabs.Count == 7, "retail tabs untouched outside isolation");
+        Isolated = true; LocalTabs(ref tabs); check(tabs.Select(t => t.ParentTabData.Id).SequenceEqual(new[] { "standard", "wild", "classic", "cosmetics" }), "four local categories survive filtering; foreign tabs hidden");
         foreach (string kind in new[] { "CardBack", "HeroSkin" }) {
             var cosmetic = NativeShopPurchase.Products.First(p => p.Kind == kind);
             var model = products.GetProductDataModel(NativeShopPurchase.PmtId(cosmetic));
@@ -1258,6 +1304,11 @@ partial class NativeBundleHarness
                 text = text.Substring(head.Length);
                 if (product.Kind == "Deck" && missing.Cards.Any(row => row.Missing > 0 && LocalWelcomeGift.HistoricalCardIds.Contains(row.Id))) {
                     check(text == LocalShop.GrantOnlyDeckMessage, product.Id + ": refusal replaces the unavailable deck price");
+                    continue;
+                }
+                // Merge: any other deck purchase blocker (the fork's Wild gift cards in an upstream Wild kit) replaces the price too.
+                if (product.Kind == "Deck" && LocalShop.DeckPurchaseBlocker(missing) is string blocked) {
+                    check(text == blocked, product.Id + ": refusal replaces the unavailable deck price");
                     continue;
                 }
                 foreach (int quote in new[] { 1234, 99999 })

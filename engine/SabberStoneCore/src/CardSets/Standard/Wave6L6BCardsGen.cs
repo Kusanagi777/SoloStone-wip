@@ -348,20 +348,10 @@ namespace SabberStoneCore.CardSets.Standard
 
             // ---- GVG_074 Kezan Mystic ----
             // GVG_074 MINION 4 4/3: Battlecry: take control of a random enemy Secret (not one you hold already; if none or your Secrets are full, destroy one)
+            // Upstream 0.7.0's Kezan Mystic (its Wild proof): a Secret the player already holds is never taken or destroyed.
             cards.Add("GVG_074", new CardDef(new Power
             {
-                PowerTask = Cust((game, controller, source, target) =>
-                {
-                    var foe = controller.Opponent;
-                    var all = foe.SecretZone.ToList();
-                    if (all.Count == 0) return;
-                    var fresh = all.Where(s => !controller.SecretZone.HasSameCard(s.Card)).ToList();
-                    var pick = PickOne(game, fresh.Count > 0 ? fresh : all);
-                    bool steal = fresh.Count > 0 && !controller.SecretZone.IsFull;
-                    var card = pick.Card;
-                    new MoveToGraveYard(EntityType.TARGET).Process(game, controller, source, pick, new TaskStack { Playables = new List<IPlayable> { pick } });
-                    if (steal) PutSecret(game, controller, card);
-                })
+                PowerTask = SpecificTask.KezanMystic
             }));
 
             // ---- ULD_229 Mischief Maker ----

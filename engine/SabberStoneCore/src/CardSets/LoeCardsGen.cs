@@ -12,6 +12,7 @@
 // GNU Affero General Public License for more details.
 #endregion
 using System.Collections.Generic;
+using System.Linq;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Enchants;
 using SabberStoneCore.Conditions;
@@ -41,7 +42,10 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("LOE_050", new CardDef(new Power
 			{
-				DeathrattleTask = ComplexTask.SummonRandomMinion(GameTag.COST, 1)
+				// 37.0: a Deathrattle (it was a battlecry-slot task that fired on play).
+				DeathrattleTask = ComplexTask.Create(
+					new RandomMinionTask(GameTag.COST, 1),
+					new SummonTask(SummonSide.DEATHRATTLE))
 			}));
 
 			// ----------------------------------------- MINION - DRUID
@@ -309,8 +313,10 @@ namespace SabberStoneCore.CardSets
 				Trigger = new Trigger(TriggerType.AFTER_PLAY_MINION)
 				{
 					SingleTask = ComplexTask.Create(
-						new ConditionTask(EntityType.SOURCE, SelfCondition.IsOpBoardCount(4, RelaSign.GEQ)),
-						new FlagTask(true, ComplexTask.Secret(new DestroyTask(EntityType.TARGET))))
+						new ConditionTask(EntityType.EVENT_SOURCE, SelfCondition.IsStillInPlay),
+						new FlagTask(true, ComplexTask.Create(
+							new ConditionTask(EntityType.SOURCE, SelfCondition.IsOpBoardCount(4, RelaSign.GEQ)),
+							new FlagTask(true, ComplexTask.Secret(new DestroyTask(EntityType.TARGET))))))
 				}
 			}));
 
@@ -500,6 +506,7 @@ namespace SabberStoneCore.CardSets
 			{
 				Trigger = new Trigger(TriggerType.PLAY_CARD)
 				{
+					TriggerSource = TriggerSource.FRIENDLY,
 					Condition = SelfCondition.IsOverloadCard,
 					SingleTask = ComplexTask.Create(
 						new GetGameTagTask(GameTag.OVERLOAD, EntityType.TARGET),
@@ -517,7 +524,8 @@ namespace SabberStoneCore.CardSets
 			cards.Add("LOE_113", new CardDef(new Power
 			{
 				Aura = new AdaptiveCostEffect(p => p.Controller.BoardZone.GetAll(q => q.IsRace(Race.MURLOC)).Length),
-				PowerTask = new AddEnchantmentTask("LOE_113e", EntityType.ALLMINIONS)
+				// 37.0: "Give your minions +2/+2" (the script gave every minion on both sides the buff).
+				PowerTask = new AddEnchantmentTask("LOE_113e", EntityType.MINIONS)
 			}));
 
 		}
@@ -571,8 +579,14 @@ namespace SabberStoneCore.CardSets
 			cards.Add("LOE_116", new CardDef(new Power
 			{
 				PowerTask = ComplexTask.Create(
-					new ConditionTask(EntityType.SOURCE, SelfCondition.IsBoardFull),
-					new FlagTask(true, new AddEnchantmentTask("LOE_009e", EntityType.SOURCE)))
+					new ConditionTask(EntityType.SOURCE, new SelfCondition(me => me.Controller.BoardZone.CountInteractable(
+						other => other != me) >= 6)),
+					new FlagTask(true, ComplexTask.Create(
+						new FuncNumberTask(p => {
+							if (p.Game.History) p.Game.PowerHistory.TargetRange(new[] { p.Id });
+							return 0;
+						}),
+						new AddEnchantmentTask("LOE_009e", EntityType.SOURCE))))
 			}));
 
 			// ---------------------------------------- SPELL - WARLOCK
@@ -636,6 +650,7 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("LOE_009", new CardDef(new Power
 			{
+				InfoCardId = "LOE_009e",
 				Trigger = new Trigger(TriggerType.TURN_END)
 				{
 					SingleTask = new SummonTask("LOE_009t", SummonSide.RIGHT)
@@ -744,6 +759,8 @@ namespace SabberStoneCore.CardSets
 			{
 				Aura = new Aura(AuraType.HAND, Effects.SetCost(5))
 			}));
+
+			// [LOEA10_3] Murloc Tinyfin: registered by the fork's Dungeon Run (DungeonRunEncounters.F08, Token).
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [LOE_039] Gorillabot A-3 - COST:4 [ATK:3/HP:4]
@@ -931,10 +948,12 @@ namespace SabberStoneCore.CardSets
 			// --------------------------------------------------------
 			cards.Add("LOE_089", new CardDef(new Power
 			{
-				PowerTask = ComplexTask.Create(
-							new SummonTask("LOE_089t", SummonSide.DEATHRATTLE),
+				DeathrattleTask = ComplexTask.Create(
+							// Each summon takes the dying minion's slot and pushes the earlier ones right, so the last summoned
+							// is leftmost: Rascally, Wily, Grumbly read left to right.
+							new SummonTask("LOE_089t3", SummonSide.DEATHRATTLE),
 							new SummonTask("LOE_089t2", SummonSide.DEATHRATTLE),
-							new SummonTask("LOE_089t3", SummonSide.DEATHRATTLE))
+							new SummonTask("LOE_089t", SummonSide.DEATHRATTLE))
 			}));
 
 			// --------------------------------------- MINION - NEUTRAL
@@ -955,61 +974,11 @@ namespace SabberStoneCore.CardSets
 				PowerTask = new DiscoverTask(DiscoverType.ARTIFACT)
 			}));
 
-			// ----------------------------------------- SPELL - NEUTRAL
-			// [LOEA16_3] Lantern of Power (*) - COST:10
-			// - Set: loe,
-			// --------------------------------------------------------
-			// Text: Give a minion +10/+10.
-			// --------------------------------------------------------
-			cards.Add("LOEA16_3", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
-			{
-				PowerTask = new AddEnchantmentTask("LOEA16_3e", EntityType.TARGET)
-			}));
-
-			// ---------------------------------- ENCHANTMENT - NEUTRAL
-			// [LOEA16_3e] Lantern of Power (*) - COST:0
-			// - Set: loe,
-			// --------------------------------------------------------
-			// Text: +10/+10.
-			// --------------------------------------------------------
-			cards.Add("LOEA16_3e", new CardDef(new Power
-			{
-				Enchant = new Enchant(Effects.AttackHealth_N(10))
-			}));
-
-			// ----------------------------------------- SPELL - NEUTRAL
-			// [LOEA16_4] Timepiece of Horror (*) - COST:10
-			// - Set: loe,
-			// --------------------------------------------------------
-			// Text: Deal $10 damage randomly split among all enemies.
-			// --------------------------------------------------------
-			cards.Add("LOEA16_4", new CardDef(new Power
-			{
-				PowerTask = new EnqueueTask(10, ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 1), true)
-			}));
-
-			// ----------------------------------------- SPELL - NEUTRAL
-			// [LOEA16_5] Mirror of Doom (*) - COST:10
-			// - Set: loe,
-			// --------------------------------------------------------
-			// Text: Fill your board with 3/3 Mummy Zombies.
-			// --------------------------------------------------------
-			cards.Add("LOEA16_5", new CardDef(new Power
-			{
-				PowerTask = new SummonTask("LOEA16_5t", Game.MAX_MINIONS_ON_BOARD)
-			}));
-
-			// --------------------------------------- MINION - NEUTRAL
-			// [LOEA16_5t] Mummy Zombie (*) - COST:3 [ATK:3/HP:3]
-			// - Set: loe,
-			// --------------------------------------------------------
-			cards.Add("LOEA16_5t", new CardDef());
-
 			// --------------------------------------- MINION - NEUTRAL
 			// [LOE_107] Eerie Statue - COST:4 [ATK:7/HP:7]
 			// - Set: loe, Rarity: rare
 			// --------------------------------------------------------
-			// Text: Can’t attack unless it’s the only minion in the battlefield.
+			// Text: Can’t attack unless it’s the only minion on the battlefield.
 			// --------------------------------------------------------
 			cards.Add("LOE_107", new CardDef(new Power
 			{
@@ -1145,6 +1114,60 @@ namespace SabberStoneCore.CardSets
 				//PowerTask = null,
 				//Trigger = null,
 			}));
+
+			// ---------------------------------------- SPELL - NEUTRAL
+			// [LOEA16_3] Lantern of Power (*) - COST:10
+			// - Set: loe,
+			// --------------------------------------------------------
+			// Text: Give a minion +10/+10.
+			// --------------------------------------------------------
+			// PlayReq:
+			// - REQ_TARGET_TO_PLAY = 0
+			// - REQ_MINION_TARGET = 0
+			// --------------------------------------------------------
+			cards.Add("LOEA16_3", new CardDef(new Dictionary<PlayReq, int>() {{PlayReq.REQ_TARGET_TO_PLAY,0},{PlayReq.REQ_MINION_TARGET,0}}, new Power
+			{
+				PowerTask = new AddEnchantmentTask("LOEA16_3e", EntityType.TARGET)
+			}));
+
+			// ----------------------------------- ENCHANTMENT - NEUTRAL
+			// [LOEA16_3e] Lantern of Power (*) - COST:0
+			// - Set: loe,
+			// --------------------------------------------------------
+			// Text: +10/+10.
+			// --------------------------------------------------------
+			cards.Add("LOEA16_3e", new CardDef(new Power
+			{
+				Enchant = new Enchant(Effects.AttackHealth_N(10))
+			}));
+
+			// ---------------------------------------- SPELL - NEUTRAL
+			// [LOEA16_4] Timepiece of Horror (*) - COST:10
+			// - Set: loe,
+			// --------------------------------------------------------
+			// Text: Deal $10 damage randomly split among all enemies. @spelldmg
+			// --------------------------------------------------------
+			cards.Add("LOEA16_4", new CardDef(new Power
+			{
+				PowerTask = new EnqueueTask(10, ComplexTask.DamageRandomTargets(1, EntityType.ENEMIES, 1), true)
+			}));
+
+			// ---------------------------------------- SPELL - NEUTRAL
+			// [LOEA16_5] Mirror of Doom (*) - COST:10
+			// - Set: loe,
+			// --------------------------------------------------------
+			// Text: Fill your board with 3/3 Mummy Zombies.
+			// --------------------------------------------------------
+			cards.Add("LOEA16_5", new CardDef(new Power
+			{
+				PowerTask = new SummonTask("LOEA16_5t", 7)
+			}));
+
+			// --------------------------------------- MINION - NEUTRAL
+			// [LOEA16_5t] Mummy Zombie (*) - COST:3 [ATK:3/HP:3]
+			// - Race: undead, Set: loe,
+			// --------------------------------------------------------
+			cards.Add("LOEA16_5t", new CardDef() { Configure = card => card.SetPrintedRaces(Race.UNDEAD) });
 
 			// --------------------------------------- MINION - NEUTRAL
 			// [LOE_089t] Rascally Runt (*) - COST:2 [ATK:2/HP:2]

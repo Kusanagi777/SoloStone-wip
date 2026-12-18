@@ -17,10 +17,11 @@ namespace SabberStoneCore.Actions
         public const GameTag ReplaceHeroDamage = (GameTag)31367;
         internal const GameTag DeathPasses = (GameTag)31368;
         internal const GameTag PreparationDepth = (GameTag)31369;
+        public const GameTag HalveHeroDamage = (GameTag)31370;
         // Unnamed client tag. The card data puts it on Fyrakk the Blazing, Captain Crowley, Tortolla, The Great Dracorex, Razidir and
         // some spells and locations; its meaning is unknown and it is not fire immunity, so no rule reads it. Silence still clears it.
         public const GameTag Tag4128 = (GameTag)4128;
-        public static bool IsInternalTag(GameTag tag) => (int)tag >= 31360 && (int)tag <= 31369;
+        public static bool IsInternalTag(GameTag tag) => (int)tag >= 31360 && (int)tag <= 31370;
 
         private static bool Active(Minion minion) => !minion.IsSilenced && !minion.Untouchable;
         public static bool IgnoresTaunt(ICharacter source) => IgnoresTaunt(source.Controller);
@@ -80,6 +81,19 @@ namespace SabberStoneCore.Actions
             return (int)Math.Min(int.MaxValue, Math.Min(int.MaxValue, Math.Max(0L, damage + addition)) * multiplier);
         }
 
+        // Bolf redirects the remaining hit in PREDAMAGE. Leave its amount intact, regardless of the minions' play order.
+        // Otherwise Animated Armor caps the whole hit, including the portion absorbed by Armor.
+        internal static int CapHeroDamage(Hero target, int damage)
+        {
+            if (target == null || damage <= 1) return damage;
+            if (target.Weapon != null && target.Weapon[HalveHeroDamage] > 0)
+                damage = (int)(((long)damage + 1) / 2);
+            if (damage <= 1) return damage;
+            var board = target.Controller.BoardZone;
+            return board.AnyInteractable(m => m.Card.Id == "LOE_119" && !m.IsSilenced && !m.IsDead)
+                && !board.AnyInteractable(m => m.Card.Id == "AT_124" && m.ActivatedTrigger?.IsActive == true) ? 1 : damage;
+        }
+
         internal static bool ReplaceDamage(Hero target, int damage)
         {
             var weapon = target?.Weapon;
@@ -111,8 +125,8 @@ namespace SabberStoneCore.Actions
         internal static ICharacter[] CleaveTargets(ICharacter source, ICharacter target)
         {
             // A hero cleaves while its weapon has Cleave (phase 6 F3: GILA_500t3 Blunderbuss, "Also damages the minions next to
-            // whomever your hero attacks").
-            bool weaponCleave = source is Hero hero && hero.Weapon != null && hero.Weapon.Card[Cleave] != 0 && hero.Weapon[GameTag.SILENCED] == 0;
+            // whomever your hero attacks"; upstream: Dungeon Run weapons).
+            bool weaponCleave = source is Hero hero && hero.Weapon != null && hero.Weapon[Cleave] != 0 && hero.Weapon[GameTag.SILENCED] == 0;
             if (!(target is Minion defender) || (source[Cleave] == 0 || source[GameTag.SILENCED] > 0) && !weaponCleave)
                 return Array.Empty<Minion>();
             var neighbours = defender.GetAdjacentMinions();

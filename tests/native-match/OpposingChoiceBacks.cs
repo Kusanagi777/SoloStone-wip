@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
 using PegasusGame;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Enums;
@@ -36,10 +38,11 @@ internal static partial class Program
                 if (Environment.GetEnvironmentVariable("HS_OPPOSING_DEBUG") == "1")
                     Console.WriteLine($"DEBUG {cardId} shown player={shown.PlayerId} type={shown.ChoiceType} source={shown.Source}/{source.Id} min={shown.CountMin} max={shown.CountMax} hide={shown.HideChosen} entities={string.Join(",", shown.Entities)} engine={string.Join(",", bot.Choice.Choices)} ");
                 Check(shown.PlayerId == bot.PlayerId && shown.ChoiceType == (int)ChoiceType.GENERAL && shown.Source == bot.Choice.SourceId
-                    && shown.CountMin == 1 && shown.CountMax == 1 && !shown.HideChosen, cardId + " opposing GENERAL EntityChoices published");
+                    && shown.CountMin == 1 && shown.CountMax == 1 && shown.HideChosen, cardId + " opposing GENERAL EntityChoices conceals every back");
                 Check(seenChoices.Add(shown.Id), cardId + " every NPC choice round gets a fresh native choice id");
                 Check(capture.Packets.Count(p => p.Id == 17 && ((EntityChoices)p.Message).Id == shown.Id) == 1, cardId + " one packet per round");
-                Check(shown.Entities.SequenceEqual(bot.Choice.Choices), cardId + " SETASIDE offers keep their own ids");
+                var offers = bot.Choice.Choices.ToArray();
+                Check(shown.Entities.Count == offers.Length && !shown.Entities.Intersect(offers).Any(), cardId + " uses separate choice actors");
                 Check(shown.Entities.All(seenEntities.Add), cardId + " a refresh deals a new set of backs");
                 OpposingChoiceHidden(capture, shown.Entities, cardId);
                 // Pick: refresh token while refreshes remain, otherwise the first real offer.
@@ -52,26 +55,18 @@ internal static partial class Program
                 int chosenAt = capture.Packets.FindIndex(answerStart, p => p.Id == 13);
                 Check(chosenAt == answerStart, cardId + " EntitiesChosen comes first, before the answer's history");
                 var chosen = (EntitiesChosen)capture.Packets[chosenAt].Message;
-                Check(chosen.PlayerId == bot.PlayerId && chosen.ChooseEntities.Id == shown.Id && chosen.ChooseEntities.Entities.SequenceEqual(new[] { pick })
+                int chosenBack = shown.Entities[Array.IndexOf(offers, pick)];
+                Check(chosen.PlayerId == bot.PlayerId && chosen.ChooseEntities.Id == shown.Id && chosen.ChooseEntities.Entities.SequenceEqual(new[] { chosenBack })
                     && chosen.ChoiceType == (int)ChoiceType.GENERAL, cardId + " EntitiesChosen names the NPC pick for its choice id");
                 var answer = DeckDiscoverWireHistory(capture, answerStart);
                 var state = DeckDiscoverWireState(DeckDiscoverWireHistory(capture, 0));
-                bool spent = game.IdEntityDic[pick].Zone?.Type == EngineZone.SETASIDE && bot.Choice?.Choices?.Contains(pick) != true;
-                if (spent)
-                {
-                    int retire = answer.FindIndex(e => IsZone(e, pick, EngineZone.REMOVEDFROMGAME));
-                    Check(retire >= 0 && answer.Count(e => IsZone(e, pick, EngineZone.REMOVEDFROMGAME)) == 1,
-                        cardId + " spent SETASIDE pick (Adapt option / refresh token) retires once so its back cannot linger");
-                    var after = capture.Packets.FindIndex(answerStart, p => p.Id == 17);
-                    if (after >= 0)
-                        Check(capture.Packets.Take(after).Skip(answerStart).Any(p => p.Id == 19 && ((PowerHistory)p.Message).List.Any(e => IsZone(e, pick, EngineZone.REMOVEDFROMGAME))),
-                            cardId + " the spent pick retires before the next set of backs");
-                }
-                else Check(state[pick].Card == "" || game.IdEntityDic[pick].Zone?.Type == EngineZone.PLAY,
-                    cardId + " the pick follows ordinary privacy (hidden in the NPC hand)");
+                var after = capture.Packets.FindIndex(answerStart, p => p.Id == 17);
+                var beforeNextPrompt = after < 0 ? answer : capture.HistorySnapshots(answerStart, after).SelectMany(p => p.List).ToList();
+                Check(shown.Entities.All(id => answer.Count(e => IsZone(e, id, EngineZone.REMOVEDFROMGAME)) == 1
+                    && beforeNextPrompt.Any(e => IsZone(e, id, EngineZone.REMOVEDFROMGAME))), cardId + " all backs retire before the next prompt");
                 if (game.IdEntityDic[pick].Zone?.Type == EngineZone.HAND)
-                    Check(state[pick] == ("", (int)EngineZone.HAND), cardId + " Discover pick flies to the NPC hand as a card back");
-                foreach (int unchosen in shown.Entities.Where(id => id != pick))
+                    Check(state[pick] == ("", (int)EngineZone.HAND), cardId + " Discover delivers the original as a hidden hand card");
+                foreach (int unchosen in offers.Where(id => id != pick))
                     Check(!answer.Any(e => (e.HasFullEntity || e.HasShowEntity || e.HasChangeEntity) && SnapshotEntity(e) == unchosen && SnapshotName(e) != ""),
                         cardId + " unchosen offers are never named");
             }
@@ -88,6 +83,93 @@ internal static partial class Program
         OpposingMulliganWaitsForReceipt(hooked: true);
         OpposingMulliganWaitsForReceipt(hooked: false);
         OpposingRewindChoiceActors();
+        RubySanctumLocalTimeout();
+    }
+
+    private static void RubySanctumLocalTimeout()
+    {
+        var (capture, match) = OpposingChoiceMatch();
+        var game = match.Game;
+        var bot = game.Player2;
+        bot.Hero.Card = Cards.FromId("HERO_09");
+        ImbueRules.Imbue(bot, bot.Hero);
+        var location = Generic.DrawCard(bot, Cards.FromId("CATA_301"));
+        var boar = Generic.DrawCard(bot, Cards.FromId("AT_005t"));
+        void Act(PlayerTask task) { InvokeProcess(match, task); FlushFieldHistory(match); }
+        FlushFieldHistory(match);
+        Act(PlayCardTask.Any(bot, location));
+        Act(PlayCardTask.Any(bot, boar));
+        Act(bot.Options().OfType<ActivateLocationTask>().Single(t => t.Source == location));
+        Act(MinionAttackTask.Any(bot, (SabberStoneCore.Model.Entities.Minion)boar, game.Player1.Hero));
+        Check(bot.AppliedEnchantments.Any(e => e.Card.Id == "CATA_301e") && game.Player1.Hero.Damage > 0,
+            "Ruby grants Lifebind and the next Boar attack finishes");
+
+        double now = 0;
+        match.NpcClock = () => now;
+        match.NativeOpposingChoiceRevealed = _ => false;
+        match.NativeNpcPowerIdle = () => false;
+        var client = new ClientChoiceQueue();
+        client.LoadScene();
+        int cursor = client.Deliver(capture, 0);
+        match.NativeOpposingChoiceReceived = id => client.Mapped(bot.PlayerId) == id;
+        Act(HeroPowerTask.Any(bot));
+        cursor = client.Deliver(capture, cursor);
+        int choiceId = match.OpposingChoiceId;
+        var pick = ChooseTask.Pick(bot, bot.Choice.Choices[0]);
+        var action = BotAction.From(pick);
+        Check(choiceId >= 0 && client.Mapped(bot.PlayerId) == choiceId && match.OpposingChoiceHold(action) > 0,
+            "Blessing of the Moon is received while card backs wait");
+
+        now = global::OpposingChoicePacing.WaitCapMilliseconds;
+        Check(match.OpposingChoiceHold(action) == 0, "opposing choice releases at its existing cap");
+        Act(pick);
+        client.Deliver(capture, cursor);
+        client.EndFrame();
+        Check(client.Mapped(bot.PlayerId) == -1 && client.QueuedCount == 0 && bot.Choice == null,
+            "the original choice receives its acknowledgement");
+        Act(EndTurnTask.Any(bot));
+        Check(!bot.AppliedEnchantments.Any(e => e.Card.Id == "CATA_301e"), "unused Lifebind expires");
+
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        typeof(NativeMatch).GetMethod("DriveUntilHumanInput", flags).Invoke(match, null);
+        var options = capture.Last<AllOptions>(14);
+        int end = options.Options.FindIndex(o => o.Type_ == PegasusGame.Option.Type.END_TURN);
+        int humanTurn = game.Turn;
+        Check(end >= 0 && game.CurrentPlayer == game.Player1, "next human turn publishes playable options");
+
+        var turnRow = capture.HistorySnapshots(cursor).SelectMany(packet => packet.List)
+            .Last(row => row.HasTagChange && row.TagChange.Tag == (int)GameTag.TURN).TagChange;
+        Check(ClientBridge.ConsumeTurnAfterReconnect(match, turnRow) == humanTurn,
+            "installed timeout prefix unblocks the queued human turn on the same processor");
+        Check(!NativeStallClock.ShouldReleaseBigCard(0, 0, false, false, 4, true)
+            && !NativeStallClock.ShouldReleaseBigCard(15, 0, false, false, 12, true)
+            && !NativeStallClock.ShouldReleaseBigCard(30, 0, false, true, 4, true)
+            && NativeStallClock.ShouldReleaseBigCard(11, 0, false, false, 4, true),
+            "native timeout may release idle owned history after its own grace and protects fresh, long or interactive displays");
+        double since = 0;
+        Check(NativeStallClock.HoldBigCardForChoice(false, true, false, 5, ref since)
+            && NativeStallClock.HoldBigCardForChoice(false, true, false, 10, ref since)
+            && !NativeStallClock.HoldBigCardForChoice(false, true, true, 11, ref since)
+            && NativeStallClock.ShouldReleaseBigCard(11 - since, 0, false, false, 4, true),
+            "normal opposing observations retain the same owner's age for timeout cleanup");
+        Check(NativeStallClock.HoldBigCardForChoice(true, true, true, 11, ref since) && since == 11,
+            "interactive input resets the age even at a native timeout");
+        var load = new NativeBigCardLoad();
+        var history = new object();
+        var firstEntry = new object();
+        var newerEntry = new object();
+        load.Start(history, firstEntry, "local");
+        load.Start(history, newerEntry, "local");
+        Check(!load.TryClaim(history, firstEntry, "local") && !load.TryClaim(history, newerEntry, "another match")
+            && !load.TryClaim(new object(), newerEntry, "local") && load.TryClaim(history, newerEntry, "local")
+            && !load.TryClaim(history, newerEntry, "local"),
+            "only the current history load callback can claim its own generation once");
+
+
+        match.SendOption(options.Id, end, 0, -1, 0);
+        Check(game.Turn > humanTurn, "human turn option reaches the same live match");
+        capture.SerializeAll();
+        Console.WriteLine("PASS Ruby Sanctum, Boar and Moon choice preserve native turn input through local timeout recovery");
     }
 
     // Rewind bypasses the deferred opposing-choice path. Its direct NPC answer paths still need to retire a chosen
@@ -448,9 +530,7 @@ internal static partial class Program
         var shown = capture.Packets.Where(p => p.Id == 17).Select(p => (EntityChoices)p.Message).Last();
         Check(shown.PlayerId == bot.PlayerId && shown.Entities.Count == offers.Length, "Tracking opposing choice published");
         var proxied = shown.Entities.Where((id, i) => id != offers[i]).ToList();
-        Check(offers.All(id => game.IdEntityDic[id].Zone?.Type == EngineZone.SETASIDE) ? proxied.Count == 0
-            : proxied.Count == offers.Count(id => game.IdEntityDic[id].Zone?.Type != EngineZone.SETASIDE),
-            "exactly the non-SETASIDE offers get stand-ins");
+        Check(proxied.Count == offers.Length, "every offer gets a stand-in");
         Check(shown.Entities.All(id => !deck.Any(c => c.Id == id)), "the opposing choice never shows a real DECK entity");
         OpposingChoiceHidden(capture, shown.Entities, "Tracking");
         var history = DeckDiscoverWireHistory(capture, 0);
@@ -467,8 +547,7 @@ internal static partial class Program
         var chosen = (EntitiesChosen)capture.Packets[answerStart].Message;
         Check(chosen.ChooseEntities.Entities.SequenceEqual(new[] { shown.Entities[0] }), "EntitiesChosen acknowledges the shown stand-in");
         var answer = DeckDiscoverWireHistory(capture, answerStart);
-        if (proxied.Contains(shown.Entities[0]))
-            Check(answer.Count(e => IsZone(e, shown.Entities[0], EngineZone.REMOVEDFROMGAME)) == 1, "chosen stand-in retires once");
+        Check(proxied.All(id => answer.Count(e => IsZone(e, id, EngineZone.REMOVEDFROMGAME)) == 1), "all stand-ins retire once");
         var state = DeckDiscoverWireState(DeckDiscoverWireHistory(capture, 0));
         Check(deck.All(c => state.TryGetValue(c.Id, out var s) ? s.Card == "" : true), "deck originals stay nameless");
         capture.SerializeAll();
@@ -620,6 +699,8 @@ internal static partial class Program
         FlushFieldHistory(match);
         int first = match.OpposingChoiceId;
         int token = bot.Choice.Choices.Single(id => game.IdEntityDic[id].Card.Id == "JAIL_319t");
+        var firstPrompt = capture.Last<EntityChoices>(17);
+        int tokenBack = firstPrompt.Entities[bot.Choice.Choices.IndexOf(token)];
         int answerStart = capture.Packets.Count;
         InvokeProcess(match, ChooseTask.Pick(bot, token));
         FlushFieldHistory(match);
@@ -627,9 +708,10 @@ internal static partial class Program
         int second = match.OpposingChoiceId;
         Check(!capture.Packets.Skip(answerStart).Any(p => p.Id == 13) && match.DeferredOpposingChosen == 1,
             "no EntitiesChosen before the client processed that EntityChoices");
-        Check(!DeckDiscoverWireHistory(capture, answerStart).Any(e => IsZone(e, token, EngineZone.REMOVEDFROMGAME)),
+        Check(!DeckDiscoverWireHistory(capture, answerStart).Any(e => IsZone(e, tokenBack, EngineZone.REMOVEDFROMGAME)),
             "spent token is not retired while its choice may still be shown");
         int pick = bot.Choice.Choices.First(id => game.IdEntityDic[id].Card.Id != "JAIL_319t");
+        int pickBack = capture.Last<EntityChoices>(17).Entities[bot.Choice.Choices.IndexOf(pick)];
         InvokeProcess(match, ChooseTask.Pick(bot, pick));
         FlushFieldHistory(match);
         Check(match.DeferredOpposingChosen == 2, "the next conceal queues behind the first, in order");
@@ -640,10 +722,10 @@ internal static partial class Program
         match.TickNpc();
         var chosen = capture.Packets.Skip(flushed).Where(p => p.Id == 13).Select(p => (EntitiesChosen)p.Message).ToList();
         Check(match.DeferredOpposingChosen == 0 && chosen.Select(c => c.ChooseEntities.Id).SequenceEqual(new[] { first, second })
-            && chosen[0].ChooseEntities.Entities.SequenceEqual(new[] { token }) && chosen[1].ChooseEntities.Entities.SequenceEqual(new[] { pick }),
+            && chosen[0].ChooseEntities.Entities.SequenceEqual(new[] { tokenBack }) && chosen[1].ChooseEntities.Entities.SequenceEqual(new[] { pickBack }),
             "receipts release both EntitiesChosen in order with their picks");
         int firstAt = capture.Packets.FindIndex(flushed, p => p.Id == 13);
-        int retire = capture.Packets.FindIndex(flushed, p => p.Id == 19 && ((PowerHistory)p.Message).List.Any(e => IsZone(e, token, EngineZone.REMOVEDFROMGAME)));
+        int retire = capture.Packets.FindIndex(flushed, p => p.Id == 19 && ((PowerHistory)p.Message).List.Any(e => IsZone(e, tokenBack, EngineZone.REMOVEDFROMGAME)));
         Check(retire > firstAt, "the spent token retires after its EntitiesChosen");
         capture.SerializeAll();
         Console.WriteLine("CHECK opposing choice backs: EntitiesChosen waits for client receipt, in order");
@@ -734,19 +816,16 @@ internal static partial class Program
     {
         var (capture, match) = OpposingChoiceMatch();
         var bot = match.Game.Player2;
-        var source = Generic.DrawCard(bot, Cards.FromId("UNG_941"));
+        var source = SabberStoneCore.Model.Entities.Entity.FromCard(bot, Cards.FromId("CS2_182"), zone: bot.BoardZone);
+        var offers = new[] { "CS2_182", "CS2_029", "CS2_200" }.Select(id =>
+            SabberStoneCore.Model.Entities.Entity.FromCard(bot, Cards.FromId(id), zone: bot.SetasideZone).Id).ToList();
         FlushFieldHistory(match);
-        InvokeProcess(match, bot.Options().First(t => t.PlayerTaskType == PlayerTaskType.PLAY_CARD && t.Source?.Id == source.Id));
+        int named = offers[1];
+        Check(DeckDiscoverWireState(DeckDiscoverWireHistory(capture, 0))[named].Card == "CS2_029", "client already knows the real offer");
+        Check(Generic.CreateChoice(bot, source, ChoiceType.GENERAL, ChoiceAction.HAND, offers), "choice over existing SETASIDE cards");
         FlushFieldHistory(match);
-        int named = bot.Choice.Choices[1];
-        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        ((Dictionary<int, string>)typeof(NativeMatch).GetField("clientTransportCards", flags).GetValue(match))[named] = "CS2_029";
-        typeof(NativeMatch).GetField("opposingChoices", flags).SetValue(match, null);
-        typeof(NativeMatch).GetMethod("PublishOpposingChoice", flags).Invoke(match,
-            new object[] { ((SabberStoneCore.Kettle.PowerEntityChoices)null, (List<int>)null, (HashSet<int>)null) });
         var shown = capture.Packets.Where(p => p.Id == 17).Select(p => (EntityChoices)p.Message).Last();
-        Check(shown.Entities[0] == bot.Choice.Choices[0] && shown.Entities[2] == bot.Choice.Choices[2] && shown.Entities[1] != named,
-            "a client-named offer is replaced by a stand-in; nameless offers keep their ids");
+        Check(!shown.Entities.Intersect(bot.Choice.Choices).Any(), "even a client-named offer uses an anonymous stand-in");
         var create = DeckDiscoverWireHistory(capture, 0).Single(e => e.HasFullEntity && e.FullEntity.Entity == shown.Entities[1]);
         Check(create.FullEntity.Name == "" && create.FullEntity.Tags.All(t => t.Name == (int)GameTag.ENTITY_ID || t.Name == (int)GameTag.CONTROLLER
             || t.Name == (int)GameTag.ZONE || t.Name == (int)GameTag.ZONE_POSITION), "stand-in is nameless");
@@ -792,5 +871,99 @@ internal static partial class Program
         foreach (var old in bot.HandZone.ToArray()) bot.SetasideZone.Add(old.Zone.Remove(old));
         FlushFieldHistory(match);
         return (capture, match);
+    }
+}
+
+// Scene services are absent in the headless suite. Install the production prefix on the fixture game state
+// and feed its processor the TURN row actually sent by the Ruby Sanctum match.
+internal static partial class ClientBridge
+{
+    private static NativeMatch match;
+    private const string matchId = "ruby-sanctum";
+    private static readonly TimeoutLog log = new();
+    private sealed class TimeoutLog { internal void LogWarning(object message) => Console.WriteLine(message); }
+    private sealed class GameMgr
+    {
+        public static GameMgr Get() => null;
+        public GameMgr GetGameSetup() => this;
+        public uint DisconnectWhenStuckSeconds => 0;
+    }
+    private sealed class HistoryManager
+    {
+        private static readonly HistoryManager instance = new();
+        public static HistoryManager Get() => instance;
+        public bool IsShowingBigCard() => false;
+        public object GetCurrentBigCard() => null;
+        internal object Pending;
+        public object GetPendingBigCardEntity() => Pending;
+    }
+    private static class NativeBigCardWatchdog
+    {
+        public static void Update(bool owns, bool choice, string id, TimeoutLog logger, bool nativeTimeout, bool opposingChoicePending)
+            => throw new InvalidOperationException("orphan history routed to big card watchdog");
+    }
+    private static class NativeBigCardLoadRecovery
+    {
+        internal static bool ReleaseOrphanedHistory(HistoryManager history, PowerProcessor processor) =>
+            NativeLocalReconnect.ReleaseOrphanedHistory(processor,
+                history.GetCurrentBigCard() != null || history.GetPendingBigCardEntity() != null);
+    }
+    private sealed class GameState
+    {
+        private readonly List<object> m_serverBlockingSpells = new(), m_serverBlockingSpellControllers = new();
+        internal float m_reconnectIfStuckTimer;
+        private readonly PowerProcessor processor = new();
+        public PowerProcessor GetPowerProcessor() => processor;
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public bool ReconnectIfStuck() { NativeReconnects++; return true; }
+        internal int NativeReconnects;
+    }
+
+    internal static int ConsumeTurnAfterReconnect(NativeMatch owner, PowerHistoryTagChange turn)
+    {
+        var front = new GameState();
+        var processor = front.GetPowerProcessor();
+        var tasks = new PowerTaskList();
+        var nativeTurn = new Network.HistTagChange { Entity = turn.Entity, Tag = turn.Tag, Value = turn.Value };
+        tasks.CreateTask(nativeTurn);
+        processor.GetPowerQueue().Enqueue(tasks);
+        AccessTools.Field(typeof(PowerProcessor), "m_historyBlocking").SetValue(processor, true);
+        int? Consume() => processor.IsHistoryBlocking() || processor.GetPowerQueue().Count == 0 ? null
+            : ((Network.HistTagChange)processor.GetPowerQueue().Dequeue().GetTaskList().Single().GetPower()).Value;
+        var harmony = new Harmony("solostone.tests.ruby-sanctum");
+        try
+        {
+            match = owner;
+            OwnsLiveMatch = false;
+            InstallReconnect(harmony);
+            front.m_reconnectIfStuckTimer = NativeLocalReconnect.TimeoutSeconds;
+            if (!front.ReconnectIfStuck() || front.NativeReconnects != 1
+                || front.m_reconnectIfStuckTimer != NativeLocalReconnect.TimeoutSeconds || Consume() != null)
+                throw new Exception("unowned timeout must run native reconnect and preserve history");
+
+            OwnsLiveMatch = true;
+            front.m_reconnectIfStuckTimer = NativeLocalReconnect.TimeoutSeconds - 1;
+            if (front.ReconnectIfStuck() || Consume() != null || processor.GetPowerQueue().Peek() != tasks)
+                throw new Exception("the turn escaped its history block before timeout");
+            front.m_reconnectIfStuckTimer = NativeLocalReconnect.TimeoutSeconds;
+            HistoryManager.Get().Pending = tasks;
+            if (!front.ReconnectIfStuck() || Consume() != null)
+                throw new Exception("a pending display must keep its history block at timeout");
+            HistoryManager.Get().Pending = null;
+            front.m_reconnectIfStuckTimer = NativeLocalReconnect.TimeoutSeconds;
+            if (!front.ReconnectIfStuck() || front.m_reconnectIfStuckTimer != 0 || front.NativeReconnects != 1)
+                throw new Exception("the local timeout did not rearm the stuck timer");
+            int? consumed = Consume();
+            if (!consumed.HasValue || Consume().HasValue)
+                throw new Exception("the released processor must consume the captured turn exactly once");
+            return consumed.Value;
+        }
+        finally
+        {
+            harmony.UnpatchAll(harmony.Id);
+            HistoryManager.Get().Pending = null;
+            OwnsLiveMatch = false;
+            match = null;
+        }
     }
 }

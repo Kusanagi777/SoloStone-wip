@@ -65,7 +65,7 @@ internal static class CardsWave2B5Proof
     private const string Shieldmasta = "CS2_179"; // 3/5 Taunt, cost 4
     private const string Voidwalker = "CS2_065"; // 1/3 Taunt Demon, cost 1
     private const string MagmaRager = "CS2_118"; // 5/1 Elemental, cost 3
-    private const string AzureDrake = "EX1_284"; // 4/4 Dragon, Spell Damage +1, cost 5
+    private const string AzureDrake = "EX1_284"; // 4/5 Dragon (37.0 rebalance; was 4/4), Spell Damage +1, cost 5
     private const string HarvestGolem = "EX1_556"; // 2/3 Deathrattle, cost 3
     private const string DeathsBite = "FP1_021"; // 4/2 weapon with a Deathrattle, cost 4
     private const string WarAxe = "CS2_106"; // 3/2 weapon

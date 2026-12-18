@@ -10,12 +10,12 @@ namespace SoloStone
 
     public interface ILauncherOps
     {
-        IDisposable Lease();                                             // the lifecycle lease
+        IDisposable Lease(bool startup = false);                                             // the lifecycle lease
         ResumeOutcome Resume();
         bool AfterHelper { get; } // A helper opened this launcher, so its note is news, and the update it reports on must not start again here.
         StatusReport Status();                                           // reads only, no network
         UpdateStatus Check(CancellationToken cancel);                    // the only network use
-        UpdateResult Apply(bool acceptWarning, CancellationToken cancel, string offeredVersion, Action committing);
+        UpdateResult Apply(bool acceptWarning, CancellationToken cancel, string offeredVersion, Action committing, string source = null);
         void Restart();                                                  // start Root\app\SoloStone.exe again and exit this process
         int Launch(bool acceptWarning, Action<string> progress);         // no network from here on
         RollbackResult Rollback();
@@ -24,6 +24,10 @@ namespace SoloStone
         string SkippedVersion();                                         // the release the player chose to skip, or null
         void SkipVersion(string version);
         void RepairFirewall();
+        void SetProtection(bool appContainer);
+        ClientUpgradePlan PlanClientUpgrade(string source, string releaseVersion = null);
+        ClientUpgradeResult UpgradeClient(string source, bool acceptWarning, bool allowNoRollback, Action<string> progress, CancellationToken cancel);
+        long DeleteClientBackup();
     }
 
     // Pure launcher window state. The buttons ask this what they may do.
@@ -41,6 +45,12 @@ namespace SoloStone
         public bool OffersBackup { get; private set; }
         public string BackupId { get; private set; }
         public bool FirewallProblem { get; private set; }
+        public bool UpgradeOpen { get; private set; }
+        public string UpgradeSource { get; private set; } = "";
+        public string CoupledRelease { get; private set; }
+        public bool UpgradeChecking { get; private set; }
+        public ClientUpgradePlan UpgradePlan { get; private set; }
+        public bool UpgradeWarningConfirmed { get; private set; }
         public int ExitCode { get; private set; }
 
         public LauncherModel(bool warningPreAccepted = false) { WarningConfirmed = warningPreAccepted; }
@@ -49,19 +59,52 @@ namespace SoloStone
         public VerdictKind? Kind => Installed && Report.Verdict != null ? (VerdictKind?)Report.Verdict.Kind : null;
         public bool UpdateBusy => Update == UpdateUi.Checking || Update == UpdateUi.Applying || Update == UpdateUi.Committing;
         public bool Idle => Phase == LauncherPhase.Ready;
-        public bool CanPlay => Idle && Installed && Kind != VerdictKind.Block && (Kind != VerdictKind.Warning || WarningConfirmed) && !UpdateBusy;
+        public bool HasClientBackup => Installed && !string.IsNullOrEmpty(Report.ClientBackupVersion);
+        public string ClientBackupVersion => HasClientBackup ? Report.ClientBackupVersion : null;
+        public long ClientBackupBytes => HasClientBackup ? Report.ClientBackupBytes : 0;
+        public bool CanPlay => Idle && Installed && Report.ProtectionProblem == null && Kind != VerdictKind.Block && (Kind != VerdictKind.Warning || WarningConfirmed) && !UpdateBusy && !UpgradeOpen;
         public bool ShowWarning => Installed && Kind == VerdictKind.Warning;
         public bool CanConfirmWarning => ShowWarning && Idle;
         public bool CanSkip => Update == UpdateUi.Checking || Update == UpdateUi.Applying;
         public bool CanOffer => Idle && Update == UpdateUi.Offered;
         public bool CanSkipVersion => CanOffer && !string.IsNullOrEmpty(OfferedVersion);
         public bool CanConfirmUpdate => Idle && Update == UpdateUi.NeedsConfirmation && PendingUpdate != null;
-        public bool CanRollback => Idle && Installed && !string.IsNullOrEmpty(Report.PreviousVersion);
+        public bool CanRollback => Idle && Installed && (!string.IsNullOrEmpty(Report.PreviousVersion) || Report.ClientBackupRestorable);
         public bool CanRestoreBackup => Idle && OffersBackup;
+        public bool CanUpgradeClient => Idle && Installed && !UpdateBusy;
+        public bool CanDeleteClientBackup => Idle && HasClientBackup && !UpdateBusy;
+        public bool CanRunClientUpgrade => Idle && UpgradeOpen && !UpgradeChecking && UpgradePlan != null && UpgradePlan.Ready
+            && (!UpgradePlan.NeedsWarningConfirmation || UpgradeWarningConfirmed);
+        public string UpgradeGoText => UpgradePlan?.SameBuild == true
+            ? (UpgradePlan.Space == UpgradeSpaceKind.NoRollbackOnly ? "Recopy without rollback" : "Recopy same build…")
+            : CoupledRelease != null ? "Update SoloStone and client copy" : UpgradePlan?.Space == UpgradeSpaceKind.NoRollbackOnly ? Texts.UpgradeClientNoRollback : Texts.UpgradeClientGo;
+        public string UpgradeStatusText {
+            get {
+                if (UpgradeChecking) return "Checking Hearthstone folder and disk space…";
+                if (UpgradePlan == null) return CoupledRelease == null
+                    ? "Update Hearthstone in Battle.net, quit Battle.net, then check your folder."
+                    : "SoloStone " + CoupledRelease + " needs a new Hearthstone copy. Update Hearthstone in Battle.net, quit Battle.net, then check its folder.";
+                if (UpgradePlan.Problem != null) return UpgradePlan.Problem;
+                string found = UpgradePlan.SourceVerdict?.FoundVersion ?? "unknown";
+                string lead = UpgradePlan.NeedsWarningConfirmation
+                    ? UpgradePlan.SourceVerdict.Message + " "
+                    : "Ready to update your offline copy to Hearthstone " + found + ". ";
+                if (UpgradePlan.SameBuild)
+                    lead = "Both copies use Hearthstone " + Texts.Version(found, UpgradePlan.SourceVerdict.FoundBuild)
+                        + ". Update Hearthstone in Battle.net first for a newer version. Recopy only for repair or a language change. "
+                        + (UpgradePlan.NeedsWarningConfirmation ? UpgradePlan.SourceVerdict.Message + " " : "");
+                if (UpgradePlan.Space == UpgradeSpaceKind.NoRollbackOnly)
+                    return lead + "Not enough free space to keep a rollback backup: free up " + ClientUpgrade.Gb(UpgradePlan.ExtraBytesForRollback)
+                        + " and click Check again to keep rollback available, or choose \"" + UpgradeGoText + "\".";
+                return lead + "Your current " + (UpgradePlan.CurrentClientVersion ?? "client") + " copy will be kept as a rollback backup. Saves stay untouched.";
+            }
+        }
         public bool CanSwitch => Idle && Installed && Report.UpdatesConfigured;
         public bool UpdatesOn => Installed && Report.CheckForUpdates && Report.UpdatesConfigured;
         public bool CanUninstall => Idle && Installed;
-        public bool CanFixFirewall => Idle && Installed && FirewallProblem;
+        public bool AppContainer => Report?.AppContainer == true;
+        public bool CanChangeProtection => Idle && Installed && !UpgradeOpen && !UpdateBusy;
+        public bool CanFixFirewall => CanChangeProtection && !AppContainer && (FirewallProblem || Report.ProtectionProblem != null);
         public bool CanClose => Phase != LauncherPhase.Launching && Phase != LauncherPhase.Working && Phase != LauncherPhase.Restarting && Update != UpdateUi.Applying;
         public string TestedLine => Texts.TestedLine(Texts.Version(Report?.Verdict?.TestedVersion ?? Report?.TestedVersion, Report?.Verdict?.TestedBuild));
         public string YourLine => Texts.YourLine(Texts.Version(Report?.Verdict?.FoundVersion ?? Report?.ClientVersion, Report?.Verdict?.FoundBuild));
@@ -108,6 +151,11 @@ namespace SoloStone
             switch (result.Outcome) {
                 case UpdateOutcome.Swapped: Update = UpdateUi.Swapped; UpdateText = result.Message; break;
                 case UpdateOutcome.NeedsConfirmation: Update = UpdateUi.NeedsConfirmation; PendingUpdate = result; break;
+                case UpdateOutcome.NeedsClientUpgrade:
+                    Update = UpdateUi.Offered; OfferedVersion = result.Version;
+                    OpenUpgradePanel();
+                    CoupledRelease = result.Version;
+                    break;
                 case UpdateOutcome.Held: Update = UpdateUi.Held; break;
                 case UpdateOutcome.NewerOffered: Update = UpdateUi.Offered; OfferedVersion = result.Version; break;
                 case UpdateOutcome.Nothing: Update = UpdateUi.UpToDate; break;
@@ -129,11 +177,11 @@ namespace SoloStone
             Say(message, false);
             if ((message ?? "").StartsWith("SoloStone is running", StringComparison.Ordinal)) Phase = LauncherPhase.Running;
         }
-        public void LaunchEnded(int code, string error) {
+        public void LaunchEnded(int code, string error, bool repairRules = false) {
             if (error == null && code == 0) { Phase = LauncherPhase.Closing; ExitCode = 0; return; }
             Phase = LauncherPhase.Ready; ExitCode = 1;
             Say(error ?? "The game stopped. Your installation and saves were kept.", true);
-            FirewallProblem = (error ?? "").IndexOf("firewall", StringComparison.OrdinalIgnoreCase) >= 0;
+            FirewallProblem = repairRules;
         }
         void Settle() { if (Phase == LauncherPhase.Working || Phase == LauncherPhase.Launching) Phase = LauncherPhase.Ready; }
         public void RolledBack(RollbackResult result) {
@@ -146,14 +194,47 @@ namespace SoloStone
         public void Restored(RestoreResult result) { Say(result.Message, false); OffersBackup = false; BackupId = null; Settle(); }
         public void Failure(string message) { Say(message, true); Settle(); }
         public void Info(string message) { Say(message, false); }
-        public void FirewallRepaired() { FirewallProblem = false; Say("The internet block is in place again.", false); Settle(); }
+        public void ProtectionChanged(bool appContainer) {
+            Report.AppContainer = appContainer;
+            Report.ProtectionProblem = null;
+            FirewallProblem = false;
+            Say(appContainer ? "AppContainer is ready. " + Texts.SandboxHelp : "Windows Firewall protection verified.", false);
+            Settle();
+        }
+        public void FirewallRepaired() { Report.ProtectionProblem = null; FirewallProblem = false; Say("The internet block is in place again.", false); Settle(); }
+        public void OpenUpgrade() {
+            if (CanUpgradeClient) OpenUpgradePanel();
+        }
+        void OpenUpgradePanel() {
+            UpgradeOpen = true;
+            if (string.IsNullOrWhiteSpace(UpgradeSource)) UpgradeSource = Report?.ClientSourcePath ?? "";
+            UpgradePlan = null; UpgradeWarningConfirmed = false;
+        }
+        public void CloseUpgrade() { UpgradeOpen = false; CoupledRelease = null; UpgradeChecking = false; UpgradePlan = null; UpgradeWarningConfirmed = false; }
+        public void EditUpgradeSource(string source) { UpgradeSource = source ?? ""; UpgradePlan = null; UpgradeWarningConfirmed = false; }
+        public void BeginUpgradeCheck(string source) { EditUpgradeSource(source); UpgradeChecking = true; }
+        public void FinishUpgradeCheck(ClientUpgradePlan plan) { UpgradeChecking = false; UpgradePlan = plan; if (plan != null && !string.IsNullOrEmpty(plan.Source)) UpgradeSource = plan.Source; }
+        public void ConfirmUpgradeWarning(bool on) { UpgradeWarningConfirmed = on && UpgradePlan != null && UpgradePlan.NeedsWarningConfirmation; }
+        public void ClientUpgraded(ClientUpgradeResult result) {
+            CloseUpgrade();
+            Say("Client copy updated to Hearthstone " + result.Record.ClientVersion + (result.BackupCreated
+                ? ". Previous " + result.PreviousVersion + " copy kept for rollback."
+                : ". Saves were kept untouched."), false);
+            Settle();
+        }
+        public void ClientBackupDeleted(long freed) {
+            Say("Deleted previous client backup copy (freed " + ClientUpgrade.Gb(freed) + ").", false);
+            Settle();
+        }
 
         public LauncherSnapshot Snapshot() => new LauncherSnapshot {
             Window = "launcher", Phase = Phase.ToString(), Update = Update.ToString(), UpdateText = UpdateText, Installed = Installed, Verdict = Report?.Verdict?.KindName,
             TestedVersion = Report?.Verdict?.TestedVersion ?? Report?.TestedVersion, ClientVersion = Report?.Verdict?.FoundVersion ?? Report?.ClientVersion, ReleaseVersion = Report?.ReleaseVersion,
             PreviousVersion = Report?.PreviousVersion, HeldVersion = Report?.HeldVersion, HeldReason = Report?.HeldReason, UpdatesConfigured = Report?.UpdatesConfigured ?? false, CheckForUpdates = Report?.CheckForUpdates ?? false,
             Notice = Notice, NoticeIsProblem = NoticeIsProblem, WarningConfirmed = WarningConfirmed, CanPlay = CanPlay, CanSkip = CanSkip, CanConfirmUpdate = CanConfirmUpdate, CanUpdateNow = CanOffer, CanLater = CanOffer, CanSkipVersion = CanSkipVersion, OfferedVersion = OfferedVersion,
-            CanRollback = CanRollback, CanRestoreBackup = CanRestoreBackup, CanSwitch = CanSwitch, CanUninstall = CanUninstall, CanFixFirewall = CanFixFirewall,
+            CanRollback = CanRollback, CanRestoreBackup = CanRestoreBackup, CanSwitch = CanSwitch, CanUninstall = CanUninstall, CanFixFirewall = CanFixFirewall, AppContainer = AppContainer, CanChangeProtection = CanChangeProtection,
+            CanUpgradeClient = CanUpgradeClient, CanDeleteClientBackup = CanDeleteClientBackup, ClientBackupVersion = ClientBackupVersion, ClientBackupBytes = ClientBackupBytes,
+            UpgradeOpen = UpgradeOpen, UpgradeSpace = UpgradePlan?.Space.ToString(), CanRunClientUpgrade = CanRunClientUpgrade,
             Backups = Report?.Backups ?? new string[0], JournalPhase = Report?.JournalPhase };
     }
 
@@ -187,7 +268,16 @@ namespace SoloStone
         [DataMember(Name = "canRestoreBackup")] public bool CanRestoreBackup;
         [DataMember(Name = "canSwitch")] public bool CanSwitch;
         [DataMember(Name = "canUninstall")] public bool CanUninstall;
+        [DataMember(Name = "appContainer")] public bool AppContainer;
+        [DataMember(Name = "canChangeProtection")] public bool CanChangeProtection;
         [DataMember(Name = "canFixFirewall")] public bool CanFixFirewall;
+        [DataMember(Name = "canUpgradeClient")] public bool CanUpgradeClient;
+        [DataMember(Name = "canDeleteClientBackup")] public bool CanDeleteClientBackup;
+        [DataMember(Name = "clientBackupVersion")] public string ClientBackupVersion;
+        [DataMember(Name = "clientBackupBytes")] public long ClientBackupBytes;
+        [DataMember(Name = "upgradeOpen")] public bool UpgradeOpen;
+        [DataMember(Name = "upgradeSpace")] public string UpgradeSpace;
+        [DataMember(Name = "canRunClientUpgrade")] public bool CanRunClientUpgrade;
         [DataMember(Name = "backups")] public string[] Backups;
         [DataMember(Name = "journalPhase")] public string JournalPhase;
         public string ToJson() => System.Text.Encoding.UTF8.GetString(JsonBytes.ToBytes(this));
@@ -202,7 +292,7 @@ namespace SoloStone
         // True when a new release was swapped in: the process restarted from Root\app and this one must load nothing more.
         public bool Start(CancellationToken skip) {
             bool restart = false;
-            using (ops.Lease()) {
+            using (ops.Lease(startup:true)) {
                 post(model.BeginStart);
                 try {
                     var resumed = ops.Resume(); post(() => model.Resumed(resumed));
@@ -294,7 +384,7 @@ namespace SoloStone
             }
             catch (Exception e) {
                 string message = Messages.Friendly(e);
-                post(() => model.LaunchEnded(1, message));
+                post(() => model.LaunchEnded(1, message, e is FirewallRulesException));
                 try { var report = ops.Status(); post(() => model.ApplyReport(report)); } catch (Exception) { }
                 return 1;
             }
@@ -329,10 +419,71 @@ namespace SoloStone
             }
             catch (Exception e) when (Messages.Expected(e)) { string message = Messages.Friendly(e); post(() => model.Failure(message)); }
         }
+        public void SetProtection(bool appContainer) {
+            try {
+                using (ops.Lease()) { ops.SetProtection(appContainer); }
+                post(() => model.ProtectionChanged(appContainer));
+            }
+            catch (Exception e) {
+                string message = e is FirewallCancelledException && model.AppContainer
+                    ? "Firewall permission was cancelled. AppContainer is still selected." : Messages.Friendly(e);
+                post(() => model.Failure(message));
+            }
+        }
         public void RepairFirewall() {
             try {
                 using (ops.Lease()) { ops.RepairFirewall(); }
                 post(model.FirewallRepaired);
+            }
+            catch (Exception e) when (Messages.Expected(e)) { string message = Messages.Friendly(e); post(() => model.Failure(message)); }
+        }
+        public void CheckClientUpgrade(string source) {
+            post(() => model.BeginUpgradeCheck(source));
+            try {
+                var plan = ops.PlanClientUpgrade(source, model.CoupledRelease);
+                post(() => model.FinishUpgradeCheck(plan));
+            }
+            catch (Exception e) when (Messages.Expected(e)) { string message = Messages.Friendly(e); post(() => model.FinishUpgradeCheck(new ClientUpgradePlan { Source = source ?? "", Problem = message })); }
+        }
+        public void UpgradeClient(string source, bool acceptWarning, bool allowNoRollback, CancellationToken cancel) {
+            string release = model.CoupledRelease;
+            if (release != null) {
+                UpgradeClientAndRelease(source, acceptWarning, cancel, release);
+                return;
+            }
+            try {
+                ClientUpgradeResult result;
+                using (ops.Lease()) {
+                    result = ops.UpgradeClient(source, acceptWarning, allowNoRollback, message => post(() => model.Busy(message)), cancel);
+                }
+                var report = ops.Status();
+                post(() => { model.ApplyReport(report); model.ClientUpgraded(result); });
+            }
+            catch (OperationCanceledException) { post(() => { model.Failure("Client upgrade was cancelled. Your installation and saves were kept."); }); }
+            catch (Exception e) when (Messages.Expected(e)) {
+                string message = Messages.Friendly(e);
+                try { var report = ops.Status(); post(() => { model.ApplyReport(report); model.Failure(message); }); }
+                catch (Exception) { post(() => model.Failure(message)); }
+            }
+        }
+        void UpgradeClientAndRelease(string source, bool acceptWarning, CancellationToken cancel, string release) {
+            try {
+                UpdateResult result;
+                using (ops.Lease()) result = ops.Apply(acceptWarning, cancel, release, null, source);
+                if (result.Outcome == UpdateOutcome.Swapped) Restart();
+                else if (result.Outcome == UpdateOutcome.NewerOffered)
+                    post(() => { model.CloseUpgrade(); model.UpdateApplied(result); model.Ready(); });
+                else post(() => model.Failure(result.Message));
+            }
+            catch (OperationCanceledException) { post(() => model.Failure("Client and SoloStone update cancelled.")); }
+            catch (Exception e) when (Messages.Expected(e)) { string message = Messages.Friendly(e); post(() => model.Failure(message)); }
+        }
+        public void DeleteClientBackup() {
+            try {
+                long freed;
+                using (ops.Lease()) { freed = ops.DeleteClientBackup(); }
+                var report = ops.Status();
+                post(() => { model.ApplyReport(report); model.ClientBackupDeleted(freed); });
             }
             catch (Exception e) when (Messages.Expected(e)) { string message = Messages.Friendly(e); post(() => model.Failure(message)); }
         }

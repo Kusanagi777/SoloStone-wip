@@ -80,6 +80,7 @@ internal static class RetailPlayReqF14F24Proof
     [GroupProof("retail-play-req-f14-f24")]
     internal static void Run()
     {
+        if (ForkRunScriptSkips.Skip("retail-play-req-f14-f24")) return;
         Failures.Clear();
         Case("T1 each card carries exactly its live 36393 requirements and no other gate (no shape, no target predicate)", Requirements);
         Case("F14a Prestidigitation and Mana Echoes are offered where they do nothing; the AI declines", Family14NoOps);

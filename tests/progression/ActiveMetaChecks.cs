@@ -31,6 +31,14 @@ internal static class ActiveMetaChecks
         int coreSet = (int)Cards.FromId("CORE_CS2_024").Set;
         Check(NativeUIProjection.DisplayableSetIds(new[] { 2, (int)Cards.FromId("BE_152").Set, coreSet, coreSet })
             .SequenceEqual(new[] { 2, coreSet }), "collection set filters retain Classic/Core and hide inactive BE");
+        // #517: an owned window admission (M.O.T.H.E.R. in BE) presents under EVENT and never exposes the BE set,
+        // so the unreleased expansion's cards stay out of the collection and crafting views.
+        var admitted = new[] { new LocalCardCount { Id = "BE_036", Count = 1 },
+            new LocalCardCount { Id = "BE_EVENT_100", Count = 2 }, new LocalCardCount { Id = "BE_152", Count = 1 } };
+        int motherSet = (int)Cards.FromId("BE_036").Set;
+        Check(NativeUIProjection.GrantPresentationSet(motherSet) == NativeUIProjection.NativeEventSet
+            && !NativeUIProjection.DisplayableSetIds(new[] { 2, motherSet, coreSet }, admitted).Contains(motherSet),
+            "owned window admissions present under EVENT and keep BE out of displayable sets (#517)");
         Check(LocalDecks.All.SelectMany(deck => deck.CardIds).Concat(LocalCoreProgression.Unlocks.Select(c => c.Id))
             .Concat(LocalDecks.CustomCards.Select(c => c.Id)).All(id => !OutsideWindow(id)), "player catalogs and NPCs exclude BE outside window admissions");
         Check(NativeUIProjection.ProjectedLoanerKeys(0).SequenceEqual(NativeUIProjection.PlayerLoanerKeys)
@@ -114,6 +122,20 @@ internal static class ClassicWildChecks
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, file)));
             foreach (var deck in doc.RootElement.GetProperty(key).EnumerateArray())
             {
+                bool isClassic = deck.TryGetProperty("format", out var format) && format.GetString() == LocalProfile.ClassicFormat;
+                if (isClassic)
+                {
+                    var nonClassic = Ids(deck).Where(id => !LocalDecks.ClassicLedger.Value.ContainsKey(id)).Distinct(StringComparer.Ordinal).ToArray();
+                    Check(nonClassic.Length == 0, file + " " + deck.GetProperty("id").GetString() + " holds non-Classic cards: " + string.Join(",", nonClassic));
+                    continue;
+                }
+                bool isWild = deck.TryGetProperty("format", out var wildFormat) && wildFormat.GetString() == LocalProfile.WildFormat;
+                if (isWild)
+                {
+                    var nonWild = Ids(deck).Where(id => !LocalDecks.IsLegalWildCard(id)).Distinct(StringComparer.Ordinal).ToArray();
+                    Check(nonWild.Length == 0, file + " " + deck.GetProperty("id").GetString() + " holds non-Wild cards: " + string.Join(",", nonWild));
+                    continue;
+                }
                 var wild = LocalCardCatalog.NonStandardIds(Ids(deck));
                 Check(wild.Count == 0, file + " " + deck.GetProperty("id").GetString() + " holds Wild cards: " + string.Join(",", wild));
             }
@@ -163,7 +185,10 @@ internal static class ClassicWildChecks
         try
         {
             using var profile = new LocalProfile(path);
-            Check(profile.Collection.Keys.All(LocalCardCatalog.IsStandardId), "a new profile owns no Wild card");
+            Check(profile.Collection.Keys.All(id => LocalCardCatalog.IsStandardId(id) ||
+                (id.StartsWith("VAN_", StringComparison.Ordinal) && Cards.FromId(id).Rarity == Rarity.FREE &&
+                 Cards.IsFormatLegal(Cards.FromId(id), FormatType.FT_CLASSIC))),
+                "a new profile grants only Standard and free Classic cards");
             var commons = LocalCoreProgression.Unlocks.Where(unlock => Cards.FromId(unlock.Id).Rarity == Rarity.COMMON).ToArray();
             Check(commons.Length > 150 && commons.All(unlock => profile.Collection.TryGetValue(unlock.Id, out int count) && count == unlock.Copies),
                 "a new profile owns every Core common, class and neutral");

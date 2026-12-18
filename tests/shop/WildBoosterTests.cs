@@ -55,7 +55,8 @@ static class WildBoosterTests
         var sets = SabberStoneCore.Model.RandomPools.WildFormat.Sets;
         var planned = FairPackRules.PlannedWildPackTypes.Select(name => (name, sets.Single(set => set.Name == name).SetId)).ToArray();
         var reserved = new HashSet<int>(new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes).Select(FairPackRules.NativeBoosterId));
-        check(reserved.Contains(1) && reserved.Count == FairPackRules.PackTypes.Count + 1, "reserved = Legacy (1) and every Standard type's booster");
+        // Upstream 0.7.0's pack types (Classic, WILD) may share a booster id with Legacy, so the count is not checked.
+        check(reserved.Contains(1) && FairPackRules.PackTypes.All(t => reserved.Contains(FairPackRules.NativeBoosterId(t))), "reserved = Legacy (1) and every Standard type's booster");
         var real = BoosterResolution.Resolve(planned.Select((set, i) => Row(90000 + i, set.Item2)), planned, reserved);
         check(real.Select(entry => entry.Set).SequenceEqual(FairPackRules.PlannedWildPackTypes) && real.All(entry => entry.Status == "found")
             && BoosterResolution.FoundMap(real).Count == planned.Length, "every planned Wild pack set resolves from a complete client");

@@ -6,17 +6,20 @@ using PegasusShared;
 
 internal static partial class NativeUIProbe
 {
-    // The picker's Ranked format (W0.6): FT_WILD while the picker is on Wild ranked (NativeUIProjection.WildPlayMode), else
-    // FT_STANDARD. Options.SetFormatType keeps it (NativeFormatLock). Each deck header carries its own saved format instead
+    // Current Play format (upstream: NativeFormatLock keeps it, Restore sets it from the save). The fork's Ranked format
+    // (NativeUIProjection.WildPlayMode) is kept in step by NativeFormatLock. Each deck header carries its own saved format
     // (DeckFormatType); the engine (always FT_WILD internally) and LocalDecks/LocalCardCatalog enforce the real pools.
-    internal static FormatType LocalDeckFormat => NativeUIProjection.WildPlayMode ? FormatType.FT_WILD : FormatType.FT_STANDARD;
+    internal static FormatType LocalDeckFormat { get; set; } = FormatType.FT_STANDARD;
 
-    // A saved deck's (or a match's) format as the client's FormatType: "Wild" is FT_WILD; null and "Standard" are FT_STANDARD.
+    // A saved deck's (or a match's) format as the client's FormatType: "Wild" is FT_WILD, "Classic" FT_CLASSIC; null and
+    // "Standard" are FT_STANDARD.
     internal static FormatType DeckFormatType(string format) =>
-        format == LocalProfile.WildDeckFormat ? FormatType.FT_WILD : FormatType.FT_STANDARD;
+        format == LocalProfile.WildDeckFormat ? FormatType.FT_WILD
+        : format == LocalProfile.ClassicFormat ? FormatType.FT_CLASSIC : FormatType.FT_STANDARD;
     // The client's deck format as the profile stores it (W0.6: saving a deck writes the client's CollectionDeck.FormatType).
     internal static string ProfileDeckFormat(FormatType format) =>
-        format == FormatType.FT_WILD ? LocalProfile.WildDeckFormat : LocalProfile.StandardFormat;
+        format == FormatType.FT_WILD ? LocalProfile.WildDeckFormat
+        : format == FormatType.FT_CLASSIC ? LocalProfile.ClassicFormat : LocalProfile.StandardFormat;
 
     // Live 2026-10-30: offline the client has no server-delivered King of the Underbelly subset (ALLOWED_SIDEBOARD_SUBSET
     // 19499 is empty), so DeckRule_SideboardSubset refused every contraband pick ("invalid cards in your sideboard",
@@ -84,23 +87,28 @@ internal static partial class NativeUIProbe
         var entries = DeckEntries(working);
         string[] ids = entries.Select(card => card.Id).ToArray();
         string hero = NativeBaseHero(working);
-        ValidateNativeDeckCards(ids);
+        if (working.FormatType != FormatType.FT_CLASSIC) ValidateNativeDeckCards(ids);
         if (!NativeDeckRunes.Compatible(hero, ids, working.GetRuneOrder()))
             throw new InvalidOperationException("Native runes do not cover the deck cards.");
         var persisted = profile.GetDraft(working.ID)
             ?? throw new InvalidOperationException("Unknown local deck: " + working.ID);
         if (hero != persisted.Hero) throw new InvalidOperationException("The deck hero class changed.");
         var boards = ReadSideboards(working);
+        string targetFormat = working.FormatType == FormatType.FT_CLASSIC ? LocalProfile.ClassicFormat
+            : working.FormatType == FormatType.FT_WILD ? LocalProfile.WildFormat : LocalProfile.StandardFormat;
+        if (working.FormatType == FormatType.FT_CLASSIC) LocalDecks.ClassicDraft(working.Name, hero, ids, boards, false);
+        // Merge: a Wild deck holds either side's Wild-legal cards (LedgerDeck takes upstream's WildDraft, else the fork's rule).
+        else if (working.FormatType == FormatType.FT_WILD) LocalProfile.LedgerDeck(working.Name, hero, ids, boards, false, LocalProfile.WildFormat);
         // The deck tray's card back and hero skin are per-deck cosmetics, saved with the cards. Cards untouched since
-        // the projected baseline (rename, card back, hero skin, pet) keep the saved cards and versions exactly: the
+        // the projected baseline (rename, card back, hero skin, pet, format convert) keep the saved cards and versions exactly: the
         // projection may show other versions (best owned copy, Normal ghost) and must never rewrite them. A saved version
         // that is no longer owned (disenchanted) is repaired instead: the full save writes what the projection shows.
         if (prior != null && profile.SavedVersionsOwned(working.ID) && SameDeckEntries(entries, DeckEntries(prior)) && SameSideboardEntries(boards, ReadSideboards(prior))
             && SameDeckIds(entries.Select(card => card.Id), persisted.Cards)
             && SideboardSignature(boards) == SideboardSignature(persisted.Sideboards))
-            profile.SaveDraftCosmetics(working.ID, working.Name, NativeDeckCosmetics(profile, working), ProfileDeckFormat(working.FormatType));
+            profile.SaveDraftCosmetics(working.ID, working.Name, NativeDeckCosmetics(profile, working), targetFormat);
         else NativeUIProjection.SaveNativeDraft(profile, working.ID, working.Name, hero, entries,
-            boards, persisted.SortOrder, NativeDeckCosmetics(profile, working), ProfileDeckFormat(working.FormatType));
+            boards, persisted.SortOrder, NativeDeckCosmetics(profile, working), targetFormat);
         return profile.GetDraft(working.ID);
     }
 
@@ -119,7 +127,7 @@ internal static partial class NativeUIProbe
         // Read the slots directly (what GetCardsWithPremiumStatus flattens) to skip a lossy card id -> dbid -> card id round trip.
         foreach (var slot in deck.GetSlots())
             foreach (var premium in new[] { TAG_PREMIUM.DIAMOND, TAG_PREMIUM.SIGNATURE, TAG_PREMIUM.GOLDEN, TAG_PREMIUM.NORMAL })
-                for (int copy = slot.GetCount(premium); copy > 0; copy--)
+                for (int copy = slot.SlotCount(premium); copy > 0; copy--)
                     entries.Add(new LocalDeckCard { Id = slot.CardID, Premium = (int)premium });
         return entries;
     }
@@ -132,7 +140,7 @@ internal static partial class NativeUIProbe
     internal static void ProjectSavedDraft(LocalCustomDeck saved, CollectionDeck working, CollectionDeck prior,
         NetCache.DeckHeader header, long rank)
     {
-        var expected = ExpectedHeader(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true),
+        var expected = ExpectedHeader(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format, stored: true),
             saved.Name, rank, saved.Cosmetics, saved.Format);
         working.SetRuneOrder(NativeDeckRunes.Order(saved.Hero, saved.Cards));
         working.SortOrder = rank;
@@ -155,7 +163,9 @@ internal static partial class NativeUIProbe
             ID = id, Name = name, Hero = cosmetics?.HeroSkin ?? deck.Hero, HeroPower = deck.Hero + "bp",
             HeroOverridden = cosmetics?.HeroSkin != null, RandomHeroUseFavorite = cosmetics?.RandomHeroUseFavorite ?? false,
             CosmeticCoin = cosmetics?.Coin is int coin && !string.IsNullOrEmpty(NativeMatch.NativeCoinCard(coin)) ? cosmetics.Coin : null, RandomCoinUseFavorite = cosmetics?.RandomCoinUseFavorite ?? true,
-            Type = DeckType.NORMAL_DECK, CardBack = random ?? cosmetics?.CardBack, FormatType = DeckFormatType(format), SortOrder = rank,
+            Type = DeckType.NORMAL_DECK, CardBack = random ?? cosmetics?.CardBack, SortOrder = rank,
+            // The saved deck's own format (W0.6) when given, else the deck's kind (upstream).
+            FormatType = format != null ? DeckFormatType(format) : deck.IsClassic ? FormatType.FT_CLASSIC : deck.IsWild ? FormatType.FT_WILD : FormatType.FT_STANDARD,
             SourceType = DeckSourceType.DECK_SOURCE_TYPE_NORMAL, Rune1 = runes[0], Rune2 = runes[1], Rune3 = runes[2],
             Pet = cosmetics?.PetFamily == null ? (int?)null : LocalShop.Default.PetNativeId(cosmetics.PetFamily),
             PetVariant = cosmetics?.PetForm == null ? (int?)null : NativeMatch.NativePetVariant(cosmetics.PetForm),
@@ -230,10 +240,10 @@ internal static partial class NativeUIProbe
         foreach (var group in slots.Where(row => changed.Contains(row.Slot.CardID)).GroupBy(row => row.Slot.CardID))
         {
             var available = Enum.GetValues(typeof(TAG_PREMIUM)).Cast<TAG_PREMIUM>().ToDictionary(premium => premium,
-                premium => manager.GetOwnedCount(group.Key, premium) + manager.GetTrialCardCount(group.Key, premium));
+                premium => manager.GetOwnedCount(group.Key, premium) + manager.TrialCopies(group.Key, premium));
             foreach (var row in group)
             {
-                var owned = available.ToDictionary(pair => pair.Key, pair => Math.Min(row.Slot.GetCount(pair.Key), Math.Max(pair.Value, 0)));
+                var owned = available.ToDictionary(pair => pair.Key, pair => Math.Min(row.Slot.SlotCount(pair.Key), Math.Max(pair.Value, 0)));
                 foreach (var pair in owned) available[pair.Key] -= pair.Value;
                 int ownedCount = owned.Values.Sum();
                 row.Slot.Owned = ownedCount > 0;
@@ -242,14 +252,14 @@ internal static partial class NativeUIProbe
                 CollectionDeckSlot missing = null;
                 foreach (var pair in owned)
                 {
-                    int count = row.Slot.GetCount(pair.Key) - pair.Value;
+                    int count = row.Slot.SlotCount(pair.Key) - pair.Value;
                     if (count > 0)
                     {
-                        if (missing == null) missing = row.Deck.InsertSlotWithCard(group.Key, pair.Key, false, count)
+                        if (missing == null) missing = row.Deck.InsertDeckSlot(group.Key, pair.Key, false, count)
                             ?? throw new InvalidOperationException("Cannot split crafting ownership slot: " + group.Key);
-                        else missing.SetCount(count, pair.Key);
+                        else missing.SetSlotCount(count, pair.Key);
                     }
-                    row.Slot.SetCount(pair.Value, pair.Key);
+                    row.Slot.SetSlotCount(pair.Value, pair.Key);
                 }
             }
         }
@@ -293,7 +303,7 @@ internal static partial class NativeUIProbe
     {
         var manager = CollectionManager.Get();
         RestoreDraftVersions(native, entries, (id, premium) => manager.GetOwnedCount(id, (TAG_PREMIUM)premium)
-            + manager.GetTrialCardCount(id, (TAG_PREMIUM)premium));
+            + manager.TrialCopies(id, (TAG_PREMIUM)premium));
     }
 
     internal static void RestoreDraftVersions(CollectionDeck native, System.Collections.Generic.IEnumerable<LocalDeckCard> entries,
@@ -325,9 +335,9 @@ internal static partial class NativeUIProbe
             if (capacity != 0) continue;
             // Raise before lowering so the slot never reads empty.
             for (int premium = 0; premium < 4; premium++)
-                if (assigned[premium] > 0) owned[0].SetCount(assigned[premium], (TAG_PREMIUM)premium);
+                if (assigned[premium] > 0) owned[0].SetSlotCount(assigned[premium], (TAG_PREMIUM)premium);
             for (int premium = 0; premium < 4; premium++)
-                if (assigned[premium] == 0 && owned[0].GetCount((TAG_PREMIUM)premium) != 0) owned[0].SetCount(0, (TAG_PREMIUM)premium);
+                if (assigned[premium] == 0 && owned[0].SlotCount((TAG_PREMIUM)premium) != 0) owned[0].SetSlotCount(0, (TAG_PREMIUM)premium);
         }
         AlignFabledCompanions(native);
     }
@@ -345,18 +355,18 @@ internal static partial class NativeUIProbe
         foreach (var primary in native.GetSlots().ToArray())
         {
             var bundle = LocalDecks.FabledBundle(primary.CardID);
-            var versions = Enumerable.Range(0, 4).Where(premium => primary.GetCount((TAG_PREMIUM)premium) > 0).ToArray();
+            var versions = Enumerable.Range(0, 4).Where(premium => primary.SlotCount((TAG_PREMIUM)premium) > 0).ToArray();
             if (bundle.Count == 0 || versions.Length != 1) continue;
             var version = (TAG_PREMIUM)versions[0];
             foreach (var companion in native.GetSlots().Where(slot => bundle.Contains(slot.CardID)))
             {
                 int count = companion.Count;
-                if (count == 0 || companion.GetCount(version) == count) continue;
+                if (count == 0 || companion.SlotCount(version) == count) continue;
                 // Raise before lowering so the slot never reads empty.
-                companion.SetCount(count, version);
+                companion.SetSlotCount(count, version);
                 for (int premium = 0; premium < 4; premium++)
-                    if ((TAG_PREMIUM)premium != version && companion.GetCount((TAG_PREMIUM)premium) != 0)
-                        companion.SetCount(0, (TAG_PREMIUM)premium);
+                    if ((TAG_PREMIUM)premium != version && companion.SlotCount((TAG_PREMIUM)premium) != 0)
+                        companion.SetSlotCount(0, (TAG_PREMIUM)premium);
             }
         }
     }
@@ -373,7 +383,9 @@ internal static partial class NativeUIProbe
     }
 
     private static bool SupportedNativeEnvelope(CollectionDeck deck) => deck != null
-        && deck.Type == DeckType.NORMAL_DECK && (deck.FormatType == FormatType.FT_STANDARD || deck.FormatType == FormatType.FT_WILD)
+        && deck.Type == DeckType.NORMAL_DECK
+        && (deck.FormatType == FormatType.FT_STANDARD || deck.FormatType == FormatType.FT_CLASSIC
+            || (deck.FormatType == FormatType.FT_WILD && (LocalDecks.WildEnabled || LocalLadder.ForkWildPath)))
         && deck.SourceType == DeckSourceType.DECK_SOURCE_TYPE_NORMAL
         && (!deck.HeroOverridden || LocalDecks.PlayerHeroes.Contains(NativeBaseHero(deck)))
         && deck.CreatedFromShareableDeck == null && SupportedSideboards(deck)
@@ -381,13 +393,14 @@ internal static partial class NativeUIProbe
         && deck.GetSlots().All(slot => slot != null);
 
     private static bool SameFixedPersonalEnvelope(CollectionDeck first, CollectionDeck second) =>
-        // Card back, hero skin and the random-hero toggle are per-deck cosmetics the player may change. Pet fields
-        // are validated separately as per-deck cosmetics.
+        // Card back, hero skin, format convert (Standard <-> Wild) and the random-hero toggle may change on a personal deck.
         first != null && second != null && first.ID == second.ID && first.Type == second.Type
         && NativeBaseHero(first) == NativeBaseHero(second)
         && first.NeedsName == second.NeedsName && first.SeasonId == second.SeasonId
-        // The format is no fixed field (W0.6): the client converts a deck between Standard and Wild, and the save writes it.
         && first.BrawlLibraryItemId == second.BrawlLibraryItemId
+        // The client converts a deck between Standard and Wild (W0.6 and upstream's Wild); Classic stays its own format.
+        && (first.FormatType == second.FormatType || ((LocalDecks.WildEnabled || LocalLadder.ForkWildPath)
+            && first.FormatType != FormatType.FT_CLASSIC && second.FormatType != FormatType.FT_CLASSIC))
         && first.SourceType == second.SourceType && first.UIHeroOverrideCardID == second.UIHeroOverrideCardID
         && first.UIHeroOverridePremium == second.UIHeroOverridePremium && first.Locked == second.Locked
         && (first.GetRuneOrder().SequenceEqual(second.GetRuneOrder())
@@ -414,7 +427,7 @@ internal static partial class NativeUIProbe
             {
                 // Native add sets Owned and splits blue ghosts exactly as it does in the main deck;
                 // a version that is no longer owned falls back to a Normal ghost there.
-                if (!sideboard.AddCard(card.Id, (TAG_PREMIUM)card.Premium, allowInvalid: true))
+                if (!sideboard.AddDeckCard(card.Id, (TAG_PREMIUM)card.Premium, allowInvalid: true))
                     throw new InvalidOperationException("Native sideboard rejected saved card: " + row.Source + "/" + card.Id);
             }
             sideboard.InitCardCount();

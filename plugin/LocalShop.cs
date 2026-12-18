@@ -9,7 +9,13 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
 using EngineCard = SabberStoneCore.Model.Card;
 
-public sealed class LocalPetProgress { public string Pet; public int Xp; }
+public sealed class LocalPetProgress
+{
+    public string Pet;
+    public int Xp;
+    public int RunXp;
+    public bool ShouldSerializeRunXp() => RunXp != 0;
+}
 public sealed class LocalPackCount { public string PackType; public int Count; }
 public sealed class LocalPackProgress { public string PackType; public FairPackCounters Counters = new FairPackCounters(); }
 public sealed class LocalHeroFavorite { public string Class; public string HeroCardId; }
@@ -35,7 +41,7 @@ public sealed class LocalLegendDeck {
     public List<LocalSideboard> Sideboards = new List<LocalSideboard>();
     public bool Legacy;
 }
-public enum LocalTierGrantKind { Pack, Token, DeckKit, CardBack, Trophy, LegendDeck, Recipe, Challengers }
+public enum LocalTierGrantKind { Pack, Token, DeckKit, CardBack, Trophy, LegendDeck, Recipe, Challengers, Gold }
 public sealed class LocalTierGrant { public LocalTierGrantKind Kind; public string Ref; public int Count; }
 public sealed class LocalTierReward {
     public string MilestoneId; public bool FirstTime; public string OpponentNpcId; public string OpponentName;
@@ -81,9 +87,11 @@ public sealed class LocalPurchaseReceipt {
 }
 public sealed class LocalShopProduct {
     public string Id; public string Kind; public int NativeId; public int Price; public int MinQuantity; public int MaxQuantity;
-    public string PackType; public string RecipeId; public int? CardBack; public int? Coin; public string HeroSkin; public string Class;
+    public string PackType; public string RecipeId; public string Format; public int? CardBack; public int? Coin; public string HeroSkin; public string Class;
     public string Description; public string NativeStatus; public string Curation; public bool verify;
     public string HubTheme; public int? Board; public string Pet;
+    internal bool IsClassicOffer => PackType == FairPackRules.Classic || Format == LocalProfile.ClassicFormat;
+    internal bool IsWildOffer => PackType == FairPackRules.Wild || Format == LocalProfile.WildFormat;
 }
 public sealed class LocalShopCatalog {
     public int Version; public List<LocalShopProduct> Products;
@@ -168,6 +176,9 @@ internal static class AchievementExclusiveCosmetics
         new AchievementExclusiveCosmetic("HERO_03i", "Chef Scabbs", "HERO_03"),
         new AchievementExclusiveCosmetic("HERO_02k", "Ten Storm Thrall", "HERO_02"),
         new AchievementExclusiveCosmetic("HERO_07e", "Felheart Gul'dan", "HERO_07"),
+        new AchievementExclusiveCosmetic("HERO_05k", "Tavish Stormpike", "HERO_05"),
+        new AchievementExclusiveCosmetic("HERO_02bu", "Al'Akir", "HERO_02"),
+        new AchievementExclusiveCosmetic("HERO_10cb", "Il'gynoth", "HERO_10"),
         new AchievementExclusiveCosmetic("HERO_01ap_Boulderfist_h", "Boulderfist the Ogre", "HERO_01")
     });
 
@@ -176,7 +187,7 @@ internal static class AchievementExclusiveCosmetics
         var rewardIds = LocalAchievementCatalog.All.Select(row => row.Reward)
             .Where(row => row.CardBackId > 0 || row.HeroSkinId != null)
             .Select(row => row.CardBackId > 0 ? "cardback-" + row.CardBackId : "heroskin-" + row.HeroSkinId);
-        if (All.Count != 17 || All.Count(row => row.Kind == "CardBack") != 6 || All.Count(row => row.Kind == "HeroSkin") != 11
+        if (All.Count != 20 || All.Count(row => row.Kind == "CardBack") != 6 || All.Count(row => row.Kind == "HeroSkin") != 14
             || All.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != All.Count
             || All.Any(row => string.IsNullOrWhiteSpace(row.Name) || row.Kind == "CardBack" && row.CardBackId <= 0
                 || row.Kind == "HeroSkin" && (!LocalCoreProgression.Heroes.Contains(row.Class) || string.IsNullOrWhiteSpace(row.HeroSkinId)))
@@ -255,8 +266,11 @@ public sealed class LocalShop
     internal static IReadOnlyList<string> SupportedCheatPetForms => Default.catalog.PetForms.Values
         .SelectMany(forms => forms).Distinct(StringComparer.Ordinal).OrderBy(form => form, StringComparer.Ordinal).ToArray();
     public int Version => catalog.Version;
-    // The catalogue's products with the Wild pack products after its last pack product (none while no Wild set is opened).
-    public IReadOnlyList<LocalShopProduct> Products => products.Select(LocalProfile.Clone).ToArray();
+    // The catalogue's products with the Wild pack products after its last pack product (none while no Wild set is opened);
+    // upstream's Classic and Wild offers show only while their format is known.
+    public IReadOnlyList<LocalShopProduct> Products => products
+        .Where(p => (!p.IsClassicOffer || FairPackRules.IsKnown(FairPackRules.Classic)) && (!p.IsWildOffer || FairPackRules.IsKnown(FairPackRules.Wild)))
+        .Select(LocalProfile.Clone).ToArray();
     private readonly List<LocalShopProduct> products;
     private readonly List<LocalShopProduct> wildPackProducts;
     // One product per opened Wild pack set (FairPackRules.WildPackTypes), in release order. catalog-v1.json does not list them.
@@ -273,7 +287,9 @@ public sealed class LocalShop
         cardId != null && (heroSkinClasses.TryGetValue(cardId, out string found)
             || catalog.ClientHeroSkins.TryGetValue(cardId, out found)) && found == heroClass;
     internal int RecipePrice(string id) => recipeProducts[id].Price;
-    public IReadOnlyList<DeckRecipe> Recipes => Library.Recipes.Select(LocalProfile.Clone).ToArray();
+    public IReadOnlyList<DeckRecipe> Recipes => Library.Recipes
+        .Where(r => (!r.IsClassic || FairPackRules.IsKnown(FairPackRules.Classic)) && (!r.IsWild || FairPackRules.IsKnown(FairPackRules.Wild)))
+        .Select(LocalProfile.Clone).ToArray();
     private LocalShop(LocalShopCatalog catalog, Func<RecipeLibrary> loadRecipes) {
         this.catalog = catalog;
         Validate();
@@ -304,6 +320,10 @@ public sealed class LocalShop
                 var loaded = loadRecipes() ?? throw new InvalidOperationException("Missing recipe library.");
                 if (loaded.Validate().Count != 0 || loaded.Recipes.Any(r => !ValidId(r.Id))
                     || catalog.Products.Where(p => p.Kind == "Recipe" || p.Kind == "Deck").Any(p => !loaded.HasRecipe(p.RecipeId) && !loaded.IsWithheld(p.RecipeId))
+                    || catalog.Products.Where(p => p.Kind == "Recipe" || p.Kind == "Deck").Any(p => {
+                        var recipe = loaded.FindRecipe(p.RecipeId) ?? loaded.Withheld.FirstOrDefault(r => r.Id == p.RecipeId);
+                        return recipe == null || p.Format != recipe.Format;
+                    })
                     || loaded.Recipes.Concat(loaded.Withheld).Any(r => catalog.Products.Count(p => p.RecipeId == r.Id && p.Kind == "Recipe") != 1
                         || catalog.Products.Count(p => p.RecipeId == r.Id && p.Kind == "Deck") != 1))
                     throw new InvalidOperationException("Invalid shop recipe targets.");
@@ -335,13 +355,15 @@ public sealed class LocalShop
                     NativeId = EmbeddedJson.Integer(row, "NativeId") ?? 0,
                     MinQuantity = EmbeddedJson.Integer(row, "MinQuantity") ?? 0,
                     MaxQuantity = EmbeddedJson.Integer(row, "MaxQuantity") ?? 0,
-                    PackType = EmbeddedJson.Text(row, "PackType"), RecipeId = EmbeddedJson.Text(row, "RecipeId"),
+                    PackType = EmbeddedJson.Text(row, "PackType"), RecipeId = EmbeddedJson.Text(row, "RecipeId"), Format = EmbeddedJson.Text(row, "Format"),
                     CardBack = EmbeddedJson.Integer(row, "CardBack", true), Coin = EmbeddedJson.Integer(row, "Coin", true), HeroSkin = EmbeddedJson.Text(row, "HeroSkin"),
                     Class = EmbeddedJson.Text(row, "Class"), Description = EmbeddedJson.Text(row, "Description"),
                     NativeStatus = EmbeddedJson.Text(row, "NativeStatus"), Curation = EmbeddedJson.Text(row, "Curation"), verify = EmbeddedJson.Boolean(row, "verify"),
                     HubTheme = EmbeddedJson.Text(row, "HubTheme"), Board = EmbeddedJson.Integer(row, "Board", true), Pet = EmbeddedJson.Text(row, "Pet")
                 };
             }).ToList() };
+        if (!FairPackRules.IsKnown(FairPackRules.Classic)) parsed.Products?.RemoveAll(p => p?.Id == "pack-classic");
+        if (!FairPackRules.IsKnown(FairPackRules.Wild)) parsed.Products?.RemoveAll(p => p?.Id == "pack-wild");
         if (root.TryGetValue("CosmeticsSource", out object source)) {
             var metadata = EmbeddedJson.Object(source);
             if (metadata.TryGetValue("ClientHeroSkins", out object skins)) {
@@ -490,13 +512,14 @@ public sealed class LocalShop
             + (long)Math.Max(0, match.PetLarge ?? 0) * rule.Large;
         if (rule.GameCap > 0) events = Math.Min(events, rule.GameCap);
         // Pacing multiplier hook (backlog #52): a percent, 100 today; whole XP, rounded down.
-        return (int)Math.Min(int.MaxValue, events * rule.Percent / 100);
+        return PetXpPolicy.ScaleXp(events, rule.Percent);
     }
     // XP after one settled match under the recorded rules. Never below the starting XP, so a lowered cap keeps progress.
     internal static int PetXpAfter(string rules, int before, LocalMatchRecord match) {
         var rule = ParsePetRules(rules);
-        return Math.Max(before, (int)Math.Min(rule.Cap, (long)before + PetRuleAward(rule, match)));
+        return PetXpAfter(before, PetRuleAward(rule, match), rule.Cap);
     }
+    internal static int PetXpAfter(int before, int gain, int cap) => Math.Max(before, (int)Math.Min(cap, (long)before + gain));
     internal struct ParsedPetRule { internal string Like, Treat; internal int Events; }
     internal static ParsedPetRule ParseRuleForValidation(string rules) {
         var rule = ParsePetRules(rules);
@@ -519,14 +542,18 @@ public sealed class LocalShop
     }
     public LocalShopProduct Product(string id) => LocalProfile.Clone(ProductRef(id));
     // Read-only internal lookups for quote computation: the catalogue's own objects, never handed out or mutated.
-    internal LocalShopProduct ProductRef(string id) => id != null && productsById.TryGetValue(id, out var product) ? product
+    internal LocalShopProduct ProductRef(string id) => id != null && productsById.TryGetValue(id, out var product)
+        && (!product.IsClassicOffer || FairPackRules.IsKnown(FairPackRules.Classic))
+        && (!product.IsWildOffer || FairPackRules.IsKnown(FairPackRules.Wild)) ? product
         : throw new InvalidOperationException("Unknown shop product.");
     // V10 receipts are immutable; retired placeholders remain readable, never purchasable.
     internal LocalShopProduct ReceiptProduct(string id)
     {
         if (AchievementExclusiveCosmetics.Find(id) != null)
             throw new InvalidOperationException("Achievement-exclusive cosmetics cannot have purchase receipts.");
-        var current = id != null && productsById.TryGetValue(id, out var product) ? product : null;
+        var current = id != null && productsById.TryGetValue(id, out var product)
+            && (product.PackType != FairPackRules.Classic || FairPackRules.IsKnown(FairPackRules.Classic))
+            && (product.PackType != FairPackRules.Wild || FairPackRules.IsKnown(FairPackRules.Wild)) ? product : null;
         if (current != null) return LocalProfile.Clone(current);
         // A Wild pack bought while its set was opened keeps its receipt valid after the set closed again.
         if (id != null && id.StartsWith(WildPackProductPrefix, StringComparison.Ordinal))
@@ -534,6 +561,8 @@ public sealed class LocalShop
             string type = FairPackRules.PlannedWildPackTypes.FirstOrDefault(t => WildPackProductId(t) == id);
             if (type != null) return WildPackProduct(type);
         }
+        if (id == "pack-classic") return new LocalShopProduct { Id = id, Kind = "Pack", PackType = FairPackRules.Classic, Price = 100, MinQuantity = 1, MaxQuantity = 50 };
+        if (id == "pack-wild") return new LocalShopProduct { Id = id, Kind = "Pack", PackType = FairPackRules.Wild, Price = 100, MinQuantity = 1, MaxQuantity = 50 };
         if (id == "hero-mage") return Product("heroskin-HERO_08a");
         if (id == "hero-warrior") return Product("heroskin-HERO_01a");
         // Skins that became earn-only keep their historic purchase receipts valid whatever the catalogue lists.
@@ -569,10 +598,12 @@ public sealed class LocalShop
     internal DeckRecipe RecipeRef(string id) => Library.FindRecipe(id) ?? throw new InvalidOperationException("Unknown shop recipe.");
     internal const string GrantOnlyDeckMessage = "This deck needs event cards you don't own. They come from the welcome gift and can't be bought.";
     // The welcome gift's cards and the Wild set gifts' cards, as LocalCrafting's grant-only list (review W0+W1 minor 8).
-    private static readonly HashSet<string> grantOnlyIds = new HashSet<string>(
-        LocalWelcomeGift.HistoricalCardIds.Concat(LocalWildGifts.CardIds), StringComparer.Ordinal);
+    // On upstream's Wild path (LocalDecks.ForkWildPath off) the fork's Wild set gifts are never granted, so their cards
+    // stay buyable there; otherwise upstream's Wild deck kits could never be bought.
+    private static readonly HashSet<string> welcomeOnlyIds = new HashSet<string>(LocalWelcomeGift.HistoricalCardIds, StringComparer.Ordinal);
+    private static readonly HashSet<string> wildGiftIds = new HashSet<string>(LocalWildGifts.CardIds, StringComparer.Ordinal);
     internal const string WildGiftDeckMessage = "This deck needs Wild gift cards you don't own. They come with their Wild set and can't be bought.";
-    internal static bool GrantOnly(string id) => grantOnlyIds.Contains(id);
+    internal static bool GrantOnly(string id) => welcomeOnlyIds.Contains(id) || LocalDecks.ForkWildPath && wildGiftIds.Contains(id);
     private static string GrantOnlyMessage(string id) => LocalWildGifts.CardIds.Contains(id) ? WildGiftDeckMessage : GrantOnlyDeckMessage;
     internal static string DeckPurchaseBlocker(RecipeMissingCopies missing) =>
         missing.Cards.Where(card => card.Missing > 0 && GrantOnly(card.Id)).Select(card => GrantOnlyMessage(card.Id))
@@ -665,6 +696,7 @@ public sealed class LocalShop
                 || string.IsNullOrWhiteSpace(p.Description)
                 || (p.Kind == "Pack" ? !FairPackRules.PackTypes.Contains(p.PackType) : p.PackType != null)
                 || ((p.Kind == "Recipe" || p.Kind == "Deck") ? !ValidId(p.RecipeId) : p.RecipeId != null)
+                || (p.Format != null && !((p.Kind == "Recipe" || p.Kind == "Deck") && (p.Format == LocalProfile.ClassicFormat || p.Format == LocalProfile.WildFormat)))
                 || (p.Kind == "CardBack" ? !p.CardBack.HasValue || p.CardBack.Value <= 0 || LadderExclusiveCardBacks.Values.Contains(p.CardBack.Value) : p.CardBack.HasValue)
                 || (p.Kind == "Coin" ? !p.Coin.HasValue || p.Coin.Value <= 1 || p.Coin.Value >= 10000000
                     || p.Id != "coin-" + p.Coin.Value || !catalog.ClientCoins.Contains(p.Coin.Value) : p.Coin.HasValue)
@@ -674,7 +706,7 @@ public sealed class LocalShop
         }
         if (catalog.Products.Where(p => p.Kind == "Recipe" || p.Kind == "Deck")
                 .GroupBy(p => p.NativeId).Any(g => g.Count() != 2 || g.Select(p => p.Kind).Distinct().Count() != 2
-                    || g.Select(p => p.RecipeId).Distinct().Count() != 1)
+                    || g.Select(p => p.RecipeId).Distinct().Count() != 1 || g.Select(p => p.Format).Distinct().Count() != 1)
             || catalog.Products.Count(p => p.Kind == "Pack") != FairPackRules.PackTypes.Count
             || catalog.Products.Where(p => p.Kind == "Pack").Select(p => p.PackType).Distinct().Count() != FairPackRules.PackTypes.Count
             || catalog.Products.Where(p => p.Kind == "CardBack").GroupBy(p => p.CardBack).Any(g => g.Count() > 1)
@@ -718,7 +750,9 @@ public sealed partial class LocalProfile
     public IReadOnlyList<string> OwnedPets => data.OwnedPets.Concat(profileOptions.AllCosmetics
         ? LocalShop.SupportedCheatPets : Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
     public string SelectedPet => data.SelectedPet;
-    public IReadOnlyList<LocalPetProgress> PetProgress => data.PetProgress.Select(row => new LocalPetProgress { Pet = row.Pet, Xp = row.Xp }).ToArray();
+    public IReadOnlyList<LocalPetProgress> PetProgress => CopyPetProgress(data).ToArray();
+    private static IEnumerable<LocalPetProgress> CopyPetProgress(LocalProfileData profile) =>
+        profile.PetProgress.Select(row => new LocalPetProgress { Pet = row.Pet, Xp = row.Xp, RunXp = row.RunXp });
     public bool OwnsPet(string pet) {
         if (pet == null) return true;
         string family = LocalShop.Default.KnownPet(pet) ? pet : LocalShop.Default.PetFamily(pet);
@@ -965,7 +999,8 @@ public sealed partial class LocalProfile
             EnsureAllocatorAvailable(next.NextCustomDeckId);
             long deckId = next.NextCustomDeckId++;
             saved = new LocalCustomDeck { Id = deckId, SortOrder = deckId, Name = recipe.Name,
-                Hero = build.Deck.Hero, SourceRecipeId = recipe.Id, Cards = build.CardIds.ToList(), Sideboards = boards };
+                Hero = build.Deck.Hero, Format = recipe.IsClassic ? LocalProfile.ClassicFormat : recipe.IsWild ? LocalProfile.WildFormat : null,
+                SourceRecipeId = recipe.Id, Cards = build.CardIds.ToList(), Sideboards = boards };
             next.CustomDecks.Add(saved);
         }
         LocalCrafting.AssignOwnedPremiums(saved, DeckOwnedCount(next, allCosmetics), fresh);
@@ -977,12 +1012,14 @@ public sealed partial class LocalProfile
         MatchingRecipeDeck(profile, recipe.Id, recipe.Hero,
             recipe.Cards.SelectMany(card => Enumerable.Repeat(card.Id, card.Count)),
             recipe.Sideboards.Select(board => new LocalSideboard { Source = board.Owner,
-                Cards = board.Cards.SelectMany(card => Enumerable.Repeat(card.Id, card.Count)).ToList() }));
+                Cards = board.Cards.SelectMany(card => Enumerable.Repeat(card.Id, card.Count)).ToList() }),
+            recipe.IsClassic ? LocalProfile.ClassicFormat : recipe.IsWild ? LocalProfile.WildFormat : null);
     internal static LocalCustomDeck MatchingRecipeDeck(LocalProfileData profile, string recipeId, string hero,
-        IEnumerable<string> cards, IEnumerable<LocalSideboard> boards)
+        IEnumerable<string> cards, IEnumerable<LocalSideboard> boards, string format = null)
     {
         string main = DeckCardSignature(cards), sideboards = DeckBoardSignature(boards);
         return profile.CustomDecks.Where(deck => deck.SourceRecipeId == recipeId && deck.Hero == hero
+            && (deck.Format ?? StandardFormat) == (format ?? StandardFormat)
             && DeckCardSignature(deck.Cards) == main && DeckBoardSignature(deck.Sideboards) == sideboards)
             .OrderBy(deck => deck.SortOrder).ThenBy(deck => deck.Id).FirstOrDefault();
     }
@@ -1059,14 +1096,16 @@ public sealed partial class LocalProfile
     }
     private static LocalPackCount Copy(LocalPackCount p) => new LocalPackCount { PackType = p.PackType, Count = p.Count };
     private static LocalPackProgress Copy(LocalPackProgress p) => new LocalPackProgress { PackType = p.PackType, Counters = p.Counters.Copy() };
-    private static int Playset(string id) => LocalEconomy.PlayableCap(Cards.FromId(id) ?? throw new InvalidOperationException("Unknown ledger card."));
+    private static int Playset(string id) => LocalEconomy.PlayableCap(LocalDecks.StoredCard(id) ?? throw new InvalidOperationException("Unknown ledger card."));
     // Historical receipts and counts are bounded by the largest playset, not by a card's current rarity.
     private const int MaximumPlayset = LocalEconomy.MaximumPlayset;
     private static readonly Lazy<Dictionary<string, string>> cardPackTypes = new Lazy<Dictionary<string, string>>(() =>
-        FairPackRules.PackTypes.Where(type => type != FairPackRules.Standard)
+        FairPackRules.StoredPackTypes.Where(type => type != FairPackRules.Standard && (type != FairPackRules.Wild || FairPackRules.CurrentWildPoolVersion > 0))
             .SelectMany(type => FairPackRules.Eligible(type, FairPackRules.RuleVersion).Select(card => new { card.Id, Type = type }))
             .ToDictionary(card => card.Id, card => card.Type, StringComparer.Ordinal));
     // Per pack type, built on first use: a Wild type's pool is built only for a save that holds its packs or receipts.
+    // Upstream's "WILD" type reads its current pool version here; receipts of older Wild pool versions are checked against
+    // their own pool (ValidateFairReceipt).
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<string>> packCardIds =
         new System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<string>>(StringComparer.Ordinal);
     private static HashSet<string> PackCardIds(string type) => packCardIds.GetOrAdd(type, key =>
@@ -1080,9 +1119,17 @@ public sealed partial class LocalProfile
     }
     // stored: a deck already saved, read for display, projection or a load check. It may hold retained cards of a re-closed
     // Wild set (C3) and copies above today's limit, as the load validators allow; saving and starting a deck pass false.
+    // format: the deck's format (Classic and Wild take their own rules; null = Standard).
     internal static LocalDeck LedgerDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, bool complete,
-        bool stored = false) {
+        string format = null, bool stored = false) {
         var cards = ids?.ToArray() ?? throw new ArgumentNullException(nameof(ids));
+        if (format == ClassicFormat) return LocalDecks.ClassicDraft(name, hero, cards, sideboards, complete, stored);
+        // Merge: upstream's Wild decks hold its admitted Wild cards (LocalDecks.IsLegalWildCard); the fork's Wild decks
+        // (W0.6) hold the fork's Wild-legal cards and take the expanded ledger path below. A stored Wild deck always reads.
+        if (format == WildFormat && (stored || cards.Concat((sideboards ?? Enumerable.Empty<LocalSideboard>())
+                .SelectMany(board => (IEnumerable<string>)board?.Cards ?? Array.Empty<string>())).All(LocalDecks.IsLegalWildCard)))
+            return LocalDecks.WildDraft(name, hero, cards, sideboards, complete, stored);
+        if (cards.Any(LocalDecks.StoredClassicCard)) throw new InvalidOperationException("Classic cards require a Classic deck.");
         if (!NeedsExpandedDeckCatalog(cards)) return (complete ? LocalDecks.Custom(name, hero, cards) : LocalDecks.Draft(name, hero, cards)).WithSideboards(sideboards, complete);
         LocalShop.ValidateDeck(name, hero, cards, sideboards, complete, stored, standardOnly: false);
         return new LocalDeck(name, hero, cards).WithSideboards(sideboards, complete);
@@ -1090,15 +1137,17 @@ public sealed partial class LocalProfile
     // The one card universe of a complete personal deck: deck completeness, the start checks and the match itself
     // all use it, so a deck the builder accepts can start (LocalDecks.Custom alone misses pack cards such as CATA_485).
     internal const string ClosedWildSetDeckMessage = "This deck holds cards of a Wild set that is closed now. It can't be played until the set opens again.";
-    internal static LocalDeck PlayableDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards) {
+    internal static LocalDeck PlayableDeck(string name, string hero, IEnumerable<string> ids, IEnumerable<LocalSideboard> sideboards, string format = null) {
         // The expanded ledger path accepts every stored hero; a match needs an implemented one, as Custom requires.
         if (!LocalDecks.PlayerHeroes.Contains(hero)) throw new InvalidOperationException("Unsupported local hero.");
         if (ids != null && ids.Any(id => !KnownLedgerCard(id) && RetainedWildCard(id)))
             throw new InvalidOperationException(ClosedWildSetDeckMessage);
-        return LedgerDeck(name, hero, ids, sideboards, true);
+        return LedgerDeck(name, hero, ids, sideboards, true, format);
     }
     private static readonly Lazy<EngineCard[]> ledgerCards = new Lazy<EngineCard[]>(() => LocalCardCatalog.Current
-        .Concat(LocalShop.StandardCollectionCards)
+        .Concat(LocalShop.StandardCollectionCards).Concat(LocalDecks.ClassicLedger.Value.Values)
+        // Merge: upstream's admitted Wild catalog joins the ledger only on upstream's Wild path (LocalDecks.ForkWildPath false).
+        .Concat(LocalDecks.ForkWildPath ? Enumerable.Empty<EngineCard>() : LocalDecks.WildCards.Value)
         .Concat(LocalShop.WildCollectionCards)
 #if ENGINE_SOURCE
         // Fabled companions are deck cards outside the collectible pack pool.
@@ -1114,7 +1163,8 @@ public sealed partial class LocalProfile
     private static Dictionary<string, EngineCard> LedgerCardIndex => ledgerCardIndex.Value;
     // A collectible CORE_ id stays known even when it is not Standard (#87): an older save may hold one (the old creation
     // cheat put hidden and Legacy Core copies in CoreGrants, and a Legend deck snapshot can name it), and must keep loading.
-    internal static bool KnownLedgerCard(string id) => id != null && (LedgerCardIndex.ContainsKey(id) || LocalCoreProgression.IsAvailable(id)
+    internal static bool KnownLedgerCard(string id) => !LocalDecks.HiddenClassicCard(id) && KnownStoredCard(id);
+    private static bool KnownStoredCard(string id) => id != null && (LedgerCardIndex.ContainsKey(id) || LocalCoreProgression.IsAvailable(id)
         || id.StartsWith("CORE_", StringComparison.OrdinalIgnoreCase) && IsCollectibleCard(id));
     // C3: a planned Wild set can close again after a failed live check. The cards of a planned set (and its pack includes)
     // that are not ledger cards now stay known to a saved profile: owned rows, receipts and decks that hold them still load,
@@ -1141,7 +1191,7 @@ public sealed partial class LocalProfile
     }
     // Premium receipts must keep loading after a meta change: any collectible definition is a valid sold card.
     private static bool IsCollectibleCard(string id) {
-        try { return Cards.FromId(id)?.Collectible == true; } catch (KeyNotFoundException) { return false; }
+        try { return LocalDecks.StoredCard(id)?.Collectible == true; } catch (KeyNotFoundException) { return false; }
     }
     private static int AcquiredCount(LocalProfileData profile, string id) => profile.Collection.SingleOrDefault(c => c.Id == id)?.Acquired ?? 0;
     private static LocalCardCount GetCollectionCard(LocalProfileData profile, string id, int premium = 0) {
@@ -1161,8 +1211,8 @@ public sealed partial class LocalProfile
     private static FairPackCounters CountersAfter(FairPackCounters before, IEnumerable<string> ids) {
         var after = before.Copy();
         after.PacksOpened = checked(after.PacksOpened + 1);
-        bool legendary = ids.Any(id => Cards.FromId(id).Rarity == Rarity.LEGENDARY);
-        bool epic = ids.Any(id => Cards.FromId(id).Rarity == Rarity.EPIC);
+        bool legendary = ids.Any(id => LocalDecks.StoredCard(id).Rarity == Rarity.LEGENDARY);
+        bool epic = ids.Any(id => LocalDecks.StoredCard(id).Rarity == Rarity.EPIC);
         after.PacksSinceLegendary = legendary ? 0 : checked(after.PacksSinceLegendary + 1);
         after.PacksSinceEpic = epic ? 0 : checked(after.PacksSinceEpic + 1);
         after.FirstLegendaryReceived |= legendary;
@@ -1179,10 +1229,15 @@ public sealed partial class LocalProfile
         && a.PacksOpened == b.PacksOpened && a.PacksSinceLegendary == b.PacksSinceLegendary
         && a.PacksSinceEpic == b.PacksSinceEpic && a.FirstLegendaryReceived == b.FirstLegendaryReceived;
     private static void ValidateFairReceipt(LocalPackResult pack) {
-        if (!(FairPackRules.PackTypes.Contains(pack.PackType) || FairPackRules.IsWildType(pack.PackType)) || (pack.PackRuleVersion < 1 || pack.PackRuleVersion > FairPackRules.RuleVersion) || pack.PoolVersion != 0
+        bool wild = pack.PackType == FairPackRules.Wild;
+        if (!(FairPackRules.StoredPackTypes.Contains(pack.PackType) || FairPackRules.IsWildType(pack.PackType))
+            || (pack.PackRuleVersion < 1 || pack.PackRuleVersion > FairPackRules.RuleVersion)
+            || (wild ? (pack.PoolVersion < 1 || !FairPackRules.HasWildPoolVersion(pack.PoolVersion)) : pack.PoolVersion != 0)
             || pack.Cards == null || pack.Cards.Count != 5) throw new InvalidOperationException("Invalid fair pack receipt.");
         ValidateCounters(pack.CountersBefore);
-        var eligible = PackCardIds(pack.PackType);
+        var eligible = wild
+            ? new HashSet<string>(FairPackRules.Eligible(FairPackRules.Wild, pack.PackRuleVersion, pack.PoolVersion).Select(c => c.Id), StringComparer.Ordinal)
+            : PackCardIds(pack.PackType);
         if (pack.Cards.Any(c => c == null || !eligible.Contains(c.Id) || c.DuplicateGold != 0 || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset
                 || (c.Premium != 0 && (pack.PackRuleVersion == 1 || c.Premium != 1 && c.Premium != 3))
                 || (c.Premium == 3 && (Cards.FromId(c.Id).Rarity != Rarity.LEGENDARY || !LocalCardPremium.HasPackSignature(c.Id))))
@@ -1191,12 +1246,14 @@ public sealed partial class LocalProfile
             throw new InvalidOperationException("Invalid fair pack card.");
     }
     private static void ValidateV10(LocalProfileData p, bool allCosmetics = false, bool allDecks = false) {
-        if (p.LegacyUnopenedPacks != 0 || p.UnopenedPacks == null || p.UnopenedPacks.Any(row => row == null || !FairPackRules.IsKnown(row.PackType)
+        if (p.LegacyUnopenedPacks != 0 || p.UnopenedPacks == null || p.UnopenedPacks.Any(row => row == null || !FairPackRules.KnownStoredType(row.PackType)
                 || row.Count < 0 || row.Count > 1000000) || p.UnopenedPacks.Sum(row => (long)row.Count) > 1000000
             || p.UnopenedPacks.Select(row => row.PackType).Distinct().Count() != p.UnopenedPacks.Count
-            || p.PackCounters == null || p.PackCounters.Any(row => row == null || !FairPackRules.IsKnown(row.PackType))
-            // Exactly [Legacy] + PackTypes, plus at most one row per planned Wild type (added with its first packs).
-            || p.PackCounters.Count(row => !FairPackRules.IsWildType(row.PackType)) != FairPackRules.PackTypes.Count + 1
+            || p.PackCounters == null || p.PackCounters.Any(row => row == null || !FairPackRules.KnownStoredType(row.PackType))
+            // Exactly [Legacy] + the Standard PackTypes; upstream's Classic and WILD rows and the fork's per-set Wild rows
+            // (added with their first packs) are optional.
+            || p.PackCounters.Count(row => row.PackType != FairPackRules.Classic && row.PackType != FairPackRules.Wild && !FairPackRules.IsWildType(row.PackType))
+                != FairPackRules.PackTypes.Count(type => type != FairPackRules.Classic && type != FairPackRules.Wild) + 1
             || p.PackCounters.Select(row => row.PackType).Distinct().Count() != p.PackCounters.Count
             || p.UnopenedPacks.Any(row => FairPackRules.IsWildType(row.PackType) && !p.PackCounters.Any(c => c.PackType == row.PackType)))
             throw new InvalidOperationException("Invalid typed pack ledger.");
@@ -1216,12 +1273,20 @@ public sealed partial class LocalProfile
             // acquired before a legendary correction is not an extra).
             if (entry.Count - (entry.Premium == 0 ? 0 : ProgressionGrantedCount(p, entry.Id, entry.Premium))
                 <= Math.Max(Playset(entry.Id), entry.Acquired)) continue;
-            var card = Cards.FromId(entry.Id);
+            var card = LocalDecks.StoredCard(entry.Id);
             // Legacy/Core cards never gained extras before V10 and cannot gain them now.
             string type = CardPackType(p, card.Id);
             // Premium copies of cards outside packs (Core, event grants) were never extras-checked; only packs roll premium.
             if (type == null && entry.Premium != 0) continue;
             if (type == null) throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");
+            if (type == FairPackRules.Wild) {
+                bool completedAnyHistoricalWave = FairPackRules.HistoricalWildPools(card.Id).Any(wavePool =>
+                    wavePool.Where(c => c.Rarity == card.Rarity)
+                        .All(c => acquired.TryGetValue(c.Id, out int count) && count >= LocalEconomy.PlayableCap(c)));
+                if (!completedAnyHistoricalWave)
+                    throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");
+                continue;
+            }
             if (!incompleteRarities.TryGetValue(type, out var missing)) {
                 missing = new HashSet<Rarity>(FairPackRules.Eligible(type, FairPackRules.RuleVersion)
                     // Extras (beyond two copies) keep today's full-playset rule: the ledger check needs it, and only a
@@ -1233,7 +1298,7 @@ public sealed partial class LocalProfile
                 throw new InvalidOperationException("Extras require complete acquisition of the set and rarity.");
         }
         if (p.LastPack != null) {
-            if (p.PackSequence < 1 || !FairPackRules.IsKnown(p.LastPack.PackType)) throw new InvalidOperationException("Unknown receipt pack type.");
+            if (p.PackSequence < 1 || !FairPackRules.KnownStoredType(p.LastPack.PackType)) throw new InvalidOperationException("Unknown receipt pack type.");
             ValidateCounters(p.LastPack.CountersBefore);
             if (p.LastPack.PackType == FairPackRules.Legacy && (p.LastPack.PackRuleVersion != 0
                 || p.LastPack.Cards.Any(c => c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset)))
@@ -1251,7 +1316,7 @@ public sealed partial class LocalProfile
         }
         foreach (var match in p.Matches.Concat(p.Pending == null ? Enumerable.Empty<LocalMatchRecord>() : new[] { p.Pending })) {
             if (match.DustReward < 0 || match.Packs == null || match.Packs.Count != (match.PackReward ? 1 : 0)
-                || match.Packs.Any(pack => pack == null || !FairPackRules.IsKnown(pack.PackType) || pack.Count != 1))
+                || match.Packs.Any(pack => pack == null || !FairPackRules.KnownStoredType(pack.PackType) || pack.Count != 1))
                 throw new InvalidOperationException("Invalid typed match reward.");
         }
         if (p.DustBalance < 0 || p.CraftSequence < 0 || (p.CraftSequence == 0) != (p.LastCraft == null))
@@ -1265,7 +1330,7 @@ public sealed partial class LocalProfile
                 throw new InvalidOperationException("Invalid craft token receipt.");
             if (craft.Sequence != p.CraftSequence || !Enum.IsDefined(typeof(LocalCraftOp), craft.Op)
                 || craft.Cards == null || craft.Cards.Count == 0 || craft.Cards.Any(c => c == null || c.CountDelta == 0
-                    || c.CardId == null || !(KnownSavedCard(c.CardId) || (c.Premium != 0 && (p.PremiumCollection.Any(row => row.Id == c.CardId) || IsCollectibleCard(c.CardId)))) || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset
+                    || c.CardId == null || !(KnownStoredCard(c.CardId) || RetainedWildCard(c.CardId) || (c.Premium != 0 && (p.PremiumCollection.Any(row => row.Id == c.CardId) || IsCollectibleCard(c.CardId)))) || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset
                     || c.Premium < 0 || c.Premium > 3 || (c.Premium != 0 && craft.Op != LocalCraftOp.Disenchant && craft.Op != LocalCraftOp.Upgrade))
                 || craft.Cards.Select(c => (c.CardId, c.Premium)).Distinct().Count() != craft.Cards.Count
                 || (craft.Op == LocalCraftOp.Craft && (craft.DustDelta >= 0 || craft.Cards.Any(c => c.CountDelta < 0)))
@@ -1354,8 +1419,9 @@ public sealed partial class LocalProfile
                     throw new InvalidOperationException("Invalid class XP receipt.");
                 continue;
             }
-            // The legacy star fold is the Standard ladder's: a Wild match (W0.7) never moves it.
-            int after = !ArenaRules.IsRanked(m.Mode) || m.Format != null ? stars : NextStars(stars, m.Result);
+            // The legacy star fold is the Standard ladder's: a Classic or Wild match (either side's Wild: a Wild mode, or the
+            // fork's W0.7 Format "Wild") never moves it.
+            int after = m.Mode != null || m.Format != null ? stars : NextStars(stars, m.Result);
             if (m.Ladder == null) {
                 if (m.ClassXpBefore.HasValue || m.ClassXpAfter.HasValue || m.UnlockedCardIds != null || m.ProgressionRuleVersion != 0 || m.TierRewards != null || m.DustReward != 0)
                     throw new InvalidOperationException("Partial historical match receipt.");
@@ -1468,7 +1534,7 @@ public sealed partial class LocalProfile
                     foreach (var c in g.Cards) {
                         // Core rows were locked when bought: Core grants are monotonic, so the grant still covers them.
                         bool core = LocalCardCatalog.IsCore(c.CardId);
-                        if (!(KnownLedgerCard(c.CardId) || IsCollectibleCard(c.CardId))
+                        if (!(KnownStoredCard(c.CardId) || IsCollectibleCard(c.CardId))
                             || c.CountBefore < 0 || c.CountBefore >= c.CountAfter
                             || c.CountAfter > MaximumPlayset || c.AcquiredBefore < c.CountBefore || c.AcquiredBefore > MaximumPlayset
                             || (core ? !LocalCoreProgression.IsAvailable(c.CardId) || c.AcquiredBefore != c.CountBefore
@@ -1493,12 +1559,13 @@ public sealed partial class LocalProfile
             || adventureGrants.GroupBy(g => g.Adventure + "\n" + g.Reward).Any(g => g.Count() > 1))
             throw new InvalidOperationException("Invalid adventure grant.");
         backs.UnionWith(adventureGrants.Select(g => g.CardBackId));
+        backs.UnionWith((p.Runs ?? new List<LocalRunSlot>()).SelectMany(slot => slot.CardBacks ?? new List<int>()));
         skins.UnionWith(p.Achievements.Grants.Where(row => row.HeroSkinId != null).Select(row => row.HeroSkinId));
         if (!recipes.SetEquals(p.OwnedRecipes) || !backs.SetEquals(p.OwnedCardBacks) || !coins.SetEquals(p.OwnedCoins) || !skins.SetEquals(p.OwnedHeroSkins)
             || !themes.SetEquals(p.OwnedHubThemes) || !boards.SetEquals(p.OwnedBoards) || !pets.SetEquals(p.OwnedPets))
             throw new InvalidOperationException("Ownership differs from purchase receipts.");
     }
-    // Pet XP comes only from committed match receipts, never native animations or favourite callbacks.
+    // Apply the match's pet XP from its committed rule and counters.
     private static void ApplyPetReceipt(LocalProfileData next, LocalMatchRecord match) {
         if (!match.PetXpBefore.HasValue) { match.PetSmall = match.PetMedium = match.PetLarge = null; return; }
         string family = LocalShop.Default.PetFamily(match.Pet);
@@ -1543,11 +1610,13 @@ public sealed partial class LocalProfile
     }
     private static void ValidatePetProgress(LocalProfileData p) {
         // XP above today's cap is legal history after a cap cut; levels clamp in PetLevel/PetLevelXp.
-        if (p.PetProgress == null || p.PetProgress.Any(row => row == null || !LocalShop.Default.KnownPet(row.Pet) || row.Xp < 0)
+        if (p.PetProgress == null || p.PetProgress.Any(row => row == null || !LocalShop.Default.KnownPet(row.Pet) || row.Xp < 0
+                || row.RunXp < 0 || row.RunXp > row.Xp)
             || p.PetProgress.Select(row => row.Pet).Distinct(StringComparer.Ordinal).Count() != p.PetProgress.Count
             || !new HashSet<string>(p.OwnedPets, StringComparer.Ordinal).SetEquals(p.PetProgress.Select(row => row.Pet)))
             throw new InvalidOperationException("Invalid pet progress ledger.");
         var earned = p.PetProgress.ToDictionary(row => row.Pet, row => 0, StringComparer.Ordinal);
+        var remainingRunXp = p.PetProgress.ToDictionary(row => row.Pet, row => row.RunXp, StringComparer.Ordinal);
         foreach (var match in p.Matches.Concat(p.Pending == null ? Enumerable.Empty<LocalMatchRecord>() : new[] { p.Pending })) {
             bool pending = ReferenceEquals(match, p.Pending);
             string family = LocalShop.Default.PetFamily(match.Pet);
@@ -1561,9 +1630,14 @@ public sealed partial class LocalProfile
                     || match.PetPacingPercent < PetPacingKnob.Min || match.PetPacingPercent > PetPacingKnob.Max))
                 throw new InvalidOperationException("Invalid match pet snapshot.");
             if (!match.PetXpBefore.HasValue) continue;
-            if (family == null || !earned.TryGetValue(family, out int before) || before != match.PetXpBefore.Value
+            if (family == null || !earned.TryGetValue(family, out int lastXp) || match.PetXpBefore.Value < lastXp
+                || match.PetXpBefore.Value - lastXp > remainingRunXp[family]
                 || pending && match.PetXpAfter.HasValue)
                 throw new InvalidOperationException("Invalid match pet XP before.");
+            // A gap between receipts must be covered by boss XP already credited to this family.
+            int before = match.PetXpBefore.Value;
+            remainingRunXp[family] -= before - lastXp;
+            earned[family] = before;
             if (pending) continue;
             // Event rules require the recorded counters (V15); flat rules record none. Counts are bounded by the event limit frozen in the rule string.
             bool counters = match.PetRules != null && LocalShop.PetRulesUseCounters(match.PetRules);
@@ -1575,7 +1649,8 @@ public sealed partial class LocalProfile
             if (match.PetXpAfter != after) throw new InvalidOperationException("Invalid match pet XP after.");
             earned[family] = after;
         }
-        if (p.PetProgress.Any(row => earned[row.Pet] != row.Xp)) throw new InvalidOperationException("Pet XP differs from match receipts.");
+        if (p.PetProgress.Any(row => (long)earned[row.Pet] + remainingRunXp[row.Pet] != row.Xp))
+            throw new InvalidOperationException("Pet XP differs from match receipts and run XP.");
     }
     // V12 theme/board ledger. Older profiles carry none of it. A selection must be owned (free ones always are).
     private static void ValidateHubCosmetics(LocalProfileData p, bool allCosmetics) {
@@ -1654,6 +1729,7 @@ internal sealed class PetXpPolicy
     // DBF PetXp row 1, shared by every enabled family (data/shop/client/pets-37.0.0.254477.json; checked by tests/test_shop_pets.py).
     internal const int SmallXp = 5, MediumXp = 10, LargeXp = 10;
     internal static int CounterXp(PetCounter counter) => counter == PetCounter.Small ? SmallXp : counter == PetCounter.Medium ? MediumXp : LargeXp;
+    internal static int ScaleXp(long xp, int percent) => (int)Math.Min(int.MaxValue, xp * percent / 100);
 
     internal PetCounter Like, Treat;      // which counter each like / each treat feed increments
     // Counter ticks one like / one feed adds. The DBF counters stay 5/10/10 so the native in-match display (count x 10) matches

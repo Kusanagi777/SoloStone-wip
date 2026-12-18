@@ -28,18 +28,37 @@ internal static partial class NativeUIProbe
     }
 
     private static bool LocalCardRotated(EntityDef __0, ref bool __result) => AnswerWild(__0, wild => wild, ref __result);
-    private static bool LocalWildCard(EntityDef __0, ref bool __result) => AnswerWild(__0, wild => wild, ref __result);
-    private static bool LocalStandardCard(EntityDef __0, ref bool __result) => AnswerWild(__0, wild => !wild, ref __result);
+    private static bool LocalWildCard(EntityDef __0, ref bool __result)
+    {
+        if (ClassicPrinting(__0)) { __result = false; return false; }
+        return AnswerWild(__0, wild => wild, ref __result);
+    }
+
+    private static bool ClassicPrinting(EntityDef def) => active && def != null && def.GetCardSet() == TAG_CARD_SET.VANILLA;
+    private static bool LocalStandardCard(EntityDef __0, ref bool __result)
+    {
+        if (ClassicPrinting(__0)) { __result = false; return false; }
+        return AnswerWild(__0, wild => !wild, ref __result);
+    }
 
     private static bool LocalCardValidForFormat(FormatType __0, EntityDef __1, ref bool __result)
     {
+        if (ClassicPrinting(__1))
+        {
+            __result = __0 == FormatType.FT_CLASSIC && LocalDecks.IsLegalClassicCard(__1.GetCardId());
+            return false;
+        }
         if (__0 == FormatType.FT_STANDARD) return AnswerWild(__1, wild => !wild, ref __result);
         if (__0 == FormatType.FT_WILD)
         {
-            // W0.6: a Wild deck holds the Wild-legal cards (LocalCardCatalog.IsWildLegal), not every card.
-            bool? legal = NativeUIProjection.NativeCardIsWildLegal(active, __1?.GetCardId());
-            if (!legal.HasValue) return true;
-            __result = legal.Value; return false;
+            if (!active || __1 == null) return true;
+            // Merge: a Wild deck holds the fork's Wild-legal cards (W0.6, LocalCardCatalog.IsWildLegal) or upstream's admitted
+            // Wild cards (LocalDecks.IsLegalWildCard); either rule lets the card in.
+            string cardId = __1.GetCardId();
+            bool? legal = NativeUIProjection.NativeCardIsWildLegal(active, cardId);
+            if (legal != true && !LocalDecks.IsLegalWildCard(cardId) && !legal.HasValue) return true; // hero skins etc.: the client's answer
+            __result = legal == true || LocalDecks.IsLegalWildCard(cardId);
+            return false;
         }
         return true;
     }
@@ -51,10 +70,19 @@ internal static partial class NativeUIProbe
         result = answer(wild.Value); return false;
     }
 
-    // Postfix: only an INVALID answer is replaced, so a card with a real set (and every non-SoloStone card) is untouched.
+    // Postfix: an INVALID answer is replaced, so a card with a real set (and every non-SoloStone card) is untouched —
+    // except #517: an owned admitted grant of an unreleased meta set (M.O.T.H.E.R. in BE) presents as EVENT, so its set
+    // never exposes the unreleased expansion. Both answers ride the client's own set-resolution method, as a timed
+    // CardSetTiming row would online.
     private static void LocalFallbackCardSet(EntityBase __instance, ref TAG_CARD_SET __result)
     {
-        if (__result != TAG_CARD_SET.INVALID || !active) return;
+        if (__result != TAG_CARD_SET.INVALID)
+        {
+            int? grant = NativeUIProjection.NativeGrantOnlyCardSet(active, Profile, __instance?.GetCardId(), (int)__result);
+            if (grant.HasValue) __result = (TAG_CARD_SET)grant.Value;
+            return;
+        }
+        if (!active) return;
         int? set = NativeUIProjection.NativeFallbackSet(active, __instance?.GetCardId());
         if (set.HasValue) __result = (TAG_CARD_SET)set.Value;
     }

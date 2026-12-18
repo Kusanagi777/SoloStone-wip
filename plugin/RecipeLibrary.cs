@@ -12,6 +12,9 @@ using EngineCard = SabberStoneCore.Model.Card;
 public sealed class DeckRecipe
 {
     public string Id, Name, Class, Hero, Archetype, Role, Difficulty, Preview;
+    public string Format; // Null = Standard, LocalProfile.ClassicFormat ("Classic") = Classic, LocalProfile.WildFormat ("Wild") = Wild.
+    public bool IsClassic => string.Equals(Format, LocalProfile.ClassicFormat, StringComparison.Ordinal);
+    public bool IsWild => string.Equals(Format, LocalProfile.WildFormat, StringComparison.Ordinal);
     // Shop label (owner 2026-10-29): Tag "meta" (researched core list) or "fan" (fan favourite) and the play style.
     // Research names the data/research/meta-decks archetype this list comes from (null for lists kept from earlier research).
     public string Tag, Style, Research;
@@ -204,6 +207,8 @@ public sealed class RecipeLibrary
         // Empty draft reaches LocalDecks.ValidDeckName without applying collection availability to recipe cards.
         try { LocalDecks.Draft(recipe.Name, "HERO_08", Array.Empty<string>()); }
         catch (ArgumentException ex) { error(ex.Message); }
+        if (recipe.Format != null && recipe.Format != LocalProfile.ClassicFormat && recipe.Format != LocalProfile.WildFormat) error("Invalid format.");
+        bool classic = recipe.IsClassic, wild = recipe.IsWild;
         if (recipe.Role != "strong" && recipe.Role != "fun") error("Invalid role.");
         if (!new[] { "easy", "medium", "hard" }.Contains(recipe.Difficulty)) error("Invalid difficulty.");
         if (recipe.Tag != "meta" && recipe.Tag != "fan") error("Invalid tag.");
@@ -230,7 +235,8 @@ public sealed class RecipeLibrary
         if (source?.Changes == null) error("Missing source changes.");
         if (!DateTime.TryParseExact(source?.Accessed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) error("Invalid source accessed date.");
         if (!Uri.TryCreate(source?.Url, UriKind.Absolute, out _)) error("Invalid source URL.");
-        if (!LocalCoreProgression.Heroes.Contains(recipe.Hero)) error("Unsupported hero.");
+        bool validHero = classic ? LocalDecks.ClassicHeroes.Contains(recipe.Hero) : LocalCoreProgression.Heroes.Contains(recipe.Hero);
+        if (!validHero) error("Unsupported hero.");
         else if (LocalDecks.HeroClass(recipe.Hero).ToString() != recipe.Class) error("Class and hero disagree.");
         var rows = recipe.Cards;
         var boards = recipe.Sideboards;
@@ -238,6 +244,7 @@ public sealed class RecipeLibrary
             || boards.Any(board => board == null || string.IsNullOrWhiteSpace(board.Owner) || board.Cards == null
                 || board.Cards.Any(row => row == null || string.IsNullOrWhiteSpace(row.Id) || row.Count < 1 || row.Count > 40)))
         { error("Invalid card/sideboard records."); return errors.AsReadOnly(); }
+        if (classic && boards.Count != 0) error("Classic recipes do not have sideboards.");
         if (rows.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != rows.Count
             || boards.Select(board => board.Owner).Distinct(StringComparer.Ordinal).Count() != boards.Count
             || boards.Any(board => board.Cards.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != board.Cards.Count))
@@ -246,8 +253,10 @@ public sealed class RecipeLibrary
         foreach (var row in rows.Concat(boards.SelectMany(board => board.Cards)))
         {
             var card = FindCard(row.Id);
-            if (card == null || !card.Implemented || !poolIds.Contains(row.Id))
-            { error("Unregistered card or outside offline Standard pool: " + row.Id); known = false; }
+            bool inPool = classic ? LocalDecks.StoredClassicCard(row.Id) : wild ? (poolIds.Contains(row.Id) || LocalDecks.IsAdmittedWildCard(row.Id)) : poolIds.Contains(row.Id);
+            bool implemented = classic && LocalDecks.ClassicCards.Value.Length == 0 ? true : card != null && card.Implemented;
+            if (card == null || !implemented || !inPool)
+            { error((classic ? "Unregistered card or outside Classic pool: " : wild ? "Unregistered card or outside offline Wild pool: " : "Unregistered card or outside offline Standard pool: ") + row.Id); known = false; }
         }
         // Retail decklists (and their deck codes) hold collectible cards plus Fabled companions, which are non-collectible
         // IS_FABLED_BUNDLE_CARD slots; any other token is never a main-deck card. Sideboards may hold non-collectible modules.
@@ -256,26 +265,31 @@ public sealed class RecipeLibrary
             var card = FindCard(row.Id);
             if (card != null && !card.Collectible
 #if ENGINE_SOURCE
-                && !SabberStoneCore.Actions.FabledRules.IsCompanion(row.Id)
+                && (classic || !SabberStoneCore.Actions.FabledRules.IsCompanion(row.Id))
 #endif
                 )
             { error("Not a collectible deck card: " + row.Id); known = false; }
         }
         // Class, rune and copy checks also run over the registered cards when another card is unavailable, so a pending
         // list's declared need (RecipePending) never hides an unrelated defect.
-        var registered = Expand(rows).Where(id => FindCard(id) != null).ToArray();
-        if (!LocalCardCatalog.WithinCopyLimits(registered)) error("Deck exceeds playable copy limit.");
-        if (LocalCoreProgression.Heroes.Contains(recipe.Hero))
+        var registered = Expand(rows).Where(id => FindCard(id) != null && (classic || !LocalDecks.StoredClassicCard(id))).ToArray();
+        bool withinLimits = classic
+            ? registered.GroupBy(id => id, StringComparer.Ordinal).All(group => group.Count() <= (FindCard(group.Key).Rarity == Rarity.LEGENDARY ? 1 : 2))
+            : LocalCardCatalog.WithinCopyLimits(registered);
+        if (!withinLimits) error("Deck exceeds playable copy limit.");
+        if (validHero)
         {
             var heroClass = LocalDecks.HeroClass(recipe.Hero);
-            var cards = registered.Select(Cards.FromId).ToArray();
+            var cards = registered.Select(FindCard).ToArray();
             if (cards.Any(card => !LocalDecks.IsAllowedInDeck(card, heroClass))) error("Card does not belong to selected class.");
-            try { LocalDecks.ValidateRunes(cards, heroClass); } catch (InvalidOperationException ex) { error(ex.Message); }
+            if (!classic)
+                try { LocalDecks.ValidateRunes(cards, heroClass); } catch (InvalidOperationException ex) { error(ex.Message); }
         }
         if (!known) return errors.AsReadOnly();
         var ids = Expand(rows).ToArray();
-        if (ids.Length != LocalDecks.DeckSize(ids)) error("Invalid deck size.");
-        try { LocalDecks.ValidateFabled(ids); } catch (InvalidOperationException ex) { error(ex.Message); }
+        if (ids.Length != (classic ? 30 : LocalDecks.DeckSize(ids))) error("Invalid deck size.");
+        if (!classic)
+            try { LocalDecks.ValidateFabled(ids); } catch (InvalidOperationException ex) { error(ex.Message); }
         try { MakeDeck(recipe); }
         catch (InvalidOperationException ex) { error(ex.Message); }
         catch (ArgumentException ex) { error(ex.Message); }
@@ -289,6 +303,11 @@ public sealed class RecipeLibrary
     internal static readonly string[] Styles = { "aggro", "tempo", "midrange", "control", "combo" };
     // Shop label, e.g. "Meta, Hard, Combo" or "Fan favourite, Medium, Midrange".
     public static string Label(DeckRecipe recipe) => (recipe.Tag == "meta" ? "Meta" : "Fan favourite") + ", " + Capital(recipe.Difficulty) + ", " + Capital(recipe.Style);
+
+    // The one display order for recipes anywhere a player sees a list — the shop's deck pages (owner 2026-10-29)
+    // and the deck template picker's slot budget: researched meta lists first, then fan favourites, each by name.
+    public static IOrderedEnumerable<DeckRecipe> ShopOrder(IEnumerable<DeckRecipe> recipes) =>
+        recipes.OrderBy(recipe => recipe.Tag == "meta" ? 0 : 1).ThenBy(recipe => recipe.Name, StringComparer.OrdinalIgnoreCase);
     private static string Capital(string text) => string.IsNullOrEmpty(text) ? "" : char.ToUpperInvariant(text[0]) + text.Substring(1);
 
     public RecipeDeckBuild BuildDeck(DeckRecipe recipe, Func<string, int> ownedCount)
@@ -302,7 +321,7 @@ public sealed class RecipeLibrary
         // LocalProfile.IsDeckComplete checks. Fabled companions are never sold or granted: owning the primary owns them.
         var exempt = new HashSet<string>(needed.Keys.Where(LocalDecks.IsFabledCompanion), StringComparer.Ordinal);
         var copies = needed.Select(row => new RecipeCardCopies {
-            Id = row.Key, Rarity = Cards.FromId(row.Key).Rarity, Needed = row.Value,
+            Id = row.Key, Rarity = FindCard(row.Key).Rarity, Needed = row.Value,
             Owned = Math.Max(exempt.Contains(row.Key) ? row.Value : 0, ownedCount(row.Key))
         }).ToArray();
         return new RecipeDeckBuild { Deck = MakeDeck(recipe), Copies = Array.AsReadOnly(copies) };
@@ -330,12 +349,17 @@ public sealed class RecipeLibrary
         };
     }
 
-    private static LocalDeck MakeDeck(DeckRecipe recipe) => new LocalDeck(recipe.Name, recipe.Hero, Expand(recipe.Cards).ToArray())
+    private static LocalDeck MakeDeck(DeckRecipe recipe) => new LocalDeck(recipe.Name, recipe.Hero, Expand(recipe.Cards).ToArray(), recipe.IsClassic, recipe.IsWild)
         .WithSideboards(recipe.Sideboards.Select(board => new LocalSideboard { Source = board.Owner, Cards = Expand(board.Cards).ToList() }), true);
     private static IEnumerable<string> Expand(IEnumerable<RecipeCard> rows) => rows.SelectMany(row => Enumerable.Repeat(row.Id, row.Count));
-    private static EngineCard FindCard(string id)
+    internal static EngineCard FindCard(string id)
     {
-        try { return Cards.FromId(id); } catch (KeyNotFoundException) { return null; }
+        if (string.IsNullOrEmpty(id)) return null;
+        try { return Cards.FromId(id); }
+        catch (KeyNotFoundException)
+        {
+            return id.StartsWith("VAN_", StringComparison.Ordinal) && LocalDecks.ClassicLedger.Value.TryGetValue(id, out var classic) ? classic : null;
+        }
     }
     private static JsonNode Object(object value) => value as JsonNode ?? throw new InvalidDataException("Expected JSON object.");
     private static string Text(JsonNode row, string key) => row.TryGetValue(key, out object value) && value is string text ? text : null;
@@ -358,8 +382,12 @@ public sealed class RecipeLibrary
         var row = Object(value);
         var guide = row.TryGetValue("guide", out object guideValue) && guideValue is JsonNode g ? g : new JsonNode();
         var source = row.TryGetValue("source", out object sourceValue) && sourceValue is JsonNode s ? s : new JsonNode();
+        string format = null;
+        if (row.TryGetValue("format", out object formatValue) && formatValue != null)
+            format = formatValue as string ?? throw new InvalidDataException("Recipe format must be a string.");
         return new DeckRecipe {
             Id = Text(row, "id"), Name = Text(row, "name"), Class = Text(row, "class"), Hero = Text(row, "hero"), Archetype = Text(row, "archetype"),
+            Format = format,
             Role = Text(row, "role"), Difficulty = Text(row, "difficulty"), Preview = Text(row, "preview"),
             Tag = Text(row, "tag"), Style = Text(row, "style"), Research = Text(row, "research"), Pending = ParsePending(row),
             Guide = new RecipeGuide { Strategy = Text(guide, "strategy"), Mulligan = Text(guide, "mulligan"),

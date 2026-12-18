@@ -78,11 +78,12 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     || !((HeroPower)s).IsValidPlayTarget(minion)) return;
                 // Retail's evolve rule (CostTransformRules; Patch 32.0 capped evolve effects at 10 when this power was added):
                 // printed Cost + current magnitude capped at 10, 11 or more keeps its Cost, and an empty Cost rerolls at the
-                // nearest Cost that has a minion; with none at any Cost the minion stays.
+                // nearest Cost that has a minion; with none at any Cost the minion stays. TierCost keeps hand discounts out
+                // (printed Cost) while a Herald Soldier evolves from its scaled 1/2/4 Cost (#192).
                 stack ??= new TaskStack();
                 var ctx = new EffectContext(g, c.Id, s.Id, minion.Id, stack);
                 var work = stack;
-                int cost = CostTransformRules.ResolveCost(minion.Card.Cost, s[GameTag.TAG_SCRIPT_DATA_NUM_1], n => {
+                int cost = CostTransformRules.ResolveCost(HeraldRules.TierCost(minion), s[GameTag.TAG_SCRIPT_DATA_NUM_1], n => {
                     work.Number = n; return ctx.CanPickRandomCard(EmeraldDreamPools.Wind(), PoolCostBinding.StackNumber, 114059); });
                 if (cost < 0) return;
                 stack.Number = cost;

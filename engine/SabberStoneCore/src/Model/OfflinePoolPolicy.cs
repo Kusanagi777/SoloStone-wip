@@ -189,6 +189,37 @@ namespace SabberStoneCore.Model
             public IReadOnlyList<string> Races { get; }
             public IReadOnlyList<string> DependencyIds { get; }
             public IReadOnlyDictionary<int, int> Tags { get; }
+            internal Member(Card card, string scope = "Classic")
+            {
+                CardId = card.Id; DbfId = card.AssetId; Scope = scope;
+                Set = scope == "Classic" ? "VANILLA" : card.Set.ToString();
+                Type = card.Type.ToString(); Cost = card.Cost; Attack = card.ATK; Health = card.Health;
+                Rarity = card.Rarity.ToString();
+                SpellSchool = scope == "Classic" ? "NONE" : SpellSchoolName(card[GameTag.SPELL_SCHOOL]);
+                if (scope == "Classic")
+                    Classes = Array.AsReadOnly(new[] { card.Class.ToString() });
+                else if (card.Class == CardClass.NEUTRAL && card[GameTag.MULTIPLE_CLASSES] == 0 && card.MultiClassGroup == 0)
+                    Classes = Array.AsReadOnly(new[] { "NEUTRAL" });
+                else
+                {
+                    var classes = PoolRequirement.PlayableClasses.Select(PoolRequirement.HeroClass)
+                        .Where(c => Actions.CardClassRules.IsAllowedInDeck(card, c))
+                        .Select(OfflineCardPools.ClassName).Distinct(StringComparer.Ordinal).ToArray();
+                    Classes = Array.AsReadOnly(classes.Length != 0 ? classes : new[] { OfflineCardPools.ClassName(card.Class) });
+                }
+                Races = Array.AsReadOnly(card.Races.Select(r => r.ToString()).ToArray());
+                Tags = new ReadOnlyDictionary<int, int>(card.Tags.ToDictionary(pair => (int)pair.Key, pair => pair.Value));
+                DependencyIds = Array.Empty<string>();
+            }
+            private static string SpellSchoolName(int school)
+            {
+                switch (school)
+                {
+                    case 1: return "ARCANE"; case 2: return "FIRE"; case 3: return "FROST"; case 4: return "NATURE";
+                    case 5: return "HOLY"; case 6: return "SHADOW"; case 7: return "FEL";
+                    default: return "NONE";
+                }
+            }
             internal Member(XElement row)
             {
                 DbfId = Number(row, "dbfId", 1); CardId = Required(row, "cardId");
@@ -210,7 +241,8 @@ namespace SabberStoneCore.Model
                 Tags = new ReadOnlyDictionary<int, int>(tags);
             }
 
-            private Member(Card card, string setName)
+            // The fork's Wild member (FromCard); the marker parameter keeps it apart from upstream's Member(Card, string scope).
+            private Member(Card card, string setName, bool wildFormat)
             {
                 DbfId = card.AssetId; CardId = card.Id; Scope = "Wild"; Set = setName;
                 ProofKey = "wild-format"; RegistrationKind = "wild";
@@ -240,7 +272,7 @@ namespace SabberStoneCore.Model
             {
                 if (card == null) throw new ArgumentNullException(nameof(card));
                 if (string.IsNullOrWhiteSpace(setName)) throw new ArgumentException("Missing set name", nameof(setName));
-                return new Member(card, setName);
+                return new Member(card, setName, wildFormat: true);
             }
         }
 

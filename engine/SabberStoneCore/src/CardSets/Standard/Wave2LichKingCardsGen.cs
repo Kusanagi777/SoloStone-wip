@@ -48,8 +48,12 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 var chosen = stack.Playables.LastOrDefault();
                 if (chosen == null) return;
-                Generic.AddHandPhase(c, c.SetasideZone.Remove(chosen));
-                if (chosen.Zone == c.HandZone) Generic.AddEnchantmentBlock(g, Cards.FromId(enchantmentId), (IPlayable)s, chosen);
+                // A Shatter card (upstream 0.7.0) splits as it enters the hand; hold the split until the pick has its discount.
+                using (chosen.Card.Shatter != null ? c.HandZone.DeferCardStateEntry() : null)
+                {
+                    Generic.AddHandPhase(c, c.SetasideZone.Remove(chosen));
+                    if (chosen.Zone == c.HandZone) Generic.AddEnchantmentBlock(g, Cards.FromId(enchantmentId), (IPlayable)s, chosen);
+                }
             }));
 
         // JAIL_200 (InfestTheScullery)'s count of the controller's hero attacks this game, from 1.
