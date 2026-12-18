@@ -1415,6 +1415,30 @@ Pack Mule (ULDA_024) stays out: the Fan-made VIP Membership is the +1 gold, +1 o
 Live check: in a tavern that offers Pack Mule, play it with a real mouse drag (admission rule R7 applies to a played card),
 press End Turn, and the run deck's ten starter cards each cost (1) less.
 
+### 3.17 Standard rewind (`claude/project-thread-ikm0vr-rewind`, 2026-12-18; the owner's PC checks are open)
+
+Setting "Standard rewind" (config `[Formats] StandardRewind`, Off by default; Options > SoloStone Options plank). At a
+point (58, 2016-04-26 to 2026-10-20) Standard deck building, Standard matches vs the AI, their random cards and the AI's
+deck use only the cards legal then, with that date's cost, attack, health and durability where known (mostly 2020 on).
+Text and behaviour are never rewound. Packs, shop, progression and the active meta are unchanged. Design and limits:
+[docs/design/standard-rewind.md](docs/design/standard-rewind.md). Cloud checks: engine build, `EngineProof --rewind-only`,
+`NativeMatchLogicTests --standard-rewind-only`. The plugin was not built in the cloud.
+
+Owner's PC checks:
+
+1. Build the plugin (docs/BUILDING.md); it touches `LocalCardCatalog`, `LocalProfile`, `NativeMatch`, `NativeUIProjection`,
+   `ClientBridge`, `OfflineProbe`, `NativeProfileSelector`, `NativeOptionsPanels`, `NativeUiTree` and the new
+   `StandardRewindSettings.cs` and `NativeOptionsRewind.cs`.
+2. The log shows `STANDARD_REWIND point=off points=58`; the config file has `[Formats] StandardRewind = Off`.
+3. Options > SoloStone Options: the "Standard Rewind: Off" plank sits after NPC Difficulty, fits the layout, a click
+   moves to the next point, Shift-click back, and the config value follows.
+4. At 2019-04-09 (Rise of Shadows): in the deck builder, today's cards are greyed as not Standard and Classic and Rise of
+   Shadows cards are not; a Standard deck with today's cards is refused with the rewind message.
+5. A ranked or casual Standard match vs the AI at that point: the log line `MATCH_RANDOM_POOL ... rewind=2019-04-09`, a
+   `BotTrace` line with the replaced AI cards, Discover offers only cards of that Standard, and a card with a known era
+   number shows it (for example at 2022-08-02 AV_118 has 1 Health, today 2).
+6. Back at Off: matches log `rewind=off` and play as before.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
