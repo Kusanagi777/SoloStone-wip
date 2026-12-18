@@ -42,7 +42,8 @@ opponent with the same record (section 7).
   in the card pool (section 6), not on the deckbuilding ban list, not a hero card, and admitted for the run player
   (`DungeonRunAdmission`, Player scope). Death Knight cards need a Death Knight hero (none is playable yet, section 9).
 - Retail let a player keep a saved Duels deck; SoloStone builds the 15 cards at the run start, through the Build Deck editor of
-  the Dungeon Run (HANDOFF 3.6), with the copy limit at 1.
+  the Dungeon Run (HANDOFF 3.6), with the copy limit at 1. Where the editor cannot open, the menu offers a suggested deck
+  instead: 15 different owned pool cards drawn by rarity weight (HANDOFF 3.18).
 
 ## 4. Offers after each game
 
