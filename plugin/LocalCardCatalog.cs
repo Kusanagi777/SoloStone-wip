@@ -121,6 +121,10 @@ public static class LocalCardCatalog
     // Cards of a deck that a Standard deck may not hold, in deck order, each id once.
     internal static IReadOnlyList<string> NonStandardIds(IEnumerable<string> ids) =>
         Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !IsStandardId(id)).Distinct(StringComparer.Ordinal).ToArray());
+    // Standard rewind: the cards a Standard deck may not hold at the chosen rewind point (StandardRewind), today's rule when it is
+    // Off. Deck legality only: shop, packs, progression and the collection keep IsStandard and the active meta.
+    internal static IReadOnlyList<string> NonStandardDeckIds(IEnumerable<string> ids) =>
+        Array.AsReadOnly((ids ?? Enumerable.Empty<string>()).Where(id => !StandardRewind.IsStandardDeckCardId(id)).Distinct(StringComparer.Ordinal).ToArray());
     // Wild deck legality: the engine's one rule (WildFormat): Standard, the always-Wild sets (Basic, Classic, Hall of Fame,
     // Legacy) and the opened sets, without the quarantined cards and the wave cards of a set that is not opened.
     internal static bool IsWildLegal(EngineCard card)
@@ -595,5 +599,113 @@ internal static class LocalCoreProgression
         return Unlocks.Where(card => (!availableOnly || AvailableIds.Contains(card.Id))
             && (card.Hero.Length == 0 ? combined : Level(xp.TryGetValue(card.Hero, out int amount) ? amount : 0)) >= card.Threshold)
             .ToDictionary(card => card.Id, card => card.Copies, StringComparer.Ordinal);
+    }
+}
+
+// Standard rewind (docs/design/standard-rewind.md): the player's chosen past Standard moment, from the engine's RewindFormat
+// (data/formats/rewind-v1.json). Off is today's Standard. With a point: Standard deck legality in the deck builder and the
+// Standard queue follow the point, Standard matches vs the AI pass it to the engine game (generated cards and era numbers),
+// and the AI's deck keeps only cards legal at the point (RestrictDeck). Never the active meta, packs, shop or progression.
+// Pure apart from RewindFormat.Current, so the test projects that link this file check it.
+internal static class StandardRewind
+{
+    internal const string Off = "Off";
+    internal const string LabelPrefix = "Standard Rewind: ";
+    private static int version;
+    // Bumped when the point changes, so memoized client answers (NativeUIProjection) are recomputed.
+    internal static int Version => version;
+#if ENGINE_SOURCE
+    internal static IReadOnlyList<string> PointIds => RewindFormat.Points.Select(p => p.Id).ToArray();
+    internal static string CurrentId => RewindFormat.Current?.Id;
+    internal static string CurrentLabel => RewindFormat.Current?.Label ?? Off;
+    // A setting value: a point id; anything else (Off, empty, an unknown id) is Off.
+    internal static string Normalize(string value) => RewindFormat.Find(value?.Trim())?.Id;
+    internal static void Apply(string value)
+    {
+        var point = RewindFormat.Find(Normalize(value));
+        if (ReferenceEquals(point, RewindFormat.Current)) return;
+        RewindFormat.Current = point;
+        version++;
+    }
+    // The Options plank's cycle: Off, every point oldest first, Off again (backwards the other way).
+    internal static string Next(string current, bool backwards = false)
+    {
+        var ids = RewindFormat.Points.Select(p => p.Id).ToList();
+        int at = ids.IndexOf(Normalize(current) ?? "");
+        int count = ids.Count + 1;   // slot ids.Count is Off
+        int slot = at < 0 ? ids.Count : at;
+        slot = ((backwards ? slot - 1 : slot + 1) % count + count) % count;
+        return slot == ids.Count ? Off : ids[slot];
+    }
+    internal static string Label(string value) => LabelPrefix + (RewindFormat.Find(Normalize(value))?.Label ?? Off);
+    internal static bool IsStandardDeckCard(EngineCard card) => RewindFormat.IsLegalNow(card) ?? LocalCardCatalog.IsStandard(card);
+    internal static bool IsSetStandardNow(int setId) => RewindFormat.Current == null ? LocalCardCatalog.IsStandardSet(setId)
+        : RewindFormat.IsSetStandard(setId, RewindFormat.Current);
+    // The point a match passes to its engine game: only an ordinary Standard match vs the AI (not Classic, Wild, an encounter, a
+    // run fight, an Arena draft or a debug scenario).
+    internal static string MatchPoint(bool classic, bool wild, bool encounter, bool run, bool drafted, bool debug) =>
+        classic || wild || encounter || run || drafted || debug ? null : CurrentId;
+    // For deck libraries (a later meta-deck library with era tags): is every card of the deck legal at the current point?
+    internal static bool DeckLegal(IEnumerable<string> ids) => (ids ?? Enumerable.Empty<string>()).All(IsStandardDeckCardId);
+
+    // The AI's deck at a point: legal cards stay; each other card becomes the legal class or neutral card of the same type with the
+    // nearest cost (seeded order breaks ties), within the copy rules (two, one of a Legendary). No point: the deck unchanged.
+    internal static List<string> RestrictDeck(IReadOnlyList<string> ids, CardClass heroClass, int seed, out int replaced)
+    {
+        replaced = 0;
+        var point = RewindFormat.Current;
+        var result = new List<string>(ids ?? Array.Empty<string>());
+        if (point == null) return result;
+        var counts = new Dictionary<int, int>();
+        bool Fits(EngineCard card) => !counts.TryGetValue(card.Identity, out int n) || n < (card.Rarity == Rarity.LEGENDARY ? 1 : 2);
+        void Count(EngineCard card) => counts[card.Identity] = counts.TryGetValue(card.Identity, out int n) ? n + 1 : 1;
+        var illegal = new List<int>();
+        for (int i = 0; i < result.Count; i++)
+        {
+            EngineCard card;
+            try { card = Cards.FromId(result[i]); } catch (KeyNotFoundException) { card = null; }
+            if (card != null && RewindFormat.IsLegal(card, point) && Fits(card)) Count(card);
+            else illegal.Add(i);
+        }
+        if (illegal.Count == 0) return result;
+        var random = new Random(seed);
+        var pool = RewindFormat.LegalCards(point)
+            .Where(c => SabberStoneCore.Actions.CardClassRules.IsAllowedInDeck(c, heroClass) && c.Type != CardType.HERO
+                && !SabberStoneCore.Actions.DeckbuildingRules.HasSideboard(c.Id))
+            .Select(c => (Card: c, Order: random.Next())).OrderBy(x => x.Order).Select(x => x.Card).ToList();
+        foreach (int i in illegal)
+        {
+            EngineCard old;
+            try { old = Cards.FromId(result[i]); } catch (KeyNotFoundException) { old = null; }
+            var pick = pool.Where(Fits).OrderBy(c => old == null || c.Type == old.Type ? 0 : 1)
+                .ThenBy(c => old == null ? 0 : Math.Abs(c.Cost - old.Cost)).FirstOrDefault();
+            if (pick == null) continue;
+            result[i] = pick.Id;
+            Count(pick);
+            replaced++;
+        }
+        return result;
+    }
+#else
+    internal static IReadOnlyList<string> PointIds => Array.Empty<string>();
+    internal static string CurrentId => null;
+    internal static string CurrentLabel => Off;
+    internal static string Normalize(string value) => null;
+    internal static void Apply(string value) { }
+    internal static string Next(string current, bool backwards = false) => Off;
+    internal static string Label(string value) => LabelPrefix + Off;
+    internal static bool IsStandardDeckCard(EngineCard card) => LocalCardCatalog.IsStandard(card);
+    internal static bool IsSetStandardNow(int setId) => LocalCardCatalog.IsStandardSet(setId);
+    internal static string MatchPoint(bool classic, bool wild, bool encounter, bool run, bool drafted, bool debug) => null;
+    internal static bool DeckLegal(IEnumerable<string> ids) => true;
+    internal static List<string> RestrictDeck(IReadOnlyList<string> ids, CardClass heroClass, int seed, out int replaced)
+    { replaced = 0; return new List<string>(ids ?? Array.Empty<string>()); }
+#endif
+    internal static bool IsStandardDeckCardId(string id)
+    {
+        if (id == null) return false;
+        EngineCard card;
+        try { card = Cards.FromId(id); } catch (KeyNotFoundException) { return false; }
+        return IsStandardDeckCard(card);
     }
 }

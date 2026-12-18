@@ -855,7 +855,7 @@ internal static partial class ClientBridge
             if (match.Game != null)
                 log.LogInfo("MATCH_RANDOM_POOL match=" + matchId + " pool=" + SabberStoneCore.Model.RandomPools.MatchRandomPool.PolicyVersion
                     + " format=" + match.Game.PoolFormat + " formatType=" + match.Game.FormatType + " manifest=" + match.Game.OfflinePools.Hash
-                    + " legacy=" + match.Game.RunPoolsLegacy);
+                    + " legacy=" + match.Game.RunPoolsLegacy + " rewind=" + (match.Game.RewindPoint ?? "off"));
 #endif
         };
 #if STANDARD_PROOF

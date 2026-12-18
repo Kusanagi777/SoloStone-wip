@@ -1025,6 +1025,25 @@ public sealed class NativeMatch
             if (classic != (opponentDeck?.IsClassic == true) || (classic && setup != null))
                 throw new InvalidOperationException("Classic matches require two Classic decks.");
 #endif
+            IReadOnlyDictionary<string, string[]> npcSideboards = setup != null && setup.ReplacesNpcDeck ? null : opponentDeck?.Sideboards;
+#if ENGINE_SOURCE
+            // Standard rewind (StandardRewind): an ordinary Standard match vs the AI plays at the chosen point. The AI's library deck
+            // keeps its cards legal then; each other card becomes a legal card of its class (RestrictDeck), and a sideboard whose
+            // card left goes with it. The player's own deck was already checked against the point (LocalProfile.FormatRefusal).
+            string rewindPoint = StandardRewind.MatchPoint(classic, setup != null || WildMatch || WildPool, Encounter != null || DebugScenario != null,
+                runPlan != null, playerDeck?.Drafted == true || opponentDeck?.Drafted == true, false);
+            if (rewindPoint != null && opponentDeck != null)
+            {
+                var restricted = StandardRewind.RestrictDeck(botCards.Select(card => card.Id).ToList(), botHero.Class, seed, out int replaced);
+                if (replaced > 0)
+                {
+                    botCards = restricted.Select(EngineCards.FromId).ToList();
+                    npcSideboards = npcSideboards?.Where(row => restricted.Contains(row.Key))
+                        .ToDictionary(row => row.Key, row => row.Value, StringComparer.Ordinal);
+                    BotTrace?.Invoke("standard rewind " + rewindPoint + ": " + replaced + " NPC deck cards replaced");
+                }
+            }
+#endif
             var config = new GameConfig
             {
                 Player1Name = "Player",
@@ -1055,7 +1074,8 @@ public sealed class NativeMatch
                 // The fork's Wild ladder marks its matches with WildPool (LocalMatchRecord.Format "Wild").
                 PoolFormat = classic ? SabberStoneCore.Config.GenerationFormat.Classic : (setup != null || WildMatch || WildPool) ? SabberStoneCore.Config.GenerationFormat.Wild : SabberStoneCore.Config.GenerationFormat.Standard,
                 Player1Sideboards = setup != null && setup.ReplacesPlayerDeck ? null : playerDeck?.Sideboards,
-                Player2Sideboards = setup != null && setup.ReplacesNpcDeck ? null : opponentDeck?.Sideboards,
+                Player2Sideboards = npcSideboards,
+                RewindPoint = rewindPoint,
                 Player1StartingHealth = setup?.PlayerStartingHealth ?? 0,
                 Player2StartingHealth = setup?.NpcStartingHealth ?? 0,
                 Player2StartingMana = setup?.NpcStartingMana ?? 0,
@@ -1097,7 +1117,7 @@ public sealed class NativeMatch
             npcPilot = CreateNpcPilot(npcDifficulty, out npcProfile);
             var ordinary = Configure(activeEncounter);
             if (ordinary.Player2HeroCard.Id != config.Player2HeroCard.Id || !ordinary.Player2Deck.SequenceEqual(config.Player2Deck)
-                || ordinary.PoolFormat != config.PoolFormat)
+                || ordinary.PoolFormat != config.PoolFormat || ordinary.RewindPoint != config.RewindPoint)
             {
                 config = ordinary;
                 Game = CreateOpeningGame(config, entityPremiums, out cosmeticStartingPower);
