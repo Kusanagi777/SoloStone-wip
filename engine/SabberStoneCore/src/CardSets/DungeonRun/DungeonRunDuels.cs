@@ -54,12 +54,13 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		public const string DuelsRushBuff = "DAL_070e";
 
 		/// <summary>The classes a Duels hero's "from your class" reads: its hero's class and every class of its card's MULTIPLE_CLASSES.</summary>
-		internal static IReadOnlyList<CardClass> DuelsClasses(Controller c)
+		public static IReadOnlyList<CardClass> DuelsClasses(Controller c)
 		{
 			var classes = new List<CardClass> { c.HeroClass };
 			int mask = c.Hero?.Card[GameTag.MULTIPLE_CLASSES] ?? 0;
-			for (int bit = 1; bit < 32; bit++)
-				if ((mask & (1 << bit)) != 0 && !classes.Contains((CardClass)bit)) classes.Add((CardClass)bit);
+			// Bit b of MULTIPLE_CLASSES is class b + 1 (Brann's 516: bits 2 and 9, Hunter and Warrior).
+			for (int bit = 0; bit < 31; bit++)
+				if ((mask & (1 << bit)) != 0 && !classes.Contains((CardClass)(bit + 1))) classes.Add((CardClass)(bit + 1));
 			return classes;
 		}
 

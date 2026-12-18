@@ -321,6 +321,14 @@ internal static class DuelsCardsProof
             var g = Start("PVPDR_Hero_Brann", "PVPDR_Brann_HP1", new[] { "PVPDR_SCH_Passive14" });
             Check(g.Player1.RemainingMana == 2, "Crystal Gem: 2 Mana on turn 1 (" + g.Player1.RemainingMana + ")");
         }
+        // Well Equipped reads both of Brann's classes; its weapon is at Durability 1.
+        {
+            var g = Start("PVPDR_Hero_Brann", "PVPDR_Brann_HP2");
+            Check(DungeonRunContent.DuelsClasses(g.Player1).SequenceEqual(new[] { CardClass.HUNTER, CardClass.WARRIOR }), "Brann's classes are Hunter and Warrior");
+            Use(g, g.Player1.Hero.HeroPower);
+            var w = g.Player1.Hero.Weapon;
+            Check(w != null && w.Durability == 1 && (w.Card.Class == CardClass.HUNTER || w.Card.Class == CardClass.WARRIOR), "Well Equipped: a Hunter or Warrior weapon at Durability 1");
+        }
         // Elise's Might: two choices, the Tombs power's own.
         {
             var g = Start("PVPDR_Hero_Elise", "PVPDR_Elise_HP1");
