@@ -1378,6 +1378,31 @@ Open:
   the tavern and twist screens, the reward line and the pack grant at run end.
 - The runtime glue (reward payment on next load, retail unlock source) is not testable headless.
 
+### 3.15 Native in-run screens, phase 4 (2026-12-18; the owner's live test is open)
+
+Phases 1-3 (PR #20) put the next fight, treasure and bundle drafts and the combined tavern on the borrowed Blackrock Crash
+playmat. Phase 4 moves the last run screens off the run menu (`DungeonRunPlaymatKeys`, `NativeDungeonRunPicker`,
+`NativeDungeonRunUI`); the menu versions stay as the fallback when the playmat refuses:
+
+- **Act rule choice** (anomaly or modifier, with "none"): the treasure crate. An anomaly shows on its client card (a Wild
+  twist on its shell); a modifier and "none" on a stand-in Kobolds passive treasure, each with the menu's name and text.
+- **Keep-N bundles** (an act that keeps 1 or 2 of a bundle's 3 cards): the loot crates choose the bundle (nothing is saved
+  yet), then the treasure crate offers its cards one at a time. Leaving the playmat before the first card is kept shows the
+  bundles again.
+- **Build Deck**: the playmat's Build Deck pouch goes on to the Hero Power step like any deck; Play then opens the Collection
+  Manager editor with that power. Done starts the run (a Tombs explorer gets the menu's Signature step first); Back opens the
+  playmat again on its tray page. The plank fallback skips its Power step for such a build.
+
+Live checks (log lines start `DUNGEON_RUN_PICKER` / `DUNGEON_RUN_UI`):
+1. Reach an act start with an anomaly offer: the playmat shows a treasure crate of 2 anomalies and "No anomaly" with their
+   own names and text; picking one logs `RUN PICK RULE` and the next fight's boss shows. Repeat on a modifier offer.
+2. Reach a keep-2 bundle draft: three loot crates; pick one logs `RUN PICK LOOT ... keep 2` and the treasure crate shows its
+   3 cards (**unverified: the client may not show a treasure crate right after a loot pick**; if it shows Play instead,
+   the fix is to re-enter the playmat after the loot pick). Keep two; the deck list grows by two and the run moves on.
+3. Start a new run with Build Deck from the playmat: pick the pouch, a power, Play; the editor opens; Done starts the run
+   with that power (log `built start from the playmat: run started`). Repeat and press Back in the editor: the playmat tray
+   opens again.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
