@@ -331,6 +331,69 @@ public sealed class DuelsRun
         s.Opponent = MakeOpponent(s);
     }
 
+    /// <summary>One step back through the run's setup (power to hero, signature to power, deck to signature); false at any
+    /// other phase, where nothing changes. The hero offer stays (it follows the seed).</summary>
+    public bool StepBack(DuelsRunState s)
+    {
+        switch (s.Phase)
+        {
+            case DuelsPhase.PickPower: s.Hero = null; s.Phase = DuelsPhase.PickHero; return true;
+            case DuelsPhase.PickSignature: s.Power = null; s.Phase = DuelsPhase.PickPower; return true;
+            case DuelsPhase.BuildDeck: s.Signature = null; s.Phase = DuelsPhase.PickSignature; return true;
+            default: return false;
+        }
+    }
+
+    /// <summary>Retires the run (the playmat's Retire): a run with a game played ends with its record as it stands and counts
+    /// like any finished run; a run with none is dropped uncounted. True when the run counted.</summary>
+    public bool Retire(DuelsRunState s, DuelsRecord record)
+    {
+        if (s.Phase == DuelsPhase.Ended) return false;
+        bool counted = s.Games > 0;
+        s.Phase = DuelsPhase.Ended;
+        s.Opponent = null;
+        if (counted) Count(s, record);
+        return counted;
+    }
+
+    private void Count(DuelsRunState s, DuelsRecord record)
+    {
+        if (record == null) return;
+        record.Runs++;
+        record.BestWins = Math.Max(record.BestWins, s.Wins);
+        if (s.Wins >= Data.MaxWins) record.TwelveWinRuns++;
+        record.Last.Add(new DuelsResult { Hero = s.Hero, Wins = s.Wins, Losses = s.Losses });
+        while (record.Last.Count > LastResults) record.Last.RemoveAt(0);
+    }
+
+    /// <summary>The pool cards of the run's hero the player owns (<paramref name="owned"/> by engine id), as the Build Deck editor's
+    /// candidates: one per engine id, owned 1 (the copy limit), ordered by Cost, name and id.</summary>
+    internal IReadOnlyList<RunBuildCard> EditorCandidates(DuelsRunState s, Func<string, bool> owned, Func<string, string> clientId,
+        Func<string, string> copyGroup)
+    {
+        return Pool(Data.Hero(s.Hero).CardClasses, false).Where(c => owned(c.Id)).Select(c => new RunBuildCard
+        {
+            Id = c.Id, ClientId = clientId?.Invoke(c.Id) ?? c.Id, Name = c.Name, Cost = c.Cost, Legendary = c.Rarity == Rarity.LEGENDARY,
+            Owned = 1, CopyGroup = copyGroup?.Invoke(c.Id) ?? c.Id,
+        }).OrderBy(c => c.Cost).ThenBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>A legal starting deck from the owned pool cards (the menu's "Use a suggested deck"), or null when the collection
+    /// holds fewer than 15 of them. One card per copy group, drawn by rarity weight.</summary>
+    public List<string> SuggestDeck(DuelsRunState s, Func<string, bool> owned, Random rng, Func<string, string> copyGroup = null)
+    {
+        var pool = Pool(Data.Hero(s.Hero).CardClasses, false).Where(c => owned(c.Id)).ToList();
+        var deck = new List<string>();
+        var groups = new HashSet<string>(StringComparer.Ordinal);
+        while (deck.Count < Data.DeckSize && pool.Count > 0)
+        {
+            var card = Weighted(pool, c => RarityWeight(c), rng);
+            pool.Remove(card);
+            if (groups.Add(copyGroup?.Invoke(card.Id) ?? card.Id)) deck.Add(card.Id);
+        }
+        return deck.Count == Data.DeckSize ? deck : null;
+    }
+
     /// <summary>A starting deck drafted from the pool (the opponent's draft; also a suggestion for the player).</summary>
     public List<string> DraftDeck(IReadOnlyList<CardClass> classes, Random rng, bool opponent = false)
     {
@@ -395,14 +458,7 @@ public sealed class DuelsRun
         {
             s.Phase = DuelsPhase.Ended;
             s.Opponent = null;
-            if (record != null)
-            {
-                record.Runs++;
-                record.BestWins = Math.Max(record.BestWins, s.Wins);
-                if (s.Wins >= Data.MaxWins) record.TwelveWinRuns++;
-                record.Last.Add(new DuelsResult { Hero = s.Hero, Wins = s.Wins, Losses = s.Losses });
-                while (record.Last.Count > LastResults) record.Last.RemoveAt(0);
-            }
+            Count(s, record);
             return;
         }
         s.Offers.Add(MakeOffer(s, s.Games, s.Deck, s.Passives, s.Actives, Data.Hero(s.Hero), s.Power, Rng(s, 3, s.Games), false));

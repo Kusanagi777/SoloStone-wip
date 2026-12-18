@@ -18,6 +18,7 @@ using SabberStoneCore.Tasks.PlayerTasks;
 //      20 + 5 a game (at most 30), the opponent is a roster hero with its own power and signature, its deck is legal (pool cards,
 //      a Legendary once, others at most twice) and its record is the player's (its passives and actives as many as the player's).
 //   3. The save: a Duels record round-trips through retail-adventures.xml and a save without Duels writes no Duels element.
+//   5. The screens (DuelsScreens): a run through the menu's pages, the Build Deck editor's Duels rules, Retire and Back.
 //   4. MODE=fair (optional): N games with the fair AI on both sides (the Dungeon Run boss pilot), as c-retail-loot-run.
 // Expected: DUELS failed=0.
 static object FromJson(System.Text.Json.JsonElement e)
@@ -210,6 +211,103 @@ Check(back.Version == 1 && back.Duels.Count == 1 && back.DuelsFor(1).Record.Runs
 var wonBack = (DuelsRunState)new XmlSerializer(typeof(DuelsRunState)).Deserialize(new StringReader(WriteState(won)));
 static string WriteState(DuelsRunState s) { using var w = new StringWriter(); new XmlSerializer(typeof(DuelsRunState)).Serialize(w, s); return w.ToString(); }
 Check(wonBack.Deck.SequenceEqual(won.Deck) && wonBack.Offers.Count == won.Offers.Count && wonBack.Phase == won.Phase, "a finished run round-trips");
+
+// 5. The screens (plugin/DungeonRun/DuelsScreens.cs, HANDOFF 3.18): a whole run through the menu's pages and rows, as NativeDuelsUI
+//    walks it, on an in-memory save; the Build Deck editor's Duels rules; Retire and Back.
+{
+    var slots = new RetailAdventureSave();
+    var view = new DuelsView();
+    long nextSeed = seedBase + 500;
+    var host = new DuelsHost { Name = id => Cards.FromId(id)?.Name ?? id, Text = id => Cards.FromId(id)?.Text, Owned = id => true, EditorAvailable = true, NewSeed = () => nextSeed++ };
+    DuelsPage Page() => DuelsScreens.Compose(rules, slots.DuelsFor, view, host);
+    DuelsRow Find(string prefix) => Page().Rows.FirstOrDefault(r => r.Id.StartsWith(prefix, StringComparison.Ordinal) && r.Enabled);
+    DuelsEffect Press(string prefix)
+    {
+        var row = Find(prefix);
+        Check(row != null, "screens: a row " + prefix + " on " + Page().Header + " (" + string.Join(",", Page().Rows.Select(r => r.Id)) + ")");
+        return row == null ? DuelsEffect.Refresh : DuelsScreens.Apply(rules, slots.DuelsFor, view, row, host);
+    }
+    var first = Page();
+    Check(first.Rows.Count(r => r.Command == DuelsCommand.Mode) == 2 && first.Rows.Any(r => r.Command == DuelsCommand.Close), "screens: the mode choice lists Heroic, Casual and Close");
+    Press("duels.mode.1");
+    var run = slots.DuelsFor(1).Run;
+    Check(run != null && run.Phase == DuelsPhase.PickHero && Page().Rows.Count(r => r.Command == DuelsCommand.Hero) == 3, "screens: Heroic starts a run on three heroes");
+    Press("duels.hero.");
+    Check(run.Phase == DuelsPhase.PickPower && Page().Rows.Count(r => r.Command == DuelsCommand.Power) == rules.PowerOffer(run).Count, "screens: the hero's powers");
+    Press("duels.back");
+    Check(run.Phase == DuelsPhase.PickHero && run.Hero == null, "screens: Back from the powers returns to the heroes");
+    Press("duels.hero."); Press("duels.power."); Press("duels.signature.");
+    Check(run.Phase == DuelsPhase.BuildDeck && Find("duels.editor") != null && Find("duels.suggest") != null, "screens: the deck step offers the editor and a suggested deck");
+    Check(Press("duels.editor") == DuelsEffect.OpenEditor, "screens: Build the deck opens the editor");
+    // The editor's candidates and rules: owned pool cards, one copy each, 15 cards.
+    var candidates = rules.EditorCandidates(run, id => true, null, null);
+    var cards = new DungeonRunEditor.EditorCards(candidates);
+    Check(candidates.Count >= 15 && candidates.All(c => c.Owned == 1), "editor: the candidates are pool cards at one copy each");
+    var slotsList = candidates.Take(3).Select(c => c.Id).ToList();
+    Check(DuelsEditorRules.AddCode(cards, slotsList, candidates[3].Id, 15).Code == null, "editor: a new pool card adds");
+    Check(DuelsEditorRules.AddCode(cards, slotsList, candidates[0].Id, 15).Code?.StartsWith("duels-copy") == true, "editor: a second copy is refused");
+    string outside = Cards.All.First(c => c.Collectible && c.Type == CardType.MINION && !candidates.Any(x => x.Id == c.Id)).Id;
+    Check(DuelsEditorRules.AddCode(cards, slotsList, outside, 15).Code?.StartsWith("duels-pool") == true, "editor: a card outside the pool is refused");
+    Check(DuelsEditorRules.AddCode(cards, candidates.Take(15).Select(c => c.Id).ToList(), candidates[15].Id, 15).Code == "size", "editor: a 16th card is refused");
+    Check(NativeDungeonRunText.BuildAddRefusal("Wisp", "duels-copy x").Contains("one copy"), "editor: the copy refusal in words");
+    Check(DuelsEditorRules.DoneReasons(cards, candidates.Take(15).Select(c => c.Id).ToList(), 15).Count == 0, "editor: 15 different candidates are ready");
+    var twice = candidates.Take(14).Select(c => c.Id).Append(candidates[0].Id).ToList();
+    Check(DuelsEditorRules.DoneReasons(cards, twice, 15).Any(r => r.StartsWith("duels-copy")), "editor: a copy twice is not ready");
+    Check(DuelsEditorRules.DoneReasons(cards, candidates.Take(9).Select(c => c.Id).ToList(), 15).Contains("size 9 of 15"), "editor: 9 cards are not ready");
+    Check(rules.CheckStartingDeck(run, candidates.Take(15).Select(c => c.Id).ToList()) == null, "editor: a Done list starts the run");
+    // A collection too small for the hero: no deck can be built or suggested.
+    var poor = new DuelsHost { Name = host.Name, Text = host.Text, Owned = id => false, EditorAvailable = true, NewSeed = host.NewSeed };
+    var poorPage = DuelsScreens.Compose(rules, slots.DuelsFor, view, poor);
+    Check(poorPage.Rows.Where(r => r.Command == DuelsCommand.Editor || r.Command == DuelsCommand.Suggest).All(r => !r.Enabled) && poorPage.Lines.Any(l => l.Contains("Your collection holds 0")),
+        "screens: a collection without 15 pool cards cannot build");
+    Press("duels.suggest");
+    Check(run.Phase == DuelsPhase.PreMatch && run.Deck.Count == 16 && run.Deck.Distinct().Count() == 16, "screens: the suggested deck starts the run (15 different cards and the signature)");
+    Check(Page().Lines.Any(l => l.StartsWith("Next opponent: ")) && Find("duels.fight") != null, "screens: the next game shows its opponent and Play");
+    Check(Press("duels.fight") == DuelsEffect.Fight, "screens: Play starts the game");
+    Press("duels.deck");
+    Check(Page().Lines.Any(l => l.StartsWith("Deck: 16 cards")) && Find("duels.deck.next") != null, "screens: the deck list pages");
+    Press("duels.deck.next"); Press("duels.back");
+    Check(!view.Deck && run.Phase == DuelsPhase.PreMatch, "screens: Back leaves the deck list");
+    // Games as the host records them (LocalLadder -> DuelsRuntime.RecordFightOutcome), offers taken on the offer page.
+    string outcomes = "WLWWLL";
+    foreach (char r in outcomes)
+    {
+        rules.RecordOutcome(run, r == 'W' ? DungeonRunOutcome.Win : DungeonRunOutcome.Loss, slots.DuelsFor(1).Record);
+        if (run.Phase == DuelsPhase.Ended) break;
+        var offer = run.OpenOffer;
+        var page = Page();
+        Check(page.Rows.Count(x => x.Command == DuelsCommand.Take) == offer.Options.Count && page.Lines.Any(l => l.Contains("After game " + run.Games)),
+            "screens: the offer after game " + run.Games + " lists its " + offer.Options.Count + " options");
+        if (offer.Kind == "bucket") Check(page.Rows.Where(x => x.Command == DuelsCommand.Take).Select(x => x.Label).SequenceEqual(offer.Options.Select(o => o.Title)), "screens: buckets by their titles");
+        Press("duels.take.");
+        Check(run.Phase == DuelsPhase.PreMatch && offer.Picked == 0, "screens: taking an offer meets the next opponent");
+    }
+    Check(run.Phase == DuelsPhase.Ended && run.Losses == 3 && slots.DuelsFor(1).Record.Runs == 1, "screens: the third loss ends the run (" + run.Wins + "-" + run.Losses + ")");
+    Check(Page().Rows.Select(r => r.Command).SequenceEqual(new[] { DuelsCommand.NewRun, DuelsCommand.Finish }) && Page().Lines.Any(l => l.Contains("finished 3-3")),
+        "screens: the end page shows the record, New run and Done");
+    Press("duels.finish");
+    Check(slots.DuelsFor(1).Run == null && view.Mode == 0 && Page().Lines.Any(l => l.StartsWith("Heroic: Runs 1, best 3 wins")), "screens: Done clears the run; the mode choice shows the record");
+    // Retire: before a game it is dropped uncounted, after one it counts.
+    Press("duels.mode.2");
+    var casualRun = slots.DuelsFor(2).Run;
+    Press("duels.retire"); Press("duels.retire.yes");
+    Check(slots.DuelsFor(2).Run == null && slots.DuelsFor(2).Record.Runs == 0 && view.Mode == 0, "screens: Retire before a game drops the run uncounted");
+    Press("duels.mode.2"); Press("duels.hero."); Press("duels.power."); Press("duels.signature."); Press("duels.suggest");
+    casualRun = slots.DuelsFor(2).Run;
+    rules.RecordOutcome(casualRun, DungeonRunOutcome.Win, slots.DuelsFor(2).Record);
+    Press("duels.retire");
+    Check(Page().Lines.Any(l => l.Contains("1-0")), "screens: the Retire question names the record");
+    Press("duels.retire.no");
+    Check(casualRun.Phase == DuelsPhase.Offer, "screens: Keep playing keeps the run");
+    Press("duels.retire"); Press("duels.retire.yes");
+    Check(casualRun.Phase == DuelsPhase.Ended && slots.DuelsFor(2).Record.Runs == 1 && slots.DuelsFor(2).Record.Last.Single().Wins == 1, "screens: Retire after a game counts the run at 1-0");
+    Check(DuelsScreens.EscapeRow(new DuelsView()).Command == DuelsCommand.Close && DuelsScreens.EscapeRow(view).Command == DuelsCommand.Back, "screens: Escape closes the mode choice, else steps back");
+    // The save round-trips the menu's run.
+    var xmlScreens = Write(slots);
+    var backScreens = (RetailAdventureSave)serializer.Deserialize(new StringReader(xmlScreens));
+    Check(backScreens.DuelsFor(1).Record.Runs == 1 && backScreens.DuelsFor(2).Run.Phase == DuelsPhase.Ended, "screens: the records round-trip");
+    Console.WriteLine($"screens: {failures.Count} failures so far");
+}
 
 // Optional: games with the fair AI on both sides.
 if (Env("MODE") == "fair")

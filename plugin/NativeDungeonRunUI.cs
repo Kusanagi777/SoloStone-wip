@@ -59,8 +59,8 @@ internal static class NativeDungeonRunUI
     private static NativeDungeonRunText.BuildFilter buildFilter;
 
     internal static bool IsOpen => popup != null && popup.IsShown();
-    // Joins every home stacking guard: nothing else opens over the run screen.
-    internal static bool BlocksHome => IsOpen;
+    // Joins every home stacking guard: nothing else opens over the run screen (nor over Duels' menu, which uses the same board).
+    internal static bool BlocksHome => IsOpen || NativeDuelsUI.IsOpen;
     // The home Fan-made modes face opens Dungeon Run once the client is loaded (owner, 2026-11-09). Its label and look stay
     // as before; an unavailable mode (data failed validation) opens the disabled page with the reasons, which are also
     // logged by DungeonRunRuntime ("Dungeon Run disabled: ..."). The Game Modes slot keeps its decorative plate.
@@ -91,6 +91,7 @@ internal static class NativeDungeonRunUI
 
     private static bool BeforeEscape(ref bool __result)
     {
+        if (NativeDuelsUI.IsOpen) { Guard(NativeDuelsUI.Escape); __result = true; return false; }
         if (!IsOpen) return true;
         Guard(() => { if (!Back()) Close(); });
         __result = true; return false;
@@ -290,9 +291,10 @@ internal static class NativeDungeonRunUI
         NativeDungeonRunPicker.Open(page, true);
     });
 
-    private static bool ReopenReady()
+    // Also Duels' (NativeDuelsUI.Update): the HUB idle, with neither menu open.
+    internal static bool ReopenReady()
     {
-        if (IsOpen || !SceneMgr.IsInitialized()) return false;
+        if (IsOpen || NativeDuelsUI.IsOpen || !SceneMgr.IsInitialized()) return false;
         var scene = SceneMgr.Get();
         var box = Box.Get();
         var input = UniversalInputManager.Get();
@@ -1074,6 +1076,9 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
     private Component captionText;
     private int captionLines;
     private bool ownsDialog, dirty;
+    // Duels (NativeDuelsUI) draws its own pages on this board: its composer and its click outside the board; null for the run menu.
+    internal Func<NativeDungeonRunUI.RunPage> Composer;
+    internal Action Blocker;
     protected override void Awake() => NativeDungeonRunUI.Guard(() => { m_showAnimation = false; base.Awake(); Hide(); });
     protected override List<UIBButton> GetButtons() => rows;
     internal void Open() { dirty = false; Build(); Show(); }
@@ -1116,7 +1121,7 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
         all?.Clear();
         foreach (var item in owned) if (item != null) { item.SetActive(false); UnityEngine.Object.Destroy(item); }
         owned.Clear(); rows.Clear(); slices.Clear(); caption = null; captionText = null; captionLines = 0;
-        var page = NativeDungeonRunUI.Compose();
+        var page = Composer != null ? Composer() : NativeDungeonRunUI.Compose();
         var header = AccessTools.Field(typeof(ButtonListMenuDef), "m_headerText").GetValue(m_menu) as Component;
         ProfileFormKit.SetText(header, page.Header);
         if (page.Rows.Count == 0) page.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, NativeDungeonRunUI.Close);
@@ -1137,7 +1142,7 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
         try { NativeDungeonRunUI.Guard(() => base.Hide()); } finally { ownsDialog = false; }
     }
     protected override void OnDestroy() => NativeDungeonRunUI.Guard(() => { Hide(); base.OnDestroy(); });
-    protected override void OnBlockerRelease(UIEvent e) => NativeDungeonRunUI.BlockerRelease();
+    protected override void OnBlockerRelease(UIEvent e) { if (Blocker != null) NativeDungeonRunUI.Guard(Blocker); else NativeDungeonRunUI.BlockerRelease(); }
     protected override void LayoutMenu() => NativeDungeonRunUI.Guard(LayoutRun);
 
     private static Rect Union(Rect a, Rect b) =>
