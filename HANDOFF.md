@@ -1403,6 +1403,18 @@ Live checks (log lines start `DUNGEON_RUN_PICKER` / `DUNGEON_RUN_UI`):
    with that power (log `built start from the playmat: run started`). Repeat and press Back in the editor: the playmat tray
    opens again.
 
+### 3.16 Pack Mule in the Fan-made tavern (2026-12-18; the owner's live check is open)
+
+ULDA_019 Pack Mule, the retail Tombs tavern's card ("Reduce the Cost of your 10 starter cards by (1)."), is now a Fan-made
+tavern option (`tavern-v1.json` op `packMule`, 1 gold, weight 0 and weightByAct 3, so only a stamp-4 run offers it and older
+runs roll as before). The native tavern match plays it as the retail one does (`RunTavern.StarterSlots` from the run's
+starter records; `EncounterRules.TavernPackMule`), and the menu tavern adds ULDA_019e to every starter card still in the
+deck. ULDA_019e is a known tavern cost enchantment (-1). c-econ-9 passes 27 of 27 (A9 Heist : Tombs on v4 62 : 38). Upgraded
+Pack Mule (ULDA_024) stays out: the Fan-made VIP Membership is the +1 gold, +1 offer adaptation, not the retail VIP cards.
+
+Live check: in a tavern that offers Pack Mule, play it with a real mouse drag (admission rule R7 applies to a played card),
+press End Turn, and the run deck's ten starter cards each cost (1) less.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of
