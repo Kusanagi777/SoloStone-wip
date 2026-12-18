@@ -17,6 +17,7 @@ if (args.Length >= 1 && args[0] == "--monster-hunt-boss-ai")
     return;
 }
 if (args.Contains("--ai-frontier-only")) { AiFrontierProof.Run(); return; }
+if (args.Contains("--parity-cata-only")) { ParityCATAProof.Run(); return; }
 if (args.Contains("--renew-replay")) { Environment.Exit(PinnedReplayEngineProof.Renew(args)); return; }
 if (args.Contains("--rerecord-replay")) { Environment.Exit(PinnedReplayEngineProof.Rerecord(args)); return; }
 if (args.Contains("--renew-replay-selftest")) { PinnedReplayEngineProof.RenewSelfTest(); return; }
@@ -746,6 +747,7 @@ ShadowTrialProof.Run();
 AiFrontierProof.Run();
 PinnedReplayEngineProof.Run();
 ParityJAILProof.Run();
+ParityCATAProof.Run();
 PinnedReplayEngineProof.RenewSelfTest();
 ClientExport.PrintSkips();
 Console.WriteLine("engine-proof: PASS");
