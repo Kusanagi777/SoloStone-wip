@@ -393,19 +393,19 @@ namespace Audit
             PlayNew(g, p, "TLC_817");
             Note("quests: " + string.Join(",", p.SecretZone.ModernQuests.Select(q => q.Card.Id)));
             var y = Board(p, Golem);
-            for (int i = 0; i < 4; i++) Play(g, Hand(p, "CORE_CS2_004"), y); // Holy
+            for (int i = 0; i < 6; i++) Play(g, Hand(p, "CORE_CS2_004"), y); // Holy (37.0.2: 6, was 4)
             ClearHandKeep(p, "TLC_817t3", "TLC_817t4", "TLC_817t5");
-            Check("Life's Breath after 4 Holy", HandIds(p).Contains("TLC_817t3"), string.Join(",", HandIds(p)));
-            for (int i = 0; i < 3; i++) Play(g, Hand(p, "JAIL_941t"), o.Hero); // Shadow
-            Check("no Death's Touch after 3 shadow", !HandIds(p).Contains("TLC_817t4") && !HandIds(p).Contains("TLC_817t5"), string.Join(",", HandIds(p)));
+            Check("Life's Breath after 6 Holy", HandIds(p).Contains("TLC_817t3"), string.Join(",", HandIds(p)));
+            for (int i = 0; i < 5; i++) Play(g, Hand(p, "JAIL_941t"), o.Hero); // Shadow
+            Check("no Death's Touch after 5 shadow", !HandIds(p).Contains("TLC_817t4") && !HandIds(p).Contains("TLC_817t5"), string.Join(",", HandIds(p)));
             Play(g, Hand(p, "JAIL_941t"), o.Hero);
             Note("hand: " + string.Join(",", HandIds(p)));
             Check("halves combine into Cycle's Rebirth", HandIds(p).Contains("TLC_817t5") && !HandIds(p).Contains("TLC_817t3"), string.Join(",", HandIds(p)));
             // shadow first
             var g2 = NewGame(s => s.PlayerHero = "HERO_09"); var p2 = P1(g2); var o2 = P2(g2);
             PlayNew(g2, p2, "TLC_817");
-            for (int i = 0; i < 4; i++) Play(g2, Hand(p2, "JAIL_941t"), o2.Hero);
-            Check("Death's Touch after 4 shadow", HandIds(p2).Contains("TLC_817t4"), string.Join(",", HandIds(p2)));
+            for (int i = 0; i < 6; i++) Play(g2, Hand(p2, "JAIL_941t"), o2.Hero);
+            Check("Death's Touch after 6 shadow", HandIds(p2).Contains("TLC_817t4"), string.Join(",", HandIds(p2)));
             // enemy spells don't count
         }
         static void ClearHandKeep(Controller c, params string[] keep)
