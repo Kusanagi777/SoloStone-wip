@@ -243,6 +243,20 @@ internal static class RetailAdventureRuntime
         }
     }
 
+    /// <summary>
+    /// Duels (HANDOFF 3.18): the mode's record in the save in memory (its run and record), or an empty one when the save holds
+    /// none; null with no profile open. Read only: DuelsRuntime changes it through <see cref="Mutate"/> (one file, one writer).
+    /// </summary>
+    internal static DuelsModeRecord DuelsRecord(int mode)
+    {
+        lock (Gate)
+        {
+            var loaded = Save;
+            if (loaded == null) return null;
+            return loaded.Duels?.FirstOrDefault(d => d.Mode == mode) ?? new DuelsModeRecord { Mode = mode };
+        }
+    }
+
     /// <summary>The directory of the save in memory (the profile it belongs to), or null.</summary>
     internal static string LoadedDirectory { get { lock (Gate) return loadedDirectory; } }
 

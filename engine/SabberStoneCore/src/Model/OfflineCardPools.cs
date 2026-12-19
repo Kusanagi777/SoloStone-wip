@@ -43,7 +43,7 @@ namespace SabberStoneCore.Model
 
         private static IReadOnlyList<Card> Candidates(OfflinePoolManifest manifest, GenerationFormat poolFormat, CardClass heroClass,
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination, bool allowDiscoverFallback,
-            int? sourceClassMask, GenerationBans.Groups unlocked)
+            int? sourceClassMask, GenerationBans.Groups unlocked, RewindFormat.Point rewind = null)
         {
             if (manifest == null) throw new ArgumentNullException(nameof(manifest));
             if (!Enum.IsDefined(typeof(PoolDestination), destination)) throw new ArgumentOutOfRangeException(nameof(destination));
@@ -53,12 +53,17 @@ namespace SabberStoneCore.Model
             // A Wild game (GameConfig.PoolFormat) adds WildFormat's members to the Standard and Wild scopes, a Combined game (a
             // Wild-ruleset run match) CombinedUniverse's; Past is unchanged. Classic reads its own manifest like Standard.
             bool wild = poolFormat == GenerationFormat.Wild, combined = poolFormat == GenerationFormat.Combined;
-            string formatKey = wild ? "wild:" + RandomPools.WildFormat.OpenedKey : combined ? "combined:" + RandomPools.CombinedUniverse.Key : "";
+            // Standard rewind (a Standard game with GameConfig.RewindPoint): the point's members replace today's Standard.
+            if (poolFormat != GenerationFormat.Standard) rewind = null;
+            string formatKey = wild ? "wild:" + RandomPools.WildFormat.OpenedKey : combined ? "combined:" + RandomPools.CombinedUniverse.Key
+                : rewind != null ? "rewind:" + rewind.Id : "";
             return Cache.GetOrAdd((manifest.Hash, poolFormat, heroClass, filter, sourceDbfId, destination, allowDiscoverFallback, classes, unlocked, formatKey), _ => {
                 int sourceIdentity = Cards.FromAssetId(sourceDbfId)?.Identity ?? sourceDbfId;
                 var eligible = (filter.Scope == PoolScope.Past ? manifest.Past
                     : wild ? WildScope(manifest, filter.Scope == PoolScope.Wild)
                     : combined ? CombinedScope(manifest, filter.Scope == PoolScope.Wild)
+                    : rewind != null ? (filter.Scope == PoolScope.Wild ? RewindFormat.Members(manifest, rewind).Concat(manifest.Past)
+                        .GroupBy(m => m.DbfId).Select(g => g.First()).OrderBy(m => m.DbfId) : RewindFormat.Members(manifest, rewind))
                     : filter.Scope == PoolScope.Wild ? manifest.Standard.Concat(manifest.Past).OrderBy(m => m.DbfId)
                     : (IEnumerable<OfflinePoolPolicy.Member>)manifest.Standard)
                 // The source's reprints are the source too (#225).
@@ -112,7 +117,7 @@ namespace SabberStoneCore.Model
             OfflinePoolFilter filter, int sourceDbfId, PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null,
             Controller controller = null) =>
             ForGame(game, Candidates(Manifest(game), game.PoolFormat, heroClass, filter, sourceDbfId, destination, true, sourceClassMask,
-                GenerationBans.Unlocked(controller)));
+                GenerationBans.Unlocked(controller), RandomPools.MatchRandomPool.Rewind(game)));
 
         public static Card[] SampleDistinct(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId,
             PoolDestination destination = PoolDestination.Hand, int? sourceClassMask = null, Controller controller = null) =>
@@ -129,7 +134,7 @@ namespace SabberStoneCore.Model
         public static bool CanPick(Game game, OfflinePoolFilter filter, CardClass heroClass, int sourceDbfId,
             PoolDestination destination = PoolDestination.Hand, Controller controller = null) =>
             ForGame(game, Candidates(Manifest(game), game.PoolFormat, heroClass, filter, sourceDbfId, destination, false, null,
-                GenerationBans.Unlocked(controller))).Count > 0;
+                GenerationBans.Unlocked(controller), RandomPools.MatchRandomPool.Rewind(game))).Count > 0;
 
         // Run games (GameConfig.Player1/Player2ExcludeGeneratedSecrets, per generating controller) never generate Secrets. The filtered list is kept per pool list,
         // and the pool lists are themselves cached, so each filtered pool is built once.
@@ -202,12 +207,15 @@ namespace SabberStoneCore.Model
                 (f.ClassMode == PoolClassMode.ControllerAndNeutral && (m.Classes.Contains(hero) || m.Classes.Contains("NEUTRAL"))) ||
                 (f.ClassMode == PoolClassMode.OtherClass && !m.Classes.Contains(hero) && !m.Classes.Contains("NEUTRAL")) ||
                 (f.ClassMode == PoolClassMode.Exact && m.Classes.Contains(ClassName(f.ExactClass.Value)));
-            bool matches = (!f.ExactAttack.HasValue || m.Attack == f.ExactAttack.Value) &&
-                (!f.AttackParity.HasValue || m.Attack % 2 == f.AttackParity.Value) &&
-                (!f.CostParity.HasValue || m.Cost % 2 == f.CostParity.Value) &&
+            // Cost and Attack as the engine plays them: the catalog pins the 37.0 numbers, RetailBalance changes some since.
+            int attack = CardSets.Client.RetailBalance.Current(m.CardId, GameTag.ATK, m.Attack);
+            int cost = CardSets.Client.RetailBalance.Current(m.CardId, GameTag.COST, m.Cost);
+            bool matches = (!f.ExactAttack.HasValue || attack == f.ExactAttack.Value) &&
+                (!f.AttackParity.HasValue || attack % 2 == f.AttackParity.Value) &&
+                (!f.CostParity.HasValue || cost % 2 == f.CostParity.Value) &&
                 (f.CardIds == null || f.CardIds.Contains(m.CardId)) &&
                 classMatch && (!f.Type.HasValue || m.Type == f.Type.Value.ToString()) &&
-                (!f.MinCost.HasValue || m.Cost >= f.MinCost.Value) && (!f.MaxCost.HasValue || m.Cost <= f.MaxCost.Value) &&
+                (!f.MinCost.HasValue || cost >= f.MinCost.Value) && (!f.MaxCost.HasValue || cost <= f.MaxCost.Value) &&
                 (!f.Race.HasValue || IsRace(m, f.Race.Value)) &&
                 (!f.MultipleMinionTypes || m.Races.Count > 1 || m.Races.Contains("ALL")) &&
                 (!f.SpellSchool.HasValue || School(m.SpellSchool) == f.SpellSchool.Value) &&
@@ -262,7 +270,8 @@ namespace SabberStoneCore.Model
             GenerationBans.Groups unlocked, bool noSecrets, Game game)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
-            var candidates = Candidates(manifest, poolFormat, heroClass, filter, sourceDbfId, destination, true, sourceClassMask, unlocked);
+            var candidates = Candidates(manifest, poolFormat, heroClass, filter, sourceDbfId, destination, true, sourceClassMask, unlocked,
+                RandomPools.MatchRandomPool.Rewind(game));
             if (game != null) candidates = ForGame(game, candidates);
             else if (noSecrets) candidates = NoSecrets(candidates);
             // Two printings of one card are one choice (#225): a pick that repeats a chosen card is dropped and redrawn, so a pool
@@ -302,7 +311,8 @@ namespace SabberStoneCore.Model
             bool noSecrets, Game game)
         {
             if (random == null) throw new ArgumentNullException(nameof(random));
-            var candidates = Candidates(manifest, poolFormat, heroClass, filter, sourceDbfId, destination, false, null, unlocked);
+            var candidates = Candidates(manifest, poolFormat, heroClass, filter, sourceDbfId, destination, false, null, unlocked,
+                RandomPools.MatchRandomPool.Rewind(game));
             if (game != null) candidates = ForGame(game, candidates);
             else if (noSecrets) candidates = NoSecrets(candidates);
             return candidates.Count == 0 ? null : candidates[random.Next(candidates.Count)];
@@ -315,7 +325,7 @@ namespace SabberStoneCore.Model
             Controller controller = null)
         {
             var candidates = ForGame(game, Candidates(Manifest(game), game.PoolFormat, heroClass, filter, sourceDbfId, destination, false, null,
-                GenerationBans.Unlocked(controller))).Where(card => !exclude(card)).ToArray();
+                GenerationBans.Unlocked(controller), RandomPools.MatchRandomPool.Rewind(game))).Where(card => !exclude(card)).ToArray();
             return candidates.Length == 0 ? null : candidates[game.Random.Next(candidates.Length)];
         }
     }

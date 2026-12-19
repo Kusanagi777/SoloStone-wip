@@ -24,6 +24,12 @@ echo "catalog exit=$? $(grep -E 'catalog-v1.json:' "$OUT/gen-catalog.txt" | sed 
 dotnet verify/.out/tools/restoration-ledger/RestorationLedger.dll > "$OUT/gen-ledger.txt" 2>&1
 echo "ledger exit=$? $(grep -E '^(rows|  [a-z/ ]+):' "$OUT/gen-ledger.txt" | tr -d '\r' | tr '\n' ' ' | tr -s ' ')"
 if command -v git >/dev/null 2>&1; then
-  echo "git status of the six generated files: [$(git status --short -- data/dungeon-run/encounters-v1.json tools/restoration-ledger/curation.json \
-    data/dungeon-run/catalog-v1.json docs/design/dungeon-run-catalog.md docs/design/restoration-ledger.csv docs/design/restoration-ledger.md | grep -v '^[AM]  ' | tr '\n' ' ')]"
+  # A checkout owned by another user makes git refuse the repository ("dubious ownership"): an empty list would then read as
+  # "unchanged", so the status is asked with the checkout named safe, and a failing git is reported as a failure.
+  if st=$(git -c safe.directory="$ROOT" status --short -- data/dungeon-run/encounters-v1.json tools/restoration-ledger/curation.json \
+    data/dungeon-run/catalog-v1.json docs/design/dungeon-run-catalog.md docs/design/restoration-ledger.csv docs/design/restoration-ledger.md); then
+    echo "git status of the six generated files: [$(printf '%s' "$st" | grep -v '^[AM]  ' | tr '\n' ' ')]"
+  else
+    echo "git status of the six generated files: FAILED (git exit $?; the files were not compared)"
+  fi
 fi

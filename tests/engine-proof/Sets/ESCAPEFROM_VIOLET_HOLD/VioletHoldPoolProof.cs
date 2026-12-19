@@ -46,13 +46,17 @@ internal static class VioletHoldPoolProof
             + source.Card.Id + "/" + result.Card.Id + "/candidate=" + candidates.Any(c => c.Id == result.Card.Id)
             + "/owner=" + (result.Controller == source.Controller) + "/creator=" + result[GameTag.DISPLAYED_CREATOR] + "/source=" + source.Id);
         var member = g.OfflinePools.Standard.Single(c => c.CardId == identity.Id);
-        Core2026Proof.Check(result.Card.ATK == member.Attack && result.Card.Health == member.Health && result.Card.Cost == member.Cost,
+        // The member pins the 37.0 numbers; the engine plays them through RetailBalance (37.0.2 and 37.2.2).
+        int memberAttack = SabberStoneCore.CardSets.Client.RetailBalance.Current(member.CardId, GameTag.ATK, member.Attack);
+        int memberHealth = SabberStoneCore.CardSets.Client.RetailBalance.Current(member.CardId, GameTag.HEALTH, member.Health);
+        int memberCost = SabberStoneCore.CardSets.Client.RetailBalance.Current(member.CardId, GameTag.COST, member.Cost);
+        Core2026Proof.Check(result.Card.ATK == memberAttack && result.Card.Health == memberHealth && result.Card.Cost == memberCost,
             "generated pinned definition stats");
         if (result is Minion minion && result.Zone == result.Controller.BoardZone)
         {
-            int attack = member.Attack + (minion.Card.Id == "JAIL_311" && minion.Controller.DeckZone.Count >= 25 ? 5 : 0);
-            Core2026Proof.Check(minion.AttackDamage == attack && minion.Health == member.Health,
-                $"summoned stats {minion.Card.Id}: {minion.AttackDamage}/{minion.Health}, expected {attack}/{member.Health}");
+            int attack = memberAttack + (minion.Card.Id == "JAIL_311" && minion.Controller.DeckZone.Count >= 25 ? 5 : 0);
+            Core2026Proof.Check(minion.AttackDamage == attack && minion.Health == memberHealth,
+                $"summoned stats {minion.Card.Id}: {minion.AttackDamage}/{minion.Health}, expected {attack}/{memberHealth}");
         }
         Core2026Proof.Check(!filter.Type.HasValue || result.Card.Type == filter.Type, "generated type");
         Core2026Proof.Check(!filter.MinCost.HasValue || result.Card.Cost >= filter.MinCost, "generated minimum printed cost");

@@ -1,0 +1,198 @@
+meta-decks-v1 report (tools/meta-decks; input tools/meta-decks/meta-decks.json, 399 entries)
+
+kept 296, dropped 21, archetype-only 82
+
+by snapshot year (kept / dropped):
+  2017: 7 / 0
+  2018: 21 / 0
+  2019: 24 / 0
+  2020: 44 / 0
+  2021: 42 / 1
+  2022: 42 / 0
+  2023: 53 / 3
+  2024: 30 / 13
+  2025: 24 / 3
+  2026: 9 / 1
+
+by plan (kept): aggro 67, tempo 21, midrange 127, control 57, combo 24
+standard today: 9; Wild-legal (WildFormat): 16, of which in the upstream Wild card list: 8; legal at no rewind point: 11
+
+legal decks per rewind point (deck count, of which snapshot on or before the point):
+  2016-04-26 0 (0)
+  2016-08-11 0 (0)
+  2016-12-01 0 (0)
+  2017-04-06 0 (0)
+  2017-08-10 3 (0)
+  2017-12-07 7 (3)
+  2018-04-12 3 (3)
+  2018-08-07 19 (3)
+  2018-11-05 19 (19)
+  2018-12-04 21 (19)
+  2019-04-09 9 (0)
+  2019-07-01 9 (9)
+  2019-08-06 24 (24)
+  2019-12-10 32 (24)
+  2020-01-21 32 (32)
+  2020-03-26 30 (30)
+  2020-04-07 12 (9)
+  2020-08-06 27 (9)
+  2020-11-17 33 (33)
+  2021-01-21 33 (33)
+  2021-03-30 18 (9)
+  2021-06-03 18 (18)
+  2021-08-03 33 (18)
+  2021-11-02 33 (33)
+  2021-12-07 42 (42)
+  2022-02-15 42 (42)
+  2022-04-12 19 (19)
+  2022-06-01 19 (19)
+  2022-08-02 29 (29)
+  2022-09-27 29 (29)
+  2022-12-06 42 (42)
+  2023-02-14 42 (42)
+  2023-04-11 26 (26)
+  2023-05-30 26 (26)
+  2023-08-01 34 (26)
+  2023-09-19 34 (34)
+  2023-09-28 34 (34)
+  2023-11-14 53 (53)
+  2024-01-18 53 (53)
+  2024-03-19 6 (6)
+  2024-05-14 6 (6)
+  2024-06-17 6 (6)
+  2024-07-23 15 (15)
+  2024-09-10 15 (15)
+  2024-10-10 15 (15)
+  2024-11-05 22 (22)
+  2025-01-21 22 (22)
+  2025-03-25 11 (11)
+  2025-04-29 11 (11)
+  2025-07-08 14 (11)
+  2025-09-02 14 (14)
+  2025-11-04 24 (24)
+  2026-01-13 24 (24)
+  2026-03-17 0 (0)
+  2026-05-05 0 (0)
+  2026-07-07 9 (9)
+  2026-08-25 9 (9)
+  2026-10-20 9 (9)
+
+decks legal at no rewind point (Wild and today's Standard only):
+  npc-meta-2020-04-06-demonhunter-token-demon-hunter | illegal at 2020-03-26: BT_036 BT_142 BT_159 BT_160 BT_187 BT_323 BT_351 BT_352 BT_355 BT_429 BT_481 BT_490 BT_491 BT_601 BT_922 | at 2020-04-07: BT_036 BT_142 BT_323 BT_352
+  npc-meta-2020-08-10-demonhunter-aggro-demon-hunter | illegal at 2020-08-06: BT_495 | at 2020-11-17: BT_495
+  npc-meta-2020-08-10-demonhunter-tempo-demon-hunter | illegal at 2020-08-06: BT_142 BT_323 BT_352 BT_495 | at 2020-11-17: BT_142 BT_323 BT_352 BT_495
+  npc-meta-2024-03-19-demonhunter-big-demon-hunter | illegal at 2024-03-19: GIFT_08 | at 2024-05-14: GIFT_08
+  npc-meta-2024-03-19-druid-spell-damage-druid | illegal at 2024-03-19: CORE_GIFT_10 | at 2024-05-14: CORE_GIFT_10
+  npc-meta-2024-03-19-rogue-waterdancer-thief-rogue | illegal at 2024-03-19: GIFT_09 | at 2024-05-14: GIFT_09
+  npc-meta-2024-07-17-druid-taunt-druid | illegal at 2024-06-17: GIFT_10 VAC_506 VAC_508 VAC_511 VAC_517 VAC_518 VAC_907 VAC_948 VAC_949 | at 2024-07-23: GIFT_10
+  npc-meta-2024-07-23-rogue-wishing-well-rogue | illegal at 2024-07-23: GIFT_09 | at 2024-09-10: GIFT_09
+  npc-meta-2024-10-24-druid-starcaneship-druid | illegal at 2024-10-10: GDB_100 GDB_103 GDB_108 GDB_130 GDB_851 GDB_852 GDB_856 GDB_857 GDB_882 GDB_883 GIFT_10 | at 2024-11-05: GIFT_10
+  npc-meta-2024-10-24-hunter-ceaseless-discover-hunter | illegal at 2024-10-10: GDB_142 GDB_145 GDB_237 GDB_841 GDB_843 GDB_844 GDB_846 GIFT_03 | at 2024-11-05: GIFT_03
+  npc-meta-2024-10-24-warrior-akamattack-warrior | illegal at 2024-10-10: GDB_131 GDB_228 GDB_229 GDB_230 GDB_231 GDB_232 GDB_235 GDB_320 GDB_450 GDB_461 GDB_463 GDB_720 GDB_722 GDB_861 GIFT_07 | at 2024-11-05: GIFT_07
+
+dropped:
+  2025-10-23 PRIEST Healthy Handbuff Priest (Across the Timeways): card of another class: VAC_408 Birdwatching (HUNTER)
+  2025-07-11 WARRIOR Quest Control Warrior (The Lost City of Un'Goro): card of another class: VAC_907 Sleep Under the Stars (DRUID)
+  2025-07-11 WARLOCK Location Giant Warlock (The Lost City of Un'Goro): card of another class: VAC_514 Dreadhound Handler (DEATHKNIGHT)
+  2024-03-19 PALADIN Aura Paladin (Whizbang's Workshop): deckbuilding rules: Missing sideboard selections for TOY_330
+  2024-03-19 WARRIOR Highlander Mech Warrior (Whizbang's Workshop): deckbuilding rules: Missing sideboard selections for TOY_330
+  2021-04-08 SHAMAN Elemental Shaman (Forged in the Barrens): unknown dbf 63006
+  2023-11-14 DRUID Highlander Dragons Druid (Showdown in the Badlands): deckbuilding rules: Missing sideboard selections for ETC_080
+  2023-04-11 PALADIN Dude Paladin (Festival of Legends): unknown dbf 0
+  2024-07-23 DRUID Concierge OTK Druid (Perils in Paradise): card of another class: VAC_520 Seabreeze Chalice (MAGE)
+  2024-07-23 DEMONHUNTER Pirates Demon Hunter (Perils in Paradise): deckbuilding rules: Missing sideboard selections for TOY_330
+  2024-07-23 WARRIOR Hydration Station Warrior (Perils in Paradise): card of another class: VAC_907 Sleep Under the Stars (DRUID)
+  2024-07-23 PALADIN Lynessa Paladin OTK (Perils in Paradise): card of another class: VAC_330 Metal Detector (ROGUE)
+  2024-07-23 WARLOCK Deathrattle Tourist Warlock (Perils in Paradise): card of another class: VAC_425 Horizon's Edge (DEATHKNIGHT)
+  2024-07-23 PRIEST Automaton Priest (Perils in Paradise): card of another class: VAC_408 Birdwatching (HUNTER)
+  2023-11-14 DRUID Highlander Dragon Druid (Showdown in the Badlands): unknown dbf 0
+  2026-07-07 WARLOCK Rafaam Warlock (Escape from Violet Hold): deck code does not decode: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.
+  2024-07-17 WARRIOR Sandwich Warrior (Perils in Paradise): card of another class: VAC_508 Trail Mix (DRUID)
+  2024-07-17 MAGE Spell School Mage (Perils in Paradise): card of another class: VAC_916 Divine Brew (PALADIN)
+  2024-07-17 SHAMAN Spell School Shaman (Perils in Paradise): card of another class: VAC_933 Patches the Pilot (DEMONHUNTER)
+  2024-07-17 PALADIN Tempo Tourist Paladin (Perils in Paradise): card of another class: VAC_464 Treasure Hunter Eudora (ROGUE)
+  2024-07-17 HUNTER Big Beast Hunter (Perils in Paradise): unknown dbf 0
+
+archetype-only (no deck code; not a deck):
+  2016-05-22 PALADIN N'Zoth Paladin (Year of the Kraken (Whispers of the Old Gods)) [midrange] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 ROGUE Miracle Rogue (Year of the Kraken (Whispers of the Old Gods)) [combo] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 SHAMAN Aggro Shaman (Year of the Kraken (Whispers of the Old Gods)) [aggro] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 SHAMAN Midrange Shaman (Year of the Kraken (Whispers of the Old Gods)) [midrange] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 WARRIOR Tempo Warrior (Patron) (Year of the Kraken (Whispers of the Old Gods)) [tempo] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 WARLOCK Zoo Warlock (Year of the Kraken (Whispers of the Old Gods)) [aggro] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 WARLOCK Reno Warlock (Year of the Kraken (Whispers of the Old Gods)) [control] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 MAGE Freeze Mage (Year of the Kraken (Whispers of the Old Gods)) [control] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 DRUID C'Thun Druid (Year of the Kraken (Whispers of the Old Gods)) [midrange] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 WARRIOR C'Thun Warrior (Year of the Kraken (Whispers of the Old Gods)) [control] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 PRIEST N'Zoth Dragon Priest (Year of the Kraken (Whispers of the Old Gods)) [midrange] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-05-22 HUNTER Midrange Hunter (Year of the Kraken (Whispers of the Old Gods)) [midrange] https://blizzardwatch.com/2016/05/22/look-hearthstones-new-standard-meta
+  2016-12-01 DRUID Jade Golem Druid (Mean Streets of Gadgetzan) [midrange] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 WARRIOR Aggro Pirate Warrior (Mean Streets of Gadgetzan) [aggro] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 MAGE Reno Kazakus Mage (Mean Streets of Gadgetzan) [control] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 MAGE Secret Mage (Mean Streets of Gadgetzan) [aggro] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 PALADIN Aggro Paladin (Mean Streets of Gadgetzan) [aggro] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 PRIEST Dragon Priest (Mean Streets of Gadgetzan) [midrange] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 ROGUE Miracle Rogue (Mean Streets of Gadgetzan) [combo] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 SHAMAN Jade Golem Shaman (Mean Streets of Gadgetzan) [midrange] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 WARLOCK Renolock (Kazakus) (Mean Streets of Gadgetzan) [control] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2016-12-01 WARRIOR Taunt Buff Warrior (Mean Streets of Gadgetzan) [control] https://www.hearthstonetopdecks.com/mean-streets-of-gadgetzan-day-one-pro-and-streamer-deck-lists/
+  2017-04-30 WARRIOR Pirate Warrior (Journey to Un'Goro) [aggro] https://dotesports.com/?p=16289
+  2017-04-30 DRUID Jade Druid (Journey to Un'Goro) [midrange] https://dotesports.com/?p=16289
+  2017-04-30 MAGE Freeze Mage / Quest Mage (Journey to Un'Goro) [combo] https://dotesports.com/?p=16289
+  2017-04-30 ROGUE Quest Rogue (Journey to Un'Goro) [combo] https://dotesports.com/?p=16289
+  2017-04-30 WARRIOR Quest Warrior (Journey to Un'Goro) [midrange] https://dotesports.com/?p=16289
+  2017-04-30 HUNTER Midrange Hunter (Journey to Un'Goro) [midrange] https://dotesports.com/?p=16289
+  2017-04-30 PRIEST Control Priest (Journey to Un'Goro) [control] https://dotesports.com/?p=16289
+  2017-04-30 SHAMAN Elemental Shaman (Journey to Un'Goro) [midrange] https://dotesports.com/?p=16289
+  2017-04-30 WARLOCK Discard Zoo / Handlock (Journey to Un'Goro) [aggro] https://digitaltrends.com/gaming/hearthstone-decks-ungoro
+  2017-08-12 DRUID Aggro Token Druid (Knights of the Frozen Throne) [aggro] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 DRUID Jade Druid (Knights of the Frozen Throne) [midrange] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 HUNTER Deathstalker Midrange Hunter (Knights of the Frozen Throne) [midrange] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 MAGE Secret Mage (Knights of the Frozen Throne) [aggro] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 PALADIN Murloc Paladin (Knights of the Frozen Throne) [midrange] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 PRIEST Kazakus Reaper Highlander Priest (Knights of the Frozen Throne) [control] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 ROGUE Giants Questing Miracle Rogue (Knights of the Frozen Throne) [combo] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 SHAMAN Evolve Token Shaman (Knights of the Frozen Throne) [aggro] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2017-08-12 WARRIOR Aggro Pirate Warrior (Knights of the Frozen Throne) [aggro] https://www.hearthstonetopdecks.com/best-knights-frozen-throne-decks/
+  2018-04-24 PALADIN Even Paladin (The Witchwood) [midrange] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-04-24 DRUID Spiteful Druid (The Witchwood) [control] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-04-24 PALADIN Secret Paladin (The Witchwood) [aggro] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-04-24 WARLOCK Zoo Warlock (The Witchwood) [aggro] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-04-24 PRIEST Spiteful Priest (The Witchwood) [control] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-04-24 ROGUE Quest Rogue (The Witchwood) [combo] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-04-24 HUNTER Odd Face Hunter (The Witchwood) [aggro] https://blizzardwatch.com/2018/04/24/best-hearthstone-decks-witchwood/
+  2018-12-05 DRUID Malygos Druid (Rastakhan's Rumble) [combo] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 HUNTER Zul'jin Hunter (Rastakhan's Rumble) [midrange] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 PALADIN Quest Paladin (Last Kaleidosaur) (Rastakhan's Rumble) [midrange] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 PRIEST Talanji Dragon Priest (Rastakhan's Rumble) [midrange] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 ROGUE Even Pirate Rogue (Rastakhan's Rumble) [aggro] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 ROGUE Shark Miracle Rogue (Rastakhan's Rumble) [combo] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 SHAMAN Malygos Shaman (Rastakhan's Rumble) [combo] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 WARLOCK Quest (Discard) Warlock (Rastakhan's Rumble) [midrange] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2018-12-05 MAGE Elemental Mage (Rastakhan's Rumble) [midrange] https://blizzardwatch.com/2018/12/05/sixteen-exciting-decks-try-rastakhans-rumble
+  2024-11-05 MAGE Fire Elemental Mage (The Great Dark Beyond) [midrange] https://hearthstonetopdecks.com/the-best-decks-from-the-great-dark-beyond
+  2024-11-05 DEATHKNIGHT Starship Death Knight (The Great Dark Beyond) [midrange] https://hearthstonetopdecks.com/the-best-decks-from-the-great-dark-beyond
+  2024-11-05 DEMONHUNTER Starship Demon Hunter (The Great Dark Beyond) [aggro] https://hearthstonetopdecks.com/the-best-decks-from-the-great-dark-beyond
+  2024-11-05 HUNTER Discover Hunter (The Great Dark Beyond) [midrange] https://hearthstonetopdecks.com/the-best-decks-from-the-great-dark-beyond
+  2024-11-05 PALADIN Lynessa Libram Paladin (The Great Dark Beyond) [midrange] https://hearthstonetopdecks.com/the-best-decks-from-the-great-dark-beyond
+  2026-01-31 DEMONHUNTER Deathrattle Broxigar Demon Hunter (Across the Timeways + Echoes of the Infinite) [midrange] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-01-31 PALADIN Aura Paladin (Across the Timeways + Echoes of the Infinite) [aggro] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-01-31 DEATHKNIGHT Corpse Death Knight (Across the Timeways + Echoes of the Infinite) [midrange] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-01-31 DEMONHUNTER Cliff Dive Demon Hunter (Across the Timeways + Echoes of the Infinite) [aggro] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-01-31 WARRIOR Dragon Warrior (Across the Timeways + Echoes of the Infinite) [midrange] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-01-31 SHAMAN Midrange Shaman (Across the Timeways + Echoes of the Infinite) [midrange] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-01-31 DEATHKNIGHT Blood/Unholy Leech Death Knight (Across the Timeways + Echoes of the Infinite) [aggro] https://www.hearthstonetopdecks.com/hearthstones-best-standard-ladder-decks/
+  2026-07-16 SHAMAN Verr'Minh Shaman (Escape from Crimson Fort) [midrange] https://www.playnews.gg/en/guides/hearthstone-best-standard-decks-in-july-2026
+  2026-07-16 ROGUE Lotus Aya Rogue (Escape from Crimson Fort) [tempo] https://www.playnews.gg/en/guides/hearthstone-best-standard-decks-in-july-2026
+  2026-07-16 WARRIOR Whacker Dragon Warrior (Escape from Crimson Fort) [midrange] https://www.playnews.gg/en/guides/hearthstone-best-standard-decks-in-july-2026
+  2026-07-16 HUNTER Face Hunter (Escape from Crimson Fort) [aggro] https://www.playnews.gg/en/guides/hearthstone-best-standard-decks-in-july-2026
+  2026-07-16 PRIEST Control Karov Priest (Escape from Crimson Fort) [control] https://www.playnews.gg/en/guides/hearthstone-best-standard-decks-in-july-2026
+  2026-12-18 DRUID C'Thun Druid (Standard meta December 2026 (unnamed expansion)) [midrange] https://hsmonk.com/meta
+  2026-12-18 SHAMAN Zee Shaman (Standard meta December 2026 (unnamed expansion)) [midrange] https://hsmonk.com/meta
+  2026-12-18 DRUID Chef Druid (Standard meta December 2026 (unnamed expansion)) [combo] https://hsmonk.com/meta
+  2026-12-18 PRIEST Quest Priest (Standard meta December 2026 (unnamed expansion)) [control] https://hsmonk.com/meta
+  2026-12-18 SHAMAN Zee C'Thun Shaman (Standard meta December 2026 (unnamed expansion)) [midrange] https://hsmonk.com/meta
+  2026-12-18 DEMONHUNTER Void C'Thun Demon Hunter (Standard meta December 2026 (unnamed expansion)) [midrange] https://hsmonk.com/meta
+  2026-12-18 WARRIOR Yogg Warrior (Standard meta December 2026 (unnamed expansion)) [control] https://hspulse.net/hs
+  2026-12-18 WARRIOR Pirate Warrior (Standard meta December 2026 (unnamed expansion)) [aggro] https://hspulse.net/hs
+  2026-12-18 PALADIN Pure Paladin (Standard meta December 2026 (unnamed expansion)) [midrange] https://hspulse.net/hs

@@ -51,6 +51,10 @@ internal static class NativeDungeonRunEditor
         internal int Suppressed;
         // V1's memo: the sorted slot signature last judged and its Done refusal text (null: the deck is complete).
         internal string ValidKey, ValidText;
+        // A Duels deck (BeginDuels, NativeDuelsUI): its rules are DuelsEditorRules and its hand-offs these, in place of the run
+        // menu's (Done: the list; Back: true after a failure). Null for a Dungeon Run build.
+        internal Action<IReadOnlyList<string>> DuelsDone;
+        internal Action<bool> DuelsBack;
     }
 
     private static ManualLogSource log;
@@ -293,12 +297,81 @@ internal static class NativeDungeonRunEditor
         try { s = Prepare(classId, rowId, deckId, seed); }
         catch (Exception error) { Log("begin refused: " + error); return false; }
         if (s == null) return false;
+        return Open(s);
+    }
+
+    /// <summary>
+    /// Duels (HANDOFF 3.18): opens the editor on a temporary deck of <paramref name="size"/> cards of the hero's classes
+    /// (<paramref name="classTags"/>, engine CardClass names), limited to <paramref name="candidates"/> (the owned Duels pool cards)
+    /// at one copy each (DuelsEditorRules). Done calls <paramref name="done"/> with the engine ids, Back (or a failure, true)
+    /// <paramref name="back"/>; both once the session has handed off, before Collection is left. False when the editor is not used
+    /// (the caller offers its suggested deck instead); true when the session took over and the caller closes its menu.
+    /// </summary>
+    internal static bool BeginDuels(IReadOnlyList<string> classTags, IReadOnlyList<RunBuildCard> candidates, int size, IReadOnlyList<string> seed,
+        Action<IReadOnlyList<string>> done, Action<bool> back)
+    {
+        if (session != null) { Log("begin (Duels) refused: a session is " + session.Stage); return false; }
+        if (removeDeck == null) { Log("begin (Duels) refused: not initialized"); return false; }
+        if (editorFailed) { Log("begin (Duels) refused: the editor failed this session"); return false; }
+        EditorSession s;
+        try { s = PrepareDuels(classTags, candidates, size, seed, done, back); }
+        catch (Exception error) { Log("begin (Duels) refused: " + error); return false; }
+        if (s == null) return false;
+        return Open(s);
+    }
+
+    // Duels' O0-O1 (as Prepare): the HUB idle, no band deck left, room for one more native deck, enough candidates; the hero's
+    // classes as a row (a dual-class hero as a Tombs row: its classes from GetClasses), headed by its first class's hero.
+    private static EditorSession PrepareDuels(IReadOnlyList<string> classTags, IReadOnlyList<RunBuildCard> candidates, int size,
+        IReadOnlyList<string> seed, Action<IReadOnlyList<string>> done, Action<bool> back)
+    {
+        if (!NativeUIProbe.Active || !AtStableHub || NativeUIProbe.SceneWaiting) { Log("begin (Duels): the HUB is not idle"); return null; }
+        var data = DungeonRunRuntime.Rules?.Data;
+        var manager = CollectionManager.Get();
+        if (data == null || manager == null || classTags == null || classTags.Count == 0 || done == null || back == null)
+        { Log("begin (Duels): no class rows, no collection or no hero classes"); return null; }
+        var row = new DungeonRunClass { Id = string.Join("_", classTags), Classes = classTags.ToList() };
+        if (row.IsDual && !DungeonRunEditor.DualAndDkInEditor) { Log("begin (Duels): dual-class rows are off in the editor"); return null; }
+        Sweep("before an editor session");
+        if (manager.GetDecks().Keys.Any(DungeonRunEditor.IsRunBuildId)) { Log("begin (Duels): a band deck is still in the collection"); return null; }
+        int reachable = (candidates ?? new RunBuildCard[0]).Select(c => c.CopyGroup ?? c.Id).Distinct(StringComparer.Ordinal).Count();
+        if (reachable < size || manager.GetDecks().Count >= NativeUIProjection.NativeDeckLimit)
+        { Log("begin (Duels): reachable " + reachable + "/" + size + ", decks " + manager.GetDecks().Count + "/" + NativeUIProjection.NativeDeckLimit); return null; }
+        long? id = DungeonRunEditor.NextRunBuildId(manager.GetDecks().Keys);
+        if (id == null) { Log("begin (Duels): the run-build id band is full"); return null; }
+        var cards = new DungeonRunEditor.EditorCards(candidates);
+        IReadOnlyDictionary<string, int> counts = null;
+        if (seed != null)
+        {
+            try { counts = DungeonRunEditor.SeedCounts(seed, cards); }
+            catch (ArgumentException error) { Log("begin (Duels): the list is not this hero's candidates: " + error.Message); return null; }
+        }
+        var heroes = DungeonRunEditor.HeaderHeroes(row, data, DungeonRunRuntime.ClientCardId);
+        string classHero = DungeonRunRuntime.ClientCardId(data.FindClass(classTags[0])?.HeroCard);
+        if (heroes.Count == 0 || string.IsNullOrEmpty(classHero)) { Log("begin (Duels): no header hero for " + row.Id); return null; }
+        TAG_CLASS[] classes = null;
+        if (row.IsDual)
+        {
+            try { classes = classTags.Select(tag => (TAG_CLASS)Enum.Parse(typeof(TAG_CLASS), tag)).ToArray(); }
+            catch (ArgumentException error) { Log("begin (Duels): a class of " + row.Id + " is not a client class: " + error.Message); return null; }
+        }
+        return new EditorSession
+        {
+            ClassId = row.Id, RowId = row.Id, Row = row, Seed = seed?.ToList(), SeedCounts = counts, Classes = classes, Cards = cards,
+            Size = size, TempId = id.Value, Heroes = heroes, ClassHero = classHero, Stage = DungeonRunEditor.Stage.Creating, StageSince = Now,
+            DuelsDone = done, DuelsBack = back,
+        };
+    }
+
+    // Begin's body once a session is prepared: create the deck, seed a re-open, enter Collection.
+    private static bool Open(EditorSession s)
+    {
         session = s;
         try
         {
             if (!Create(s))
             {
-                End("no header hero accepted for " + rowId + " (" + string.Join(",", s.Heroes) + ")");
+                End("no header hero accepted for " + s.RowId + " (" + string.Join(",", s.Heroes) + ")");
                 return false;
             }
             if (pendingFailure != null) return true;
@@ -487,7 +560,7 @@ internal static class NativeDungeonRunEditor
                 if (!busy && mode != SceneMgr.Mode.COLLECTIONMANAGER)
                 {
                     Log("back " + s.TempId + ": Collection left for " + mode);
-                    NativeDungeonRunUI.DeckWhenHome(s.ClassId, s.RowId, s.DeckId, null);
+                    HandBack(s, false);
                     s.Leave = DungeonRunEditor.Leave.Back;
                     Set(s, DungeonRunEditor.Stage.Leaving);
                 }
@@ -509,7 +582,7 @@ internal static class NativeDungeonRunEditor
             if (!busy && s.ReachedCollection)
             {
                 Log("back " + s.TempId + ": Collection left for " + mode + " before the editor opened");
-                NativeDungeonRunUI.DeckWhenHome(s.ClassId, s.RowId, s.DeckId, null);
+                HandBack(s, false);
                 s.Leave = DungeonRunEditor.Leave.Back;
                 Set(s, DungeonRunEditor.Stage.Leaving);
             }
@@ -639,7 +712,7 @@ internal static class NativeDungeonRunEditor
             if (s.Stage != DungeonRunEditor.Stage.Editing) return false;
             var edited = CollectionManager.Get().GetEditedDeck();
             List<string> slots = edited.GetCardsWithCardID();
-            var reasons = DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
+            var reasons = Reasons(s, slots);
             if (reasons.Count > 0)
             {
                 Log("done refused " + s.TempId + ": " + string.Join("; ", reasons));
@@ -648,7 +721,8 @@ internal static class NativeDungeonRunEditor
             }
             var list = s.Cards.EngineList(slots, out _);
             // L2: the hand-off first; the leave runs on the next tick, never inside the UI callback.
-            NativeDungeonRunUI.BuiltWhenHome(s.ClassId, s.RowId, s.DeckId, list);
+            if (s.DuelsDone != null) s.DuelsDone(list);
+            else NativeDungeonRunUI.BuiltWhenHome(s.ClassId, s.RowId, s.DeckId, list);
             s.Leave = DungeonRunEditor.Leave.Done;
             Set(s, DungeonRunEditor.Stage.Leaving);
             Log("done " + s.TempId + ": " + string.Join(",", list));
@@ -672,7 +746,7 @@ internal static class NativeDungeonRunEditor
             if (s.Stage != DungeonRunEditor.Stage.Editing) { result = true; return false; }
             if (!tray.IsShowingDeckContents() || (tray.GetCurrentContentType() != DeckTray.DeckContentTypes.INVALID
                 && tray.GetCurrentContent() != null && !tray.GetCurrentContent().IsModeActive())) return true;
-            NativeDungeonRunUI.DeckWhenHome(s.ClassId, s.RowId, s.DeckId, null);
+            HandBack(s, false);
             s.Leave = DungeonRunEditor.Leave.Back;
             Set(s, DungeonRunEditor.Stage.Leaving);
             Log("back " + s.TempId);
@@ -716,6 +790,18 @@ internal static class NativeDungeonRunEditor
         });
     }
 
+    // Done's and V1's reasons: the Duels rules for a Duels deck, else the run's.
+    private static IReadOnlyList<string> Reasons(EditorSession s, List<string> slots) => s.DuelsDone != null
+        ? DuelsEditorRules.DoneReasons(s.Cards, slots, s.Size)
+        : DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
+
+    // J1 / L: the Back hand-off (true after a failure): Duels' own, else the run menu's Deck step.
+    private static void HandBack(EditorSession s, bool failed)
+    {
+        if (s.DuelsBack != null) s.DuelsBack(failed);
+        else NativeDungeonRunUI.DeckWhenHome(s.ClassId, s.RowId, s.DeckId, failed ? NativeDungeonRunText.EditorFailedCaption : null);
+    }
+
     private static string CardName(EditorSession s, string id)
     {
         string name = s.Cards.Name(id);
@@ -757,7 +843,7 @@ internal static class NativeDungeonRunEditor
             string key = string.Join(",", slots.OrderBy(id => id, StringComparer.Ordinal));
             if (s.ValidKey != key)
             {
-                var reasons = DungeonRunEditor.DoneReasons(s.Cards, slots, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
+                var reasons = Reasons(s, slots);
                 s.ValidText = NativeDungeonRunText.EditorDoneRefusal(reasons, id => CardName(s, id));
                 s.ValidKey = key;
             }
@@ -872,7 +958,8 @@ internal static class NativeDungeonRunEditor
     // E2 + E4 for one add to the deck: (null, null) when the run's rules allow it, else the code and its worded refusal.
     private static (string Code, string Text) AddCheck(EditorSession s, CollectionDeck deck, string clientId, EntityDef card)
     {
-        var (code, engineId) = DungeonRunEditor.AddCode(s.Cards, deck.GetCardsWithCardID(), clientId, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
+        var (code, engineId) = s.DuelsDone != null ? DuelsEditorRules.AddCode(s.Cards, deck.GetCardsWithCardID(), clientId, s.Size)
+            : DungeonRunEditor.AddCode(s.Cards, deck.GetCardsWithCardID(), clientId, s.Row, s.Size, s.Policy, s.CardReason, s.Universe);
         return code == null ? (null, null) : (code, NativeDungeonRunText.BuildAddRefusal(AddName(s, engineId ?? clientId, card), code));
     }
 
@@ -1151,11 +1238,12 @@ internal static class NativeDungeonRunEditor
             try { RemoveTemp(s, "recover"); }
             catch (Exception again) { Log("recover " + s.TempId + ": remove failed (the sweep retries): " + again.GetBaseException().Message); }
             End("recovered to the plank Build step");
-            NativeDungeonRunUI.BuildWhenHome(s.ClassId, s.RowId, s.DeckId, NativeDungeonRunText.EditorFailedCaption);
+            if (s.DuelsBack != null) s.DuelsBack(true);
+            else NativeDungeonRunUI.BuildWhenHome(s.ClassId, s.RowId, s.DeckId, NativeDungeonRunText.EditorFailedCaption);
             return true;
         }
         // DeckAndLeave: in CM; the leave (L1, L3-L7) with each step guarded.
-        NativeDungeonRunUI.DeckWhenHome(s.ClassId, s.RowId, s.DeckId, NativeDungeonRunText.EditorFailedCaption);
+        HandBack(s, true);
         s.Leave = DungeonRunEditor.Leave.Recover;
         s.EditEnded = s.Exited = s.ForcedHub = false;
         Set(s, DungeonRunEditor.Stage.Leaving);

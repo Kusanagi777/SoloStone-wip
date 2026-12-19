@@ -29,6 +29,8 @@ if (args.Contains("--parity-tlc-only")) { ParityTLCProof.Run(); return; }
 if (args.Contains("--card-facts-only")) { CardFactsProof.Run(); return; }
 if (args.Contains("--parity-be-only")) { ParityBEProof.Run(); return; }
 if (args.Contains("--parity-core-only")) { ParityCOREProof.Run(); return; }
+if (args.Contains("--retail-balance-only")) { RetailBalanceProof.Run(); return; }
+if (args.Contains("--rewind-only")) { RewindFormatProof.Run(); return; }
 if (args.Contains("--cards-wave1-only")) { CardsWave1Proof.Run(); return; }
 if (args.Contains("--cards-wave2-only")) { CardsWave2Proof.Run(); return; }
 if (args.Contains("--cards-wave3-only")) { CardsWave3Proof.Run(); return; }
@@ -39,6 +41,7 @@ if (args.Contains("--cards-wave7-only")) { CardsWave7Proof.Run(); return; }
 if (args.Contains("--cards-wave8-only")) { CardsWave8Proof.Run(); return; }
 if (args.Contains("--cards-wave9-only")) { CardsWave9Proof.Run(); return; }
 if (args.Contains("--cards-wave10-only")) { CardsWave10Proof.Run(); return; }
+if (args.Contains("--duels-cards-only")) { DuelsCardsProof.Run(); return; }
 if (args.Contains("--attack-trigger-cards-only")) { AttackTriggerSweepProof.PositiveControls(); return; }
 if (args.Contains("--attack-trigger-inventory-only")) { AttackTriggerSweepProof.Inventory(); return; }
 if (args.Contains("--core-card-proofs-only")) { Core2026Proof.CardProofs(); return; }
@@ -698,6 +701,7 @@ CardsWave7Proof.Run();
 CardsWave8Proof.Run();
 CardsWave9Proof.Run();
 CardsWave10Proof.Run();
+DuelsCardsProof.Run();
 Core2026Proof.Run();
 ForcedAttackBudgetProof.Run();
 BonusEffectsProof.Run();
@@ -757,6 +761,8 @@ PinnedReplayEngineProof.Run();
 ParityJAILProof.Run();
 ParityCATAProof.Run();
 ParityCOREProof.Run();
+RetailBalanceProof.Run();
+RewindFormatProof.Run();
 PinnedReplayEngineProof.RenewSelfTest();
 ParityTLCProof.Run();
 ClientExport.PrintSkips();

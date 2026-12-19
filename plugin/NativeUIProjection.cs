@@ -160,19 +160,24 @@ internal static class NativeUIProjection
     // engine's Standard rule (LocalCardCatalog.IsStandard). Null leaves the client's own answer (inactive, or not ours).
     // A card: Wild when the engine knows it as a collectible card outside Standard (Basic, Classic, Hall of Fame).
     // Memoized: the client asks for every card in every filter pass (EntityBase.GetCardSet is hot). The meta is fixed per process.
+    // Standard rewind: at a chosen point the answer follows the point (StandardRewind.IsStandardDeckCard); the memo is dropped
+    // whenever the point changes (StandardRewind.Version).
     private static readonly Dictionary<string, bool?> nativeWild = new Dictionary<string, bool?>(StringComparer.Ordinal);
+    private static int nativeWildVersion;
     internal static bool? NativeCardIsWild(bool active, string cardId)
     {
         if (!active || cardId == null) return null;
         lock (nativeWild)
         {
+            if (nativeWildVersion != StandardRewind.Version) { nativeWild.Clear(); nativeWildVersion = StandardRewind.Version; }
             if (nativeWild.TryGetValue(cardId, out bool? known)) return known;
             SabberStoneCore.Model.Card card;
             try { card = SabberStoneCore.Model.Cards.FromId(cardId); } catch (KeyNotFoundException) { card = null; }
             // Heroes (base heroes are Basic-set collectibles, skins HERO_SKINS) are never Wild cards: leave them to the client.
             // An unreleased meta set's cards (BE) are not Wild either, just not out yet: like their set, leave them to the client.
             bool? wild = card == null || !card.Collectible || card.Type == SabberStoneCore.Enums.CardType.HERO
-                || LocalCardCatalog.IsUnreleasedMetaSet((int)card.Set) ? (bool?)null : !LocalCardCatalog.IsStandard(card);
+                || StandardRewind.CurrentId == null && LocalCardCatalog.IsUnreleasedMetaSet((int)card.Set) ? (bool?)null
+                : !StandardRewind.IsStandardDeckCard(card);
             nativeWild[cardId] = wild;
             return wild;
         }
@@ -213,7 +218,7 @@ internal static class NativeUIProjection
     internal static bool? NativeSetIsRotated(bool active, int setId)
     {
         if (!active || setId == 0 || LocalCardCatalog.IsUnreleasedMetaSet(setId) || !engineCardSets.Value.Contains(setId)) return null;
-        return !(setId == NativeEventSet || LocalCardCatalog.IsStandardSet(setId));
+        return !(setId == NativeEventSet || StandardRewind.IsSetStandardNow(setId));
     }
     // The set the client shows for a card it has no set for (INVALID): Legacy for a Wild Basic/Classic card, so set
     // filters, which work by set, treat it as Wild like the Classic (EXPERT1) cards that keep their own set. Null keeps it.

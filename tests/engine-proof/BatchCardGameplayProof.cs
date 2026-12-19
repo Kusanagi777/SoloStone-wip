@@ -794,7 +794,7 @@ internal static class BatchCardGameplayProof
             var p = game.Player1;
             Play(game, p, "TLC_817");
             var firstQuest = p.SecretZone.ModernQuests.Single(q => q.Card.Id == "TLC_817t");
-            QuestRules.Advance(firstQuest, 4);
+            QuestRules.Advance(firstQuest, 6); // six spells since 37.0.2 (four in 37.0)
             var first = p.HandZone.Single();
             var health = Cards.FromId("TIME_447e2");
             var stats = Cards.FromId("JAIL_101e");
@@ -810,7 +810,7 @@ internal static class BatchCardGameplayProof
             p = game.Player1;
             using (p.HandZone.DeferCardStateEntry())
             {
-                QuestRules.Advance(p.SecretZone.ModernQuests.Single(), 4);
+                QuestRules.Advance(p.SecretZone.ModernQuests.Single(), 6);
                 if (both)
                 {
                     var second = p.HandZone.Single(c => c.Id != firstId);

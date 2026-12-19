@@ -11,20 +11,23 @@ internal static class B14K6LostCityProof
     internal static void Run() { StandardSetsProof.Case("DINO_402", Bat); StandardSetsProof.Case("TLC_451", Unpinned_Catacombs); StandardSetsProof.Case("TLC_521", Unpinned_EyesInSkyPhysicalCopies); }
     private static void Bat(Game g, Controller p, string id)
     {
-        var location=LocationProofs.Location(p); var left=Summon(p,"CS2_182"); var target=Summon(p,"EX1_110"); var right=Summon(p,"CS2_231");
-        target.Damage=3;
+        var location=LocationProofs.Location(p); var left=Summon(p,"CS2_182"); // 37.0.2: a non-Legendary target only, so Harvest Golem replaces 37.0's Cairne Bloodhoof here.
+        var target=Summon(p,"EX1_556"); var right=Summon(p,"CS2_231");
+        target.Damage=2;
         var spell=Add(p,id); var enemy=Summon(p.Opponent,"CS2_182");
         Core2026Proof.Check(!spell.IsValidPlayTarget(enemy) && spell.IsValidPlayTarget(target) && !spell.IsValidPlayTarget(p.Hero), "friendly minion targeting only");
+        var legend=Summon(p,"EX1_110");
+        Core2026Proof.Check(!spell.IsValidPlayTarget(legend), "37.0.2: no Legendary target"); p.SetasideZone.Add(p.BoardZone.Remove(legend));
         p.SetasideZone.Add(p.HandZone.Remove(spell));
         Saved(g,next=>{
             var owner=next.Player1; var original=(Minion)next.IdEntityDic[target.Id];
             Play(next,owner,id,original);
-            var copies=owner.BoardZone.Where(m=>m.Card.Id=="EX1_110").ToArray();
+            var copies=owner.BoardZone.Where(m=>m.Card.Id=="EX1_556").ToArray();
             Core2026Proof.Check(owner.BoardZone.SlotCount==7 && copies.Length==4 && copies.All(m=>m.AttackDamage==1 && m.Health==1 && m.Damage==0 && m.HasDeathrattle), "fills physical slots with independent 1/1 copies");
             Core2026Proof.Check(owner.BoardZone.GetSlot(0).Id==location.Id && owner.BoardZone.GetSlot(1).Id==left.Id && owner.BoardZone.GetSlot(6).Id==right.Id, "copies right of target in creation order");
             Core2026Proof.Check(copies.All(m=>m.AppliedEnchantments.Count(e=>e.Card.Id=="DINO_402e")==1), "exact named stat attachment once per copy");
             original.Silence(); Core2026Proof.Check(original.AttackDamage==original.Card.ATK && original.Health==original.Card.Health && copies.Skip(1).All(m=>m.Health==1 && m.HasDeathrattle), "Silence restores original independently");
-            Kill(next,copies[1]); Core2026Proof.Check(owner.BoardZone.Any(m=>m.Card.Id=="EX1_110t"), "copied Deathrattle executes");
+            Kill(next,copies[1]); Core2026Proof.Check(owner.BoardZone.Any(m=>m.Card.Id=="skele21"), "copied Deathrattle executes");
         });
         ParkBoard(p); var single=Summon(p,"CS2_182");
         while(!p.BoardZone.IsFull) LocationProofs.Location(p);

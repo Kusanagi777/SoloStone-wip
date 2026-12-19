@@ -76,6 +76,8 @@ namespace SabberStoneCore.Loader
 			}
 			CardSets.Client.Reprints.Apply(Cards);
             CardSets.Client.RebalancedCore2026.Apply(Cards);
+            // Retail balance changes since the 37.0 data (37.0.2 and 37.2.2), dated per card and tag.
+            CardSets.Client.RetailBalance.Apply(Cards);
             CardSets.LegacyPoweredUpCards.Apply(Cards);
             // Cards a wave added (AddedCards): their originals are complete only now.
             CardSets.Client.Reprints.ApplyAdded(Cards);

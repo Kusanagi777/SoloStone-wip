@@ -21,6 +21,19 @@ public sealed class RetailAdventureSave
     public const int CurrentVersion = 1;
     [XmlAttribute] public int Version = CurrentVersion;
     public List<RetailAdventureRecord> Adventures = new List<RetailAdventureRecord>();
+    /// <summary>Duels (docs/design/duels.md section 10): one record per mode, appended; absent from a file with no Duels run.</summary>
+    public List<DuelsModeRecord> Duels = new List<DuelsModeRecord>();
+    public bool ShouldSerializeDuels() => Duels != null && Duels.Count > 0;
+
+    /// <summary>The Duels record of <paramref name="mode"/> (1 Heroic, 2 Casual), created when missing.</summary>
+    public DuelsModeRecord DuelsFor(int mode)
+    {
+        if (Duels == null) Duels = new List<DuelsModeRecord>();
+        var record = Duels.FirstOrDefault(d => d.Mode == mode);
+        if (record == null) Duels.Add(record = new DuelsModeRecord { Mode = mode });
+        if (record.Record == null) record.Record = new DuelsRecord();
+        return record;
+    }
 
     /// <summary>The record of (<paramref name="adventure"/>, <paramref name="mode"/>), created when missing.</summary>
     public RetailAdventureRecord For(string adventure, int mode)

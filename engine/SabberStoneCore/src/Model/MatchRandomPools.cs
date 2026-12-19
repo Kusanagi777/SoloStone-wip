@@ -70,7 +70,7 @@ namespace SabberStoneCore.Model.RandomPools
         }
 
         private MatchRandomPool(OfflinePoolManifest manifest, GenerationFormat format, PoolDestination destination,
-            GenerationBans.Groups unlocked)
+            GenerationBans.Groups unlocked, RewindFormat.Point rewind = null)
         {
             Format = format; Destination = destination; ManifestHash = manifest.Hash;
             var members = new List<OfflinePoolPolicy.Member>();
@@ -78,6 +78,8 @@ namespace SabberStoneCore.Model.RandomPools
             IEnumerable<OfflinePoolPolicy.Member> source = manifest.Standard;
             if (format == GenerationFormat.Wild) source = source.Concat(WildExtra(manifest));
             if (format == GenerationFormat.Combined) source = CombinedUniverse.StandardMembers(manifest).Concat(CombinedUniverse.ExtraMembers(manifest));
+            // Standard rewind: the point's legal cards instead of today's Standard (members carry era numbers).
+            if (rewind != null) source = RewindFormat.Members(manifest, rewind);
             foreach (var m in source)
             {
                 // Hero cards never belong to a random pool (legacy pools excluded them too). Neither did they hold
@@ -102,10 +104,13 @@ namespace SabberStoneCore.Model.RandomPools
             for (int i = 0; i < _all.Length; i++) _byId[_all[i].Id] = _members[i];
             _costMinions = new Dictionary<int, List<Card>>();
             // Buckets follow the CURRENT card cost, not the frozen legacy buckets.
-            foreach (var card in _all)
+            // A rewind pool buckets by the member's (era) cost.
+            for (int i = 0; i < _all.Length; i++)
             {
+                var card = _all[i];
                 if (card.Type != CardType.MINION) continue;
-                if (!_costMinions.TryGetValue(card.Cost, out var list)) _costMinions[card.Cost] = list = new List<Card>();
+                int cost = rewind != null ? _members[i].Cost : card.Cost;
+                if (!_costMinions.TryGetValue(cost, out var list)) _costMinions[cost] = list = new List<Card>();
                 list.Add(card);
             }
         }
@@ -123,11 +128,16 @@ namespace SabberStoneCore.Model.RandomPools
             if (legacy) return game.FormatType == FormatType.FT_STANDARD ? LegacyStandard : LegacyWild;
             var manifest = game.OfflinePools ?? (game.FormatType == FormatType.FT_CLASSIC ? OfflinePoolManifest.Classic : OfflinePoolManifest.Installed);
             var slot = PerManifest.GetValue(manifest, _ => new Slot());
+            var rewind = Rewind(game);
             string dataKey = game.PoolFormat == GenerationFormat.Wild ? WildFormat.OpenedKey
-                : game.PoolFormat == GenerationFormat.Combined ? CombinedUniverse.Key : "";
+                : game.PoolFormat == GenerationFormat.Combined ? CombinedUniverse.Key : rewind != null ? "rewind:" + rewind.Id : "";
             var unlocked = GenerationBans.Unlocked(controller ?? source?.Controller);
-            return slot.Pools.GetOrAdd((game.PoolFormat, destination, dataKey, unlocked), key => new MatchRandomPool(manifest, key.Item1, key.Item2, key.Item4));
+            return slot.Pools.GetOrAdd((game.PoolFormat, destination, dataKey, unlocked), key => new MatchRandomPool(manifest, key.Item1, key.Item2, key.Item4, rewind));
         }
+
+        /// <summary>The game's Standard rewind point when it plays the Standard pool, else null (no rewind pool).</summary>
+        internal static RewindFormat.Point Rewind(Game game) =>
+            game?.RewindPoint != null && game.PoolFormat == GenerationFormat.Standard ? RewindFormat.Find(game.RewindPoint) : null;
 
         /// <summary>Every generatable card (the AllStandard shape): no heroes.</summary>
         public IReadOnlyList<Card> All => Legacy

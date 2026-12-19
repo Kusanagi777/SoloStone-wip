@@ -10,7 +10,9 @@ internal static class CoreCouplingSourceCheck
     // Fork merge of upstream 0.7.0 (2026-12-17): this ratchet is new to the fork, whose existing engine code (Dungeon Run,
     // adventures, Wild path) adds 745 literals and 3 client set references; re-baselined at the merged count (was 1473/38).
     private const int CardIdLimit = 2218;
-    private const int ClientSetReferenceLimit = 41;
+    // +2 (43): Seeker of Prey's deferred hits resolve in Game.DeathProcessingSteps (SeekerofPrey.ResolvePending/HasPending), the
+    // play-check parity fix: its hits resolve before the damage events, per the Advanced rulebook.
+    private const int ClientSetReferenceLimit = 43;
     private static readonly Regex ClientSetReference = new(@"\bCardSets\s*\.\s*Client\s*\.\s*Sets\s*[.;]");
 
     [GroupProof("core-coupling")]

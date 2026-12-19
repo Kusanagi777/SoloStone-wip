@@ -81,7 +81,14 @@ namespace SabberStoneCore.Model.Snapshots
             typeof(Tasks.SimpleTasks.RandomRaceMinionOfCostTask),
             typeof(Tasks.SimpleTasks.ChoiceFollowTask),
             // Cards wave 5: the Forge action (a player task the schema discovers like ActivateOldGodTask).
-            typeof(Tasks.PlayerTasks.ForgeCardTask)
+            typeof(Tasks.PlayerTasks.ForgeCardTask),
+            // Standard rewind: RewindFormat and its nested types live in the discovered Model namespace; appended so the
+            // published definition type IDs after "SabberStoneCore.Model.R..." keep their numbers.
+            typeof(RewindFormat),
+            typeof(RewindFormat).GetNestedType("CoreList", BindingFlags.NonPublic),
+            typeof(RewindFormat).GetNestedType("Document", BindingFlags.NonPublic),
+            typeof(RewindFormat.EraEntry),
+            typeof(RewindFormat.Point)
         };
         private static readonly Type[] AppendedTypes = Extensions.Concat(ForkExtensions).ToArray();
         private static readonly string[] Namespaces = {

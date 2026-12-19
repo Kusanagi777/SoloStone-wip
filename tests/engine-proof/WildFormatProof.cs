@@ -178,9 +178,10 @@ internal static class WildFormatProof
             var d = OfflinePoolPolicy.Member.FromCard(Cards.FromId(m.CardId), m.Set);
             compared++;
             if (d.Type != m.Type) Miss("Type", m.CardId);
-            if (d.Cost != m.Cost) Miss("Cost", m.CardId);
-            if (d.Attack != m.Attack) Miss("Attack", m.CardId);
-            if (d.Health != m.Health) Miss("Health", m.CardId);
+            // The catalog pins the 37.0 numbers; the engine card, and so the derived member, holds the RetailBalance numbers.
+            if (d.Cost != RetailBalance.Current(m.CardId, GameTag.COST, m.Cost)) Miss("Cost", m.CardId);
+            if (d.Attack != RetailBalance.Current(m.CardId, GameTag.ATK, m.Attack)) Miss("Attack", m.CardId);
+            if (d.Health != RetailBalance.Current(m.CardId, GameTag.HEALTH, m.Health)) Miss("Health", m.CardId);
             if (d.Rarity != m.Rarity) Miss("Rarity", m.CardId);
             if (d.SpellSchool != m.SpellSchool) Miss("SpellSchool", m.CardId);
             if (!d.Classes.ToHashSet().SetEquals(m.Classes)) Miss("Classes", m.CardId);

@@ -288,7 +288,35 @@ internal static class LocalLadder
         }
     }
 
-    // Which run a staged run fight belongs to ("combined" or "retail", RetailDriverRules.FightRoute): FinishDungeonRun records
+    /// <summary>
+    /// A Duels game (HANDOFF 3.18): the active Duels run's next game on the same staging as a retail fight, its outcome recorded
+    /// by <see cref="DuelsRuntime.RecordFightOutcome"/>. Returns null, or why it could not start (nothing changed then).
+    /// </summary>
+    internal static string StartDuelsRun()
+    {
+        if (screen == "Starting" || screen == "Playing") return "A match is already starting.";
+        if (profile?.Pending != null) return "A match is still pending.";
+        try
+        {
+            var staged = DuelsRuntime.PrepareFight();
+            NpcWorldRuntime.End();
+            opponentLabel = null;
+            playtest = null;
+            StageRunFight(RetailDriverRules.OwnerDuels, staged.Plan, staged.Boss, staged.Seed, staged.DeckMax, null, staged.OnStaged);
+            return null;
+        }
+        catch (Exception failure)
+        {
+            NpcWorldRuntime.End();
+            DuelsRuntime.FightNotStarted();
+            error = null;
+            screen = "Menu";
+            Debug.LogWarning("DUELS game refused: " + failure.Message);
+            return "The game could not start: " + failure.Message;
+        }
+    }
+
+    // Which run a staged run fight belongs to ("combined", "retail" or "duels", RetailDriverRules.FightRoute): FinishDungeonRun records
     // and routes its outcome by it.
     private static string runFightOwner = RetailDriverRules.OwnerCombined;
 
@@ -353,6 +381,7 @@ internal static class LocalLadder
             try
             {
                 if (runFightOwner == RetailDriverRules.OwnerRetail) RetailAdventureRuntime.RecordFightOutcome(outcome, match.DungeonRunResult, match.DungeonRunEnd);
+                else if (runFightOwner == RetailDriverRules.OwnerDuels) DuelsRuntime.RecordFightOutcome(outcome);
                 else DungeonRunRuntime.RecordFightOutcome(outcome, match.DungeonRunResult, match.DungeonRunEnd);
                 runRecorded = true;
             }
@@ -364,6 +393,7 @@ internal static class LocalLadder
                 if (runRecordAttempts < RunRecordAttempts) { runNextAttemptAt = Time.realtimeSinceStartup + 1; return; }
                 runRecorded = true;
                 if (runFightOwner == RetailDriverRules.OwnerRetail) RetailAdventureRuntime.FightNotStarted();
+                else if (runFightOwner == RetailDriverRules.OwnerDuels) DuelsRuntime.FightNotStarted();
                 else DungeonRunRuntime.EndMatch();
             }
         }
@@ -384,6 +414,7 @@ internal static class LocalLadder
         RewardPresentationComplete();
         // Review Focus 4: each fight returns to its own screens; a retail fight never opens the combined run hub.
         if (RetailDriverRules.FightRoute(runFightOwner) == RetailDriverRules.RouteAdventure) RetailAdventureRuntime.FightClosed();
+        else if (RetailDriverRules.FightRoute(runFightOwner) == RetailDriverRules.RouteDuels) DuelsRuntime.FightClosed();
         else
         {
             DungeonRunRuntime.RequestReturnToRunHub();
@@ -594,6 +625,8 @@ internal static class LocalLadder
                 : wild && NpcWorldRuntime.WildRanked != null ? NpcWorldRuntime.WildRanked.World : NpcWorldRuntime.World;
             var request = LocalRematch.Request(profile, matches, world.Catalogs.Decks, depth, NpcWorldRuntime.Legend, classic: classic, wild: wild, format: format);
             NpcEncounter encounter = matchmaker.Next(request);
+            // Meta-deck AI opponents: a meta deck legal in the selected card list stands in for the matchmaker's deck (Standard, Wild).
+            if (!classic) encounter = NpcWorldRuntime.WithMetaDeck(encounter, wild || format == LocalProfile.WildDeckFormat);
             deck = ResolveWorldDeck(encounter);
             return encounter;
         }
@@ -768,6 +801,7 @@ internal static class LocalLadder
                 casual.Skip(Math.Max(0, casual.Count - matchmaker.Rules.HistoryDepth)).Select(match => LocalRematch.Past(match, decks)),
                 NpcDifficulties.Find(profile.NpcDifficulty), profile.LadderFor(queue).StarIndex);
             NpcEncounter encounter = matchmaker.Next(request);
+            if (!classic) encounter = NpcWorldRuntime.WithMetaDeck(encounter, wild || format == LocalProfile.WildDeckFormat);
             string deckId = encounter.Deck.Id;
             if (string.IsNullOrWhiteSpace(deckId) || deckId.Length > 64 || deckId.Any(char.IsControl))
                 throw new InvalidOperationException("Casual deck id is not storable: " + deckId);

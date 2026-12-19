@@ -36,6 +36,7 @@ internal static class Program
             }
             if (args.Length == 1 && args[0] == "--replacement-lethal") { ReplacementLethalSuite.Run(); return 0; }
             if (args.Length == 1 && args[0] == "--deck-library") { DeckLibrarySuite.Run(); return 0; }
+            if (args.Length == 1 && (args[0] == "--meta-decks" || args[0] == "--meta-decks-games")) { MetaDeckSuite.Run(args[0] == "--meta-decks-games"); return 0; }
             if (args.Length == 1 && args[0] == "--matchmaker") { MatchmakerSuite.Run(); return 0; }
             if (args.Length == 1 && args[0] == "--difficulty") { DifficultySuite.Run(); return 0; }
             if (args.Length == 1 && args[0] == "--hard-pin-print") { Console.WriteLine(HardPin.Fingerprint()); return 0; }

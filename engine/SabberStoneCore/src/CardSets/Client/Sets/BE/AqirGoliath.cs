@@ -15,7 +15,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
             card.ExcludeFromLegacyRandomPools = true;
             card.Power = new Power { // PlayCard records printed cards; Game clears the list at turn end.
                 Aura = new AdaptiveCostEffect(p => 2 * p.Controller.CardsPlayedThisTurn.Count(c => c.Combo)),
-                PowerTask = new DrawTask() };
+                PowerTask = new DrawTask(2) }; // 37.0.2: draw 1 -> draw 2
         }
     }
 }

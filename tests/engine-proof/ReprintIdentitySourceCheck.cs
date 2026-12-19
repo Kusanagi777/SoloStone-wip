@@ -108,6 +108,7 @@ internal static class ReprintIdentitySourceCheck
         // printing (its Card.Identity is its own dbf); the one exception, Counterspell in DungeonRunEncounters.F01.cs, runs only in a
         // Dungeon Run match. An empty fragment covers a whole file: the files under CardSets/DungeonRun are Dungeon Run content only.
         ("Actions/CombatRules.cs", "== ShellfighterId", "TRL_535 Snapjaw Shellfighter, one card with no reprint"),
+        ("Model/OfflineCardPools.cs", ".GroupBy(m => m.DbfId).Select(g => g.First())", "a rewind point's members joined with Past: one member per catalog row, like the Wild scope's Standard+Past union"),
         ("Actions/DiscoverRealRules.cs", "== CardSets.DungeonRun.DungeonRunContent.DinoTrackingEffect", "enchantment id (ULDA_Brann_HPe Dino Tracking)"),
         ("Actions/EncounterRules.F02.cs", "== SecretsTwiceMinion", "DAL_573 Commander Rhyssa, one card with no reprint"),
         ("Actions/EncounterRules.F05.cs", "blockerIds.Contains(m.Card.Id)", "Dungeon Run cart tokens by exact id"),
