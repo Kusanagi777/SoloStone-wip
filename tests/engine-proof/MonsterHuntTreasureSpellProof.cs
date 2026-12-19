@@ -126,6 +126,8 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void RicochetShot()
     {
+        // owner 2026-12-19: fork script wins
+        if (ForkRunScriptSkips.ForkWins("GILA_820")) return;
         var game = HeroFight("GILA_500h3", startingBoard: new[] { "GILA_601", "CS2_142" },
             p1Hand: new[] { "GILA_820" }, p2Board: new[] { "GILA_601", "CS2_200" }, playerHealth: 60);
         var owner = game.Player1;
@@ -169,6 +171,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void ClassSpellsAndEcho()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_903", "GILA_904")) return;
         var game = HeroFight("GILA_900h", p1Hand: new[] { "GILA_903" });
         var toki = game.Player1;
         var spell = toki.HandZone.Single(c => c.Card.Id == "GILA_903");

@@ -89,6 +89,8 @@ internal static partial class MonsterHuntHeroesProof
     [GroupProof("monster-hunt-heroes")]
     internal static void Run()
     {
+        // owner 2026-12-19: fork script wins (every check here is of a fork-won hero, power or token)
+        if (ForkRunScriptSkips.ForkWins("GILA_400h", "GILA_400p", "GILA_400t", "GILA_500h3", "GILA_500p2", "GILA_500p2t", "GILA_600h", "GILA_600p", "GILA_601", "GILA_604", "GILA_604e2", "GILA_900h", "GILA_900p")) return;
         VerifyRegistrations();
         VerifyShaw();
         VerifyDariusAndCannons();

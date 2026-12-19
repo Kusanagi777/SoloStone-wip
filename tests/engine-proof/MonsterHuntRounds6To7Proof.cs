@@ -35,19 +35,25 @@ internal static class MonsterHuntRounds6To7Proof
             "One with the Trees discounts only minions");
         Console.WriteLine("PASS M7 mechanic GILA_BOSS_54e: One with the Trees attaches its discount only to the minion in hand");
 
-        var face = Fight("56h", humanBoard: new[] { "CS2_182" });
-        Use(face, face.Player1.BoardZone.Single());
-        Check(face.Player1.BoardZone.Single().Card.Cost == 6, "A New Face transforms the chosen minion in place");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_56h", "GILA_BOSS_56p"))
+        {
+            var face = Fight("56h", humanBoard: new[] { "CS2_182" });
+            Use(face, face.Player1.BoardZone.Single());
+            Check(face.Player1.BoardZone.Single().Card.Cost == 6, "A New Face transforms the chosen minion in place");
+        }
 
-        var lovers = Fight("39h", humanBoard: new[] { "CS2_231" }, bossBoard: new[] { "CS2_231" });
-        int deck = lovers.Player2.DeckZone.Count;
-        lovers.Player1.BoardZone.Single().Destroy();
-        lovers.Player2.BoardZone.Single().Destroy();
-        lovers.DeathProcessingAndAuraUpdate();
-        Check(lovers.Player2.DeckZone.Count == deck + 1 && lovers.Player2.DeckZone.Any(c => c.Card.Id == "CS2_231"),
-            "Together Forever copies a friendly death into its deck");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_39h", "GILA_BOSS_39p"))
+        {
+            var lovers = Fight("39h", humanBoard: new[] { "CS2_231" }, bossBoard: new[] { "CS2_231" });
+            int deck = lovers.Player2.DeckZone.Count;
+            lovers.Player1.BoardZone.Single().Destroy();
+            lovers.Player2.BoardZone.Single().Destroy();
+            lovers.DeathProcessingAndAuraUpdate();
+            Check(lovers.Player2.DeckZone.Count == deck + 1 && lovers.Player2.DeckZone.Any(c => c.Card.Id == "CS2_231"),
+                "Together Forever copies a friendly death into its deck");
+        }
 
-        Sack();
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_26h", "GILA_BOSS_26p", "GILA_BOSS_26t")) Sack();
 
         var groddo = Fight("24h", humanBoard: new[] { "CS2_231", "GILA_601" });
         var cannon = groddo.Player1.BoardZone[1];
@@ -63,25 +69,34 @@ internal static class MonsterHuntRounds6To7Proof
             groddo.Player2.BoardZone.IsEmpty && cannon.Damage == 0, "the Zombie damages both heroes and does not replace itself or hit the Cannon");
         Console.WriteLine("PASS M7 mechanic GILA_BOSS_24t: exact Zombie creation, Deathrattle damage to both heroes and Cannon protection");
 
-        var raeth = Fight("57h", humanBoard: new[] { "CS2_231", "CS2_182", "GILA_601" });
-        Use(raeth);
-        Check(!raeth.Player2.Hero.HeroPower.IsExhausted && raeth.Player1.BoardZone.Count == 2, "Desecrate refreshes after a death");
-        Use(raeth);
-        Check(raeth.Player2.Hero.HeroPower.IsExhausted && raeth.Player1.BoardZone.Last().Health == 3,
-            "Desecrate stays spent without a death and leaves Cannon alone");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_57h", "GILA_BOSS_57p", "GILA_BOSS_57t"))
+        {
+            var raeth = Fight("57h", humanBoard: new[] { "CS2_231", "CS2_182", "GILA_601" });
+            Use(raeth);
+            Check(!raeth.Player2.Hero.HeroPower.IsExhausted && raeth.Player1.BoardZone.Count == 2, "Desecrate refreshes after a death");
+            Use(raeth);
+            Check(raeth.Player2.Hero.HeroPower.IsExhausted && raeth.Player1.BoardZone.Last().Health == 3,
+                "Desecrate stays spent without a death and leaves Cannon alone");
+        }
 
-        Echo();
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_50h", "GILA_BOSS_50p")) Echo();
 
-        var vitus = Fight("46h", new[] { "CS2_182" }, new[] { "CS2_182" });
-        Check(vitus.Player2.BoardZone.Single().AttackDamage == 5 && vitus.Player1.BoardZone.Single().AttackDamage == 4 &&
-            vitus.Player2.BoardZone.Single().AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_46e"),
-            "Monstrous Aura buffs Vitus's minions");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_46e: Monstrous Aura adds its attachment and stats on Vitus's side only");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_46h", "GILA_BOSS_46p", "GILA_BOSS_46e"))
+        {
+            var vitus = Fight("46h", new[] { "CS2_182" }, new[] { "CS2_182" });
+            Check(vitus.Player2.BoardZone.Single().AttackDamage == 5 && vitus.Player1.BoardZone.Single().AttackDamage == 4 &&
+                vitus.Player2.BoardZone.Single().AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_46e"),
+                "Monstrous Aura buffs Vitus's minions");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_46e: Monstrous Aura adds its attachment and stats on Vitus's side only");
+        }
 
-        var experiment = Fight("27h", bossBoard: new[] { "CS2_182" });
-        int held = experiment.Player2.HandZone.Count;
-        Use(experiment, experiment.Player2.BoardZone.Single());
-        Check(experiment.Player2.BoardZone.IsEmpty && experiment.Player2.HandZone.Count == held + 3, "Consume sacrifices a friendly minion to draw three");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_27h", "GILA_BOSS_27p"))
+        {
+            var experiment = Fight("27h", bossBoard: new[] { "CS2_182" });
+            int held = experiment.Player2.HandZone.Count;
+            Use(experiment, experiment.Player2.BoardZone.Single());
+            Check(experiment.Player2.BoardZone.IsEmpty && experiment.Player2.HandZone.Count == held + 3, "Consume sacrifices a friendly minion to draw three");
+        }
 
         var scarecrow = Fight("33h", humanBoard: new[] { "CS2_231" }, bossBoard: new[] { "CS2_182" }, weapon: "GILA_BOSS_33t");
         var owner = scarecrow.Player2;

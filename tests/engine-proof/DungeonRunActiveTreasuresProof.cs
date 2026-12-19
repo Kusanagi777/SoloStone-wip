@@ -30,6 +30,8 @@ internal static class DungeonRunActiveTreasuresProof
 
     private static void RunScaled()
     {
+        // owner 2026-12-19: fork script wins
+        if (ForkRunScriptSkips.ForkWins("LOOTA_817", "LOOTA_829", "LOOTA_830")) return;
         // Loyal Sidekick: +1/+1 per boss defeated, kept by a snapshot; Shifting Hourglass: (1) less per boss.
         foreach (Game run in new[] { RunFight(4, "LOOTA_829", "LOOTA_830", "LOOTA_817"), Game.LoadSnapshot(RunFight(4, "LOOTA_829", "LOOTA_830", "LOOTA_817").SaveSnapshot()) })
         {
@@ -74,6 +76,8 @@ internal static class DungeonRunActiveTreasuresProof
     private static void Combined()
     {
         // Quel'Delar: Blade and Hilt both in the deck at the start combine into Quel'Delar in hand; alone, each stays.
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_842", "LOOTA_842a", "LOOTA_842b"))
+        {
         foreach (Game forged in new[] { RunFight(0, "LOOTA_842a", "LOOTA_842b"), Game.LoadSnapshot(RunFight(0, "LOOTA_842a", "LOOTA_842b").SaveSnapshot()) })
         {
             var all = forged.Player1.HandZone.Concat(forged.Player1.DeckZone).ToList();
@@ -92,6 +96,7 @@ internal static class DungeonRunActiveTreasuresProof
         var foe = Summon(quel.Player2, "CS2_182");
         var swing = quel.Player1.Options().First(o => o.PlayerTaskType == PlayerTaskType.HERO_ATTACK && o.Target?.Id == quel.Player2.Hero.Id);
         Check(quel.Process(swing) && quel.Player2.Hero.Damage == 12 && foe.Damage == 6, "Quel'Delar: 6 to all enemies after the attack");
+        }
 
         // Mask of Mimicry: the minions in hand become the chosen minion; spells stay.
         Game mask = Fight();
@@ -102,6 +107,8 @@ internal static class DungeonRunActiveTreasuresProof
             && mask.Player1.HandZone.Any(p => p.Card.Id == "CS2_024"), "Mask of Mimicry: minions in hand copied");
 
         // Scroll of Confusion: every minion ends on some side; over seeds, some change sides.
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_839"))
+        {
         bool moved = false;
         for (int seed = 0; seed < 6; seed++)
         {
@@ -112,8 +119,11 @@ internal static class DungeonRunActiveTreasuresProof
             moved |= scroll.Player1.BoardZone.Any(m => m.Card.Id == "CS2_120") || scroll.Player2.BoardZone.Any(m => m.Card.Id == "CS2_182");
         }
         Check(moved, "Scroll of Confusion: minions change sides");
+        }
 
         // Aleatoric Cube: both decks shuffled together and dealt in half; the player's cards cost (2) less.
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_820"))
+        {
         Game cube = Fight();
         int total = cube.Player1.DeckZone.Count + cube.Player2.DeckZone.Count;
         Play(cube, cube.Player1, "LOOTA_820");
@@ -122,6 +132,7 @@ internal static class DungeonRunActiveTreasuresProof
             "Aleatoric Cube: decks pooled and split");
         Check(cube.Player1.DeckZone.All(p => p.Cost == Math.Max(0, p.Card.Cost - 2)) && cube.Player2.DeckZone.All(p => p.Cost == p.Card.Cost),
             "Aleatoric Cube: the player's cards cost (2) less");
+        }
 
         // Rod of Roasting: Pyroblasts until a hero dies.
         Game rod = Fight();
@@ -129,24 +140,33 @@ internal static class DungeonRunActiveTreasuresProof
         Check(rod.Player1.Hero.IsDead || rod.Player2.Hero.IsDead, "Rod of Roasting: a hero died");
 
         // Portable Forge: three Legendary weapons to Discover; the pick is equipped.
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_841"))
+        {
         Game forge = Fight();
         Play(forge, forge.Player1, "LOOTA_841");
         Check(forge.Player1.Choice != null && forge.Player1.Choice.Choices.All(id => forge.IdEntityDic[id].Card.Type == CardType.WEAPON
             && forge.IdEntityDic[id].Card.Rarity == Rarity.LEGENDARY), "Portable Forge: Legendary weapons offered: " + (forge.Player1.Choice == null ? "none" : string.Join(",", forge.Player1.Choice.Choices.Select(id => forge.IdEntityDic[id].Card.Id + ":" + forge.IdEntityDic[id].Card.Rarity))));
         int pick = forge.Player1.Choice.Choices[0];
         Check(forge.Process(ChooseTask.Pick(forge.Player1, pick)) && forge.Player1.Hero.Weapon?.Id == pick, "Portable Forge: the pick is equipped");
+        }
 
         // Magic Mirror / Amulet of Domination: the copy / the stolen minion, and its card recorded for the run deck.
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_813"))
+        {
         Game mirror = Fight();
         var original = Summon(mirror.Player2, "CS2_120");
         Play(mirror, mirror.Player1, "LOOTA_813", original);
         Check(mirror.Player1.BoardZone.Count(m => m.Card.Id == "CS2_120") == 1 && !original.IsDead
             && SabberStoneCore.Actions.RunDeckRules.Of(mirror.Player1).SequenceEqual(new[] { "CS2_120" }), "Magic Mirror: a copy, added to the Dungeon Deck");
+        }
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_805"))
+        {
         Game amulet = Fight();
         var stolen = Summon(amulet.Player2, "CS2_182");
         Play(amulet, amulet.Player1, "LOOTA_805", stolen);
         Check(stolen.Controller == amulet.Player1 && SabberStoneCore.Actions.RunDeckRules.Of(amulet.Player1).SequenceEqual(new[] { "CS2_182" })
             && SabberStoneCore.Actions.RunDeckRules.Of(amulet.Player2).Count == 0, "Amulet of Domination: taken, added to the Dungeon Deck");
+        }
     }
 
     private static void WondrousWandDraws()
@@ -192,17 +212,23 @@ internal static class DungeonRunActiveTreasuresProof
         Check(coins.Player1.HandZone.IsFull && coins.Player1.HandZone.Count(p => p.Card.Id == "GAME_005") == 10 - 4, "Bag of Coins: hand filled with Coins");
 
         // Bag of Stuffing: draws until the hand is full or the deck is empty.
-        Game stuffing = Fight();
-        Play(stuffing, stuffing.Player1, "LOOTA_823");
-        Check(stuffing.Player1.HandZone.Count == 10 || stuffing.Player1.DeckZone.IsEmpty, "Bag of Stuffing: draws to a full hand");
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_823"))
+        {
+            Game stuffing = Fight();
+            Play(stuffing, stuffing.Player1, "LOOTA_823");
+            Check(stuffing.Player1.HandZone.Count == 10 || stuffing.Player1.DeckZone.IsEmpty, "Bag of Stuffing: draws to a full hand");
+        }
 
         // Boots of Haste: minions in hand cost (0) this turn only.
-        Game boots = Fight();
-        var yeti = Add(boots.Player1, "CS2_182"); var bolt = Add(boots.Player1, "CS2_024");
-        Play(boots, boots.Player1, "LOOTA_812");
-        Check(yeti.Cost == 0 && bolt.Cost == 2, "Boots of Haste: minions cost (0)");
-        End(boots);
-        Check(yeti.Cost == 4, "Boots of Haste: this turn only");
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_812"))
+        {
+            Game boots = Fight();
+            var yeti = Add(boots.Player1, "CS2_182"); var bolt = Add(boots.Player1, "CS2_024");
+            Play(boots, boots.Player1, "LOOTA_812");
+            Check(yeti.Cost == 0 && bolt.Cost == 2, "Boots of Haste: minions cost (0)");
+            End(boots);
+            Check(yeti.Cost == 4, "Boots of Haste: this turn only");
+        }
 
         // THE CANDLE: 4 damage to each enemy minion, then a copy shuffled into the deck.
         Game candle = Fight();

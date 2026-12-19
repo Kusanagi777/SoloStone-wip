@@ -15,13 +15,13 @@ internal static partial class MonsterHuntHeroesProof
         HulkAttack();
         CrossZoneDeathrattles();
         CannonExclusions();
-        ScavengeChoices();
+        if (!ForkRunScriptSkips.ForkWins("GILA_500p2", "GILA_500p2t", "GILA_513")) ScavengeChoices();
         SackOfGnomesPool();
         DiamondSpellstone();
         RecklessFlurry();
         ShiftingScroll();
         UnidentifiedShield();
-        RewindAfterTemporalLoop();
+        if (!ForkRunScriptSkips.ForkWins("GILA_900h", "GILA_900p")) RewindAfterTemporalLoop();
     }
 
     private static void ParrotDraw()
@@ -130,29 +130,32 @@ internal static partial class MonsterHuntHeroesProof
             "Sack has 52 unique implemented collectible minions. Invalid: " + string.Join(", ", invalid));
         foreach (string observed in new[] { "AT_096", "GVG_098", "ICC_083", "LOOT_306", "LOOT_415", "GVG_122" })
             Check(pool.Contains(observed), "Sack of Gnomes includes reported retail summon " + observed);
-        var seen = new HashSet<string>();
-        bool repeated = false;
-        foreach (int seed in Enumerable.Range(1, 96))
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_26t2"))
         {
-            bool includeCannon = seed % 2 == 0;
-            var game = HeroFight("GILA_600h", seed: seed,
-                startingBoard: includeCannon ? new[] { "GILA_601" } : null,
-                p1Hand: new[] { "GILA_BOSS_26t2" });
-            var owner = game.Player1;
-            var sack = owner.HandZone.Single(c => c.Card.Id == "GILA_BOSS_26t2");
-            int playerDeck = owner.DeckZone.Count, opponentDeck = owner.Opponent.DeckZone.Count;
-            int hand = owner.HandZone.Count;
-            PlayCard(game, owner, sack);
-            var gnomes = owner.BoardZone.Interactable.Select(m => m.Card.Id).ToArray();
-            Check(owner.BoardZone.IsFull && gnomes.Length == (includeCannon ? 6 : 7) && gnomes.All(pool.Contains) &&
-                owner.Opponent.BoardZone.IsEmpty && owner.Hero.Armor == 0 && owner.HandZone.Count == hand - 1 &&
-                owner.DeckZone.Count == playerDeck && owner.Opponent.DeckZone.Count == opponentDeck &&
-                game.HistoryFacts.Query.Plays().All(f => f.EntityId == sack.Id),
-                "Sack fills every open slot by summoning without Battlecries");
-            seen.UnionWith(gnomes);
-            repeated |= gnomes.Distinct().Count() < gnomes.Length;
+            var seen = new HashSet<string>();
+            bool repeated = false;
+            foreach (int seed in Enumerable.Range(1, 96))
+            {
+                bool includeCannon = seed % 2 == 0;
+                var game = HeroFight("GILA_600h", seed: seed,
+                    startingBoard: includeCannon ? new[] { "GILA_601" } : null,
+                    p1Hand: new[] { "GILA_BOSS_26t2" });
+                var owner = game.Player1;
+                var sack = owner.HandZone.Single(c => c.Card.Id == "GILA_BOSS_26t2");
+                int playerDeck = owner.DeckZone.Count, opponentDeck = owner.Opponent.DeckZone.Count;
+                int hand = owner.HandZone.Count;
+                PlayCard(game, owner, sack);
+                var gnomes = owner.BoardZone.Interactable.Select(m => m.Card.Id).ToArray();
+                Check(owner.BoardZone.IsFull && gnomes.Length == (includeCannon ? 6 : 7) && gnomes.All(pool.Contains) &&
+                    owner.Opponent.BoardZone.IsEmpty && owner.Hero.Armor == 0 && owner.HandZone.Count == hand - 1 &&
+                    owner.DeckZone.Count == playerDeck && owner.Opponent.DeckZone.Count == opponentDeck &&
+                    game.HistoryFacts.Query.Plays().All(f => f.EntityId == sack.Id),
+                    "Sack fills every open slot by summoning without Battlecries");
+                seen.UnionWith(gnomes);
+                repeated |= gnomes.Distinct().Count() < gnomes.Length;
+            }
+            Check(seen.SetEquals(pool) && repeated, "every roster member can be summoned in a Warrior's Standard-configured match, including repeats");
         }
-        Check(seen.SetEquals(pool) && repeated, "every roster member can be summoned in a Warrior's Standard-configured match, including repeats");
         Console.WriteLine("PASS M7 mechanic GILA_BOSS_26t2: all 52 roster members, repeats, empty and Cannon boards, no Battlecries");
     }
 

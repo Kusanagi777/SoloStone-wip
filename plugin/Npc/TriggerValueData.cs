@@ -197,6 +197,7 @@ GDB_855|OwnSpell|Priced|1|0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0
 GDB_860|OwnSpell|Priced|1|0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 GDB_870|OwnSpell|Priced|1|0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 GILA_507|OwnSpell|Priced|0.875|0,0,0,0,0,0,0,0,0,-1.821,0,0,-0.607,0,0,0,0,0,0,0
+GILA_601|OwnHeroPower|NoEffect|0|
 GILA_611|SelfAttack|NoEffect|0|
 GILA_801|OwnCard|Priced|1|0,0,0,0,0,0,0,0,0,0,-0.313,-0.938,-2.375,0,0,0,0,0,0,0
 GILA_826|SelfDamage|NoEffect|0|

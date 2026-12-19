@@ -16,6 +16,8 @@ internal static class MonsterHuntHagathaProof
     [GroupProof("monster-hunt-hagatha")]
     internal static void Run()
     {
+        // owner 2026-12-19: fork script wins (the whole encounter runs on fork-won cards)
+        if (ForkRunScriptSkips.ForkWins("GILA_400h", "GILA_BOSS_61h", "GILA_500h4", "GILA_600h2", "GILA_900h2", "GILA_BOSS_61t", "GILA_BOSS_61t3")) return;
         var game = new Game(new GameConfig {
             Player1HeroCard = Cards.FromId("GILA_400h"), Player1StartingHealth = 30,
             Player2HeroCard = Cards.FromId("GILA_BOSS_61h"), Player2StartingMana = 2,

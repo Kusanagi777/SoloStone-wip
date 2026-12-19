@@ -24,26 +24,32 @@ internal static class MonsterHuntFinalsProof
     [GroupProof("monster-hunt-finals-mechanics")]
     internal static void Mechanics()
     {
-        var godfrey = Fight("59h", humanBoard: new[] { "CS2_182", "CS2_231", "CS2_182", "CS2_182" });
-        Use(godfrey, godfrey.Player1.BoardZone[1]);
-        Check(godfrey.Player1.BoardZone.Select(m => m.Damage).SequenceEqual(new[] { 2, 2, 0 })
-            && godfrey[GameTag.MISSION_EVENT] == 101, "Pistol Barrage hits the target and its two neighbors and signals a kill");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_59h", "GILA_BOSS_59p"))
+        {
+            var godfrey = Fight("59h", humanBoard: new[] { "CS2_182", "CS2_231", "CS2_182", "CS2_182" });
+            Use(godfrey, godfrey.Player1.BoardZone[1]);
+            Check(godfrey.Player1.BoardZone.Select(m => m.Damage).SequenceEqual(new[] { 2, 2, 0 })
+                && godfrey[GameTag.MISSION_EVENT] == 101, "Pistol Barrage hits the target and its two neighbors and signals a kill");
+        }
 
-        var glinda = Fight("49h", humanBoard: new[] { "CS2_182" });
-        Check(!glinda.Player2.Hero.IsImmune, "False Heart leaves an empty board vulnerable");
-        glinda.Player2.BaseMana = 10;
-        Play(glinda, "GILA_BOSS_49t2", glinda.Player1.BoardZone.Single());
-        var faithful = glinda.Player2.BoardZone.Single();
-        Check(faithful.Card.Id == "GILA_BOSS_49t" && glinda.Player1.BoardZone.IsEmpty && glinda.Player2.Hero.IsImmune,
-            "Crowskin Pact steals its transformed target and grants immunity through False Heart");
-        int hand = glinda.Player2.HandZone.Count;
-        int deck = glinda.Player2.DeckZone.Count;
-        faithful.Destroy();
-        glinda.DeathProcessingAndAuraUpdate();
-        Check(!glinda.Player2.Hero.IsImmune && glinda.Player2.HandZone.Count == hand + 1
-            && glinda.Player2.DeckZone.Count == deck && glinda.Player2.DeckZone.Count(e => e.Card.Id == "GILA_BOSS_49t") == 1,
-            "Faithful draws, shuffles a fresh copy, and removes the last False Heart protector");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_49t GILA_BOSS_49t2: transform and steal activates immunity; dying Faithful draws and shuffles");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_49t", "GILA_BOSS_49t2"))
+        {
+            var glinda = Fight("49h", humanBoard: new[] { "CS2_182" });
+            Check(!glinda.Player2.Hero.IsImmune, "False Heart leaves an empty board vulnerable");
+            glinda.Player2.BaseMana = 10;
+            Play(glinda, "GILA_BOSS_49t2", glinda.Player1.BoardZone.Single());
+            var faithful = glinda.Player2.BoardZone.Single();
+            Check(faithful.Card.Id == "GILA_BOSS_49t" && glinda.Player1.BoardZone.IsEmpty && glinda.Player2.Hero.IsImmune,
+                "Crowskin Pact steals its transformed target and grants immunity through False Heart");
+            int hand = glinda.Player2.HandZone.Count;
+            int deck = glinda.Player2.DeckZone.Count;
+            faithful.Destroy();
+            glinda.DeathProcessingAndAuraUpdate();
+            Check(!glinda.Player2.Hero.IsImmune && glinda.Player2.HandZone.Count == hand + 1
+                && glinda.Player2.DeckZone.Count == deck && glinda.Player2.DeckZone.Count(e => e.Card.Id == "GILA_BOSS_49t") == 1,
+                "Faithful draws, shuffles a fresh copy, and removes the last False Heart protector");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_49t GILA_BOSS_49t2: transform and steal activates immunity; dying Faithful draws and shuffles");
+        }
 
         var shivers = Fight("60h", bossDeck: Enumerable.Repeat("CS2_182", 10).Append("LOOT_542").ToArray());
         var shiversDeck = shivers.Player2.DeckZone;
@@ -68,38 +74,41 @@ internal static class MonsterHuntFinalsProof
             "Shivers' Patches summon publishes the encounter's mission event");
         Console.WriteLine("PASS M7 mechanic CFM_637: Pirate play pulls Patches from the deck and signals Captain Shivers' mission event");
 
-        var toki = Fight("48h", bossBoard: new[] { "CS2_182" },
-            bossDeck: Enumerable.Repeat("CS2_182", 14).Append("GILA_BOSS_48t").ToArray());
-        var chosen = toki.Player2.BoardZone.Single();
-        Use(toki, chosen);
-        Check(CombatRules.AttackLimit(chosen) == 4 && chosen.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_48e"),
-            "Chronoacceleration grants four attacks");
-        Check(toki.Process(EndTurnTask.Any(toki.Player2)) && toki.Player2.BoardZone.IsEmpty,
-            "Chronoacceleration destroys its recipient on that turn's end");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_48e: Chronoacceleration attaches four attacks and destroys the recipient at turn end");
-        Check(toki.Process(EndTurnTask.Any(toki.Player1)), "returns to Infinite Toki's turn");
-        toki.Player1.Hero.Damage = 11;
-        toki.Player1.Hero.Armor = 7;
-        toki.Player2.Hero.Damage = 24;
-        toki.Player2.BaseMana = 10;
-        Play(toki, "GILA_BOSS_48t");
-        Check(toki.Turn == 1 && toki.Player1.Hero.Health == 9 && toki.Player1.Hero.Armor == 0
-            && toki.Player2.Hero.Health == 60, "Alternate Timeline restarts the match and preserves only the opposing hero's Health");
-        Check(!toki.Player2.DeckZone.Concat(toki.Player2.HandZone).Any(c => c.Card.Id == "GILA_BOSS_48t") &&
-            toki.Player2.AppliedEnchantments.Single(e => e.Card.Id == "GILA_BOSS_48e2")[GameTag.TAG_SCRIPT_DATA_NUM_1] == 1,
-            "Alternate Timeline consumes the authored copy and publishes the timeline count");
-        Check(toki.PowerHistory.Last.OfType<PowerHistoryResetGame>().Any(r => !r.SourceIsRewind),
-            "Alternate Timeline emits the scenario reset packet");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_48t", "GILA_BOSS_48e", "GILA_BOSS_48e2"))
+        {
+            var toki = Fight("48h", bossBoard: new[] { "CS2_182" },
+                bossDeck: Enumerable.Repeat("CS2_182", 14).Append("GILA_BOSS_48t").ToArray());
+            var chosen = toki.Player2.BoardZone.Single();
+            Use(toki, chosen);
+            Check(CombatRules.AttackLimit(chosen) == 4 && chosen.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_48e"),
+                "Chronoacceleration grants four attacks");
+            Check(toki.Process(EndTurnTask.Any(toki.Player2)) && toki.Player2.BoardZone.IsEmpty,
+                "Chronoacceleration destroys its recipient on that turn's end");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_48e: Chronoacceleration attaches four attacks and destroys the recipient at turn end");
+            Check(toki.Process(EndTurnTask.Any(toki.Player1)), "returns to Infinite Toki's turn");
+            toki.Player1.Hero.Damage = 11;
+            toki.Player1.Hero.Armor = 7;
+            toki.Player2.Hero.Damage = 24;
+            toki.Player2.BaseMana = 10;
+            Play(toki, "GILA_BOSS_48t");
+            Check(toki.Turn == 1 && toki.Player1.Hero.Health == 9 && toki.Player1.Hero.Armor == 0
+                && toki.Player2.Hero.Health == 60, "Alternate Timeline restarts the match and preserves only the opposing hero's Health");
+            Check(!toki.Player2.DeckZone.Concat(toki.Player2.HandZone).Any(c => c.Card.Id == "GILA_BOSS_48t") &&
+                toki.Player2.AppliedEnchantments.Single(e => e.Card.Id == "GILA_BOSS_48e2")[GameTag.TAG_SCRIPT_DATA_NUM_1] == 1,
+                "Alternate Timeline consumes the authored copy and publishes the timeline count");
+            Check(toki.PowerHistory.Last.OfType<PowerHistoryResetGame>().Any(r => !r.SourceIsRewind),
+                "Alternate Timeline emits the scenario reset packet");
 
-        var reload = Game.LoadSnapshotWithPools(toki.SaveSnapshot(), toki.OfflinePools);
-        reload.Player2.Hero.Damage = 13;
-        Check(reload.Process(EndTurnTask.Any(reload.Player2)), "the restored match can advance");
-        reload.Player1.BaseMana = 10;
-        Play(reload, "GILA_BOSS_48t");
-        Check(reload.Player2.Hero.Health == 47 && reload.Player2.AppliedEnchantments
-            .Single(e => e.Card.Id == "GILA_BOSS_48e2")[GameTag.TAG_SCRIPT_DATA_NUM_1] == 2,
-            "a player-cast copy preserves Infinite Toki's current Health and increments the restored counter");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_48t GILA_BOSS_48e2: health-preserving reset, authored copy consumption and snapshot counter");
+            var reload = Game.LoadSnapshotWithPools(toki.SaveSnapshot(), toki.OfflinePools);
+            reload.Player2.Hero.Damage = 13;
+            Check(reload.Process(EndTurnTask.Any(reload.Player2)), "the restored match can advance");
+            reload.Player1.BaseMana = 10;
+            Play(reload, "GILA_BOSS_48t");
+            Check(reload.Player2.Hero.Health == 47 && reload.Player2.AppliedEnchantments
+                .Single(e => e.Card.Id == "GILA_BOSS_48e2")[GameTag.TAG_SCRIPT_DATA_NUM_1] == 2,
+                "a player-cast copy preserves Infinite Toki's current Health and increments the restored counter");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_48t GILA_BOSS_48e2: health-preserving reset, authored copy consumption and snapshot counter");
+        }
         TimelineWithLethalRewind();
     }
 

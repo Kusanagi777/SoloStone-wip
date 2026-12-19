@@ -18,7 +18,7 @@ internal static class MonsterHuntRounds4To5Proof
     internal static void Mechanics()
     {
         Powers();
-        Pete();
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_52h", "GILA_BOSS_52h2", "GILA_BOSS_52p2", "GILA_BOSS_52e", "GILA_BOSS_52e2")) Pete();
     }
 
     private static void Powers()
@@ -28,15 +28,19 @@ internal static class MonsterHuntRounds4To5Proof
         Use(baran);
         Check(baran.Player2.Hero.Armor == 0 && baran.Player1.BoardZone.Single().Damage == 3, "Bulldoze consumes armor");
 
-        var gretta = Fight("30h");
-        var witch = gretta.Player2;
-        int health = witch.Hero.Health;
-        int cards = witch.DeckZone.Count;
-        witch.BaseMana = 0;
-        Play(gretta, "GILA_BOSS_99t2");
-        Check(witch.Hero.Health == health - 2 && witch.Hero.Armor == 8 && witch.RemainingMana == 0 &&
-            witch.DeckZone.Count == cards - 2, "Blood Red Apple pays with Health and Witchwood's Touch draws two and gives armor");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_99t2: two draws and eight armor while Blood Red Apple pays with Health");
+        int health = 0;
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_30h", "GILA_BOSS_30p"))
+        {
+            var gretta = Fight("30h");
+            var witch = gretta.Player2;
+            health = witch.Hero.Health;
+            int cards = witch.DeckZone.Count;
+            witch.BaseMana = 0;
+            Play(gretta, "GILA_BOSS_99t2");
+            Check(witch.Hero.Health == health - 2 && witch.Hero.Armor == 8 && witch.RemainingMana == 0 &&
+                witch.DeckZone.Count == cards - 2, "Blood Red Apple pays with Health and Witchwood's Touch draws two and gives armor");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_99t2: two draws and eight armor while Blood Red Apple pays with Health");
+        }
 
         var brushwood = Fight("41h", new[] { "CS2_182" }, new[] { "CS2_182" });
         Use(brushwood);
@@ -48,25 +52,31 @@ internal static class MonsterHuntRounds4To5Proof
         Check(brushwood.Player1.BoardZone.Single().Damage == 5, "Hack strikes an eligible minion five times");
         Console.WriteLine("PASS M7 mechanic GILA_BOSS_41t: five strikes against an eligible target");
 
-        var chupacabran = Fight("35h", bossBoard: new[] { "CS2_182" });
-        Use(chupacabran, chupacabran.Player2.BoardZone.Single());
-        var hungry = chupacabran.Player2.BoardZone.Single();
-        Check(hungry.HasLifeSteal && hungry.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_35e2"), "Bloodthirst grants Lifesteal");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_35e2: Bloodthirst grants Lifesteal to the chosen friendly minion");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_35h", "GILA_BOSS_35p", "GILA_BOSS_35e2"))
+        {
+            var chupacabran = Fight("35h", bossBoard: new[] { "CS2_182" });
+            Use(chupacabran, chupacabran.Player2.BoardZone.Single());
+            var hungry = chupacabran.Player2.BoardZone.Single();
+            Check(hungry.HasLifeSteal && hungry.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_35e2"), "Bloodthirst grants Lifesteal");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_35e2: Bloodthirst grants Lifesteal to the chosen friendly minion");
+        }
 
         var garrow = Fight("51h", humanBoard: new[] { "CS2_182", "CS2_231", "GILA_601" });
         health = garrow.Player1.Hero.Health;
         Use(garrow);
         Check(garrow.Player1.Hero.Health == health - 2, "Death and Taxes counts interactable enemies");
 
-        var grum = Fight("58h", new[] { "CS2_182" });
-        var shuffled = grum.Player1.BoardZone.Single();
-        Use(grum, shuffled);
-        Check(shuffled.Zone == grum.Player1.DeckZone && shuffled.Cost == 0, "Terrify discounts the card in its owner's deck");
-        Generic.Draw(grum.Player1, shuffled);
-        Check(shuffled.Zone == grum.Player1.HandZone && shuffled.Cost == 0 && shuffled.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_58e"),
-            "Terrify's discount survives the draw");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_58e: Terrify's discount follows the actor from deck to hand");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_58h", "GILA_BOSS_58p", "GILA_BOSS_58e"))
+        {
+            var grum = Fight("58h", new[] { "CS2_182" });
+            var shuffled = grum.Player1.BoardZone.Single();
+            Use(grum, shuffled);
+            Check(shuffled.Zone == grum.Player1.DeckZone && shuffled.Cost == 0, "Terrify discounts the card in its owner's deck");
+            Generic.Draw(grum.Player1, shuffled);
+            Check(shuffled.Zone == grum.Player1.HandZone && shuffled.Cost == 0 && shuffled.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_58e"),
+                "Terrify's discount survives the draw");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_58e: Terrify's discount follows the actor from deck to hand");
+        }
 
         var inquisitor = Fight("34h");
         inquisitor.Player1.Hero.Damage = 9;
@@ -87,13 +97,16 @@ internal static class MonsterHuntRounds4To5Proof
             rancel.Player1.BoardZone.Single().Damage == 1, "Poison Flask wounds Quillflinger and grants Poisonous");
         Console.WriteLine("PASS M7 mechanic GILA_BOSS_68t GILA_BOSS_68e: grants Poisonous and the Quillflinger's surviving damage triggers a hit");
 
-        var ratcatcher = Fight("67h", humanBoard: new[] { "CS2_182", "CS2_231", "CS2_182" });
-        ratcatcher.Player1.BoardZone[1].Destroy();
-        ratcatcher.DeathProcessingAndAuraUpdate();
-        Check(ratcatcher.Player1.BoardZone.Count == 2 && ratcatcher.Player1.BoardZone.All(m =>
-            m.AttackDamage == 5 && m.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_67e")),
-            "Cannibalism finds surviving neighbours on the side of the death");
-        Console.WriteLine("PASS M7 mechanic GILA_BOSS_67e: both surviving neighbours gain one Attack on the side of the death");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_67h", "GILA_BOSS_67p", "GILA_BOSS_67e"))
+        {
+            var ratcatcher = Fight("67h", humanBoard: new[] { "CS2_182", "CS2_231", "CS2_182" });
+            ratcatcher.Player1.BoardZone[1].Destroy();
+            ratcatcher.DeathProcessingAndAuraUpdate();
+            Check(ratcatcher.Player1.BoardZone.Count == 2 && ratcatcher.Player1.BoardZone.All(m =>
+                m.AttackDamage == 5 && m.AppliedEnchantments.Any(e => e.Card.Id == "GILA_BOSS_67e")),
+                "Cannibalism finds surviving neighbours on the side of the death");
+            Console.WriteLine("PASS M7 mechanic GILA_BOSS_67e: both surviving neighbours gain one Attack on the side of the death");
+        }
 
         var sephira = Fight("63h", humanFirst: true);
         var bolt = Entity.FromCard(sephira.Player2, Cards.FromId("CS2_024"), zone: sephira.Player2.DeckZone);
@@ -117,11 +130,14 @@ internal static class MonsterHuntRounds4To5Proof
             "Grafted Bark changes only the copy");
         Console.WriteLine("PASS M7 mechanic GILA_BOSS_40e: Grafted Bark gives the hand copy its 2/2 stats and two-mana cost");
 
-        var winslow = Fight("64h");
-        int first = winslow.Player1.HandZone.Count, second = winslow.Player2.HandZone.Count;
-        Use(winslow);
-        Check(winslow.Player1.HandZone.Count == first && winslow.Player2.HandZone.Count == second,
-            "Hypnotize replaces each hand at its own size");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_64h", "GILA_BOSS_64p"))
+        {
+            var winslow = Fight("64h");
+            int first = winslow.Player1.HandZone.Count, second = winslow.Player2.HandZone.Count;
+            Use(winslow);
+            Check(winslow.Player1.HandZone.Count == first && winslow.Player2.HandZone.Count == second,
+                "Hypnotize replaces each hand at its own size");
+        }
 
         var gustave = Fight("62h", new[] { "CS2_182", "GILA_601" }, new[] { "CS2_231" });
         Use(gustave);

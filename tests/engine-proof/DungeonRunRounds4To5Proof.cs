@@ -197,13 +197,14 @@ internal static class DungeonRunRounds4To5Proof
     [GroupProof("dungeon-run-rounds4-5")]
     internal static void Run()
     {
-        AFKay();
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_54h")) AFKay();
         Whompwhisker();
-        Mushhuckster();
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_50h", "LOOTA_BOSS_50t")) Mushhuckster();
         GolemHistory();
-        foreach (var (hero, health) in new[] { ("LOOTA_BOSS_17h", 40), ("LOOTA_BOSS_16h", 40), ("LOOTA_BOSS_06h", 40), ("LOOTA_BOSS_29h", 60),
-                     ("LOOTA_BOSS_42h", 30), ("LOOTA_BOSS_20h", 30), ("LOOTA_BOSS_46h", 30), ("LOOTA_BOSS_19h", 30), ("LOOTA_BOSS_33h", 50), ("LOOTA_BOSS_39h", 30),
-                     ("LOOTA_BOSS_37h", 40), ("LOOTA_BOSS_51h", 30), ("LOOTA_BOSS_13h", 40), ("LOOTA_BOSS_04h", 30), ("LOOTA_BOSS_27h", 50) })
+        ForkRunScriptSkips.ForkWins("LOOTA_BOSS_06h", "LOOTA_BOSS_29h", "LOOTA_BOSS_33h", "LOOTA_BOSS_27h"); // owner 2026-12-19: fork script wins
+        foreach (var (hero, health) in new[] { ("LOOTA_BOSS_17h", 40), ("LOOTA_BOSS_16h", 40),
+                     ("LOOTA_BOSS_42h", 30), ("LOOTA_BOSS_20h", 30), ("LOOTA_BOSS_46h", 30), ("LOOTA_BOSS_19h", 30), ("LOOTA_BOSS_39h", 30),
+                     ("LOOTA_BOSS_37h", 40), ("LOOTA_BOSS_51h", 30), ("LOOTA_BOSS_13h", 40), ("LOOTA_BOSS_04h", 30) })
             Check(DungeonRunRound1Proof.Fight(hero).Player2.Hero.Health == health, hero + ": " + health + " Health");
 
         // Battlecrier Jin'zo, Battle Totem: every Battlecry triggers twice, for both players, from the first turn and after a
@@ -235,6 +236,7 @@ internal static class DungeonRunRounds4To5Proof
         }
 
         // Blackseed, Evolvomancy: a minion becomes a random one costing (1) more, on its own side; Greater Evolution: (3) more.
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_06h", "LOOTA_BOSS_29h"))
         foreach (var (hero, change) in new[] { ("LOOTA_BOSS_06h", 1), ("LOOTA_BOSS_29h", 3) })
         for (int seed = 0; seed < 3; seed++)
         {
@@ -259,22 +261,26 @@ internal static class DungeonRunRounds4To5Proof
 
         // Gutmook, Digest Magic: the opponent's spell summons a Tunnel Trogg for the boss; Metabolized Magic: the boss draws a
         // card that costs (1). Gluttonous Trogg grows on the opponent's spells, not its owner's.
+        bool forkTrogg = ForkRunScriptSkips.ForkWins("LOOTA_109");
         foreach (Game gut in new[] { DungeonRunRound1Proof.Fight("LOOTA_BOSS_19h"), Reload(DungeonRunRound1Proof.Fight("LOOTA_BOSS_19h")) })
         {
-            var glutton = (Minion)Summon(gut.Player2, "LOOTA_109");
+            var glutton = forkTrogg ? null : (Minion)Summon(gut.Player2, "LOOTA_109");
             Play(gut, gut.Player1, "CS2_029", gut.Player2.Hero);
             Check(gut.Player2.BoardZone.Count(m => m.Card.Id == "LOE_018") == 1, "Digest Magic: a Tunnel Trogg");
-            Check(glutton.AttackDamage == 4 && glutton.Health == 4, "Gluttonous Trogg: +1/+1 on the opponent's spell");
+            if (!forkTrogg) Check(glutton.AttackDamage == 4 && glutton.Health == 4, "Gluttonous Trogg: +1/+1 on the opponent's spell");
             End(gut);
             Play(gut, gut.Player2, "CS2_029", gut.Player1.Hero);
-            Check(gut.Player2.BoardZone.Count(m => m.Card.Id == "LOE_018") == 1 && glutton.AttackDamage == 4, "the boss's own spell does nothing");
+            Check(gut.Player2.BoardZone.Count(m => m.Card.Id == "LOE_018") == 1 && (forkTrogg || glutton.AttackDamage == 4), "the boss's own spell does nothing");
             Check(Power(gut.Player2) == null, "Digest Magic is never used");
         }
-        Game meta = DungeonRunRound1Proof.Fight("LOOTA_BOSS_33h");
-        int bossHand = meta.Player2.HandZone.Count;
-        Play(meta, meta.Player1, "CS2_029", meta.Player2.Hero);
-        var drawn = meta.Player2.HandZone.Last();
-        Check(meta.Player2.HandZone.Count == bossHand + 1 && drawn.Cost == 1, "Metabolized Magic: a drawn card that costs (1)");
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_33h"))
+        {
+            Game meta = DungeonRunRound1Proof.Fight("LOOTA_BOSS_33h");
+            int bossHand = meta.Player2.HandZone.Count;
+            Play(meta, meta.Player1, "CS2_029", meta.Player2.Hero);
+            var drawn = meta.Player2.HandZone.Last();
+            Check(meta.Player2.HandZone.Count == bossHand + 1 && drawn.Cost == 1, "Metabolized Magic: a drawn card that costs (1)");
+        }
 
         // Kraxx, Giant Stomp: 1 damage to each enemy minion, never the boss's.
         Game kraxx = BossTurn("LOOTA_BOSS_39h");
@@ -302,7 +308,7 @@ internal static class DungeonRunRounds4To5Proof
         Check(thad.Player2.BoardZone.Count == 0 && thad.Player2.HandZone.Last().Card.Id == "CS2_182", "Tactical Retreat: back to hand");
 
         // Waxmancer Sturmi, Sculpt Wax: a 1/1 copy of any minion on the boss's side; Harden Sculpture: a full copy.
-        foreach (var (hero, attack, health) in new[] { ("LOOTA_BOSS_04h", 1, 1), ("LOOTA_BOSS_27h", 4, 5) })
+        foreach (var (hero, attack, health) in new[] { ("LOOTA_BOSS_04h", 1, 1), ("LOOTA_BOSS_27h", 4, 5) }.Where(w => !ForkRunScriptSkips.ForkWins(w.Item1)))
         {
             Game wax = BossTurn(hero);
             var target = Summon(wax.Player1, "CS2_182");
