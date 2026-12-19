@@ -96,8 +96,8 @@ Guard("A", () =>
         keepers.All(id => Cls(id) == "duplicate/support" && rows[id]["roles"] == "portrait" && rows[id]["owner"].StartsWith("Bob's tavern") && rows[id]["notes"].Contains("tavern keeper"))
         && data.Bosses.All(b => !keepers.Contains(b.HeroCard)), string.Join(" ", keepers.Select(id => id + "=" + Cls(id) + "/" + rows[id]["roles"])));
     var tokens = new[] { "DALA_740ts", "DALA_740ts2", "DALA_740ts3", "DALA_740ts4", "DALA_740ts5" };
-    Check("A3 DALA_740 Wondrous Wisdomball stays rejected (a data gap: missing, ai:treasure-data-gap) and is no treasure a run is offered",
-        Cls("DALA_740") == "missing" && rows["DALA_740"]["blocked_by"].Split(';').Contains("ai:treasure-data-gap") && rows["DALA_740"]["notes"].Contains("data-gap")
+    Check("A3 DALA_740 Wondrous Wisdomball stays rejected for the run (upstream 0.7.0 scripts it: partial, run:upstream-script-unoffered, the data gap noted) and is no treasure a run is offered",
+        Cls("DALA_740") == "partial" && rows["DALA_740"]["blocked_by"].Split(';').Contains("run:upstream-script-unoffered") && rows["DALA_740"]["notes"].Contains("data-gap")
         && rows["DALA_740"]["player_availability"] == "not offered", rows["DALA_740"]["blocked_by"]);
     Check("A3 its five token spells DALA_740ts-ts5 are its support rows and inherit its rejection",
         tokens.All(id => Cls(id) == "duplicate/support" && rows[id]["owner"] == "DALA_740" && rows[id]["notes"].Contains("inherits DALA_740's rejection")),
@@ -109,8 +109,8 @@ Guard("A", () =>
     Check("A5 ULDA_038 Explorer Retraining is a tavern option of encounter schedules (repickPower, runs encounters, weight 1), implemented",
         retrain != null && retrain.Op == "repickPower" && retrain.Runs == DungeonRunTreasure.RunsEncounters && retrain.Weight == 1 && Cls("ULDA_038") == "implemented");
     // Step 9 made the deferral final (tavern-v1.json "deferred" keeps the row; its reason now says rejected for good).
-    Check("A6 ULDA_607 House Special stays out: in tavern-v1.json deferred with its reason (rejected for good, step 9), no option, missing with data:bombastic-decks-absent",
-        data.Tavern.Option("ULDA_607") == null && Cls("ULDA_607") == "missing" && rows["ULDA_607"]["blocked_by"].Split(';').Contains("data:bombastic-decks-absent")
+    Check("A6 ULDA_607 House Special stays out: in tavern-v1.json deferred with its reason (rejected for good, step 9), no option, partial (upstream 0.7.0 scripts it) with data:bombastic-decks-absent",
+        data.Tavern.Option("ULDA_607") == null && Cls("ULDA_607") == "partial" && rows["ULDA_607"]["blocked_by"].Split(';').Contains("data:bombastic-decks-absent")
         && R("dungeon-run/tavern-v1.json").Contains("\"id\": \"ULDA_607\", \"reason\": \"rejected for good (step 9): Bob's Bombastic Decks were server-side"));
     // The close-out left the three to phase 9; step 9 (lane X) landed ULDA_111 (the escape) and GILA_911 (the restart) as v4
     // treasures and made GILA_900p a final rejection; the retail Monster Hunt scripted it as Toki's original player power (partial:
@@ -143,9 +143,14 @@ Guard("B", () =>
     var expected = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // missing: rejections and deferrals, each recorded by its family
-        ["DALA_501"] = "missing", ["DALA_740"] = "missing", ["DALA_857"] = "missing", ["DALA_BOSS_61t"] = "missing", ["DALA_BOSS_75h"] = "missing",
-        ["DALA_BOSS_75p"] = "missing",
-        ["ULDA_607"] = "missing", ["ULDA_BOSS_58h"] = "missing", ["ULDA_BOSS_58p"] = "missing",
+        ["DALA_501"] = "missing", ["DALA_857"] = "missing", ["DALA_BOSS_61t"] = "missing", ["DALA_BOSS_75h"] = "missing", ["ULDA_BOSS_58h"] = "missing",
+        // The accepted 0.7.0 counts (owner, 2026-12-19): upstream scripts these four, so they are partial; the fork's rejections stand for the run.
+        ["DALA_740"] = "partial", ["DALA_BOSS_75p"] = "partial", ["ULDA_607"] = "partial", ["ULDA_BOSS_58p"] = "partial",
+        // ... and the fork's Wild run content is unreached while its Wild run path is off (run:fork-wild-path-off).
+        ["TB_012"] = "partial", ["TB_014"] = "partial", ["TB_PickYourFate_5"] = "partial", ["TB_PickYourFate_6"] = "partial", ["TB_Presents_001"] = "partial",
+        ["TB_SC20_001a"] = "partial", ["run:treasure:cthun_altar"] = "partial", ["run:treasure:gemini_amulet"] = "partial", ["run:treasure:grave_shovel"] = "partial",
+        ["run:treasure:highlander_charter"] = "partial", ["run:treasure:illidari_blindfold"] = "partial", ["run:treasure:jade_shrine"] = "partial",
+        ["run:treasure:questing_satchel"] = "partial",
         // partial: scripted and admitted, reached by no shipped feature (the close-out's stated reasons). Step 9: the eight twists
         // roll on the v4 defaults and ULDA_111 / GILA_911 are v4 treasures (all implemented); GILA_BOSS_48t's restart is scripted
         // (missing -> partial: out of Toki's deck until the stage-3 gate).
@@ -153,7 +158,7 @@ Guard("B", () =>
         // The retail Monster Hunt scripted GILA_900p (missing -> partial: Toki's player power, out of the tuned run).
         ["GILA_900p"] = "partial",
     };
-    Check("B1 the rows left missing (9) or partial (4) are exactly the pinned rejections, deferrals and unreached rows (step 9: 13 / 10 before)",
+    Check("B1 the rows left missing (5) or partial (21) are exactly the pinned rejections, deferrals and unreached rows (the accepted 0.7.0 counts; 9 / 4 before)",
         open.Count == expected.Count && open.All(r => expected.TryGetValue(r["card_id"], out var c) && c == r["classification"]),
         string.Join(" ", open.Where(r => !expected.ContainsKey(r["card_id"])).Select(r => r["card_id"] + "=" + r["classification"]).Take(8)) + " / " + open.Count);
     // The blocker table of the ledger's Markdown: "| `key` | rows | only | collectible | what it needs |" rows. A key counts as
@@ -171,6 +176,14 @@ Guard("B", () =>
         ["GILA_BOSS_43t"] = "run:hunt-reward", ["GILA_BOSS_99t"] = "data:unused-in-adventure",
         ["GILA_BOSS_48t"] = "ai:nemesis-rejected-restart;validation:encounter-rejected;run:encounter-roster",
         ["GILA_900p"] = "ai:turn-rewind;run:adventure-heroes",
+        // The accepted 0.7.0 counts (owner, 2026-12-19).
+        ["DALA_740"] = "run:upstream-script-unoffered", ["DALA_BOSS_75p"] = "ai:boss-rejected-data;run:upstream-script-unoffered",
+        ["ULDA_607"] = "run:tavern;data:bombastic-decks-absent", ["ULDA_BOSS_58p"] = "ai:boss-tombs-c-rejected;run:upstream-script-unoffered",
+        ["TB_012"] = "run:fork-wild-path-off", ["TB_014"] = "run:fork-wild-path-off", ["TB_Presents_001"] = "run:fork-wild-path-off", ["TB_SC20_001a"] = "run:fork-wild-path-off",
+        ["TB_PickYourFate_5"] = "ai:wild-global-rule;run:fork-wild-path-off", ["TB_PickYourFate_6"] = "ai:wild-global-rule;run:fork-wild-path-off",
+        ["run:treasure:cthun_altar"] = "run:fork-wild-path-off", ["run:treasure:gemini_amulet"] = "run:fork-wild-path-off", ["run:treasure:grave_shovel"] = "run:fork-wild-path-off",
+        ["run:treasure:highlander_charter"] = "ai:unclassified;run:fork-wild-path-off", ["run:treasure:illidari_blindfold"] = "run:fork-wild-path-off",
+        ["run:treasure:jade_shrine"] = "run:fork-wild-path-off", ["run:treasure:questing_satchel"] = "run:fork-wild-path-off",
     };
     Check("B2 each partial row names its own reason (run:hunt-reward, data:unused-in-adventure, 48t's restart gate, Temporal Loop's AI and hero gates), not a generic capability",
         open.Where(r => r["classification"] == "partial").All(r => partialReasons.TryGetValue(r["card_id"], out var why) && r["blocked_by"] == why),
@@ -191,7 +204,7 @@ Guard("B", () =>
         .Any(e => e.GetProperty("id").GetString() == id || e.TryGetProperty("power", out var p) && p.GetString() == id);
     // GILA_BOSS_48t is partial since step 9 (its restart is scripted; the card stays rejected for the deck), the one rejection
     // allowed to be partial; every other stays missing or support.
-    var unrecorded = reported.Where(x => !(rows.TryGetValue(x.Id, out var r) && r["classification"] != "implemented" && (r["classification"] != "partial" || x.Id == "GILA_BOSS_48t")
+    var unrecorded = reported.Where(x => !(rows.TryGetValue(x.Id, out var r) && r["classification"] != "implemented" && (r["classification"] != "partial" || x.Id is "GILA_BOSS_48t" or "DALA_740" or "DALA_BOSS_75p" or "ULDA_607" or "ULDA_BOSS_58p")
         && (r["notes"].IndexOf(x.Word, StringComparison.OrdinalIgnoreCase) >= 0 || x.Where == "-" && r["roles"].Contains(x.Word))
         && (x.Where == "-" || (x.Where == "encounterRejections" ? InRejections(x.Id) : InFamily(x.Where, x.Id))))).Select(x => x.Id).ToList();
     Check("B3 every rejection the families reported is recorded: not implemented in the ledger, the reason in its notes, and in curation.json (the family's rejected list or encounterRejections)",

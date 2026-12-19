@@ -759,9 +759,10 @@ string[] grantHeroes = { "Houndmaster Shaw", "Tess Greymane" };
     // row offers it), partial 3 -> 4, missing 10 -> 9.
     // Build Deck: + 24 rows, all "implemented" (the run:starter rows of the 11 class and 13 hero build decks; they hold no cards):
     // implemented 3890 -> 3914, 4970 -> 4994 rows.
-    Check("ledger golden (phase 8 wave 3: families 06, 09, 10; wave 4: families 11, 12, 13; wave 5: families 14-19; wave 6: families 20-24; the close-out; step 9; Build Deck; retail Monster Hunt): 4994 rows; 3914 implemented, 4 partial, 9 missing, 1067 duplicate/support, 0 intentionally adapted",
-        rows.Count == 4994 && classes.GetValueOrDefault("implemented") == 3914 && classes.GetValueOrDefault("partial") == 4 && classes.GetValueOrDefault("missing") == 9
-        && classes.GetValueOrDefault("duplicate/support") == 1067 && classes.GetValueOrDefault("intentionally adapted") == 0, string.Join(",", classes.Select(p => p.Key + "=" + p.Value)));
+    // Accepted ledger counts (owner, 2026-12-19): the upstream 0.7.0 merge left 13 rows of the fork's Wild run content partial (run:fork-wild-path-off) and upstream scripts DALA_740, DALA_BOSS_75p, ULDA_607 and ULDA_BOSS_58p (missing -> partial); regenerating also adds 17 rows: 5011 rows; 3915 implemented, 21 partial, 5 missing, 1070 duplicate/support.
+    Check("ledger golden (phase 8 wave 3: families 06, 09, 10; wave 4: families 11, 12, 13; wave 5: families 14-19; wave 6: families 20-24; the close-out; step 9; Build Deck; retail Monster Hunt; the accepted 0.7.0 counts): 5011 rows; 3915 implemented, 21 partial, 5 missing, 1070 duplicate/support, 0 intentionally adapted",
+        rows.Count == 5011 && classes.GetValueOrDefault("implemented") == 3915 && classes.GetValueOrDefault("partial") == 21 && classes.GetValueOrDefault("missing") == 5
+        && classes.GetValueOrDefault("duplicate/support") == 1070 && classes.GetValueOrDefault("intentionally adapted") == 0, string.Join(",", classes.Select(p => p.Key + "=" + p.Value)));
 }
 
 static List<Dictionary<string, string>> ReadLedger(string path)
