@@ -16,6 +16,84 @@ internal static class NpcWorldIntegrationTests
     // Library-only decks (golden decks also live in LocalDecks.NpcDecks and resolve without the world).
     private static bool LibraryOnly(string deckId) => !LocalDecks.NpcDecks.Any(deck => deck.Id == deckId);
 
+    internal static void ClassicQueues()
+    {
+        var world = Generate();
+        try {
+            NpcWorldRuntime.Install(world, new LadderMatchmaker(world));
+            NpcWorldRuntime.InstallClientSeams(null);
+            var classic = NpcDeckLibrary.Parse(Data("classic-decks-v1.json"));
+            var arena = ArenaDeckCatalog.Parse(Data("arena-classic-decks-v1.json"));
+            NpcWorldRuntime.InstallClassic(classic, arena);
+            Check(NpcWorldRuntime.ClassicArena?.Catalog.Decks.Count == 200 && arena.Decks.All(deck => deck.IsClassic
+                && !deck.Admitted && deck.Cards.All(card => LocalDecks.IsLegalClassicCard(card.Id))), "Classic Arena catalog");
+            var seen = new List<string>();
+            for (int index = 0; index < arena.Decks.Count; index++) {
+                var encounter = NpcWorldRuntime.ClassicArena.Next(new ArenaRequest(617, index, 0, 0, seen, null, NpcDifficulties.Easy));
+                Check(!seen.Contains(encounter.Deck.Id), "Classic Arena chooses an unused draft");
+                seen.Add(encounter.Deck.Id);
+                var plan = NpcWorldRuntime.PlanForId(encounter.Profile.PlanId);
+                Check(plan?.DeckId == encounter.Deck.Id && plan.MulliganRules.Count > 0, "Classic Arena plan: " + encounter.Deck.Id);
+                Check(NpcPilots.Create(encounter.Profile) is GoldenPilot, "Classic Arena golden pilot: " + encounter.Deck.Id);
+                NpcWorldRuntime.Begin(encounter);
+                try {
+                    Check(NpcPilots.Create(encounter.Profile) is GuardedSkilledPilot, "Classic Arena skill decoration: " + encounter.Deck.Id);
+                } finally { NpcWorldRuntime.End(); }
+            }
+            var draft = NpcWorldRuntime.ClassicArena.Next(new ArenaRequest(617, 0, 0, 0, null, null));
+            NpcWorldRuntime.Begin(draft);
+            var rival = LocalDecks.Get(draft.Deck.Id);
+            var player = arena.Decks.First(deck => deck.Id != draft.Deck.Id);
+            LocalDecks.ArenaDeck = LocalDecks.ArenaDeckFor(ArenaRules.DeckKey(Guid.NewGuid().ToString("D")),
+                player.Hero, player.ExpandedCardIds(), classic: true);
+            try {
+                var game = new NativeMatch((id, packet) => { }, LocalDecks.ArenaDeck.Id, rival.Id, 617);
+                game.Start();
+                try {
+                    Check(game.IsClassic && rival.IsClassic && ((NpcProfile)NpcProfileField.GetValue(game))?.DeckId == rival.Id
+                        && NpcPilotField.GetValue(game) is IFrameSlicedGoldenPilot,
+                        "Classic Arena match uses a Classic pilot and format");
+                    Check(DeckInference.Candidates().All(deck => !deck.Id.StartsWith("npc-arena-", StringComparison.Ordinal)),
+                        "drafts cannot leak into constructed inference");
+                } finally { game.StopNpc(); }
+            } finally { LocalDecks.ArenaDeck = null; NpcWorldRuntime.End(); }
+            Check(classic.Decks.Count == 36 && classic.Decks.GroupBy(d => d.Class).All(g => g.Count() == 4), "Classic library covers nine classes");
+            foreach (var deck in classic.Decks) {
+                var built = NpcDeckLibrary.ToLocalDeck(deck, deck.Name);
+                Check(built.IsClassic && built.Build().Count == 30 && deck.Cards.All(c => LocalDecks.IsLegalClassicCard(c.Id)),
+                    "full legal Classic list: " + deck.Id);
+                var plan = DeckPlans.ForId(deck.EffectivePlanId);
+                Check(plan?.DeckId == deck.Id && plan.MulliganRules.Count > 0, "pilot plan: " + deck.Id);
+            }
+            var ranked = NpcWorldRuntime.ClassicRanked;
+            foreach (int stars in new[] { 0, 30, 60, 90, 120, 150 }) {
+                double rating = LadderRules.RatingForIndex(stars);
+                for (int seed = 0; seed < 12; seed++) {
+                    var request = new MatchRequest(12345, seed, stars, rating, null, null);
+                    var npc = ranked.Next(request);
+                    var casual = NpcWorldRuntime.ClassicCasual.Next(new CasualRequest(12345, seed, seed, rating, null));
+                    Check(npc.Deck.IsClassic && npc.Deck.Admitted && npc.Deck.Tags.Allows(NpcWorld.BandForStarIndex(stars))
+                        && casual.Deck.IsClassic && ranked.Next(request).Deck.Id == npc.Deck.Id, "Classic queues at " + stars);
+                }
+            }
+            var pick = ranked.Next(new MatchRequest(123, 0, 120, 1500, null, null));
+            NpcWorldRuntime.Begin(pick);
+            var opponent = LocalDecks.Get(pick.Deck.Id);
+            Check(opponent.IsClassic && DeckInference.Candidates().All(d => d.Cards.All(LocalDecks.IsLegalClassicCard))
+                && CardFrequencies.For(LocalDecks.HeroClass(opponent.Hero)).All(f => LocalDecks.IsLegalClassicCard(f.CardId)),
+                "Classic candidate population and class prior");
+            var match = new NativeMatch((id, packet) => { }, LocalDecks.ClassicStarters[0].Id, opponent.Id, 112);
+            match.Start();
+            Check(match.IsClassic && ((NpcProfile)NpcProfileField.GetValue(match))?.DeckId == pick.Deck.Id, "Classic native match uses world pilot");
+            match.StopNpc();
+            NpcWorldRuntime.End();
+            Check(DeckInference.Candidates().All(d => !d.Id.StartsWith("npc-classic-", StringComparison.Ordinal))
+                && CardFrequencies.For(LocalDecks.HeroClass(opponent.Hero)).All(f => !LocalDecks.IsLegalClassicCard(f.CardId)),
+                "Standard candidate population and class prior restored");
+            Console.WriteLine("PASS Classic NPC queues, including GoldenPilot and skill decoration for all 200 Classic Arena drafts");
+        } finally { NpcWorldRuntime.Uninstall(); }
+    }
+
     private static NpcWorld Generate()
     {
         NpcWorldJson.Parser = EmbeddedJson.Parse;

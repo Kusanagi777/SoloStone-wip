@@ -2,6 +2,7 @@
 internal static class NativeUIProbe
 {
     internal static bool HideMenu => false;
+    internal static PegasusShared.FormatType LocalDeckFormat => PegasusShared.FormatType.FT_STANDARD;
     internal static void Navigate(SceneMgr.Mode mode) => throw new System.NotSupportedException();
 }
 
@@ -34,6 +35,13 @@ internal static class NativeTestControl
 internal static class NativeMatchmaking
 {
     internal static bool Visible => false;
+}
+
+// Dungeon Run's screen glue (plugin/NativeRunModes.cs) needs the client. Its only part LocalLadder calls rolls back a run fight
+// marker whose save was refused; none is pending in transport.
+internal static class NativeRunModes
+{
+    internal static bool FlushFailedStart() => true;
 }
 
 internal sealed class LocalRewardSummary { internal string Body => ""; }

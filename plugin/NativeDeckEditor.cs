@@ -34,7 +34,7 @@ internal static partial class NativeUIProbe
             catch (Exception error) { NativeDungeonRunEditor.Abort(error); return true; }
         }
         if (!NativeUIProjection.IsPersonalId(__1.ID) || Profile.GetDraft(__1.ID) == null
-            || !LocalDecks.CustomCards.Any(card => card.Id == __0)) return true;
+            || !(LocalDecks.CustomCards.Any(card => card.Id == __0) || LocalDecks.IsLegalWildCard(__0))) return true;
         __result = NativeUIProjection.DeckCopyCount(__1.GetCardsWithCardID(), __0);
         return false;
     }
@@ -73,10 +73,16 @@ internal static partial class NativeUIProbe
         // A pasted deck code is served only with the plan its import made (PlanDeckCodeImport); that plan fills the draft.
         DeckCodePlan import = deckSourceType == DeckSourceType.DECK_SOURCE_TYPE_PASTED_DECK && pastedDeckHashString != null
             ? TakePendingImport() : null;
+        var collectionFormat = Options.GetFormatType();
+        bool classic = import?.IsClassic ?? collectionFormat == FormatType.FT_CLASSIC;
+        bool wild = import?.IsWild ?? (collectionFormat == FormatType.FT_WILD && (LocalDecks.WildEnabled || LocalLadder.ForkWildPath));
+        string deckFormat = classic ? LocalProfile.ClassicFormat : wild ? LocalProfile.WildFormat : LocalProfile.StandardFormat;
         bool allowed = NativeUIProjection.CanCreateDraft(deckType == DeckType.NORMAL_DECK,
             NativeUIProjection.OwnsCreateSource(deckSourceType == DeckSourceType.DECK_SOURCE_TYPE_NORMAL,
                 deckSourceType == DeckSourceType.DECK_SOURCE_TYPE_PASTED_DECK, pastedDeckHashString != null, import != null),
-            hero != null && Heroes.Contains(hero), Options.GetFormatType() == FormatType.FT_STANDARD || Options.GetFormatType() == FormatType.FT_WILD,
+            hero != null && (classic ? LocalDecks.ClassicHeroes.Contains(hero) : Heroes.Contains(hero)),
+            import != null || collectionFormat == FormatType.FT_CLASSIC || collectionFormat == FormatType.FT_STANDARD
+                || (collectionFormat == FormatType.FT_WILD && (LocalDecks.WildEnabled || LocalLadder.ForkWildPath)),
             Profile.CustomDecks.Count, SessionLoanerKeys().Count());
         // The import never switches the client's format (NativeFormatLock coerces the paste's change back); the deck saves the code's own.
         if (import != null && hero != null && hero != import.Hero) allowed = false;
@@ -90,16 +96,16 @@ internal static partial class NativeUIProbe
             throw new InvalidOperationException("Unsupported local deck creation request.");
 
         // The import's draft, cards and sideboards land in the one commit; a refusal or failure leaves no deck behind.
-        // W0.6: a new deck takes the client's current format (Standard or Wild).
-        if (!NativeUIProjection.TryCreateDraft(() => import == null ? Profile.CreateDraft(name, hero, ProfileDeckFormat(Options.GetFormatType()))
-                : Profile.CreateDraftFromCode(ImportDeckName(name, hero, import), hero, import.Cards, import.Sideboards, import.Format),
+        // W0.6: a new deck takes the client's current format (Standard, Wild or Classic); an import saves the code's own format.
+        if (!NativeUIProjection.TryCreateDraft(() => import == null ? Profile.CreateDraft(name, hero, deckFormat)
+                : Profile.CreateDraftFromCode(ImportDeckName(name, hero, import), hero, import.Cards, import.Sideboards, deckFormat),
             error => { if (import != null) { LastImportStage = "commit-failed"; LastImportError = Unwrap(error).Message; } ReportDeckError(import == null ? "create" : "import", candidateId, error); },
             out LocalCustomDeck saved)) return false;
         if (import != null) importCreated = true;
         try
         {
             if (import != null) importProjections[saved.Id] = import;
-            decks.Add(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true));
+            decks.Add(saved.Id, LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format, stored: true));
             var header = ExpectedHeader(saved.Id);
             editedDraftId = saved.Id;
             lastDeckOperation = "create:" + saved.Id;
@@ -238,7 +244,7 @@ internal static partial class NativeUIProbe
             unrestoredCraftingRecipes.Remove(id);
 
             LocalCustomDeck saved = Profile.GetDraft(id);
-            decks[id] = LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
+            decks[id] = LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format, stored: true);
             CollectionDeck baseDeck = CollectionManager.Get().GetBaseDeck(id)
                 ?? throw new InvalidOperationException("Native base deck is missing: " + id);
             NetCache.DeckHeader header = DeckHeaders().Decks.Single(deck => deck.ID == id);
@@ -347,7 +353,7 @@ internal static partial class NativeUIProbe
 
     private static void PrepareLocalDelete(long deckId, AlertPopup confirmation)
     {
-        // #57: "deleting" a Core starter loaner hides it for this save; personal decks keep their own path below.
+        // #57: "deleting" a Core or Classic starter loaner hides it for this save; personal decks keep their own path below.
         string starter = NativeUIProjection.HideableLoanerKey(deckId);
         if (starter != null && decks.ContainsKey(deckId)) { HideStarterLoaner(deckId, starter, confirmation); return; }
         bool committed = false;
@@ -484,6 +490,10 @@ internal static partial class NativeUIProbe
     {
         var deck = Field(__instance, "m_deck") as CollectionDeck;
         if (!OwnsPersonalDeckEditor(deck, __instance) && !OwnsRunBuildEditor(deck, __instance)) return true;
+        // Upstream's Wild shows the client's Standard/Wild convert for a personal non-Classic deck; the fork's Wild path keeps
+        // it hidden as before (LocalLadder.ForkWildPath). The Build Deck editor's temporary deck never converts.
+        if (!OwnsRunBuildEditor(deck, __instance) && !LocalLadder.ForkWildPath && LocalDecks.WildEnabled
+            && deck.FormatType != FormatType.FT_CLASSIC) return true;
         __result = false;
         return false;
     }
@@ -626,7 +636,7 @@ internal static partial class NativeUIProbe
     private static NetCache.DeckHeader ExpectedHeader(long id)
     {
         LocalCustomDeck saved = Profile.GetDraft(id);
-        LocalDeck deck = saved == null ? decks[id] : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
+        LocalDeck deck = saved == null ? decks[id] : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format, stored: true);
         return ExpectedHeader(id, deck, saved == null ? "Loaner: " + deck.Name : saved.Name, ExpectedRanks()[id],
             saved == null ? null : Profile.DeckCosmetics(id), saved?.Format);
     }
@@ -659,10 +669,10 @@ internal static partial class NativeUIProbe
         if (!SupportedNativeEnvelope(deck)) return "unsupported envelope";
         LocalCustomDeck saved = Profile.GetDraft(id);
         LocalDeck local = saved == null ? (decks.TryGetValue(id, out LocalDeck loaner) ? loaner : null)
-            : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
+            : LocalProfile.LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format, stored: true);
         if (local == null) return "unknown deck";
         NetCache.DeckHeader expected = ExpectedHeader(id);
-        bool header = deck.ID == id && deck.Name == expected.Name && deck.HeroCardID == expected.Hero
+        bool header = deck.ID == id && deck.FormatType == expected.FormatType && deck.Name == expected.Name && deck.HeroCardID == expected.Hero
             && deck.CardBackID == expected.CardBack && deck.HeroOverridden == expected.HeroOverridden
             && deck.CosmeticCoinID == expected.CosmeticCoin && deck.RandomCoinUseFavorite == expected.RandomCoinUseFavorite
             && deck.RandomHeroUseFavorite == expected.RandomHeroUseFavorite && deck.SeasonId == expected.SeasonId

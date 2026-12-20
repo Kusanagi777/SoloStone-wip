@@ -88,12 +88,15 @@ public static class DoomedMinionTests
         // Cards wave 4 adds the eleventh, Habeas Corpses' (MAW_002) resurrected minion, destroyed at the end of the turn (MAW_002e).
         foreach (var id in new[] { "EX1_316e", "UNG_831e", "DREAM_05e", "BOT_566e", "BOT_437e", "CS2_063e", "BE_553e", "DAL_607e", "DINO_417e", "GILA_BOSS_48e", "MAW_002e" })
             Check(detected.Contains(id), "known delayed destroy not detected: " + id);
+        if (enchantments.Any(c => c.Id == "VAN_DREAM_05e" && c.Power?.Trigger != null))
+            Check(detected.Remove("VAN_DREAM_05e"), "Classic Nightmare delayed destroy");
         Check(detected.Count == 11, "detected set: " + string.Join(",", detected.OrderBy(x => x)));
-        // Printed own-trigger minions: only a bare end-of-turn self-destroy qualifies (Frail Ghoul, and since cards wave 2 B2 the
-        // Classic Force of Nature's Treant VAN_EX1_tk9b, destroyed at the end of either turn); Doomsayer, Gurubashi Offering and
-        // Alarm-o-Matic carry other payloads and stay out.
+        // Frail Ghoul and the optional Classic Force of Nature Treant both expire at end of turn.
         var own = Cards.All.Where(c => c.Type == CardType.MINION && DoomedMinions.Dooms(c.Power?.Trigger, false)).Select(c => c.Id).ToArray();
-        Check(own.SequenceEqual(new[] { "HERO_11bpt", "VAN_EX1_tk9b" }), "printed self-destroy minions: " + string.Join(",", own));
+        // The fork's Classic Treant (VAN_EX1_tk9b, card facts) always; upstream's VAN_EX1_tk9 only with an installed Classic catalog.
+        var allowed = new HashSet<string> { "HERO_11bpt", "VAN_EX1_tk9", "VAN_EX1_tk9b" };
+        Check(own.Contains("HERO_11bpt") && own.Contains("VAN_EX1_tk9b") && own.All(allowed.Contains)
+            && own.Contains("VAN_EX1_tk9") == Cards.All.Any(c => c.Id == "VAN_EX1_tk9"), "printed self-destroy minions: " + string.Join(",", own));
     }
 
     public static void TestFlagsOnPublicState()

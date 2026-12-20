@@ -117,6 +117,74 @@ Check(bothChoice.CardEntries.All(card => card.Premium == 1)
 
 Reject(() => NativeRecipeTemplates.PrepareChoice(library, recipe, draft, Array.Empty<string>(), _ => 0), "unowned choose rejected");
 Reject(() => NativeRecipeTemplates.PrepareChoice(library, recipe, new LocalCustomDeck { Id = draft.Id, Hero = "HERO_01" }, owned, _ => 0), "wrong class draft rejected");
+
+// Classic shop recipes appear only in FT_CLASSIC, stay excluded from Standard/Wild, merge ahead of vanilla DBF
+// Classic templates within the 3-slot picker cap, and enforce format match in PrepareChoice.
+var classicRecipe = library.Recipes.First(row => row.IsClassic && row.Class == "ROGUE");
+var classicOwned = new[] { classicRecipe.Id };
+Check(templates.ForClass(classicOwned, FormatType.FT_STANDARD, TAG_CLASS.ROGUE).Count == 0
+    && templates.ForClass(classicOwned, FormatType.FT_WILD, TAG_CLASS.ROGUE).Count == 0,
+    "Classic shop recipe excluded from Standard and Wild pickers");
+var classicTemplate = templates.ForClass(classicOwned, FormatType.FT_CLASSIC, TAG_CLASS.ROGUE).Single();
+Check(classicTemplate.m_formatType == FormatType.FT_CLASSIC && templates.Recipe(classicTemplate) == classicRecipe
+    && templates.ForClass(owned, FormatType.FT_CLASSIC, deckClass).Count == 0,
+    "Classic shop recipe maps FT_CLASSIC and Standard recipe excluded from Classic picker");
+var vanillaClassic = Enumerable.Range(1, 3).Select(i => new CollectionManager.TemplateDeck { m_id = i, m_deckTemplateId = i, m_formatType = FormatType.FT_CLASSIC }).ToList();
+Check(NativeRecipeTemplates.MergeClassicTemplates(Array.Empty<CollectionManager.TemplateDeck>(), vanillaClassic).SequenceEqual(vanillaClassic),
+    "unowned Classic picker keeps all three vanilla DBF templates");
+var mergedClassic = NativeRecipeTemplates.MergeClassicTemplates(new[] { classicTemplate }, vanillaClassic);
+Check(mergedClassic.Count == 3 && ReferenceEquals(mergedClassic[0], classicTemplate)
+    && ReferenceEquals(mergedClassic[1], vanillaClassic[0]) && ReferenceEquals(mergedClassic[2], vanillaClassic[1]),
+    "owned Classic shop recipe leads the 3-slot Classic picker ahead of vanilla templates");
+// #488: the shipped catalogue sells more Standard recipes per class than the picker's 3 button slots. Owning them
+// all used to overflow ButtonVisibility, whose failure recovered the whole picker to the Custom Deck button; the
+// owned list is now capped at the slot budget in the shop's display order (meta first, then name).
+var standard = library.Recipes.Where(row => !row.IsClassic && !row.IsWild).ToArray();
+foreach (var group in standard.GroupBy(row => row.Class))
+{
+    var heroClass = (TAG_CLASS)Enum.Parse(typeof(TAG_CLASS), group.Key);
+    string[] everyOwned = group.Select(row => row.Id).ToArray();
+    Check(everyOwned.Length > 3, "the shipped catalogue sells " + group.Key + " more recipes than the picker's slots: " + everyOwned.Length);
+    var shown = templates.ForClass(everyOwned, FormatType.FT_STANDARD, heroClass, 3);
+    Check(shown.Count == 3 && NativeRecipeTemplates.ButtonVisibility(shown.Count, 3).All(slot => slot),
+        "owning every " + group.Key + " recipe fills exactly the picker's three slots");
+    var expected = group.OrderBy(row => row.Tag == "meta" ? 0 : 1).ThenBy(row => row.Name, StringComparer.OrdinalIgnoreCase).Take(3).ToArray();
+    Check(shown.Select(template => template.m_title).SequenceEqual(expected.Select(row => row.Name))
+        && shown.Select(template => templates.Recipe(template).Id).SequenceEqual(expected.Select(row => row.Id)),
+        "the " + group.Key + " slots take the shop's display order: meta first, then name");
+    Check(templates.ForClass(everyOwned, FormatType.FT_WILD, heroClass, 3).Select(template => template.m_id)
+        .SequenceEqual(shown.Select(template => template.m_id)), "Standard and Wild share the same capped template identity");
+    var wild = library.Recipes.Where(row => row.IsWild && row.Class == group.Key).ToArray();
+    if (wild.Length == 0) continue;
+    var mixed = everyOwned.Concat(wild.Select(row => row.Id)).ToArray();
+    Check(templates.ForClass(mixed, FormatType.FT_STANDARD, heroClass, int.MaxValue).Count == everyOwned.Length
+        && templates.ForClass(mixed, FormatType.FT_STANDARD, heroClass).SequenceEqual(shown),
+        "Wild entitlements never take Standard slots for " + group.Key);
+    var wildShown = templates.ForClass(mixed, FormatType.FT_WILD, heroClass);
+    Check(wildShown.Select(templates.Recipe).SequenceEqual(RecipeLibrary.ShopOrder(wild).Concat(expected).Take(3))
+        && wildShown[0].m_formatType == FormatType.FT_WILD, "Wild recipes lead the capped Wild picker for " + group.Key);
+    Reject(() => NativeRecipeTemplates.PrepareChoice(library, wild[0],
+        new LocalCustomDeck { Hero = wild[0].Hero, Format = LocalProfile.StandardFormat }, mixed, _ => 0),
+        "Wild recipe rejected for Standard draft: " + wild[0].Id);
+    foreach (var offered in wildShown.Select(templates.Recipe))
+    {
+        var wildDraft = new LocalCustomDeck { Hero = offered.Hero, Format = LocalProfile.WildFormat };
+        var prepared = NativeRecipeTemplates.PrepareChoice(library, offered, wildDraft, mixed, _ => 0);
+        Check(prepared.Format == LocalProfile.WildFormat && prepared.SourceRecipeId == offered.Id,
+            "Wild picker choice fills a Wild draft: " + offered.Id);
+    }
+}
+var rogueOwned = standard.Where(row => row.Class == "ROGUE").Select(row => row.Id).ToArray();
+var unbounded = templates.ForClass(rogueOwned, FormatType.FT_STANDARD, TAG_CLASS.ROGUE, int.MaxValue);
+Check(unbounded.Count == rogueOwned.Length, "an unbounded budget keeps every owned recipe (tests may ask for more than the native slots)");
+var classicDraft = new LocalCustomDeck { Id = 910000011, SortOrder = 8, Hero = classicRecipe.Hero, Name = "New Classic", Format = LocalProfile.ClassicFormat };
+var classicChoice = NativeRecipeTemplates.PrepareChoice(library, classicRecipe, classicDraft, classicOwned, _ => 0);
+Check(classicChoice.Format == LocalProfile.ClassicFormat && classicChoice.SourceRecipeId == classicRecipe.Id && classicChoice.Cards.Count == 30,
+    "Classic shop recipe prepares a 30-card Classic draft");
+Reject(() => NativeRecipeTemplates.PrepareChoice(library, classicRecipe, new LocalCustomDeck { Id = 910000012, Hero = classicRecipe.Hero, Format = LocalProfile.StandardFormat }, classicOwned, _ => 0),
+    "Classic shop recipe rejected for Standard draft");
+Reject(() => NativeRecipeTemplates.PrepareChoice(library, recipe, new LocalCustomDeck { Id = 910000013, Hero = recipe.Hero, Format = LocalProfile.ClassicFormat }, owned, _ => 0),
+    "Standard shop recipe rejected for Classic draft");
 var text = string.Join("\n", NativeRecipeGuideText.Sections(recipe));
 Check(new[] { recipe.Guide.Strategy, recipe.Guide.Mulligan }.All(text.Contains) && NativeRecipeGuideText.Sections(recipe).Length == 2,
     "guide is exactly the strategy and mulligan pages");
@@ -158,13 +226,18 @@ try
     LocalProfileData data;
     using (var stream = File.OpenRead(path)) data = (LocalProfileData)serializer.Deserialize(stream)!;
     data.OwnedRecipes.Add(recipe.Id);
+    data.OwnedRecipes.Add(classicRecipe.Id);
+    long classicDraftId = data.NextCustomDeckId++;
+    data.CustomDecks.Add(new LocalCustomDeck { Id = classicDraftId, SortOrder = classicDraftId, Name = "Classic draft", Hero = classicRecipe.Hero, Format = LocalProfile.ClassicFormat });
     data.MilestoneCatchUp = new LocalMilestoneCatchUp { Id = "picker-fixture", TierRewards = new() {
-        new LocalTierReward { MilestoneId = "picker-fixture", Grants = new() { new LocalTierGrant { Kind = LocalTierGrantKind.Recipe, Ref = recipe.Id, Count = 1 } } } } };
+        new LocalTierReward { MilestoneId = "picker-fixture", Grants = new() {
+            new LocalTierGrant { Kind = LocalTierGrantKind.Recipe, Ref = recipe.Id, Count = 1 },
+            new LocalTierGrant { Kind = LocalTierGrantKind.Recipe, Ref = classicRecipe.Id, Count = 1 } } } } };
     using (var stream = File.Create(path)) serializer.Serialize(stream, data);
     long id;
     using (var profile = new LocalProfile(path))
     {
-        var original = profile.CustomDecks.Single(); id = original.Id;
+        var original = profile.CustomDecks.Single(d => d.Format != LocalProfile.ClassicFormat); id = original.Id;
         var pending = NativeRecipeTemplates.PrepareChoice(library, recipe, original, profile.OwnedRecipes, _ => 0);
         byte[] before = File.ReadAllBytes(path); long next = profile.NextCustomDeckId;
         foreach (string stage in new[] { "write", "flush", "replace" })
@@ -176,12 +249,13 @@ try
                 && profile.NextCustomDeckId == next, stage + " failure preserves draft bytes and allocator");
         }
         profile.CommitFailure = null;
+        int initialVisible = profile.CustomDecks.Count;
         var saved = profile.SaveDeckFromRecipe(recipe.Id, pending, id);
         Check(saved.Id == id && saved.SourceRecipeId == recipe.Id && saved.Cards.SequenceEqual(pending.Cards)
-            && profile.CustomDecks.Count == 1 && profile.NextCustomDeckId == next, "recipe replaces draft atomically without extra slot or ID");
+            && profile.CustomDecks.Count == initialVisible && profile.NextCustomDeckId == next, "recipe replaces draft atomically without extra slot or ID");
         Check(!profile.IsDeckComplete(id), "missing recipe cards remain saved and block play");
         profile.SaveDeckFromRecipe(recipe.Id, pending, id);
-        Check(profile.CustomDecks.Count == 1 && profile.NextCustomDeckId == next, "retry cannot duplicate deck");
+        Check(profile.CustomDecks.Count == initialVisible && profile.NextCustomDeckId == next, "retry cannot duplicate deck");
         profile.SaveDraft(id, saved.Name, saved.Hero, saved.Cards.Skip(1), saved.SortOrder, saved.Sideboards);
         Check(profile.GetDraft(id).SourceRecipeId == recipe.Id, "ordinary editor save retains recipe provenance");
         Reject(() => profile.SaveDeckFromRecipe(recipe.Id, pending, id), "choosing again cannot overwrite an edited deck");
@@ -196,6 +270,14 @@ try
             "deck hand-built from the same cards has no guide (no card-list matching)");
         Reject(() => profile.SaveDeckFromRecipe(recipe.Id, pending, other.Id), "mismatched target rejected");
         Reject(() => profile.SaveDeckFromRecipe("not-owned", pending, id), "profile enforces entitlement");
+        // Persisted Classic recipe save (3-arg picker path): preserves Classic format, 30 cards and guide provenance.
+        var classicEmpty = profile.GetDraft(classicDraftId);
+        var classicPending = NativeRecipeTemplates.PrepareChoice(library, classicRecipe, classicEmpty, profile.OwnedRecipes, _ => 0);
+        var classicSaved = profile.SaveDeckFromRecipe(classicRecipe.Id, classicPending, classicDraftId);
+        Check(classicSaved.Id == classicDraftId && classicSaved.Format == LocalProfile.ClassicFormat
+            && classicSaved.SourceRecipeId == classicRecipe.Id && classicSaved.Cards.Count == 30
+            && NativeRecipeGuideText.ForSavedDeck(library.Recipes, classicSaved) == classicRecipe,
+            "Classic 3-arg SaveDeckFromRecipe persists Classic format, 30 cards and guide provenance");
         while (profile.CustomDecks.Count < LocalProfile.MaximumCustomDecks) profile.CreateDraft("Capacity", recipe.Hero);
         var last = profile.CustomDecks.Last(); long atCapacity = profile.NextCustomDeckId;
         var lastChoice = NativeRecipeTemplates.PrepareChoice(library, recipe, last, profile.OwnedRecipes, _ => 0);
@@ -206,6 +288,10 @@ try
     using var reopened = new LocalProfile(path);
     Check(reopened.GetDraft(id).SourceRecipeId == recipe.Id && reopened.GetDraft(id).Cards.Count == choice.Cards.Count - 1,
         "incomplete recipe edit and guide provenance survive restart");
+    Check(reopened.GetDraft(classicDraftId).Format == LocalProfile.ClassicFormat
+        && reopened.GetDraft(classicDraftId).SourceRecipeId == classicRecipe.Id
+        && reopened.GetDraft(classicDraftId).Cards.Count == 30,
+        "saved Classic recipe format, cards and provenance survive restart");
 }
 finally { Directory.Delete(root, true); }
 checks += DeckCodeChecks.Run();

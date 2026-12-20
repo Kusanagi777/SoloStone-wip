@@ -339,15 +339,14 @@ namespace SabberStoneCore.CardSets.Standard
                 })
             }));
             cards.Add("YOG_513e", PlusPlus(2));
-            // YOG_526 SPELL 2 (Rogue): deal 3 damage; Combo: get a Chaotic Tendril
-            cards.Add("YOG_526", new CardDef(AnyTarget, new Power
+            // YOG_526 SPELL 2 (Rogue): deal 3 damage; Combo: get a Chaotic Tendril. A Combo spell runs its ComboTask instead of
+            // its PowerTask while Combo is active (CastSpell), so both name the same task, which reads Combo itself.
+            var tentacleGrip = Cust((game, controller, source, target) =>
             {
-                PowerTask = Cust((game, controller, source, target) =>
-                {
-                    if (target is ICharacter c) Generic.DamageCharFunc((IPlayable)source, c, 3, true);
-                    if (controller.IsComboActive) AddCardToHand(controller, Cards.FromId("YOG_514"));
-                })
-            }));
+                if (target is ICharacter c) Generic.DamageCharFunc((IPlayable)source, c, 3, true);
+                if (controller.IsComboActive) AddCardToHand(controller, Cards.FromId("YOG_514"));
+            });
+            cards.Add("YOG_526", new CardDef(AnyTarget, new Power { PowerTask = tentacleGrip, ComboTask = tentacleGrip }));
             // YOG_529 SPELL 0 (Druid, Rare): Choose One - spend all your Mana, gain that much Attack this turn (YOG_529a); or twice as much Armor (YOG_529b)
             cards.Add("YOG_529", new CardDef());
             cards.Add("YOG_529a", new CardDef(new Power

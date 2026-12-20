@@ -12,7 +12,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true;
             card.ExcludeFromLegacyRandomPools = true;
-            card.Power = new Power { DeathrattleTask = new CustomTask((g, c, s, t, stack) => Larvae.Generate(c, s, 2)) };
+            card.Power = new Power { DeathrattleTask = new CustomTask((g, c, s, t, stack) => Larvae.Generate(c, s, 2, cost: 0)) }; // 37.0.2: the Larvae cost (0) (were 1-Cost)
         }
     }
 }

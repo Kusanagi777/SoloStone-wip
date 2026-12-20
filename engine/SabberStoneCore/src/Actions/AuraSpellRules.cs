@@ -69,6 +69,7 @@ namespace SabberStoneCore.Actions
         {
             if (!Definitions.TryGetValue(spell.Card.AssetId, out var definition))
                 throw new ArgumentException("No timed Aura recipe: " + spell.Card.Id);
+            if (spell.Controller.SecretZone.IsFull) return null;
             if (IsActive(spell))
             {
                 var original = spell;
@@ -140,7 +141,7 @@ namespace SabberStoneCore.Actions
         {
             if (!CardSets.Client.Sets.VeteranWarmedic.IsHoly(spell)) return null;
             var listeners = spell.Controller.SecretZone.Auras
-                .Where(a => Definitions[a.Card.AssetId].HolyCast != null).Select(a => a.Id).ToArray();
+                .Where(a => Definitions.TryGetValue(a.Card.AssetId, out var d) && d.HolyCast != null).Select(a => a.Id).ToArray();
             return listeners.Length == 0 ? null : new CastWitness { Listeners = listeners,
                 AfterCast = kind == HistoryCastKind.Player,
                 Cost = Math.Max(0, kind == HistoryCastKind.Player ? spell[GameTag.TAG_LAST_KNOWN_COST_IN_HAND] : spell.Cost) };

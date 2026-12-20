@@ -1,0 +1,165 @@
+id	name	status	fixed	note
+JAIL_007	Sewer Imp	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_101	Violet Punisher	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_906	Moragg	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_909	Defias Wannabe	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_912	Soothsayer	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_913	Hold Them Off!	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_407	Vanessa the Ringleader	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_118	V'ama, Looming Death	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_225	Nab	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_030	Escape Artist	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_035	Vigilant Sentry	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_421	Warptooth	matches	-	summoned from hand or deck after 4 friendly characters are damaged on your turn (SwapRules.DeclareDamageSummon); checked by reading and its per-card proof
+JAIL_303	Ancient Augur	matches	-	looks at 3 enemy hand cards; Deathrattle discards the chosen card if it is still in that hand; checked by reading and its per-card proof
+JAIL_386	Scramble for Gear	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_998	Defias Smuggler	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_997	Demonic Confinement	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_399	Imp Gang Stooge	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_398	IMPFERNAL!	matches	-	Deathrattle also fires when destroyed in hand or deck (DrawReplacementRules.DestroyOffboard); ran in ParityJAILProof
+JAIL_395	Sewer Swimmer	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_500	Slice and Dice	matches	-	replays this turn's other plays in random order, preferring enemy targets, then ends the turn (wiki rulings); checked by reading and its per-card proof
+JAIL_501	Picklock	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_502	Alarm-o-Matic	matches	-	start of your turn only; swaps with a random minion from the enemy hand; ran in ParityJAILProof
+JAIL_503	Blackpaw's Whip	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_504	Aya, Lotus Kingpin	matches	-	always goes second (FirstPlayer); Discover of three upgraded counterfeits replaces Coins this game; get 3; checked by reading and its per-card proof
+JAIL_507	Spiteful Chef	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_380	Smuggled Shovel	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_831	King of the Underbelly	matches	-	deck-builder sideboard of 3 other-class Beasts (DeckbuildingRules.Underbelly); Battlecry Discovers a remaining one at (3) less; checked by reading and its per-card proof
+JAIL_384	Chainbreaker Hogger	matches	-	Start of Game duplicates Legendary cards in deck and opening hand, last among Start of Game effects; unsure whether retail counts the opening hand (wiki silent); checked by reading and its per-card proof
+JAIL_860	Chef Neth'rek	matches	-	Start of Game: every card costs 3 or less arms a 5-turn timer that sets Mana to 10; checked by reading and its per-card proof
+JAIL_861	Noxious Bribe	matches	-	Discover a Choose One card with CHOOSE_BOTH; opponent gets a plain copy; checked by reading and its per-card proof
+JAIL_430	Azalina Soulsever	matches	-	Start of Game deck setup: 40 Health, 20 copies from the enemy deck (PrepareDecks); Battlecry draws to full hand; checked by reading and its per-card proof
+JAIL_703	Gullible Guard	matches	-	Deathrattle enables the Sorry emote action (NativeTailRules.SorryEnabled, plugin NativeMatch); checked by reading and its per-card proof
+JAIL_029	Rioter	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_706	Thief's Tools	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_307	Crowd Control	matches	-	deaths are processed between the two waves (engine choice; wiki silent); ran in ParityJAILProof
+JAIL_311	Scrappy Defender	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_312	Contraband Wands	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_313	Bootleg Alchemist	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_315	Mystic Misdirection	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_319	The Skeleton Key	matches	-	Discover a spell or the refresh option; refresh rolls 20% for 5 self-damage; checked by reading and its per-card proof
+JAIL_432	Mind Sweeper	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_433	Unshackle Soul	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_509	Godfrey the Betrayer	matches	-	Start of Game player effect returns overdrawn cards at (1) less when space opens (DrawBacklog); checked by reading and its per-card proof
+JAIL_434	Enthralled Shade	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_510	Annihilation	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_511	Spire of Solitude	matches	-	location: Demon with stats equal to hand size attacks a random enemy minion; checked by reading and its per-card proof
+JAIL_513	Caged Cranium	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_435	Rampaging Hound	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_436	Widow's Bite	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_866	Lethal Recipe	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_718	Black Market Auctioneer	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_719	Irida Sinseeker	matches	-	Void returns two cards per turn in deck order (deck order was random, so same distribution as random); wiki gives no order; ran in ParityJAILProof
+JAIL_720	Lotus Bookie	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_721	Tras'tath, Soul Parasite	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_872	Spider Rider	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_875	Staff of Trickery	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_440	Tower of Ghouls	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_321	Tricksy Improviser	delta	-	handled by the retail-delta session
+JAIL_441	Drink Blood	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_442	Disguised Doctor	matches	-	either side; Deathrattle shuffles 4 Blights into the deck of the side it died on; checked by reading and its per-card proof
+JAIL_443	The Living Plague	matches	-	damage to heroes replaced by that many Blights shuffled into that hero's deck; checked by reading and its per-card proof
+JAIL_444	Sawbones	delta	-	handled by the retail-delta session
+JAIL_445	Bone Flurry	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_876	Dig for Freedom	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_877	Underbelly Network	matches	-	location: 2/1 Rat with "Deathrattle: Draw a card"; checked by reading and its per-card proof
+JAIL_878	Guard Dog	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_122	Jailhouse Manastorm	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_123	Breakout Architect	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_379	Spire Security	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_125	Cold Snap	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_446	Blood Doctor Thal'ena	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_801	Molten Gold	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_802	Gallagio Goon	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_803	Frostshatter	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_805	Stormfury	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_806	Hexmarshal	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_800	Mug'Zee	matches	-	Start of Game installs Mug and/or Zee (second Hero Power slot when both qualify); checked by reading and its per-card proof
+JAIL_879	Beast Tripwire	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_880	Black Market Overseer	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_881	Arcane Tripwire	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_882	R4T-C4TCH3R	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_883	Activated Golem	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_514	The Unseen Atlas	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_515	Shadow Rounds	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_447	Reckless Detective	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_448	Karov the Broken	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_887	Zuramat's Prison	matches	-	location: discard a card to summon a 5/5 Taunt; Deathrattle frees Zuramat who replays a discarded card each turn; checked by reading and its per-card proof
+JAIL_450	Corpse Cannon	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_451	Blood Clone	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_376	Ball and Chain	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_387	Release the Beasts	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_850	Warden Maiev	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_851	Inspector Murloc Holmes	matches	-	Investigate 4 enemy hand cards; 3 Coins if a same-name card is played on their next turn (wiki rulings); checked by reading and its per-card proof
+JAIL_852	Togwaggle, Smuggler King	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_326	Judgment	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_327	Reinforcement Aura	matches	-	aura spell with turn duration (AuraSpellRules) summons a (2)-or-less deck minion at end of turn; checked by reading and its per-card proof
+JAIL_328	Scarlet Bruiser	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_329	Truth Seeker	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_330	Dalaran Champion	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_397	Commander Beatrix	matches	-	deck-builder sideboard (DeckbuildingRules.Beatrix: one 2-Cost Paladin-legal minion, ten copies); checked by reading and its per-card proof
+JAIL_452	Disguised Detective	matches	-	either side; Overload goes to the player whose side it is played on; ran in ParityJAILProof
+JAIL_377	Holy Bola!	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_730	Stardust Scythe	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_732	Void Soul	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_733	Vicious Voidscale	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_734	Hellraiser	delta	-	handled by the retail-delta session
+JAIL_453	Jailbird	matches	-	Prepare discount in hand reduces its Cost by the same amount; checked by reading and its per-card proof
+JAIL_735	Code Violet	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_940	Undeath Sentence	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_974	Captured Archmage	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_941	Holy Embrace	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_942	Specter of Despair	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_454	Emergency Surgery	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_986	Frantic Forger	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_987	Low Security Wing	matches	-	location: random Shaman minion locked in hand until you play another card; checked by reading and its per-card proof
+CAP_000	SI:7 Slayer	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_101	Follow the Fuse	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_102	Land Ho!	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_103	Hand Cannon	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_104	Blastpowder Engineer	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_105	Hook n' Heave	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_106	Captain Crowley	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_001	Silent Strike	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_400	Kabal Conspirator	matches	-	scenario found no bug: a drawn Imp-formant is summoned for the Conspirator's owner and gets Kabal Mastermind's +2/+2
+CAP_401	Corrupt Constable	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_002	Follow the Footsteps	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_402	Follow the Evidence	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_003	SI:7 Supplier	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_004	Disguised Operator	matches	-	either side; Rush; Deathrattle makes the controller's opponent draw 2; checked by reading and its per-card proof
+CAP_005	Mathias Shaw	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_403	Frame Job	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_404	Harsh Sentence	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_800	Sinful Steed	matches	-	Reborn keeps enchantments at full Health; ran in ParityJAILProof
+CAP_801	Haunt	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_802	Follow the Ghosts	matches	-	script matches the retail text; checked by reading and its per-card proof
+CAP_803	Lingering Spirit	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_804	Specter Specialist	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_405	Godfather Kazakus	matches	-	custom trial plot and length choice (GodfatherKazakus); checked by reading and its per-card proof
+CAP_806	Raith Van Geist	matches	-	resummons minions Reborn this game; they attack random enemy minions; checked by reading and its per-card proof
+CAP_006	Tricks of the Trade	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_406	Kabal Mastermind	matches	-	controller trigger buffs every friendly Imp-formant summon, including Imp-formants drawn from the enemy deck; ran in ParityJAILProof
+CAP_805	Slime 'em!	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_107	Cannonmaster	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_890	Captive Nathrezim	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_891	Void Blast	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_892	Cosmic Manifestations	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_455	Disguised Watchman	matches	-	either side; 1 damage to other friendly minions, twice, deaths between waves; ran in ParityJAILProof
+JAIL_516	Scarlet Recruiter	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_456	P1CK-P0K3T	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_457	Hijacked Securitybot	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_458	Tiny Pal	matches	-	four ammunition forms; reload Discover after each hero attack; checked by reading and its per-card proof
+JAIL_200	Infest the Scullery	matches	-	tier = 2 + hero attacks this game; checked by reading and its per-card proof
+JAIL_201	Secret Ingredient	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_202	Spiderling	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_204	Solitary Prisoner	matches	-	Dormant minions do not count as on the battlefield (Interactable); wiki silent; ran in ParityJAILProof
+JAIL_459	Arachnathid	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_460	Concealing Confection	matches	-	script matches the retail text; ran in ParityJAILProof
+JAIL_206	Dark Bribe	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_461	Disguised Executioner	matches	-	either side; destroys a random adjacent minion; ran in ParityJAILProof
+JAIL_462	Getaway Hogdriver	matches	-	script matches the retail text; ran in ParityJAILProof
+CAP_407	Wanted Poster	matches	-	script matches the retail text; checked by reading and its per-card proof
+JAIL_470	Lotus Troublemaker	matches	-	shots = 1 + own 2-Mana plays while it was in hand or deck; checked by reading and its per-card proof
+JAIL_474	Jade Guardians	matches	-	(1) less per card played for 2 Mana this game; checked by reading and its per-card proof
+JAIL_205	Rat Burglar	matches	-	script matches the retail text; ran in ParityJAILProof

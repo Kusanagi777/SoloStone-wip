@@ -192,14 +192,12 @@ internal static class NativeWelcomeUI
         {
             var booster = new RewardItemDataModel { ItemType = RewardItemType.BOOSTER, Quantity = quantity,
                 ItemId = FairPackRules.NativeBoosterId(LocalWelcomeGift.PackType) };
-            if (!RewardUtils.InitializeRewardItemDataModel(booster, TAG_RARITY.INVALID, TAG_PREMIUM.NORMAL, out string reason))
+            if (!NativeClientApi.InitializeReward(booster, TAG_RARITY.INVALID, TAG_PREMIUM.NORMAL, out string reason))
                 throw new InvalidOperationException("welcome booster item: " + reason);
             return booster;
         }
         RewardItemType type = kind == NativeWelcomeText.ScrollItemKind.Gold ? RewardItemType.GOLD : RewardItemType.DUST;
-        return new RewardItemDataModel { ItemType = type, Quantity = quantity,
-            Currency = new PriceDataModel { Currency = RewardUtils.RewardItemTypeToCurrencyType(type), Amount = quantity,
-                DisplayText = quantity.ToString() } };
+        return NativeClientApi.CurrencyReward(type, quantity);
     }
 
     // RewardScroll.ShowFakeRewardWidget's ready callback, right before Initialize + Show (QuestToast/tutorial path).

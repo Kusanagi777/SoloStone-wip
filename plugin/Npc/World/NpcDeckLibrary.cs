@@ -58,7 +58,7 @@ public sealed class NpcDeckEntry
     public string Class { get; }            // CardClass name, e.g. "WARRIOR"
     public string Hero { get; }             // base hero card id, e.g. "HERO_01"
     public string Origin { get; }           // "golden" | "recipe:<id>" | "candidate:<id>" | "batch-3:<id>" | "casual-curated"
-    public string Admission { get; }        // "admitted" | "casual" | "rejected" (from admission-report-v1.json) | "core" (NpcCoreDecks)
+    public string Admission { get; }        // "admitted" | "casual" | "rejected" (from admission-report-v1.json) | "core" (NpcCoreDecks) | "meta" (MetaDeckLibrary)
     public string PlanId { get; }           // optional hand-written overlay id (DeckPlans.ForId); null = AutoDeckPlan only
     public NpcDeckTags Tags { get; }
     public NpcDeckSource Source { get; }
@@ -68,6 +68,9 @@ public sealed class NpcDeckEntry
         string planId, NpcDeckTags tags, NpcDeckSource source, IEnumerable<NpcDeckCard> cards, IEnumerable<NpcDeckSideboard> sideboards)
     { Id = id; Version = version; Name = name; Class = cardClass; Hero = hero; Origin = origin; Admission = admission;
       PlanId = planId; Tags = tags; Source = source; Cards = GoldenData.Copy(cards); Sideboards = GoldenData.Copy(sideboards); }
+    public bool IsClassic => Id.StartsWith("npc-classic-", StringComparison.Ordinal)
+        || Id.StartsWith("npc-arena-classic-", StringComparison.Ordinal);   // the Classic Arena catalog's VAN_ drafts
+    public bool IsWild => Id.StartsWith("npc-wild-", StringComparison.Ordinal);
     public bool Admitted => Admission == "admitted";
     // Plan id the pilot resolves through DeckPlans.ForId: hand-written overlay if present, else the derived plan.
     public string EffectivePlanId => PlanId ?? AutoDeckPlan.PlanIdFor(Id);
@@ -134,14 +137,32 @@ public sealed class NpcDeckLibrary
         if (entry == null) throw new ArgumentNullException(nameof(entry));
         var deck = new LocalDeck(entry.Id, entry.Name, entry.Hero, string.IsNullOrEmpty(opponentName) ? entry.Name : opponentName,
             "NPC library deck " + entry.Id + " v" + entry.Version, StyleFor(entry.Tags.Archetype), new string[0],
-            entry.ExpandedCardIds().ToArray(), entry.Source?.Url);
+            entry.ExpandedCardIds().ToArray(), entry.Source?.Url, classic: entry.IsClassic, wild: entry.IsWild, drafted: entry.Admission == "arena");
         if (entry.Sideboards.Count != 0)
             deck.WithSideboards(entry.Sideboards.Select(board => new LocalSideboard { Source = board.Owner,
-                Cards = board.Cards.SelectMany(card => Enumerable.Repeat(card.Id, card.Count)).ToList() }), true);
+                Cards = board.Cards.SelectMany(card => Enumerable.Repeat(card.Id, card.Count)).ToList() }), true, allowInactive: entry.IsWild);
         return deck;
     }
 
     // LocalBot/BotSearch style prior per archetype (search shape only; GoldenPilot reads the DeckPlan).
+    internal static NpcDeckEntry BudgetRecipe(NpcDeckEntry budget, IEnumerable<string> template)
+    {
+        // Keep the installed recipe's inexpensive core. Fill remaining slots from the class's curated budget list.
+        var cards = template.Where(id => {
+            var rarity = SabberStoneCore.Model.Cards.FromId(id).Rarity;
+            return rarity == SabberStoneCore.Enums.Rarity.FREE || rarity == SabberStoneCore.Enums.Rarity.COMMON;
+        }).Take(24).ToList();
+        foreach (var id in budget.ExpandedCardIds())
+        {
+            if (cards.Count == 30) break;
+            if (cards.Count(card => card == id) < 2) cards.Add(id);
+        }
+        LocalDecks.ClassicDraft(budget.Name, budget.Hero, cards.ToArray(), null, true);
+        return new NpcDeckEntry(budget.Id + "-recipe", 1, budget.Name + " Recruits", budget.Class, budget.Hero,
+            "recipe:" + budget.Id, "admitted", null, budget.Tags, null,
+            cards.GroupBy(id => id).Select(g => new NpcDeckCard(g.Key, g.Count())), Array.Empty<NpcDeckSideboard>());
+    }
+
     public static DeckStyle StyleFor(DeckArchetype archetype)
     {
         switch (archetype)
@@ -195,7 +216,7 @@ public sealed class NpcDeckLibrary
         }
     }
 
-    public static readonly IReadOnlyList<string> Admissions = Array.AsReadOnly(new[] { "admitted", "casual", "rejected", "pending", "core" });
+    public static readonly IReadOnlyList<string> Admissions = Array.AsReadOnly(new[] { "admitted", "casual", "rejected", "pending", "core", MetaDeckLibrary.Admission });
 
     // Structural validation: shared deck-size rule, copy limits, tags in range,
     // no Black Empire cards (engine-aware checks — card existence, meta, Build() — live in tests/npc-world DeckLibrarySuite).
@@ -214,7 +235,8 @@ public sealed class NpcDeckLibrary
             if (deck.Origin == null || !(deck.Origin == "golden" || deck.Origin.StartsWith("recipe:", StringComparison.Ordinal)
                 || deck.Origin.StartsWith("candidate:", StringComparison.Ordinal) || deck.Origin.StartsWith("batch-3:", StringComparison.Ordinal)
                 || (deck.Origin == "casual-curated" && deck.Admission == "casual")
-                || ((deck.Origin == NpcCoreDecks.Origin || deck.Origin == NpcBeginnerDecks.Origin) && deck.Admission == NpcCoreDecks.Admission)))
+                || ((deck.Origin == NpcCoreDecks.Origin || deck.Origin == NpcBeginnerDecks.Origin) && deck.Admission == NpcCoreDecks.Admission)
+                || (deck.Origin.StartsWith(MetaDeckLibrary.OriginPrefix, StringComparison.Ordinal) && deck.Admission == MetaDeckLibrary.Admission)))
                 problems.Add(at + "bad origin " + deck.Origin);
             int total = deck.Cards.Sum(c => c.Count);
             int size = LocalDecks.DeckSize(deck.Cards.Select(c => c.Id));

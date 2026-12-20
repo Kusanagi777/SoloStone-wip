@@ -40,6 +40,12 @@ internal static class CardsWave2KeysPin
     // (kind, owner, path under card/<owner>/v1/).
     private static readonly (string Kind, string Owner, string Path)[] Pinned =
     {
+        // Upstream merge (0.7.0): these Classic copies take ClassicCardRules' powers, since 37.0 rewrote their originals.
+        ("key", "VAN_DS1_184", "<Power>k__BackingField/<PowerTask>k__BackingField/_tasks/0/_function"),
+        // 2026-12-20: Classic Mind Control Tech filters run shrines out of its pool (a FuncPlayablesTask after the include).
+        ("key", "VAN_EX1_085", "<Power>k__BackingField/<PowerTask>k__BackingField/_tasks/1/<Function>k__BackingField"),
+        ("key", "VAN_EX1_085", "<Power>k__BackingField/<PowerTask>k__BackingField/_tasks/2/<SelfConditions>k__BackingField/0/_function"),
+        ("key", "VAN_EX1_085", "<Power>k__BackingField/<PowerTask>k__BackingField/_tasks/3/_taskToDo/<Function>k__BackingField"),
         ("key", "AV_134", "<Power>k__BackingField/<Aura>k__BackingField/_costFunction"),
         ("key", "AV_285", "<Power>k__BackingField/<PowerTask>k__BackingField/_tasks/0/_func"),
         ("key", "AV_285", "<Power>k__BackingField/<PowerTask>k__BackingField/_tasks/1/_func"),

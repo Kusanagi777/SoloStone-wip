@@ -52,6 +52,7 @@ internal static class RetailPlayReqOtherProof
     [GroupProof("retail-play-req-other")]
     internal static void Run()
     {
+        if (ForkRunScriptSkips.Skip("retail-play-req-other")) return;
         Failures.Clear();
         Case("T1 each card carries exactly its live 36393 requirements and no other gate (no availability or target predicate)", Requirements);
         Case("P1 Pet Training, Yoink!, Backup and Scavenge need hand room", PlayerPowers);

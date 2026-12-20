@@ -37,7 +37,11 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		{
 			var playable = source as IPlayable;
 			if (playable == null) return TaskState.STOP;
-            string[] original = LegacyGenerationV1.Entourage(playable.Card);
+            string[] original = game.FormatType == Enums.FormatType.FT_CLASSIC ? playable.Card.Entourage : LegacyGenerationV1.Entourage(playable.Card);
+            // A Classic printing (VAN_) played outside Classic has no pinned list of its own: it draws from its original's.
+            if (original.Length == 0 && game.FormatType != Enums.FormatType.FT_CLASSIC && playable.Card.Id.StartsWith("VAN_", StringComparison.Ordinal)
+                && Cards.All.FirstOrDefault(c => c.Id == Loader.ClassicMatchCatalog.BaseId(playable.Card.Id)) is Card origin)
+                original = LegacyGenerationV1.Entourage(origin);
             string[] entourage = CompanionRules.Entourage(controller, playable.Card, original);
             if (entourage.Length < 1) return TaskState.STOP;
 

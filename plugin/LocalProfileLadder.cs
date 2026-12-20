@@ -9,73 +9,123 @@ public sealed partial class LocalProfile
     // the rest is seeded from settled history; the first settlement persists the seeded state.
     public LadderPosition Ladder => EffectiveLadder(data);
     // Wild (W0.7): each format's ladder. "Wild" reads the Wild ladder; anything else (null, "Standard") the Standard one.
-    public LadderPosition LadderFor(string format) => IsWildFormat(format) ? WildLadderOf(data) : Ladder;
+    public LadderPosition LadderFor(string format) => IsWildFormat(format) ? WildLadderOf(data) : format == ClassicFormat ? ClassicLadder : Ladder;
     internal static bool IsWildFormat(string format) => format == WildDeckFormat;
-    internal static bool IsWildMatch(LocalMatchRecord match) => match.Format == WildDeckFormat;
-    private static bool InFormat(LocalMatchRecord match, string format) => IsWildMatch(match) == IsWildFormat(format);
+    // Merge: both Wild implementations mark a Wild match, upstream by its mode (CasualRules.WildRanked/WildMode), the fork by
+    // Format "Wild" (Mode null for ranked, a Casual mode for Casual). Either one makes the match Wild.
+    internal static bool IsWildMatch(LocalMatchRecord match) => match.Format == WildDeckFormat || CasualRules.IsWild(match.Mode);
+    internal static string MatchFormat(LocalMatchRecord match) => CasualRules.IsClassic(match.Mode) ? ClassicFormat
+        : IsWildMatch(match) ? WildFormat : StandardFormat;
+    // format null (the fork's spelling) is Standard.
+    private static bool InFormat(LocalMatchRecord match, string format) => MatchFormat(match) == (format ?? StandardFormat);
     // Direction of the last ladder move that changed stars, for the native medal's 0/3-vs-3/3 form (LadderRules.Medal).
-    public bool LadderArrivedByWin => LadderArrivedByWinFor(null);
-    public bool LadderArrivedByWinFor(string format) => data.Matches.Where(match => InFormat(match, format)).Select(match => match.Ladder)
+    public int? ClassicLegendNumber => ClassicLadder.LegendReached
+        ? LegendNumberAt(ClassicLadder.Rating, RankedMatches(data, ClassicFormat).Count) : null;
+    public LadderPosition ClassicLadder => FormatLadder(data, ClassicFormat);
+    public IReadOnlyList<LocalMatchRecord> ClassicRankedHistory => RankedMatches(data, ClassicFormat).Select(Copy).ToArray();
+    public IReadOnlyList<LocalMatchRecord> ClassicCasualHistory => data.Matches.Where(m => m.Mode == CasualRules.ClassicMode).Select(Copy).ToArray();
+    public double ClassicCasualRating => data.ClassicCasualRating ?? LadderRules.StartRating;
+    public int? WildLegendNumber => WildLadder.LegendReached
+        ? LegendNumberAt(WildLadder.Rating, RankedMatches(data, WildFormat).Count) : null;
+    public LadderPosition WildLadder => FormatLadder(data, WildFormat);
+    public IReadOnlyList<LocalMatchRecord> WildRankedHistory => RankedMatches(data, WildFormat).Select(Copy).ToArray();
+    // Upstream's Wild Casual mode, or the fork's Wild Casual (a Casual mode with Format "Wild").
+    public IReadOnlyList<LocalMatchRecord> WildCasualHistory => data.Matches.Where(m => CasualRules.IsCasual(m.Mode) && MatchFormat(m) == WildFormat).Select(Copy).ToArray();
+    public double WildCasualRating => data.WildCasualRating ?? LadderRules.StartRating;
+    public bool LadderArrivedByWin => ArrivedByWin(StandardFormat);
+    public bool LadderArrivedByWinFor(string format) => ArrivedByWin(format ?? StandardFormat);
+    public bool ArrivedByWin(bool classic) => ArrivedByWin(classic ? ClassicFormat : StandardFormat);
+    public bool ArrivedByWin(string format) => RankedMatches(data, format).Select(match => match.Ladder)
         .LastOrDefault(r => r != null && r.LadderRuleVersion >= LadderRules.RuleVersion && r.StarsGained != 0)?.StarsGained > 0;
     public LocalLadderReceipt LadderReceipt(string matchId) => Copy(data.Matches.SingleOrDefault(match => match.Id == matchId)?.Ladder);
 
-    private static LadderPosition LadderOf(LocalProfileData profile)
+    private static LadderPosition LadderOf(LocalProfileData profile) => FormatLadder(profile, StandardFormat);
+    private static LadderPosition FormatLadder(LocalProfileData profile, bool classic) => FormatLadder(profile, classic ? ClassicFormat : StandardFormat);
+    private static LadderPosition FormatLadder(LocalProfileData profile, string format)
     {
-        var state = profile.LadderState;
-        if (profile.LadderRuleVersion == LadderRules.RuleVersion)
+        var state = format == ClassicFormat ? profile.ClassicLadderState : format == WildFormat ? profile.WildLadderState : profile.LadderState;
+        int version = format == ClassicFormat ? profile.ClassicLadderRuleVersion : format == WildFormat ? profile.WildLadderRuleVersion : profile.LadderRuleVersion;
+        if (version == LadderRules.RuleVersion)
             return LadderRules.Validate(new LadderPosition {
                 StarIndex = state.StarIndex, BestStarIndex = state.BestStarIndex, Multiplier = state.Multiplier,
                 StreakWins = state.StreakWins, PlacementGames = state.PlacementGames, Rating = state.HiddenRating.Value,
                 LegendReached = state.LegendReached
             });
-        return LegacySeed(RankedMatches(profile));
+        return LegacySeed(RankedMatches(profile, format));
     }
 
-    // The Wild ladder (W0.7) starts fresh and has no legacy seed, calibration or Legend #1 start.
-    private static LadderPosition WildLadderOf(LocalProfileData profile)
-    {
-        var state = profile.WildLadderState;
-        if (state == null) return LadderRules.Fresh();
-        return LadderRules.Validate(new LadderPosition {
-            StarIndex = state.StarIndex, BestStarIndex = state.BestStarIndex, Multiplier = state.Multiplier,
-            StreakWins = state.StreakWins, PlacementGames = state.PlacementGames, Rating = state.HiddenRating.Value,
-            LegendReached = state.LegendReached
-        });
-    }
+    // The Wild ladder (W0.7) starts fresh and has no legacy seed, calibration or Legend #1 start. Merge: it is upstream's
+    // Wild ladder (FormatLadder, WildLadderRuleVersion); with no state and no Wild ranked match that reads Fresh, as the
+    // fork's did. A fork save's state is stamped with the rule version on load (AdoptForkWildLadder).
+    private static LadderPosition WildLadderOf(LocalProfileData profile) => FormatLadder(profile, WildFormat);
     private LadderPosition EffectiveLadder(LocalProfileData profile, string format) =>
-        IsWildFormat(format) ? WildLadderOf(profile) : EffectiveLadder(profile);
+        IsWildFormat(format) ? WildLadderOf(profile) : format == ClassicFormat ? FormatLadder(profile, ClassicFormat) : EffectiveLadder(profile);
+
+    // Merge: a fork (W0.7) Wild ladder state was written without WildLadderRuleVersion, always under the current rules.
+    // Upstream's ladder reads a state only under its rule version, so a loaded fork state is stamped with it.
+    internal static void AdoptForkWildLadder(LocalProfileData profile)
+    {
+        if (profile?.WildLadderState != null && profile.WildLadderRuleVersion == 0
+            && profile.Matches != null && profile.Matches.Any(match => match != null && match.Mode == null && match.Format == WildDeckFormat))
+            profile.WildLadderRuleVersion = LadderRules.RuleVersion;
+    }
 
     // #37: the ladder reads ranked matches only. A Casual record never carries a ladder receipt and never moves stars,
     // hidden rating, calibration, Legend number or the NPC field's drift epoch.
-    // Wild (W0.7): RankedMatches(profile) is the Standard ladder's; a Wild ranked match is on the Wild ladder only.
-    internal static List<LocalMatchRecord> RankedMatches(LocalProfileData profile) => RankedMatches(profile, null);
+    // Merge: ranked matches of one format. Standard: Mode null without the fork's Wild marker. Wild: upstream's WildRanked
+    // mode, or the fork's Wild ranked match (Mode null, Format "Wild", W0.7). Classic: upstream's ClassicRanked. A null
+    // format (the fork's spelling) is Standard.
+    internal static List<LocalMatchRecord> RankedMatches(LocalProfileData profile, bool classic = false) =>
+        RankedMatches(profile, classic ? ClassicFormat : StandardFormat);
     internal static List<LocalMatchRecord> RankedMatches(LocalProfileData profile, string format) =>
-        profile.Matches.Where(match => ArenaRules.IsRanked(match.Mode) && InFormat(match, format)).ToList();
-    internal int RankedMatchCount => data.Matches.Count(match => ArenaRules.IsRanked(match.Mode) && !IsWildMatch(match));
-    // The Casual queue's ranked index (CasualRequest.RankedIndex, the NPC field's drift epoch): Standard and Wild ranked
+        profile.Matches.Where(match => IsRankedIn(match, format ?? StandardFormat)).ToList();
+    internal static bool IsRankedIn(LocalMatchRecord match, string format) => format == ClassicFormat ? match.Mode == CasualRules.ClassicRanked
+        : format == WildFormat ? match.Mode == CasualRules.WildRanked || match.Mode == null && match.Format == WildDeckFormat
+        : match.Mode == null && match.Format != WildDeckFormat;
+    internal int RankedMatchCount => data.Matches.Count(match => IsRankedIn(match, StandardFormat));
+    // The fork's Casual queue's ranked index (CasualRequest.RankedIndex, the NPC field's drift epoch): Standard and Wild ranked
     // games both count (owner answer 2026-12-08). Standard-only saves read the same count as RankedMatchCount.
-    internal int CasualRankedIndex => data.Matches.Count(match => ArenaRules.IsRanked(match.Mode));
-    public IReadOnlyList<LocalMatchRecord> RankedHistory => RankedHistoryFor(null);
+    internal int CasualRankedIndex => data.Matches.Count(match => IsRankedIn(match, StandardFormat) || IsRankedIn(match, WildFormat));
+    public IReadOnlyList<LocalMatchRecord> RankedHistory => RankedMatches(data).Select(Copy).ToArray();
     public IReadOnlyList<LocalMatchRecord> RankedHistoryFor(string format) => RankedMatches(data, format).Select(Copy).ToArray();
-    public IReadOnlyList<LocalMatchRecord> CasualHistory => data.Matches.Where(match => CasualRules.IsCasual(match.Mode)).Select(Copy).ToArray();
+    // Standard Casual only (upstream); WildCasualHistory and ClassicCasualHistory hold the others.
+    public IReadOnlyList<LocalMatchRecord> CasualHistory => data.Matches.Where(match => CasualRules.IsStandardCasual(match.Mode) && !IsWildMatch(match)).Select(Copy).ToArray();
+    public IReadOnlyList<LocalMatchRecord> CasualHistoryFor(string format) => IsWildFormat(format) ? WildCasualHistory
+        : format == ClassicFormat ? ClassicCasualHistory : CasualHistory;
     // Hidden Casual matchmaking rating: the stored one, else the seed the first Casual settlement will store. Wild Casual
-    // (W0.7) has its own, seeded the same way from the Wild ladder.
-    public double CasualRating => CasualRatingFor(null);
-    public double CasualRatingFor(string format) => IsWildFormat(format)
-        ? data.WildCasualRating ?? CasualRules.Seed(WildLadderOf(data).Rating)
-        : data.CasualRating ?? CasualRules.Seed(EffectiveLadder(data).Rating);
+    // has its own; it starts at the start rating (upstream's rule, which the merge applies to the fork's Wild Casual too).
+    public double CasualRating => data.CasualRating ?? CasualRules.Seed(EffectiveLadder(data).Rating);
+    public double CasualRatingFor(string format) => IsWildFormat(format) ? WildCasualRating
+        : format == ClassicFormat ? ClassicCasualRating : CasualRating;
 
     public bool PrefersCasual => CasualRules.IsCasual(data.PlayMode);
     // Remembers the native picker's mode for the next launch; a no-op when unchanged (no commit per picker open).
     public void SetPreferredPlayMode(bool casual)
     {
-        if (casual == PrefersCasual) return;
+        SetPreferredPlayMode(casual, IsClassicPreferred ? ClassicFormat : IsWildPreferred ? WildFormat : StandardFormat);
+    }
+
+    public bool IsClassicPreferred => CasualRules.IsClassic(data.PlayMode);
+    public bool IsWildPreferred => CasualRules.IsWild(data.PlayMode);
+    public void SetPreferredPlayMode(bool casual, bool classic) => SetPreferredPlayMode(casual, classic ? ClassicFormat : StandardFormat);
+    public void SetPreferredPlayMode(bool casual, string format)
+    {
+        bool classic = format == ClassicFormat;
+        bool wild = format == WildFormat;
+        // A fallback session can play Standard without overwriting the format remembered on a compatible client.
+        if ((classic || IsClassicPreferred) && !FairPackRules.IsKnown(FairPackRules.Classic)) return;
+        if ((wild || IsWildPreferred) && !FairPackRules.IsKnown(FairPackRules.Wild)) return;
+        string mode = classic ? (casual ? CasualRules.ClassicMode : CasualRules.ClassicRanked)
+            : wild ? (casual ? CasualRules.WildMode : CasualRules.WildRanked)
+            : casual ? CasualRules.Mode : null;
+        if (mode == data.PlayMode) return;
         var next = Snapshot();
-        next.PlayMode = casual ? CasualRules.Mode : null;
+        next.PlayMode = mode;
         Commit(next);
     }
 
-    // Wild (W0.6): the picker's Ranked format, remembered per save like the Casual choice.
+    // Wild (W0.6): the picker's Ranked format, remembered per save like the Casual choice. (Upstream's own Wild picker
+    // remembers its choice in PlayMode: IsWildPreferred.)
     public bool PrefersWild => IsWildFormat(data.PlayFormat);
     public void SetPreferredPlayFormat(bool wild)
     {
@@ -85,15 +135,28 @@ public sealed partial class LocalProfile
         Commit(next);
     }
 
-    private LocalCasualReceipt SettleCasual(LocalProfileData next, string result, double? opponentRating, string format = null)
+    // mode: upstream's Casual modes (Classic and Wild Casual); format: the fork's Wild Casual (W0.7, Format "Wild" on a
+    // Casual match). Either makes the settlement a Wild Casual one.
+    private LocalCasualReceipt SettleCasual(LocalProfileData next, string mode, string result, double? opponentRating, string format = null)
     {
-        bool wild = IsWildFormat(format);
-        double before = (wild ? next.WildCasualRating : next.CasualRating) ?? CasualRules.Seed(EffectiveLadder(next, format).Rating);
+        bool classic = mode == CasualRules.ClassicMode;
+        bool wild = mode == CasualRules.WildMode || IsWildFormat(format);
+        double before = classic ? next.ClassicCasualRating ?? LadderRules.StartRating
+            : wild ? next.WildCasualRating ?? LadderRules.StartRating
+            : next.CasualRating ?? CasualRules.Seed(EffectiveLadder(next).Rating);
         double opponent = opponentRating ?? before;
         double after = CasualRules.Apply(before, result, opponent);
-        if (wild) next.WildCasualRating = after; else next.CasualRating = after;
+        if (classic) next.ClassicCasualRating = after;
+        else if (wild) next.WildCasualRating = after;
+        else next.CasualRating = after;
         return new LocalCasualReceipt { RatingBefore = before, RatingAfter = after, OpponentRating = opponent };
     }
+
+    private static double RateRegularArenaMatch(double before, LocalMatchRecord match) =>
+        CasualRules.Apply(before, match.Result, match.NpcRating ?? ArenaRules.RegularStartingRating);
+
+    private static double RateUndergroundArenaMatch(double before, LocalMatchRecord match) =>
+        CasualRules.Apply(before, match.Result, match.NpcRating ?? ArenaRules.UndergroundStartingRating);
 
     // Casual receipts chain: each step starts where the previous one ended and follows CasualRules; the stored rating is
     // the last step's. The first step's seed is not replayed (it read the ladder at that time), only range-checked: accepted
@@ -103,46 +166,91 @@ public sealed partial class LocalProfile
         if (profile.CasualRating.HasValue && !CasualRules.ValidRating(profile.CasualRating.Value)
             || profile.WildCasualRating.HasValue && !CasualRules.ValidRating(profile.WildCasualRating.Value))
             throw new InvalidOperationException("Invalid Casual rating.");
-        if (profile.PlayMode != null && !CasualRules.IsCasual(profile.PlayMode)) throw new InvalidOperationException("Unknown play mode.");
+        if (profile.PlayMode != null && profile.PlayMode != CasualRules.ClassicRanked && profile.PlayMode != CasualRules.WildRanked && !CasualRules.IsCasual(profile.PlayMode))
+            throw new InvalidOperationException("Unknown play mode.");
         if (profile.PlayFormat != null && !IsWildFormat(profile.PlayFormat)) throw new InvalidOperationException("Unknown play format.");
-        // Each format's Casual receipts chain on their own (W0.7).
-        double? last = null, lastWild = null;
+        double? standardLast = null, classicLast = null, wildLast = null;
+        double regularArenaRating = ArenaRules.RegularStartingRating;
+        double undergroundArenaRating = ArenaRules.UndergroundStartingRating;
+        int regularArenaWins = 0;
         foreach (var match in profile.Matches.Concat(profile.Pending == null ? Enumerable.Empty<LocalMatchRecord>() : new[] { profile.Pending }))
         {
-            if (match.Mode != null && !CasualRules.IsCasual(match.Mode) && !ArenaRules.IsArena(match.Mode)) throw new InvalidOperationException("Unknown match mode.");
-            // A debug scenario or run fight may be armed on Wild while pending; it is dropped at settlement, never a Matches row.
-            if (match.Format != null && (!IsWildMatch(match) || ArenaRules.IsArena(match.Mode) || match.NeverSettles && match != profile.Pending))
+            if (match.Mode != null && match.Mode != CasualRules.ClassicRanked && match.Mode != CasualRules.WildRanked && !CasualRules.IsCasual(match.Mode) && !ArenaRules.IsArena(match.Mode))
+                throw new InvalidOperationException("Unknown match mode.");
+            // The fork's Wild marker (W0.7): "Wild" only, never on an Arena or Classic match. A debug scenario or run fight may be
+            // armed on Wild while pending; it is dropped at settlement, never a Matches row.
+            if (match.Format != null && (match.Format != WildDeckFormat || ArenaRules.IsArena(match.Mode) || CasualRules.IsClassic(match.Mode)
+                    || match.NeverSettles && match != profile.Pending))
                 throw new InvalidOperationException("Invalid match format.");
             bool settled = match != profile.Pending;
             // Arena (#6): a run's match has neither a ladder nor a Casual receipt and must name its run; no other mode may.
             if (ArenaRules.IsArena(match.Mode)) {
+                if (!Enum.IsDefined(typeof(ArenaMode), match.ArenaMode))
+                    throw new InvalidOperationException("Unknown Arena match mode.");
+                var rules = DraftRules.For(match.ArenaMode);
+                bool regular = match.ArenaMode == ArenaMode.Regular;
+                bool underground = match.ArenaMode == ArenaMode.Underground;
+                bool tracksOrphans = regular || match.ArenaMode == ArenaMode.Classic;
+                var run = profile.FindArenaRun(match.ArenaRunId);
                 if (match.Casual != null || match.Ladder != null || (match.TierRewards != null && match.TierRewards.Count != 0)
                     || match.RivalGold != 0 || match.Gold != 0 || match.BonusGold != 0 || match.PackReward
-                    || !Guid.TryParseExact(match.ArenaRunId ?? "", "D", out _) || match.ArenaWins < 0 || match.ArenaLosses < 0
+                    || !Guid.TryParseExact(match.ArenaRunId ?? "", "D", out _) || match.Deck != ArenaRules.DeckKey(match.ArenaRunId)
+                    || match.ArenaWins < 0 || match.ArenaWins > rules.MaxWins
+                    || match.ArenaLosses < 0 || match.ArenaLosses > rules.MaxLosses
+                    || match.ArenaWins == rules.MaxWins && match.ArenaLosses == rules.MaxLosses
+                    || (!settled || match.ArenaOrphaned) && (match.ArenaWins != 0 || match.ArenaLosses != 0)
+                    || match.ArenaOrphaned && (!settled || !tracksOrphans)
+                    || settled && (tracksOrphans || underground) && !match.ArenaOrphaned &&
+                        (match.Result == "Won" && match.ArenaWins == 0
+                        || ArenaRun.IsLoss(match.Result) && match.ArenaLosses == 0)
+                    || underground && !settled && run?.Phase != ArenaPhase.Ready
+                    || match.ArenaPlayableRedraftCardId != null && (!underground || !ValidAchievementCardId(match.ArenaPlayableRedraftCardId)
+                        || settled && match.ArenaLosses == 0)
                     || (match.Packs != null && match.Packs.Count != 0) || (settled && match.DustReward != 0)
-                    || (match.AchievementGrants != null && match.AchievementGrants.Count != 0))
+                    || run != null && run.Mode != match.ArenaMode)
                     throw new InvalidOperationException("Invalid Arena match record.");
+                // Legacy records predate the Regular rating. Orphan matches never advanced a run.
+                if (settled && regular && !match.ArenaOrphaned) {
+                    regularArenaRating = RateRegularArenaMatch(regularArenaRating, match);
+                    if (match.Result == "Won") regularArenaWins++;
+                }
+                if (settled && underground) undergroundArenaRating = RateUndergroundArenaMatch(undergroundArenaRating, match);
                 continue;
             }
-            if (match.ArenaRunId != null) throw new InvalidOperationException("Arena run id on a non-Arena match.");
+            if (match.ArenaRunId != null || match.ArenaOrphaned || match.ArenaPlayableRedraftCardId != null)
+                throw new InvalidOperationException("Arena fields on a non-Arena match.");
             if (!CasualRules.IsCasual(match.Mode) || !settled) {
                 if (match.Casual != null) throw new InvalidOperationException("Casual receipt on a ranked or pending match.");
                 continue;
             }
+            bool classic = match.Mode == CasualRules.ClassicMode;
+            // Merge: upstream's Wild Casual mode or the fork's Wild Casual (Format "Wild"). Upstream's first Wild Casual step
+            // starts at the start rating; the fork seeded its first step from the Wild ladder, so a fork-marked first step is
+            // range-checked only, as the Standard chain's first step is.
+            bool wild = !classic && IsWildMatch(match);
+            bool forkWildFirst = wild && match.Mode != CasualRules.WildMode && wildLast == null;
+            double? previous = classic ? classicLast ?? LadderRules.StartRating
+                : wild ? (forkWildFirst ? null : wildLast ?? LadderRules.StartRating) : standardLast;
             var r = match.Casual;
-            double? previous = IsWildMatch(match) ? lastWild : last;
             if (r == null || match.Ladder != null || (match.TierRewards != null && match.TierRewards.Count != 0)
                 || !CasualRules.ValidRating(r.RatingBefore) || !CasualRules.ValidRating(r.RatingAfter)
                 || double.IsNaN(r.OpponentRating) || double.IsInfinity(r.OpponentRating)
                 || (previous.HasValue && Math.Abs(previous.Value - r.RatingBefore) > RatingTolerance)
                 || Math.Abs(CasualRules.Apply(r.RatingBefore, match.Result, r.OpponentRating) - r.RatingAfter) > RatingTolerance)
                 throw new InvalidOperationException("Invalid Casual receipt.");
-            if (IsWildMatch(match)) lastWild = r.RatingAfter; else last = r.RatingAfter;
+            if (classic) classicLast = r.RatingAfter;
+            else if (wild) wildLast = r.RatingAfter;
+            else standardLast = r.RatingAfter;
         }
-        if (last.HasValue != profile.CasualRating.HasValue || (last.HasValue && Math.Abs(last.Value - profile.CasualRating.Value) > RatingTolerance)
-            || lastWild.HasValue != profile.WildCasualRating.HasValue
-            || (lastWild.HasValue && Math.Abs(lastWild.Value - profile.WildCasualRating.Value) > RatingTolerance))
+        bool Matches(double? stored, double? expected) => stored.HasValue == expected.HasValue &&
+            (!stored.HasValue || (CasualRules.ValidRating(stored.Value) && Math.Abs(stored.Value - expected.Value) <= RatingTolerance));
+        if (!Matches(profile.CasualRating, standardLast) || !Matches(profile.ClassicCasualRating, classicLast) || !Matches(profile.WildCasualRating, wildLast))
             throw new InvalidOperationException("Casual rating does not match the last Casual receipt.");
+        if (profile.RegularArenaLifetimeWins != regularArenaWins || !CasualRules.ValidRating(profile.RegularArenaRating)
+            || Math.Abs(profile.RegularArenaRating - regularArenaRating) > RatingTolerance)
+            throw new InvalidOperationException("Regular Arena rating or lifetime wins do not match settled history.");
+        if (!Matches(profile.UndergroundArenaRating, undergroundArenaRating))
+            throw new InvalidOperationException("Underground Arena rating does not match settled history.");
     }
 
     private static LadderPosition CheatLegendOne(double rating) => LadderRules.Validate(new LadderPosition {
@@ -157,7 +265,7 @@ public sealed partial class LocalProfile
     }
 
     private LadderPosition EffectiveLadder(LocalProfileData profile) => profileOptions.StartLegendOne
-        && profile.LadderRuleVersion == 0 && !profile.Matches.Any(match => ArenaRules.IsRanked(match.Mode)) ? CheatLegendOne(profileOptions.LegendRating) : LadderOf(profile);
+        && profile.LadderRuleVersion == 0 && !profile.Matches.Any(match => IsRankedIn(match, StandardFormat)) ? CheatLegendOne(profileOptions.LegendRating) : LadderOf(profile);
 
     // The reservation's position, derived from history alone so the first ladder receipt can be checked against it:
     // star index = the legacy fold; best = the fold at V10 migration (matches without receipts), then its running
@@ -175,12 +283,14 @@ public sealed partial class LocalProfile
         return LadderRules.Seed(stars, best, history);
     }
 
-    internal double? PlacementRating => PlacementRatingFor(null);
-    internal double? PlacementRatingFor(string format) => PreviousPlacementRating(data, LadderFor(format), format);
+    internal double? ClassicPlacementRating => PreviousPlacementRating(data, ClassicLadder, ClassicFormat);
+    internal double? WildPlacementRating => PreviousPlacementRating(data, WildLadder, WildFormat);
+    internal double? PlacementRating => PreviousPlacementRating(data, Ladder, StandardFormat);
+    internal double? PlacementRatingFor(string format) => PreviousPlacementRating(data, LadderFor(format), format ?? StandardFormat);
 
-    private static double? PreviousPlacementRating(LocalProfileData profile, LadderPosition before, string format = null) =>
+    private static double? PreviousPlacementRating(LocalProfileData profile, LadderPosition before, string format = StandardFormat) =>
         before.PlacementGames < LadderRules.PlacementLength
-            ? profile.Matches.LastOrDefault(match => ArenaRules.IsRanked(match.Mode) && InFormat(match, format))?.Ladder?.PlacementRatingAfter
+            ? RankedMatches(profile, format).LastOrDefault()?.Ladder?.PlacementRatingAfter
             : null;
 
     private static LocalPlacementOpponent Copy(LocalPlacementOpponent placement) => placement == null ? null :
@@ -189,24 +299,22 @@ public sealed partial class LocalProfile
     // Applies one settled match to the snapshot's ladder state; call before the match joins the snapshot's history.
     private LocalLadderReceipt SettleLadder(LocalProfileData next, LocalMatchRecord match, string result, double? opponentRating)
     {
-        bool wild = IsWildMatch(match);
-        var before = EffectiveLadder(next, match.Format);
-        double? placementRating = PreviousPlacementRating(next, before, match.Format);
+        string format = MatchFormat(match);
+        var before = format == StandardFormat ? EffectiveLadder(next) : FormatLadder(next, format);
+        double? placementRating = PreviousPlacementRating(next, before, format);
         // A legacy opponent has no rating. Each Elo calculation treats it as equally rated to the player.
         if (opponentRating == null && placementRating.HasValue && match.PlacementOpponent == null)
             match.PlacementOpponent = new LocalPlacementOpponent { Rating = placementRating.Value };
         var step = LadderRules.Apply(before, LadderRules.Outcome(result), opponentRating ?? before.Rating, GrindTiers.Find(match.GrindTier).Ladder,
             placementRating, match.PlacementOpponent?.Rating);
         var after = step.After;
-        var state = (wild ? next.WildLadderState : next.LadderState) ?? new LocalLadderState();
+        var state = (format == ClassicFormat ? next.ClassicLadderState : format == WildFormat ? next.WildLadderState : next.LadderState) ?? new LocalLadderState();
         state.StarIndex = after.StarIndex; state.BestStarIndex = after.BestStarIndex; state.Multiplier = after.Multiplier;
         state.StreakWins = after.StreakWins; state.PlacementGames = after.PlacementGames; state.HiddenRating = after.Rating;
         state.LegendReached = after.LegendReached;
-        if (wild) next.WildLadderState = state;
-        else {
-            next.LadderState = state;
-            next.LadderRuleVersion = LadderRules.RuleVersion;
-        }
+        if (format == ClassicFormat) { next.ClassicLadderState = state; next.ClassicLadderRuleVersion = LadderRules.RuleVersion; }
+        else if (format == WildFormat) { next.WildLadderState = state; next.WildLadderRuleVersion = LadderRules.RuleVersion; }
+        else { next.LadderState = state; next.LadderRuleVersion = LadderRules.RuleVersion; }
         return new LocalLadderReceipt {
             LadderRuleVersion = LadderRules.RuleVersion, Outcome = step.Outcome.ToString(),
             StarsBefore = before.StarIndex, StarsAfter = after.StarIndex, BestBefore = before.BestStarIndex, BestAfter = after.BestStarIndex,
@@ -244,38 +352,50 @@ public sealed partial class LocalProfile
     // Replay the frozen old seed/receipts, with one derived difficulty transition at the persisted boundary.
     private static void ValidateLadder(LocalProfileData profile, double legendRating = 0)
     {
-        try { ValidateLadderCore(profile, legendRating); }
+        try {
+            ValidateCasual(profile);
+            ValidateLadderCore(profile, legendRating, StandardFormat);
+            ValidateLadderCore(profile, 0, ClassicFormat);
+            ValidateLadderCore(profile, 0, WildFormat);
+        }
         catch (ArgumentException error) { throw new InvalidOperationException("Invalid ladder state: " + error.Message); }
     }
 
-    private static void ValidateLadderCore(LocalProfileData profile, double legendRating)
+    private static void ValidateLadderCore(LocalProfileData profile, double legendRating, string format)
     {
+        bool classic = format == ClassicFormat;
+        bool wild = format == WildFormat;
+        bool sideFormat = classic || wild;
         if (profile.Pending?.Ladder != null) throw new InvalidOperationException("Pending match with a ladder receipt.");
-        if (profile.Pending?.PlacementOpponent != null && (IsWildMatch(profile.Pending) ? WildLadderOf(profile) : LadderOf(profile)).PlacementGames
-            >= LadderRules.PlacementLength)
+        // The pending match's format: upstream's mode, or the fork's Wild marker (LocalProfile.MatchFormat).
+        string pendingFormat = profile.Pending == null ? StandardFormat : MatchFormat(profile.Pending);
+        if (profile.Pending?.PlacementOpponent != null && pendingFormat == format && FormatLadder(profile, format).PlacementGames >= LadderRules.PlacementLength)
             throw new InvalidOperationException("Pending placement opponent outside placement.");
-        ValidateCasual(profile);
-        ValidateWildLadder(profile);
-        var matches = RankedMatches(profile);
-        var marker = profile.LadderCalibration;
-        int legacy = LegacyPrefix(profile);
+        var matches = RankedMatches(profile, format);
+        if (classic) ValidateClassicMilestones(profile, matches);
+        else if (wild) ValidateWildMilestones(profile, matches);
+        var marker = classic ? profile.ClassicLadderCalibration : wild ? profile.WildLadderCalibration : profile.LadderCalibration;
+        int version = classic ? profile.ClassicLadderRuleVersion : wild ? profile.WildLadderRuleVersion : profile.LadderRuleVersion;
+        var state = classic ? profile.ClassicLadderState : wild ? profile.WildLadderState : profile.LadderState;
+        int legacy = sideFormat ? 0 : LegacyPrefix(profile);
+        if (sideFormat && version == 0 && state != null) throw new InvalidOperationException("Unexpected " + format + " ladder state.");
         var expected = legendRating > 0 && legacy == 0 ? CheatLegendOne(legendRating) : LegacySeed(matches.Take(legacy));
         if (marker != null && (marker.Version != 1 || marker.MatchCount < legacy || marker.MatchCount > matches.Count
             || legacy == 0 || expected.PlacementGames != LadderRules.PlacementLength))
             throw new InvalidOperationException("Invalid ladder calibration.");
         // Profile rule version 0 = V10 reservation (receipts, if any, are the folded legacy rule 1).
-        if (profile.LadderRuleVersion != 0 && profile.LadderRuleVersion != LadderRules.RuleVersion)
+        if (version != 0 && version != LadderRules.RuleVersion)
             throw new InvalidOperationException("Unknown ladder rule version.");
-        if (profile.LadderRuleVersion == 0)
+        if (version == 0)
         {
             if (marker != null || legacy != matches.Count)
                 throw new InvalidOperationException("Ladder receipt/calibration without ladder state.");
-            LadderOf(profile);
+            FormatLadder(profile, format);
             return;
         }
-        if (profile.LadderState == null || profile.LadderState.HiddenRating == null)
+        if (state?.HiddenRating == null)
             throw new InvalidOperationException("Missing ladder state.");
-        var position = LadderOf(profile);
+        var position = FormatLadder(profile, format);
         if (matches.Count == 0 && marker == null && Same(position, LadderRules.Fresh())) return;
         double? placementRating = null;
         for (int i = legacy; i <= matches.Count; i++)
@@ -316,6 +436,8 @@ public sealed partial class LocalProfile
     }
 
     // Wild (W0.7): the Wild ladder replays its receipts from a fresh start, under the current rules only.
+    // Merge: no longer called. Upstream's ValidateLadderCore(profile, 0, WildFormat) replays the same Wild receipts (both
+    // encodings, RankedMatches) from the same fresh start; kept for the owner's comparison (see merge notes).
     private static void ValidateWildLadder(LocalProfileData profile)
     {
         var matches = RankedMatches(profile, WildDeckFormat);

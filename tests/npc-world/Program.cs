@@ -16,6 +16,12 @@ internal static class Program
         NpcWorldJson.Parser = text => MiniJSON.Json.Deserialize(text);
         try
         {
+            if (args.Length == 4 && args[0] == "--arena-schedules") {
+                ArenaSuite.Schedules(args[1], args[2], int.Parse(args[3])); return 0;
+            }
+            if (args.Length == 4 && (args[0] == "--classic-bench" || args[0] == "--classic-bench-audit")) {
+                ClassicBench.Run(args[1], args[2], args[3], args[0] == "--classic-bench-audit"); return 0;
+            }
             if (args.Length == 1 && args[0] == "--world")
             {
                 DeckLibrarySuite.Run(); SkillSuite.Run(); QuestSuite.Run(); MistakeTargetSuite.Run();
@@ -30,6 +36,7 @@ internal static class Program
             }
             if (args.Length == 1 && args[0] == "--replacement-lethal") { ReplacementLethalSuite.Run(); return 0; }
             if (args.Length == 1 && args[0] == "--deck-library") { DeckLibrarySuite.Run(); return 0; }
+            if (args.Length == 1 && (args[0] == "--meta-decks" || args[0] == "--meta-decks-games")) { MetaDeckSuite.Run(args[0] == "--meta-decks-games"); return 0; }
             if (args.Length == 1 && args[0] == "--matchmaker") { MatchmakerSuite.Run(); return 0; }
             if (args.Length == 1 && args[0] == "--difficulty") { DifficultySuite.Run(); return 0; }
             if (args.Length == 1 && args[0] == "--hard-pin-print") { Console.WriteLine(HardPin.Fingerprint()); return 0; }

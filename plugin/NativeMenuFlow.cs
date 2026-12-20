@@ -6,7 +6,8 @@ internal enum NativeHomeControl
     Collection,
     OpenPacks,
     Store,
-    DungeonRun
+    DungeonRun,
+    Modes
 }
 
 internal enum NativeMenuTarget
@@ -19,7 +20,9 @@ internal enum NativeMenuTarget
     // The local shop already opened the store (NativeShop fires the STORE press itself): nothing to route or block.
     LocalShop,
     // The Dungeon Run screen, a dialog over the HUB (NativeDungeonRunUI).
-    DungeonRun
+    DungeonRun,
+    // SoloStone's modes (Dungeon Run, ...) in the client's Modes screen (NativeModesMenu).
+    Modes
 }
 
 internal static class NativeMenuFlow
@@ -32,6 +35,7 @@ internal static class NativeMenuFlow
         if (control == NativeHomeControl.OpenPacks) return NativeMenuTarget.Pack;
         if (control == NativeHomeControl.Store) return NativeMenuTarget.LocalShop;
         if (control == NativeHomeControl.DungeonRun) return NativeMenuTarget.DungeonRun;
+        if (control == NativeHomeControl.Modes) return NativeMenuTarget.Modes;
         return NativeMenuTarget.None;
     }
 

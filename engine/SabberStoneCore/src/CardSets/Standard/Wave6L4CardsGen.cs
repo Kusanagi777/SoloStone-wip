@@ -47,6 +47,8 @@ namespace SabberStoneCore.CardSets.Standard
         /// <summary>"If your deck started with no duplicates": no card id twice in the starting deck (a game that never recorded it reads the deck now).</summary>
         internal static bool StartedNoDuplicates(Controller controller)
         {
+            // A fair view keeps its owner's answer (upstream 0.7.0's Controller.PrepareFairDeckView).
+            if (controller.NativeTags.ContainsKey(Controller.SingletonOverride)) return true;
             var start = StartCards(controller);
             if (start.Count == 0) start = controller.DeckZone.Select(p => p.Card).ToList();
             return start.Count > 0 && start.GroupBy(c => c.Id).All(g => g.Count() == 1);

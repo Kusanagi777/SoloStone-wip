@@ -3,13 +3,25 @@ using System.IO;
 
 namespace SoloStone
 {
-    // Windows reported "permission was cancelled" (error 1223), or the prompt timed out, for the firewall step. Nothing else was changed:
-    // setup keeps the copy, and uninstall stops before it removes anything (the rules go first).
+    // Windows reported "permission was cancelled" (error 1223), or the prompt timed out, for the firewall step.
+    // Nothing else was changed: setup keeps the copy, and uninstall stops before it removes anything (the rules go
+    // first). With many copied executables the plan is several elevated batches, each its own UAC prompt (#236):
+    // a later prompt can be declined after an earlier batch already changed rules, so the partial constructor says
+    // what actually happened instead of claiming nothing was removed.
     public sealed class FirewallCancelledException : InvalidOperationException
     {
         public const string RemovingText = "Permission wasn't given, so nothing was removed. Click Uninstall again.";
-        public FirewallCancelledException(bool removing=false) : base(removing ? RemovingText
-            : "Firewall permission was cancelled. SoloStone was kept, but can't start until the firewall rules are added.") { }
+        public FirewallCancelledException(bool removing=false) : base(Cancelled(removing,0,1)) { }
+        public FirewallCancelledException(bool removing,int finished,int total) : base(Cancelled(removing,finished,total)) { }
+        static string Cancelled(bool removing,int finished,int total) {
+            if(finished<=0) return removing ? RemovingText
+                : "Firewall permission was cancelled. Your copy was kept. Choose offline protection in SoloStone before playing.";
+            // A removal batch that ran can still have removed nothing (its rules were already absent, and the batch
+            // forces exit zero), so a retry that stops part-way never claims a deletion that did not happen.
+            return removing
+                ? "Permission wasn't given after "+finished+" of "+total+" permission steps, so some SoloStone firewall rules may already have been removed. Click Uninstall again to finish."
+                : "Firewall permission was cancelled after "+finished+" of "+total+" permission steps, so some SoloStone firewall rules may already be in place. Your copy was kept. Retry or choose AppContainer in SoloStone.";
+        }
     }
     public static class Messages
     {
@@ -19,7 +31,7 @@ namespace SoloStone
             + (string.IsNullOrEmpty(detail) ? "." : ": " + detail + ".") + " Your saves were not changed. SoloStone needs an update for this client.";
         // Exit 47: the game's firewall check refused. reason is that check's own sentence, run again by the launcher; null if it now passes.
         public static string FirewallRefused(string reason) => "The game could not verify SoloStone's firewall protection and stopped. "
-            + (string.IsNullOrEmpty(reason) ? "Fix the firewall protection, then play." : reason);
+            + (string.IsNullOrEmpty(reason) ? "The rules now look correct. Try launching again." : reason);
         // One place for what a player sees when something goes wrong. The command line and the windows share it.
         public static string Friendly(Exception e) {
             if (e is InvalidOperationException) return e.Message;

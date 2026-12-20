@@ -405,12 +405,13 @@ Guard("G", () =>
     // Whisperer (family 11 met a (0)-Cost Sound the Bells! loop under a Mage shrine without it).
     var gEcho = Ready(Plan());
     Mana(gEcho.Player1, 10);
-    var apprentice = Board(gEcho, gEcho.Player1, "EX1_608"); Board(gEcho, gEcho.Player1, "EX1_608");
+    // 37.0 gave Sorcerer's Apprentice (EX1_608) "but not less than 1"; its Classic printing (VAN_EX1_608) keeps the old rule.
+    var apprentice = Board(gEcho, gEcho.Player1, "VAN_EX1_608"); Board(gEcho, gEcho.Player1, "VAN_EX1_608");
     var bells = ToHand(gEcho, gEcho.Player1, "GIL_145");
     int bellsCost = bells.Cost;
     bool bellsPlayed = Play(gEcho, bells, apprentice);
     var bellsCopy = gEcho.Player1.HandZone.LastOrDefault(p => p.Card.Id == "GIL_145" && p[GameTag.GHOSTLY] == 1);
-    Check("G7d with no encounter rule (no Whisperer): Sound the Bells! (Echo, 2) costs (0) under two Sorcerer's Apprentices, but its Echo copy costs (1), never less",
+    Check("G7d with no encounter rule (no Whisperer): Sound the Bells! (Echo, 2) costs (0) under two Classic Sorcerer's Apprentices, but its Echo copy costs (1), never less",
         !EncounterRules.EchoRuleActive(gEcho) && bellsCost == 0 && bellsPlayed && bellsCopy != null && bellsCopy.Cost == 1 && gEcho.Player1.UsedMana == 0,
         bellsCost + " " + bellsPlayed + " " + bellsCopy?.Cost + " used " + gEcho.Player1.UsedMana);
     var both = Plan(); both.GlobalRules = new List<string> { "DALA_850", "DALA_866" };

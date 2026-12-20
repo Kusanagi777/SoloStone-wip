@@ -14,9 +14,10 @@ namespace SabberStoneCore.CardSets.Client.Sets
     internal static class GodfatherKazakus
     {
         private static readonly string[] Components = Enumerable.Range(1,9).Select(i => "CAP_405t"+i).ToArray();
-        private static OfflinePoolFilter Minions() => OfflinePoolFilter.Random(type:CardType.MINION,minCost:3,maxCost:3);
+        // 37.0.2: Criminal Contract summons 2-Cost minions (were 3-Cost).
+        private static OfflinePoolFilter Minions() => OfflinePoolFilter.Random(type:CardType.MINION,minCost:2,maxCost:2);
         [OfflinePool("CAP_405", 127067)]
-        internal static PoolRequirement[] Pools() => new[] { new PoolRequirement("trial-three-cost-minions",Minions(),new[] { "WARLOCK" }, destination: PoolDestination.Summon) };
+        internal static PoolRequirement[] Pools() => new[] { new PoolRequirement("trial-two-cost-minions",Minions(),new[] { "WARLOCK" }, destination: PoolDestination.Summon) };
         [StandardCard("CAP_405",127067)]
         internal static void Configure(Card card)
         {
@@ -76,7 +77,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         }));
         [StandardCard("CAP_405t3",132843)]
         internal static void Smuggling(Card card) => ConfigurePart(card,new CustomTask((g,c,s,t,stack) => {
-            for(int i=0;i<2 && !c.Opponent.HandZone.IsEmpty;i++) {
+            for(int i=0;i<1 && !c.Opponent.HandZone.IsEmpty;i++) { // 37.0.2: steal 1 card (was 2)
                 var stolen=c.Opponent.HandZone[g.Random.Next(c.Opponent.HandZone.Count)];
                 using var historyTransfer=g.Facts.CardTransfer(stolen,c.Opponent.Id,Zone.HAND,s);
                 using var transfer=TemporaryRules.PreserveHandTransfer(stolen);
@@ -98,7 +99,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         [StandardCard("CAP_405t6",132850)]
         internal static void Contract(Card card) => ConfigurePart(card,new CustomTask((g,c,s,t,stack) => {
             for(int i=0;i<3;i++) {
-                var picked=OfflineCardPools.Pick(g,Minions(),c.HeroClass,127067, PoolDestination.Summon);
+                var picked=OfflineCardPools.Pick(g,Minions(),c.HeroClass,127067, PoolDestination.Summon, c);
                 if(picked!=null) new SummonTask(picked.Id).Process(g,c,s,t,stack);
             }
         }));
@@ -111,7 +112,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
         [StandardCard("CAP_405t9",132848)]
         internal static void Tonic(Card card) => ConfigurePart(card,new SummonTask("CORE_LOOT_368"));
         [StandardCard("CAP_405t5e",132846)]
-        internal static void Buff(Card card) { card.Implemented=true;card.ExcludeFromLegacyRandomPools=true;card.Power=new Power { Enchant=new Enchant(Effects.Attack_N(3),Effects.Health_N(3)) }; }
+        internal static void Buff(Card card) { card.Implemented=true;card.ExcludeFromLegacyRandomPools=true;card.Power=new Power { Enchant=new Enchant(Effects.Attack_N(2),Effects.Health_N(2)) }; } // 37.0.2: +3/+3 -> +2/+2
         [StandardCard("CAP_405t7e",132855)]
         internal static void Discount(Card card) { card.Implemented=true;card.ExcludeFromLegacyRandomPools=true;card.Power=new Power { Enchant=new Enchant(Effects.ReduceCost(2)) }; }
         private static void ConfigurePart(Card card,ISimpleTask task) { card.Implemented=true;card.ExcludeFromLegacyRandomPools=true;card.Power=new Power { PowerTask=task }; }

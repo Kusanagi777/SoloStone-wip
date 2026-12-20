@@ -21,6 +21,12 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// <summary>Passive treasure content keys, in pick order.</summary>
 		public IList<string> PlayerTreasures { get; set; } = new List<string>();
 		public List<Card> PlayerDeck { get; set; }
+		/// <summary>
+		/// The opponent's passive treasure content keys, in pick order (Duels, docs/design/duels.md section 7): each acts for player 2
+		/// as a run player's does for player 1 (its opening cards, its match-start change and its player enchantment). Empty for
+		/// every other run.
+		/// </summary>
+		public IList<string> BossTreasures { get; set; } = new List<string>();
 
 		public Card BossHero { get; set; }
 		public string BossHeroPowerId { get; set; }
@@ -679,6 +685,11 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (plan.BossOpeningHandBonus < 0 || plan.BossOpeningHandBonus > GameConfig.MaxOpeningHandBonus)
 				throw new ArgumentException("Run plan boss opening-hand bonus must be 0 to " + GameConfig.MaxOpeningHandBonus + ".");
 			if (plan.BossOpeningHandBonus > 0) config.Player2OpeningHandBonus = plan.BossOpeningHandBonus;
+			var bossTreasures = (plan.BossTreasures ?? new List<string>()).Select(DungeonRunContent.Get).ToList();
+			if (bossTreasures.Any(t => t.Kind != RunContentKind.PassiveTreasure))
+				throw new ArgumentException("Run plan boss treasure list holds a non-passive entry.");
+			int bossOpening = bossTreasures.Sum(t => t.OpeningHandBonus);
+			if (bossOpening > 0) config.Player2OpeningHandBonus = Math.Min(GameConfig.MaxOpeningHandBonus, config.Player2OpeningHandBonus + bossOpening);
 			int forms = plan.BossForms?.Count ?? 0;
 			if (plan.BossFormStart < 0 || plan.BossFormStart > 0 && plan.BossFormStart >= forms)
 				throw new ArgumentException("Run plan boss start form " + plan.BossFormStart + " is outside its " + forms + " forms.");
@@ -807,8 +818,32 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			if (DungeonRunContent.TryGet(player.Hero.Card.Id, out RunContent hero) && hero.Kind == RunContentKind.Hero
 				&& StartOfGameRules.HasEffect(player.Hero.Card))
 				player.Hero[StartOfGameRules.Pending] = 1;
+			// Duels: the opponent is a run hero too (its Darius has his Cannons) and has passive treasures of its own.
+			if ((plan.BossTreasures?.Count ?? 0) > 0 || DungeonRunContent.DuelsHeroIds.Contains(game.Player2.Hero.Card.Id))
+				ApplyBossTreasures(game, plan);
 			// The retail Tombs finale: the relay choice before the first mulligan (the opening hand is dealt again from the pick's deck).
 			if (plan.RelayChooseFirst) EncounterRules.OfferRelayFirst(game);
+		}
+
+		/// <summary>The opponent's passive treasures and named-hero Start of Game (Duels, <see cref="RunMatchPlan.BossTreasures"/>).</summary>
+		private static void ApplyBossTreasures(Game game, RunMatchPlan plan)
+		{
+			Controller boss = game.Player2;
+			foreach (RunContent treasure in (plan.BossTreasures ?? new List<string>()).Select(DungeonRunContent.Get))
+			{
+				treasure.OnMatchStart?.Invoke(boss);
+				if (treasure.EffectKey == null) continue;
+				AttachEffect(boss, boss.Hero, treasure.EffectKey);
+				Card shell = Cards.FromId(DungeonRunContent.Get(treasure.EffectKey).ShellId);
+				if (StartOfGameRules.HasEffect(shell))
+				{
+					Enchantment source = boss.AppliedEnchantments?.LastOrDefault(e => e.Card.Id == shell.Id);
+					if (source != null && source[StartOfGameRules.Pending] == 0) source[StartOfGameRules.Pending] = 1;
+				}
+			}
+			if (DungeonRunContent.TryGet(boss.Hero.Card.Id, out RunContent hero) && hero.Kind == RunContentKind.Hero
+				&& StartOfGameRules.HasEffect(boss.Hero.Card))
+				boss.Hero[StartOfGameRules.Pending] = 1;
 		}
 
 		/// <summary>

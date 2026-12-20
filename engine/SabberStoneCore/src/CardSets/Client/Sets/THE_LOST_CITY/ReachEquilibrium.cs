@@ -16,7 +16,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true;
             card.ExcludeFromLegacyRandomPools = true;
-            QuestDefinition.Register(new QuestDefinition(117544, 4, QuestRewardKind.CardToHand, "TLC_817t5"));
+            // 37.0.2: 4 -> 6 spells each (the group never reads its own total; kept equal to the components').
+            QuestDefinition.Register(new QuestDefinition(117544, 6, QuestRewardKind.CardToHand, "TLC_817t5"));
             QuestRules.RegisterGroup(117544, "TLC_817t", "TLC_817t2");
             QuestRules.RegisterHandPair("TLC_817t3", "TLC_817t4", "TLC_817t5");
             card.Power = new Power();
@@ -30,7 +31,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         {
             card.Implemented = true;
             card.ExcludeFromLegacyRandomPools = true;
-            QuestDefinition.Register(new QuestDefinition(card.AssetId, 4, QuestRewardKind.CardToHand, reward));
+            // The printed total (4 in 37.0); RetailBalance raises the tag and this definition to 6 (37.0.2).
+            QuestDefinition.Register(new QuestDefinition(card.AssetId, card[GameTag.QUEST_PROGRESS_TOTAL], QuestRewardKind.CardToHand, reward));
             QuestRules.RegisterComponent(card.AssetId, 117544);
             card.Power = new Power { Trigger = new Trigger(TriggerType.AFTER_CAST) {
                 TriggerSource = TriggerSource.FRIENDLY,

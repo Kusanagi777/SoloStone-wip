@@ -67,7 +67,7 @@ internal static class NativeAdventureChooser
     {
         get
         {
-            try { return patched && NativeAdventureDriver.Available && ClientBridge.Ready && RetailAdventureRuntime.AnyAvailable; }
+            try { return LocalDecks.ForkModes && patched && NativeAdventureDriver.Available && ClientBridge.Ready && RetailAdventureRuntime.AnyAvailable; }
             catch (Exception) { return false; }
         }
     }

@@ -222,6 +222,19 @@ internal static class DungeonRunDeck
     /// <summary>A cost enchantment (DALA_914e -3, ULDA_605e -1, DALA_903e sets 0): appended to the card's mods.</summary>
     internal static DeckEditResult Discount(DungeonRun run, DungeonRunState state, int uid, string enchId) => AddMod(run, state, uid, enchId, cost: true);
 
+    /// <summary>Adds the cost enchantment <paramref name="enchId"/> to every card that <paramref name="match"/> holds for (ULDA_019 Pack Mule), in one change; none matching changes nothing.</summary>
+    internal static DeckEditResult DiscountWhere(DungeonRun run, DungeonRunState state, Func<DungeonRunCard, bool> match, string enchId)
+    {
+        if (!state.IsActRun) return NotActRun();
+        if (enchId == null || !KnownEnchantments.TryGetValue(enchId, out var e) || e.Target != "cost")
+            return Fail(ErrUnknownEnchantment, (enchId ?? "(none)") + " is not a tavern cost enchantment");
+        var uids = state.Cards.Where(match).Select(c => c.Uid).ToList();
+        if (uids.Count == 0) return DeckEditResult.Success(uids);
+        var next = CloneCards(state);
+        foreach (var card in next.Where(c => uids.Contains(c.Uid))) card.Mods.Add(enchId);
+        return Commit(run, state, next, state.NextUid, null, false, uids);
+    }
+
     /// <summary>Sets or clears a card's opening-hand flag (at most <see cref="MaxOpeningFlags"/> on the deck).</summary>
     internal static DeckEditResult SetOpening(DungeonRun run, DungeonRunState state, int uid, bool opening)
     {

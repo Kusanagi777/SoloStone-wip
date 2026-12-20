@@ -277,7 +277,13 @@ public sealed class LadderMatchmaker : IMatchmaker
         npc = World.Find(npcId);
         if (npc == null) return "unknown NPC";
         var found = World.Catalogs.Decks.Find(deckId);
-        if (NpcDifficultyShaper.IsCoreDeck(found))
+        var meta = found == null ? NpcWorldRuntime.MetaDeck(deckId) : null;
+        if (meta != null)
+        {
+            // A meta deck (MetaDeckLibrary) stood in for the NPC's deck at that match start; it is offered again as it was (every band).
+            deck = meta;
+        }
+        else if (NpcDifficultyShaper.IsCoreDeck(found))
         {
             // A Core-step deck stands in for the NPC's deck of its class; it is offered again only while the Core step still is.
             var owner = npc;

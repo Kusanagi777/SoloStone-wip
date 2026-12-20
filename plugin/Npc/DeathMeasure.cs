@@ -98,7 +98,10 @@ internal static class DeathMeasures
         set { chainDiscount = value; cache.Clear(); }
     }
     private static readonly Lazy<Dictionary<string, Row>> rows = new Lazy<Dictionary<string, Row>>(() =>
-        DeathValueData.Rows.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(Row.Parse).ToDictionary(r => r.Id, StringComparer.Ordinal));
+        (DeathValueData.Rows + (ClassicAiValues.Available ? ClassicAiValues.Deaths : "")).Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(Row.Parse)
+            // A Classic VAN_ id may be in both tables (the generated table measures the fork's VAN_ rows; upstream's Classic table
+            // prices the installed catalog): the generated row wins, as the ai-golden sync test measures it.
+            .GroupBy(r => r.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal));
     private static readonly Lazy<HashSet<string>> holders = new Lazy<HashSet<string>>(() =>
         new HashSet<string>(DeathValueData.Holders.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal));
     private static readonly ConcurrentDictionary<string, FairDeathMeasure> cache = new ConcurrentDictionary<string, FairDeathMeasure>(StringComparer.Ordinal);

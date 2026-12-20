@@ -19,7 +19,7 @@ namespace SabberStoneCore.CardSets.Client.Sets
                     if(c.Opponent.DeckZone.IsFull) return;
                     Card pick;
                     // The spell is the opponent's: both sides' run generation filters apply (Game.GenerateFor).
-                    using (g.GenerateFor(c.Opponent)) pick=OfflineCardPools.Pick(g,Pool(),c.HeroClass,DbfId, PoolDestination.Deck);
+                    using (g.GenerateFor(c.Opponent)) pick=OfflineCardPools.Pick(g,Pool(),c.HeroClass,DbfId, PoolDestination.Deck, c);
                     if(pick!=null) c.Opponent.DeckZone.AddGenerated(pick,s);
                 }) } };
         }

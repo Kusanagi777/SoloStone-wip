@@ -11,7 +11,6 @@
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 #endregion
-using SabberStoneCore.Actions;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Entities;
 
@@ -38,13 +37,19 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 			Controller c = _op ? controller.Opponent : controller;
 
+			// Poisoned Blade (AT_034): the owner's Hero Power gives the equipped Blade +1 Attack instead of equipping a weapon.
+			// Only a Hero Power as the source; every other WeaponTask (Battlecry, Deathrattle, spell) is untouched.
+			// The +1 Attack is applied by the Hero Power activation itself (BasicHeroPowerRules.ApplyPoisonedBlade),
+			// so every Hero Power charges the Blade, not only one whose task list reaches this task.
+			if (_card != null && source is HeroPower power && power.Controller == c && c.Hero.Weapon?.Card.Id == "AT_034")
+				return TaskState.COMPLETE;
+
 			// WON_318 Poisoned Blade: the Hero Power gives the equipped weapon +1 Attack instead of replacing it
 			if (!_op && source is HeroPower && c.Hero.Weapon is Weapon held && held.Card.HeroPowerBuffsWeapon && !held.ToBeDestroyed)
 			{
 				held[SabberStoneCore.Enums.GameTag.ATK] = held[SabberStoneCore.Enums.GameTag.ATK] + 1;
 				return TaskState.COMPLETE;
 			}
-
 			Weapon weapon = _card != null
 				? Entity.FromCard(c, _card) as Weapon
 				: stack?.Playables[0] as Weapon;

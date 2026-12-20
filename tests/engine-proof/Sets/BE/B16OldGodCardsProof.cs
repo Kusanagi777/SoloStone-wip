@@ -49,7 +49,7 @@ internal static class B16OldGodCardsProof
     private static void Unpinned_Cthun(Game g, Controller p, string id) {
         var god = Summon(p,id);
         B16OldGodProof.Use(g,god,"BE_013t1");
-        Core2026Proof.Check(p.Opponent.Hero.Damage == 7,"C'Thun on-board Wrath deals seven base damage");
+        Core2026Proof.Check(p.Opponent.Hero.Damage == 6,"C'Thun on-board Wrath deals six base damage (37.0.2; seven in 37.0)");
         while (p.BoardZone.Count < 7) Summon(p,"CS2_182");
         B16OldGodProof.Use(g,god,"BE_013t4");
         Core2026Proof.Check(p.BoardZone.Count == 7 && CthunRules.Progress(p) == 9,"full board still spends ability and records bit");
@@ -85,8 +85,8 @@ internal static class B16OldGodCardsProof
         Console.WriteLine("B16 N'Zoth bucket=" + count);
     }
     private static void Unpinned_Yshaarj(Game g, Controller p, string id) {
-        // Twenty real Mana paid on minions; the Old God's own ten reaches thirty.
-        foreach(string prior in new[] { "CS2_222","CS2_222","CS2_200" }) { Play(g,p,prior); StandardSetsProof.ParkBoard(p); }
+        // Twenty-one real Mana paid on minions; the Old God's own nine (37.0.2; ten in 37.0) reaches thirty.
+        foreach(string prior in new[] { "CS2_222","CS2_222","CS2_201" }) { Play(g,p,prior); StandardSetsProof.ParkBoard(p); }
         p.UsedMana = 0; var god = (Minion)Play(g,p,id);
         Core2026Proof.Check(god.IsImmune && !p.Hero.IsImmune,"Battlecry immunity attaches to body, not hero");
         var left = Summon(p,"CS2_182"); var right = Summon(p,"CS2_200"); right.Damage = 2;

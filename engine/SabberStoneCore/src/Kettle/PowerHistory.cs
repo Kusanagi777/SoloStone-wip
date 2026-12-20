@@ -31,7 +31,8 @@ namespace SabberStoneCore.Kettle
         public const GameTag SummonSourceTag = (GameTag)1254;
         // Older decision tags belong to frozen engine histories; native transport filters their full range.
         internal static Dictionary<GameTag, int> SnapshotTags(IDictionary<GameTag, int> tags) =>
-            tags.Where(pair => !Actions.TurnQueueRules.IsInternalTag(pair.Key) && !Actions.RepeatRules.IsInternalTag(pair.Key) && pair.Key != Actions.OutcastRules.PlayedFromEdgeTag && !Actions.LeylineRules.IsInternalTag(pair.Key) && !Actions.ShatterRules.IsInternalTag(pair.Key) && !Actions.HandProgressRules.IsInternalTag(pair.Key) && !Actions.InfuseRules.IsInternalTag(pair.Key) && !Actions.SpellburstRules.IsInternalTag(pair.Key) && !Actions.HonorableKillRules.IsInternalTag(pair.Key) && !Actions.TouristRules.IsInternalTag(pair.Key) && !Actions.FrenzyRules.IsInternalTag(pair.Key) && !Actions.StarshipRules.IsInternalTag(pair.Key) && !Actions.InvokeRules.IsInternalTag(pair.Key) && !Actions.FinaleRules.IsInternalTag(pair.Key) && !Actions.QuickdrawRules.IsInternalTag(pair.Key) && !Actions.ExcavateRules.IsInternalTag(pair.Key) && !Actions.QuestlineRules.IsInternalTag(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
+            tags.Where(pair => !Actions.TurnQueueRules.IsInternalTag(pair.Key) && !Actions.RepeatRules.IsInternalTag(pair.Key) && pair.Key != Actions.OutcastRules.PlayedFromEdgeTag && !Actions.LeylineRules.IsInternalTag(pair.Key) && !Actions.ShatterRules.IsInternalTag(pair.Key) && !Actions.HandProgressRules.IsInternalTag(pair.Key) && !Actions.InfuseRules.IsInternalTag(pair.Key) && !Actions.SpellburstRules.IsInternalTag(pair.Key) && !Actions.HonorableKillRules.IsInternalTag(pair.Key) && !Actions.TouristRules.IsInternalTag(pair.Key) && !Actions.FrenzyRules.IsInternalTag(pair.Key) && !Actions.StarshipRules.IsInternalTag(pair.Key) && !Actions.InvokeRules.IsInternalTag(pair.Key) && !Actions.FinaleRules.IsInternalTag(pair.Key) && !Actions.QuickdrawRules.IsInternalTag(pair.Key) && !Actions.ExcavateRules.IsInternalTag(pair.Key) && !Actions.QuestlineRules.IsInternalTag(pair.Key)
+                && !Actions.CardClassRules.IsInternalTag(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
 
 		public static PowerHistoryCreateGame CreateGame(Game game, Controller[] players)
 		{
@@ -89,7 +90,7 @@ namespace SabberStoneCore.Kettle
                 yield return new KeyValuePair<GameTag, int>(tag, controller[tag]);
         }
 
-        public static PowerHistoryResetGame ResetGame(Game game)
+        public static PowerHistoryResetGame ResetGame(Game game, bool sourceIsRewind = true)
         {
             var create = CreateGame(game, new[] { game.Player1, game.Player2 });
             foreach (var player in create.Players)
@@ -101,7 +102,11 @@ namespace SabberStoneCore.Kettle
                 int healing = Actions.HealingRules.Bonus(controller);
                 if (healing != 0) player.PowerEntity.Tags[(GameTag)2333] = healing;
             }
-            return new PowerHistoryResetGame { CreateGame = create, SourceIsRewind = true };
+            var retiredOptions = game.IdEntityDic.Values.Where(option => option[GameTag.PARENT_CARD] > 0
+                && game.IdEntityDic.TryGetValue(option[GameTag.PARENT_CARD], out var parent)
+                && parent.ChooseOnePlayables?.Any(active => active.Id == option.Id) != true);
+            return new PowerHistoryResetGame { CreateGame = create, SourceIsRewind = sourceIsRewind,
+                RetiredChooseOneIds = retiredOptions.Select(option => option.Id).ToArray() };
         }
 
 		public static PowerHistoryFullEntity FullEntity(IPlayable playable, bool reset = false)
@@ -223,7 +228,7 @@ namespace SabberStoneCore.Kettle
         private static readonly GameTag[] auraDerivedTags = {
             GameTag.CANT_BE_TARGETED_BY_SPELLS, GameTag.CANT_BE_TARGETED_BY_HERO_POWERS,
             GameTag.ECHO, GameTag.RUSH, GameTag.IMMUNE, GameTag.HEROPOWER_DAMAGE, GameTag.CANNOT_ATTACK_HEROES,
-            GameTag.CANT_PLAY, GameTag.CANT_ATTACK
+            GameTag.CANT_PLAY, GameTag.CANT_ATTACK, GameTag.LUNAHIGHLIGHTHINT
         };
 
         private static void AddAuraDerivedTags(IPlayable playable, Dictionary<GameTag, int> tags)
@@ -1165,11 +1170,8 @@ namespace SabberStoneCore.Kettle
             return true;
         }
 
-        // Like the entity-reference exception below, these need a client change event, not just a snapshot value. The client
-        // sets its real-time Dormant state only from a DORMANT TAG_CHANGE, and NativeMatch.NormalizeDormantVisuals inserts
-        // the dormant-entering rows only for one. Retail creates a minion in PLAY without them, then sends DORMANT=1 and
-        // UNTOUCHABLE=1 as changes (hsreplay-test-data hslog-tests/49534_cached_tag_for_dormant_change.power.log:2991-3018).
-        // DORMANT_VISUAL keeps its pre-#261 shape (a change), as the client's dormant visual follows the same entry.
+        // Keep the entry deltas for engine history subscribers. The native sender folds these into a fresh spawn
+        // or moves them before an existing actor's ZONE=PLAY transition.
         private static readonly HashSet<GameTag> CreatedInPlayChangeTags = new HashSet<GameTag>
             { GameTag.DORMANT, GameTag.DORMANT_VISUAL, GameTag.UNTOUCHABLE };
 
@@ -1395,6 +1397,10 @@ namespace SabberStoneCore.Kettle
         public PowerType PowerType => PowerType.RESET_GAME;
         public PowerHistoryCreateGame CreateGame { get; set; }
         public bool SourceIsRewind { get; set; } = true;
+        [field: NonSerialized]
+        internal int[] RetiredChooseOneIds { get; set; }
+        /// <summary>Retired option actors in the restored checkpoint, for native projection.</summary>
+        public IReadOnlyList<int> RetiredChooseOneOptions() => RetiredChooseOneIds ?? Array.Empty<int>();
         public string Print() => $"{PowerType} SourceIsRewind={SourceIsRewind}\n{CreateGame.Print()}";
     }
 
@@ -1485,6 +1491,8 @@ namespace SabberStoneCore.Kettle
 		// field, so history serializers that read public members (the canonical history hash) do not see it.
 		internal bool HealthIsMaximum;
 		public bool CarriesMaximumHealth() => HealthIsMaximum;
+		internal int RebornFrom;
+		public int RebornSource() => RebornFrom;
 
 		public string Print()
 		{
@@ -1559,6 +1567,15 @@ namespace SabberStoneCore.Kettle
 	//    HistoryMeta.Type type = 3;
 	//    int32 data = 4;
 	//}
+    public sealed class PowerHistoryCardUpgrade : IPowerHistoryEntry
+    {
+        public PowerType PowerType => PowerType.META_DATA;
+        public int Player { get; set; }
+        public string CardId { get; set; }
+        public int PreviousDbfId { get; set; }
+        public string Print() => $"CARD_UPGRADE Player={Player} Previous={PreviousDbfId} Card={CardId}";
+    }
+
     // Native projects this frozen public burn onto a disposable actor, never the private retained identity.
     public sealed class PowerHistoryRetainedOverdraw : IPowerHistoryEntry
     {
@@ -1576,6 +1593,30 @@ namespace SabberStoneCore.Kettle
         public bool RequirePublicOrigin { get; set; }
         public List<int> Targets { get; set; } = new List<int>();
         public string Print() => $"{PowerType} SpellPrefabGUID={SpellPrefabGuid} Source={Source} TargetCount={Targets.Count} Targets={string.Join(",", Targets)}";
+    }
+
+    // The native client resolves the ritual prefab from its own card definition, so the engine only
+    // carries the inputs the display FX reads: the controller on the source card (FX_DATANUM_1), the
+    // premium flag and C'Thun's DBF id (FX_DATANUM_2/3), and the accumulated bonus stats on the
+    // controller (CTHUN_*_BUFF). The FX builds its own C'Thun actor from those, which is why the
+    // display works with no C'Thun in the deck and never reveals the real copy's location.
+    public sealed class PowerHistoryCthunRitual : PowerHistorySubSpellStart
+    {
+        internal static void Publish(IEntity source, Controller owner, IPlayable proxy)
+        {
+            var history = owner.Game.PowerHistory;
+            history.Add(PowerHistoryBuilder.TagChange(source.Id, GameTag.FX_DATANUM_1, owner.Id));
+            history.Add(PowerHistoryBuilder.TagChange(source.Id, GameTag.FX_DATANUM_2, proxy[GameTag.PREMIUM]));
+            history.Add(PowerHistoryBuilder.TagChange(source.Id, GameTag.FX_DATANUM_3, Cards.FromId("OG_280").AssetId));
+            // The prefab adds these bonuses to the printed stats of its own display actor.
+            history.Add(PowerHistoryBuilder.TagChange(owner.Id, GameTag.CTHUN_ATTACK_BUFF, proxy[GameTag.ATK] - proxy.Card.ATK));
+            history.Add(PowerHistoryBuilder.TagChange(owner.Id, GameTag.CTHUN_HEALTH_BUFF, proxy[GameTag.HEALTH] - proxy.Card.Health));
+            history.Add(PowerHistoryBuilder.TagChange(owner.Id, GameTag.CTHUN_TAUNT_BUFF, proxy[GameTag.TAUNT]));
+            // End-of-turn activations build a separate sub-spell task list. Bind the ritual to the
+            // card carrying its FX inputs, even when this invocation creates no new enchantment.
+            history.Add(new PowerHistoryCthunRitual { Source = source.Id });
+            history.Add(new PowerHistorySubSpellEnd());
+        }
     }
 
     public class PowerHistorySubSpellEnd : IPowerHistoryEntry
@@ -1611,6 +1652,10 @@ namespace SabberStoneCore.Kettle
 		public PowerType PowerType => PowerType.CHANGE_ENTITY;
 		public string CardId { get; set; }
 		public PowerHistoryEntity Entity { get; set; }
+		[field: NonSerialized]
+		internal int[] RetiredChooseOneIds { get; set; }
+		/// <summary>Option actors retired by this transformation, for native projection.</summary>
+		public IReadOnlyList<int> RetiredChooseOneOptions() => RetiredChooseOneIds ?? Array.Empty<int>();
 
 		public string Print()
 		{

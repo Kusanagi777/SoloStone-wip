@@ -12,12 +12,16 @@ internal static class LocalRematch
     // ladder's (LadderMatchmaker.Rematch), Casual decks are not ladder decks, and Casual keeps its own queue and history.
     internal const string CasualRefusal = "rematch is Ranked-only";
 
+    // Merge: the queue's format from upstream's flags or the fork's format string (null = Standard).
+    internal static string QueueFormat(bool classic, bool wild, string format) =>
+        format ?? (classic ? LocalProfile.ClassicFormat : wild ? LocalProfile.WildFormat : LocalProfile.StandardFormat);
+
     // The matchmaker request for the player's next ladder match: ladder state and match history only (seam S7).
     // format (W0.7): the queue's ladder ("Wild" for the Wild queue; null = Standard). matches is that queue's ranked history.
     internal static MatchRequest Request(LocalProfile profile, IReadOnlyList<LocalMatchRecord> matches, NpcDeckLibrary decks,
-        int depth, NpcLegendField legend, double? placementRating = null, string format = null)
+        int depth, NpcLegendField legend, double? placementRating = null, bool classic = false, bool wild = false, string format = null)
     {
-        var ladder = profile.LadderFor(format);
+        var ladder = profile.LadderFor(QueueFormat(classic, wild, format));
         int? legendNumber = ladder.LegendReached && legend != null ? legend.LegendNumber(ladder.Rating, matches.Count) : (int?)null;
         // The save's NPC difficulty shapes every ladder pick and rematch (NpcDifficulty.cs); Hard is today's matchmaker.
         return new MatchRequest(profile.NpcProfileSeed, matches.Count, ladder.StarIndex, placementRating ?? ladder.Rating, legendNumber,
@@ -34,15 +38,17 @@ internal static class LocalRematch
 
     // Use a parallel Hard draw for placement stars. Its rating and queue history advance independently of matchmaking.
     // A save that has only played Hard keeps using the original draw for both.
+    // classic/wild: upstream's Classic and Wild ladders; format: the fork's spelling ("Wild", null = Standard). Either selects the ladder.
     internal static LocalPlacementOpponent PlacementOpponent(LocalProfile profile, LadderMatchmaker matchmaker, NpcEncounter encounter, bool rematch,
-        string format = null)
+        bool classic = false, bool wild = false, string format = null)
     {
-        var ladder = profile.LadderFor(format);
+        string queue = QueueFormat(classic, wild, format);
+        var ladder = profile.LadderFor(queue);
         if (matchmaker == null || encounter == null || ladder.PlacementGames >= LadderRules.PlacementLength) return null;
-        double? rating = profile.PlacementRatingFor(format);
+        double? rating = profile.PlacementRatingFor(queue);
         if (!rating.HasValue && encounter.Difficulty == null) return null;
-        var request = Request(profile, profile.RankedHistoryFor(format), matchmaker.World.Catalogs.Decks,
-            Math.Max(matchmaker.Rules.HistoryDepth, LadderMatchmaker.MaxRematchSeries), matchmaker.Legend, rating ?? ladder.Rating, format);
+        var request = Request(profile, profile.RankedHistoryFor(queue), matchmaker.World.Catalogs.Decks,
+            Math.Max(matchmaker.Rules.HistoryDepth, LadderMatchmaker.MaxRematchSeries), matchmaker.Legend, rating ?? ladder.Rating, format: queue);
         var last = rematch ? request.History.LastOrDefault() : null;
         var reference = (last == null ? null : matchmaker.Rematch(request, last.NpcId, last.DeckId, out _)) ?? matchmaker.Next(request);
         return new LocalPlacementOpponent { NpcId = reference.Npc.Id, DeckId = reference.Deck.Id, Rating = reference.Rating };
@@ -63,7 +69,8 @@ internal static class LocalRematch
         LocalMatchRecord last = all.Count == 0 ? null : all[all.Count - 1];
         if (last != null && CasualRules.IsCasual(last.Mode)) refusal = CasualRefusal + " (last match was Casual)";
         else if (last != null && ArenaRules.IsArena(last.Mode)) refusal = "no rematch in Arena (last match was Arena)";
-        else if (last != null && LocalProfile.IsWildMatch(last) != LocalProfile.IsWildFormat(format)) refusal = "last match was in another format";
+        // format null (upstream's callers): the caller checked the format; the queue follows the last match.
+        else if (last != null && format != null && LocalProfile.MatchFormat(last) != format) refusal = "last match was in another format";
         else if (last?.NpcId == null || (last.NpcDeckId != null && last.NpcDeckId != last.Opponent)) refusal = "last opponent is not a world NPC";
         // Interrupted matches already count as losses for ladder and head-to-head; keep that treatment here.
         else if (last.Result != "Lost" && last.Result != "Tied" && last.Result != "Abandoned") refusal = "last match was not a loss or tie";
@@ -72,10 +79,16 @@ internal static class LocalRematch
         if (refusal != null) return null;
         // The ladder queue's history: Ranked only, like TryWorldEncounter (same match index and drift epoch). The last match is
         // Ranked (refused above otherwise), so it is also the newest row here.
-        var matches = profile.RankedHistoryFor(format);
+        // Merge: the last match's format, from upstream's mode or the fork's Wild marker (LocalProfile.MatchFormat).
+        string lastFormat = LocalProfile.MatchFormat(last);
+        bool classic = lastFormat == LocalProfile.ClassicFormat;
+        bool wild = lastFormat == LocalProfile.WildFormat;
+        if (classic && !FairPackRules.IsKnown(FairPackRules.Classic)) { refusal = "Classic is unavailable on this client"; return null; }
+        if (wild && last.Mode == CasualRules.WildRanked && !FairPackRules.IsKnown(FairPackRules.Wild)) { refusal = "Wild is unavailable on this client"; return null; }
+        var matches = profile.RankedHistoryFor(lastFormat);
         // The series count reads this history: never fewer rows than the cap, whatever the queue windows are tuned to.
         int depth = Math.Max(matchmaker.Rules.HistoryDepth, LadderMatchmaker.MaxRematchSeries);
-        var request = Request(profile, matches, matchmaker.World.Catalogs.Decks, depth, matchmaker.Legend, format: format);
+        var request = Request(profile, matches, matchmaker.World.Catalogs.Decks, depth, matchmaker.Legend, format: lastFormat);
         return matchmaker.Rematch(request, last.NpcId, last.Opponent, out refusal);
     }
 }
@@ -142,7 +155,7 @@ public sealed partial class LocalProfile
         if (played == null || !played.PersonalDeck) return "played deck not recorded";
         LocalCustomDeck saved = data.CustomDecks.SingleOrDefault(deck => "custom:" + deck.Id == match.Deck);
         if (saved == null) return "deck deleted";
-        LocalDeck now = LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, stored: true);
+        LocalDeck now = LedgerDeck(saved.Name, saved.Hero, saved.Cards, saved.Sideboards, false, saved.Format, stored: true);
         bool same = now.Hero == played.StartingHero && SameCards(AchievementCards(now.CardIds), played.MainDeck)
             && SameCards(AchievementCards(now.Sideboards.SelectMany(row => row.Value)), played.Sideboards);
         return same ? null : "deck changed since the match";

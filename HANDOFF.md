@@ -1378,6 +1378,190 @@ Open:
   the tavern and twist screens, the reward line and the pack grant at run end.
 - The runtime glue (reward payment on next load, retail unlock source) is not testable headless.
 
+### 3.15 Native in-run screens, phase 4 (2026-12-18; the owner's live test is open)
+
+Phases 1-3 (PR #20) put the next fight, treasure and bundle drafts and the combined tavern on the borrowed Blackrock Crash
+playmat. Phase 4 moves the last run screens off the run menu (`DungeonRunPlaymatKeys`, `NativeDungeonRunPicker`,
+`NativeDungeonRunUI`); the menu versions stay as the fallback when the playmat refuses:
+
+- **Act rule choice** (anomaly or modifier, with "none"): the treasure crate. An anomaly shows on its client card (a Wild
+  twist on its shell); a modifier and "none" on a stand-in Kobolds passive treasure, each with the menu's name and text.
+- **Keep-N bundles** (an act that keeps 1 or 2 of a bundle's 3 cards): the loot crates choose the bundle (nothing is saved
+  yet), then the treasure crate offers its cards one at a time. Leaving the playmat before the first card is kept shows the
+  bundles again.
+- **Build Deck**: the playmat's Build Deck pouch goes on to the Hero Power step like any deck; Play then opens the Collection
+  Manager editor with that power. Done starts the run (a Tombs explorer gets the menu's Signature step first); Back opens the
+  playmat again on its tray page. The plank fallback skips its Power step for such a build.
+
+Live checks (log lines start `DUNGEON_RUN_PICKER` / `DUNGEON_RUN_UI`):
+1. Reach an act start with an anomaly offer: the playmat shows a treasure crate of 2 anomalies and "No anomaly" with their
+   own names and text; picking one logs `RUN PICK RULE` and the next fight's boss shows. Repeat on a modifier offer.
+2. Reach a keep-2 bundle draft: three loot crates; pick one logs `RUN PICK LOOT ... keep 2` and the treasure crate shows its
+   3 cards (**unverified: the client may not show a treasure crate right after a loot pick**; if it shows Play instead,
+   the fix is to re-enter the playmat after the loot pick). Keep two; the deck list grows by two and the run moves on.
+3. Start a new run with Build Deck from the playmat: pick the pouch, a power, Play; the editor opens; Done starts the run
+   with that power (log `built start from the playmat: run started`). Repeat and press Back in the editor: the playmat tray
+   opens again.
+
+### 3.16 Pack Mule in the Fan-made tavern (2026-12-18; the owner's live check is open)
+
+ULDA_019 Pack Mule, the retail Tombs tavern's card ("Reduce the Cost of your 10 starter cards by (1)."), is now a Fan-made
+tavern option (`tavern-v1.json` op `packMule`, 1 gold, weight 0 and weightByAct 3, so only a stamp-4 run offers it and older
+runs roll as before). The native tavern match plays it as the retail one does (`RunTavern.StarterSlots` from the run's
+starter records; `EncounterRules.TavernPackMule`), and the menu tavern adds ULDA_019e to every starter card still in the
+deck. ULDA_019e is a known tavern cost enchantment (-1). c-econ-9 passes 27 of 27 (A9 Heist : Tombs on v4 62 : 38). Upgraded
+Pack Mule (ULDA_024) stays out: the Fan-made VIP Membership is the +1 gold, +1 offer adaptation, not the retail VIP cards.
+
+Live check: in a tavern that offers Pack Mule, play it with a real mouse drag (admission rule R7 applies to a played card),
+press End Turn, and the run deck's ten starter cards each cost (1) less.
+
+### 3.17 Standard rewind (`claude/project-thread-ikm0vr-rewind`, 2026-12-18; the owner's PC checks are open)
+
+Setting "Standard rewind" (config `[Formats] StandardRewind`, Off by default; Options > SoloStone Options plank). At a
+point (58, 2016-04-26 to 2026-10-20) Standard deck building, Standard matches vs the AI, their random cards and the AI's
+deck use only the cards legal then, with that date's cost, attack, health and durability where known (mostly 2020 on).
+Text and behaviour are never rewound. Packs, shop, progression and the active meta are unchanged. Design and limits:
+[docs/design/standard-rewind.md](docs/design/standard-rewind.md). Cloud checks: engine build, `EngineProof --rewind-only`,
+`NativeMatchLogicTests --standard-rewind-only`. The plugin was not built in the cloud.
+
+Owner's PC checks:
+
+1. Build the plugin (docs/BUILDING.md); it touches `LocalCardCatalog`, `LocalProfile`, `NativeMatch`, `NativeUIProjection`,
+   `ClientBridge`, `OfflineProbe`, `NativeProfileSelector`, `NativeOptionsPanels`, `NativeUiTree` and the new
+   `StandardRewindSettings.cs` and `NativeOptionsRewind.cs`.
+2. The log shows `STANDARD_REWIND point=off points=58`; the config file has `[Formats] StandardRewind = Off`.
+3. Options > SoloStone Options: the "Standard Rewind: Off" plank sits after NPC Difficulty, fits the layout, a click
+   moves to the next point, Shift-click back, and the config value follows.
+4. At 2019-04-09 (Rise of Shadows): in the deck builder, today's cards are greyed as not Standard and Classic and Rise of
+   Shadows cards are not; a Standard deck with today's cards is refused with the rewind message.
+5. A ranked or casual Standard match vs the AI at that point: the log line `MATCH_RANDOM_POOL ... rewind=2019-04-09`, a
+   `BotTrace` line with the replaced AI cards, Discover offers only cards of that Standard, and a card with a known era
+   number shows it (for example at 2022-08-02 AV_118 has 1 Health, today 2).
+6. Back at Off: matches log `rewind=off` and play as before.
+
+### 3.18 Duels (stage 4, the in-game screens; 2026-12-18; the owner's PC checks are open)
+
+Duels (`docs/design/duels.md`) is playable from the client: the Modes screen lists **Duels** beside Solo Adventures. Stages 1-3
+(the rules doc, cards wave 11, `data/duels/duels-v1.json`, the run layer `plugin/DungeonRun/DuelsRun.cs` and its save in
+`retail-adventures.xml`) were done before; stage 4 adds the screens by reusing the Dungeon Run's own pieces:
+- **Entry** (`plugin/NativeDuelsUI.cs`, `NativeModesMenu.cs`): a Modes entry with button state `DUELS`; where the 37.0 client
+  has no GAME_MODE row for it, the entry borrows `PVPDR`, `TAVERN_BRAWL` or `ARENA` (the first with a row no other entry
+  shows; log `MODES Duels borrows button state ...`). Play goes to the HUB and opens the Duels menu there.
+- **Screens**: the Dungeon Run menu board (`NativeDungeonRunMenu`, the run menu that is the playmat's fallback in 3.15) draws
+  Duels' pages (`plugin/DungeonRun/DuelsScreens.cs`, pure): Heroic or Casual (each with its record), three heroes, the hero's
+  powers, its signatures, the deck step, the next game (record, Health, deck, passives, the next opponent and its archetype),
+  the offer after each game (three treasures with their text, or three buckets by title with their cards), the deck list
+  (12 cards a page), Retire (with a confirmation), and the run's end (record, New run, Done). Back steps through the setup
+  (power to hero, signature to power, deck to signature); Escape is Back, or Close on the mode choice.
+- **Deck**: "Build the deck" opens the Build Deck editor of 3.6 (`NativeDungeonRunEditor.BeginDuels`) on a 15-card temporary
+  deck of the hero's classes (a dual-class hero as a Tombs row), limited to the owned Duels pool cards at one copy each
+  (`DuelsEditorRules`; refusals "one copy of each card in a Duels deck" and "not a card of this hero's Duels pool that you
+  own"). Done keeps the list (`DuelsRun.SetStartingDeck`, re-checked against the collection) and opens the next game; Back
+  and a failure open the deck step again. "Use a suggested deck" (`DuelsRun.SuggestDeck`, owned pool cards by rarity weight)
+  is the fallback where the editor cannot open (it replaces the plank for Duels).
+- **Games**: `LocalLadder.StartDuelsRun` stages the game on the retail fight's path (owner `duels`,
+  `RetailDriverRules.OwnerDuels`): `DuelsRun.BuildPlan`, the opponent as `DungeonRunBossPilot` over `DuelsRun.OpponentBoss`
+  (as c-duels' fair games), `DuelsRuntime.RecordFightOutcome` records it before the Pending is dropped, and the finished game
+  routes to the HUB, where the menu opens on the offer (or the end page). A fault replays the game; a restart mid-game
+  replays it too (Duels has no in-match phase).
+- **Data and save**: `plugin/DuelsRuntime.cs` loads the embedded `duels-v1.json` (`SoloStone.Duels.duels-v1.json`), checks
+  it (`DuelsData.Validate` and every hero, power and treasure a client card) and logs `DUELS ready` or `DUELS disabled: ...`;
+  the runs and records are written through `RetailAdventureRuntime.Mutate` (`RetailAdventureRuntime.DuelsRecord` reads them),
+  so the file keeps one writer. Retire before the first game drops the run uncounted; after one it counts.
+
+Plugin files touched: `NativeDuelsUI.cs` (new), `DuelsRuntime.cs` (new), `NativeModesMenu.cs` (fallback button states),
+`NativeDungeonRunUI.cs` (the board's composer and blocker hooks, Escape, `ReopenReady` internal, `BlocksHome`),
+`NativeDungeonRunEditor.cs` (`BeginDuels`, the Duels rules and hand-offs), `NativeDungeonRunText.cs` (two refusal words),
+`NativeUIProbe.cs` (install, update, the finished-game route), `LocalLadder.cs` (`StartDuelsRun`, the outcome and route),
+`RetailAdventureRuntime.cs` (`DuelsRecord`), `DungeonRun/Retail/RetailKeys.cs` (the owner and route), `DungeonRun/DuelsRun.cs`
+(`StepBack`, `Retire`, `EditorCandidates`, `SuggestDeck`), `DungeonRun/DuelsScreens.cs` (new), `OfflineProbe.csproj` (the
+resource). No client member is used that the Dungeon Run screens, the editor or the Modes screen did not use already.
+
+Tested here: `verify/suites/adv/c-duels` (DUELS failed=0), now also walking a whole run through the pages (mode, picks, Back,
+the editor's rules, the suggested deck, the deck list, the offers, the third loss, the end page, Done, Retire before and after
+a game, Escape) on an in-memory save. Not compiled here: the plugin (no client references in the cloud).
+
+Left out:
+- The run playmat (3.15's crates and the class tray): it is keyed to the Dungeon Run adventure's save keys and boss slots
+  (`DungeonRunPlaymatKeys` over `DungeonRunState`); Duels uses the run menu that is the playmat's fallback. A playmat for Duels
+  (buckets as loot crates, treasures on the treasure crate) is the next step if the menu is not enough.
+- 11 of the season's 20 heroes are not playable, so they are not offered: Willow, Omu, Stelina, Slate, Lilian and Fireheart
+  (their powers and treasures need Soul Fragments, Corrupt, Outcast, Dormant, Evolve and similar mechanics not scripted in
+  wave 11), Sai and Scarlet (Death Knights: Corpses and runes in a 15-card run deck), Vanndar and Drek'Thar (the Alterac
+  loadout heroes) and Diablo (a guest hero with a quest-style power); `docs/design/duels.md` section 11 lists their cards.
+- A retail Duels screen of its own (the client's PVPDR scenes), rewards and an entry fee (none by design).
+
+The owner's PC checks (rebuild the plugin first; send back every `DUELS`, `DUELS_UI`, `MODES` and `DUNGEON_RUN_EDITOR` line):
+1. **Build**: `dotnet build plugin/OfflineProbe.csproj -c Debug -p:EngineSource=true -p:Installer=true -p:NuGetAudit=false`
+   (0 errors; the warning count as before). The log shows `DUELS ready: 9 heroes` (else `DUELS disabled: ...` names each
+   unknown card: send it).
+2. **Open Duels**: the Modes screen lists Duels with its own art (or note which state it borrowed); Play opens the menu at the
+   HUB on Heroic and Casual with "No finished runs yet."; Close and Escape close it; the home buttons stay inert while it shows.
+3. **Picks**: Heroic shows three heroes; a hero shows its powers with their text, then its signatures; Back steps back each
+   time; Back on the heroes returns to the mode choice and the run is kept.
+4. **Deck editor**: "Build the deck" opens the Collection Manager on a deck of the hero's classes (try Reno: Mage and Rogue
+   tabs); a second copy, a card of a later set and a 16th card are refused with the Duels words; Done at 14 cards is refused;
+   Done at 15 returns to the HUB and the menu opens on game 1 with a 16-card deck. Back returns to the deck step; the band
+   deck is removed (3.6 check 18). Also try "Use a suggested deck".
+5. **A game**: Play game 1 starts a match against the named opponent at 20 Health each, the player first, the opponent with
+   The Coin; after it the HUB opens the menu on the offer (record 1-0 or 0-1).
+6. **A passive pick**: after game 1 three passive treasures with their text; take one; the next game's page lists it and it
+   acts in the game.
+7. **A bucket pick**: after game 4 three buckets by title with their three cards; take one; the deck grows by three
+   (View deck).
+8. **A loss**: lose (or concede) a game: the record counts it, Health grows by 5 for the next game.
+9. **End of run**: at the third loss (or the 12th win) the end page shows the record; Done returns to the mode choice, which
+   shows Runs 1 and the result.
+10. **Retire**: start a Casual run, play one game, Retire, confirm: the end page shows it, the Casual record counts it; a run
+    retired before its first game is not counted.
+11. **Reopen after restart**: quit mid-run (on an offer and on the next game) and restart: Duels opens on the same offer or
+    opponent; the record is kept; Dungeon Run and the retail adventures still read `retail-adventures.xml` normally.
+### 3.19 Meta-deck AI opponents (`claude/project-thread-ikm0vr-meta-ai`, on the Standard rewind branch, 2026-12-18; the owner's PC checks are open)
+
+Standard and Wild matches vs the AI (ladder and Casual; never Classic, Arena, runs, adventures, playtest knobs) now play
+researched meta decks of the selected card list. Data: `data/npc/meta-decks-v1.json`, 296 decks from 317 researched deck
+codes (2017-2026), each with its source URL and date, era, snapshot date, plan and the rewind points it is legal at;
+generated by `tools/meta-decks` (README there; report `tools/meta-decks/meta-decks-v1-report.txt`: 21 dropped decks with
+the reason, 82 archetype-only entries). Kept / dropped by snapshot year: 2017 7/0, 2018 21/0, 2019 24/0, 2020 44/0, 2021
+42/1, 2022 42/0, 2023 53/3, 2024 30/13 (mostly Tourists), 2025 24/3, 2026 9/1; 2016 has no codes. Design, selection and
+limits: [docs/design/standard-rewind.md](docs/design/standard-rewind.md#meta-deck-ai-opponents).
+
+- **Selection** (`NpcWorldRuntime.WithMetaDeck`, called by `LocalLadder` after the matchmaker): the matchmaker still picks
+  the NPC, skill, rating and seed; the deck is swapped for a meta deck legal in the card list. With a rewind point: the
+  decks legal at the point, of the era whose snapshot is closest on or before it; Off: today's Standard decks of the latest
+  era; Wild: every Wild-legal meta deck, in half the matches (seeded). The NPC's class when the pool has it. Seeded by the
+  encounter's match seed. No legal meta deck, a Core-step deck of NPC difficulty, or any failure: the matchmaker's deck, as
+  before (and at a point `RestrictDeck` as before). A rematch offers the same meta deck. Log: `META_DECK deck=... plan=...`.
+- **Plan**: the deck's plan is its `tags.archetype` (aggro, tempo, midrange, control, combo), so `AutoDeckPlan` derives the
+  existing archetype aggression curve, evaluator weights, mulligan keeps, holds and search style. What the AI cannot
+  express is listed in the design doc.
+- **Separate library**: admission `meta` (never admitted, never in a ladder or Casual pool, world generation or deck
+  inference); `decks-v1.json` and the Hard pin are unchanged (`--hard-pin-print` equal).
+- **Rewind fix found on the way**: a Fabled companion was never legal at a point, so Fabled decks (the AI's and the player's)
+  failed at 2025-11-04 and later; `RewindFormat.IsLegal` now follows the Fabled card (`FabledRules.FabledOf`); pools unchanged.
+
+Cloud checks: `tools/meta-decks` twice byte-identical; `NpcWorldTests --meta-decks-games` (load, legalAt vs RewindFormat,
+picks at 2017-12-07, 2020-01-21, 2024-01-18 and Off, seeds, Wild share, plan mapping, runtime swap, plan and deck
+resolution, rematch, one engine game per plan with the shipping pilot: no fallback, no refused task); `--deck-library`,
+`--matchmaker`, `--hard-pin-print`; `EngineProof --rewind-only`; `NativeMatchLogicTests --standard-rewind-only`. Not built
+here: the plugin (`LocalLadder.cs` and `NpcWorldBoot.cs` need the client libraries).
+
+Owner's PC checks:
+
+1. Build the plugin (docs/BUILDING.md). Plugin files touched: `plugin/Npc/World/MetaDeckLibrary.cs` (new),
+   `NpcWorldRuntime.cs`, `NpcDeckLibrary.cs`, `Matchmaker.cs`, `plugin/LocalLadder.cs`, `plugin/NpcWorldBoot.cs`,
+   `plugin/OfflineProbe.csproj` (embeds `meta-decks-v1.json`).
+2. The log shows `META_DECKS loaded=296` after the NPC world boots.
+3. Standard rewind Off, a ranked Standard match: `META_DECK deck=npc-meta-2026-07-07-... rewind=off`, the opponent plays
+   that list (Escape from Violet Hold era) and `NPC_DIFFICULTY ... deck=` names the same deck.
+4. Rewind 2020-01-21: `META_DECK ... rewind=2020-01-21` names a Descent of Dragons deck (snapshot 2020-01-06), and no
+   `standard rewind ...: N NPC deck cards replaced` line follows. Same at 2017-12-07 (a Frozen Throne deck: the Kobolds
+   articles are dated after that point), at 2024-01-18 (Showdown in the Badlands) and in Casual.
+5. Rewind 2016-04-26 (no meta deck): no `META_DECK` line; the library deck plays with the rewind fix-up as before.
+6. An aggro meta deck goes face early; a control deck trades and holds its AoE (watch two matches).
+7. Rematch after a meta-deck match offers the same NPC and deck. Wild: about half the matches log `format=wild`.
+8. Easy/Medium at the Core step still meet the Core decks (no `META_DECK` line there). Arena, Classic and runs: no line.
+
 ## 4. Build and test in the cloud
 
 **`verify/` is proven on Linux** (step 1, 2026-11-14/15: every `final.sh` stage on the unchanged wave-3 tree, hall 39 of

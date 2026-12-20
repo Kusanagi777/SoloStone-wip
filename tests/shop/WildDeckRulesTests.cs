@@ -82,6 +82,8 @@ internal static class WildDeckRulesTests
         }
         // The recipes ValidateDeck refused before the format argument existed (the shop sells recipes through RecipeLibrary's
         // own checks, not this direct call). Pinned on this commit from the unchanged default path.
+        // Upstream 0.7.0's Classic and Wild recipes (classic-*, wild-*) are refused on this Standard path by design.
+        refused.RemoveAll(id => id.StartsWith("classic-", StringComparison.Ordinal) || id.StartsWith("wild-", StringComparison.Ordinal));
         Check(string.Join(",", refused) == "herald-death-knight,tripwire-hunter,dragon-hunter,pure-paladin,medivh-imbue-priest,"
             + "aya-coin-rogue,sneaky-herald-rogue,rafaam-warlock,raza-demon-hunter,spell-demon-hunter,azshara-druid,companion-hunter,"
             + "deios-mother-hunter,azalina-thief-priest,two-bit-rogue,stealth-burn-rogue,ysera-fatigue-rogue,herald-shaman,"

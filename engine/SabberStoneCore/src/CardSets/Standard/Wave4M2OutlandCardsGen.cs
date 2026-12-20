@@ -560,7 +560,7 @@ namespace SabberStoneCore.CardSets.Standard
             // BT_309t MINION 8/7/7 (Demon): three friendly Demons that died this game (ComplexTask.SummonRandomMinionThatDied)
             cards.Add("BT_309t", new CardDef(new Power
             {
-                PowerTask = ComplexTask.SummonRandomMinionThatDied(SelfCondition.IsRace(Race.DEMON), 3)
+                PowerTask = ComplexTask.SummonRandomMinionThatDied(Race.DEMON, 3)
             }));
             // BT_486 MINION 9/7/7 (Demon): Taunt; at the end of your turn, summon a Demon from your deck
             cards.Add("BT_486", new CardDef(new Power
@@ -635,9 +635,10 @@ namespace SabberStoneCore.CardSets.Standard
                 Trigger = new Trigger(TriggerType.AFTER_CAST)
                 {
                     TriggerSource = TriggerSource.FRIENDLY,
-                    // On this minion: the cast spell's target is the trigger's owner (an untargeted spell has CardTarget 0).
+                    // On any minion: the cast spell's target is a minion (an untargeted spell has CardTarget 0).
                     SingleTask = ComplexTask.Create(
-                        new CustomTask((g, c, s, t, stack) => stack.Flag = t is Spell spell && spell.CardTarget == s.Id),
+                        new CustomTask((g, c, s, t, stack) => stack.Flag = t is Spell spell && spell.CardTarget != 0
+                            && g.IdEntityDic.TryGetValue(spell.CardTarget, out var aimed) && aimed is Minion),
                         new FlagTask(true, ComplexTask.Create(
                             new RandomCardTask(CardType.SPELL, CardClass.PRIEST),
                             new AddStackTo(EntityType.HAND))))

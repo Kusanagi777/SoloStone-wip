@@ -1,0 +1,136 @@
+id	name	status	fixed	note
+BE_000	Lightcaller	matches	-	Weapon damage heals both heroes (Character.TakeDamage lightcaller path); interpretation of "for both players" not spelled out by the wiki
+BE_036	M.O.T.H.E.R.	delta	-	retail_delta=1: reviewed by another session
+BE_204	Gargantuan Slitherer	matches	-	Taunt from tags; Battlecry offers the four C'Thun abilities (CthunRules.ExternalAbility)
+BE_017	N'Zoth, Dream's End	delta	-	retail_delta=1: reviewed by another session
+BE_042	Anvil of Reshaping	matches	-	+4 Attack this turn; cost paid in Armor (CostPaymentKind.Armor), unplayable without enough Armor
+BE_044	F3TCH3R	matches	-	Assemble: 4-Cost own-class/neutral body from the pinned assemble catalog
+BE_045	Mismatcher	matches	-	Taunt; Assemble body costs 3 or less, donors cost 5 or more
+BE_151	Vaultkeeper	matches	-	Battlecry and Deathrattle buff adjacent minions (death neighbours for the Deathrattle)
+BE_250	Discs of Norgannon	matches	-	Spells moved to the top (shuffled among themselves); BE_250e replaces each normal turn draw with a top/bottom choice
+BE_152	Sundancer	matches	-	End of turn: add Sun's Blessing (+2/+3, any minion)
+BE_153	Sun's Reckoning	matches	-	1 spell damage to enemy minions; shuffles Final Reckoning (Lifesteal, 3 to enemy minions)
+BE_325	Malicious Presence	matches	-	Destroys the minion and heals its owner's hero by its current Health
+BE_327	Tome Translator	matches	-	Hidden form chosen on hand entry, reveals after 2 own turns or on play; four forms scripted
+BE_055	Archaedas	delta	-	retail_delta=1: reviewed by another session
+BE_220	Entropic Rift	matches	-	Two random Shadow spells
+BE_071	Shadow Dance	matches	-	0-Cost; 1 spell damage to every undamaged enemy character, hero included (run: ParityBEProof)
+BE_262	Attentive Tender	matches	-	Assemble a 1-Cost minion
+BE_251	Cosmic Springs	matches	-	Location: draw; refresh 2 Mana Crystals if the card is not a minion
+BE_252	Constellar's Calling	matches	-	Random minion of the chosen friendly minion's Cost, summoned at the right end
+BE_550	Tank Regiment	matches	-	Battlecry summons two copies to the right; Deathrattle 3 damage to a random enemy
+BE_085	Ritual of Summoning	delta	-	retail_delta=1: reviewed by another session
+BE_255	Primordial Wyrm	matches	-	After you play a minion: +1 Health
+BE_256	Astral Mediator	matches	-	Battlecry and Deathrattle cast a random 3-Cost spell
+BE_257	Thaw From Ice	matches	-	Assemble a Mage minion; held copy loses 1 Cost at the end of each of your turns
+BE_086	Blasphemy	matches	-	2 spell damage to all enemies, twice if highest Cost card in hand when played (glow projected on a clone)
+BE_087	Darkest Depths	matches	-	Two 0/3 Taunt Depthguards, then Assemble
+BE_094	Floating Lessons	matches	-	Targeted minion and a random hand minion get +2x Cost/+2x Cost
+BE_093	Mindrot Subjugator	matches	-	Adjacent minions transform into copies of this
+BE_258	Astral Rain	matches	-	Five 2 spell-damage hits on random enemy minions, deaths between hits
+BE_850t	Curious Grimlynx	matches	-	Taunt; summons Twisted Grimlynx with Rush and swapped current stats to the right (run: ParityBEProof)
+BE_552	Flamespitter	delta	-	retail_delta=1: reviewed by another session
+BE_553	Tinker	delta	-	retail_delta=1: reviewed by another session
+BE_554	Bombardment	matches	-	Random living enemy minion destroyed and 3 to enemy hero; repeats if you control a Mech
+BE_555	Reload	matches	-	Discover a spell, reduce by 8; leftover reduction repeats the Discover
+BE_090	Kith'ix	matches	-	If a Ritual was completed: choose Famine, Subjugation or Conquest (2-turn rituals)
+BE_851	Steward of the Vale	matches	-	Assemble a Beast
+BE_183	Halls of Origination	matches	-	Lifesteal; 8 (+spell damage) split among enemies; then summons a random 8-Cost minion
+BE_852	Ammunae	matches	-	Player effect: after you play a Deathrattle minion, summon a copy
+BE_259	Isiset	matches	-	Two 10/10 Colossi frozen until 15 Mana spent on spells
+BE_270	Icebelt Magi	matches	-	Draw two; a 3/6 Water Elemental per non-minion drawn (burned cards excluded)
+BE_854	Aetherial Kindling	matches	-	3 spell damage to the target, then a random 3-Cost minion
+BE_855	Primordial Bear	matches	-	Hero gains this minion's Attack this turn
+BE_557	Setesh	delta	-	retail_delta=1: reviewed by another session
+BE_856	Freya, Emerald Architect	matches	-	Doubles Attack and Health of Beasts in hand and deck
+BE_558	Stone Gauntlet	matches	-	After hero attack: up to 5 Health converted to Armor, never below 1 Health (owner-approved assumption in existing proof)
+BE_559	Show of Force	matches	-	3 damage or destroy if Armor gained this turn; scripted with spell damage although the text has no $ (unsure)
+BE_701	OC91 Chariot	matches	-	After you play a minion: draw
+BE_702	Shadowcrafter	matches	-	Combo: Assemble a minion from another class
+BE_703	Drest'agath	matches	-	Deathrattle draws an Old God, else gives a random one of the four
+BE_560	Brassknuckle Brawler	matches	-	Charge; +4/+4 with 10 or more Armor
+BE_561	Forge of Origination	matches	-	Location: 3/3 Taunt Golem; spends 3 Armor for +3/+3 when available
+BE_790	Zer'Ontu	matches	-	Taunt; recruits a 0-, 1- and 2-Attack minion from deck and gains their stats
+BE_193	Bloatray	matches	-	Poisonous from tags
+BE_196	Befuddled Summoner	matches	-	End of turn: copy of a random enemy minion attacks the original
+BE_720	Broodchamber Tunneler	matches	-	Gets a 1-Cost Larva of another class whose Combo triggers that class's basic Hero Power
+BE_723	Wandering Seeker	matches	-	After you play a Combo card: 3 damage to a random enemy
+BE_564	Terror of the Wastes	matches	-	If a friendly minion died this turn: attacks a random living enemy
+BE_721	Aqir Goliath	delta	-	retail_delta=1: reviewed by another session
+BE_565	Broodqueen Sha'kar	matches	-	With 5 friendly deaths this turn: player aura gives Rush minions Charge for the rest of the game
+BE_722	Aqir Swarmer	delta	-	retail_delta=1: reviewed by another session
+BE_724	Incubate	matches	-	Three Larvae of other classes
+BE_725	The Unknowable One	matches	-	Combo minions in hand set to 6/6
+BE_600	Animator of Iron	matches	-	After you gain Armor: draw
+BE_726	Ritual of C'Thun	matches	-	2-turn ritual, then choose a C'Thun ability (spell damage/Shadow bonuses applied)
+BE_729	Mawman Cultist	matches	-	Both hands' spells cost 1 more (run: ParityBEProof)
+BE_728	Zakajz the Corruptor	matches	-	Minions in hand and deck -1, spells +1
+BE_284	The Cold Dark Void	matches	-	4 to the minion, 2 to its neighbours (snapshotted first), spell damage
+BE_285	Grafted Knight	delta	-	retail_delta=1: reviewed by another session
+BE_142	March to War	matches	-	Numbers follow remaining Mana; summons an N/N Divine Shield Soldier
+BE_143	Amitut, Keeper of Amitus	delta	-	retail_delta=1: reviewed by another session
+BE_287	G'huun	matches	-	Steals 6 + played Blood runes Health from the lowest-Health enemies
+BE_566	Wormriddled Wriggler	matches	-	Chosen hand card shuffled into deck with -1 Cost
+BE_283	Bloodfiend	matches	-	Spends up to 4 Corpses, 1 damage to all other minions per Corpse
+BE_221	Elder Word: Foresight	matches	-	Draw, -2 Cost; payload repeats on the next Shadow spell
+BE_227	Blade of The Black Empire	delta	-	retail_delta=1: reviewed by another session
+BE_222	Elder Word: Manifest	delta	-	retail_delta=1: reviewed by another session
+BE_223	Elder Word: Flay	matches	-	3 spell damage to a random enemy; payload repeats on the next Shadow spell
+BE_150	Coilbearer	matches	-	Discovered spell placed on top of the deck with -2 Cost
+BE_265	Encircle	matches	-	Five 3/1 Rush Shredclaws, then a random 1-Cost minion for the opponent
+BE_228	Servant of Zuramat	matches	-	Battlecry Silence (target if available)
+BE_298	Scion of Insight	matches	-	Discover one Blood, Frost and Unholy card; keyword by the chosen card's rune
+BE_571	Fleshshape	matches	-	Assemble a Deathrattle minion, then +2/+2 to every minion in hand
+BE_572	Tol'vir Vanguard	matches	-	Taunt; Battlecry and Deathrattle 3 Armor
+BE_169	Mantid Precursor	matches	-	With a weapon: +1/+1 and Rush
+BE_230	Ravitz	matches	-	Left-most Rush, right-most Immune while attacking (Interactable edges)
+BE_146	Oathbinder's Aura	matches	-	Aura spell, 3 turns: after a Holy spell, Soldier with stats equal to its Cost and Divine Shield
+BE_873	Sigil of Hatching	matches	-	Start of next turn: three 3/1 Rush Shredclaws
+BE_877	Hungering Cavern	matches	-	Lifesteal; 2 spell damage; costs 0 if a friendly minion died this turn
+BE_541	Agent of N'Zoth	matches	-	Deathrattle copies a random other Deathrattle minion in hand, never another Agent (run: ParityBEProof)
+BE_730	Clockwork Boars	matches	-	Two 1/1 Charge Boars that are Mech and Beast (run: ParityBEProof)
+BE_731	Primal Rockfang	matches	-	Gains the Deathrattles of adjacent minions
+BE_732	Kronn the Impaler	matches	-	Each friendly minion, Kronn included, hits a random enemy for its Attack (run: ParityBEProof)
+BE_733	Titanic Thrasher	matches	-	Rush, Windfury; -1 Cost per enemy minion (Untouchable excluded)
+BE_264	Blind Harrower	matches	-	Outcast and Deathrattle: random Outcast card
+BE_734	Assimilating Ooze	matches	-	Copy summoned at the end of the turn it was played
+BE_349	Eyemaul	delta	-	retail_delta=1: reviewed by another session
+BE_740	Chisel	matches	-	Assemble a Taunt minion, +2/+3
+BE_302	Flame Shock	matches	-	2 spell damage to two different enemies; Overload 1 from tags
+BE_303	Scorchfist Scholar	matches	-	Tracks schools cast while held; 4 damage to all enemies with two schools
+BE_870	Elemental of Madness	matches	-	Discover a spell of Cost equal to its Attack; costs 0 this turn
+BE_337	Therazane the Earthmother	matches	-	Next spell of each school casts twice
+BE_171	Primus of Power	matches	-	Taunt; summons a copy with two schools cast while held
+BE_842	Unnatural Cold	matches	-	Freeze an enemy, 3 Armor, draw
+BE_114	Shadow Sculpt	matches	-	Assemble a minion; -2 Cost
+BE_154	Humble Judgment	matches	-	Draw 3; drawn minions set to 2/2
+BE_780	Uldir Quarantine	matches	-	Locked until Blood, Frost and Unholy cards played; summons a random 5-Cost minion
+BE_781	Fetid Devourer	delta	-	retail_delta=1: reviewed by another session
+BE_749	Xel'noth Behemoth	matches	-	Deathrattle: two random 1-Cost minions in its place, then +3 Attack to your minions
+BE_801	Efflorescence	matches	-	Draws a different spell; Nature spells cast twice
+BE_802	Deathblossom	matches	-	Two 2/1 Plants (Cost 2) whose Deathrattle summons a 5/5 Taunt
+BE_201	Foreboding Freeze	matches	-	Freezes the target, summons a random 5-Cost minion and freezes it
+BE_208	Titan Sized	matches	-	Draw a minion, then +2/+2 to Beasts in hand
+BE_207	Unstable Prototype	delta	-	retail_delta=1: reviewed by another session
+BE_209	Neptulon, Lord of Tides	matches	-	Player effect: Elementals you summon are set to 5/5
+BE_771	Tentacle Lash	matches	-	After hero attack: C'Thun -1 Cost and choose a C'Thun ability
+BE_229	Sandcrafter	matches	-	Assemble a minion with an end-of-your-turn effect
+BE_778	Watch Over	matches	-	Two different C'Thun abilities chosen in turn
+BE_999	Power Tiger	matches	-	Start of every turn: attacks a random enemy
+BE_996	Frontline Ironborn	matches	-	After an enemy minion dies on your turn: +2/+2 and a random Bonus Effect
+BE_998	Seeker of Prey	missing	no	Elusive; destroys a random living enemy minion, but the engine resolves damage triggers after each hit, not after the spell's death phase: if Seeker is hit before an enemy the same spell kills, the pick can fall on that enemy (engine-wide damage-trigger timing, shared rule, not changed)
+BE_994	Stone Trogg	matches	-	6 damage to a minion; if it survives +6 Health and Taunt
+BE_993	Shadewing	matches	-	Deathrattle: random Shadow spell in hand -2 Cost
+BE_784	Y'Shaarj, Titan Bane	delta	-	retail_delta=1: reviewed by another session
+BE_588	Mimiron	matches	-	With a Mech: Discover from six tech cards, matching ones offered first
+BE_997	Proto-Pandaren	matches	-	After a card enters your hand (not from this): both players get the same random spell
+BE_900	Mechacycle	matches	-	Taunt; Deathrattle summons random Mechs worth up to 4 Mana
+BE_013	C'Thun, Eye of the Empire	delta	-	retail_delta=1: reviewed by another session
+BE_005	Ritual of Excess	matches	-	2-turn ritual: draw 2, each -2 Cost
+BE_014	Spawn of C'Thun	matches	-	If C'Thun was in the starting deck: choose a C'Thun ability
+BE_012	Dark Deacon	delta	-	retail_delta=1: reviewed by another session
+BE_004	Rajh	missing	no	Assemble into a Passive Hero Power works, but only for a 7-minion audited catalog (Rajh.Catalog); retail offers minions from any class (needs per-payload hero-ownership audit, large)
+BE_008	Mogu Warmaster	delta	-	retail_delta=1: reviewed by another session
+BE_009	Mastermind Yogg-Saron	delta	-	retail_delta=1: reviewed by another session
+BE_861	Crystalline Golem	matches	-	Taunt, Reborn; Deathrattle restores 3 to your hero
+BE_859	Foraging Slyvern	matches	-	Taunt; Deathrattle draws cards equal to its Attack

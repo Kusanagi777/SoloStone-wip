@@ -1,0 +1,184 @@
+id	name	status	fixed	note
+TLC_401	Bonechill Stegodon	matches	no	matches retail text; proven by ParityTLCProof + BonechillStegodonProof
+TLC_513	Lie in Wait	matches	no	matches retail text; proven by ParityTLCProof + B15DrawReplacementQuestProof
+TLC_810	High Cultist Herenn	matches	no	matches retail text; proven by ParityTLCProof + HighCultistHerennProof
+TLC_811	Archaios	matches	no	matches retail text; proven by ParityTLCProof + ArchaiosProof
+TLC_814	Twilight Mender	matches	no	matches retail text; proven by ParityTLCProof + TwilightMenderProof
+TLC_815	Gravedawn Voidbulb	matches	no	matches retail text; proven by ParityTLCProof + KindredRulesProof + KindredSpellsProof
+TLC_816	Gravedawn Sunbloom	matches	no	matches retail text; proven by ParityTLCProof + KindredRulesProof + KindredSpellsProof
+TLC_426	Dive the Golakka Depths	matches	no	matches retail text; proven by ParityTLCProof + DiveTheGolakkaDepthsProof + QuestingAssistantProof
+TLC_427	Rockskipper	matches	no	matches retail text; proven by ParityTLCProof + RockskipperProof
+TLC_428	Hot Spring Glider	matches	no	matches retail text; proven by ParityTLCProof + HotSpringGliderProof
+TLC_429	Steamfin Thief	matches	no	matches retail text; proven by ParityTLCProof + SteamfinThiefProof
+TLC_430	Creature of the Sacred Cave	matches	no	matches retail text; proven by ParityTLCProof + CreatureOfTheSacredCaveProof
+TLC_432	Dread Raptor	matches	no	matches retail text; proven by ParityTLCProof + DreadRaptorProof
+TLC_433	Reanimate the Terror	matches	no	matches retail text; proven by ParityTLCProof + B16AutoplayTerrorProof + ReanimateTheTerrorSpendProof
+TLC_434	Paleomancy	matches	no	matches retail text; proven by ParityTLCProof + B16DiscoverExtCardsProof + PaleomancyProof
+TLC_435	Crypt Map	matches	no	matches retail text; proven by ParityTLCProof + CryptMapProof
+TLC_436	Reanimated Pterrordax	matches	no	matches retail text; proven by ParityTLCProof + B15THELOSTCITYProof
+TLC_220	Windswept Pageturner	delta	-	retail 37.2.2 changed this card; handled by the delta session
+TLC_221	Sizzling Swarm	matches	no	matches retail text; proven by ParityTLCProof + SizzlingSwarmProof; Cinders also from overkill damage, none through Divine Shield
+TLC_223	Volcanic Thrasher	matches	no	matches retail text; proven by ParityTLCProof + B14K5LostCityProof
+TLC_224	Mechanized Magma	matches	no	matches retail text; proven by ParityTLCProof + MechanizedMagmaProof
+TLC_226	Conjured Bookkeeper	matches	no	matches retail text; proven by ParityTLCProof + ConjuredBookkeeperProof
+TLC_227	Lava Flow	matches	no	matches retail text; proven by ParityTLCProof + LavaFlowProof
+TLC_229	Spirit of the Mountain	matches	no	matches retail text; proven by ParityTLCProof + B15QuestClosureCardsProof
+TLC_817	Reach Equilibrium	delta	-	retail 37.2.2 changed this card; handled by the delta session
+TLC_818	Resuscitate	matches	no	matches retail text; proven by ParityTLCProof + ResuscitateProof
+TLC_438	Violet Treasuregill	matches	no	matches retail text; proven by ParityTLCProof + VioletTreasuregillProof
+TLC_819	Gladesong Siren	matches	no	matches retail text; proven by ParityTLCProof + GladesongSirenProof
+TLC_820	Glade Ecologist	matches	no	matches retail text; proven by ParityTLCProof + GladeEcologistProof
+TLC_821	Wilted Shadow	matches	no	matches retail text; proven by ParityTLCProof + WiltedShadowProof; attacks before the heal resolves, as the wiki notes
+TLC_822	Dinositter	matches	no	matches retail text; proven by ParityTLCProof + DinositterProof
+TLC_823	Cower in Fear	matches	no	matches retail text; proven by ParityTLCProof + CowerInFearProof
+TLC_824	Odd Map	matches	no	matches retail text; proven by B15PoolFiltersCardsProof
+TLC_825	Ravasaur Matriarch	matches	no	matches retail text; proven by ParityTLCProof + RavasaurMatriarchProof
+TLC_826	Story of Carnassa	matches	no	matches retail text; proven by ParityTLCProof + StoryOfCarnassaProof
+TLC_827	Grazing Stegodon	matches	no	matches retail text; proven by ParityTLCProof + GrazingStegodonProof; a 0/5 minion (blank Attack in the input)
+TLC_828	Supreme Dinomancy	matches	no	matches retail text; proven by ParityTLCProof + SupremeDinomancyProof
+TLC_439	Wave of Tar	matches	no	matches retail text; proven by ParityTLCProof + WaveOfTarProof
+TLC_222	Flight of the Firehawk	matches	no	matches retail text; proven by ParityTLCProof + FlightOfTheFirehawkProof
+TLC_829	Ravenous Devilsaur	matches	no	matches retail text; proven by ParityTLCProof + RavenousDevilsaurProof
+TLC_225	Cinderfin	matches	no	matches retail text; proven by ParityTLCProof + B15QuestClosureCardsProof + CinderfinProof
+TLC_228	Bralma Searstone	matches	no	matches retail text; proven by ParityTLCProof + B14F4TheLostCityProof
+TLC_440	Cryosleep	matches	no	matches retail text; proven by ParityTLCProof + B18TPrimalfinProof + KindredRulesProof
+TLC_230	TREEEES!!!	matches	no	matches retail text; proven by ParityTLCProof + TREEEESProof
+TLC_231	Story of Barnabus	matches	no	matches retail text; proven by ParityTLCProof + StoryOfBarnabusProof
+TLC_232	Ravenous Flock	matches	no	matches retail text; proven by ParityTLCProof + RavenousFlockProof
+TLC_233	Hatchery Helper	matches	no	matches retail text; proven by ParityTLCProof + HatcheryHelperProof
+TLC_234	Eternal Bloodpetal	matches	no	matches retail text; proven by ParityTLCProof + EternalBloodpetalProof
+TLC_235	Life Cycle	matches	no	matches retail text; proven by ParityTLCProof + LifeCycleProof
+TLC_236	Hybridization	matches	no	matches retail text; proven by ParityTLCProof + KindredRulesProof + KindredSpellsProof
+TLC_237	Skyscreamer Eggs	matches	no	matches retail text; proven by ParityTLCProof + HatcheryHelperProof + LifeCycleProof
+TLC_239	Restore the Wild	matches	no	matches retail text; proven by ParityTLCProof + RestoreTheWildProof
+TLC_441	Ready the Fleet	matches	no	matches retail text; proven by ParityTLCProof + ReadyTheFleetProof
+TLC_442	Submerged Map	matches	no	matches retail text; proven by SubmergedMapProof
+TLC_443	Reluctant Wrangler	matches	no	matches retail text; proven by ParityTLCProof + ReluctantWranglerProof
+TLC_830	The Food Chain	matches	no	matches retail text; proven by ParityTLCProof + B16C16FoodChainProof
+TLC_831	Pterrordax Egg	matches	no	matches retail text; proven by ParityTLCProof + PterrordaxEggProof
+TLC_444	Story of Galvadon	matches	no	matches retail text; proven by ParityTLCProof + StoryOfGalvadonProof
+TLC_900	Hive Map	matches	no	matches retail text; proven by HiveMapProof
+TLC_901	Fumigate	matches	no	matches retail text; proven by ParityTLCProof + FumigateProof + HiveMapProof
+TLC_902	Infestation	matches	no	matches retail text; proven by ParityTLCProof + InfestationProof
+TLC_903	Silithid Queen	matches	no	matches retail text; proven by ParityTLCProof + SilithidQueenProof
+TLC_514	Merchant of Legend	matches	no	matches retail text; proven by ParityTLCProof + MerchantOfLegendProof
+TLC_515	Cultist Map	matches	no	matches retail text; proven by ParityTLCProof + B16DiscoverExtCardsProof
+TLC_516	Neferset Weaponsmith	matches	no	matches retail text; proven by ParityTLCProof + NefersetWeaponsmithProof
+TLC_517	Knockback	matches	no	matches retail text; proven by ParityTLCProof + KnockbackProof + MerchantOfLegendProof
+TLC_518	Interrogation	matches	no	matches retail text; proven by ParityTLCProof + InterrogationProof
+TLC_520	Underbrush Tracker	matches	no	matches retail text; proven by ParityTLCProof + MerchantOfLegendProof + UnderbrushTrackerProof
+TLC_521	Eyes in the Sky	matches	no	matches retail text; proven by ParityTLCProof + B14K6Proof + B16DiscoverExtCardsProof
+TLC_600	Windpeak Wyrm	matches	no	matches retail text; proven by ParityTLCProof + WindpeakWyrmProof
+TLC_601	Shellnado	matches	no	matches retail text; proven by ParityTLCProof + ShellnadoProof
+TLC_602	Enter the Lost City	matches	no	matches retail text; proven by ParityTLCProof + B15QuestClosureCardsProof
+TLC_603	Platysaur	matches	no	matches retail text; proven by ParityTLCProof + PlatysaurProof
+TLC_605	Tar Tyrant	matches	no	matches retail text; proven by ParityTLCProof + TarTyrantProof
+TLC_100	Elise the Navigator	matches	no	matches retail text; proven by B18Autoplay2CardsProof
+TLC_606	Latorvian Armorer	matches	no	matches retail text; proven by ParityTLCProof + LatorvianArmorerProof
+TLC_833	Insect Claw	matches	no	matches retail text; proven by ParityTLCProof + InsectClawProof
+TLC_446	Escape the Underfel	matches	no	matches retail text; proven by Unpinned_EscapeTheUnderfelProof
+TLC_447	Caustic Fumes	matches	no	matches retail text; proven by ParityTLCProof + KindredRulesProof + KindredSpellsProof
+TLC_620	Fortify	matches	no	matches retail text; proven by ParityTLCProof + FortifyProof
+TLC_449	Bloodpetal Biome	matches	no	matches retail text; proven by ParityTLCProof + BloodpetalBiomeProof
+TLC_102	Torga	matches	no	matches retail text; proven by ParityTLCProof + TorgaProof
+TLC_630	Gorishi Wasp	matches	no	matches retail text; proven by ParityTLCProof + GorishiWaspProof
+TLC_631	Unleash the Colossus	matches	no	matches retail text; proven by GorishiColossusProof + UnleashTheColossusProof
+TLC_632	Story of Sulfuras	matches	no	matches retail text; proven by ParityTLCProof + B15THELOSTCITYProof
+TLC_106	Endbringer Umbra	matches	no	matches retail text; proven by ParityTLCProof
+TLC_107	Stormbrewer	matches	no	matches retail text; proven by ParityTLCProof + B14F4TheLostCityProof
+TLC_109	Relic Miner	matches	no	matches retail text; proven by ParityTLCProof + RelicMinerProof
+TLC_450	Spelunker	matches	no	matches retail text; proven by ParityTLCProof + SpelunkerProof
+TLC_451	Cursed Catacombs	matches	no	matches retail text; proven by ParityTLCProof + B14K6Proof
+TLC_621	Willful Watcher	matches	no	matches retail text; proven by ParityTLCProof + WillfulWatcherProof
+TLC_622	City Defenses	matches	no	matches retail text; proven by ParityTLCProof + CityDefensesProof
+TLC_623	Stonecarver	matches	no	matches retail text; proven by ParityTLCProof + StonecarverProof
+TLC_624	Nablya, the Watcher	matches	no	matches retail text; proven by ParityTLCProof + B14K4Proof
+TLC_240	Tyrannogill	matches	no	matches retail text; proven by ParityTLCProof + TyrannogillProof
+TLC_633	Bugsquasher	matches	no	matches retail text; proven by ParityTLCProof + B17TargetingConditionsProof
+TLC_241	Ido of the Threshfleet	matches	no	matches retail text; proven by ParityTLCProof + B17B13LostCityProof
+TLC_452	Titanographer Osk	matches	no	matches retail text; proven by B18TMiscOskProof
+TLC_987	Questing Assistant	matches	no	matches retail text; proven by ParityTLCProof + QuestingAssistantProof
+TLC_454	Scalehide Kodo	matches	no	matches retail text; proven by ParityTLCProof + ScalehideKodoProof
+TLC_460	The Forbidden Sequence	matches	no	matches retail text; proven by ParityTLCProof + B18Autoplay2CardsProof
+TLC_461	Scrappy Scavenger	matches	no	matches retail text; proven by ParityTLCProof + ScrappyScavengerProof
+TLC_462	Unearthed Artifacts	matches	no	matches retail text; proven by ParityTLCProof + UnearthedArtifactsProof
+TLC_463	Razidir	matches	no	matches retail text; proven by ParityTLCProof + RazidirProof
+TLC_242	Ancient Stegodon	matches	no	matches retail text; proven by AncientStegodonProof
+TLC_243	Whirling Stormdrake	matches	no	matches retail text; proven by ParityTLCProof + TortollanStorytellerProof + WhirlingStormdrakeProof
+TLC_249	Sizzling Cinder	matches	no	matches retail text; proven by ParityTLCProof + B14F4TheLostCityProof + CinderfinProof
+TLC_244	Curious Explorer	matches	no	matches retail text; proven by ParityTLCProof + CuriousExplorerProof
+TLC_245	Ancient Raptor	matches	no	matches retail text; proven by AncientRaptorProof + B16C16FoodChainProof
+TLC_464	Mountain Map	matches	no	matches retail text; proven by B16DiscoverExtCardsProof
+TLC_246	Ancient Pterrordax	matches	no	matches retail text; proven by AncientPterrordaxProof
+TLC_247	Primal Sabretooth	matches	no	matches retail text; proven by ParityTLCProof + PrimalSabretoothProof
+TLC_248	Ultragigasaur	matches	no	matches retail text; proven by UltragigasaurProof
+TLC_465	Stranglevine	matches	no	matches retail text; proven by ParityTLCProof + StranglevineProof
+TLC_466	Story of Lakkari	matches	no	matches retail text; proven by ParityTLCProof + B16ObjectivesProof
+TLC_250	Crater Gator	matches	no	matches retail text; proven by ParityTLCProof + B17B13LostCityProof
+TLC_251	Primalfin Challenger	matches	no	matches retail text; proven by ParityTLCProof + B18TPrimalfinProof
+TLC_252	Dissolving Ooze	matches	no	matches retail text; proven by ParityTLCProof + Batch14K2NeutralBProof; one Bones card giving the destroyed minion's Attack and Health
+TLC_253	Petrified Ogre	matches	no	matches retail text; proven by ParityTLCProof + PetrifiedOgreProof
+TLC_254	Tortollan Storyteller	matches	no	matches retail text; proven by ParityTLCProof + TortollanStorytellerProof; reads "each friendly minion of a different type" as one minion per type (Menagerie rule), retail wording is ambiguous
+TLC_255	Crystal Tender	matches	no	matches retail text; proven by ParityTLCProof + CrystalTenderProof
+TLC_256	Marshland Thresher	matches	no	matches retail text; proven by ParityTLCProof + CryptMapProof + MarshlandThresherProof
+TLC_364	Story of the Waygate	matches	no	matches retail text; proven by ParityTLCProof + StoryOfTheWaygateProof
+TLC_365	Storage Scuffle	matches	no	matches retail text; proven by ParityTLCProof + StorageScuffleProof
+TLC_366	Pterrorwing Ravager	matches	no	matches retail text; proven by ParityTLCProof + PterrorwingRavagerProof
+TLC_467	Whispering Stone	matches	no	matches retail text; proven by ParityTLCProof + WhisperingStoneProof
+TLC_468	Blob of Tar	matches	no	matches retail text; proven by ParityTLCProof + BlobOfTarProof
+TLC_469	Tunnel Terror	matches	no	matches retail text; proven by ParityTLCProof + TunnelTerrorProof
+DINO_400	Barricade Basher	matches	no	matches retail text; proven by ParityTLCProof + BarricadeBasherProof
+DINO_401	The Great Dracorex	matches	no	matches retail text; proven by ParityTLCProof + B15CombatContextCardsProof
+DINO_402	Bat Mask	delta	-	retail 37.2.2 changed this card; handled by the delta session
+DINO_403	Devilsaur Mask	matches	no	matches retail text; proven by ParityTLCProof + DevilsaurMaskProof
+DINO_404	Firegill	matches	no	matches retail text; proven by ParityTLCProof + FiregillProof
+DINO_405	Hatching Ceremony	matches	no	matches retail text; proven by ParityTLCProof + B16ObjectivesProof
+DINO_406	Fire Breath	matches	no	matches retail text; proven by ParityTLCProof + FireBreathProof + MechanizedMagmaProof
+DINO_407	Mirrex, the Crystalline	matches	no	matches retail text; proven by ParityTLCProof
+DINO_408	Crystal Tusk	matches	no	matches retail text; proven by ParityTLCProof + CrystalTuskProof
+DINO_409	Techysaurus	matches	no	matches retail text; proven by ParityTLCProof + TechysaurusProof
+DINO_410	The Egg of Khelos	delta	-	retail 37.2.2 changed this card; handled by the delta session
+DINO_130	Longneck Egg	matches	no	matches retail text; proven by ParityTLCProof + LongneckEggProof
+DINO_131	Possessed Animancer	matches	no	matches retail text; proven by ParityTLCProof + PossessedAnimancerProof
+DINO_411	Holy Eggbearer	matches	no	matches retail text; proven by ParityTLCProof + HolyEggbearerProof
+DINO_132	Asphyxiodon	matches	no	matches retail text; proven by ParityTLCProof + AsphyxiodonProof
+DINO_412	Tortotem	matches	no	matches retail text; proven by ParityTLCProof + TortotemProof
+DINO_413	Chillspine Stegodon	matches	no	matches retail text; proven by ParityTLCProof + ChillspineStegodonProof + FireBreathProof
+DINO_136	Horn of Feasting	matches	no	matches retail text; proven by ParityTLCProof + B14F4TheLostCityProof
+DINO_137	Skittish Saucier	matches	no	matches retail text; proven by ParityTLCProof + B14F1HistoryExtProof
+DINO_138	Diabolus Rex	matches	no	matches retail text; proven by ParityTLCProof + DiabolusRexProof
+DINO_414	Tribute Dance	matches	no	matches retail text; proven by ParityTLCProof + B17TransformAttackCardsProof
+DINO_415	Story of Umbra	matches	no	matches retail text; proven by ParityTLCProof + DiscoverSummonBoundaryProof + StoryOfUmbraProof
+DINO_416	Hollow Direhorn	matches	no	matches retail text; proven by ParityTLCProof + HollowDirehornProof
+DINO_417	Soulrest Ceremony	matches	no	matches retail text; proven by ParityTLCProof + SoulrestCeremonyProof
+DINO_419	Herbivore Assistant	matches	no	matches retail text; proven by ParityTLCProof + HerbivoreAssistantProof
+TLC_257	Loh, the Living Legend	matches	no	matches retail text; proven by ParityTLCProof + LohTheLivingLegendProof
+TLC_519	Ambush Predators	matches	no	matches retail text; proven by ParityTLCProof + KindredRulesProof + KindredSpellsProof
+TLC_334	Relic of Kings	matches	no	matches retail text; proven by ParityTLCProof + RelicOfKingsProof
+DINO_421	Seismopod	matches	no	matches retail text; proven by ParityTLCProof + SeismopodProof
+DINO_422	Ankylodon	matches	no	matches retail text; proven by ParityTLCProof + AnkylodonProof
+DINO_424	Hero's Welcome	matches	no	matches retail text; proven by ParityTLCProof + DiscoverSummonBoundaryProof + HerosWelcomeProof
+DINO_426	Ritual of Life	matches	no	matches retail text; proven by ParityTLCProof + DiscoverSummonBoundaryProof + RitualOfLifeProof
+DINO_427	Costume Merchant	matches	no	matches retail text; proven by ParityTLCProof + B15PoolFiltersCardsProof
+DINO_428	Behemoth Mask	matches	no	matches retail text; proven by ParityTLCProof + BehemothMaskProof
+DINO_429	Sheep Mask	matches	no	matches retail text; proven by ParityTLCProof + SheepMaskProof
+DINO_430	Beast Speaker Taka	matches	no	matches retail text; proven by ParityTLCProof + B14H3TakaProof + B16DiscoverExtCardsProof
+DINO_431	Atlasaurus	matches	no	matches retail text; proven by ParityTLCProof + AtlasaurusProof
+DINO_432	Panther Mask	matches	no	matches retail text; proven by ParityTLCProof + PantherMaskProof
+DINO_433	Guard Duty	matches	no	matches retail text; proven by ParityTLCProof + GuardDutyProof
+DINO_434	Raptor-Nest Nurse	matches	no	matches retail text; proven by ParityTLCProof + RaptorNestNurseProof
+TLC_522	Opu the Unseen	matches	no	matches retail text; proven by ParityTLCProof + B17EitherSidePlayProof
+TLC_477	Threshrider's Blessing	matches	no	matches retail text; proven by ParityTLCProof + ThreshridersBlessingProof
+TLC_478	Axe of the Forefathers	matches	no	matches retail text; proven by ParityTLCProof + AxeOfTheForefathersProof
+DINO_435	Crater Experiment	matches	no	matches retail text; proven by ParityTLCProof + CraterExperimentProof + KindredRulesProof
+TLC_840	Gorishi Tunneler	matches	no	matches retail text; proven by ParityTLCProof + GorishiTunnelerProof
+TLC_841	Entomologist Toru	matches	no	matches retail text; proven by ParityTLCProof + EntomologistToruProof
+TLC_101	Undercover Cultist	matches	no	matches retail text; proven by ParityTLCProof + Batch14K2NeutralBProof + UndercoverCultistCorrectionProof
+TLC_479	Deathrot Maw	matches	no	matches retail text; proven by ParityTLCProof + DeathrotMawProof
+TLC_480	Krog, Crater King	matches	no	matches retail text; proven by ParityTLCProof + KrogCraterKingProof
+TLC_482	Slagclaw	matches	no	matches retail text; proven by ParityTLCProof
+TLC_483	Vault Breaker	matches	no	matches retail text; proven by ParityTLCProof + B16DiscoverExtCardsProof
+TLC_835	Story of Amara	matches	no	matches retail text; proven by ParityTLCProof + RelicOfKingsProof + StoryOfAmaraProof
+TLC_110	City Chief Esho	matches	no	matches retail text; proven by ParityTLCProof + CityChiefEshoProof
+TLC_836	Niri of the Crater	matches	no	matches retail text; proven by ParityTLCProof + Unpinned_NirioftheCraterProof
+TLC_888	Cloud Serpent	matches	no	matches retail text; proven by ParityTLCProof + CityChiefEshoProof + CloudSerpentProof

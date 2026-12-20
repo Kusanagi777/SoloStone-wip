@@ -29,7 +29,7 @@ internal sealed partial class DungeonRun
     {
         "DALA_901", "DALA_902", "DALA_903", "DALA_904", "DALA_905", "DALA_906", "DALA_907", "DALA_908", "DALA_909", "DALA_910",
         "DALA_911", "DALA_912", "DALA_913", "DALA_914", "ULDA_601", "ULDA_602", "ULDA_603", "ULDA_604", "ULDA_605", "ULDA_606",
-        "ULDA_608", "ULDA_911", "ULDA_912", "ULDA_038",
+        "ULDA_608", "ULDA_911", "ULDA_912", "ULDA_038", "ULDA_019",
     };
     internal static bool MatchTavernCard(string id) => id != null && MatchTavernCards.Contains(id);
 
@@ -82,6 +82,8 @@ internal sealed partial class DungeonRun
                 PlayerBoardSize = Data.Tavern.FriendlyBoard,
                 PowerOptions = RetrainPowers(state),
                 DiscoverPools = pools,
+                // ULDA_019 Pack Mule's "starter cards": the run deck slots dealt from a starter record (EncounterRules.TavernPackMule).
+                StarterSlots = Enumerable.Range(0, state.Cards.Count).Where(i => state.Cards[i].Origin == DungeonRunDeck.OriginStarter).ToList(),
             },
         };
     }

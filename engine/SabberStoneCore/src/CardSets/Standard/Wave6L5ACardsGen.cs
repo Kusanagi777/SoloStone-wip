@@ -225,7 +225,7 @@ namespace SabberStoneCore.CardSets.Standard
                         Enchant(game, "REV_246e2", source, p);
                 })
             }));
-            cards.Add("REV_246e2", CostsLess(3));
+            cards.Add("REV_246e2", CostsLess(2)); // 37.0.2: (3) -> (2), also for CORE_REV_246 (its reprint)
             // REV_377 MINION 3 3/4 (Neutral, Rare): after a card is added to your hand from another class, copy it
             cards.Add("REV_377", new CardDef(new Power
             {

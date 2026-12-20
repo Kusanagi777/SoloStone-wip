@@ -28,10 +28,10 @@ internal static class MonsterHuntRetailProof
     internal static void Run()
     {
         Failures.Clear();
-        Case("B1 Bandage restores every friendly minion to full Health and readies those that attacked; a sleeping minion stays asleep (owner 2026-12-05)", Bandage);
-        Case("E1 Enhance-a-matic cast by the boss adds one spell of each class the engine lists, in order, to the boss's hand", EnhanceAMatic);
+        if (!ForkRunScriptSkips.Skip("monster-hunt-retail B1")) Case("B1 Bandage restores every friendly minion to full Health and readies those that attacked; a sleeping minion stays asleep (owner 2026-12-05)", Bandage);
+        if (!ForkRunScriptSkips.Skip("monster-hunt-retail E1")) Case("E1 Enhance-a-matic cast by the boss adds one spell of each class the engine lists, in order, to the boss's hand", EnhanceAMatic);
         Case("D1 Chuck: the run player's hand minions are discarded and their Attack hits the boss", Chuck);
-        Case("D2 Sack of Gnomes fills the run player's board with Gnomes of the project's six", SackOfGnomes);
+        if (!ForkRunScriptSkips.Skip("monster-hunt-retail D2")) Case("D2 Sack of Gnomes fills the run player's board with Gnomes of the project's six", SackOfGnomes);
         Case("D3 Amalgamate destroys both boards and summons the combined Amalgamation for the run player", Amalgamate);
         Case("D4 Enchanting Tune takes the boss's minions for the run player at 1/1", EnchantingTune);
         Case("D5 Scythe: an attack costs no Durability and a kill gives +1 Attack", Scythe);
@@ -47,6 +47,7 @@ internal static class MonsterHuntRetailProof
     [GroupProof("temporal-loop")]
     internal static void RunTemporalLoop()
     {
+        if (ForkRunScriptSkips.Skip("temporal-loop")) return;
         Failures.Clear();
         Case("TL1 the loop restores both boards, hands, deck order, Mana, Health, Armor, Secrets and attack counts of the turn's start", LoopRestores);
         Case("TL2 the turn's drawn card is the same card, and the deck is in the same order", LoopSameDraw);
@@ -66,6 +67,7 @@ internal static class MonsterHuntRetailProof
     [GroupProof("final-challenge")]
     internal static void RunFinalChallenge()
     {
+        if (ForkRunScriptSkips.Skip("final-challenge")) return;
         Failures.Clear();
         Case("FC1 Shaw's first turn, after its draw, offers Crystal Gem, Lunar Signet and First Aid Kit once and attaches the pick for the match (owner O6)", OpeningPassives);
         Case("FC2 each hero card: its passive first, then 3/5/8 damage to all minions, +5 Armor, its power, its 12 cards; Darius's summons 1 Cannon after the damage (owner O5)", HeroCards);

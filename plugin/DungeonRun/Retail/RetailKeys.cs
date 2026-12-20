@@ -601,10 +601,12 @@ internal static class RetailDriverRules
     internal static bool OnProfileChanged(bool active) => active;
 
     internal const string OwnerCombined = "combined", OwnerRetail = "retail", RouteRunHub = "run-hub", RouteAdventure = "adventure";
+    /// <summary>A Duels game (HANDOFF 3.18): recorded by DuelsRuntime, back to the Duels menu over the HUB.</summary>
+    internal const string OwnerDuels = "duels", RouteDuels = "duels";
 
     /// <summary>
-    /// Where a finished run fight returns (plan Task 10, Review Focus 4): a retail fight to its adventure's screens, a combined
-    /// fight (or any other owner) to the combined run hub.
+    /// Where a finished run fight returns (plan Task 10, Review Focus 4): a retail fight to its adventure's screens, a Duels game
+    /// to the Duels menu, a combined fight (or any other owner) to the combined run hub.
     /// </summary>
-    internal static string FightRoute(string owner) => owner == OwnerRetail ? RouteAdventure : RouteRunHub;
+    internal static string FightRoute(string owner) => owner == OwnerRetail ? RouteAdventure : owner == OwnerDuels ? RouteDuels : RouteRunHub;
 }

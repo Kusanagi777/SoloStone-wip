@@ -17,16 +17,18 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		/// Built from content metadata only, so reading it never forces the card database to load.
 		/// </summary>
 		public static readonly IReadOnlyCollection<string> PassiveHeroPowers = new HashSet<string>(
-			DungeonRunContent.All.Where(c => c.Kind == RunContentKind.PassivePower).Select(c => c.ShellId)
+			DungeonRunContent.Scripted.Where(c => c.Kind == RunContentKind.PassivePower).Select(c => c.ShellId)
 				// Phase 8: the encounters' passive boss powers, keyed by their own client ids (DungeonRunEncounters.Passive).
 				.Concat(DungeonRunEncounters.PassivePowers));
 
 		/// <summary>Registers the Dungeon Run scripts. Called by the CardDefs constructor.</summary>
 		public static void AddAll(Dictionary<string, CardDef> cards)
 		{
-			foreach (RunContent content in DungeonRunContent.All)
+			// The Duels content (DungeonRunContent.DuelsAll) is scripted here too.
+			foreach (RunContent content in DungeonRunContent.Scripted)
 			{
 				if (content.ShellId == null || content.Script == null) continue;
+				if (Client.EffectModules.UpstreamAdventureIds.Value.Contains(content.ShellId)) continue;
 				CardDef def = content.Script();
 				var shape = content.Shape;
 				def.Configure = card =>

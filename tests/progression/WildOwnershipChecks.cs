@@ -13,7 +13,10 @@ internal static class WildOwnershipChecks
     // Recorded by this check on the base commit (before WildCollectionCards existed).
     const string StandardCollectionSha256 = "2f56a6dfe446ba366d0c689fe7c849f5fe2f7aadc769af9a7eec0da79dd4e108";
     const string LedgerSha256 = "ae4cfc9c584986844c643e8005f3efc9aa0e83f549549a539ba822dccf87869c";
-    const string CraftableSha256 = "e1364bf0af148b79ce17fac85ebfa6dde8e6ed37b8e1c9fa835b3a4a8a16d9f2";
+    // Re-pinned in the upstream 0.7.0 merge for upstream's own crafting rules: playable Hero cards craft (#490), the historical
+    // starter list no longer blocks admitted Wild pack cards (#87), Classic cards (the card facts' VAN_ rows included) are
+    // craftable, on upstream's Wild path (the owner's default, 2026-12-17). Was e1364bf0....
+    const string CraftableSha256 = "ac3c0629f94eb41d99a496b93ad9f3629df488e518cc49de0f8e7a0ab3356c17";
 
     static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
     static string Sha256(IEnumerable<string> ids) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
@@ -31,10 +34,18 @@ internal static class WildOwnershipChecks
     internal static void StandardLedgerUnchanged()
     {
         var opened = DataOpenedIds();
+        var upstreamAdded = new HashSet<string>(LocalDecks.ClassicLedger.Value.Values.Concat(LocalDecks.WildCards.Value)
+            .Select(card => card.Id), StringComparer.Ordinal);
+        // Only what the fork's own sources did not already put in the ledger.
+        upstreamAdded.ExceptWith(LocalCardCatalog.Current.Concat(LocalShop.StandardCollectionCards).Concat(LocalShop.WildCollectionCards).Select(card => card.Id));
+        // On upstream's Wild path its admitted Wild catalog is craftable too; the pin covers the rest.
+        var upstreamWild = new HashSet<string>(LocalDecks.WildCards.Value.Select(card => card.Id), StringComparer.Ordinal);
+        upstreamWild.ExceptWith(LocalCardCatalog.Current.Concat(LocalShop.StandardCollectionCards).Concat(LocalShop.WildCollectionCards).Select(card => card.Id));
         var hashes = new[] {
             ("StandardCollectionCards", Sha256(LocalShop.StandardCollectionCards.Select(card => card.Id)), StandardCollectionSha256),
-            ("ledgerCards", Sha256(LedgerIds().Where(id => !opened.Contains(id))), LedgerSha256),
-            ("CraftableCardIds", Sha256(LocalCrafting.CraftableCardIds.Where(id => !opened.Contains(id))), CraftableSha256) };
+            // Upstream 0.7.0's Classic ledger and admitted Wild catalog joined the ledger in the merge; the pin covers the rest.
+            ("ledgerCards", Sha256(LedgerIds().Where(id => !opened.Contains(id) && !upstreamAdded.Contains(id))), LedgerSha256),
+            ("CraftableCardIds", Sha256(LocalCrafting.CraftableCardIds.Where(id => !opened.Contains(id) && !upstreamWild.Contains(id))), CraftableSha256) };
         foreach (var (name, actual, pinned) in hashes) Console.WriteLine("  StandardLedgerUnchanged: " + name + " sha256 " + actual);
         foreach (var (name, actual, pinned) in hashes) Check(actual == pinned, "StandardLedgerUnchanged: " + name + " moved");
     }
@@ -180,6 +191,9 @@ internal static class WildOwnershipChecks
     // A card of the first closed pack set and of the first closed craft-only set (not always Wild): GVG and LOE at W1.
     static void ClosedSetNotOwnable()
     {
+        // The fork's closed Wild sets apply on the fork's Wild path only; upstream's Wild (the default since the 0.7.0 merge)
+        // makes its whole admitted catalog ownable.
+        if (!LocalDecks.ForkWildPath) { Console.WriteLine("  ClosedSetNotOwnable: skipped, upstream's Wild path is on"); return; }
         var opened = DataOpenedIds();
         Check(LocalShop.WildCollectionCards.Select(card => card.Id).ToHashSet(StringComparer.Ordinal).SetEquals(opened),
             "ClosedSetNotOwnable: the Wild collection is the opened sets' cards");
@@ -194,6 +208,8 @@ internal static class WildOwnershipChecks
     // Child process (--wild-opened): OG and NAXX opened before anything reads the Wild format.
     internal static void OpenedSetOwnable()
     {
+        // The fork's opened Wild sets apply on the fork's Wild path only (see ClosedSetNotOwnable).
+        if (!LocalDecks.ForkWildPath) { Console.WriteLine("  OpenedSetOwnable: skipped, upstream's Wild path is on"); return; }
         typeof(WildFormat).GetMethod("OverrideOpenedForHarness", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, new object[] { new[] { "OG", "NAXX" } });
         // The two sets and any other set the data file opened (W1.4 on).

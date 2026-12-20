@@ -31,7 +31,17 @@ namespace SabberStoneCore.Loader
 		{
 			// Get definitions from the embedded per-meta card file
 			var cards = CardFacts.Embedded.Cards.Select(e => Build(e, overlay: false)).ToArray();
-            return ClientOverlay.AddTo(cards, ClientOverlay.Data);
+            var embedded = ClientOverlay.AddTo(cards, ClientOverlay.Data);
+            var classic = ClassicMatchCatalog.Load();
+            if (classic.Length == 0) return embedded;
+            var known = embedded.ToDictionary(c => c.Id, StringComparer.Ordinal);
+            foreach (var row in classic)
+                if (known.TryGetValue(row.Id, out var existing) && existing.AssetId != row.AssetId)
+                    throw new System.IO.InvalidDataException("Classic DBF identity mismatch: " + row.Id);
+            // The card facts carry Classic VAN_ rows too (the fork's cards wave 2, used without an installed catalog); with one, its
+            // definition of a shared id wins, and the dbf check above keeps the two the same card.
+            var classicIds = new HashSet<string>(classic.Select(c => c.Id), StringComparer.Ordinal);
+            return embedded.Where(c => !classicIds.Contains(c.Id)).Concat(classic).ToArray();
         }
 
 		// Private tools and tests still build cards from the XML; the engine itself does not.

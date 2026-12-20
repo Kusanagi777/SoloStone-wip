@@ -163,6 +163,12 @@ internal static class DungeonRunTavernNode
                 if (result.Ok) { targets.AddRange(result.Uids.Select(Text)); tavern.Friendly = tavern.Friendly.Where(u => !result.Uids.Contains(u)).ToList(); }
                 break;
             }
+            // ULDA_019 Pack Mule: "Reduce the Cost of your 10 starter cards by (1)." Every starter card still in the deck.
+            case "packMule":
+                result = DungeonRunDeck.DiscountWhere(run, state, c => c.Origin == DungeonRunDeck.OriginStarter, op.Ench);
+                if (result.Ok && result.Uids.Count == 0) result = Fail(ErrNothing, "no starter card is left");
+                if (result.Ok) targets.AddRange(result.Uids.Select(Text));
+                break;
             // Spec D9: the Wild options (DungeonRunWildContent pools).
             case "wildPack":
             {
@@ -389,6 +395,7 @@ internal static class DungeonRunTavernNode
                 return size + n <= max && pool.Count >= n && (DungeonRunRuneFit.For(run, state)?.Offers(pool, n) ?? true);
             }
             case "eraSwap": return DungeonRunWildContent.EraCandidates(run, state).Count > 0;
+            case "packMule": return state.Cards.Any(c => c.Origin == DungeonRunDeck.OriginStarter);
             case "removeWhereCostAtMost":
             {
                 int n = state.Cards.Count(c => c.Origin != DungeonRunDeck.OriginTreasure && DungeonRunDeck.EffectiveCost(c) <= op.Amount);

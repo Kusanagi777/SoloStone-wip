@@ -464,6 +464,9 @@ internal static class NativeDungeonRunText
             case "fabled": return "a Fabled card";
             case "rune-class": return "rune cards are for Death Knight runs only";
             case "missing": case "unavailable": case "wave-card": return "not a card this run can use";
+            // A Duels deck (DuelsEditorRules).
+            case "duels-copy": return "one copy of each card in a Duels deck";
+            case "duels-pool": return "not a card of this hero's Duels pool that you own";
             default: return "not allowed in a run";
         }
     }

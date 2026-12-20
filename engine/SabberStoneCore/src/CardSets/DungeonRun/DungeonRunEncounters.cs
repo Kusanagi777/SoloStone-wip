@@ -216,6 +216,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 		{
 			foreach (EncounterCard entry in Entries)
 			{
+				if (Client.EffectModules.UpstreamAdventureIds.Value.Contains(entry.Id)) continue;
 				CardDef def = entry.Script != null ? entry.Script() : new CardDef();
 				Action<Card> shape = entry.Shape;
 				def.Configure = card =>

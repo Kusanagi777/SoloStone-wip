@@ -14,8 +14,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Model;
+using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Tasks.PlayerTasks;
 
 namespace SabberStoneCore.Kettle
@@ -32,7 +34,7 @@ namespace SabberStoneCore.Kettle
 	//}
 	public class PowerAllOptions
 	{
-		private static int _index = 1;
+		private static int _lastIndex;
 		public int Index { get; set; }
 
 		public List<PowerOption> PowerOptionList { get; set; }
@@ -41,7 +43,8 @@ namespace SabberStoneCore.Kettle
 
 		public PowerAllOptions(Game game)
 		{
-			Index = _index++;
+			// Different games allocate packets concurrently from this counter.
+			Index = Interlocked.Increment(ref _lastIndex);
 			game.AllOptionsMap.Add(Index, this);
 			PowerOptionList = new List<PowerOption>();
 		}
@@ -76,7 +79,7 @@ namespace SabberStoneCore.Kettle
 			var playCards = list.Where(p => p.PlayerTaskType == PlayerTaskType.PLAY_CARD).ToList();
 			foreach (int sourceId in playCards.Select(p => p.Source.Id).Distinct())
 			{
-				IEnumerable<PlayerTask> targets = playCards.Where(p => p.Source.Id == sourceId && p.ActionTarget != null && p.ChooseOne == 0);
+				IEnumerable<PlayerTask> targets = playCards.Where(p => p.Source.Id == sourceId && p.ActionTarget != null && p.ChooseOne <= 0);
 				var mainOption = new PowerOption
 				{
 					OptionType = OptionType.POWER,
@@ -88,20 +91,7 @@ namespace SabberStoneCore.Kettle
 				};
 				result.PowerOptionList.Add(mainOption);
 
-				for (int i = 1; i < 3; i++)
-				{
-					var subOptions = playCards.Where(p => p.Source.Id == sourceId && p.ChooseOne == i).ToList();
-					if (subOptions.Any())
-					{
-						int refCardId = subOptions.First().Source.ChooseOnePlayables[i - 1].Id;
-						var refCardTargets = subOptions.Where(p => p.ActionTarget != null).Select(p => p.ActionTarget).ToList();
-						mainOption.SubOptions.Add(new PowerSubOption
-						{
-							EntityId = refCardId,
-							Targets = refCardTargets.Any() ? refCardTargets.Select(p => p.Id).ToList() : null
-						});
-					}
-				}
+				AddBranches(mainOption, game.IdEntityDic[sourceId], playCards.Where(p => p.Source.Id == sourceId));
 			}
 
 			foreach (PlayerTask trade in list.Where(p => p.PlayerTaskType == PlayerTaskType.TRADE_CARD))
@@ -171,11 +161,14 @@ namespace SabberStoneCore.Kettle
 						Targets = targets.Any() ? targets.Select(p => p.ActionTarget.Id).Distinct().ToList() : null
 					}
 				};
+				if (!game.LegacyChoiceResolution)
+					AddBranches(mainOption, game.IdEntityDic[group.Key], group);
 				result.PowerOptionList.Add(mainOption);
 
 				// A Choose One hero power (the Tombs of Terror's ULDA_Elise_HP1): one sub-option per choice, on the choice's
-				// entity, as a Choose One card's play option has.
-				SabberStoneCore.Model.Entities.IPlayable[] choices = game.IdEntityDic.TryGetValue(group.Key, out SabberStoneCore.Model.Entities.IPlayable power) ? power.ChooseOnePlayables : null;
+				// entity, as a Choose One card's play option has. Upstream 0.7.0's AddBranches above lists them already; this
+				// loop serves the legacy choice resolution only (else each choice was listed twice).
+				SabberStoneCore.Model.Entities.IPlayable[] choices = !game.LegacyChoiceResolution ? null : game.IdEntityDic.TryGetValue(group.Key, out SabberStoneCore.Model.Entities.IPlayable power) ? power.ChooseOnePlayables : null;
 				for (int i = 1; i < 3 && choices != null; i++)
 				{
 					var subOptions = group.Where(p => p.ChooseOne == i).ToList();
@@ -199,6 +192,20 @@ namespace SabberStoneCore.Kettle
                 result.PowerOptionList.Add(new PowerOption { OptionType = OptionType.POWER,
                     MainOption = new PowerSubOption { EntityId = activation.Source.Id } });
 			return result;
+		}
+
+		private static void AddBranches(PowerOption mainOption, IPlayable source, IEnumerable<PlayerTask> tasks)
+		{
+			foreach (var branch in tasks.Where(p => p.ChooseOne > 0)
+				.GroupBy(p => p.ChooseOne).OrderBy(group => group.Key))
+			{
+				var branchTargets = branch.Where(p => p.ActionTarget != null).Select(p => p.ActionTarget.Id).ToList();
+				mainOption.SubOptions.Add(new PowerSubOption
+				{
+					EntityId = source.ChooseOnePlayables[branch.Key - 1].Id,
+					Targets = branchTargets.Count > 0 ? branchTargets : null
+				});
+			}
 		}
 	}
 

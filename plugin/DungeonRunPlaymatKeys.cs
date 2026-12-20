@@ -7,24 +7,57 @@ using System.Linq;
 // boss and both Healths, or at a run end the graveyard (a loss) or the run-complete screen (a win). The same subkeys as a
 // retail Dungeon Run (RetailKeys.Server, client map docs/superpowers/specs/2026-12-04-dungeon-run-retail-client-map.md §B-§C).
 // Phase 2: an open treasure draft (shrine upgrades and teammates too) is the treasure crate, a bundle draft the three loot crates
-// (no title card: a combined bundle has none). A keep-N-cards draft, the tavern and the act's rule choice stay on the run menu.
+// (no title card: a combined bundle has none). Phase 4: a keep-N-cards draft is the loot crates (choose a bundle), then the
+// treasure crate holding that bundle's cards left (keep one at a time); the act's rule choice (an anomaly or a modifier, with
+// "none") is the treasure crate.
 // Values go to the client's memory cache only (NativeDungeonRunPicker); nothing here reads or writes a save.
 internal static class DungeonRunPlaymatKeys
 {
     /// <summary>Whether the playmat shows <paramref name="state"/>: the next fight, the run's end, or a draft it has crates for.</summary>
     internal static bool Shows(DungeonRunState state) =>
-        state != null && (state.Phase == DungeonRunPhase.PreMatch || Ended(state.Phase) || DraftShown(state) || TavernShown(state));
+        state != null && (state.Phase == DungeonRunPhase.PreMatch || Ended(state.Phase) || DraftShown(state) || TavernShown(state)
+            || RuleChoiceShown(state));
+
+    /// <summary>The act's rule choice (an anomaly or a modifier offer, "none" included) of one to three options.</summary>
+    internal static bool RuleChoiceShown(DungeonRunState state)
+    {
+        var offer = state?.Phase == DungeonRunPhase.Modifier ? state.ModifierOffer : null;
+        return offer != null && offer.Node == state.Node && offer.Offered.Count >= 1 && offer.Offered.Count <= LootKeys.Length;
+    }
+
+    /// <summary>
+    /// A keep-N-cards draft's bundle whose cards are being kept: the one the draft stores (a card already kept), else
+    /// <paramref name="chosen"/> (the loot crate the player just picked, held by the picker until the first card is kept) when
+    /// it is on offer; null while the bundles are shown.
+    /// </summary>
+    internal static string Keeping(DungeonRunState state, string chosen)
+    {
+        if (state == null || state.Phase != DungeonRunPhase.BundleDraft) return null;
+        var draft = state.OpenDraft;
+        if (draft == null || draft.Takes <= 0) return null;
+        if (draft.Choosing != null) return draft.Choosing;
+        return chosen != null && draft.Offered.Contains(chosen) ? chosen : null;
+    }
+
+    /// <summary>The cards of <paramref name="bundle"/> not kept yet (each kept copy removes one), in the offer's order.</summary>
+    internal static List<string> KeepLeft(DungeonRun rules, DungeonRunDraft draft, string bundle)
+    {
+        var left = rules.OfferCards(draft, bundle).ToList();
+        foreach (string kept in draft.Chosen) left.Remove(kept);
+        return left;
+    }
 
     /// <summary>An open tavern the engine's tavern match can play: Bob is the next "fight" (DungeonRun.TavernMatch.cs).</summary>
     internal static bool TavernShown(DungeonRunState state) => DungeonRunRuntime.Rules?.TavernMatchReady(state) == true;
 
-    /// <summary>A treasure or bundle draft of one to three offers, picked whole (not a keep-N-cards draft).</summary>
+    /// <summary>A treasure or bundle draft of one to three offers (a keep-N-cards draft too: its bundles hold three cards).</summary>
     internal static bool DraftShown(DungeonRunState state)
     {
         if (state == null || state.Phase != DungeonRunPhase.TreasureDraft && state.Phase != DungeonRunPhase.BundleDraft) return false;
         var draft = state.OpenDraft;
         if (draft == null || draft.Offered.Count < 1 || draft.Offered.Count > LootKeys.Length) return false;
-        return state.Phase == DungeonRunPhase.TreasureDraft || draft.Takes == 0 && draft.Choosing == null;
+        if (state.Phase == DungeonRunPhase.TreasureDraft) return true;
+        return draft.Choosing == null || draft.Takes > 0 && draft.Offered.Contains(draft.Choosing);
     }
 
     internal static readonly string[] LootKeys = { RetailKeys.LootOptionA, RetailKeys.LootOptionB, RetailKeys.LootOptionC };
@@ -42,7 +75,7 @@ internal static class DungeonRunPlaymatKeys
     /// less: unknown, left out). Throws when the phase is not one the playmat shows.
     /// </summary>
     internal static IReadOnlyList<RetailKeyValue> Server(DungeonRun rules, DungeonRunState state, long tagClass, string powerCard, int heroHealth,
-        Func<string, long> dbId, Func<int, long> lootTitle = null, DungeonRunProfile profile = null)
+        Func<string, long> dbId, Func<int, long> lootTitle = null, DungeonRunProfile profile = null, string keepChosen = null)
     {
         if (rules == null) throw new ArgumentNullException(nameof(rules));
         if (state == null) throw new ArgumentNullException(nameof(state));
@@ -52,8 +85,10 @@ internal static class DungeonRunPlaymatKeys
         IEnumerable<long> Ids(IEnumerable<string> ids) => ids.Select(id => string.IsNullOrEmpty(id) ? 0 : dbId(id)).Where(v => v > 0);
         string HeroOf(string bossId) => bossId == null ? null : rules.Data.Bosses.FirstOrDefault(b => b.Id == bossId)?.HeroCard;
 
-        bool ended = Ended(state.Phase), drafting = DraftShown(state), tavern = !drafting && TavernShown(state);
-        // A draft follows the won floor's fight (Floor is not advanced until the picks are done).
+        bool ended = Ended(state.Phase), drafting = DraftShown(state), choosingRule = RuleChoiceShown(state);
+        bool tavern = !drafting && !choosingRule && TavernShown(state);
+        // A draft follows the won floor's fight (Floor is not advanced until the picks are done). A rule choice opens the act,
+        // before its first fight: Floor is that fight's.
         int fought = Math.Max(0, Math.Min(drafting ? state.Floor : state.Floor - 1, state.BossSequence.Count));
         if (ended && state.Phase == DungeonRunPhase.Victory) fought = state.BossSequence.Count;
         // The playmat lays out RetailKeys.NextBossSlots boss slots (Blackrock Crash's one wing has 8 bosses, a combined run up to
@@ -103,20 +138,21 @@ internal static class DungeonRunPlaymatKeys
             : nextFloor >= 1 && nextFloor <= state.BossSequence.Count ? Ids(new[] { HeroOf(state.BossSequence[nextFloor - 1]) }).FirstOrDefault() : 0;
         if (next > 0) W(RetailKeys.NextBossFight, Enumerable.Repeat(next, RetailKeys.NextBossSlots));
         // The next fight's Health is known only at its pre-match (a draft's pick rewrites the keys once the run gets there); a
-        // tavern visit shows Bob's.
+        // tavern visit shows Bob's (and a rule choice none: the rule it takes can change it).
         if (tavern) W(RetailKeys.NextBossHealth, new long[] { DungeonRun.TavernHostHealth });
-        else if (!drafting) W(RetailKeys.NextBossHealth, new long[] { rules.BossHealth(state) });
+        else if (!drafting && !choosingRule) W(RetailKeys.NextBossHealth, new long[] { rules.BossHealth(state) });
         if (heroHealth > 0) W(RetailKeys.HeroHealth, new long[] { heroHealth });
         // The offers: only the open draft's, every other offer key empty and every pick 0 ("not picked yet", map §E).
         var draft = drafting ? state.OpenDraft : null;
-        bool treasure = draft != null && state.Phase == DungeonRunPhase.TreasureDraft, loot = draft != null && !treasure;
+        var treasureOffer = TreasureCrate(rules, state, keepChosen);
+        bool treasure = treasureOffer != null, loot = draft != null && !treasure;
         var treasureIds = new List<long>();
         if (treasure)
         {
             // The client's pick is an index into this list: every offer must be a card the client knows, or none is shown.
-            treasureIds = draft.Offered.Select(id => string.IsNullOrEmpty(id) ? 0 : dbId(id)).ToList();
+            treasureIds = treasureOffer.Select(id => string.IsNullOrEmpty(id) ? 0 : dbId(id)).ToList();
             if (treasureIds.Any(v => v <= 0))
-                throw new InvalidOperationException("an offered treasure has no client card: " + string.Join(",", draft.Offered.Where(id => dbId(id ?? "") <= 0)));
+                throw new InvalidOperationException("an offered treasure has no client card: " + string.Join(",", treasureOffer.Where(id => dbId(id ?? "") <= 0)));
         }
         W(RetailKeys.TreasureOption, treasureIds);
         W(RetailKeys.ChosenTreasure, new long[] { 0 });
@@ -130,6 +166,20 @@ internal static class DungeonRunPlaymatKeys
         }
         W(RetailKeys.ChosenLoot, new long[] { 0 });
         return keys;
+    }
+
+    /// <summary>
+    /// What the treasure crate offers for <paramref name="state"/>, in the client's pick order (its index is the pick): a treasure
+    /// draft's offers, a keep-N draft's cards left of the bundle being kept, or a rule choice's options ("none" included); null
+    /// when the treasure crate is not shown (the loot crates, or no offer).
+    /// </summary>
+    internal static IReadOnlyList<string> TreasureCrate(DungeonRun rules, DungeonRunState state, string keepChosen)
+    {
+        if (RuleChoiceShown(state)) return state.ModifierOffer.Offered;
+        if (!DraftShown(state)) return null;
+        if (state.Phase == DungeonRunPhase.TreasureDraft) return state.OpenDraft.Offered;
+        string keeping = Keeping(state, keepChosen);
+        return keeping == null ? null : KeepLeft(rules, state.OpenDraft, keeping);
     }
 
     private static readonly HashSet<string> CounterClasses = new HashSet<string>(StringComparer.Ordinal)

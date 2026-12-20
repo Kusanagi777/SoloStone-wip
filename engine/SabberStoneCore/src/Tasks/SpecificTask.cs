@@ -16,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using SabberStoneCore.Config;
 using SabberStoneCore.Enums;
 using SabberStoneCore.Conditions;
 using SabberStoneCore.Model;
@@ -29,6 +30,8 @@ namespace SabberStoneCore.Tasks
 {
 	internal static class SpecificTask
 	{
+		internal static readonly Dictionary<string, string> ExtraUpgradedHeroPowers = new Dictionary<string, string>(StringComparer.Ordinal);
+
 		public static ISimpleTask LivingMana
 			=> ComplexTask.Create(
 				new IncludeTask(EntityType.SOURCE),
@@ -63,7 +66,7 @@ namespace SabberStoneCore.Tasks
 					ReadOnlySpan<Minion> minions = p.Controller.BoardZone.GetSpan();
 					Span<int> notContained = stackalloc int[4];
 					int k = 0;
-					var entourage = LegacyGenerationV1.Entourage(p.Card);
+					var entourage = p.Game.FormatType == FormatType.FT_CLASSIC ? p.Card.Entourage : LegacyGenerationV1.Entourage(p.Card);
 					for (int i = 0; i < entourage.Length; i++)
 					{
 						string id = entourage[i];
@@ -71,7 +74,7 @@ namespace SabberStoneCore.Tasks
 						for (int j = 0; j < minions.Length; j++)
 						{
 							Minion m = minions[j];
-							if (id == m.Card.Id)
+							if (id == m.Card.Id || p.Game.FormatType == FormatType.FT_CLASSIC && m.Card.Id == "VAN_" + id)
 							{
 								flag = true;
 								break;
@@ -89,9 +92,23 @@ namespace SabberStoneCore.Tasks
 
 		public static ISimpleTask Betrayal
 			=> ComplexTask.Create(
-				new GetGameTagTask(GameTag.ATK, EntityType.TARGET),
 				new IncludeAdjacentTask(EntityType.TARGET),
-				new DamageNumberTask(EntityType.STACK));
+				new CustomTask((game, controller, source, target, stack) =>
+				{
+					if (target is not Minion attacker) return;
+					int attack = attacker.AttackDamage;
+					if (attack <= 0) return;
+					if (game.History) game.PowerHistory.TargetRange(stack.Playables, EntityType.STACK);
+					// The whole two-neighbour wave is one Lifesteal hit batch of the targeted minion.
+					bool collectLifesteal = HealingRules.BeginDamage(attacker);
+					try
+					{
+						using var wave = game.History ? game.PowerHistory.DamageWave(stack.Playables.Count) : null;
+						foreach (var neighbor in stack.Playables.OfType<Minion>())
+							Generic.DamageCharFunc(attacker, neighbor, attack, false);
+					}
+					finally { if (collectLifesteal) HealingRules.EndDamage(attacker); }
+				}));
 
 		public static ISimpleTask JusticarTrueheart
 			=> ComplexTask.Create(
@@ -119,6 +136,10 @@ namespace SabberStoneCore.Tasks
 							return new List<IPlayable> { Entity.FromCard(controller, Cards.FromId("AT_132_WARRIOR")) };
 						case "DS1h_292":
 							return new List<IPlayable> { Entity.FromCard(controller, Cards.FromId("AT_132_HUNTER")) };
+						default:
+							if (ExtraUpgradedHeroPowers.TryGetValue(controller.Hero.HeroPower.Card.Id, out var upgradedId))
+								return new List<IPlayable> { Entity.FromCard(controller, Cards.FromId(upgradedId)) };
+							break;
 					}
 					return new List<IPlayable>();
 				}),
@@ -126,66 +147,28 @@ namespace SabberStoneCore.Tasks
 			);
 
 		public static ISimpleTask Doppelgangster
-			=> ComplexTask.Create(
-				new IncludeTask(EntityType.SOURCE),
-				new FuncPlayablesTask(p =>
+			=> new CustomTask((game, owner, source, target, stack) => {
+				if (source is not Minion minion || minion.Zone != owner.BoardZone || owner.BoardZone.IsFull) return;
+				var (left, right) = minion.Card.Id switch
 				{
-					var s = (Minion) p[0];
-					Controller c = s.Controller;
-					Minion left = null;
-					Minion right = null;
-					int space = c.BoardZone.FreeSpace;
-					switch (s.Card.Id)
-					{
-						case "CFM_668":
-							if (space > 0)
-								left = (Minion) Entity.FromCard(c, Cards.FromId("CFM_668t"));
-							if (space > 1)
-								right = (Minion) Entity.FromCard(c, Cards.FromId("CFM_668t2"));
-							break;
-						case "CFM_668t":
-							if (space > 0)
-								left = (Minion)Entity.FromCard(c, Cards.FromId("CFM_668t2"));
-							if (space > 1)
-								right = (Minion)Entity.FromCard(c, Cards.FromId("CFM_668"));
-							break;
-						case "CFM_668t2":
-							if (space > 0)
-								left = (Minion)Entity.FromCard(c, Cards.FromId("CFM_668t"));
-							if (space > 1)
-								right = (Minion)Entity.FromCard(c, Cards.FromId("CFM_668"));
-							break;
-						default:
-							// Phase 8 wave 1: another minion repeating this Battlecry (GIL_820 Shudderwock) summons 2 copies of
-							// itself ("this minion" is the repeater). This case threw NotImplementedException.
-							if (space > 0)
-								left = (Minion)Entity.FromCard(c, s.Card);
-							if (space > 1)
-								right = (Minion)Entity.FromCard(c, s.Card);
-							break;
-					}
-					if (left != null)
-					{
-						Generic.SummonBlock.Invoke(c.Game, left, s.ZonePosition, s);
-						s.AppliedEnchantments?.ForEach(e => Enchantment.CopyAttachment(in c, left, left, e));
-						//left[GameTag.ATK] = s[GameTag.ATK];
-						//left[GameTag.HEALTH] = s[GameTag.HEALTH];
-						left.AttackDamage = s.AttackDamage;
-						left.BaseHealth = s.BaseHealth;
-
-						if (right != null)
-						{
-							Generic.SummonBlock.Invoke(c.Game, right, s.ZonePosition + 1, s);
-							s.AppliedEnchantments?.ForEach(e => Enchantment.CopyAttachment(in c, right, right, e));
-							//right[GameTag.ATK] = s[GameTag.ATK];
-							//right[GameTag.HEALTH] = s[GameTag.HEALTH];
-							right.AttackDamage = s.AttackDamage;
-							right.BaseHealth = s.BaseHealth;
-						}
-					}
-					return null;
-				})
-			);
+					"CFM_668" => ("CFM_668t", "CFM_668t2"),
+					"CFM_668t" => ("CFM_668t2", "CFM_668"),
+					"CFM_668t2" => ("CFM_668t", "CFM_668"),
+					// Phase 8 wave 1: another minion repeating this Battlecry (GIL_820 Shudderwock) summons 2 copies of
+					// itself ("this minion" is the repeater).
+					_ => (minion.Card.Id, minion.Card.Id)
+				};
+				int slots = owner.BoardZone.FreeSpace;
+				Generic.Copy(owner, source, minion, Zone.PLAY, zonePosition: minion.ZonePosition,
+					preserveBoardMinionState: true, copyDefinition: Cards.FromId(left));
+				if (slots > 1 && !owner.BoardZone.IsFull)
+				{
+					bool sourceInPlay = minion.Zone == owner.BoardZone;
+					Generic.Copy(owner, source, minion, Zone.PLAY,
+						zonePosition: sourceInPlay ? minion.ZonePosition + 1 : Math.Min(minion.LastBoardPosition, owner.BoardZone.SlotCount),
+						preserveBoardMinionState: sourceInPlay, copyDefinition: Cards.FromId(right));
+				}
+			});
 
 		public static ISimpleTask MayorNoggenfogger =>
 			new CustomTask((g, c, s, t, stack) =>
@@ -223,6 +206,40 @@ namespace SabberStoneCore.Tasks
 				return;
 			});
 
+		/// <summary>Jeeves: at the end of each player's turn, that player (the one whose turn ends, not the owner) draws until they hold 3 cards.
+		/// The number of draws is fixed when the effect starts, so an empty deck costs Fatigue per missing card and cannot loop.</summary>
+		public static ISimpleTask Jeeves =>
+			new CustomTask((g, c, s, t, stack) =>
+			{
+				var player = g.CurrentPlayer;
+				int missing = 3 - player.HandZone.Count;
+				for (int i = 0; i < missing; i++)
+				{
+					Generic.Draw(player);
+					if (g.State == State.COMPLETE) break;
+				}
+			});
+
+		/// <summary>Kezan Mystic: take control of a random enemy Secret that the controller does not already hold (no duplicate Secrets)
+		/// while the Secret area has room. The Secret's trigger is re-armed for the new controller.</summary>
+		public static ISimpleTask KezanMystic =>
+			new CustomTask((g, c, s, t, stack) =>
+			{
+				if (c.SecretZone.IsFull) return;
+				var candidates = new List<Spell>();
+				foreach (var secret in c.Opponent.SecretZone)
+					if (secret.IsSecret && !secret.IsQuest && !c.SecretZone.HasSameCard(secret.Card)) candidates.Add(secret);
+				if (candidates.Count == 0) return;
+				var stolen = candidates[g.Random.Next(candidates.Count)];
+				g.OnRandomHappened(true);
+				c.Opponent.SecretZone.Remove(stolen);
+				stolen.Controller = c;
+				stolen[GameTag.CONTROLLER] = c.PlayerId;
+				c.SecretZone.Add(stolen);
+				stolen.IsExhausted = g.CurrentPlayer == c; // a Secret cannot trigger on its controller's own turn
+				stolen.Power?.Trigger?.Activate(stolen);
+			});
+
 		public static ISimpleTask CuriousGlimmerroot
 			=> new CustomTask((g,c,s,t,stack) =>
 			{
@@ -234,7 +251,8 @@ namespace SabberStoneCore.Tasks
 						card[GameTag.MULTIPLE_CLASSES] != 0 && CardClassRules.IsAllowedInDeck(card, op.BaseClass)) &&
 						card.Collectible && card.Implemented && card.Type != CardType.HERO).Distinct(CardIdentity.Comparer).ToArray();
 					if (actual.Length == 0) return;
-					var glimmerPool = Cards.RandomPool(g, PoolDestination.Other, s);
+					// The puzzle is about the opponent's deck, so their starting deck unlocks the conditional groups.
+					var glimmerPool = Cards.RandomPool(g, PoolDestination.Other, s, op);
 					var decoys = (glimmerPool.Legacy ? Cards.FormatTypeClassCards(g.FormatType)[op.BaseClass]
 							.Where(card => card.Class == op.BaseClass || op.BaseClass == CardClass.DEATHKNIGHT && card[GameTag.MULTIPLE_CLASSES] != 0)
 						: glimmerPool.ClassOnly(op.BaseClass))
@@ -254,7 +272,7 @@ namespace SabberStoneCore.Tasks
 				// Per call: these pools come from this opponent's starting deck, class and format.
 				var deckClassCards = new List<Card>();
 				var deckClassIds = new HashSet<int>();
-				var classPool = Cards.RandomPool(c.Game, PoolDestination.Other, s);
+				var classPool = Cards.RandomPool(c.Game, PoolDestination.Other, s, op);
 				IReadOnlyList<Card> classCards = (classPool.Legacy ? Cards.FormatTypeClassCards(c.Game.FormatType)[op.BaseClass]
 						.Where(card => card.Class == op.BaseClass)
 						: classPool.ClassOnly(op.BaseClass))
@@ -320,12 +338,15 @@ namespace SabberStoneCore.Tasks
 				{
 					lock (locker)
 					{
-						var dic = new Dictionary<Rarity, Card[]>(4);
-						dic.Add(Rarity.COMMON, LegacyGenerationV1.Get("Ungoro/COMMON").ToArray());
-						dic.Add(Rarity.RARE, LegacyGenerationV1.Get("Ungoro/RARE").ToArray());
-						dic.Add(Rarity.EPIC, LegacyGenerationV1.Get("Ungoro/EPIC").ToArray());
-						dic.Add(Rarity.LEGENDARY, LegacyGenerationV1.Get("Ungoro/LEGENDARY").ToArray());
-						_ungoroPackMemory = new ReadOnlyDictionary<Rarity, Card[]>(dic);
+						if (_ungoroPackMemory == null)
+						{
+							var dic = new Dictionary<Rarity, Card[]>(4);
+							dic.Add(Rarity.COMMON, LegacyGenerationV1.Get("Ungoro/COMMON").ToArray());
+							dic.Add(Rarity.RARE, LegacyGenerationV1.Get("Ungoro/RARE").ToArray());
+							dic.Add(Rarity.EPIC, LegacyGenerationV1.Get("Ungoro/EPIC").ToArray());
+							dic.Add(Rarity.LEGENDARY, LegacyGenerationV1.Get("Ungoro/LEGENDARY").ToArray());
+							_ungoroPackMemory = new ReadOnlyDictionary<Rarity, Card[]>(dic);
+						}
 					}
 				}
 
@@ -359,7 +380,7 @@ namespace SabberStoneCore.Tasks
 
 				g.OnRandomHappened(true);
 			});
-		private static ReadOnlyDictionary<Rarity, Card[]> _ungoroPackMemory;
+		private static volatile ReadOnlyDictionary<Rarity, Card[]> _ungoroPackMemory;
 
 		public static ISimpleTask BuildABeast
 			=> ComplexTask.Create(
@@ -466,7 +487,7 @@ namespace SabberStoneCore.Tasks
 
 		public static ISimpleTask ExplosiveRunes
 			=> ComplexTask.Create(
-				new ConditionTask(EntityType.EVENT_SOURCE, SelfCondition.IsNotDead, SelfCondition.IsNotUntouchable),
+				new ConditionTask(EntityType.EVENT_SOURCE, SelfCondition.IsStillInPlay),
 				new FlagTask(true, ComplexTask.Secret(
 					new IncludeTask(EntityType.SOURCE),
 					new IncludeTask(EntityType.EVENT_SOURCE, null, true),
@@ -474,38 +495,35 @@ namespace SabberStoneCore.Tasks
 					{
 						var target = (Minion) list[1];
 						int health = target.Health;
-						int amount = 6 + target.Controller.CurrentSpellPower + list[0][GameTag.SPELLPOWER];
-						amount *= (int) Math.Pow(2, target.Controller.ControllerAuraEffects[GameTag.SPELLPOWER_DOUBLE]);
-						if (health >= amount)
-						{
-							Generic.DamageCharFunc(list[0], target, 6, true);
-							return null;
-						}
-						target.TakeDamage(list[0], health);
-						target.Controller.Hero.TakeDamage(list[0], amount - health);
+						int amount = SpellDamageRules.Amount(list[0], 6);
+						target.TakeDamage(list[0], Math.Min(health, amount));
+						if (amount > health) target.Controller.Hero.TakeDamage(list[0], amount - health);
 						return null;
 					}))));
 
 		public static ISimpleTask DiamondSpellstone(int i)
 		{
+			// Keep the callback path used by archived task lists.
 			return ComplexTask.Create(
-				new IncludeTask(EntityType.GRAVEYARD),
-				new FuncPlayablesTask(list =>
+				new CustomTask((game, controller, source, target, stack) =>
 				{
-					// An empty graveyard (cast before any card was spent) resurrects nothing; list[0] would throw.
-					if (list.Count == 0) return list;
-					list[0].Game.OnRandomHappened(true);
-					Util.DeepCloneableRandom rnd = list[0].Game.Random;
-					return list
-						.Where(p => p is Minion && p.ToBeDestroyed)
-						.Select(p => p.Card)
-						.Distinct(CardIdentity.Comparer) // one resurrected per different card, a reprint is the same card (#225)
-						.OrderBy(p => rnd.Next())
-						.Take(i)
-						.Select(p => Entity.FromCard(list[0].Controller, Cards.FromId(p.Id)))
-						.ToList();
-				}),
-				new SummonStackTask());
+					var pool = game.HistoryFacts.Query.FriendlyDeaths(controller.Id)
+						.Select(death => (death, card: death.Definition.ReadDefinition()))
+						.GroupBy(x => x.card, CardIdentity.Comparer) // A reprint is the same card (#225).
+						.Select(group => group.First())
+						.ToArray();
+					game.OnRandomHappened(true);
+					Util.DeepCloneableRandom rnd = game.Random;
+					var selected = pool.OrderBy(_ => rnd.Next()).Take(i).ToArray();
+					stack.Playables = Array.Empty<IPlayable>(); // Archived lists still run SummonStackTask after this callback.
+					foreach (var (death, card) in selected)
+					{
+						if (controller.BoardZone.IsFull) break;
+						var minion = (Minion)Entity.FromCard(controller, card);
+						HeraldRules.PreserveTier(death, minion);
+						Generic.SummonBlock(game, minion, -1, source);
+					}
+				}));
 		}
 
 		public static ISimpleTask Kingsbane
@@ -522,9 +540,14 @@ namespace SabberStoneCore.Tasks
 						{GameTag.DURABILITY, p[GameTag.DURABILITY]}
 					};
 					IPlayable newWeapon = Entity.FromCard(p.Controller, p.Card, tags);
+					var expiringEffects = p.Game.OneTurnEffects.Where(entry => entry.entityId == p.Id).ToArray();
+					foreach (var entry in expiringEffects)
+						p.Game.OneTurnEffects.Add((newWeapon.Id, entry.effect));
 					p.AppliedEnchantments?.ForEach(e =>
 					{
 						Enchantment instance = Enchantment.CopyAttachment(p.Controller, newWeapon, newWeapon, e);
+						if (e.IsOneTurnActive)
+							instance.ExpireAtEndOfTurn();
 						if (e[GameTag.TAG_SCRIPT_DATA_NUM_1] > 0)
 						{
 							instance[GameTag.TAG_SCRIPT_DATA_NUM_1] = e[GameTag.TAG_SCRIPT_DATA_NUM_1];
@@ -611,7 +634,18 @@ namespace SabberStoneCore.Tasks
 				Controller c = p.Controller;
 				Controller op = c.Opponent;
 
+				// A held-cost aura rides the zone object it registered on and the entities it discounted; swapping
+				// the zone objects alone would hand both to the other controller. Detach the deck auras (and their
+				// discounts) first, swap, then rebind each aura to its controller's new deck and re-apply it there.
 				DeckZone temp = c.DeckZone;
+				DeckZone other = op.DeckZone;
+				Auras.Aura[] deckAuras = temp.Auras.Concat(other.Auras).Distinct().ToArray();
+				foreach (var aura in deckAuras)
+					foreach (var card in temp.Concat(other))
+						aura.DeApply(card);
+				temp.Auras.Clear();
+				other.Auras.Clear();
+
 				temp.ForEach(x =>
 				{
 					x.Controller = op;
@@ -627,6 +661,15 @@ namespace SabberStoneCore.Tasks
 				op.DeckZone = temp;
 				temp.Controller = op;
 				Actions.Wave8Rules.SwapPortals(c, op);
+
+				// The swapped decks are re-registered per target controller; queue re-application for the new decks.
+				foreach (var aura in deckAuras)
+				{
+					DeckZone deck = aura.Type == Auras.AuraType.OP_HAND_AND_DECK
+						? aura.Owner.Controller.Opponent.DeckZone : aura.Owner.Controller.DeckZone;
+					deck.Auras.Add(aura);
+					deck.ForEach(aura.EntityAdded);
+				}
 
 				return 0;
 			});
@@ -762,14 +805,17 @@ namespace SabberStoneCore.Tasks
 				// Run games never generate a Secret for a side that excludes them (GameConfig.Player1/Player2ExcludeGeneratedSecrets).
 				if (source.Game.ExcludesGeneratedSecretsFor(source.Controller.PlayerId)) return 0;
 				Game game = source.Game;
-				Card[] candidates = ClassSecrets(game, cls, source)
+				var classSecrets = ClassSecrets(game, cls, source);
+				if (classSecrets.Length == 0 && cls != CardClass.MAGE)
+					classSecrets = ClassSecrets(game, CardClass.MAGE, source);
+				Card[] candidates = classSecrets
 					.Where(c => !existing.HasSameCard(c) && !(game.FiltersGenerated && game.BlocksGenerated(c))).ToArray();
 
 				Card[] choices = CardIdentity.Distinct(candidates).ChooseNElements(3, source.Game.Random); // three different Secrets (#225)
 
 				if (candidates.Length == 0) return 0;
 
-				Generic.CreateChoiceCards(source.Controller, source, null, ChoiceType.GENERAL, ChoiceAction.CAST,
+				Generic.CreateChoiceCards(source.Controller, source, null, ChoiceType.GENERAL, ChoiceAction.PUT_SECRET,
 					choices, null);
 				source.Game.Facts.MarkDiscover(source.Controller);
 				return 0;
@@ -778,8 +824,8 @@ namespace SabberStoneCore.Tasks
 		public static ISimpleTask CastRandomSecret(CardClass cardClass) =>
 			new CustomTask((g,c,s,t,stack) =>
 			{
-				// Preserve legacy-only casting; modern quests share the secret capacity.
-				if (c.SecretZone.ModernQuests.Count != 0 && c.SecretZone.IsFull) return;
+				// Quests and Auras share the secret capacity (SecretZone.OccupiedSecretSlots).
+				if (c.SecretZone.IsFull) return;
 				if (g.ExcludesGeneratedSecretsFor(c.PlayerId)) return; // run games never generate a Secret for a side that excludes them
 				// A run game's listed ids (ExcludedGeneratedIds: unscripted Secrets among them) are never cast either.
 				// Phase 8: a run boss whose encounter row turned its generated Secrets on (Game.BossNamesSecrets). Its boss-only
@@ -798,12 +844,30 @@ namespace SabberStoneCore.Tasks
 				g.OnRandomHappened(true);
 			});
 
+		public static ISimpleTask PutRandomSecret(CardClass cardClass) =>
+			new CustomTask((g, c, s, t, stack) =>
+			{
+				if (c.SecretZone.IsFull) return;
+				// The fork's run rules, as CastRandomSecret: no Secret for a side that excludes them, a boss with generated
+				// Secrets on reads the run validator's pool, and a run game's blocked ids are never put.
+				if (g.ExcludesGeneratedSecretsFor(c.PlayerId)) return;
+				var candidates = CardIdentity.Distinct((g.BossNamesSecrets(c)
+					? CardSets.DungeonRun.DungeonRunContent.RandomSecretCandidates(c, cardClass).ToArray()
+					: ClassSecrets(g, cardClass, s).Where(card => !(g.FiltersGenerated && g.BlocksGenerated(card))).ToArray())
+					.Where(card => !c.SecretZone.HasSameCard(card)).ToArray());
+				if (candidates.Length == 0) return;
+				var secret = (Spell)Entity.FromCard(c, candidates.Choose(g.Random),
+					new EntityData { [GameTag.CREATOR] = s.Id });
+				ComplexTask.PlaceSecret(secret);
+				g.OnRandomHappened(true);
+			});
+
 		// The match's secret pool: cached on the pool instance (per manifest), or in the frozen format memo for legacy replays.
 		private static Card[] ClassSecrets(Game game, CardClass cardClass, IEntity source)
 		{
 			var pool = Cards.RandomPool(game, PoolDestination.Other, source);
-			return pool.Legacy ? GetFormatTypeClassSecrets(game.FormatType, cardClass)
-				: pool.WithoutSource(pool.Secrets(cardClass), source).ToArray();
+			if (pool.Legacy) return GetFormatTypeClassSecrets(game.FormatType, cardClass);
+			return pool.WithoutSource(pool.Secrets(cardClass), source).ToArray();
 		}
 
 		private static Card[] GetFormatTypeClassSecrets(FormatType format, CardClass cardClass)
@@ -868,7 +932,7 @@ namespace SabberStoneCore.Tasks
 				c.SetasideZone.Add(currentPower);
 				HeroPower nextPower = (HeroPower)Entity.FromCard(in c, Cards.FromId(nextId));
 				c.Hero.HeroPower = nextPower;
-				nextPower.Power?.Trigger?.Activate(nextPower);
+				BasicHeroPowerRules.EnrollPowerAuras(c, nextPower);
 
 				return 0;
 			});
@@ -1197,9 +1261,10 @@ namespace SabberStoneCore.Tasks
 					});
 				controller.SetasideZone.Add(controller.Hero.HeroPower);
 				controller.Hero.HeroPower = heroPower;
+				BasicHeroPowerRules.EnrollPowerAuras(controller, heroPower);
 
 				Game self = game; // run games never generate a Secret for a side that excludes them (Game.BlocksGenerated)
-				var renouncePool = Cards.RandomPool(game, PoolDestination.Hand, source);
+				var renouncePool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
 				var cards = (renouncePool.Legacy ? Cards.FormatTypeClassCards(game.FormatType)[randClass].Where(p => p.Class == randClass)
 					: renouncePool.ClassOnly(randClass)).Where(p => !p.IsUngeneratedQuest && !self.BlocksGenerated(p)).ToArray();
 
@@ -1250,13 +1315,19 @@ namespace SabberStoneCore.Tasks
 		public class GetRandomPastLegendary : SimpleTask
 		{
             private static readonly Card[] PastLegendaryMinions = LegacyGenerationV1.Get("PastLegendary").ToArray();
+            private static readonly System.Collections.Concurrent.ConcurrentDictionary<GenerationBans.Groups, Card[]> FilteredByUnlock =
+                new System.Collections.Concurrent.ConcurrentDictionary<GenerationBans.Groups, Card[]>();
+
+            internal static Card[] Candidates(GenerationBans.Groups unlocked) =>
+                FilteredByUnlock.GetOrAdd(unlocked, u => PastLegendaryMinions.Where(c => !GenerationBans.Banned(c, u)).ToArray());
 
 			public override TaskState Process(in Game game, in Controller controller, in IEntity source,
 				in IPlayable target,
 				in TaskStack stack = null)
 			{
+				bool legacy = Cards.RandomPool(game, PoolDestination.Hand, source, controller).Legacy;
 				// A run match never generates a card its generation filter blocks (step 9, generation hygiene).
-				Card[] pool = OfflineCardPools.ForGame(game, PastLegendaryMinions);
+				Card[] pool = OfflineCardPools.ForGame(game, legacy ? PastLegendaryMinions : Candidates(GenerationBans.Unlocked(controller)));
 				if (pool.Length == 0) return TaskState.COMPLETE;
 				Card pick = pool.Choose(game.Random);
 				Entity.FromCard(in controller, in pick, null, controller.HandZone);

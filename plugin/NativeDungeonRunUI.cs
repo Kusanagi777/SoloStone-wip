@@ -59,12 +59,12 @@ internal static class NativeDungeonRunUI
     private static NativeDungeonRunText.BuildFilter buildFilter;
 
     internal static bool IsOpen => popup != null && popup.IsShown();
-    // Joins every home stacking guard: nothing else opens over the run screen.
-    internal static bool BlocksHome => IsOpen;
+    // Joins every home stacking guard: nothing else opens over the run screen (nor over Duels' menu, which uses the same board).
+    internal static bool BlocksHome => IsOpen || NativeDuelsUI.IsOpen;
     // The home Fan-made modes face opens Dungeon Run once the client is loaded (owner, 2026-11-09). Its label and look stay
     // as before; an unavailable mode (data failed validation) opens the disabled page with the reasons, which are also
     // logged by DungeonRunRuntime ("Dungeon Run disabled: ..."). The Game Modes slot keeps its decorative plate.
-    internal static bool HomeReady { get { try { return ClientBridge.Ready; } catch (Exception) { return false; } } }
+    internal static bool HomeReady { get { try { return LocalDecks.ForkModes && ClientBridge.Ready; } catch (Exception) { return false; } } }
     private const int ShownReasons = 3;
 
     internal static void Initialize(Harmony harmony, ManualLogSource logger)
@@ -91,6 +91,7 @@ internal static class NativeDungeonRunUI
 
     private static bool BeforeEscape(ref bool __result)
     {
+        if (NativeDuelsUI.IsOpen) { Guard(NativeDuelsUI.Escape); __result = true; return false; }
         if (!IsOpen) return true;
         Guard(() => { if (!Back()) Close(); });
         __result = true; return false;
@@ -99,8 +100,8 @@ internal static class NativeDungeonRunUI
     // Raised while the board is being left: remember, and open once the HUB is idle (Update).
     // A fight's reopen never carries a picker refusal that an earlier, lapsed reopen left behind.
     // After a fight the run's next screen: the playmat when it shows the run's phase (the next fight, the run's end), else this menu.
-    private static void OnFightClosed() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight closed"); Reopen(true); }
-    private static void Reopen(bool playmat = false) { reopenPending = true; reopenSince = Time.realtimeSinceStartup; playmatOnReopen = playmat; pendingFight = false; }
+    private static void OnFightClosed() { DropPickerBuild(); pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight closed"); Reopen(true); }
+    private static void Reopen(bool playmat = false) { pickerAfterEditor = false; reopenPending = true; reopenSince = Time.realtimeSinceStartup; playmatOnReopen = playmat; pendingFight = false; }
     private static bool playmatOnReopen;
 
     // A run in progress whose phase the playmat shows (NativeDungeonRunPicker's run mode, plan "native in-run screens" phase 1).
@@ -116,33 +117,44 @@ internal static class NativeDungeonRunUI
     {
         if (message != null) return;
         var active = DungeonRunRuntime.Available ? DungeonRunRuntime.Save?.Active : null;
-        if (active == null || active.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.DraftShown(active) && !DungeonRunPlaymatKeys.TavernShown(active)) return;
+        if (active == null || active.Phase != DungeonRunPhase.PreMatch && !DungeonRunPlaymatKeys.DraftShown(active) && !DungeonRunPlaymatKeys.TavernShown(active)
+            && !DungeonRunPlaymatKeys.RuleChoiceShown(active)) return;
         Close(); pickerPending = true;
     }
     // The native class picker (NativeDungeonRunPicker) hands back here after Play or a fallback: open once the HUB is idle.
     // A refusal from its Play (DungeonRunRuntime.NewRun) is shown as the caption when the screen opens.
-    internal static void OpenWhenHome(string notice = null) { pendingNotice = notice; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("the menu was asked for"); Reopen(); }
+    internal static void OpenWhenHome(string notice = null) { DropPickerBuild(); pendingNotice = notice; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("the menu was asked for"); Reopen(); }
     private static string pendingNotice;
     // The playmat's Play (NativeDungeonRunPicker run mode): the fight starts once the HUB is idle, as this menu's Fight; a refusal
     // opens this menu with it as the caption.
-    internal static void FightWhenHome() { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight was asked for"); Reopen(); pendingFight = true; }
+    internal static void FightWhenHome() { DropPickerBuild(); pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); DropPickerPage("a fight was asked for"); Reopen(); pendingFight = true; }
     private static bool pendingFight;
     // The native picker's hand-off for a row with signature treasures (a Tombs explorer): the screen opens on the Signature
     // step with the class, row, deck and power the portrait tray and playmat chose.
     internal static void SignatureWhenHome(string cls, string row, string deck, string power)
     {
-        pendingNotice = null; pendingBuild = null; DropEditorHandOffs(); pendingSignature = new[] { cls, row, deck, power }; DropPickerPage("the Signature step was asked for"); Reopen();
+        DropPickerBuild(); pendingNotice = null; pendingBuild = null; DropEditorHandOffs(); pendingSignature = new[] { cls, row, deck, power }; DropPickerPage("the Signature step was asked for"); Reopen();
     }
     private static string[] pendingSignature;
     // The native picker's hand-off for the Build Deck option: the screen opens on the Build step with the class, row and deck
     // (the row's build deck) the portrait tray and playmat chose, and an empty list (or, where the Collection Manager editor is
     // used, design M, that editor opens instead). Its own pending slot; it does not lapse (Update) while the menu is closed for
     // the build. A failed editor session hands back here too, with its caption (design L).
-    internal static void BuildWhenHome(string cls, string row, string deck, string notice = null)
+    // Phase 4: the playmat now takes the Hero Power before the build (power, and the tray page it was chosen on), so the
+    // editor's Done starts the run (or opens the Signature step) without the menu's Power step, and its Back opens the playmat
+    // again. An editor failure keeps them, so the plank Build step skips its Power step too.
+    internal static void BuildWhenHome(string cls, string row, string deck, string notice = null, string power = null, int trayPage = 0)
     {
+        if (power != null) { pickerBuildPower = power; pickerBuildPage = Math.Max(0, trayPage); }
         pendingNotice = notice; pendingSignature = null; DropEditorHandOffs(); pendingBuild = new[] { cls, row, deck }; DropPickerPage("the Build step was asked for"); Reopen();
     }
     private static string[] pendingBuild;
+    // The playmat's power for a Build Deck start (BuildWhenHome), kept across the editor session; null for a build the menu started.
+    private static string pickerBuildPower;
+    private static int pickerBuildPage;
+    private static void DropPickerBuild() { pickerBuildPower = null; pickerBuildPage = 0; }
+    // The playmat's reopen after the editor's Back: like the editor's other hand-offs it waits for CM to be left, however long.
+    private static bool pickerAfterEditor;
     // The Collection Manager editor's hand-offs (NativeDungeonRunEditor, design I/J1): Done opens the Power step with the list
     // built (pendingBuilt), Back the Deck step with the class and row kept (pendingDeck). Neither lapses (Update): the editor
     // leaves CM first.
@@ -154,6 +166,15 @@ internal static class NativeDungeonRunUI
     internal static void DeckWhenHome(string cls, string row, string deck, string notice)
     {
         pendingNotice = notice; pendingSignature = null; pendingBuild = null; DropEditorHandOffs();
+        // The editor's Back on a build the playmat started: the playmat again (its tray page), not the menu's Deck step.
+        if (pickerBuildPower != null && notice == null)
+        {
+            int trayPage = pickerBuildPage;
+            DropPickerBuild(); DropPickerPage("the playmat was asked for again");
+            pendingPickerPage = trayPage; Reopen(); pickerAfterEditor = true;
+            return;
+        }
+        DropPickerBuild();
         pendingDeck = new[] { cls, row, deck }; DropPickerPage("the Deck step was asked for"); Reopen();
     }
     private static string[] pendingBuilt, pendingDeck;
@@ -161,7 +182,7 @@ internal static class NativeDungeonRunUI
     private static void DropEditorHandOffs() { pendingBuilt = null; pendingBuiltList = null; pendingDeck = null; }
     // The native picker's page change (NativeDungeonRunPicker.FlipPage): its portrait tray is rebuilt by leaving for the HUB and
     // opening the picker again on that page once the HUB is idle, instead of this menu (which a picker that cannot start opens).
-    internal static void PickerWhenHome(int page) { pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); pendingPickerPage = Math.Max(0, page); Reopen(); }
+    internal static void PickerWhenHome(int page) { DropPickerBuild(); pendingNotice = null; pendingSignature = null; pendingBuild = null; DropEditorHandOffs(); pendingPickerPage = Math.Max(0, page); Reopen(); }
     private static int pendingPickerPage = -1;
     // A pending page change that will not reopen the picker is logged (the player is left at the HUB, or on the screen that
     // replaced it), and the picker lets go of what it kept for that reopen (NativeDungeonRunPicker.DropPageChange).
@@ -203,6 +224,19 @@ internal static class NativeDungeonRunUI
             built = list.ToList();
             builtByEditor = true;
             step = Step.Power;
+            // A build the playmat started (phase 4): its power is chosen, so the run starts here (a Tombs explorer's Signature
+            // step first); a refusal shows on the Confirm step with the list kept.
+            if (pickerBuildPower != null)
+            {
+                powerId = pickerBuildPower; DropPickerBuild();
+                if (HasSignatures(rowId)) step = Step.Signature;
+                else
+                {
+                    step = Step.Confirm;
+                    StartRun();
+                    log?.LogInfo("DUNGEON_RUN_UI built start from the playmat: " + (message == null ? "run started" : "refused: " + message));
+                }
+            }
         }
         else if (pendingDeck != null)
         {
@@ -233,7 +267,7 @@ internal static class NativeDungeonRunUI
         if (!reopenPending) return;
         // A Build hand-off (and the editor's Done and Back hand-offs) never lapses: it waits for the HUB to be idle however long
         // that takes.
-        if (pendingBuild == null && pendingBuilt == null && pendingDeck == null && Time.realtimeSinceStartup - reopenSince > ReopenWindow)
+        if (pendingBuild == null && pendingBuilt == null && pendingDeck == null && !pickerAfterEditor && Time.realtimeSinceStartup - reopenSince > ReopenWindow)
         {
             reopenPending = false; pendingNotice = null; pendingSignature = null; pendingFight = false;
             DropPickerPage("the HUB was not idle within " + ReopenWindow + "s");
@@ -253,13 +287,14 @@ internal static class NativeDungeonRunUI
             Open(); return;
         }
         int page = pendingPickerPage;
-        reopenPending = false; pendingPickerPage = -1;
+        reopenPending = false; pendingPickerPage = -1; pickerAfterEditor = false;
         NativeDungeonRunPicker.Open(page, true);
     });
 
-    private static bool ReopenReady()
+    // Also Duels' (NativeDuelsUI.Update): the HUB idle, with neither menu open.
+    internal static bool ReopenReady()
     {
-        if (IsOpen || !SceneMgr.IsInitialized()) return false;
+        if (IsOpen || NativeDuelsUI.IsOpen || !SceneMgr.IsInitialized()) return false;
         var scene = SceneMgr.Get();
         var box = Box.Get();
         var input = UniversalInputManager.Get();
@@ -366,7 +401,7 @@ internal static class NativeDungeonRunUI
     // The row's Build Deck option (RunDeckOption.IsBuild) opens the Build step; any other deck goes on to the Power step.
     private static void ChooseDeck(string id, bool build)
     {
-        deckId = id; powerId = null; message = null;
+        deckId = id; powerId = null; message = null; DropPickerBuild();
         if (build)
         {
             // Design M: the Collection Manager editor where it is used (the menu closes; it reopens on Power at Done, on Deck
@@ -405,7 +440,13 @@ internal static class NativeDungeonRunUI
     private static void RemoveLastBuildCard() { if (built != null && built.Count > 0) built.RemoveAt(built.Count - 1); message = null; Refresh(); }
     private static void CycleBuildFilter() { buildFilter = NativeDungeonRunText.NextBuildFilter(buildFilter); page = 0; message = null; Refresh(); }
     // Done: on to the Power step with the list kept; the run starts from the Confirm step with it.
-    private static void BuildDone() { step = Step.Power; powerId = signatureId = null; page = 0; message = null; Refresh(); }
+    // A build the playmat started (phase 4, the editor failed over to the plank) has its power: Signature or Confirm next.
+    private static void BuildDone()
+    {
+        step = Step.Power; powerId = signatureId = null; page = 0; message = null;
+        if (pickerBuildPower != null) { powerId = pickerBuildPower; DropPickerBuild(); step = HasSignatures(rowId) ? Step.Signature : Step.Confirm; }
+        Refresh();
+    }
 
     private static void StartRun()
     {
@@ -1035,6 +1076,9 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
     private Component captionText;
     private int captionLines;
     private bool ownsDialog, dirty;
+    // Duels (NativeDuelsUI) draws its own pages on this board: its composer and its click outside the board; null for the run menu.
+    internal Func<NativeDungeonRunUI.RunPage> Composer;
+    internal Action Blocker;
     protected override void Awake() => NativeDungeonRunUI.Guard(() => { m_showAnimation = false; base.Awake(); Hide(); });
     protected override List<UIBButton> GetButtons() => rows;
     internal void Open() { dirty = false; Build(); Show(); }
@@ -1077,7 +1121,7 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
         all?.Clear();
         foreach (var item in owned) if (item != null) { item.SetActive(false); UnityEngine.Object.Destroy(item); }
         owned.Clear(); rows.Clear(); slices.Clear(); caption = null; captionText = null; captionLines = 0;
-        var page = NativeDungeonRunUI.Compose();
+        var page = Composer != null ? Composer() : NativeDungeonRunUI.Compose();
         var header = AccessTools.Field(typeof(ButtonListMenuDef), "m_headerText").GetValue(m_menu) as Component;
         ProfileFormKit.SetText(header, page.Header);
         if (page.Rows.Count == 0) page.Row(NativeDungeonRunText.CloseId, NativeDungeonRunText.CloseLabel, NativeDungeonRunUI.Close);
@@ -1098,7 +1142,7 @@ internal sealed class NativeDungeonRunMenu : ButtonListMenu
         try { NativeDungeonRunUI.Guard(() => base.Hide()); } finally { ownsDialog = false; }
     }
     protected override void OnDestroy() => NativeDungeonRunUI.Guard(() => { Hide(); base.OnDestroy(); });
-    protected override void OnBlockerRelease(UIEvent e) => NativeDungeonRunUI.BlockerRelease();
+    protected override void OnBlockerRelease(UIEvent e) { if (Blocker != null) NativeDungeonRunUI.Guard(Blocker); else NativeDungeonRunUI.BlockerRelease(); }
     protected override void LayoutMenu() => NativeDungeonRunUI.Guard(LayoutRun);
 
     private static Rect Union(Rect a, Rect b) =>

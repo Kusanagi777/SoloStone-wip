@@ -11,6 +11,7 @@
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 #endregion
+using System;
 using System.Collections.Generic;
 using SabberStoneCore.Actions;
 using SabberStoneCore.Model;
@@ -34,7 +35,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			in TaskStack stack = null)
 		{
 			//System.Collections.Generic.IEnumerable<Card> cards = game.FormatType == FormatType.FT_STANDARD ? Cards.AllStandard : Cards.AllWild;
-			var pool = Cards.RandomPool(game, PoolDestination.Transform, source);
+			var pool = Cards.RandomPool(game, PoolDestination.Transform, source, controller);
 			Game g = game;
 			IEntity s = source;
 			// The pool never rolls the effect's own source (modern rule); legacy keeps the frozen bucket.
@@ -45,7 +46,8 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			{
 				// Retail's cost-affected transform (CostTransformRules): an evolve is capped at 10, a minion of 11 or more keeps
 				// its Cost, a devolve stops at 0, and a Cost with no minion rerolls at the nearest Cost that has one.
-				int cost = CostTransformRules.ResolveCost(p.Card.Cost, CostChange, c => Minions(c).Count > 0);
+				// TierCost (upstream #192): board transforms read the printed Cost, scaled 1/2/4 for a Herald Soldier.
+				int cost = CostTransformRules.ResolveCost(p is Minion minion ? HeraldRules.TierCost(minion) : p.Card.Cost, CostChange, c => Minions(c).Count > 0);
 				if (cost < 0) continue;
 				//Generic.TransformBlock.Invoke(p.Controller, minions.RandomElement(game.Random), p as Minion);
 				Generic.ChangeEntityBlock(controller, p, Minions(cost).RandomElement(game.Random), true);

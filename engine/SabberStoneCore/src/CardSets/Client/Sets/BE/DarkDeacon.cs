@@ -17,7 +17,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         private static int Remaining(IPlayable source)
         {
             var history = source.Game.HistoryFacts.Query;
-            return Math.Max(0,2 - history.Casts(history.Residence(source.Id,Zone.HAND)).Count(f =>
+            // The printed threshold is the card's TAG_SCRIPT_DATA_NUM_1: 2 Shadow spells in 37.0, 1 since 37.0.2 (RetailBalance).
+            return Math.Max(0,source.Card[GameTag.TAG_SCRIPT_DATA_NUM_1] - history.Casts(history.Residence(source.Id,Zone.HAND)).Count(f =>
                 f.ControllerId == source.Controller.Id && f.SpellSchool == 6 && f.CasterKind == HistoryCastKind.Player && f.Outcome == HistoryCastOutcome.Completed));
         }
         private static bool Ready(IPlayable source) => Remaining(source) == 0;

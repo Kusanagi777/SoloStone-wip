@@ -39,10 +39,14 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 		/// </summary>
 		/// <param name="type">EntityType to choose the random card from.</param>
 		/// <param name="opposite">If the card is for the opponent</param>
-		public RandomCardTask(EntityType type, bool opposite = false)
+		public RandomCardTask(EntityType type, bool opposite = false) : this(type, CardType.INVALID, opposite)
+		{
+		}
+
+		public RandomCardTask(EntityType type, CardType cardType, bool opposite = false)
 		{
 			_type = type;
-			_cardType = CardType.INVALID;
+			_cardType = cardType;
 			_cardSet = CardSet.INVALID;
 			_cardClass = CardClass.INVALID;
 			_race = Race.INVALID;
@@ -110,7 +114,7 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 			// A card for the opponent passes both sides' run generation filters (Game.GenerateFor).
 			IReadOnlyList<Card> cardsList;
 			using (game.GenerateFor(_opposite ? controller.Opponent : null))
-				cardsList = GetCardList(source, _cardType, cardClass, _cardSet, _race, _rarity, _gameTagFilter);
+				cardsList = GetCardList(source, _cardType, cardClass, _cardSet, _race, _rarity, _gameTagFilter, controller);
 
 			// The match pool can hold no card for a filter (the frozen lists never did, except for DH/DK and run games
 			// that filter generation): nothing to generate.
@@ -131,13 +135,13 @@ namespace SabberStoneCore.Tasks.SimpleTasks
 
 		public static IReadOnlyList<Card> GetCardList(IEntity source, CardType cardType = CardType.INVALID,
 			CardClass cardClass = CardClass.INVALID, CardSet cardSet = CardSet.INVALID, Race race = Race.INVALID,
-			Rarity rarity = Rarity.INVALID, GameTag[] gameTagFilter = null)
+			Rarity rarity = Rarity.INVALID, GameTag[] gameTagFilter = null, Controller controller = null)
 		{
 			// Run games never generate a Secret for a side that excludes them (Game.BlocksGenerated) or a listed id
 			// (ExcludedGeneratedIds), whichever pool the match draws from: every branch below applies the run filter.
 			Game game = source.Game;
 			bool filtered = game.FiltersGenerated;
-			var pool = Cards.RandomPool(game, PoolDestination.Hand, source);
+			var pool = Cards.RandomPool(game, PoolDestination.Hand, source, controller);
 			if (!pool.Legacy)
 			{
 				bool startedWithInvoke = InvokeRules.StartedWithInvoke(source.Controller);

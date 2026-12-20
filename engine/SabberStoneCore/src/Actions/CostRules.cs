@@ -230,8 +230,13 @@ namespace SabberStoneCore.Actions
             => AddRule(controller, false, kind, cardType, race, maxEffectiveCost, setCost, expiryTurn, enchantmentId);
 
         public static long AddNextHeroPowerRule(Controller controller, int? setCost = null,
-            CostPaymentKind? kind = null, int? expiryTurn = null, int enchantmentId = 0)
-            => AddRule(controller, true, kind, null, null, null, setCost, expiryTurn, enchantmentId);
+            CostPaymentKind? kind = null, int? expiryTurn = null, int enchantmentId = 0, int? reduction = null)
+        {
+            // A plain reduction (AT_115 Fencing Coach) lives on the controller-scoped rule, not on the current
+            // Hero Power entity, so it survives the power being replaced (Finley, Justicar) and stacks per rule.
+            if (reduction < 0) throw new ArgumentOutOfRangeException(nameof(reduction));
+            return AddRule(controller, true, kind, null, null, null, setCost, expiryTurn, enchantmentId, false, reduction ?? 0);
+        }
 
         public static long AddNextTemporaryRule(Controller controller, int reduction, int enchantmentId = 0)
         {
@@ -279,6 +284,7 @@ namespace SabberStoneCore.Actions
                 if (Matches(rule, source, amount))
                 {
                     if (rule.SetCost.HasValue) amount = rule.SetCost.Value;
+                    // SetCost first, then the reduction, each rule clamped at zero (two Fencing Coaches stack).
                     if (rule.OnlyTemporary || rule.Reduction > 0) amount = Math.Max(0, amount - rule.Reduction);
                 }
             // An Echo copy never costs less than (1) (the client's Echo rule; phase 8 family 12, in every game since wave 4).

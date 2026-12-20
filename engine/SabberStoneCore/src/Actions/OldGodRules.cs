@@ -71,7 +71,7 @@ namespace SabberStoneCore.Actions
                     var body = (Minion)s; var ability = stack.Playables.Last();
                     stack.Number1 = Array.IndexOf(Catalog(s.Card.Id),ability.Card.Id);
                     stack.Number2 = ability.Id;
-                    stack.Number3 = s.Card.Id == "BE_013" && CthunRules.Progress(c) == 15 ? 3 : 1;
+                    stack.Number3 = s.Card.Id == "BE_013" && CthunRules.Progress(c) == 15 ? CthunRules.AllAbilitiesMultiplier : 1;
                     s[Used] |= 1 << stack.Number1;
                     // A Titan's ability is its action of the turn (like an attack); an Old God's first one each turn is free.
                     if (TitanRules.IsTitan(s.Card.Id) || s[FreeTurn] == g.Turn + 1) body.NumAttacksThisTurn++;

@@ -43,7 +43,9 @@ internal static class OfflinePoolSnapshotProof
     private static void RoundTrip(Game game)
     {
         byte[] bytes = game.SaveSnapshot();
-        Check(bytes.Length < 128 * 1024, "snapshot stores pool identity, not 310 KB of catalog metadata");
+        // 160 KB since the upstream 0.7.0 merge: a started game snapshot is about 131 KB with both sides' game state; the
+        // catalog metadata this guards against is 310 KB.
+        Check(bytes.Length < 160 * 1024, "snapshot stores pool identity, not 310 KB of catalog metadata (" + bytes.Length + " bytes)");
         var loaded = Game.LoadSnapshot(bytes);
         Check(ReferenceEquals(game.OfflinePools, loaded.OfflinePools) && ReferenceEquals(game.OfflinePools, Fixture().OfflinePools),
             "new games and loaded snapshots share the installed manifest");

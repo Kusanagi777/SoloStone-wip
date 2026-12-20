@@ -60,6 +60,8 @@ internal sealed class NativeShopPurchase
 {
     // Preserve the spike's STANDARD PMT id; expansion ids are stable across catalogue reordering.
     internal const long ProductId = 1900000001;
+    // Standard already occupies Classic booster 1's slot. Its unused booster 713 slot is reserved for the Classic offer.
+    internal const long ClassicPackProductId = 1900000713;
     internal const int MaxDeckNativeId = 128; // Equals LocalShop.MaxDeckNativeId (ShopTests pin it); test control links this file alone.
     // Reserved local PMT ranges; PmtId refuses anything else, and test control allows exactly these product ids.
     internal static bool IsLocalPmtId(long id) =>
@@ -83,6 +85,16 @@ internal sealed class NativeShopPurchase
         get
         {
             if (!ReferenceEquals(catalogue, LocalShop.Default)) Seed(null, null);
+            if (!FairPackRules.IsKnown(FairPackRules.Classic) && offeredProducts.Any(p => p.IsClassicOffer)) {
+                foreach (var classic in offeredProducts.Where(p => p.IsClassicOffer)) productMap.Remove(PmtId(classic));
+                offeredProducts = offeredProducts.Where(p => !p.IsClassicOffer).ToArray();
+                CatalogueVersion++;
+            }
+            if (!FairPackRules.IsKnown(FairPackRules.Wild) && offeredProducts.Any(p => p.IsWildOffer)) {
+                foreach (var wild in offeredProducts.Where(p => p.IsWildOffer)) productMap.Remove(PmtId(wild));
+                offeredProducts = offeredProducts.Where(p => !p.IsWildOffer).ToArray();
+                CatalogueVersion++;
+            }
             return offeredProducts;
         }
     }
@@ -112,7 +124,8 @@ internal sealed class NativeShopPurchase
         switch (product.Kind)
         {
             case "Pack": id = product.PackType == FairPackRules.Standard
-                ? ProductId : 1900000000L + FairPackRules.NativeBoosterId(product.PackType); break;
+                ? ProductId : product.PackType == FairPackRules.Classic ? ClassicPackProductId
+                : 1900000000L + FairPackRules.NativeBoosterId(product.PackType); break;
             case "CardBack": id = 1910000000L + NativeItemId(product); break;
             case "Coin": id = 1980000000L + NativeItemId(product); break;
             case "HeroSkin": id = 1920000000L + NativeItemId(product); break;
@@ -494,60 +507,75 @@ internal static class NativeShopLayout
     }
 }
 
-// Owner 2026-10-29: Cards (packs), Decks I/II (six/five class sub-tabs), Skins and Themes.
+// Four format-first main tabs: Standard (Packs + 5 playstyles), Wild (Packs + 5 playstyles), Classic (Packs + Classic Decks),
+// and Cosmetics (Hero Skins + Card Backs + Coins + Pets + Boards + Game Themes). Fits within the native five main-tab slots
+// and six sub-tab slots on ShopTabController.
 // Ids are stable test-control names (shop.tab.<id>). Icons are keys of the pinned ShopMainTabs switcher
 // (FEATURED, HS, BG, OTHER, RS); NativeShopTabIcons may swap in a loaded sprite or texture over them.
 internal static class NativeShopTabs
 {
-    internal const string Cards = "cards", Decks1 = "decks_1", Decks2 = "decks_2", Skins = "skins", Themes = "themes";
-    internal static readonly string[] Ids = { Cards, Decks1, Decks2, Skins, Themes };
-    internal static readonly (string Tab, string Id, string Hero, string Label)[] DeckClasses = {
-        (Decks1, "deck_deathknight", "HERO_11", "Death Knight"),
-        (Decks1, "deck_demonhunter", "HERO_10", "Demon Hunter"),
-        (Decks1, "deck_druid", "HERO_06", "Druid"),
-        (Decks1, "deck_hunter", "HERO_05", "Hunter"),
-        (Decks1, "deck_mage", "HERO_08", "Mage"),
-        (Decks1, "deck_paladin", "HERO_04", "Paladin"),
-        (Decks2, "deck_priest", "HERO_09", "Priest"),
-        (Decks2, "deck_rogue", "HERO_03", "Rogue"),
-        (Decks2, "deck_shaman", "HERO_02", "Shaman"),
-        (Decks2, "deck_warlock", "HERO_07", "Warlock"),
-        (Decks2, "deck_warrior", "HERO_01", "Warrior")
+    internal const string Standard = "standard", Wild = "wild", Classic = "classic", Cosmetics = "cosmetics";
+    internal static readonly string[] Ids = { Standard, Wild, Classic, Cosmetics };
+    internal static readonly (string Style, string Label)[] DeckStyles = {
+        ("aggro", "Aggro"), ("tempo", "Tempo"), ("midrange", "Midrange"), ("control", "Control"), ("combo", "Combo")
     };
-    internal static readonly string[] SubTabs = new[] { "packs" }.Concat(DeckClasses.Select(c => c.Id))
-        .Concat(new[] { "hero_skins", "card_backs", "coin_list", "pet_list", "board_list", "theme_list" }).ToArray();
-    internal static readonly HashSet<string> KitBadgeTabs = new HashSet<string> { Decks1, Decks2 }; // #57: category badges only
-    // Five distinct framed atlas glyphs (live 2026-10-29: loaded non-atlas icons lose the frame). Cards: Hearthstone
-    // swirl. Decks I: Battlegrounds glyph. Decks II: Runestones glyph. Skins: star (Featured). Themes: crossed weapons (Modes).
-    internal static string Icon(string tab) => tab == Cards ? "hs" : tab == Decks1 ? "bg" : tab == Decks2 ? "rs" : tab == Skins ? "featured" : "other";
-    // The category the shop opens on: the first one with products (BuildSections omits empty ones). deckHeroes: heroes of
-    // the offered decks and recipes; without them a deck offer is assumed to fill Decks I.
-    internal static string OpenTab(IEnumerable<string> kinds, IEnumerable<string> deckHeroes = null)
+    internal static readonly (string Hero, string Label)[] DeckClasses = {
+        ("HERO_11", "Death Knight"), ("HERO_10", "Demon Hunter"), ("HERO_06", "Druid"), ("HERO_05", "Hunter"),
+        ("HERO_08", "Mage"), ("HERO_04", "Paladin"), ("HERO_09", "Priest"), ("HERO_03", "Rogue"),
+        ("HERO_02", "Shaman"), ("HERO_07", "Warlock"), ("HERO_01", "Warrior")
+    };
+    internal static readonly string[] SubTabs = new[] { "standard_packs" }
+        .Concat(DeckStyles.Select(s => "standard_" + s.Style))
+        .Concat(new[] { "wild_packs" })
+        .Concat(DeckStyles.Select(s => "wild_" + s.Style))
+        .Concat(new[] { "classic_packs", "classic_decks", "hero_skins", "card_backs", "coin_list", "pet_list", "board_list", "theme_list" }).ToArray();
+    internal static readonly HashSet<string> KitBadgeTabs = new HashSet<string> { Standard, Wild, Classic }; // #57: category badges only
+    // Framed atlas glyphs (live 2026-10-29: loaded non-atlas icons lose the frame). Standard: Hearthstone swirl.
+    // Wild: Battlegrounds glyph. Classic: crossed weapons (Modes). Cosmetics: star (Featured).
+    internal static string Icon(string tab) => tab == Standard ? "hs" : tab == Wild ? "bg" : tab == Classic ? "other" : "featured";
+    // The category the shop opens on: the first one with products (BuildSections omits empty ones).
+    internal static string OpenTab(bool hasStandard, bool hasWild, bool hasClassic, bool hasCosmetics) =>
+        hasStandard ? Standard : hasWild ? Wild : hasClassic ? Classic : hasCosmetics ? Cosmetics : Standard;
+    internal static string OpenTab(IEnumerable<LocalShopProduct> offered)
     {
-        var present = new HashSet<string>(kinds ?? Enumerable.Empty<string>());
-        if (present.Contains("Pack")) return Cards;
-        if (present.Overlaps(new[] { "Deck", "Recipe" }))
-            return deckHeroes == null || deckHeroes.Any(hero => DeckClasses.Any(c => c.Tab == Decks1 && c.Hero == hero)) ? Decks1 : Decks2;
-        if (present.Overlaps(new[] { "HeroSkin", "CardBack", "Coin", "Pet" })) return Skins;
-        return present.Overlaps(new[] { "Board", "HubTheme" }) ? Themes : Cards;
+        if (offered == null) return Standard;
+        bool hasStandard = false, hasWild = false, hasClassic = false, hasCosmetics = false;
+        foreach (var p in offered)
+        {
+            if (p == null) continue;
+            if (p.Kind == "Pack" || p.Kind == "Deck" || p.Kind == "Recipe")
+            {
+                if (p.IsClassicOffer) hasClassic = true;
+                else if (p.IsWildOffer) hasWild = true;
+                else hasStandard = true;
+            }
+            else if (p.Kind == "HeroSkin" || p.Kind == "CardBack" || p.Kind == "Coin" || p.Kind == "Pet" || p.Kind == "Board" || p.Kind == "HubTheme")
+                hasCosmetics = true;
+        }
+        return OpenTab(hasStandard, hasWild, hasClassic, hasCosmetics);
     }
 }
 
-// Binding parameter names use metadata spelling: "X", "X[]" (any depth) and one outermost by-ref "X&" / "X[]&".
+// Binding parameter names use metadata spelling, including one-argument generics, arrays and an outermost by-ref.
 // CLR has no by-ref of by-ref or array of by-ref, so "X&&" and "X&[]" are rejected.
 // Shared by runtime registration and the offline binding checks so both resolve names identically.
 internal static class NativeBindingTypeNames
 {
-    internal static T Resolve<T>(string name, Func<string, T> named, Func<T, T> byRef, Func<T, T> array)
+    internal static T Resolve<T>(string name, Func<string, T> named, Func<T, T> byRef, Func<T, T> array, Func<T, T, T> generic)
     {
         if (string.IsNullOrEmpty(name)) throw new TypeLoadException("Empty binding type name.");
         bool isByRef = name.EndsWith("&", StringComparison.Ordinal);
         string element = isByRef ? name.Substring(0, name.Length - 1) : name;
         int rank = 0;
         while (element.EndsWith("[]", StringComparison.Ordinal)) { element = element.Substring(0, element.Length - 2); rank++; }
-        if (element.Length == 0 || element.IndexOfAny(new[] { '&', '[', ']', '<', '>', '*', ',' }) >= 0)
+        int argument = element.IndexOf('<');
+        string typeName = argument >= 0 ? element.Substring(0, argument) : element;
+        if (typeName.Length == 0 || typeName.IndexOfAny(new[] { '&', '[', ']', '>', '*', ',' }) >= 0 ||
+            (argument >= 0 && !element.EndsWith(">", StringComparison.Ordinal)))
             throw new TypeLoadException("Unsupported binding type name: " + name);
-        T type = named(element);
+        T type = named(typeName);
+        if (argument >= 0)
+            type = generic(type, Resolve(element.Substring(argument + 1, element.Length - argument - 2), named, byRef, array, generic));
         for (int i = 0; i < rank; i++) type = array(type);
         return isByRef ? byRef(type) : type;
     }
@@ -772,6 +800,9 @@ internal static class NativeShop
         new[] { "Method", "Hearthstone.UI.Clickable", "OnRollOut", "*", "ClearTilePress", "postfix" },
         new[] { "Method", "Hearthstone.UI.Clickable", "OnDisable", "*", "ClearTilePress", "postfix" },
         new[] { "Method", "ShopSection", "SetReservedSlotDataModel", "*", "HideEmptySlot", "" },
+        new[] { "Method", "ShopBrowser", "SetupInstances", "System.Int32", "StageReusedSections", "postfix" },
+        new[] { "Field", "ShopBrowser", "m_instances", "*", "", "" },
+        new[] { "Method", "ShopSlot", "ClearData", "", "ClearSlotProduct", "postfix" },
         new[] { "Method", "ShopBrowser", "LoadSectionsCoroutine", "", "DeckSectionDividers", "iterator-transpiler" },
         new[] { "Method", "ShopTabController", "RebindSubTabData", "*", "ShowUsedSubTabs", "" },
         new[] { "Method", "ShopTabController", "RebindSubTabData", "*", "HideUnusedSubTabs", "postfix" },
@@ -843,7 +874,6 @@ internal static class NativeShop
         new[] { "Field", "PurchaseManager+PurchaseManagerOptions", "SuppressVcConfirmation", "*", "", "" },
         new[] { "Method", "AssetLoader", "Get", "*", "", "" },
         new[] { "Property", "Hearthstone.Store.ProductDataService", "ProductMap", "*", "", "" },
-        new[] { "Method", "Hearthstone.Store.ProductDataService", "SetProduct", "Network+Bundle", "", "" },
         new[] { "Field", "Hearthstone.Store.ProductDataService", "m_hasSetPages", "*", "", "" },
         new[] { "Field", "CatalogNetworkPages", "m_pages", "*", "", "" },
         new[] { "Field", "CatalogNetworkPages", "m_placements", "*", "", "" },
@@ -932,6 +962,8 @@ internal static class NativeShop
 #if !SOLOSTONE_RELEASE
         new[] { "Field", "Box", "OnPressDisabledButtons", "*", "", "ui" },
 #endif
+        // The popup renderer interface lives outside references/game, so bind its closed HashSet by metadata name.
+        new[] { "Method", "Hearthstone.UI.PopupRoot", "ApplyPopupRendering", "UnityEngine.Transform;System.Collections.Generic.HashSet`1<Hearthstone.UI.Core.IPopupRendering>;System.Boolean;System.Int32;System.Boolean", "", "ui" },
         new[] { "Field", "AbsDeckPickerTrayDisplay", "m_playButton", "*", "", "ui" },
         new[] { "Field", "AbsDeckPickerTrayDisplay", "m_heroName", "*", "", "ui" },
         new[] { "Field", "AbsDeckPickerTrayDisplay", "m_heroPowerContainer", "*", "", "ui" },
@@ -977,7 +1009,7 @@ internal static class NativeShop
         // Metadata spells out parameters as "X&"; TypeByName cannot, so suffixes become MakeByRefType/MakeArrayType.
         Type[] parameters = row[3] == "*" ? null : row[3].Length == 0 ? Type.EmptyTypes : row[3].Split(';').Select(name =>
             NativeBindingTypeNames.Resolve(name, named => GameTypes.ByName(named) ?? throw new TypeLoadException(named),
-                type => type.MakeByRefType(), type => type.MakeArrayType())).ToArray();
+                type => type.MakeByRefType(), type => type.MakeArrayType(), (type, argument) => type.MakeGenericType(argument))).ToArray();
         MemberInfo member;
         switch (row[0])
         {
@@ -1659,20 +1691,33 @@ internal static class NativeShop
         prerequisiteVersion = NativeShopPurchase.CatalogueVersion; prerequisiteFrame = frame;
         return result;
     }
+    private static void PrepareColdStartOffers()
+    {
+        if (seeded) return;
+        bool needSeed;
+        try { needSeed = !NativeShopPurchase.Products.Any(p => p.Kind == "Pack") || NativeShopPurchase.Products.Any(p => !NativeEntryValid(p)); }
+        catch (Exception) { needSeed = true; }
+        // Seeding (NativeEntryValid) excludes a pack whose booster record or store art is missing, with its reason (NotShown),
+        // so one bad booster never fails the shop.
+        if (needSeed) NativeShopPurchase.Seed(NativeEntryValid, NotShown);
+    }
+    private static string EvaluatePackPrerequisite()
+    {
+        bool anyPack = false;
+        foreach (var product in NativeShopPurchase.Products.Where(p => p.Kind == "Pack"))
+        {
+            anyPack = true;
+            int booster = FairPackRules.NativeBoosterId(product.PackType);
+            var record = GameDbf.Booster.GetRecord(booster);
+            string missing = BoosterResolution.StoreArtProblem(booster, record != null, record?.StorePrefab);
+            if (missing != null) return missing;
+        }
+        return anyPack ? null : "no usable pack offers available";
+    }
     private static string EvaluatePrerequisite()
     {
         if (!NativeUIProbe.Active || Profile == null) return "local projection not active";
         if (!GameDbf.IsLoaded) return "shop DBF unavailable";
-        // Seeding (NativeEntryValid) excludes a pack whose booster record or store art is missing, so one bad booster never
-        // fails the shop. Before seeding the offered list is unchecked; after it, every offered pack must still have both.
-        if (seeded)
-            foreach (var product in NativeShopPurchase.Products.Where(p => p.Kind == "Pack"))
-            {
-                int booster = FairPackRules.NativeBoosterId(product.PackType);
-                var record = GameDbf.Booster.GetRecord(booster);
-                string missing = BoosterResolution.StoreArtProblem(booster, record != null, record?.StorePrefab);
-                if (missing != null) return missing;
-            }
         // A GameDbf reload drops injected rows while bundles remain; SellableDeckProductPage would null-deref.
         if (NativeShopPurchase.Products.Any(NativeShopDecks.Missing))
         {
@@ -1680,6 +1725,9 @@ internal static class NativeShop
             // Before seeding, SeedCatalog excludes offers whose records cannot be built.
             if (seeded && NativeShopPurchase.Products.Any(NativeShopDecks.Missing)) return "synthetic deck records missing";
         }
+        PrepareColdStartOffers();
+        string packError = EvaluatePackPrerequisite();
+        if (packError != null) return packError;
         if (CollectionManager.Get() == null || NetCache.Get()?.GetNetObject<NetCache.NetCacheCollection>() == null
             || NetCache.Get().GetNetObject<NetCache.NetCacheCardBacks>() == null) return "collection caches unavailable";
         if (StoreManager.Get() == null || NativeUIProbe.RewardAssetLoader == null) return "store or asset loader unavailable";
@@ -1735,6 +1783,9 @@ internal static class NativeShop
                 if (Shop.Get() != null && Shop.Get().IsOpen())
                 {
                     opening = false; Trace("opened");
+#if !SOLOSTONE_RELEASE
+                    tabIcons?.ConfigFile?.Reload();
+#endif
                     if (tabIcons != null) NativeShopTabIcons.Configure(tabIcons.Value, message => log?.LogInfo(message)); // cfg edits apply per open
                     if (tileArt != null) NativeShopTileArt.Configure(tileArt.Value, message => log?.LogInfo(message));
                     if (recipeTilePrice != null) NativeShopTilePrices.Configure(recipeTilePrice.Value, message => log?.LogInfo(message));
@@ -1808,8 +1859,8 @@ internal static class NativeShop
     };
     internal static string Description(LocalShopProduct product, int price) => (product.Kind == "Pack"
         ? "One local " + product.PackType + " pack."
-        : product.Kind == "Recipe" ? "Recipe only — cards not included; build it in the deck builder."
-        : product.Kind == "Deck" ? "Recipe plus missing cards (Core cards not yet unlocked included) and a saved, ready-to-play deck."
+        : product.Kind == "Recipe" ? (product.Format == LocalProfile.ClassicFormat ? "Recipe only — cards not included; build this Classic deck in Collection." : product.Format == LocalProfile.WildFormat ? "Recipe only — cards not included; build this Wild deck in Collection." : "Recipe only — cards not included; build it in the deck builder.")
+        : product.Kind == "Deck" ? (product.Format == LocalProfile.ClassicFormat ? "Recipe plus missing Classic cards and a saved, ready-to-play Classic deck." : product.Format == LocalProfile.WildFormat ? "Recipe plus missing Wild cards and a saved, ready-to-play Wild deck." : "Recipe plus missing cards (Core cards not yet unlocked included) and a saved, ready-to-play deck.")
         : product.Kind == "HubTheme" ? (product.HubTheme == LocalHubCosmetics.RandomTheme ? "Random owned main menu theme, rolled at each start of SoloStone."
             : "Main menu theme: " + Sentence(product.Description) + " Click to equip; shown from the next start of SoloStone.")
         : product.Kind == "Board" ? (product.Board == LocalHubCosmetics.RandomBoard ? "Random owned game board, picked for each match."
@@ -1881,7 +1932,7 @@ internal static class NativeShop
                 string heading = chunk > 0 && id.StartsWith("local-decks-", StringComparison.Ordinal) ? label + " (cont.)" : label;
                 sections.Add(new Network.ShopSection {
                     InternalName = id + (chunk == 0 ? "" : "-" + chunk), Label = Text(heading), SortOrder = (uint)sections.Count,
-                    Attributes = id == "local-packs" ? Attributes("tags", "hide_marketing_images,show_if_all_owned", "max_layout_count", NativeShopLayout.MaxRows.ToString())
+                    Attributes = id.StartsWith("local-packs", StringComparison.Ordinal) ? Attributes("tags", "hide_marketing_images,show_if_all_owned", "max_layout_count", NativeShopLayout.MaxRows.ToString())
                         : id.StartsWith("local-decks-", StringComparison.Ordinal) && NativeShopLayout.DeckHeaders != "none"
                         ? Attributes("style", style, "tags", "show_if_all_owned", "divider_options", NativeShopLayout.DeckHeaders)
                         : Attributes("style", style, "tags", "show_if_all_owned"),
@@ -1889,24 +1940,45 @@ internal static class NativeShop
                 offset += size;
             }
         };
-        // Cards: packs only.
-        category(NativeShopTabs.Cards, NativeStrings.Get("GLUE_STORE_MODE_CARDS", "Cards"), NativeShopTabs.Icon(NativeShopTabs.Cards));
-        begin("packs", NativeStrings.Get("GLUE_BOX_PACKS", "Packs"));
-        section("local-packs", "Local packs", "", offered.Where(p => p.Kind == "Pack"));
         var shopRecipes = LocalShop.Default.Recipes; // One clone of the library per catalogue build.
-        foreach (var part in new[] { Tuple.Create(NativeShopTabs.Decks1, "Decks I"), Tuple.Create(NativeShopTabs.Decks2, "Decks II") }) {
-            category(part.Item1, part.Item2, NativeShopTabs.Icon(part.Item1));
-            foreach (var hero in NativeShopTabs.DeckClasses.Where(c => c.Tab == part.Item1)) {
-                begin(hero.Id, NativeStrings.ClassName(hero.Label));
-                foreach (var group in new[] { Tuple.Create("meta", "Meta"), Tuple.Create("fan", "Fan favourite") })
-                    section("local-decks-" + hero.Hero.ToLowerInvariant() + "-" + group.Item1, group.Item2, NativeShopLayout.DeckRowStyle,
-                        NativeShopDecks.ShopOrder(shopRecipes.Where(r => r.Hero == hero.Hero && r.Tag == group.Item1))
-                            .SelectMany(r => offered.Where(p => p.RecipeId == r.Id && (p.Kind == "Deck" || p.Kind == "Recipe")
-                                && !NativeShopDecks.PageVariant(p))));
-            }
+        var groups = new[] { Tuple.Create("meta", "Meta"), Tuple.Create("fan", "Fan favourite") };
+        string packsLabel = NativeStrings.Get("GLUE_BOX_PACKS", "Packs");
+        // Standard: Standard/expansion packs + Standard decks grouped by playstyle (Aggro, Tempo, Midrange, Control, Combo).
+        category(NativeShopTabs.Standard, NativeStrings.Get("GLOBAL_STANDARD", "Standard"), NativeShopTabs.Icon(NativeShopTabs.Standard));
+        begin("standard_packs", packsLabel);
+        section("local-packs-standard", packsLabel, "", offered.Where(p => p.Kind == "Pack" && !p.IsWildOffer && !p.IsClassicOffer));
+        foreach (var style in NativeShopTabs.DeckStyles) {
+            begin("standard_" + style.Style, style.Label);
+            foreach (var group in groups)
+                section("local-decks-standard-" + style.Style + "-" + group.Item1, group.Item2, NativeShopLayout.DeckRowStyle,
+                    RecipeLibrary.ShopOrder(shopRecipes.Where(r => !r.IsClassic && !r.IsWild && r.Style == style.Style && r.Tag == group.Item1))
+                        .SelectMany(r => offered.Where(p => p.RecipeId == r.Id && (p.Kind == "Deck" || p.Kind == "Recipe")
+                            && !NativeShopDecks.PageVariant(p))));
         }
-        // Skins: hero skins, card backs, pets.
-        category(NativeShopTabs.Skins, "Skins", NativeShopTabs.Icon(NativeShopTabs.Skins));
+        // Wild: Wild packs + Wild decks grouped by playstyle (Aggro, Tempo, Midrange, Control, Combo).
+        category(NativeShopTabs.Wild, NativeStrings.Get("GLOBAL_WILD", "Wild"), NativeShopTabs.Icon(NativeShopTabs.Wild));
+        begin("wild_packs", packsLabel);
+        section("local-packs-wild", packsLabel, "", offered.Where(p => p.Kind == "Pack" && p.IsWildOffer));
+        foreach (var style in NativeShopTabs.DeckStyles) {
+            begin("wild_" + style.Style, style.Label);
+            foreach (var group in groups)
+                section("local-decks-wild-" + style.Style + "-" + group.Item1, group.Item2, NativeShopLayout.DeckRowStyle,
+                    RecipeLibrary.ShopOrder(shopRecipes.Where(r => r.IsWild && r.Style == style.Style && r.Tag == group.Item1))
+                        .SelectMany(r => offered.Where(p => p.RecipeId == r.Id && (p.Kind == "Deck" || p.Kind == "Recipe")
+                            && !NativeShopDecks.PageVariant(p))));
+        }
+        // Classic: Classic packs + curated 2014 Classic decks.
+        category(NativeShopTabs.Classic, NativeStrings.Get("GLOBAL_CLASSIC", "Classic"), NativeShopTabs.Icon(NativeShopTabs.Classic));
+        begin("classic_packs", packsLabel);
+        section("local-packs-classic", packsLabel, "", offered.Where(p => p.Kind == "Pack" && p.IsClassicOffer));
+        begin("classic_decks", "Classic Decks");
+        foreach (var group in groups)
+            section("local-decks-classic-" + group.Item1, group.Item2, NativeShopLayout.DeckRowStyle,
+                RecipeLibrary.ShopOrder(shopRecipes.Where(r => r.IsClassic && r.Tag == group.Item1))
+                    .SelectMany(r => offered.Where(p => p.RecipeId == r.Id && (p.Kind == "Deck" || p.Kind == "Recipe")
+                        && !NativeShopDecks.PageVariant(p))));
+        // Cosmetics: hero skins, card backs, coins, pets, game boards, main-menu themes (exact 6 sub-tabs).
+        category(NativeShopTabs.Cosmetics, "Cosmetics", NativeShopTabs.Icon(NativeShopTabs.Cosmetics));
         begin("hero_skins", "Hero Skins");
         foreach (var hero in NativeShopTabs.DeckClasses)
             section("local-skins-" + hero.Hero.ToLowerInvariant(), NativeStrings.ClassName(hero.Label), "standardsingle", offered.Where(p => p.Kind == "HeroSkin" && p.Class == hero.Hero));
@@ -1918,8 +1990,6 @@ internal static class NativeShop
         begin("pet_list", NativeStrings.Get("GLUE_COLLECTION_MANAGER_PET_TITLE", "Pets"));
         section("local-pets-owned", "No pet", "standardsingle", pets.Where(p => p.Price == 0));
         section("local-pets-sale", "Pets — 5,000 gold each", "standardsingle", pets.Where(p => p.Price != 0));
-        // Themes: game boards, main-menu themes. "Random owned" leads each; free looks follow, then the ones for sale.
-        category(NativeShopTabs.Themes, "Themes", NativeShopTabs.Icon(NativeShopTabs.Themes));
         var boards = offered.Where(p => p.Kind == "Board").ToArray();
         begin("board_list", "Boards");
         section("local-boards-owned", "Random and classic boards", "standardsingle", boards.Where(p => p.Price == 0).OrderBy(p => p.Board.Value));
@@ -1942,22 +2012,21 @@ internal static class NativeShop
             ResolveWildBoosters();
             NativeShopDecks.Inject(Refuse);
             NativeShopPurchase.Seed(NativeEntryValid, NotShown);
-            ((IDictionary)Read(products, "ProductMap")).Clear(); products.ProductCatalog.Clear(); products.ShopPlacementIds.Clear();
-            var setProduct = Method(typeof(ProductDataService), "SetProduct");
+            ((IDictionary)Read(products, "ProductMap")).Clear(); NativeClientApi.ShopProductIds(products).Clear(); products.ShopPlacementIds.Clear();
             var refused = new HashSet<string>();
             foreach (var product in NativeShopPurchase.Products)
             {
                 try
                 {
-                    if (!(bool)setProduct.Invoke(products, new object[] { BuildBundle(product, Quote(product)) }))
+                    if (!NativeClientApi.UpdateShopProduct(products, BuildBundle(product, Quote(product))))
                         throw new InvalidOperationException("bundle refused");
                 }
                 catch (Exception error)
                 {
                     // One unusable offer is excluded and logged; it never takes down the shop.
                     refused.Add(product.Id);
-                    // Pinned SetProduct adds the PMT id first and ProductMap only after ProductInfo is built.
-                    RecoverStep("refused bundle cleanup", () => products.ProductCatalog.Remove(NativeShopPurchase.PmtId(product)));
+                    // The native update adds the PMT id first and ProductMap only after ProductInfo is built.
+                    RecoverStep("refused bundle cleanup", () => NativeClientApi.ShopProductIds(products).Remove(NativeShopPurchase.PmtId(product)));
                     Refuse("excluded " + product.Id + ": " + (error.InnerException ?? error).Message);
                 }
             }
@@ -1974,7 +2043,7 @@ internal static class NativeShop
             page.Clear(); foreach (var section in BuildSections()) page.AddSection(section);
             products.ShopPlacementIds.Add(PageId);
             Write(products, "m_hasSetPages", true);
-            products.ReconcileHearthstoneServerAndCommerceSdkProducts();
+            NativeClientApi.ReconcileShopProducts(products);
             Trace("local catalogue policy: no retail product events or preorder tags; availability from V10 catalogue");
             if (((IDictionary)Read(products, "ProductMap")).Count != NativeShopPurchase.Products.Count) throw new InvalidOperationException("local bundles failed reconciliation");
             seeded = true;
@@ -2190,6 +2259,40 @@ internal static class NativeShop
         if (previous != null) return current.DisplayDivder || previous.DisplayDivder;
         return Enabled && current != null && current.DisplayDivder
             && current.SectionId != null && current.SectionId.StartsWith("local-decks-", StringComparison.Ordinal);
+    }
+
+    // Native ShopBrowser.SetupInstances places newly created sections off-screen at z=1000 until PositionElement moves
+    // them in after LoadSection finishes, but reused sections from the previous tab keep their old on-screen position.
+    // When LoadSection re-activates a reused section to run LoadSlotsCoroutine, the previous tab's deck tiles and
+    // transitional placeholder states flash on screen before TIER_POSITIONED plays. Stage every section off-screen and
+    // pause its scrollable item until LoadSectionsCoroutine positions it (matching FetchDivider and newly created tiers).
+    private static void StageReusedSections(ShopBrowser __instance)
+    {
+        if (!Isolated || !Enabled || __instance == null) return;
+        try
+        {
+            var instances = Read(__instance, "m_instances") as IList;
+            if (instances != null)
+                for (int i = 0; i < instances.Count; i++)
+                    if (instances[i] is Component instance && instance != null)
+                    {
+                        instance.transform.localPosition = new Vector3(0f, 0f, 1000f);
+                        var section = instance.GetComponentInChildren<ShopSection>(true);
+                        if (section != null && section.IsElementEnabled)
+                            section.SetScrollableState(false);
+                    }
+            NativeShopTilePrices.HideAll();
+        }
+        catch (Exception error) { Refuse("stage shop sections: " + error.Message); }
+    }
+
+    // ShopSlot.ClearData binds an empty ShopBrowserButtonDataModel without unbinding ProductDataModel (15), leaving the
+    // previous tab's product bound on reused slots until RefreshContent runs several frames later.
+    private static void ClearSlotProduct(ShopSlot __instance)
+    {
+        if (!Isolated || !Enabled || __instance == null) return;
+        try { __instance.Widget?.UnbindDataModel(15); }
+        catch (Exception error) { Refuse("clear shop slot: " + error.Message); }
     }
 
     // Live 2026-10-25: 5 skins in a 4-wide section showed 3 "Reserved / Something new is coming!" tiles. Pinned
@@ -2532,7 +2635,7 @@ internal static class NativeShop
         {
             int price = Profile.PurchasePrice(local.Id);
             var bundle = BuildBundle(local, Quote(local));
-            Call(products, "SetProduct", bundle);
+            NativeClientApi.UpdateShopProduct(products, bundle);
             var info = FindInfo(NativeShopPurchase.PmtId(local));
             // Deck pages show this in their text panel: owned/missing copies follow every quote rebuild; a text
             // failure only falls back to the generic description.
@@ -2754,11 +2857,7 @@ internal static class NativeShop
             // and catalogue since the last complete rebuild leaves the native models as they are.
             if (RefreshNeeded()) RefreshPrices();
             products.UpdateProductStatus();
-            string[] deckHeroes = null; // An unavailable recipe library offers no decks; OpenTab then ignores them.
-            try { deckHeroes = NativeShopPurchase.Products.Where(p => p.Kind == "Deck" || p.Kind == "Recipe")
-                .Select(p => LocalShop.Default.Library.FindRecipe(p.RecipeId)?.Hero).Where(hero => hero != null).ToArray(); }
-            catch (InvalidOperationException) { }
-            store.StartGeneralTransaction(NativeShopTabs.OpenTab(NativeShopPurchase.Products.Select(p => p.Kind), deckHeroes));
+            store.StartGeneralTransaction(NativeShopTabs.OpenTab(NativeShopPurchase.Products));
         }
         catch (Exception error) { Fail("open", error); RecoverUI(); }
         return false;

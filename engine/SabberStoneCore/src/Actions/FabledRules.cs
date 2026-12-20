@@ -28,6 +28,9 @@ namespace SabberStoneCore.Actions
             cardId != null && Bundles.TryGetValue(cardId, out var bundle) ? bundle : Array.Empty<string>();
         public static bool IsCompanion(string cardId) => Bundles.Values.Any(bundle => bundle.Contains(cardId));
         public static bool IsFabled(string cardId) => cardId != null && Bundles.ContainsKey(cardId);
+        /// <summary>The Fabled card whose bundle holds this companion, else null.</summary>
+        public static string FabledOf(string companionId) =>
+            companionId == null ? null : Bundles.Where(row => row.Value.Contains(companionId)).Select(row => row.Key).FirstOrDefault();
 
         public static IEnumerable<string> DeckErrors(IEnumerable<string> ids)
         {

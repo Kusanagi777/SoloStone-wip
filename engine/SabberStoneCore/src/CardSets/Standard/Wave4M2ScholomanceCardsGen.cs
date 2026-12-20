@@ -121,11 +121,11 @@ namespace SabberStoneCore.CardSets.Standard
                 Trigger = new Trigger(TriggerType.AFTER_PLAY_MINION)
                 {
                     TriggerSource = TriggerSource.FRIENDLY,
-                    Condition = new SelfCondition(me => me.Game.CurrentEventData?.EventSource is Minion played && played != me),
+                    // The trigger's target is the played minion (a Condition is evaluated on it, not on Gandling).
                     SingleTask = new CustomTask((game, controller, source, target, stack) =>
                     {
-                        var played = game.CurrentEventData?.EventSource as Minion;
-                        if (played == null) return;
+                        var played = target as Minion ?? game.CurrentEventData?.EventSource as Minion;
+                        if (played == null || played == source) return;
                         played.Destroy();
                         game.DeathProcessingAndAuraUpdate();
                         Summon(game, controller, source, "SCH_126t");
@@ -280,17 +280,42 @@ namespace SabberStoneCore.CardSets.Standard
             {
                 PowerTask = ComplexTask.Repeat(ComplexTask.Create(new RandomMinionTask(GameTag.COST, 1), new AddStackTo(EntityType.HAND)), 2)
             }));
-            // SCH_250 SPELL 1: the enemy minions' Attack is 1 until your next turn (SCH_250e, TRL_302e's removal)
+            // SCH_250 SPELL 1: the enemy minions' Attack is 1 until your next turn (SCH_250e). A SET cannot be undone by
+            // RemoveEnchantmentTask, so the enchantment keeps the Attack it replaced (script data 2, not shown) and its removal
+            // gives that back, keeping any change made on top of the 1 meanwhile.
             cards.Add("SCH_250", new CardDef(new Power
             {
                 PowerTask = ComplexTask.Create(
                     new IncludeTask(EntityType.OP_MINIONS),
-                    new AddEnchantmentTask("SCH_250e", EntityType.STACK))
+                    new CustomTask((game, controller, source, target, stack) =>
+                    {
+                        foreach (var minion in stack.Playables.OfType<Minion>().ToArray())
+                        {
+                            int before = minion._modifiedATK ?? minion.Card.ATK;
+                            Generic.AddEnchantmentBlock(game, Cards.FromId("SCH_250e"), (IPlayable)source, minion);
+                            var apathy = minion.AppliedEnchantments?.LastOrDefault(e => e.Card.Id == "SCH_250e");
+                            if (apathy != null) apathy.NativeTags[GameTag.TAG_SCRIPT_DATA_NUM_2] = before;
+                        }
+                    }))
             }));
             cards.Add("SCH_250e", new CardDef(new Power
             {
                 Enchant = new Enchant(Effects.SetAttack(1)),
-                Trigger = new Trigger(TriggerType.TURN_START) { SingleTask = RemoveEnchantmentTask.Task }
+                Trigger = new Trigger(TriggerType.TURN_START)
+                {
+                    SingleTask = new CustomTask((game, controller, source, target, stack) =>
+                    {
+                        if (!(source is Enchantment apathy)) return;
+                        if (apathy.Target is Character character && character._modifiedATK.HasValue)
+                        {
+                            apathy.NativeTags.TryGetValue(GameTag.TAG_SCRIPT_DATA_NUM_2, out int before);
+                            character._modifiedATK = AttributeArithmetic.Apply(character._modifiedATK.Value, EffectOperator.ADD, before - 1);
+                            if (game.History)
+                                game.PowerHistory.Add(Kettle.PowerHistoryBuilder.TagChange(character.Id, GameTag.ATK, character[GameTag.ATK]));
+                        }
+                        apathy.Remove();
+                    })
+                }
             }));
             // SCH_253 SPELL 7: 3 damage to all minions, a 3/3 Spirit (SCH_253t) for each minion killed
             cards.Add("SCH_253", new CardDef(new Power

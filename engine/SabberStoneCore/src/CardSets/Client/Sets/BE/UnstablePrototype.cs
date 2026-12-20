@@ -23,7 +23,8 @@ namespace SabberStoneCore.CardSets.Client.Sets
         internal static void ConfigureBuff(Card card)
         {
             card.Implemented = true;
-            card.Power = new Power { Enchant = new Enchant(Effects.AttackHealth_N(1)) };
+            // 37.0.2: +1/+1 -> +1 Attack.
+            card.Power = new Power { Enchant = new Enchant(Effects.Attack_N(1)) };
         }
     }
 }

@@ -21,11 +21,16 @@ internal static class OfflinePoolEligibilityProof
         var card = OfflinePoolManifest.Definition(member);
         var schools = new[] { "NONE", "ARCANE", "FIRE", "FROST", "NATURE", "HOLY", "SHADOW", "FEL" };
         int school = card[GameTag.SPELL_SCHOOL];
-        return member.Cost == card.Cost && member.Type == card.Type.ToString() &&
-            member.Attack == card.ATK && member.Health == card.Health && member.Rarity == card.Rarity.ToString() &&
+        return Retail(member, GameTag.COST, member.Cost) == card.Cost && member.Type == card.Type.ToString() &&
+            Retail(member, GameTag.ATK, member.Attack) == card.ATK && Retail(member, GameTag.HEALTH, member.Health) == card.Health
+            && member.Rarity == card.Rarity.ToString() &&
             school >= 0 && school < schools.Length && member.SpellSchool == schools[school] &&
             member.Races.OrderBy(r => r).SequenceEqual(card.Races.Select(r => r.ToString()).OrderBy(r => r));
     }
+
+    // The catalog holds the 37.0 client's numbers; the engine plays the RetailBalance numbers (37.0.2 and 37.2.2) on top of them.
+    private static int Retail(OfflinePoolPolicy.Member member, GameTag tag, int catalog) =>
+        SabberStoneCore.CardSets.Client.RetailBalance.Entries.FirstOrDefault(e => e.CardId == member.CardId && e.Tag == tag && e.Before == catalog)?.After ?? catalog;
 
     private static void AllMemberMetadata(OfflinePoolPolicy policy)
     {

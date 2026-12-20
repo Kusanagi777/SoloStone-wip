@@ -17,7 +17,9 @@ using SabberStoneCore.Tasks.PlayerTasks;
 internal static class WildFormatProof
 {
     // StandardPoolText of a Standard game, recorded by this proof on the base commit (before WildFormat existed).
-    private const string StandardPoolSha256 = "92e2f916437c69caa804827908dbf25058b9b5df3c1fe9b973b80ce5caa50e8e";
+    // Moved by the upstream 0.7.0 merge: upstream's generation ban groups (quests, Fabled, Old Gods, Titans, ...) now filter the
+    // match random pools (MatchRandomPools keys them by GenerationBans.Groups). Was 92e2f916437c69caa804827908dbf25058b9b5df3c1fe9b973b80ce5caa50e8e.
+    private const string StandardPoolSha256 = "93e0a969a7ae877a7aa776382972247eff3b020b314ad2429a225b124f678037";
 
     private static void Check(bool value, string message)
     {
@@ -176,9 +178,10 @@ internal static class WildFormatProof
             var d = OfflinePoolPolicy.Member.FromCard(Cards.FromId(m.CardId), m.Set);
             compared++;
             if (d.Type != m.Type) Miss("Type", m.CardId);
-            if (d.Cost != m.Cost) Miss("Cost", m.CardId);
-            if (d.Attack != m.Attack) Miss("Attack", m.CardId);
-            if (d.Health != m.Health) Miss("Health", m.CardId);
+            // The catalog pins the 37.0 numbers; the engine card, and so the derived member, holds the RetailBalance numbers.
+            if (d.Cost != RetailBalance.Current(m.CardId, GameTag.COST, m.Cost)) Miss("Cost", m.CardId);
+            if (d.Attack != RetailBalance.Current(m.CardId, GameTag.ATK, m.Attack)) Miss("Attack", m.CardId);
+            if (d.Health != RetailBalance.Current(m.CardId, GameTag.HEALTH, m.Health)) Miss("Health", m.CardId);
             if (d.Rarity != m.Rarity) Miss("Rarity", m.CardId);
             if (d.SpellSchool != m.SpellSchool) Miss("SpellSchool", m.CardId);
             if (!d.Classes.ToHashSet().SetEquals(m.Classes)) Miss("Classes", m.CardId);

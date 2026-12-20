@@ -256,11 +256,11 @@ Guard("K3", () => {
     for (int i = 0; i < 16; i++)
     {
         var g = G("rumble_druid_116", 730 + i); M(g, "CS2_231"); M(g, "CS2_231"); M(g, "CS2_231");
-        BossTurn(g); Play(g, ToHand(g, g.Player2, "EX1_085"));
+        BossTurn(g); Play(g, ToHand(g, g.Player2, "VAN_EX1_085")); // the Classic printing: a random take (37.0's EX1_085 targets)
         bool took = g.Player2.BoardZone.Count(m => m.Card.Id == "CS2_231") == 1 && ShrineOf(g, P(g)).Controller == g.Player1;
         if (took) ok++; else bad++;
     }
-    Check("K3 Mind Control Tech against shrine + 3 Wisps (4 minions, so it is powered up): it always takes a Wisp, never the shrine (16 seeds)", ok == 16, $"{ok} took a Wisp, {bad} did not");
+    Check("K3 Classic Mind Control Tech against shrine + 3 Wisps (4 minions, so it is powered up): it always takes a Wisp, never the shrine (16 seeds)", ok == 16, $"{ok} took a Wisp, {bad} did not");
 });
 Guard("K4", () => {
     var g = G("rumble_druid_116", 740); var sh = ShrineOf(g, P(g)); var w = M(g, "CS2_231"); BossTurn(g);
@@ -289,7 +289,7 @@ Guard("K5", () => {
     var fb = ToHand(g, g.Player2, "CS2_029");
     Check("K5 a card that does not take control (Fireball) can still target the shrine", fb.IsValidPlayTarget(sh), "");
     Check("K5 the play-tree reader finds take-control cards and nothing else", ShrineRules.TakesControlOfTarget(Cards.FromId("CS1_113")) && !ShrineRules.TakesControlOfTarget(Cards.FromId("CS2_029"))
-        && !ShrineRules.TakesControlOfTarget(Cards.FromId("EX1_085")) && !ShrineRules.TakesControlOfTarget(Cards.FromId("EX1_016")), "");
+        && ShrineRules.TakesControlOfTarget(Cards.FromId("EX1_085")) && !ShrineRules.TakesControlOfTarget(Cards.FromId("VAN_EX1_085")) && !ShrineRules.TakesControlOfTarget(Cards.FromId("EX1_016")), "");
 });
 Guard("K6", () => {
     var (s, plan, g, boss) = Against("rumble_druid_116", "pit_champion", 742);
@@ -380,8 +380,8 @@ Guard("W2", () => {
     var top = fair.Player2.DeckZone.Concat(fair.Player1.DeckZone).FirstOrDefault(x => x is Unknown);
     bool threw = false, played = true; string why = "";
     if (top != null) { try { played = SabberStoneCore.Actions.AutoPlayRules.Play(top, fair.Player2.BoardZone.First(m => m.Card.Id == "EDR_031")); } catch (Exception e) { threw = true; why = e.GetType().Name + ": " + e.Message; } }
-    Check("W2 an end-of-turn auto-play (Ohn'ahra's) of an Unknown deck card in the boss's fair view: nothing is played, the card stays, no exception",
-        top != null && !threw && !played && top.Zone?.Type == Zone.DECK, $"top {top?.GetType().Name} threw {threw} {why} played {played}");
+    Check("W2 an end-of-turn auto-play (Ohn'ahra's) of an Unknown deck card in the boss's fair view: nothing is played, the card leaves the deck (upstream 0.7.0: the view consumes it), no exception",
+        top != null && !threw && !played && top.Zone?.Type == Zone.GRAVEYARD, $"top {top?.GetType().Name} threw {threw} {why} played {played} zone {top?.Zone?.Type}");
     var plays = BossPlays(g, plan, boss);
     Check("W2 the boss's fair AI plays a turn with Ohn'ahra on its board (end-of-turn auto-plays in its search): no fallback, no swallowed exception",
         plays.fallbacks == 0 && plays.swallowed == 0, $"decisions {plays.decisions} fallbacks {plays.fallbacks} swallowed {plays.swallowed} {plays.reasons}");

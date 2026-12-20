@@ -29,6 +29,16 @@ internal static class ShopJsonTests
         string catalog = Resource("catalog");
         var expectedCatalog = JsonNode.Parse(catalog)!;
         var shop = Catalog(catalog);
+        if (!FairPackRules.IsKnown(FairPackRules.Classic)) {
+            var products = expectedCatalog["Products"]!.AsArray();
+            foreach (var row in products.Where(row => (string?)row!["Id"] == "pack-classic" || (string?)row!["Format"] == LocalProfile.ClassicFormat).ToArray())
+                products.Remove(row);
+        }
+        if (!FairPackRules.IsKnown(FairPackRules.Wild)) {
+            var products = expectedCatalog["Products"]!.AsArray();
+            foreach (var row in products.Where(row => (string?)row!["Id"] == "pack-wild" || (string?)row!["Format"] == LocalProfile.WildFormat).ToArray())
+                products.Remove(row);
+        }
         var backs = shop.Products.Where(p => p.Kind == "CardBack").ToArray();
         check(backs.Length == 47 && backs.All(p => p.Id == "cardback-" + p.CardBack), "DBF card backs listed (verify flag set by native admission)");
         check(!backs.Any(p => p.CardBack == 0 || p.CardBack == 158
@@ -94,6 +104,11 @@ internal static class ShopJsonTests
         foreach (var tier in LocalShop.LadderExclusiveCardBacks)
             check(tier.Value == (int)reserved[tier.Key]!["Id"]!, "runtime reservation agrees with generated DBF data: " + tier.Key);
         check(shop.Version == (int)expectedCatalog["Version"]!, "catalog version preserved");
+        // Some unadmitted alternates are reserved for Arena feats. They stay in the source curation for diagnostics.
+        foreach (var skin in skins.Where(row => AchievementExclusiveCosmetics.ContainsHeroSkin((string)row!["HeroSkin"]!))) {
+            check((bool)skin!["verify"]!, "achievement reservations must not displace purchasable skins");
+            expectedCatalog["Products"]!.AsArray().Remove(skin);
+        }
         // The opened Wild sets' pack products are not in catalog-v1.json (WildPackLedgerTests checks them).
         var wildIds = shop.WildPackProducts.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         var catalogProducts = shop.Products.Where(p => !wildIds.Contains(p.Id)).ToArray();

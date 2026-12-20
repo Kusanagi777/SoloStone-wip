@@ -8,8 +8,12 @@ namespace SabberStoneCore.CardSets.Client.Sets
 {
     internal static class Rajh
     {
-        // shortcut: audited executable offline subset; extend only after auditing each split payload for hero ownership.
-        private static readonly string[] Catalog = { "TIME_428", "TIME_100", "CATA_133", "CATA_475", "CATA_476", "CATA_999", "CORE_EX1_559" };
+        // The executable Assemble entries (AssembleCatalog) whose top half is a continuous trigger that does not watch the minion
+        // itself and whose payload does not act on "this": both work unchanged on the hero power (ParityFixesProof.RajhPool runs
+        // every pairing). Left out until the hero takes the minion's place: a trigger on this minion (CORE_EX1_007, CS3_025,
+        // CATA_469, JAIL_440) and a payload on this minion (BE_255).
+        private static readonly string[] Catalog = { "TIME_428", "TIME_100", "CATA_133", "CATA_475", "CATA_476", "CATA_999", "CORE_EX1_559",
+            "CORE_ICC_210", "EDR_816", "TLC_254", "EDR_971", "EDR_942" };
         internal static OfflinePoolFilter Pool => new OfflinePoolFilter(type: CardType.MINION, cardIds: Catalog);
         internal static bool Supports(Card card) => Catalog.Contains(card.Id, StringComparer.Ordinal);
         [StandardCard("BE_004",132353)]

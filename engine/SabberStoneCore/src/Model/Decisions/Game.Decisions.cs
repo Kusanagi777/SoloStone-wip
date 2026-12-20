@@ -144,6 +144,8 @@ namespace SabberStoneCore.Model
                 finally { _snapshotOperationDepth--; }
                 Actions.AutoPlayRules.CompleteTurn(this);
                 CheckDeadHeroes();
+                if (_snapshotOperationDepth == 0 && Model.Rewind.TimeResetRules.TryRestartMatch(this, _gameConfig))
+                    return true;
                 SettleTerminalState();
                 Actions.ObjectiveRules.Resume(this);
                 RefreshHistoryDisplays();
@@ -153,6 +155,7 @@ namespace SabberStoneCore.Model
                     Actions.DrawReplacementRules.DeliverBacklog(Player2);
                     Model.Rewind.RewindRules.TrySettle(this);
                     Actions.TurnLoopRules.Settle(this);
+                    Model.Rewind.TimeResetRules.MaybeCaptureTurnStart(this);
                 }
                 return true;
             }

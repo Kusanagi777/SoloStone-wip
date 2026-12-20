@@ -105,6 +105,11 @@ namespace SabberStoneCore.Actions
         /// <summary>Toki's Hero Power in the retail Monster Hunt.</summary>
         public const string PowerId = "GILA_900p";
 
+        /// <summary>Owner decision 2026-12-17: upstream's Monster Hunt scripts its cards, Temporal Loop included
+        /// (Rewind/TimeResetRules), so this fork turn loop takes no baselines. Owner decision 2026-12-19: where the fork's
+        /// script wins again (CardSets.Client.Adventures.ForkWinsCards holds Temporal Loop), the fork loop is back on.</summary>
+        public static bool Enabled = SabberStoneCore.CardSets.Client.Adventures.ForkWinsCards.Ids.Contains(PowerId);
+
         /// <summary>Whether <paramref name="card"/> is Temporal Loop.</summary>
         public static bool IsPower(Card card) => card != null && card.IsSameCardAs(Cards.FromId(PowerId));
 
@@ -125,7 +130,7 @@ namespace SabberStoneCore.Actions
         /// <summary>Whether <paramref name="c"/>'s turn needs a baseline: its Hero Power (or, with BaselineForHeroCards, a hero card it holds) is Temporal Loop.</summary>
         public static bool MayLoop(Controller c)
         {
-            if (c?.Hero?.HeroPower == null) return false;
+            if (!Enabled || c?.Hero?.HeroPower == null) return false;
             if (IsPower(c.Hero.HeroPower.Card)) return true;
             if (!BaselineForHeroCards) return false;
             int dbf = Cards.FromId(PowerId).AssetId;

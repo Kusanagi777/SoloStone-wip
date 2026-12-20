@@ -75,8 +75,9 @@ internal static class LocalClassRewards
     // see the cards they saw before the wave (a wave's Wild sets are in no meta, which InActiveMeta admits).
     private static readonly Lazy<HashSet<string>> Available = new Lazy<HashSet<string>>(() =>
         new HashSet<string>(Cards.All.Where(card => card.Implemented && card.Collectible && LocalCardCatalog.InActiveMeta(card)
-                && !SabberStoneCore.CardSets.Client.AddedCards.Contains(card.Id))
-            .Select(card => card.Id).Concat(Portraits.Select(row => row.Hero).Where(id => Cards.FromId(id) != null)), StringComparer.Ordinal));
+                // A wave card stays out, unless upstream's Wild path (the default since the 0.7.0 merge) admits it.
+                && (!SabberStoneCore.CardSets.Client.AddedCards.Contains(card.Id) || !LocalDecks.ForkWildPath && LocalDecks.IsAdmittedWildCard(card.Id)))
+            .Select(card => card.Id).Concat(LocalDecks.ClassicCards.Value.Select(c => c.Id)).Concat(Portraits.Select(row => row.Hero).Where(id => Cards.FromId(id) != null)), StringComparer.Ordinal));
     internal static bool IsAvailable(string id) => id != null && Available.Value.Contains(id);
 
     internal static int ProgressionAtLeast(LocalProfileData profile, string id, int premium) => Enumerable.Range(1, 3)

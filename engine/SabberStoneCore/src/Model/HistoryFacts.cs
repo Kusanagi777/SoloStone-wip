@@ -27,6 +27,7 @@ namespace SabberStoneCore.Model
 			_source = card;
 			_card = ReferenceEquals(card, Cards.FromId(card.Id)) ? card : Freeze(card);
 		}
+		private static readonly MethodInfo MemberwiseCloneMethod = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
 		// Match the snapshot graph, retaining only immutable catalogue/callback recipe identities.
 		private static Card Freeze(Card card)
 		{
@@ -40,7 +41,7 @@ namespace SabberStoneCore.Model
 				if (!ReferenceEquals(value, card) && value is Card nested && ReferenceEquals(nested, Cards.FromId(nested.Id)))
 					return value;
 				if (seen.TryGetValue(value, out var existing)) return existing;
-				var clone = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(value, null);
+				var clone = MemberwiseCloneMethod.Invoke(value, null);
 				seen.Add(value, clone);
 				if (value is Array array)
 				{
@@ -145,13 +146,17 @@ namespace SabberStoneCore.Model
 		public int PlayedTurn { get; }
 		public bool IsTreant { get; }
         public int CostAtDeath { get; }
+        public bool HadDeathrattle { get; }
+        public int HeraldFactor { get; }
 		public int SourceId { get; } public int SourceControllerId { get; } public HistoryDeathCause Cause { get; }
 		public long CastId { get; } public long ResolutionId { get; } public long FatalDamageSequence { get; }
-		internal MinionDiedFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long incarnation,long play,int playedTurn,bool treant,int costAtDeath,
+		internal MinionDiedFact(long s,int t,int c,int a,int e,HistoryDefinition d,Card card,bool? o,long incarnation,long play,int playedTurn,bool treant,int costAtDeath,bool hadDeathrattle,int heraldFactor,
 			int source,int sourceController,HistoryDeathCause cause,long cast,long resolution,long damageSequence)
-			: base(s,t,c,a,e,d,card,o) { Incarnation=incarnation;FromPlayId=play;PlayedTurn=playedTurn;IsTreant=treant;CostAtDeath=costAtDeath;
+			: base(s,t,c,a,e,d,card,o) { Incarnation=incarnation;FromPlayId=play;PlayedTurn=playedTurn;IsTreant=treant;CostAtDeath=costAtDeath;HadDeathrattle=hadDeathrattle;HeraldFactor=heraldFactor;
 				SourceId=source;SourceControllerId=sourceController;Cause=cause;CastId=cast;ResolutionId=resolution;FatalDamageSequence=damageSequence; }
-		internal override string Payload() => FormattableString.Invariant($"{CardText()},{Incarnation},{FromPlayId},{PlayedTurn},{(IsTreant?1:0)},{CostAtDeath},{SourceId},{SourceControllerId},{(int)Cause},{CastId},{ResolutionId},{FatalDamageSequence}");
+		// Printed Tier 0 needs no suffix in the historical payload.
+		internal override string Payload() => FormattableString.Invariant($"{CardText()},{Incarnation},{FromPlayId},{PlayedTurn},{(IsTreant?1:0)},{CostAtDeath},{SourceId},{SourceControllerId},{(int)Cause},{CastId},{ResolutionId},{FatalDamageSequence}")
+			+ (HeraldFactor > 1 ? FormattableString.Invariant($",herald={HeraldFactor}") : "");
 	}
 	public sealed class HandEnteredFact : HistoryFact
 	{
@@ -252,8 +257,15 @@ namespace SabberStoneCore.Model
 		}
 		public IEnumerable<CardPlayedFact> Plays(HistoryWindow? window=null) => Events<CardPlayedFact>(window);
 		public IEnumerable<SpellCastFact> Casts(HistoryWindow? window=null) => Events<SpellCastFact>(window);
+		public IEnumerable<SpellCastFact> PlayerCastsThisTurn(int controllerId) => Casts(ThisTurn).Where(f =>
+			f.ControllerId == controllerId && f.CasterKind == HistoryCastKind.Player && f.Outcome == HistoryCastOutcome.Completed);
 		public IEnumerable<MinionSummonedFact> Summons(HistoryWindow? window=null) => Events<MinionSummonedFact>(window);
 		public IEnumerable<MinionDiedFact> Deaths(HistoryWindow? window=null) => Events<MinionDiedFact>(window);
+		internal IEnumerable<MinionDiedFact> FriendlyDeaths(int controllerId, HistoryWindow? window = null, Race? race = null) =>
+			Deaths(window).Where(death => death.ControllerId == controllerId && death.DefinitionKnown
+				&& (!race.HasValue || death.Definition.ReadDefinition().IsRace(race.Value)));
+        internal IEnumerable<MinionDiedFact> FriendlyDeathrattles(int controllerId) =>
+            FriendlyDeaths(controllerId).Where(death => death.HadDeathrattle);
 		public IEnumerable<HandEnteredFact> HandEntries(HistoryWindow? window=null) => Events<HandEnteredFact>(window);
 		public IEnumerable<ShuffleOperationFact> Shuffles(HistoryWindow? window=null) => Events<ShuffleOperationFact>(window).Where(f=>f.IsFirst);
 		public IEnumerable<DiscoverCompletedFact> Discoveries(HistoryWindow? window=null) => Events<DiscoverCompletedFact>(window);
@@ -267,7 +279,7 @@ namespace SabberStoneCore.Model
 		/// search entries, so a found latest entry is exact; a missing one may be erased and still fails closed.</summary>
 		public HandEnteredFact LatestHandEntry(int entityId)
 		{
-			var latest=entityId==0 ? null : HandEntries().LastOrDefault(f=>f.EntityId==entityId);
+			var latest=entityId==0 ? null : Newest<HandEnteredFact>((f,id)=>f.EntityId==id,entityId);
 			if(latest==null) _store.RequirePrivateIdentity();
 			return latest;
 		}
@@ -450,7 +462,9 @@ namespace SabberStoneCore.Model
 			_currentExtraTurnOperations=new List<long>(_currentExtraTurnOperations),_startedTurnOperation=_startedTurnOperation,
 			_initial=_initialFrozen?_initial:new Dictionary<int,int>(_initial),_consumers=_consumers,
 			_definitions=_definitions,_unavailableOrigins=_unavailableOrigins,_initialFrozen=_initialFrozen,_projected=_projected,_evidenceFailure=_evidenceFailure };
-		public string CanonicalText()
+        public string CanonicalText() => CanonicalText(includeDeathrattle: true);
+
+        internal string CanonicalText(bool includeDeathrattle)
 		{
 			var text=new StringBuilder();
 			text.AppendFormat(CultureInfo.InvariantCulture,"{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}\n",_version,_nextSequence,NextOperation,NextCast,NextIncarnation,CurrentTurn,_initialFrozen?1:0,_projected?1:0);
@@ -465,7 +479,14 @@ namespace SabberStoneCore.Model
 			text.Append("future-turns:").Append(_startedTurnOperation.ToString(CultureInfo.InvariantCulture)).Append(':')
 				.Append(string.Join("/",_currentExtraTurnOperations.Select(o=>o.ToString(CultureInfo.InvariantCulture)))).Append(':')
 				.Append(string.Join("/",_futureTurnOperations.Select(o=>o.ToString(CultureInfo.InvariantCulture)))).Append('\n');
-			foreach(var f in Records) text.Append(f.Text()).Append('\n');
+            foreach (var fact in Records)
+            {
+                text.Append(fact.Text());
+                if (includeDeathrattle && fact is MinionDiedFact death && death.DefinitionKnown
+                    && death.HadDeathrattle != death.Definition.ReadDefinition().Deathrattle)
+                    text.Append(death.HadDeathrattle ? ",1" : ",0");
+                text.Append('\n');
+            }
 			return text.ToString();
 		}
 		/// <summary>strictEvidence=false (live Rewind/Sands bytes this process saved): achievement-only fact shapes and causality
@@ -643,7 +664,7 @@ namespace SabberStoneCore.Model
                     else if(card is CardTransferredFact transfer) projected=new CardTransferredFact(f.Sequence,f.Turn,f.ControllerId,f.ActiveControllerId,0,
                         transfer.ControllerId==owner.Id?retained:null,transfer.ControllerId==owner.Id?definition:null,origin,transfer.TransferId,transfer.FromControllerId,transfer.FromZone,
                         hidden.Contains(transfer.SourceId)?0:transfer.SourceId,transfer.SourceControllerId,transfer.CastId,transfer.ResolutionId);
-                    else if(card is MinionDiedFact death) projected=new MinionDiedFact(f.Sequence,f.Turn,f.ControllerId,f.ActiveControllerId,0,retained,definition,origin,death.Incarnation,death.FromPlayId,death.PlayedTurn,death.IsTreant,death.CostAtDeath,
+                    else if(card is MinionDiedFact death) projected=new MinionDiedFact(f.Sequence,f.Turn,f.ControllerId,f.ActiveControllerId,0,retained,definition,origin,death.Incarnation,death.FromPlayId,death.PlayedTurn,death.IsTreant,death.CostAtDeath,death.HadDeathrattle,death.HeraldFactor,
                         hidden.Contains(death.SourceId)?0:death.SourceId,death.SourceControllerId,death.Cause,death.CastId,death.ResolutionId,death.FatalDamageSequence);
 				}
 				if(f is HandEnteredFact hand) projected=new HandEnteredFact(f.Sequence,f.Turn,f.ControllerId,f.ActiveControllerId,knownHand.Contains(hand.EntityId)?hand.EntityId:0,hand.EntryKind,hidden.Contains(hand.SourceId)?0:hand.SourceId,hand.FromZone);

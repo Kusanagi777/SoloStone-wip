@@ -392,10 +392,11 @@ Scenario("VendettaTakesSpellDamage", () => {
     Check(golem.Damage == 5, "DAL_716 with Spell Damage +1 dealt " + golem.Damage);
 });
 // Review W0+W1 I-2: the opened sets' $N damage spells take Spell Damage (both branches of a Combo card), as their texts say.
+// Jade Shuriken deals 3 and Firelands Portal 6 since the 37.0 Wild rebalance (merged from upstream 0.7.0): 4 and 7 with Spell Damage +1.
 Scenario("OpenedSetSpellsTakeSpellDamage", () => {
     foreach (var (id, own, damage, combo) in new[] {
-        ("CFM_690", CardClass.ROGUE, 3, false), ("CFM_690", CardClass.ROGUE, 3, true), ("LOOT_060", CardClass.SHAMAN, 9, false),
-        ("LOOT_043t3", CardClass.WARLOCK, 8, false), ("BRM_011", CardClass.SHAMAN, 3, false), ("KAR_076", CardClass.SHAMAN, 6, false),
+        ("CFM_690", CardClass.ROGUE, 4, false), ("CFM_690", CardClass.ROGUE, 4, true), ("LOOT_060", CardClass.SHAMAN, 9, false),
+        ("LOOT_043t3", CardClass.WARLOCK, 8, false), ("BRM_011", CardClass.SHAMAN, 3, false), ("KAR_076", CardClass.SHAMAN, 7, false),
         ("EX1_124", CardClass.ROGUE, 3, false), ("EX1_124", CardClass.ROGUE, 5, true), ("LOOT_285t2", CardClass.WARRIOR, 6, false) })
     {
         var game = Fixture(own);

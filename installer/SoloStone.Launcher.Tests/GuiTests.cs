@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -12,7 +14,7 @@ sealed class FakeWizardOps : IWizardOps
     public readonly List<string> Calls = new List<string>();
     public readonly List<string> Logged = new List<string>();
     public InstallState Current = InstallState.None;
-    public Exception SetupFails, RecoverFails, FirewallFails; public int FailSetupTimes;
+    public Exception SetupFails, RecoverFails, FirewallFails, SandboxFails; public int FailSetupTimes;
     public Verdict Verdict = Program.AllowVerdict();
     public TargetResult Target = new TargetResult { Required = 12L << 30, Free = 100L << 30 };
     public string[] Clients = new string[0];
@@ -41,12 +43,16 @@ sealed class FakeWizardOps : IWizardOps
         Current = InstallState.Committed; return new InstallRecord { InstallId = new string('a', 32) };
     }
     public InstallRecord Load() { Calls.Add("Load"); return new InstallRecord { InstallId = new string('a', 32) }; }
+    public void ApplyAppContainer(InstallRecord record) {
+        Calls.Add("ApplyAppContainer");
+        if (SandboxFails != null) throw SandboxFails;
+    }
     public void ApplyFirewall(InstallRecord record) { Calls.Add("ApplyFirewall"); if (FirewallFails != null) { var e = FirewallFails; FirewallFails = null; throw e; } }
     public void SaveSettings(bool on) { Calls.Add("SaveSettings:" + on); }
     public void RemovePartial() { Calls.Add("RemovePartial"); Current = InstallState.None; }
     public void Log(string line) { Calls.Add("Log"); Logged.Add(line); }
     public string LogPath => @"C:\x\installer.log";
-    public IEnumerable<string> Writes => Calls.Where(c => c == "Setup" || c == "Recover" || c == "ApplyFirewall" || c.StartsWith("SaveSettings") || c == "RemovePartial" || c == "Log" || c == "Exclusive");
+    public IEnumerable<string> Writes => Calls.Where(c => c == "Setup" || c == "Recover" || c == "ApplyFirewall" || c == "ApplyAppContainer" || c.StartsWith("SaveSettings") || c == "RemovePartial" || c == "Log" || c == "Exclusive");
 }
 sealed class FakeLauncherOps : ILauncherOps
 {
@@ -59,15 +65,15 @@ sealed class FakeLauncherOps : ILauncherOps
     public int LaunchCode; public Exception LaunchFails, CheckFails, FirewallFails; public bool? AcceptedWarning; public bool? AppliedAccepting;
     public int OpenLeases;
     sealed class Lease : IDisposable { readonly FakeLauncherOps o; public Lease(FakeLauncherOps o) { this.o = o; o.OpenLeases++; o.Calls.Add("Lease"); } public void Dispose() { o.OpenLeases--; o.Calls.Add("Unlease"); } }
-    public Exception LeaseFails, SkipFails; public string LatestNow, AppliedOffered;
-    IDisposable ILauncherOps.Lease() { if (LeaseFails != null) throw LeaseFails; return new Lease(this); }
+    public Exception LeaseFails, SkipFails; public string LatestNow, AppliedOffered, AppliedSource, PlannedRelease;
+    IDisposable ILauncherOps.Lease(bool startup) { if (LeaseFails != null) throw LeaseFails; return new Lease(this); }
     public Exception ResumeFails;
     public bool AfterHelper { get; set; }
     public ResumeOutcome Resume() { Calls.Add("Resume"); if (ResumeFails != null) throw ResumeFails; return Resumed; }
     public StatusReport Status() { Calls.Add("Status"); return Report; }
     public UpdateStatus Check(CancellationToken cancel) { Calls.Add("Check"); if (CheckFails != null) throw CheckFails; cancel.ThrowIfCancellationRequested(); return Checked; }
-    public UpdateResult Apply(bool acceptWarning, CancellationToken cancel, string offeredVersion, Action committing) {
-        Calls.Add("Apply"); AppliedAccepting = acceptWarning; AppliedOffered = offeredVersion; cancel.ThrowIfCancellationRequested();
+    public UpdateResult Apply(bool acceptWarning, CancellationToken cancel, string offeredVersion, Action committing, string source = null) {
+        Calls.Add("Apply"); AppliedAccepting = acceptWarning; AppliedOffered = offeredVersion; AppliedSource = source; cancel.ThrowIfCancellationRequested();
         if (LatestNow != null && offeredVersion != null && LatestNow != offeredVersion) return new UpdateResult { Outcome = UpdateOutcome.NewerOffered, Version = LatestNow, Message = "SoloStone " + LatestNow + " is available" };
         return Applied;
     }
@@ -84,7 +90,22 @@ sealed class FakeLauncherOps : ILauncherOps
     public string Skipped;
     public string SkippedVersion() { Calls.Add("SkippedVersion"); return Skipped; }
     public void SkipVersion(string version) { Calls.Add("SkipVersion:" + version); if (SkipFails != null) throw SkipFails; Skipped = version; }
+    public void SetProtection(bool appContainer) {
+        Calls.Add("Protection:" + appContainer);
+        if (FirewallFails != null) throw FirewallFails;
+        Report.AppContainer = appContainer;
+    }
     public void RepairFirewall() { Calls.Add("RepairFirewall"); if (FirewallFails != null) { var e = FirewallFails; FirewallFails = null; throw e; } }
+    public ClientUpgradePlan UpgradePlanResult = new ClientUpgradePlan { Source = @"C:\Games\Hearthstone", Target = @"C:\SoloStone\client", CurrentClientVersion = "37.0.0", SourceVerdict = Program.AllowVerdict(), Space = UpgradeSpaceKind.WithRollback };
+    public ClientUpgradeResult UpgradeResult;
+    public long DeleteBackupFreed = 14L * 1024 * 1024 * 1024;
+    public ClientUpgradePlan PlanClientUpgrade(string source, string releaseVersion = null) { Calls.Add("PlanClientUpgrade:" + source); PlannedRelease = releaseVersion; return UpgradePlanResult; }
+    public ClientUpgradeResult UpgradeClient(string source, bool acceptWarning, bool allowNoRollback, Action<string> progress, CancellationToken cancel) {
+        Calls.Add("UpgradeClient:" + source + ":warn=" + acceptWarning + ":noRollback=" + allowNoRollback);
+        progress("Copying updated client…");
+        return UpgradeResult ?? new ClientUpgradeResult { Record = new InstallRecord { ClientVersion = "37.2.0" }, PreviousVersion = "37.0.0", BackupCreated = !allowNoRollback, BackupBytes = allowNoRollback ? 0 : DeleteBackupFreed };
+    }
+    public long DeleteClientBackup() { Calls.Add("DeleteClientBackup"); Report.ClientBackupVersion = null; Report.ClientBackupBytes = 0; Report.ClientBackupRestorable = false; return DeleteBackupFreed; }
 }
 
 static partial class Program
@@ -123,10 +144,102 @@ static partial class Program
         SuggestedDestination();
         WizardPages();
         WizardRuns();
+        FirewallBatchWizardTests();
+        ProtectionWindowTests();
         LauncherStart();
         LauncherButtons();
+        CoupledUpgradeWindow();
         GuiWording();
     }
+    static void ProtectionWindowTests() {
+        var ops = new FakeWizardOps();
+        var wizard = AtReview(ops);
+        Check(!wizard.AppContainer && !wizard.Args().AppContainer, "firewall is the default for new installs");
+        wizard.ChooseProtection(true);
+        Check(wizard.Args().AppContainer && !ops.Writes.Any(), "review is read only");
+        wizard.Next();
+        var setup = new WizardRunner(wizard, ops, Inline);
+        setup.Run(wizard.Args(), CancellationToken.None);
+        Check(wizard.Phase == RunPhase.Done && ops.Calls.Contains("ApplyAppContainer")
+            && !ops.Calls.Contains("ApplyFirewall") && ops.OpenLeases == 0, "direct beta setup avoids firewall elevation");
+
+        foreach (var error in new InvalidOperationException[] { new FirewallCancelledException(), new FirewallRulesException("missing rules") }) {
+            ops = new FakeWizardOps { FirewallFails = error };
+            wizard = AtReview(ops); wizard.Next();
+            setup = new WizardRunner(wizard, ops, Inline);
+            setup.Run(wizard.Args(), CancellationToken.None);
+            Check(wizard.CanChangeProtection && !wizard.AppContainer && !ops.Calls.Contains("ApplyAppContainer"),
+                "decline or firewall failure offers explicit alternative without switching");
+            wizard.ChooseProtection(true);
+            setup.Run(wizard.Args(), CancellationToken.None);
+            Check(wizard.Phase == RunPhase.Done && wizard.AppContainer && ops.Calls.Count(c => c=="Setup") == 1
+                && ops.Calls.Count(c => c=="ApplyFirewall") == 1 && ops.Calls.Count(c => c=="ApplyAppContainer") == 1
+                && ops.Calls.Contains("Load"), "switch uses the committed copy and does not ask Windows twice");
+        }
+        ops = new FakeWizardOps { SandboxFails = new InvalidOperationException("unavailable") };
+        wizard = AtReview(ops); wizard.ChooseProtection(true); wizard.Next();
+        setup = new WizardRunner(wizard, ops, Inline);
+        setup.Run(wizard.Args(), CancellationToken.None);
+        Check(wizard.CanChangeProtection && !wizard.CanOpenSoloStone && !ops.Calls.Contains("ApplyFirewall"),
+            "unsupported AppContainer offers firewall without requesting elevation");
+        wizard.ChooseProtection(false);
+        setup.Run(wizard.Args(), CancellationToken.None);
+        Check(wizard.Phase == RunPhase.Done && ops.Calls.Contains("ApplyFirewall")
+            && ops.Calls.Count(c => c=="Setup") == 1, "firewall fallback reuses the copy");
+        var interrupted = new FakeLauncherOps { Report = Report(configured:false), ResumeFails = new InvalidOperationException("cleanup pending") };
+        var blocked = Started(interrupted);
+        Check(blocked.Installed && blocked.CanChangeProtection && blocked.NoticeIsProblem && blocked.Notice.Contains("cleanup pending")
+            && !interrupted.Calls.Contains("Check") && interrupted.OpenLeases == 0, "cleanup failure keeps status and recovery actions available without updating");
+        var app = new FakeLauncherOps { Report = Report(configured:false) };
+        var model = Started(app);
+        var runner = new LauncherRunner(model, app, Inline);
+        Check(model.CanChangeProtection && !model.AppContainer && !app.Calls.Any(c=>c.StartsWith("Protection:")),
+            "existing installs stay on firewall without prompts, even without updates");
+        app.LaunchFails = new FirewallRulesException("missing");
+        runner.Play(false);
+        Check(model.CanFixFirewall && model.CanChangeProtection, "broken rules offer both repair and switch");
+        model.Busy("checking");
+        Check(!model.CanPlay && !model.CanChangeProtection && !model.CanClose, "cannot race a mode change");
+        runner.SetProtection(true);
+        Check(model.AppContainer && !model.FirewallProblem && model.CanPlay && app.OpenLeases==0,
+            "verified switch clears the repair offer and releases lease");
+        app.FirewallFails = new FirewallCancelledException();
+        model.Busy("checking"); runner.SetProtection(false);
+        Check(model.AppContainer && model.NoticeIsProblem && model.CanChangeProtection && app.OpenLeases==0,
+            "declined reverse switch keeps sandbox and releases lease");
+        app.FirewallFails = null;
+        model.Busy("checking"); runner.SetProtection(false);
+        Check(!model.AppContainer && model.CanPlay && !model.NoticeIsProblem, "verified reverse switch returns to firewall");
+        model.Report.ProtectionProblem = "invalid";
+        Check(!model.CanPlay && model.CanChangeProtection && model.CanFixFirewall, "a damaged choice offers either checked mode before play");
+        runner.RepairFirewall();
+        Check(model.CanPlay && !model.CanFixFirewall, "verified firewall repair clears a damaged choice");
+    }
+
+    static void CoupledUpgradeWindow() {
+        var ops=new FakeLauncherOps { Checked=new UpdateStatus { State=UpdateState.Available, Latest=new LatestRelease { Version="2.0.0" } } };
+        var model=new LauncherModel();
+        var runner=new LauncherRunner(model,ops,Inline);
+        runner.Start(CancellationToken.None);
+        ops.Applied=new UpdateResult { Outcome=UpdateOutcome.NeedsClientUpgrade, Version="2.0.0" };
+        runner.UpdateNow(CancellationToken.None);
+        Check(model.UpgradeOpen && model.CoupledRelease=="2.0.0" && !model.CanRunClientUpgrade && !model.CanPlay,
+            "a client mismatch opens the coupled source panel");
+        model.CloseUpgrade();
+        Check(model.CanPlay && model.CanOffer,"closing the coupled panel lets the player keep using the old pair");
+        runner.UpdateNow(CancellationToken.None);
+        runner.CheckClientUpgrade(ops.UpgradePlanResult.Source);
+        Check(model.CanRunClientUpgrade && ops.PlannedRelease=="2.0.0","source readiness belongs to the offered release");
+        model.EditUpgradeSource(@"C:\Other");
+        Check(!model.CanRunClientUpgrade,"editing the source invalidates the plan");
+        runner.CheckClientUpgrade(ops.UpgradePlanResult.Source);
+        ops.Applied=new UpdateResult { Outcome=UpdateOutcome.Swapped, Version="2.0.0" };
+        runner.UpgradeClient(ops.UpgradePlanResult.Source,false,false,CancellationToken.None);
+        Check(ops.AppliedSource==ops.UpgradePlanResult.Source && ops.AppliedOffered=="2.0.0"
+            && ops.Calls.Contains("Restart:leases=0") && !ops.Calls.Any(call=>call.StartsWith("UpgradeClient:",StringComparison.Ordinal)),
+            "coupled Apply hands off the selected source after releasing the lease");
+    }
+
     static void FolderDiscovery() {
         string root = Path.Combine(OperatingSystem.IsMacOS() ? "/private/tmp" : Path.GetTempPath(), "solostone-discovery-" + Guid.NewGuid().ToString("N"));
         try {
@@ -283,6 +396,18 @@ static partial class Program
         Check(m.Message.Contains(longPath), "long messages are kept whole");
         m = Wizard(new FakeWizardOps()); m.StartRecovery("An earlier setup stopped half-way.", InstallState.Pending);
         Check(m.Page == WizardPage.Run && m.Phase == RunPhase.Failed && m.CanRetry && m.CanRemovePartial, "the launcher can open the wizard in recovery");
+        foreach (bool appContainer in new[] { false, true }) {
+            ops = new FakeWizardOps { Current = InstallState.Pending };
+            m = Wizard(ops);
+            m.StartRecovery("Setup stopped", InstallState.Pending);
+            Check(m.CanChangeProtection && !m.AppContainer, "reopened setup offers both modes before recovery");
+            if (appContainer) m.ChooseProtection(true);
+            Check(!ops.Writes.Any(), "selecting how to resume does not publish an unverified mode");
+            new WizardRunner(m, ops, Inline).Run(m.Args(), CancellationToken.None);
+            Check(m.Phase == RunPhase.Done && !m.CanChangeProtection && ops.Calls.Contains("Recover")
+                && !ops.Calls.Contains("Setup") && ops.Calls.Contains("ApplyAppContainer") == appContainer
+                && ops.Calls.Contains("ApplyFirewall") != appContainer, "recovery uses only the chosen protection");
+        }
         // Install record states pick the path.
         ops = new FakeWizardOps(); ops.Current = InstallState.Committed;
         m = AtReview(ops); m.Next(); new WizardRunner(m, ops, Inline).Run(m.Args(), CancellationToken.None);
@@ -305,11 +430,104 @@ static partial class Program
         }
         public InstallRecord Recover(Action<SetupProgress> p, CancellationToken t) => inner.Recover(p, t);
         public InstallRecord Load() => inner.Load();
+        public void ApplyAppContainer(InstallRecord r) => inner.ApplyAppContainer(r);
         public void ApplyFirewall(InstallRecord r) => inner.ApplyFirewall(r);
         public void SaveSettings(bool on) => inner.SaveSettings(on);
         public void RemovePartial() => inner.RemovePartial();
         public void Log(string l) => inner.Log(l);
         public string LogPath => inner.LogPath;
+    }
+    // #review (wizard + batch runner): declining the second of several UAC prompts must reach the window with the
+    // batch runner's own sentence — the finished batch count included — and asking again must re-run every batch and
+    // finish the rules. The test never builds the cancelled-permission exception itself: it comes out of
+    // FirewallBatches.Run, the same loop WindowsHost.Firewall drives, from a declined prompt (Win32 error 1223).
+    // The fake also models the firewall rule table every netsh command of a batch that really ran would change,
+    // so the test can see the partial rules a decline leaves and the exact one-rule-per-executable a retry finishes.
+    sealed class BatchPromptOps : IWizardOps
+    {
+        readonly ProcessStartInfo[] starts; readonly FakeWizardOps inner = new FakeWizardOps();
+        public int DeclineFrom = int.MaxValue;
+        public readonly List<string> Ran = new List<string>();
+        // One entry per add: (rule name, program path, is the dir=out action=block add). netsh values cannot contain
+        // quotes (CmdSafe), so the regex reads each sub-command's name="..." program="..." pair straight off the batch
+        // command line. Adds append and a delete removes only its own name and program, so a retry that skipped a
+        // deletion or deleted the wrong name would leave a duplicate or leftover the one-per-executable checks catch.
+        public readonly List<(string Name,string Program,bool Block)> Rules = new List<(string,string,bool)>();
+        static readonly Regex RuleCommand = new Regex("(?<op>delete|add) rule name=\"(?<name>[^\"]*)\" program=\"(?<program>[^\"]*)\"(?<block> dir=out action=block)?");
+        public BatchPromptOps(ProcessStartInfo[] starts) { this.starts = starts; inner.Current = InstallState.Committed; }
+        public string[] FindClients() => inner.FindClients();
+        public string DefaultTarget => inner.DefaultTarget;
+        public bool UpdatesConfigured => inner.UpdatesConfigured;
+        public Verdict CheckClient(string folder) => inner.CheckClient(folder);
+        public TargetResult CheckTarget(string target, string source) => inner.CheckTarget(target, source);
+        public InstallState State() => inner.State();
+        public IDisposable Exclusive() => inner.Exclusive();
+        public InstallRecord Setup(string a, string b, bool c, Action<SetupProgress> p, CancellationToken t) => inner.Setup(a, b, c, p, t);
+        public InstallRecord Recover(Action<SetupProgress> p, CancellationToken t) => inner.Recover(p, t);
+        public InstallRecord Load() => inner.Load();
+        public void ApplyAppContainer(InstallRecord record) => throw new NotSupportedException();
+        public void ApplyFirewall(InstallRecord record) => FirewallBatches.Run(starts, true, start => {
+            Ran.Add(FirewallPlan.CommandLine(start));
+            if (Ran.Count >= DeclineFrom) throw new Win32Exception(1223); // the player clicks No: this batch never ran
+            foreach (Match match in RuleCommand.Matches(FirewallPlan.CommandLine(start))) {
+                if (match.Groups["op"].Value == "delete")
+                    Rules.RemoveAll(r => r.Name.Equals(match.Groups["name"].Value, StringComparison.OrdinalIgnoreCase)
+                        && r.Program.Equals(match.Groups["program"].Value, StringComparison.OrdinalIgnoreCase));
+                else Rules.Add((match.Groups["name"].Value, match.Groups["program"].Value, match.Groups["block"].Success));
+            }
+            return 0;
+        });
+        public static string[] AddedPrograms(ProcessStartInfo start) =>
+            RuleCommand.Matches(FirewallPlan.CommandLine(start)).Where(m => m.Groups["op"].Value == "add").Select(m => m.Groups["program"].Value).ToArray();
+        public void SaveSettings(bool on) => inner.SaveSettings(on);
+        public void RemovePartial() => inner.RemovePartial();
+        public void Log(string line) => inner.Log(line);
+        public string LogPath => inner.LogPath;
+    }
+    static void FirewallBatchWizardTests() {
+        // /private/tmp, not GetTempPath: the firewall plan link-checks the whole client path, and macOS's own
+        // temp folder sits behind the /var symlink.
+        string baseFolder = Path.Combine(OperatingSystem.IsMacOS() ? "/private/tmp" : Path.GetTempPath(), "solostone-firewall-batches-" + Guid.NewGuid().ToString("N"));
+        var record = new InstallRecord { Schema = InstallRecord.CurrentSchema, InstallId = Guid.NewGuid().ToString("N"),
+            Root = Path.Combine(baseFolder, "root"),
+            ClientPath = Path.Combine(baseFolder, "a quite long installation folder for the copied game", "client"),
+            Files = new Dictionary<string, string>() };
+        for (int i = 0; i < 40; i++)
+            record.Files["Hearthstone_Data/StreamingAssets/subfolder with a long name/module-" + i.ToString("00") + "/copied executable with a longer name-" + i.ToString("00") + ".exe"] = new string('A', 64);
+        record.Files["Hearthstone.exe"] = new string('B', 64);
+        var starts = FirewallPlan.Elevation(record, true, Path.Combine(baseFolder, "Windows", "System32"));
+        Check(starts.Length > 1, "the fixture splits into several elevated batches: " + starts.Length);
+        var ops = new BatchPromptOps(starts);
+        var m = AtReview(ops); m.Next();
+        var runner = new WizardRunner(m, ops, Inline);
+        ops.DeclineFrom = 2; // the second UAC prompt is declined
+        runner.Run(m.Args(), CancellationToken.None);
+        Check(m.Phase == RunPhase.NeedsFirewall && m.RetryText == Texts.AskAgain && m.CanRetry && !m.CanRemovePartial,
+            "declining a later prompt keeps the copy and offers to ask again");
+        Check(m.Message.Contains("1 of " + starts.Length + " permission steps"),
+            "the window shows the cancellation's own reason with the finished batch count: " + m.Message);
+        Check(m.Message.Contains("may already be in place") && m.Message.Contains(Texts.AskAgain),
+            "the reason says what may have changed and how to go on: " + m.Message);
+        Check(ops.Ran.Count == 2, "the first batch finished and the decline stopped the second: " + ops.Ran.Count + " attempted");
+        string[] everyExe = FirewallPlan.Programs(record);
+        string[] firstBatchExes = BatchPromptOps.AddedPrograms(starts[0]);
+        Check(firstBatchExes.Length > 0 && firstBatchExes.Length < everyExe.Length,
+            "the fixture's first batch covers only part of the executables: " + firstBatchExes.Length + " of " + everyExe.Length);
+        Check(ops.Rules.Count == firstBatchExes.Length && firstBatchExes.All(exe => ops.Rules.Any(r => r.Program.Equals(exe, StringComparison.OrdinalIgnoreCase))),
+            "after the decline only the finished batch's rules exist — partial coverage, as the message says: "
+            + ops.Rules.Count + " rules for " + firstBatchExes.Length + " first-batch executables, " + everyExe.Length + " in total");
+        ops.DeclineFrom = int.MaxValue; // Ask again: every prompt is answered this time
+        runner.Run(m.Args(), CancellationToken.None);
+        Check(m.Phase == RunPhase.Done && m.ExitCode == 0, "asking again finishes the firewall rules");
+        Check(ops.Ran.Count == 2 + starts.Length, "the retry re-ran every batch: " + ops.Ran.Count + " of " + (2 + starts.Length));
+        Check(ops.Ran.Skip(2).SequenceEqual(starts.Select(FirewallPlan.CommandLine)), "the retry repeats the same batches in the same order");
+        Check(ops.Rules.Count == everyExe.Length && everyExe.All(exe => ops.Rules.Count(r => r.Program.Equals(exe, StringComparison.OrdinalIgnoreCase)) == 1),
+            "the finished rules are exactly one per executable, no duplicate from the re-run first batch: " + ops.Rules.Count + " of " + everyExe.Length);
+        foreach (string exe in everyExe) {
+            var rules = ops.Rules.Where(r => r.Program.Equals(exe, StringComparison.OrdinalIgnoreCase)).ToList();
+            Check(rules.Count == 1 && rules[0].Block && rules[0].Name == FirewallPlan.Name(record, exe),
+                "the retry left exactly the expected block rule for " + exe);
+        }
     }
     static LauncherModel Started(FakeLauncherOps ops, bool preAccepted = false, string restartNote = null) {
         var m = new LauncherModel(preAccepted);
@@ -454,10 +672,12 @@ static partial class Program
         var starting = new LauncherModel(); starting.BeginStart();
         Throws<InvalidOperationException>(() => new LauncherRunner(starting, new FakeLauncherOps(), Inline).Play(false), "Play before the start finished");
         // Launch failures.
-        ops = new FakeLauncherOps { LaunchFails = new InvalidOperationException("SoloStone firewall protection is incomplete. Run SoloStone firewall --apply.") };
+        ops = new FakeLauncherOps { LaunchFails = new FirewallRulesException("SoloStone firewall protection is incomplete. Run SoloStone firewall --apply.") };
         m = Started(ops); runner = new LauncherRunner(m, ops, Inline);
         Check(runner.Play(false) == 1 && m.Phase == LauncherPhase.Ready && m.NoticeIsProblem && m.FirewallProblem && m.CanFixFirewall && m.CanPlay, "a firewall refusal offers the fix");
         runner.RepairFirewall(); Check(!m.FirewallProblem && !m.CanFixFirewall && ops.Calls.Contains("RepairFirewall"), "fixing the firewall clears it");
+        ops.LaunchFails = new InvalidOperationException("Windows Firewall must be enabled for all network profiles.");
+        Check(runner.Play(false) == 1 && !m.CanFixFirewall, "a policy problem cannot be fixed by reapplying local rules");
         ops.FirewallFails = new FirewallCancelledException(); runner.RepairFirewall(); Check(m.NoticeIsProblem && m.Notice.Contains("cancelled"), "a cancelled prompt is reported");
         ops = new FakeLauncherOps { LaunchFails = new InvalidOperationException("SoloStone 0.2.0 failed its first start, so 0.1.0 was restored. Start SoloStone again.") };
         m = Started(ops); runner = new LauncherRunner(m, ops, Inline); runner.Play(false);
@@ -509,7 +729,15 @@ static partial class Program
         var busy = ClientPolicy.Blocked(ClientPolicy.GameRunning);
         Check(Texts.Headline(busy).Contains("Hearthstone") && Texts.Headline(busy).Contains("Quit"), "running game headline names it");
         Check(Texts.Headline(ClientPolicy.Blocked(ClientPolicy.AgentRunning)).Contains("still closing") && ClientPolicy.IsRunningFailure(ClientPolicy.AgentRunning), "the lingering updater says to wait, and the windows retry");
-        Check(Source("WindowsHost.cs").Contains("else if(Process.GetProcessesByName(\"Agent\")"), "the updater is named only when Battle.net itself is closed");
+        // #492: an unrelated Agent.exe must not read as Battle.net's updater, and the window names what it waits for.
+        string host = Source("WindowsHost.cs");
+        int idleStart = host.IndexOf("internal static string[] IdleFailures(", StringComparison.Ordinal);
+        string idleGate = idleStart < 0 ? "" : host.Substring(idleStart, host.IndexOf("static string BlockingProcess(", StringComparison.Ordinal) - idleStart);
+        Check(idleGate.Contains("BlockingProcess(\"Battle.net\",ClientPolicy.IsBattleNetClientPath") && idleGate.Contains("else")
+            && idleGate.Contains("BlockingProcess(\"Agent\",ClientPolicy.IsBattleNetAgentPath"), "the updater is named only when Battle.net itself is closed, and only Blizzard's own executables count");
+        Check(host.Contains("static string BlockingProcess(string name,Func<string,bool> isBattleNet,Func<string,string> message)")
+            && host.Contains("if(path!=null && !isBattleNet(path)) continue;")
+            && host.Contains("QueryFullProcessImageName") && host.Contains("if(path==null) return ClientPolicy.UnidentifiedProcess(name,process.Id)") && host.Contains("return message(path);"), "IdleFailures asks each same-named process for its executable path and fails safe when it cannot be read");
         Check(Texts.VerdictColor(VerdictKind.Block) == VerdictTone.Block && Texts.VerdictColor(VerdictKind.Warning) == VerdictTone.Warning && Texts.VerdictColor(VerdictKind.Allow) == VerdictTone.Neutral, "verdict colours");
         Check(Texts.TestedLine(Texts.Version("37.0.0", "254477")).EndsWith("37.0.0.254477") && Texts.YourLine(Texts.Version("37.0.0", "255790")).EndsWith("37.0.0.255790"), "versions include available builds");
         var allowed = new Verdict { KindName="Allow", TestedBuild="254477", FoundBuild="255790" };
@@ -524,9 +752,11 @@ static partial class Program
         Check(!how.Contains("approved") && !how.Contains("legal") && !how.Contains("licensed"), "and makes no legal claim");
         Check(Messages.Friendly(new UnauthorizedAccessException()).Contains("denied") && Messages.Friendly(new IOException()).Contains("Battle.net") && Messages.Friendly(new OperationCanceledException()).StartsWith("Stopped"), "plain messages for system errors");
         Check(new FirewallCancelledException() is InvalidOperationException && new FirewallCancelledException().Message.Contains("cancelled"), "the cancelled prompt is its own error but still an invalid operation");
-        // Uninstall removes the rules first, so a refused or timed-out prompt there has removed nothing. Inno shows exit 6 as the same short line.
+        // Uninstall removes the rules first, so a refused or timed-out first prompt has removed nothing. Several
+        // batches (#236) mean an earlier prompt may already have removed its share; Inno's exit-6 line stays honest
+        // about that, and says may: a batch whose rules were already absent still exits zero.
         string iss = Source("SoloStone.iss");
         Check(new FirewallCancelledException(true).Message == FirewallCancelledException.RemovingText && Source("Program.cs").Contains("e is FirewallCancelledException?6:")
-            && iss.Contains("(Code = 6)") && iss.Contains("Permission wasn''t given, so nothing was removed. Click Uninstall again.") && !iss.Contains("unused sibling"), "a refused uninstall prompt says nothing was removed");
+            && iss.Contains("(Code = 6)") && iss.Contains("Permission wasn''t given.") && iss.Contains("may already have been removed") && !iss.Contains("were already removed") && !iss.Contains("unused sibling"), "a refused uninstall prompt keeps its facts straight");
     }
 }

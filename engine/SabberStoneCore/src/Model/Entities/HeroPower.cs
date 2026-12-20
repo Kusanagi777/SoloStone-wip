@@ -23,6 +23,31 @@ namespace SabberStoneCore.Model.Entities
 	/// <seealso cref="Playable" />
 	public class HeroPower : Playable
 	{
+		private bool _readiedByExtraUse;
+
+		/// <inheritdoc />
+		public override bool IsExhausted
+		{
+			get => base.IsExhausted;
+			set
+			{
+				// Using or independently refreshing the power supersedes the aura's readiness.
+				_readiedByExtraUse = false;
+				base.IsExhausted = value;
+			}
+		}
+
+		internal void ReadyForExtraUse()
+		{
+			base.IsExhausted = false;
+			_readiedByExtraUse = true;
+		}
+
+		internal void RevokeExtraUse()
+		{
+			if (_readiedByExtraUse) IsExhausted = true;
+		}
+
 		/// <summary>Initializes a new instance of the <see cref="HeroPower"/> class.</summary>
 		/// <param name="controller">The controller.</param>
 		/// <param name="card">The card.</param>
@@ -38,7 +63,10 @@ namespace SabberStoneCore.Model.Entities
 		/// </summary>
 		/// <param name="controller">The target <see cref="T:SabberStoneCore.Model.Entities.Controller" /> instance.</param>
 		/// <param name="heroPower">The source <see cref="T:SabberStoneCore.Model.Entities.HeroPower" />.</param>
-		private HeroPower(in Controller controller, in Playable heroPower) : base(in controller, in heroPower) { }
+		private HeroPower(in Controller controller, in HeroPower heroPower) : base(in controller, heroPower)
+		{
+			_readiedByExtraUse = heroPower._readiedByExtraUse;
+		}
 
 		/// <summary>DRG_253 / GVG_087: a Hunter shot can be aimed at a minion.</summary>
 		public override bool IsValidPlayTarget(ICharacter target) => Actions.Wave6Rules.ShotCanTarget(this, target) || base.IsValidPlayTarget(target);
@@ -58,9 +86,14 @@ namespace SabberStoneCore.Model.Entities
 		/// </summary>
 		/// <value><c>true</c> if this entity is playable; otherwise, <c>false</c>.</value>
 		public override bool IsPlayableByPlayer =>
-			System.Linq.Enumerable.Contains(Controller.HeroPowers, this) && !IsExhausted && !Controller.HeroPowerDisabled && base.IsPlayableByPlayer && !IsPassiveHeroPower;
+			System.Linq.Enumerable.Contains(Controller.HeroPowers, this) && !IsExhausted && !Controller.HeroPowerDisabled &&
+            base.IsPlayableByPlayer && !IsPassiveHeroPower &&
+            TemporalLoopAvailable;
 
-		public bool IsPassiveHeroPower => Card.HideStat || PassiveIds.Contains(Card.Id)
+        internal bool TemporalLoopAvailable => !Model.Rewind.TimeResetRules.IsTemporalLoop(this)
+            || Model.Rewind.TimeResetRules.CanUseTemporalLoop(Game);
+
+		public bool IsPassiveHeroPower => Card.HideStat || PassiveIds.Contains(Card.Id) || Actions.PassiveHeroPowerRules.IsMarked(Card)
 			// Phase 8: an existing client passive a Dungeon Run boss starts with (GIL_504h Bewitch), once EncounterRules started its trigger.
 			|| this[Actions.EncounterRules.PowerActive] != 0 && CardSets.DungeonRun.DungeonRunEncounters.IsExistingPassive(Card.Id);
 
