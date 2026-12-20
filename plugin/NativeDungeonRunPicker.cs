@@ -327,10 +327,8 @@ internal static class NativeDungeonRunPicker
         pageCarry = null;
         if (Active) { Log("open ignored: a picker session is already " + phase); return; }
         bool started = false;
-        double openAt = stepClock.Elapsed.TotalMilliseconds;
         try { started = TryBegin(page, carry); }
         catch (Exception error) { Log("exception before entering: " + error); End("begin failed"); }
-        Log("STEP open total " + (stepClock.Elapsed.TotalMilliseconds - openAt).ToString("F0") + "ms");
         if (started) return;
         // A page change that cannot reopen the tray lets go of the "has seen" flags it kept (a normal open never kept any).
         if (carry != null) Safe("save cleanup", ClearBorrowedSaves);
@@ -349,11 +347,8 @@ internal static class NativeDungeonRunPicker
 
     private static bool TryBegin(int page, PageCarry carry)
     {
-        StepStart();
         if (!DungeonRunRuntime.Available) return false;
-        Step("rules");
         var save = DungeonRunRuntime.Save;
-        Step("save");
         if (save == null) return false;
         if (save.Active != null) return TryBeginRun(save.Active);
         // Progress already earned shows as unlocked on the playmat (the next commit writes it).
@@ -409,7 +404,6 @@ internal static class NativeDungeonRunPicker
         // GetHeroCardIdFromClassForDungeonCrawl falls back to the original (a random favourite skin) when GetVanillaHero fails.
         if (heroes.Count == 0 || notVanilla.Count != 0) { Abort("class -> hero is not the vanilla hero for " + Adventure + " (" + (heroes.Count == 0 ? "no classes" : string.Join(" ", notVanilla)) + ")"); return true; }
         config.RequestGameSaveDataKeysForSelectedAdventure(OnKeysReady);
-        Step("request keys");
         return true;
     }
 
@@ -417,7 +411,6 @@ internal static class NativeDungeonRunPicker
     // and its row is one the tray can draw (its class and portrait); otherwise false, and the run menu opens as before.
     private static bool TryBeginRun(DungeonRunState state)
     {
-        StepStart();
         string run = "active run (class " + (state.Class ?? state.Hero) + ", floor " + state.Floor + ", " + state.Phase + ")";
         if (!DungeonRunPlaymatKeys.Shows(state)) { Log(run + ": opening the run menu"); return false; }
         if (DungeonRunRuntime.Rules == null) { Log(run + ": no run rules: opening the run menu"); return false; }
@@ -432,12 +425,9 @@ internal static class NativeDungeonRunPicker
                 + " are not the allowlisted " + ServerKey + "(" + (int)ServerKey + ")/" + ClientKey + "(" + (int)ClientKey + ")");
             return false;
         }
-        Step("run checks");
         int guests = GuestHeroRows();
         if (guests != 0 && !guestHooks) { Log("refused: " + Adventure + " has " + guests + " AdventureGuestHeroes rows and the guest-hero hooks are not in place"); return false; }
-        Step("guest rows");
         trayRows = BuildTrayRows();
-        Step("tray rows");
         // The playmat's class and portrait: the run's row as the tray would draw it (VanillaHeroForClass reads chosenRow).
         chosenRow = trayRows.FirstOrDefault(r => r.Option.Id == state.Class);
         if (chosenRow == null) { Log(run + ": the tray cannot draw row " + state.Class + ": opening the run menu"); trayRows = null; return false; }
@@ -446,10 +436,8 @@ internal static class NativeDungeonRunPicker
         left = openMenu = leaveRequested = forcedHub = false; recoveries = 0; lastSubscene = ""; menuNotice = null;
         ClearFeed();
         ClearBorrowedSaves(false);
-        Step("clear feed and saves");
         Set(Phase.Requesting);
         config.SetSelectedAdventureMode(Adventure, Mode);
-        Step("select adventure mode");
         Log(run + ": the run playmat (row " + chosenRow.Option.Id + ", " + chosenRow.Class + ")");
         config.RequestGameSaveDataKeysForSelectedAdventure(OnKeysReady);
         return true;
@@ -461,7 +449,6 @@ internal static class NativeDungeonRunPicker
     {
         var rules = DungeonRunRuntime.Rules ?? throw new InvalidOperationException("Dungeon Run is unavailable");
         var state = DungeonRunRuntime.Save?.Active ?? throw new InvalidOperationException("the run is gone");
-        StepStart();
         string powerId = rules.PlayerPower(state);
         var power = DungeonRunRuntime.PowersFor(state.Class).FirstOrDefault(p => p.Id == powerId);
         string powerCard = power?.ClientCardId ?? DungeonRunRuntime.ClientCardId(powerId);
@@ -472,7 +459,6 @@ internal static class NativeDungeonRunPicker
             heroHealth = (plan.PlayerHeroHealth ?? 30) + plan.PlayerHealthBonus;
         }
         catch (Exception error) { Log("hero Health not known (" + error.GetType().Name + ": " + error.Message + "): left out"); }
-        Step("run keys: power and plan");
         // A shell-less run treasure (a passive content key, Lucky Coin) has no client card: the crate shows it on a stand-in, a
         // client passive treasure not on offer, with the run treasure's own name and text over it (the overrides below).
         var draft = DungeonRunPlaymatKeys.DraftShown(state) ? state.OpenDraft : null;
@@ -506,7 +492,6 @@ internal static class NativeDungeonRunPicker
             }
         }
         long LootTitle(int i) => i < titles.Count ? CardDbId(titles[i].Key) : 0;
-        Step("run keys: offers");
         var keys = DungeonRunPlaymatKeys.Server(rules, state, (long)chosenRow.Class, powerCard, heroHealth, OfferDbId, LootTitle, DungeonRunRuntime.Save?.Profile);
         var written = new List<string>();
         foreach (var value in keys)
@@ -517,7 +502,6 @@ internal static class NativeDungeonRunPicker
             saveToCache.Invoke(GameSaveDataManager.Get(), new object[] { new GameSaveDataManager.SubkeySaveRequest(ServerKey, subkey, values) });
             written.Add(subkey + "(" + (int)subkey + ")=" + string.Join(",", values.Select(v => v.ToString())));
         }
-        Step("run keys: projection and cache writes");
         var overrides = new Dictionary<string, DungeonRunRuntime.PickerCard>(StringComparer.Ordinal);
         if (power != null && !string.IsNullOrEmpty(power.ClientCardId))
             overrides[power.ClientCardId] = new DungeonRunRuntime.PickerCard { Name = power.Name, Text = power.Text, Cost = power.Cost };
@@ -532,9 +516,7 @@ internal static class NativeDungeonRunPicker
         foreach (var title in titles) if (!overrides.ContainsKey(title.Key)) overrides[title.Key] = new DungeonRunRuntime.PickerCard { Name = title.Value, Text = "" };
         if (titles.Count > 0) Log("bundle titles: " + string.Join(", ", titles.Select(t => t.Key + "=" + t.Value)));
         if (standIns.Count > 0) Log("treasure stand-ins: " + string.Join(", ", standIns.Select(p => p.Key + "=" + p.Value)));
-        Step("run keys: overrides");
         DungeonRunRuntime.BeginPicker(overrides);
-        Step("run keys: begin picker");
         overrideIds = overrides.Keys.ToList();
         ResetCachedNames(overrideIds, "begin");
         Log("run keys written " + ServerKey + ": floor " + state.Floor + " " + state.Phase + " boss=" + (state.Floor >= 1 && state.Floor <= state.BossSequence.Count ? state.BossSequence[state.Floor - 1] : "-")
@@ -661,14 +643,11 @@ internal static class NativeDungeonRunPicker
             if (runMode)
             {
                 WriteRunKeys();
-                StepStart();
                 // The playmat itself, with an empty back stack: Back on it is ours (BackFromTray).
                 config.ResetSubScene(Subscene.DUNGEON_CRAWL);
                 navAtEntry = new HashSet<Navigation.NavigateBackHandler>(NavigationStack()?.ToArray() ?? new Navigation.NavigateBackHandler[0]);
-                Step("reset subscene");
                 Set(Phase.Entering);
                 NativeUIProbe.Navigate(SceneMgr.Mode.ADVENTURE);
-                Step("navigate to ADVENTURE");
                 if (!NativeUIProbe.IsLoading(SceneMgr.Mode.ADVENTURE)) { Abort("navigation to ADVENTURE did not start"); return; }
                 left = true;
                 return;
@@ -684,17 +663,6 @@ internal static class NativeDungeonRunPicker
             left = true;
         }
         catch (Exception error) { Abort("entering: " + error); }
-    }
-
-    // Polish 2026-12-16 (Fan-made screens laggy): a step of the picker's own work that took 20 ms or more is logged.
-    private static readonly System.Diagnostics.Stopwatch stepClock = System.Diagnostics.Stopwatch.StartNew();
-    private static double stepAt;
-    private static void StepStart() => stepAt = stepClock.Elapsed.TotalMilliseconds;
-    private static void Step(string what)
-    {
-        double now = stepClock.Elapsed.TotalMilliseconds;
-        if (now - stepAt >= 20) Log("STEP " + what + " " + (now - stepAt).ToString("F0") + "ms");
-        stepAt = stepClock.Elapsed.TotalMilliseconds;
     }
 
     // ------------------------------------------------------------------ per frame (NativeUIProbe.Update)

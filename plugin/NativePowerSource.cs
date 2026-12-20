@@ -14,7 +14,7 @@ internal static class NativePowerSource
     private static ManualLogSource log;
     private static bool logged;
 
-    // Deck host only: a Windows laptop keeps the native battery throttle (nobody asked to change it there).
+    // Deck host only: the start-up patches below. GuardRate (every host) keeps the run-time rate from dropping under 60.
     internal static void Initialize(Harmony harmony, ManualLogSource logger, bool deckHost)
     {
         log = logger;
@@ -50,9 +50,8 @@ internal static class NativePowerSource
         catch (Exception error) { log?.LogWarning("FRAME_RATE restore: " + error.Message); }
     }
 
-    // Live 2026-12-17 (Windows laptop): the client keeps lowering Application.targetFrameRate at run time (start-up battery
-    // clamp, its idle/background throttle), and every screen then runs at ~2-3 fps: steady 400 ms frames with no script
-    // time behind them. Forcing 60 made them stop. Keep a floor of 60 (or the player's higher saved rate) on every host.
+    // Live 2026-12-17 (Windows laptop on battery): the client lowered Application.targetFrameRate to 30 at run time.
+    // Keep a floor of 60 (or the player's higher saved rate) on every host; checked every 30 frames.
     private static int guardFrame;
     private static bool guardLogged;
 

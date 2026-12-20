@@ -394,41 +394,33 @@ public sealed class OfflineProbe : BaseUnityPlugin
 
     private void Update()
     {
+        NativePowerSource.GuardRate();
 #if !STANDARD_PROOF
         TickSaveHold();
         if (!enabled) return;
 #endif
-        FrameHitch.Log = Logger; FrameHitch.Frame(); FrameHitch.Start(); NativePowerSource.GuardRate();
         NativeReportUI.Update();
         if (startupMilestones) TraceStartupMilestones();
         double stage = DeckExperience.TraceStage("outside-update", previousUpdateEnd);
         LaneWindow.Tick();
         stage = DeckExperience.TraceStage("lane-window", stage);
-        FrameHitch.Mark("lane-window");
         NativeProfileSelector.Update();
         stage = DeckExperience.TraceStage("profile-selector", stage);
-        FrameHitch.Mark("profile-selector");
         ClientBridge.Update();
         stage = DeckExperience.TraceStage("client-bridge", stage);
-        FrameHitch.Mark("client-bridge");
         NativeTestControl.Update();
         stage = DeckExperience.TraceStage("test-control", stage);
-        FrameHitch.Mark("test-control");
         NativeFxTelemetry.Tick();
         stage = DeckExperience.TraceStage("fx-telemetry", stage);
-        FrameHitch.Mark("fx-telemetry");
         LaneMute.Tick();
         stage = DeckExperience.TraceStage("lane-mute", stage);
-        FrameHitch.Mark("lane-mute");
         HubTheme.Tick(Time.realtimeSinceStartup);
         stage = DeckExperience.TraceStage("hub-theme", stage);
-        FrameHitch.Mark("hub-theme");
         DeckExperience.Tick();
         NativeFpsCounter.Tick();
         NativeDeckInferenceOption.Tick();
         NativeOptionsPanels.Tick();
         stage = DeckExperience.TraceStage("deck-experience", stage);
-        FrameHitch.Mark("deck-experience");
         // client.png is captured on demand: a tool drops screenshot-request.txt and waits for a fresh client.png.
         // A periodic full-resolution PNG encode on the main thread was the routine's main hitch.
 #if !SOLOSTONE_INSTALLER || SOLOSTONE_TEST_HOOKS
@@ -437,7 +429,6 @@ public sealed class OfflineProbe : BaseUnityPlugin
             ScreenCapture.CaptureScreenshot(Path.Combine(Reports, StatusRoutine.ScreenshotFile));
 #endif
         stage = DeckExperience.TraceStage("screenshot-poll", stage);
-        FrameHitch.Mark("screenshot-poll");
 #if !SOLOSTONE_RELEASE
         // The lab's state files (ladder-state, native-ui-state, match-state) feed test tooling only; a public build writes none.
         if (StatusRoutine.Due(Time.realtimeSinceStartup, ref nextStatus, 3))
@@ -447,8 +438,6 @@ public sealed class OfflineProbe : BaseUnityPlugin
         }
 #endif
         previousUpdateEnd = DeckExperience.TraceStage("status", stage);
-        FrameHitch.Mark("status");
-        FrameHitch.End();
     }
 
     private bool startupMilestones = true;
@@ -462,22 +451,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
         }
     }
 
-    private void LateUpdate() => FrameHitch.LateEnd();
-    private System.Collections.IEnumerator FrameEnds()
-    {
-        var wait = new WaitForEndOfFrame();
-        while (true) { yield return wait; FrameHitch.EndOfFrame(); }
-    }
-    private bool frameEndsStarted;
-    private void OnGUI()
-    {
-        if (!frameEndsStarted) { frameEndsStarted = true; StartCoroutine(FrameEnds()); }
-        FrameHitch.GuiStart();
-        LocalLadder.Draw(); FrameHitch.Mark("gui-ladder");
-        NativeBrandLabel.Draw(); FrameHitch.Mark("gui-brand");
-        NativeFpsCounter.Draw(); FrameHitch.Mark("gui-fps");
-        FrameHitch.End();
-    }
+    private void OnGUI() { LocalLadder.Draw(); NativeBrandLabel.Draw(); NativeFpsCounter.Draw(); }
     private void OnApplicationPause(bool paused)
     {
         NativeSpellWatchdog.ApplicationPause(paused);

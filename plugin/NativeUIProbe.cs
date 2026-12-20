@@ -410,18 +410,12 @@ internal static partial class NativeUIProbe
             if (!ready) return;
             // First, so a subsystem below that throws every frame (each one recovered by the picker) cannot stop the way back.
             NativeDungeonRunPicker.Update();
-            FrameHitch.Mark("NativeDungeonRunPicker");
             NativeAdventureChooser.Update();
-            FrameHitch.Mark("NativeAdventureChooser");
             NativeAdventureDriver.Update();
-            FrameHitch.Mark("NativeAdventureDriver");
             // The Build Deck editor session: its recovery throws here (Fail) only when it cannot recover again.
             NativeDungeonRunEditor.Update();
-            FrameHitch.Mark("NativeDungeonRunEditor");
             NativeArena.Update();
-            FrameHitch.Mark("NativeArena");
             NativeArena.WatchSceneLoad();
-            FrameHitch.Mark("NativeArena");
             if (AtHome()) NativeHomeUI.UpdateJournal(Box.Get(), message => log.LogInfo(message), NativeHiddenEntries.Active);
             if (sceneWaiting && SplashScreen.Get() == null && !SceneMgr.Get().IsTransitioning() && SceneMgr.Get().GetMode() == target)
             {
@@ -430,37 +424,21 @@ internal static partial class NativeUIProbe
             if (sceneWaiting && Time.realtimeSinceStartup - sceneBegan > 60)
                 throw new TimeoutException("Native scene did not finish: " + target);
             NativeResultsUI.Update();
-            FrameHitch.Mark("NativeResultsUI");
             NativeAchievementToast.Update();
-            FrameHitch.Mark("NativeAchievementToast");
             NativeAchievements.Update();
-            FrameHitch.Mark("NativeAchievements");
             NativeTierRewards.Update();
-            FrameHitch.Mark("NativeTierRewards");
             NativeWelcomeUI.Update(Profile, WelcomeContextReady, WelcomeScrollHubReady);
-            FrameHitch.Mark("NativeWelcomeUI");
             NativeCollectionStatus.Update();
-            FrameHitch.Mark("NativeCollectionStatus");
             NativeFormatLock.Update();
-            FrameHitch.Mark("NativeFormatLock");
             NativeHelpUI.Update(AtHome());
-            FrameHitch.Mark("NativeHelpUI");
             NativeDungeonRunUI.Update();
-            FrameHitch.Mark("NativeDungeonRunUI");
             RoutePendingRewardHome();
-            FrameHitch.Mark("RoutePendingRewardHome");
             RouteFinishedMatchToPicker();
-            FrameHitch.Mark("RouteFinishedMatchToPicker");
             BindPicker();
-            FrameHitch.Mark("BindPicker");
             NativeRematchUI.Update(pickerTray);
-            FrameHitch.Mark("NativeRematchUI");
             NativeDeckPickerGuide.Update(pickerTray);
-            FrameHitch.Mark("NativeDeckPickerGuide");
             NativeDeckRecord.Update(pickerTray);
-            FrameHitch.Mark("NativeDeckRecord");
             NativeRewardUI.Update();
-            FrameHitch.Mark("NativeRewardUI");
             // Flip All only between the durable commit and the Done acknowledgement of that exact director.
             NativePackFlip.Update(replayRunning && !doneAcknowledged && receiptPacks == 1 ? revealDirector : null);
             RetireStaleDeleteNotice();
@@ -1763,7 +1741,7 @@ internal static partial class NativeUIProbe
             }
             target = mode; sceneWaiting = true; sceneBegan = Time.realtimeSinceStartup;
             State("Loading:" + mode);
-            if (mode == SceneMgr.Mode.HUB) DungeonRunRuntime.Prewarm();
+            if (mode == SceneMgr.Mode.HUB) DungeonRunRuntime.Prewarm(); // Fan-made save and catalog load behind the HUB loading screen
             var transition = new JobDefinition("NativeUI.StageScene", StageScene(mode), Array.Empty<IJobDependency>());
             if (SplashScreen.Get() != null)
                 Processor.QueueJob("NativeUI.HideSplash", SplashScreen.Get().Hide(transition), Array.Empty<IJobDependency>());
