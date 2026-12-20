@@ -241,7 +241,9 @@ namespace SabberStoneCore.Tasks
 			{
 				var deaths = game.HistoryFacts.Query.FriendlyDeaths(controller.Id, race: race)
 					// The fork's card filters (a Deathrattle minion for DED_512) read the recorded definition.
-					.Where(death => deadCard == null || deadCard(death.Definition.ReadDefinition())).ToArray();
+					.Where(death => deadCard == null || deadCard(death.Definition.ReadDefinition()))
+					// A run shrine's death counts as a friendly minion's death, but it is never a corpse to bring back (it goes dormant).
+					.Where(death => !(game.IdEntityDic.TryGetValue(death.EntityId, out var dead) && Actions.ShrineRules.IsMarked(dead))).ToArray();
 				if (deaths.Length > amount)
 				{
 					deaths = amount == 1 ? new[] { deaths[game.Random.Next(deaths.Length)] }

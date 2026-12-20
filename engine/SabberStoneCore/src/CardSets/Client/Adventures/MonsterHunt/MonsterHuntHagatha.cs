@@ -62,6 +62,8 @@ namespace SabberStoneCore.CardSets.Client.Adventures.MonsterHunt
         internal static void OfferOpeningPassive(Game game)
         {
             var shaw = game.Player1;
+            // A fork run match offers Shaw's opening passives itself (RunMatchPlan.PlayerOpeningPassives).
+            if (game.RunBossPlayerId != 0) return;
             if (shaw.Hero.Card.Id != "GILA_400h" || shaw.Opponent.Hero.Card.Id != Boss) return;
             Generic.CreateChoiceCards(shaw, shaw.Hero, null, ChoiceType.GENERAL, ChoiceAction.RUN_PASSIVE,
                 ShawPassives.Select(Cards.FromId).ToArray(), null);

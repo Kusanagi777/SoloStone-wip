@@ -101,7 +101,8 @@ namespace SabberStoneCore.CardSets
 					if (c.BoardZone.IsFull) return;
 					var dormant = (Minion)Entity.FromCard(c, Cards.FromId("GVG_035"));
 					DormantRules.PrepareConditionalEntry(dormant);
-					Generic.SummonEntry(g, dormant, ((Minion)s).LastBoardPosition, s);
+					// Minions to its left may have died with it (a board clear): clamp to the board, as SpecificTask's deathrattle summons do.
+					Generic.SummonEntry(g, dormant, System.Math.Min(((Minion)s).LastBoardPosition, c.BoardZone.SlotCount), s);
 				})
 			}) {
 				Configure = card => {

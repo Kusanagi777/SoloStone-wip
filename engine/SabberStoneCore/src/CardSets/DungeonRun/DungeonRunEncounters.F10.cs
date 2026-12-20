@@ -285,7 +285,7 @@ namespace SabberStoneCore.CardSets.DungeonRun
 			// ---------------- Griselda (GILA_BOSS_36h, 30 Health)
 			// Witch's Kiss (2): "Transform a random minion into a 0/1 Frog with Taunt." Any minion of either board an effect can
 			// pick, by the game RNG (Hex's Frog). A run shrine picked is destroyed instead and goes dormant (the transform rule of
-			// Actions.Generic). Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, a dormant one counted; its
+			// Actions.Generic). Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, a minion effects can see since upstream 0.7.0; its
 			// MINION target is inert on an untargeted power); the boss's AI presses it only while a minion it can pick is on a board.
 			Add("GILA_BOSS_36p", EncounterCardKind.Power, () => new CardDef(new Dictionary<PlayReq, int> { { PlayReq.REQ_MINIMUM_ENEMY_MINIONS, 1 } }, new Power
 			{

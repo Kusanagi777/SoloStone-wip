@@ -49,8 +49,12 @@ namespace SabberStoneCore.Actions
         // from its defeated partner.
         internal static void MarkPartnerEvents(Card hero, int tagIn, int takeOver) => PartnerEvents[hero.Id] = (tagIn, takeOver);
 
+        // A fork run match (DungeonRunSetup: GameConfig.RunBossPlayerId set) runs its boss through the fork's encounter rules
+        // (EncounterRules: the tag team, A. F. Kay's idle turns, Tad), which the hero-card rules here must not repeat.
+        private static bool ForkRun(Game game) => game != null && game.RunBossPlayerId != 0;
+
         private static string PartnerOf(Controller c) =>
-            Partners.Count != 0 && c.Hero != null && c[PartnerDown] == 0 && Partners.TryGetValue(c.Hero.Card.AssetId, out string id) ? id : null;
+            Partners.Count != 0 && c.Hero != null && !ForkRun(c.Game) && c[PartnerDown] == 0 && Partners.TryGetValue(c.Hero.Card.AssetId, out string id) ? id : null;
 
         public static bool CanSwapPartner(Controller c) => PartnerOf(c) != null;
 
@@ -104,12 +108,12 @@ namespace SabberStoneCore.Actions
             if (HoldUntilTurn.Count == 0) return false;
             var hero = target.Controller.Hero;
             // TurnsTaken counts the turn under way: on the hero's first turn it is 1.
-            return hero != null && HoldUntilTurn.TryGetValue(hero.Card.AssetId, out int turn)
+            return hero != null && !ForkRun(target.Game) && HoldUntilTurn.TryGetValue(hero.Card.AssetId, out int turn)
                 && target.Game.HistoryFacts.Query.TurnsTaken(target.Controller.Id) < turn;
         }
 
         public static bool DrawsNothing(Controller controller) =>
-            NoDraws.Count != 0 && controller.Hero != null && NoDraws.Contains(controller.Hero.Card.AssetId);
+            NoDraws.Count != 0 && controller.Hero != null && !ForkRun(controller.Game) && NoDraws.Contains(controller.Hero.Card.AssetId);
 
         internal static void TransformCrookedPete(Controller owner)
         {

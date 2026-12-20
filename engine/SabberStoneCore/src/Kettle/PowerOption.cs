@@ -166,8 +166,9 @@ namespace SabberStoneCore.Kettle
 				result.PowerOptionList.Add(mainOption);
 
 				// A Choose One hero power (the Tombs of Terror's ULDA_Elise_HP1): one sub-option per choice, on the choice's
-				// entity, as a Choose One card's play option has.
-				SabberStoneCore.Model.Entities.IPlayable[] choices = game.IdEntityDic.TryGetValue(group.Key, out SabberStoneCore.Model.Entities.IPlayable power) ? power.ChooseOnePlayables : null;
+				// entity, as a Choose One card's play option has. Upstream 0.7.0's AddBranches above lists them already; this
+				// loop serves the legacy choice resolution only (else each choice was listed twice).
+				SabberStoneCore.Model.Entities.IPlayable[] choices = !game.LegacyChoiceResolution ? null : game.IdEntityDic.TryGetValue(group.Key, out SabberStoneCore.Model.Entities.IPlayable power) ? power.ChooseOnePlayables : null;
 				for (int i = 1; i < 3 && choices != null; i++)
 				{
 					var subOptions = group.Where(p => p.ChooseOne == i).ToList();
