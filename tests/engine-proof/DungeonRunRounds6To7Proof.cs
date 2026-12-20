@@ -240,19 +240,24 @@ internal static class DungeonRunRounds6To7Proof
     [GroupProof("dungeon-run-rounds6-7")]
     internal static void Run()
     {
-        GeorgeAndKarl();
-        Tad();
-        Vault();
-        foreach (var (hero, health) in new[] { ("LOOTA_BOSS_23h", 50), ("LOOTA_BOSS_53h", 50), ("LOOTA_BOSS_21h", 40), ("LOOTA_BOSS_36h", 20),
+        // owner 2026-12-19: fork script wins
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_15h", "LOOTA_BOSS_32h", "LOOTA_BOSS_110")) GeorgeAndKarl();
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_22h", "LOOTA_BOSS_22t", "LOOTA_102", "LOOTA_103")) Tad();
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_52h", "LOOTA_BOSS_52t")) Vault();
+        ForkRunScriptSkips.ForkWins("LOOTA_BOSS_23h", "LOOTA_BOSS_21h");
+        foreach (var (hero, health) in new[] { ("LOOTA_BOSS_53h", 50), ("LOOTA_BOSS_36h", 20),
                      ("LOOTA_BOSS_43h", 40), ("LOOTA_BOSS_47h", 50), ("LOOTA_BOSS_24h", 50), ("LOOTA_BOSS_48h", 40), ("LOOTA_BOSS_38h", 50) })
             Check(DungeonRunRound1Proof.Fight(hero).Player2.Hero.Health == health, hero + ": " + health + " Health");
 
         // Bristlesnarl, Hunter's Call: every card in the boss's hand costs (1) less.
-        Game bristle = BossTurn("LOOTA_BOSS_23h");
-        var costs = bristle.Player2.HandZone.Select(p => p.Cost).ToArray();
-        Use(bristle);
-        Check(bristle.Player2.HandZone.Select(p => p.Cost).SequenceEqual(costs.Select(c => System.Math.Max(0, c - 1))),
-            "Hunter's Call: the hand costs (1) less");
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_23h"))
+        {
+            Game bristle = BossTurn("LOOTA_BOSS_23h");
+            var costs = bristle.Player2.HandZone.Select(p => p.Cost).ToArray();
+            Use(bristle);
+            Check(bristle.Player2.HandZone.Select(p => p.Cost).SequenceEqual(costs.Select(c => System.Math.Max(0, c - 1))),
+                "Hunter's Call: the hand costs (1) less");
+        }
 
         // Chronomancer Inara, Stolen Time: 3 Mana Crystals gone, and the boss takes the next turn too (one more crystal).
         foreach (Game inara in new[] { BossTurn("LOOTA_BOSS_53h"), Reload(BossTurn("LOOTA_BOSS_53h")) })
@@ -273,38 +278,44 @@ internal static class DungeonRunRounds6To7Proof
 
         // Gnosh the Greatworm, Swallow Whole: the highest-Attack minion of either side dies; one of a tie at random;
         // swallowing a Poisonous minion kills Gnosh.
-        Game gnosh = BossTurn("LOOTA_BOSS_21h");
-        var yeti = Summon(gnosh.Player1, "CS2_182"); var raptor = Summon(gnosh.Player2, "CS2_120");
-        Use(gnosh);
-        Check(yeti.IsDead && !raptor.IsDead, "Swallow Whole: the 4-Attack Yeti");
-        for (int seed = 0; seed < 4; seed++)
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_21h"))
         {
-            Game tie = BossTurn("LOOTA_BOSS_21h", seed);
-            Summon(tie.Player1, "CS2_182"); Summon(tie.Player2, "CS2_182");
-            Use(tie);
-            Check(tie.Player1.BoardZone.Count + tie.Player2.BoardZone.Count == 1, "Swallow Whole: one of a tie");
+            Game gnosh = BossTurn("LOOTA_BOSS_21h");
+            var yeti = Summon(gnosh.Player1, "CS2_182"); var raptor = Summon(gnosh.Player2, "CS2_120");
+            Use(gnosh);
+            Check(yeti.IsDead && !raptor.IsDead, "Swallow Whole: the 4-Attack Yeti");
+            for (int seed = 0; seed < 4; seed++)
+            {
+                Game tie = BossTurn("LOOTA_BOSS_21h", seed);
+                Summon(tie.Player1, "CS2_182"); Summon(tie.Player2, "CS2_182");
+                Use(tie);
+                Check(tie.Player1.BoardZone.Count + tie.Player2.BoardZone.Count == 1, "Swallow Whole: one of a tie");
+            }
+            Game cobra = BossTurn("LOOTA_BOSS_21h");
+            Summon(cobra.Player1, "EX1_170");
+            Use(cobra);
+            Check(cobra.Player2.Hero.IsDead && cobra.Player1.PlayState == PlayState.WON, "Swallow Whole: a Poisonous minion kills Gnosh");
+            Game empty = BossTurn("LOOTA_BOSS_21h");
+            Check(Power(empty.Player2) == null, "Swallow Whole: not with no minion in play");
         }
-        Game cobra = BossTurn("LOOTA_BOSS_21h");
-        Summon(cobra.Player1, "EX1_170");
-        Use(cobra);
-        Check(cobra.Player2.Hero.IsDead && cobra.Player1.PlayState == PlayState.WON, "Swallow Whole: a Poisonous minion kills Gnosh");
-        Game empty = BossTurn("LOOTA_BOSS_21h");
-        Check(Power(empty.Player2) == null, "Swallow Whole: not with no minion in play");
 
         // Ixlid, Sprouting Spore: a 1/1 Poisonous Deadly Spore that also destroys a hero it damages.
-        foreach (Game ixlid in new[] { BossTurn("LOOTA_BOSS_36h"), Reload(BossTurn("LOOTA_BOSS_36h")) })
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_36h", "LOOTA_105"))
         {
-            Use(ixlid);
-            var spore = ixlid.Player2.BoardZone.Single();
-            Check(spore.Card.Id == "LOOTA_105" && spore.Poisonous && spore.AttackDamage == 1, "Sprouting Spore: a Deadly Spore");
-            var target = Summon(ixlid.Player1, "CS2_182");
-            Attack(ixlid, spore, target);
-            Check(target.IsDead, "Deadly Spore: Poisonous");
+            foreach (Game ixlid in new[] { BossTurn("LOOTA_BOSS_36h"), Reload(BossTurn("LOOTA_BOSS_36h")) })
+            {
+                Use(ixlid);
+                var spore = ixlid.Player2.BoardZone.Single();
+                Check(spore.Card.Id == "LOOTA_105" && spore.Poisonous && spore.AttackDamage == 1, "Sprouting Spore: a Deadly Spore");
+                var target = Summon(ixlid.Player1, "CS2_182");
+                Attack(ixlid, spore, target);
+                Check(target.IsDead, "Deadly Spore: Poisonous");
+            }
+            Game deadly = BossTurn("LOOTA_BOSS_36h");
+            Use(deadly);
+            Attack(deadly, deadly.Player2.BoardZone.Single(), deadly.Player1.Hero);
+            Check(deadly.Player1.Hero.IsDead && deadly.Player1.PlayState == PlayState.LOST, "Deadly Spore: Poisonous to heroes");
         }
-        Game deadly = BossTurn("LOOTA_BOSS_36h");
-        Use(deadly);
-        Attack(deadly, deadly.Player2.BoardZone.Single(), deadly.Player1.Hero);
-        Check(deadly.Player1.Hero.IsDead && deadly.Player1.PlayState == PlayState.LOST, "Deadly Spore: Poisonous to heroes");
 
         // Jeeru, Three Wee Wishes: each player draws 3.
         Game jeeru = BossTurn("LOOTA_BOSS_43h");
@@ -459,9 +470,12 @@ internal static class DungeonRunRounds6To7Proof
         Check(reverb.Player1.BoardZone.Count(m => m.Card.Id == "LOOTA_104") == 1, "Reverberating Ooze: no copy when it dies");
 
         // Shroomsayer: surviving damage destroys all minions, itself included.
-        Game shroom = DungeonRunRound1Proof.Fight("LOOTA_BOSS_48h");
-        var sayer = Summon(shroom.Player2, "LOOTA_107"); Summon(shroom.Player1, "CS2_182"); Summon(shroom.Player2, "CS2_120");
-        Play(shroom, shroom.Player1, "CS2_008", sayer);
-        Check(shroom.Player1.BoardZone.Count == 0 && shroom.Player2.BoardZone.Count == 0, "Shroomsayer: all minions destroyed");
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_107"))
+        {
+            Game shroom = DungeonRunRound1Proof.Fight("LOOTA_BOSS_48h");
+            var sayer = Summon(shroom.Player2, "LOOTA_107"); Summon(shroom.Player1, "CS2_182"); Summon(shroom.Player2, "CS2_120");
+            Play(shroom, shroom.Player1, "CS2_008", sayer);
+            Check(shroom.Player1.BoardZone.Count == 0 && shroom.Player2.BoardZone.Count == 0, "Shroomsayer: all minions destroyed");
+        }
     }
 }

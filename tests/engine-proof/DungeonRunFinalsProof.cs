@@ -33,7 +33,8 @@ internal static class DungeonRunFinalsProof
     [GroupProof("dungeon-run-finals")]
     internal static void Run()
     {
-        foreach (string hero in new[] { "LOOTA_BOSS_34h", "LOOTA_BOSS_49h", "LOOTA_BOSS_25h", "LOOTA_BOSS_26h", "LOOTA_BOSS_99h" })
+        ForkRunScriptSkips.ForkWins("LOOTA_BOSS_25h", "LOOTA_BOSS_26h", "LOOTA_BOSS_99h"); // owner 2026-12-19: fork script wins
+        foreach (string hero in new[] { "LOOTA_BOSS_34h", "LOOTA_BOSS_49h" })
             Check(DungeonRunRound1Proof.Fight(hero).Player2.Hero.Health == 70, hero + ": 70 Health");
 
         // Azari, Devour: the top 2 cards of the player's deck go to the graveyard.
@@ -62,40 +63,49 @@ internal static class DungeonRunFinalsProof
 
         // Vustrasz: five Master Chests in play; Vindictive Breath is idle while all stand and then hits every enemy once per
         // missing Chest; a broken Chest gives the player a treasure.
-        foreach (Game vustrasz in new[] { DungeonRunRound1Proof.Fight("LOOTA_BOSS_25h", board: Chests),
-                     Reload(DungeonRunRound1Proof.Fight("LOOTA_BOSS_25h", board: Chests)) })
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_25h"))
         {
-            Check(vustrasz.Player2.BoardZone.Count(m => m.Card.Id == "LOOT_357l") == 5, "five Master Chests");
-            var yeti = Summon(vustrasz.Player1, "CS2_182");
-            BossTurn(vustrasz);
-            Check(Power(vustrasz.Player2) == null, "Vindictive Breath: idle with every Chest");
-            int hand = vustrasz.Player1.HandZone.Count;
-            Kill(vustrasz, vustrasz.Player2.BoardZone[0]);
-            Kill(vustrasz, vustrasz.Player2.BoardZone[0]);
-            Check(vustrasz.Player1.HandZone.Count == hand + 2 && vustrasz.Player1.HandZone.Skip(hand).All(p => p.Card.Id.StartsWith("LOOT_998")),
-                "Master Chest: a treasure each");
-            Use(vustrasz);
-            Check(vustrasz.Player1.Hero.Damage == 2 && yeti.Damage == 2, "Vindictive Breath: 2 damage for 2 missing Chests");
+            foreach (Game vustrasz in new[] { DungeonRunRound1Proof.Fight("LOOTA_BOSS_25h", board: Chests),
+                         Reload(DungeonRunRound1Proof.Fight("LOOTA_BOSS_25h", board: Chests)) })
+            {
+                Check(vustrasz.Player2.BoardZone.Count(m => m.Card.Id == "LOOT_357l") == 5, "five Master Chests");
+                var yeti = Summon(vustrasz.Player1, "CS2_182");
+                BossTurn(vustrasz);
+                Check(Power(vustrasz.Player2) == null, "Vindictive Breath: idle with every Chest");
+                int hand = vustrasz.Player1.HandZone.Count;
+                Kill(vustrasz, vustrasz.Player2.BoardZone[0]);
+                Kill(vustrasz, vustrasz.Player2.BoardZone[0]);
+                Check(vustrasz.Player1.HandZone.Count == hand + 2 && vustrasz.Player1.HandZone.Skip(hand).All(p => p.Card.Id.StartsWith("LOOT_998")),
+                    "Master Chest: a treasure each");
+                Use(vustrasz);
+                Check(vustrasz.Player1.Hero.Damage == 2 && yeti.Damage == 2, "Vindictive Breath: 2 damage for 2 missing Chests");
+            }
         }
         // Chromatic Dragonkin: +2/+2 for each spell the opponent casts.
-        Game dragon = DungeonRunRound1Proof.Fight("LOOTA_BOSS_25h");
-        var kin = Summon(dragon.Player2, "BRMA12_8t");
-        Play(dragon, dragon.Player1, "CS2_008", dragon.Player2.Hero);
-        Check(kin.AttackDamage == 4 && kin.Health == 5, "Chromatic Dragonkin: +2/+2");
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_25h"))
+        {
+            Game dragon = DungeonRunRound1Proof.Fight("LOOTA_BOSS_25h");
+            var kin = Summon(dragon.Player2, "BRMA12_8t");
+            Play(dragon, dragon.Player1, "CS2_008", dragon.Player2.Hero);
+            Check(kin.AttackDamage == 4 && kin.Health == 5, "Chromatic Dragonkin: +2/+2");
+        }
 
         // Xol, Beam Me Up!: a Beam in hand at the end of each of her turns, not the player's.
-        foreach (Game xol in new[] { DungeonRunRound1Proof.Fight("LOOTA_BOSS_26h"), Reload(DungeonRunRound1Proof.Fight("LOOTA_BOSS_26h")) })
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_26h"))
         {
-            int hand = xol.Player2.HandZone.Count;
-            End(xol);
-            Check(xol.Player2.HandZone.Count == hand + 1, "the boss draws for its turn");
-            End(xol);
-            Check(xol.Player2.HandZone.Count == hand + 2 && xol.Player2.HandZone.Last().Card.Id.StartsWith("LOOTA_BOSS_26p"),
-                "Beam Me Up!: a Beam at the end of her turn");
-            Check(Power(xol.Player2) == null, "Beam Me Up! is never used");
+            foreach (Game xol in new[] { DungeonRunRound1Proof.Fight("LOOTA_BOSS_26h"), Reload(DungeonRunRound1Proof.Fight("LOOTA_BOSS_26h")) })
+            {
+                int hand = xol.Player2.HandZone.Count;
+                End(xol);
+                Check(xol.Player2.HandZone.Count == hand + 1, "the boss draws for its turn");
+                End(xol);
+                Check(xol.Player2.HandZone.Count == hand + 2 && xol.Player2.HandZone.Last().Card.Id.StartsWith("LOOTA_BOSS_26p"),
+                    "Beam Me Up!: a Beam at the end of her turn");
+                Check(Power(xol.Player2) == null, "Beam Me Up! is never used");
+            }
         }
-        Beams();
-        Togwaggle();
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_26h")) Beams();
+        if (!ForkRunScriptSkips.ForkWins("LOOTA_BOSS_99h")) Togwaggle();
     }
 
     private static readonly string[] TogwaggleTreasures = {

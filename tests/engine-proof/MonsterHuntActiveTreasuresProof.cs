@@ -19,7 +19,8 @@ internal static partial class MonsterHuntHeroesProof
         Check(passive.Length == 21 && passive.All(id => SabberStoneCore.Actions.StartOfGameRules.HasEffect(Cards.FromId(id))),
             "all 21 configured passive treasures have Start of Game effects");
 
-        foreach (string id in active)
+        ForkRunScriptSkips.ForkWins(active.Where(id => SabberStoneCore.CardSets.Client.Adventures.ForkWinsCards.Ids.Contains(id)).ToArray());
+        foreach (string id in active.Where(id => !SabberStoneCore.CardSets.Client.Adventures.ForkWinsCards.Ids.Contains(id)))
         {
             Check(Cards.FromId(id).Implemented, id + " is registered");
             var game = HeroFight("GILA_500h3", startingBoard: new[] { "CS2_171" }, p2Board: new[] { "CS2_182", "EX1_029" },
@@ -33,25 +34,31 @@ internal static partial class MonsterHuntHeroesProof
             Check(owner.Choice == null, id + " completes its decisions");
         }
 
-        var forge = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_510" });
-        PlayCard(forge, forge.Player1, forge.Player1.HandZone.Single(card => card.Card.Id == "GILA_510"));
-        var offered = forge.Player1.Choice.Choices.Select(id => forge.IdEntityDic[id].Card.Id).ToArray();
-        Check(offered.SequenceEqual(new[] { "GILA_500t", "GILA_500t2", "GILA_500t3" }), "Tools of the Trade offers all three weapons");
-        ChooseFirst(forge);
-        Check(forge.Player1.Hero.Weapon?.Card.Id == "GILA_500t" && forge.Player1.HandZone.Any(card => card.Card.Id == "GILA_510"),
-            "Tools of the Trade equips the choice and returns to hand");
+        if (!ForkRunScriptSkips.ForkWins("GILA_510", "GILA_500t", "GILA_500t2", "GILA_500t3"))
+        {
+            var forge = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_510" });
+            PlayCard(forge, forge.Player1, forge.Player1.HandZone.Single(card => card.Card.Id == "GILA_510"));
+            var offered = forge.Player1.Choice.Choices.Select(id => forge.IdEntityDic[id].Card.Id).ToArray();
+            Check(offered.SequenceEqual(new[] { "GILA_500t", "GILA_500t2", "GILA_500t3" }), "Tools of the Trade offers all three weapons");
+            ChooseFirst(forge);
+            Check(forge.Player1.Hero.Weapon?.Card.Id == "GILA_500t" && forge.Player1.HandZone.Any(card => card.Card.Id == "GILA_510"),
+                "Tools of the Trade equips the choice and returns to hand");
+        }
 
-        var book = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_804" }, p2Board: new[] { "EX1_029" });
-        PlayCard(book, book.Player1, book.Player1.HandZone.Single(card => card.Card.Id == "GILA_804"), book.Player2.BoardZone.Single());
-        var creation = book.Player1.BoardZone.Single();
-        Check(creation.Card.Id == "EX1_029" && creation.AttackDamage == 10 && creation.Health == 10 &&
-            creation.AppliedEnchantments.Any(e => e.Card.Id == "GILA_804e") &&
-            book.Player2.BoardZone.IsEmpty && book.Player1.Hero.Health == 20,
-            $"Holy Book silences, destroys and summons a fresh 10/10 copy ({creation.Card.Id} {creation.AttackDamage}/{creation.Health}, opponent board {book.Player2.BoardZone.Count}, hero health {book.Player1.Hero.Health})");
-        creation.Silence();
-        Check(creation.AttackDamage == creation.Card.ATK && creation.Health == creation.Card.Health,
-            "Silence removes Holy Essence from the copy");
-        Console.WriteLine("PASS M7 mechanic GILA_804 GILA_804e: silenced source, fresh 10/10 and dispellable enchantment");
+        if (!ForkRunScriptSkips.ForkWins("GILA_804", "GILA_804e"))
+        {
+            var book = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_804" }, p2Board: new[] { "EX1_029" });
+            PlayCard(book, book.Player1, book.Player1.HandZone.Single(card => card.Card.Id == "GILA_804"), book.Player2.BoardZone.Single());
+            var creation = book.Player1.BoardZone.Single();
+            Check(creation.Card.Id == "EX1_029" && creation.AttackDamage == 10 && creation.Health == 10 &&
+                creation.AppliedEnchantments.Any(e => e.Card.Id == "GILA_804e") &&
+                book.Player2.BoardZone.IsEmpty && book.Player1.Hero.Health == 20,
+                $"Holy Book silences, destroys and summons a fresh 10/10 copy ({creation.Card.Id} {creation.AttackDamage}/{creation.Health}, opponent board {book.Player2.BoardZone.Count}, hero health {book.Player1.Hero.Health})");
+            creation.Silence();
+            Check(creation.AttackDamage == creation.Card.ATK && creation.Health == creation.Card.Health,
+                "Silence removes Holy Essence from the copy");
+            Console.WriteLine("PASS M7 mechanic GILA_804 GILA_804e: silenced source, fresh 10/10 and dispellable enchantment");
+        }
 
         var hat = HeroFight("GILA_500h3", startingBoard: new[] { "CS2_120", "CS2_182", "EX1_284", "GILA_601" },
             p1Hand: new[] { "GILA_825", "CS2_029" }, p2Board: new[] { "CS2_182" });
@@ -68,10 +75,13 @@ internal static partial class MonsterHuntHeroesProof
             hat.Player2.BoardZone.Single().AttackDamage == 4, "the second Deathrattle moves the Hat again, excluding Cannons and enemies");
         Console.WriteLine("PASS M7 mechanic GILA_825 GILA_825e: +2/+2 and two consecutive friendly-only Deathrattle transfers");
 
-        var curio = HeroFight("GILA_900h", p1Hand: new[] { "GILA_817" });
-        PlayCard(curio, curio.Player1, curio.Player1.HandZone.Single(card => card.Card.Id == "GILA_817"));
-        Check(curio.Player1.BoardZone.Count(m => m.Card.Id == "GILA_817t") == 3 &&
-            curio.Player1.DeckZone.Any(card => card.Card.Id == "GILA_818"), "Creepy Curio summons three ghosts and shuffles its upgrade");
+        if (!ForkRunScriptSkips.ForkWins("GILA_900h"))
+        {
+            var curio = HeroFight("GILA_900h", p1Hand: new[] { "GILA_817" });
+            PlayCard(curio, curio.Player1, curio.Player1.HandZone.Single(card => card.Card.Id == "GILA_817"));
+            Check(curio.Player1.BoardZone.Count(m => m.Card.Id == "GILA_817t") == 3 &&
+                curio.Player1.DeckZone.Any(card => card.Card.Id == "GILA_818"), "Creepy Curio summons three ghosts and shuffles its upgrade");
+        }
 
         var bestiary = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_812" });
         PlayCard(bestiary, bestiary.Player1, bestiary.Player1.HandZone.Single(card => card.Card.Id == "GILA_812"));

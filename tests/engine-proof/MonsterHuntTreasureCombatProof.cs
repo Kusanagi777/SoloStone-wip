@@ -21,6 +21,8 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void CannonTreasureVolley()
     {
+        // owner 2026-12-19: fork script wins
+        if (ForkRunScriptSkips.ForkWins("GILA_604", "GILA_604e2", "GILA_610", "GILA_611", "GILA_612")) return;
         foreach (int filled in new[] { 0, 6 })
         {
             var reinforce = HeroFight("GILA_600h", startingBoard: Enumerable.Repeat("CS2_182", filled).ToArray(),
@@ -59,6 +61,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void BubbaAttacks()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_410")) return;
         foreach (var (friendlySlots, preyId, houndsLeft, preyDamage) in new[] {
             (0, "CS2_200", 0, 6), (4, "CS2_200", 0, 2), (0, "CS2_168", 5, 1)
         })
@@ -115,17 +118,20 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void BlunderbussAndExorcisor()
     {
-        var cleave = HeroFight("GILA_500h3", startingBoard: new[] { "CS2_182" }, p1Hand: new[] { "GILA_500t3" },
-            p2Board: new[] { "CS2_200", "CS2_200", "CS2_200", "CS2_200" });
-        var owner = cleave.Player1;
-        var defenders = owner.Opponent.BoardZone.ToArray();
-        PlayCard(cleave, owner, owner.HandZone.Single(c => c.Card.Id == "GILA_500t3"));
-        int damage = owner.Hero.AttackDamage;
-        Check(damage > 0 && cleave.Process(HeroAttackTask.Any(owner, defenders[1])) &&
-            defenders.Select(m => m.Damage).SequenceEqual(new[] { damage, damage, damage, 0 }) &&
-            owner.Opponent.Hero.Damage == 0 && owner.BoardZone.Single().Damage == 0,
-            "Blunderbuss cleaves the two immediate neighbors only");
-        Console.WriteLine("PASS M7 mechanic GILA_500t3: weapon cleave stays on the defender and immediate neighbors");
+        if (!ForkRunScriptSkips.ForkWins("GILA_500t3"))
+        {
+            var cleave = HeroFight("GILA_500h3", startingBoard: new[] { "CS2_182" }, p1Hand: new[] { "GILA_500t3" },
+                p2Board: new[] { "CS2_200", "CS2_200", "CS2_200", "CS2_200" });
+            var owner = cleave.Player1;
+            var defenders = owner.Opponent.BoardZone.ToArray();
+            PlayCard(cleave, owner, owner.HandZone.Single(c => c.Card.Id == "GILA_500t3"));
+            int damage = owner.Hero.AttackDamage;
+            Check(damage > 0 && cleave.Process(HeroAttackTask.Any(owner, defenders[1])) &&
+                defenders.Select(m => m.Damage).SequenceEqual(new[] { damage, damage, damage, 0 }) &&
+                owner.Opponent.Hero.Damage == 0 && owner.BoardZone.Single().Damage == 0,
+                "Blunderbuss cleaves the two immediate neighbors only");
+            Console.WriteLine("PASS M7 mechanic GILA_500t3: weapon cleave stays on the defender and immediate neighbors");
+        }
 
         var exorcise = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_508" }, p2Board: new[] { "EX1_020" });
         var hero = exorcise.Player1;
@@ -216,6 +222,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void TrapperAndSpellCounters()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_509")) return;
         var game = HeroFight("GILA_500h3", startingBoard: new[] { "GILA_507", "GILA_907" },
             p1Hand: new[] { "EX1_610", "GILA_509", "CS2_029" });
         var owner = game.Player1;

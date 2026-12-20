@@ -22,7 +22,7 @@ static partial class Program
     static readonly string[] EngineRewrittenText={
         "AT_036","AT_041","AT_051","BRM_034","CFM_690","CS2_032","DRG_403","DRG_403e","DS1_184","EX1_085",
         "EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248","EX1_320","EX1_608","EX1_609","FP1_025",
-        "FP1_028","GVG_035","GVG_056","KAR_076","LOOT_392","LOOT_412","NEW1_008","NEW1_008a",
+        "FP1_028","GVG_035","GVG_056","KAR_076","LOOT_392","LOOT_412","LOOTA_BOSS_06p","LOOTA_BOSS_29p","NEW1_008","NEW1_008a",
         "NEW1_008b","NEW1_027e","OG_044a","OG_116","OG_313","UNG_028","UNG_028t","UNG_061","UNG_067t1","UNG_067t1e",
         "UNG_067t1e2","UNG_817","UNG_920t1","UNG_942","UNG_955","UNG_999t5","UNG_999t5e"
     };
@@ -30,7 +30,7 @@ static partial class Program
     // The part of EngineRewrittenText whose engine text is the client's current retail English (hsdata 254477, layout marks aside): the
     // locale files translate these from hsdata and list them in "retailText", keyed to the engine's English, so they read in every
     // locale that has a text for them. The rest of EngineRewrittenText (a SoloStone rewording that matches neither build, or cards
-    // rewritten before the locale files are regenerated) shows English. LOOTA_BOSS_06p and LOOTA_BOSS_29p were owner rewordings in the fork's run scripts; upstream's scripts (owner 2026-12-17) keep the client text.
+    // rewritten before the locale files are regenerated) shows English. LOOTA_BOSS_06p and LOOTA_BOSS_29p were owner rewordings in the fork's run scripts; upstream's scripts (owner 2026-12-17) kept the client text, and the fork's scripts win on them again (owner 2026-12-19), so they are back in EngineRewrittenText and show English.
     static readonly string[] EngineRetailText={
         "AT_051","DRG_403","DRG_403e","EX1_155a","EX1_155b","EX1_165","EX1_165a","EX1_165t1","EX1_248",
         "LOOT_392","NEW1_008","NEW1_008a","NEW1_008b","NEW1_027e","OG_044a","UNG_028t",

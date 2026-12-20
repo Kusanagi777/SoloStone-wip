@@ -55,6 +55,8 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void SurlyMob()
     {
+        // owner 2026-12-19: fork script wins
+        if (ForkRunScriptSkips.ForkWins("GILA_821a", "GILA_821b", "GILA_821c")) return;
         var game = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_821a" }, p2Board: new[] { "GILA_601" });
         var owner = game.Player1;
         PlayCard(game, owner, owner.HandZone.Single(c => c.Card.Id == "GILA_821a"));
@@ -120,6 +122,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void Amalgamate()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_BOSS_27t", "GILA_BOSS_27t2")) return;
         var game = HeroFight("GILA_600h", p1Hand: new[] { "GILA_BOSS_27t" },
             startingBoard: new[] { "GILA_601", "CS2_182" }, p2Board: new[] { "EX1_029" });
         var owner = game.Player1;
@@ -136,6 +139,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void EnchantingTune()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_BOSS_29t", "GILA_BOSS_29e")) return;
         var game = HeroFight("GILA_600h", p1Hand: new[] { "GILA_BOSS_29t" },
             startingBoard: Enumerable.Repeat("CS2_231", 6).ToArray(), p2Board: new[] { "GILA_601", "CS2_182", "CS2_200" });
         var owner = game.Player1;
@@ -151,6 +155,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void VampiricFangs()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_BOSS_35t")) return;
         var game = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_BOSS_35t" }, p2Board: new[] { "GILA_601", "CS2_182" });
         var owner = game.Player1;
         owner.Hero.Damage = 8;
@@ -178,6 +183,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void ShallowGraves()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_BOSS_57t")) return;
         var game = HeroFight("GILA_500h3", p1Hand: new[] { "GILA_BOSS_57t" },
             startingBoard: Enumerable.Repeat("GILA_601", 5).Append("EX1_015").ToArray(), p2Board: new[] { "CS2_182" });
         var owner = game.Player1;
@@ -255,6 +261,7 @@ internal static partial class MonsterHuntHeroesProof
 
     private static void ImpetuousCompanion()
     {
+        if (ForkRunScriptSkips.ForkWins("GILA_906")) return;
         var game = HeroFight("GILA_900h", p1Hand: new[] { "GILA_906", "CS2_029" });
         var owner = game.Player1;
         var enemy = owner.Opponent;

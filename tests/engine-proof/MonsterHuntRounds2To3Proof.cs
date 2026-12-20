@@ -17,7 +17,7 @@ internal static class MonsterHuntRounds2To3Proof
     [GroupProof("monster-hunt-rounds-two-to-three-mechanics")]
     internal static void Mechanics()
     {
-        PoisonedDrink();
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_45h", "GILA_BOSS_45p")) PoisonedDrink();
         TargetedPowers();
         BoardPowers();
         DrawPowers();
@@ -57,35 +57,47 @@ internal static class MonsterHuntRounds2To3Proof
         Check(!doctor.Player1.BoardZone.Single().HasDivineShield && doctor.Player2.Hero.Damage == 5,
             "Hollow Needle pops Divine Shield without healing");
 
-        var mute = Fight("66h", humanBoard: new[] { "CS2_179" });
-        Use(mute, mute.Player1.BoardZone.Single());
-        Check(mute.Player1.BoardZone.Single().IsSilenced && !mute.Player1.BoardZone.Single().HasTaunt,
-            "The Mute can silence a minion and remove Taunt");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_66h", "GILA_BOSS_66p"))
+        {
+            var mute = Fight("66h", humanBoard: new[] { "CS2_179" });
+            Use(mute, mute.Player1.BoardZone.Single());
+            Check(mute.Player1.BoardZone.Single().IsSilenced && !mute.Player1.BoardZone.Single().HasTaunt,
+                "The Mute can silence a minion and remove Taunt");
+        }
 
-        var grubb = Fight("23h", humanBoard: new[] { "CS2_182" }, bossBoard: new[] { "GVG_065" });
-        var brute = grubb.Player2.BoardZone.Single();
-        brute[GameTag.ATK] = 7;
-        int health = grubb.Player1.Hero.Health;
-        Use(grubb, brute);
-        Check(grubb.Player2.BoardZone.IsEmpty && grubb.Player1.Hero.Health == health - 7,
-            "Chuck only targets a friendly minion and deals its current Attack to the enemy hero");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_23h", "GILA_BOSS_23p"))
+        {
+            var grubb = Fight("23h", humanBoard: new[] { "CS2_182" }, bossBoard: new[] { "GVG_065" });
+            var brute = grubb.Player2.BoardZone.Single();
+            brute[GameTag.ATK] = 7;
+            int health = grubb.Player1.Hero.Health;
+            Use(grubb, brute);
+            Check(grubb.Player2.BoardZone.IsEmpty && grubb.Player1.Hero.Health == health - 7,
+                "Chuck only targets a friendly minion and deals its current Attack to the enemy hero");
+        }
     }
 
     private static void BoardPowers()
     {
-        var gnarlroot = Fight("31h");
-        int health = gnarlroot.Player2.Hero.Health;
-        Use(gnarlroot);
-        var tree = gnarlroot.Player2.BoardZone.Single();
-        Check(gnarlroot.Player2.Hero.Health == health - 2 && tree.Card.Id == "EX1_158t" && tree.AttackDamage == 2 && tree.Health == 2,
-            "Splinter takes two health and summons a 2/2 Treant");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_31h", "GILA_BOSS_31p"))
+        {
+            var gnarlroot = Fight("31h");
+            int health = gnarlroot.Player2.Hero.Health;
+            Use(gnarlroot);
+            var tree = gnarlroot.Player2.BoardZone.Single();
+            Check(gnarlroot.Player2.Hero.Health == health - 2 && tree.Card.Id == "EX1_158t" && tree.AttackDamage == 2 && tree.Health == 2,
+                "Splinter takes two health and summons a 2/2 Treant");
+        }
 
-        var griselda = Fight("36h", humanBoard: new[] { "CS2_182", "GILA_601" });
-        Use(griselda);
-        var frog = griselda.Player1.BoardZone.Single(minion => minion.Card.Id == "hexfrog");
-        Check(frog.AttackDamage == 0 && frog.Health == 1 && frog.HasTaunt
-            && griselda.Player1.BoardZone.Any(minion => minion.Card.Id == "GILA_601"),
-            "Witch's Kiss transforms a minion without targeting the Cannon");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_36h", "GILA_BOSS_36p"))
+        {
+            var griselda = Fight("36h", humanBoard: new[] { "CS2_182", "GILA_601" });
+            Use(griselda);
+            var frog = griselda.Player1.BoardZone.Single(minion => minion.Card.Id == "hexfrog");
+            Check(frog.AttackDamage == 0 && frog.Health == 1 && frog.HasTaunt
+                && griselda.Player1.BoardZone.Any(minion => minion.Card.Id == "GILA_601"),
+                "Witch's Kiss transforms a minion without targeting the Cannon");
+        }
 
         var niira = Fight("32h", humanBoard: new[] { "CS2_182", "GILA_601" }, bossBoard: new[] { "CS2_231" });
         Use(niira);
@@ -104,12 +116,15 @@ internal static class MonsterHuntRounds2To3Proof
             && player.BoardZone.Count(minion => minion.Card.Id == "FP1_007t") == 2),
             "Grave Mistake triggers both Nerubian Eggs twice without destroying them");
 
-        var sazzmi = Fight("29h", humanBoard: new[] { "CS2_231", "CS2_059", "CS2_182", "GILA_601" },
-            bossBoard: Enumerable.Repeat("CS2_182", 6).ToArray());
-        Use(sazzmi);
-        Check(sazzmi.Player2.BoardZone.Last().Card.Id == "CS2_231" && sazzmi.Player1.BoardZone.Count == 3
-            && sazzmi.Player1.BoardZone.Any(minion => minion.Card.Id == "CS2_059"),
-            "Infatuation steals eligible enemies in board order and respects open slots");
+        if (!ForkRunScriptSkips.ForkWins("GILA_BOSS_29h", "GILA_BOSS_29p"))
+        {
+            var sazzmi = Fight("29h", humanBoard: new[] { "CS2_231", "CS2_059", "CS2_182", "GILA_601" },
+                bossBoard: Enumerable.Repeat("CS2_182", 6).ToArray());
+            Use(sazzmi);
+            Check(sazzmi.Player2.BoardZone.Last().Card.Id == "CS2_231" && sazzmi.Player1.BoardZone.Count == 3
+                && sazzmi.Player1.BoardZone.Any(minion => minion.Card.Id == "CS2_059"),
+                "Infatuation steals eligible enemies in board order and respects open slots");
+        }
     }
 
     private static void DrawPowers()

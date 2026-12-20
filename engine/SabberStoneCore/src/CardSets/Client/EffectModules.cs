@@ -20,6 +20,7 @@ namespace SabberStoneCore.CardSets.Client
             var ids = new HashSet<string>(StringComparer.Ordinal);
             Adventures.DungeonRunCards.Apply((dbfId, id, configure) => ids.Add(id));
             Adventures.MonsterHuntCards.Apply((dbfId, id, configure) => ids.Add(id));
+            ids.ExceptWith(Adventures.ForkWinsCards.Ids); // owner 2026-12-19: the fork's script wins on these
             return ids;
         });
 
@@ -50,6 +51,9 @@ namespace SabberStoneCore.CardSets.Client
             // script their cards, replacing the fork's script where both have one (the fork's combined Dungeon Run is off).
             void RegisterReplacing(int dbfId, string id, Action<Card> configure)
             {
+                // Owner decision 2026-12-19: on the cards of Adventures.ForkWinsCards the fork's script wins again (the
+                // pre-2026-12-17 rule: upstream's module only scripts what the fork left unscripted).
+                if (Adventures.ForkWinsCards.Ids.Contains(id)) { RegisterUnlessScripted(dbfId, id, configure); return; }
                 var card = cards[id];
                 PoweredUp.Forget(card);
                 Actions.StartOfGameRules.Forget(card);
