@@ -53,7 +53,14 @@ namespace SabberStoneCore.CardSets.Client
             {
                 // Owner decision 2026-12-19: on the cards of Adventures.ForkWinsCards the fork's script wins again (the
                 // pre-2026-12-17 rule: upstream's module only scripts what the fork left unscripted).
-                if (Adventures.ForkWinsCards.Ids.Contains(id)) { RegisterUnlessScripted(dbfId, id, configure); return; }
+                if (Adventures.ForkWinsCards.Ids.Contains(id))
+                {
+                    // A non-hero card the fork's encounter registry defines wins even with no Power of its own (a vanilla token
+                    // such as GILA_BOSS_27t2 Amalgamation, which upstream's module would give an empty Power).
+                    if (cards[id].Type != Enums.CardType.HERO && SabberStoneCore.CardSets.DungeonRun.DungeonRunEncounters.IsScripted(id)) return;
+                    RegisterUnlessScripted(dbfId, id, configure);
+                    return;
+                }
                 var card = cards[id];
                 PoweredUp.Forget(card);
                 Actions.StartOfGameRules.Forget(card);

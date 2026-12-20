@@ -1098,6 +1098,9 @@ namespace SabberStoneCore.Model
 		{
 			var power = player.Hero?.HeroPower;
 			if (power == null || !(power.IsPassiveHeroPower || BossRules.HasStandingTrigger(power.Card))) return;
+			// A power in the fork's encounter registry starts after the opening hand is dealt (DungeonRunSetup.ApplyAfterStart in a
+			// fork run, MainBegin otherwise): its draw triggers (Poisoned Drink, Assembly) must not see the opening draws.
+			if (CardSets.DungeonRun.DungeonRunEncounters.NeedsActivation(power.Card.Id)) return;
 			if (power.Power?.Trigger != null && power.ActivatedTrigger == null) power.Power.Trigger.Activate(power);
 			if (power.Power?.Aura != null && power.OngoingEffect == null) power.Power.Aura.Activate(power);
 		}
@@ -1351,6 +1354,7 @@ namespace SabberStoneCore.Model
 
 			StartOfGameRules.Resolve(this);
 			Actions.EncounterRules.ResolveStart(this);
+			Actions.EncounterRules.ActivateStartingPowers(this); // once only: a fork run started them already
 			ActivateStartingPassiveHeroPowers();
 			AddStartingHand(Player1);
 			AddStartingHand(Player2);

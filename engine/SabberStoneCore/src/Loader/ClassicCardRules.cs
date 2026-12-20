@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SabberStoneCore.Auras;
 using SabberStoneCore.Conditions;
 using SabberStoneCore.Enchants;
@@ -56,6 +57,8 @@ namespace SabberStoneCore.Loader
                     card.ClearPlayRequirements();
                     card.Power = new Power { PowerTask = ComplexTask.Create(
                         new IncludeTask(EntityType.OP_MINIONS),
+                        // A run shrine never changes controller (ShrineRules): it is never the minion taken.
+                        new FuncPlayablesTask(list => list.Where(Actions.ShrineRules.CanChangeController).ToList()),
                         new ConditionTask(EntityType.SOURCE, new SelfCondition(LegacyPoweredUpRules.FourEnemyMinions)),
                         new FlagTask(false, new FuncPlayablesTask(p => new List<IPlayable>())),
                         new RandomTask(1, EntityType.STACK),

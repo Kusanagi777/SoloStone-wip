@@ -650,10 +650,11 @@ Guard("Griselda", () =>
     Kill(g, shrine);
     var form = ShrineRules.Of(player).First();
     ToBoss(g);
-    // Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, which counts the board as the engine does, the dormant
-    // form included); the boss's AI presses it only with a minion it can pick.
+    // Retail requires an enemy minion (36393: REQ_MINIMUM_ENEMY_MINIONS 1, which counts the board as the engine does); the boss's
+    // AI presses it only with a minion it can pick.
     bool mineOnly = InOrder(() => { var g0 = Fight("gila_36_griselda"); ToBoss(g0); Board(g0, g0.Player2, Yeti); return !Offered(g0); });
-    Check("M2 with only a dormant shrine form on a board Witch's Kiss is offered (the form counts as an enemy minion) and the boss's AI declines it; with only the boss's own minion it is not offered", form.IsDormant && Declined(g) && mineOnly);
+    // Upstream 0.7.0: REQ_MINIMUM_ENEMY_MINIONS counts only minions effects can see (BoardZone.CountInteractable), so a dormant form no longer counts.
+    Check("M2 with only a dormant shrine form on a board Witch's Kiss is not offered (a dormant form is not counted as an enemy minion); with only the boss's own minion it is not offered either", form.IsDormant && !Offered(g) && mineOnly);
     var yeti = Board(g, player, Yeti);
     bool offered = Offered(g) && PowerTargets(g).Count == 0;
     bool used = Power(g);

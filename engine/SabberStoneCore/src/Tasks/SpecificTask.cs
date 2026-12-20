@@ -848,7 +848,12 @@ namespace SabberStoneCore.Tasks
 			new CustomTask((g, c, s, t, stack) =>
 			{
 				if (c.SecretZone.IsFull) return;
-				var candidates = CardIdentity.Distinct(ClassSecrets(g, cardClass, s)
+				// The fork's run rules, as CastRandomSecret: no Secret for a side that excludes them, a boss with generated
+				// Secrets on reads the run validator's pool, and a run game's blocked ids are never put.
+				if (g.ExcludesGeneratedSecretsFor(c.PlayerId)) return;
+				var candidates = CardIdentity.Distinct((g.BossNamesSecrets(c)
+					? CardSets.DungeonRun.DungeonRunContent.RandomSecretCandidates(c, cardClass).ToArray()
+					: ClassSecrets(g, cardClass, s).Where(card => !(g.FiltersGenerated && g.BlocksGenerated(card))).ToArray())
 					.Where(card => !c.SecretZone.HasSameCard(card)).ToArray());
 				if (candidates.Length == 0) return;
 				var secret = (Spell)Entity.FromCard(c, candidates.Choose(g.Random),
