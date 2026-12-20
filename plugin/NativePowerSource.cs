@@ -19,6 +19,7 @@ internal static class NativePowerSource
     private static bool logged;
 
     // Deck host: the AC spoof plus the rate restore. Any host running a Phone/Tablet layout: the rate restore only.
+    // GuardRate (every host) keeps the run-time rate from dropping under 60.
     internal static void Initialize(Harmony harmony, ManualLogSource logger, bool deckHost, bool touchUiActive)
     {
         log = logger;
@@ -57,6 +58,27 @@ internal static class NativePowerSource
             Application.targetFrameRate = restore;
         }
         catch (Exception error) { log?.LogWarning("FRAME_RATE restore: " + error.Message); }
+    }
+
+    // Live 2026-12-17 (Windows laptop on battery): the client lowered Application.targetFrameRate to 30 at run time.
+    // Keep a floor of 60 (or the player's higher saved rate) on every host; checked every 30 frames.
+    private static int guardFrame;
+    private static bool guardLogged;
+
+    internal static void GuardRate()
+    {
+        if (++guardFrame % 30 != 0) return;
+        try
+        {
+            int saved = Options.Get().HasOption(Option.GFX_TARGET_FRAME_RATE) ? Options.Get().GetInt(Option.GFX_TARGET_FRAME_RATE) : 0;
+            int floor = Math.Max(60, saved), now = Application.targetFrameRate;
+            if (now <= 0 || now >= floor) return;
+            Application.targetFrameRate = floor;
+            if (guardLogged) return;
+            guardLogged = true;
+            log?.LogWarning("FRAME_RATE target lowered to " + now + " (focused=" + Application.isFocused + "); kept at " + floor);
+        }
+        catch (Exception error) { if (!guardLogged) { guardLogged = true; log?.LogWarning("FRAME_RATE guard: " + error.Message); } }
     }
 
 #if !SOLOSTONE_MACOS

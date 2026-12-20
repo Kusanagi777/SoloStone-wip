@@ -490,6 +490,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
 
     private void Update()
     {
+        NativePowerSource.GuardRate();
 #if !STANDARD_PROOF
         TickSaveHold();
         if (!enabled || initializeGameplay != null) return;
