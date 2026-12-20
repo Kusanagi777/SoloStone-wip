@@ -377,8 +377,8 @@ internal static class NativeHomeUI
     private static bool IsFanMode(Box box, PegUIElement button) =>
         box != null && button != null && button == box.m_BattleGroundsButton && NativeDungeonRunUI.HomeReady;
 
-    private static readonly System.Reflection.MethodInfo MenuOver = HarmonyLib.AccessTools.Method(typeof(BoxMenuButton), "OnOver");
-    private static readonly System.Reflection.MethodInfo MenuOut = HarmonyLib.AccessTools.Method(typeof(BoxMenuButton), "OnOut");
+    private static readonly MethodInfo MenuOver = typeof(BoxMenuButton).GetMethod("OnOver", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    private static readonly MethodInfo MenuOut = typeof(BoxMenuButton).GetMethod("OnOut", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
     // BoxMenuButton.OnOver/OnOut: the highlight and hover spell every other box button plays.
     private static void HoverLook(PegUIElement button, bool over)
